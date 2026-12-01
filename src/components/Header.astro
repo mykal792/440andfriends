@@ -6,6 +6,11 @@ import logoSvg from './logo.svg?raw';
 import menuSvg from './menu-button.svg?raw';
 import ryderSvg from './ryder-flag.svg?raw';
 
+// home: full logo that folds to the flag as you scroll.
+// Every other page: just the flag, at one fixed size, linking home.
+interface Props { home?: boolean }
+const { home: isHome = false } = Astro.props;
+
 const icons = import.meta.glob('./icons/*.svg', { query: '?raw', import: 'default', eager: true });
 const icon = (name) => icons[`./icons/${name}.svg`] ?? '';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -17,14 +22,14 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
   `<a href="${home}" class="s4-home" aria-label="440 &amp; Friends home"><g id="lg-f"><rect x="175" y="17" width="52" height="43" fill="transparent"/>`)
   .replace(/(<g id="lg-f">[\s\S]*?<\/g>)(<\/g><\/svg>\s*)$/, '$1</a>$2');
 ---
-<header class="s4-hdr" id="s4-hdr">
+<header class={`s4-hdr${isHome ? '' : ' s4-sub'}`} id="s4-hdr">
   <div class="s4-hdr-bg" aria-hidden="true"></div>
   <div class="s4-hdr-sh" aria-hidden="true"></div>
   <div class="s4-bar">
     <div class="s4-left">
       <a class="s4-login s4-press s4-label" href={href('login')}><span>Log in</span><span class="s4-tri" aria-hidden="true"></span></a>
     </div>
-    <div class="s4-logo" set:html={logo} />
+    <div class="s4-logo" set:html={isHome ? logo : logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
       <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
@@ -63,6 +68,13 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 .s4-hdr-bg{position:absolute;left:0;right:0;top:0;height:var(--H);background:#fff;transform:translate3d(0,calc((var(--C) - var(--H))*var(--p)),0);will-change:transform}
 .s4-hdr-sh{position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(rgb(0 0 0/.10),rgb(0 0 0/0));transform:translate3d(0,calc(var(--H) - (var(--H) - var(--C))*var(--p)),0);opacity:var(--p);will-change:transform,opacity}
 .s4-hdr-space{height:var(--H)}
+/* sub-pages: flag only, never folds */
+.s4-sub{--H:var(--C)}
+.s4-sub + .s4-hdr-space{height:var(--C)}
+.s4-hdr.s4-sub .s4-logo{width:var(--fw,74px);transform:none!important}
+.s4-hdr.s4-sub .s4-left,.s4-hdr.s4-sub .s4-right{transform:none!important}
+.s4-hdr.s4-sub .s4-hdr-bg{transform:none!important}
+.s4-hdr.s4-sub .s4-hdr-sh{transform:translate3d(0,var(--C),0)!important}
 html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr.s4-open{--p:1}
 .s4-hdr.s4-open,.s4-hdr.s4-closing{transition:--p .45s ease}
@@ -126,7 +138,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
   .s4-hdr .s4-right .s4-ryder{display:none}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
-  :root{--lw:min(196px,46vw);--mbs:50px}
+  :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
   .s4-drop .s4-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px}
   .s4-drop{padding:20px 16px 0;border-radius:0 0 24px 24px}
   .s4-mhead{margin-bottom:16px}

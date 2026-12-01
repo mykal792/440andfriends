@@ -3,8 +3,8 @@ import Header from '../components/Header.astro';
 import Pills from '../components/Pills.astro';
 import Footer from '../components/Footer.astro';
 
-interface Props { title?: string; description?: string; noindex?: boolean }
-const { title, description = '440 & Friends Fantasy Football League', noindex = true } = Astro.props;
+interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean }
+const { title, description = '440 & Friends Fantasy Football League', noindex = true, home = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
 ---
@@ -48,7 +48,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   <slot name="head" />
 </head>
 <body>
-  <Header />
+  <Header home={home} />
   <Pills />
   <main class="s4-page" id="main">
     <slot />
