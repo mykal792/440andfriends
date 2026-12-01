@@ -1,0 +1,40 @@
+# 440 & Friends website (v4)
+
+The league site, rebuilt off Wix. Built with Astro and published to GitHub Pages
+by `.github/workflows/deploy.yml` on every push to `main`.
+
+## Layout
+- `src/data/pages.js` — the ONE master list of pages. The menu panel, the 8
+  shortcut pills and the footer all read from it. Rename or reorder pages here.
+- `src/components/Header.astro` — sticky header (LOG IN | logo | Ryder Cup flag +
+  MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
+- `src/components/Pills.astro` — the shortcut pill row (hidden under 768px).
+- `src/components/Footer.astro` — footer.
+- `src/components/Widget.astro` + `src/lib/widget.js` — puts a stand-alone widget
+  HTML file from `src/widgets/` directly on a page (no iframe): its CSS is scoped
+  to its own section, SVG ids are prefixed, scripts run in their own block, and
+  relative file paths point at the 440-data site.
+- `src/widgets/` — the widget HTML files exactly as built. To update one, replace
+  the file; nothing else needs to change.
+- `src/pages/index.astro` — home page, sections in order. Gap between sections is
+  `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
+  the *visible* gaps equal.
+- `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
+
+## Data
+Live data comes from the `440-data` repo's GitHub Pages site
+(`https://mykal792.github.io/440-data/`). This repo never talks to Yahoo.
+
+## Design rules the owner set
+- Colors: charcoal #2d2d2d, panel gray #e4e4e4, mint #8aebc1. Font: Rotundo.
+- Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
+- Pills: all the same width (longest label); dark gray + white text on hover;
+  no outline. No pills on phones.
+- Menu panel drops over content (does not push it), full-width gray band with
+  rounded bottom corners, grab handle to close. No sound.
+- Keep the visible gaps between home sections equal.
+
+## Launch day
+Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
+add a `public/CNAME`, remove `noindex` from `src/layouts/Base.astro`, and point the
+domain's DNS (at Whois) at GitHub Pages.

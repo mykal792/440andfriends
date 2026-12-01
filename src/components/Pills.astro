@@ -1,0 +1,53 @@
+---
+// The 8 shortcut pills under the header (desktop and tablet only), then the dashed line.
+import { PILLS } from '../data/pages.js';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<nav class="pills label" aria-label="Shortcuts">
+  <div class="prow" id="pillRow">
+    {PILLS.map((p) => <a class="pill" href={`${base}/${p.slug}/`}><span>{p.name}</span></a>)}
+  </div>
+</nav>
+<div class="dashline pills-dash"></div>
+
+<style is:global>
+.pills{overflow-x:auto;scrollbar-width:none;padding:16px var(--gut) 18px}
+.pills::-webkit-scrollbar{display:none}
+.prow{display:grid;grid-template-columns:repeat(8,var(--pw));gap:var(--pgap);width:max-content;margin:0 auto}
+.pill{display:block;text-align:center;border-radius:999px;background:var(--panel);padding:9px 6px 8px;font-size:var(--pfs,13px);color:var(--ink);text-decoration:none;white-space:nowrap;transition:background-color .2s ease-out,color .2s ease-out}
+.pill>span{display:block;transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+@media (hover:hover){ .pill:hover{background:var(--ink);color:#fff} .pill:hover>span{transform:scale(.94)} }
+.pill:active>span{transform:scale(.88)}
+.pills-dash{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto}
+/* phones and small tablets: no pills (everything is in the menu) */
+@media (max-width:767px){
+  .pills{display:none}
+  .pills-dash{width:auto;margin:4px var(--gut) 0}
+}
+</style>
+
+<script is:inline>
+{
+  // All 8 pills share the width of the longest label. If the window is too
+  // narrow for that, the text shrinks just enough to fit on one row.
+  const root = document.documentElement;
+  const fit = () => {
+    const ps = [...document.querySelectorAll('#pillRow .pill')];
+    if (!ps.length || getComputedStyle(ps[0].parentElement.parentElement).display === 'none') return;
+    const cs = getComputedStyle(root);
+    const gap = parseFloat(cs.getPropertyValue('--pgap')) || 10;
+    const gut = parseFloat(getComputedStyle(document.querySelector('.pills')).paddingLeft) || 16;
+    root.style.setProperty('--pfs', '13px');
+    ps.forEach((x) => (x.style.width = 'max-content'));
+    const natural = Math.ceil(Math.max(...ps.map((x) => x.getBoundingClientRect().width)));
+    ps.forEach((x) => (x.style.width = ''));
+    const room = Math.floor((document.documentElement.clientWidth - 2 * gut - 7 * gap) / 8);
+    const w = Math.min(natural, room);
+    if (w < natural) root.style.setProperty('--pfs', Math.max(9, 13 * (w - 12) / (natural - 12)).toFixed(2) + 'px');
+    root.style.setProperty('--pw', w + 'px');
+  };
+  fit();
+  document.fonts && document.fonts.ready.then(fit);
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 80); });
+}
+</script>

@@ -1,0 +1,58 @@
+---
+import { FOOTER_COLUMNS, LINKS } from '../data/pages.js';
+import skull from './footer-skull.svg?raw';
+import insta from './footer-insta.svg?raw';
+import mail from './footer-mail.svg?raw';
+import yahoo from './footer-yahoo.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<footer class="foot">
+  <div class="in">
+    <div class="wdash"></div>
+    <div class="cols">
+      {FOOTER_COLUMNS.map((col) => (
+        <div class="links label">
+          {col.map((p) => <a href={`${base}/${p.slug}/`}>{p.footerLabel ?? p.name}</a>)}
+        </div>
+      ))}
+      <div class="side">
+        <div class="icons">
+          <a href={`${base}/`} aria-label="Home" set:html={skull} />
+          <a href={LINKS.instagram} aria-label="Instagram" set:html={insta} />
+          <a href={`mailto:${LINKS.email}`} aria-label={`Email ${LINKS.email}`} set:html={mail} />
+        </div>
+        <a class="yahoo" href={LINKS.yahooLeague} aria-label="Our league on Yahoo Fantasy" set:html={yahoo} />
+      </div>
+    </div>
+    <p class="credit">Fantasy data provided by <a href={LINKS.yahoo}>Yahoo Fantasy</a></p>
+  </div>
+</footer>
+
+<style is:global>
+.foot{background:#2e2e2e;color:#fff;padding:26px var(--gut) 22px;margin-top:var(--section-gap)}
+.foot .in{width:min(var(--rowW),100%);margin:0 auto}
+.foot .wdash{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='1.75' y1='2' x2='10.5' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px repeat-x;margin-bottom:34px}
+.foot .cols{display:grid;grid-template-columns:repeat(5,max-content);justify-content:space-between;gap:26px 24px;align-items:start}
+.foot a{color:#fff;text-decoration:none}
+.foot .links a{display:block;font-size:15px;line-height:20px;margin-bottom:24px;white-space:nowrap;transition:color .2s}
+.foot .links a:hover{color:var(--mint)}
+.foot .side{display:grid;justify-items:center;gap:30px}
+.foot .icons{display:flex;gap:22px;align-items:center}
+.foot .icons a{display:block;width:36px;height:36px}
+.foot .icons svg{width:100%;height:100%;fill:#fff;transition:fill .2s}
+.foot .icons a:hover svg{fill:var(--mint)}
+.foot .yahoo{display:block;width:96px}
+.foot .yahoo svg{width:100%;height:auto;fill:#fff;display:block}
+.foot .credit{font-size:12px;text-align:right;margin:8px 0 0;opacity:.9}
+.foot .credit a{text-decoration:underline}
+/* tablets: links on one row, icons on the row below */
+@media (min-width:701px) and (max-width:960px){
+  .foot .cols{grid-template-columns:repeat(4,max-content)}
+  .foot .side{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+}
+@media (max-width:700px){
+  .foot .cols{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
+  .foot .side{grid-column:1/-1;justify-items:start;margin-top:8px}
+  .foot .credit{text-align:left}
+}
+</style>

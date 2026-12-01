@@ -1,0 +1,34 @@
+---
+// Home page, in the same order as the current site.
+// Every section sits directly on the page (no iframes) and the gap between
+// sections is the same everywhere (--section-gap in the layout).
+import Base from '../layouts/Base.astro';
+import Widget from '../components/Widget.astro';
+import BonusSection from '../components/BonusSection.astro';
+---
+<Base>
+  <div class="home-stack">
+    <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
+    <Widget file="top-players.html" id="dot-pot" label="The Dot Pot" width={905} />
+    <Widget file="squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />
+    <Widget file="player-profiles.html" id="profiles" label="Player profiles" width={980} />
+    <Widget file="standings-and-power-lines.html" id="standings" label="Standings and power lines" width={944} />
+    <BonusSection />
+    <Widget file="dk-block.html" id="draftkings" label="DraftKings challenge and high scores" width={902} />
+  </div>
+</Base>
+
+<style is:global>
+.home-stack{display:flex;flex-direction:column;gap:var(--section-gap)}
+.home-stack>*{margin:0}
+/* A few widgets carry a little built-in white space at their top or bottom.
+   Trim it so the visible gap between every section is the same. */
+.home-stack>#dot-pot{margin-top:-5px}
+.home-stack>#profiles{margin-top:-12px;margin-bottom:-17px}
+.home-stack>#bonus{margin-top:-4px}
+@media (max-width:700px){
+  .home-stack>#dot-pot{margin-top:-6px}
+  .home-stack>#profiles{margin-top:-10px;margin-bottom:-11px}
+  .home-stack>#bonus{margin-top:-3px}
+}
+</style>

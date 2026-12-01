@@ -1,0 +1,15 @@
+---
+// Drops one of the stand-alone widget files onto the page as a normal section
+// (no iframe), so it grows and shrinks with its content.
+import { loadWidget } from '../lib/widget.js';
+
+interface Props { file: string; id: string; label?: string; width?: number }
+const { file, id, label, width } = Astro.props;
+const w = loadWidget(file, id);
+---
+<Fragment set:html={w.fontLinks.join('')} />
+<style is:global set:html={w.css}></style>
+<section class="widget" data-widget={id} id={id} aria-label={label} style={width ? `--w:${width}px` : undefined}>
+  <Fragment set:html={w.html} />
+</section>
+{w.js && <script is:inline set:html={w.js}></script>}

@@ -1,0 +1,52 @@
+---
+// BONUS heading, the four bonus buttons, and the Weekly Winners panel that
+// holds the flip-card grid (src/widgets/bonus-weekly-winners.html).
+import Widget from './Widget.astro';
+
+interface Props { pot?: string }
+const { pot = '$25.00' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const buttons = [
+  { label: 'Rules', href: `${base}/constitution/` },
+  { label: 'Past Champs', href: `${base}/bonus/#past-champs` },
+  { label: 'Categories', href: `${base}/bonus/#categories` },
+  { label: 'Payout', href: `${base}/bonus/#payout` },
+];
+---
+<section class="bonus-sec" id="bonus" aria-labelledby="bonus-h">
+  <div class="sec-head"><h2 id="bonus-h">BONUS</h2></div>
+  <div class="bonus-btns label">
+    {buttons.map((b) => <a class="pill" href={b.href}><span>{b.label}</span></a>)}
+  </div>
+  <div class="ww">
+    <div class="ww-head">
+      <h3>WEEKLY WINNERS</h3>
+      <span class="pot"><b>$</b>{pot.replace('$', '')}</span>
+    </div>
+    <div class="ww-dash"></div>
+    <Widget file="bonus-weekly-winners.html" id="weekly-winners" label="Weekly bonus winners" />
+  </div>
+</section>
+
+<style is:global>
+.sec-head{display:flex;align-items:center;gap:22px;margin:0 0 18px}
+.sec-head::before,.sec-head::after{content:"";flex:1;height:7px;border-radius:4px;background:#dcdcd9}
+.sec-head h2{margin:0;font:400 clamp(36px,4.4vw,50px)/1 var(--display);letter-spacing:.02em}
+.bonus-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,24px);margin:0 auto 22px;max-width:900px}
+.bonus-btns .pill{padding:11px 10px 10px;font-size:clamp(12px,1.3vw,16px)}
+.ww{background:var(--panel);border-radius:clamp(26px,4vw,48px);padding:clamp(22px,3vw,34px) clamp(12px,3vw,24px) clamp(18px,3vw,30px);max-width:920px;margin:0 auto}
+.ww-head,.ww-dash{margin-inline:clamp(0px,2vw,26px)}
+.ww-head{position:relative;display:flex;justify-content:center;align-items:center;min-height:44px}
+.ww-head h3{margin:0;font:400 clamp(26px,4vw,46px)/1 var(--display);letter-spacing:.06em}
+.ww .pot{position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px 5px;font:400 clamp(13px,1.5vw,18px)/1 var(--display);letter-spacing:.04em}
+.ww .pot b{color:var(--mint);font-weight:400}
+.ww-dash{height:3px;margin:18px 0 6px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='3'%3E%3Cline x1='1.5' y1='1.5' x2='8.5' y2='1.5' stroke='%23999' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left center/18px 3px repeat-x}
+/* the card grid was built for a fixed 5 across; give tablets 4 or 3 */
+@media (min-width:601px) and (max-width:960px){ [data-widget=weekly-winners] .bonus-grid{grid-template-columns:repeat(4,152px)!important} }
+@media (min-width:601px) and (max-width:780px){ [data-widget=weekly-winners] .bonus-grid{grid-template-columns:repeat(3,152px)!important} }
+@media (max-width:700px){
+  .bonus-btns{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ww-head{flex-direction:column;gap:10px}
+  .ww .pot{position:static;transform:none}
+}
+</style>

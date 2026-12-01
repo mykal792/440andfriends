@@ -1,0 +1,57 @@
+---
+import Header from '../components/Header.astro';
+import Pills from '../components/Pills.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props { title?: string; description?: string; noindex?: boolean }
+const { title, description = '440 & Friends Fantasy Football League', noindex = true } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex,nofollow" />}
+  <link rel="preload" href={`${base}/fonts/rotundo.otf`} as="font" type="font/otf" crossorigin />
+  <style is:global set:html={`
+    @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+    /* the site's own copy of Rotundo; widgets keep their embedded copies */
+    @font-face { font-family: 'Rotundo 440'; src: url(${base}/fonts/rotundo.otf) format('opentype'); font-display: swap; }
+  `}></style>
+  <style is:global>
+    :root{
+      color-scheme:light;
+      --ink:#2d2d2d; --panel:#e4e4e4; --mint:#8aebc1; --handle:#a3a2a2; --paper:#fff; --p:0;
+      --display:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;
+      --gut:max(4vw,16px);
+      --pw:121px; --pgap:10px;
+      --rowW:calc(8*var(--pw) + 7*var(--pgap));
+      --section-gap:72px;
+    }
+    @media (max-width:700px){ :root{ --section-gap:48px; } }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0}
+    body{background:var(--paper);color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+    body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#fff;z-index:60}
+    button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .label{font-family:var(--display);letter-spacing:.05em;text-transform:uppercase}
+    .dashline{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='1.75' y1='2' x2='10.5' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px repeat-x}
+    .page{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;padding-top:var(--section-gap)}
+    .page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
+    .soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
+  </style>
+  <slot name="head" />
+</head>
+<body>
+  <Header />
+  <Pills />
+  <main class="page" id="main">
+    <slot />
+  </main>
+  <Footer />
+</body>
+</html>

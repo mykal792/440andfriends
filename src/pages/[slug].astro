@@ -1,0 +1,14 @@
+---
+// Placeholder for every page that hasn't been rebuilt yet, so all links work.
+import Base from '../layouts/Base.astro';
+import { PAGES } from '../data/pages.js';
+
+export function getStaticPaths() {
+  return [...PAGES, { slug: 'login', name: 'Log In' }].map((p) => ({ params: { slug: p.slug }, props: { page: p } }));
+}
+const { page } = Astro.props;
+---
+<Base title={page.name}>
+  <h1 class="page-title">{page.name}</h1>
+  <p class="soon">This page is being rebuilt for the new site.</p>
+</Base>
