@@ -136,6 +136,34 @@ const cards = (cats.categories ?? []).map((cat) => {
   if (grid) {
     // tap to flip
     grid.addEventListener('click', (e) => { const c = e.target.closest('.s4-wc'); if (c) c.classList.toggle('s4-flipped'); });
+    // Centre each face between the arched title above and the name below.
+    // Titles arch to different depths and heads differ in height, so each card
+    // is measured on its own; the shift is stored in % so it holds at any size.
+    const centre = () => grid.querySelectorAll('.s4-wc').forEach((card) => {
+      const front = card.querySelector('.s4-wc-front');
+      const face = front.querySelector('.s4-wc-face');
+      const title = front.querySelector('.s4-wc-art svg');
+      const name = front.querySelector('.s4-wc-name');
+      if (!face || !title || !name) return;
+      face.style.transform = '';
+      const box = front.getBoundingClientRect();
+      if (!box.height) return;
+      const unit = box.height / 109.42;                 // card drawing units -> px
+      const tb = title.getBBox();
+      const titleBottom = box.top + (tb.y + tb.height) * unit;
+      let head = null;
+      face.querySelectorAll('svg > *').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0) head = head ? { top: Math.min(head.top, r.top), bottom: Math.max(head.bottom, r.bottom) } : { top: r.top, bottom: r.bottom };
+      });
+      if (!head) return;
+      const nr = name.getBoundingClientRect();
+      const nameTop = nr.top + nr.height * 0.12;          // top of the capital letters
+      const shift = ((nameTop - head.bottom) - (head.top - titleBottom)) / 2;
+      face.style.transform = `translateY(${(shift / face.getBoundingClientRect().height * 100).toFixed(3)}%)`;
+    });
+    centre();
+    document.fonts && document.fonts.ready.then(centre);
   }
 }
 </script>
