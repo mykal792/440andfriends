@@ -4,6 +4,10 @@
 // bank-ledger.json, that week's card fills in on the next site build
 // (the site rebuilds every 30 minutes).
 //
+// Faces are placed by the avatar's own circle (every avatar is drawn at the same
+// head size inside its circle), so heads match from card to card and big hair
+// just extends further instead of shrinking the face.
+//
 // Front: week title art + winner's face + name (or the category icon if the
 //        week hasn't been settled yet).
 // Back:  week title art + what they won it with + the category icon.
@@ -34,7 +38,7 @@ const face = (name) => {
       .replace(new RegExp(`(url\\(#)${e}(\\))`, 'g'), `$1av-${key}-${id}$2`)
       .replace(new RegExp(`(href="#)${e}(")`, 'g'), `$1av-${key}-${id}$2`);
   }
-  return svg.replace('<svg', '<svg class="s4-wc-facesvg" preserveAspectRatio="xMidYMax meet"');
+  return svg.replace('<svg', '<svg class="s4-wc-facesvg" preserveAspectRatio="xMidYMid meet"');
 };
 
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase();
@@ -108,8 +112,8 @@ const cards = (cats.categories ?? []).map((cat) => {
 .s4-wc-side{position:absolute;inset:0;display:block;background:#fff;border-radius:17.69%/12.01%;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .s4-wc-back{transform:rotateY(180deg)}
 .s4-wc-art svg{position:absolute;inset:0;width:100%;height:100%}
-.s4-wc-face{position:absolute;left:20%;top:26.5%;width:60%;height:52.5%}
-.s4-wc-face svg{display:block;width:100%;height:100%}
+.s4-wc-face{position:absolute;left:0;top:17.47%;width:100%;aspect-ratio:1}
+.s4-wc-face svg{display:block;width:100%;height:100%;overflow:visible}
 .s4-wc-ph{position:absolute;left:19.2%;top:30.7%;width:61.7%;aspect-ratio:1}
 .s4-wc-ph svg,.s4-wc-ico svg{display:block;width:100%;height:100%}
 .s4-wc-name{position:absolute;left:4%;right:4%;top:84.6%;text-align:center;font:400 13cqw/1 var(--display);letter-spacing:.03em;color:#2d2d2d;white-space:nowrap}
@@ -132,11 +136,6 @@ const cards = (cats.categories ?? []).map((cat) => {
   if (grid) {
     // tap to flip
     grid.addEventListener('click', (e) => { const c = e.target.closest('.s4-wc'); if (c) c.classList.toggle('s4-flipped'); });
-    // fit each face drawing tightly to the head, chin at the bottom
-    const fit = () => grid.querySelectorAll('.s4-wc-facesvg').forEach((s) => {
-      try { const b = s.getBBox(); if (b.width > 0) s.setAttribute('viewBox', `${b.x} ${b.y} ${b.width} ${b.height}`); } catch (e) {}
-    });
-    fit();
   }
 }
 </script>
