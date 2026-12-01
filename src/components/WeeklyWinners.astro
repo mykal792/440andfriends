@@ -4,9 +4,10 @@
 // bank-ledger.json, that week's card fills in on the next site build
 // (the site rebuilds every 30 minutes).
 //
-// Faces are placed by the avatar's own circle (every avatar is drawn at the same
-// head size inside its circle), so heads match from card to card and big hair
-// just extends further instead of shrinking the face.
+// Faces come from the avatar library (src/lib/avatars.js): the head-only style
+// (440-data/docs/avatars-head/) is drawn at card scale, so every head is the same
+// size. Anyone without a head-only file yet falls back to the circle avatar,
+// placed by its circle. Each face is then centred between the title and name.
 //
 // Front: week title art + winner's face + name (or the category icon if the
 //        week hasn't been settled yet).
@@ -14,10 +15,10 @@
 import ledgerRaw from '../data/live/bank-ledger.json';
 import cats from '../data/live/bonus-categories.json';
 import layout from './bonus-art/layout.json';
+import { avatarSvg, avatarSize, hasAvatar } from '../lib/avatars.js';
 
 const titles = import.meta.glob('./bonus-art/week-*-title.svg', { query: '?raw', import: 'default', eager: true });
 const icons = import.meta.glob('./bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
-const faces = import.meta.glob('../data/live/avatars/*.svg', { query: '?raw', import: 'default', eager: true });
 
 const art = (set, w, kind) => set[`./bonus-art/week-${w}-${kind}.svg`] ?? '';
 
@@ -25,20 +26,14 @@ const art = (set, w, kind) => set[`./bonus-art/week-${w}-${kind}.svg`] ?? '';
 const season = Object.keys(ledgerRaw).filter((k) => /^\d{4}$/.test(k)).sort().pop();
 const weeks = ledgerRaw[season] ?? {};
 
-// one face per manager: drop the gray circle behind the head, make ids unique
+// One face per winner. Head-only art is 1 unit = 1 card unit (card is 74.28 wide).
 const face = (name) => {
-  const key = String(name).toLowerCase();
-  let svg = faces[`../data/live/avatars/${key}.svg`];
-  if (!svg) return '';
-  svg = svg.replace(/<\?xml[^>]*\?>/g, '').replace(/<circle[^>]*#e4e4e4[^>]*\/>/i, '');
-  const ids = [...new Set([...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))].sort((a, b) => b.length - a.length);
-  for (const id of ids) {
-    const e = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    svg = svg.replace(new RegExp(`(\\sid=")${e}(")`, 'g'), `$1av-${key}-${id}$2`)
-      .replace(new RegExp(`(url\\(#)${e}(\\))`, 'g'), `$1av-${key}-${id}$2`)
-      .replace(new RegExp(`(href="#)${e}(")`, 'g'), `$1av-${key}-${id}$2`);
+  if (hasAvatar(name, 'avatars-head')) {
+    const s = avatarSize(name, 'avatars-head');
+    const w = s ? (s.w / 74.28) * 100 : 56;
+    return { mode: 'head', style: `width:${w.toFixed(2)}%;left:${((100 - w) / 2).toFixed(2)}%`, svg: avatarSvg(name, 'avatars-head', { className: 's4-wc-facesvg' }) };
   }
-  return svg.replace('<svg', '<svg class="s4-wc-facesvg" preserveAspectRatio="xMidYMid meet"');
+  return { mode: 'circle', style: '', svg: avatarSvg(name, 'avatars', { stripCircle: true, className: 's4-wc-facesvg', attrs: 'preserveAspectRatio="xMidYMid meet"' }) };
 };
 
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase();
@@ -75,7 +70,7 @@ const cards = (cats.categories ?? []).map((cat) => {
     label: cat.label,
     settled,
     name: settled ? managers.join(' & ') : 'TBD',
-    face: settled ? face(managers[0]) : '',
+    face: settled ? face(managers[0]) : null,
     title: art(titles, cat.week, 'title'),
     icon: art(icons, cat.week, 'icon'),
     l1, l2,
@@ -90,7 +85,7 @@ const cards = (cats.categories ?? []).map((cat) => {
         <span class="s4-wc-side s4-wc-front">
           <span class="s4-wc-art" set:html={c.title} />
           {c.settled
-            ? <span class="s4-wc-face" set:html={c.face} />
+            ? <span class={`s4-wc-face s4-wc-${c.face.mode}`} style={c.face.style || undefined} set:html={c.face.svg} />
             : <span class="s4-wc-ph" set:html={c.icon} />}
           <span class={`s4-wc-name${c.name.length > 10 ? ' s4-wc-long' : ''}`}>{c.name}</span>
         </span>
@@ -112,8 +107,11 @@ const cards = (cats.categories ?? []).map((cat) => {
 .s4-wc-side{position:absolute;inset:0;display:block;background:#fff;border-radius:17.69%/12.01%;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .s4-wc-back{transform:rotateY(180deg)}
 .s4-wc-art svg{position:absolute;inset:0;width:100%;height:100%}
-.s4-wc-face{position:absolute;left:0;top:17.47%;width:100%;aspect-ratio:1}
+.s4-wc-face{position:absolute}
 .s4-wc-face svg{display:block;width:100%;height:100%;overflow:visible}
+.s4-wc-face.s4-wc-head{top:26%}
+.s4-wc-face.s4-wc-head svg{height:auto}
+.s4-wc-face.s4-wc-circle{left:0;top:17.47%;width:100%;aspect-ratio:1}
 .s4-wc-ph{position:absolute;left:19.2%;top:30.7%;width:61.7%;aspect-ratio:1}
 .s4-wc-ph svg,.s4-wc-ico svg{display:block;width:100%;height:100%}
 .s4-wc-name{position:absolute;left:4%;right:4%;top:84.6%;text-align:center;font:400 13cqw/1 var(--display);letter-spacing:.03em;color:#2d2d2d;white-space:nowrap}
@@ -152,7 +150,8 @@ const cards = (cats.categories ?? []).map((cat) => {
       const tb = title.getBBox();
       const titleBottom = box.top + (tb.y + tb.height) * unit;
       let head = null;
-      face.querySelectorAll('svg > *').forEach((el) => {
+      if (face.classList.contains('s4-wc-head')) { const r = face.getBoundingClientRect(); head = { top: r.top, bottom: r.bottom }; }
+      else face.querySelectorAll('svg > *').forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.height > 0) head = head ? { top: Math.min(head.top, r.top), bottom: Math.max(head.bottom, r.bottom) } : { top: r.top, bottom: r.bottom };
       });

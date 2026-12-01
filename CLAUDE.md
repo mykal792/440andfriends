@@ -25,11 +25,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/components/WeeklyWinners.astro` — the Weekly Winners flip cards, BUILT
   FROM DATA: `bank-ledger.json` (category winner per week, written by
   `settle_week.py --apply` in 440-data), `bonus-categories.json`, and the faces in
-  440-data `docs/avatars/` (gray circle stripped). Week title + category icon art
+  avatar library (head-only style, circle style as fallback). Week title + category icon art
   lives in `src/components/bonus-art/` (extracted from the owner's card SVGs).
   Back-of-card sentences per category are in `backText()`. Never hand-edit cards.
-- `src/data/live/` — cached copies of 440-data JSON + avatars, refreshed by
-  `scripts/sync-widgets.mjs` on every build.
+- `src/data/live/` — cached copies of 440-data JSON + the avatar library,
+  refreshed by `scripts/sync-widgets.mjs` on every build.
+- Avatar library: 440-data `docs/<style>/<key>.svg` (guide: 440-data
+  `docs/AVATARS.md`). Styles: avatars (head on gray circle), avatars-head (head
+  only, drawn at Weekly Winners card scale), avatars-profile, avatars-box,
+  avatars-dance, avatars-motion. Use `src/lib/avatars.js` (`avatarSvg`,
+  `hasAvatar`, `avatarSize`) instead of loading avatar files directly. New
+  members not yet in season.json go in EXTRA_KEYS in the sync script.
 - `src/pages/index.astro` — home page, sections in order. On phones (<=600px) the
   whole stack is laid out at 290px wide and scaled up with CSS zoom (--mz), the
   way the old Wix mobile site worked, so widgets look like they did there. Gap between sections is

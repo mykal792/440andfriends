@@ -46,17 +46,30 @@ for (const [src, dest] of Object.entries(DATA_FILES)) {
   try { const txt = await get(RAW + src); JSON.parse(txt); fs.writeFileSync(path.join(DATA_DEST, dest), txt); console.log(`  data  ${dest}`); }
   catch (e) { console.log(`  keep  ${dest} (${e.message})`); }
 }
-// every manager who appears in the ledger or the season file gets a face
-const names = new Set();
+// ---- avatar library: 440-data/docs/<style>/<key>.svg (see 440-data/docs/AVATARS.md) ----
+// Every style is tried for every known manager: everyone in season.json and the
+// ledger, plus anyone listed in EXTRA_KEYS (new members before their first season).
+const STYLES = ['avatars', 'avatars-head', 'avatars-profile', 'avatars-box', 'avatars-dance', 'avatars-motion'];
+const EXTRA_KEYS = ['cam', 'chipper'];
+const keys = new Set(EXTRA_KEYS);
 try {
   const ledger = JSON.parse(fs.readFileSync(path.join(DATA_DEST, 'bank-ledger.json'), 'utf8'));
-  JSON.stringify(ledger).replace(/"managers":\s*\[([^\]]*)\]/g, (m, list) => { for (const n of list.match(/"([^"]+)"/g) || []) names.add(n.slice(1, -1).toLowerCase()); });
+  JSON.stringify(ledger).replace(/"managers":\s*\[([^\]]*)\]/g, (m, list) => { for (const n of list.match(/"([^"]+)"/g) || []) keys.add(n.slice(1, -1).toLowerCase()); });
   const season = JSON.parse(fs.readFileSync(path.join(DATA_DEST, 'season.json'), 'utf8'));
-  for (const m of season.managers || []) names.add(String(m.key).toLowerCase());
+  for (const m of season.managers || []) keys.add(String(m.key).toLowerCase());
 } catch {}
-for (const n of names) {
-  if (!/^[a-z0-9-]+$/.test(n)) continue;
-  try { const svg = await get(RAW + 'docs/avatars/' + n + '.svg'); if (svg.includes('<svg')) fs.writeFileSync(path.join(DATA_DEST, 'avatars', n + '.svg'), svg); }
-  catch (e) { console.log(`  keep  avatars/${n}.svg (${e.message})`); }
-}
-console.log(`Faces synced: ${names.size}`);
+let faces = 0;
+await Promise.all(STYLES.map(async (style) => {
+  fs.mkdirSync(path.join(DATA_DEST, style), { recursive: true });
+  for (const k of keys) {
+    if (!/^[a-z0-9-]+$/.test(k)) continue;
+    try {
+      const r = await fetch(RAW + `docs/${style}/${k}.svg?t=${Date.now()}`, { signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) continue;                       // this person has no art in this style yet
+      if (!r.ok) throw new Error(r.status);
+      const svg = await r.text();
+      if (svg.includes('<svg')) { fs.writeFileSync(path.join(DATA_DEST, style, `${k}.svg`), svg); faces++; }
+    } catch (e) { console.log(`  keep  ${style}/${k}.svg (${e.message})`); }
+  }
+}));
+console.log(`Avatar library synced: ${faces} files for ${keys.size} people.`);
