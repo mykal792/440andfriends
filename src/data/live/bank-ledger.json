@@ -1,0 +1,571 @@
+{
+  "_comment": "Who won what, by season and week. Hand-editable on purpose \u2014 the commissioner has the final say, and a tie or a judgment call should never depend on a script. settle_week.py proposes entries; you confirm them here. Playoff payouts and the Thanksgiving DraftKings go in the awards array \u2014 never edit the HTML for those, or the bank column and this file will disagree.",
+  "2026": {
+    "awards": [
+      {
+        "manager": "ANTHONY",
+        "label": "Turkey DK 1st",
+        "short": "Thanksgiving",
+        "amount": 75,
+        "kind": "dk",
+        "week": 12
+      },
+      {
+        "manager": "GREG",
+        "label": "Turkey DK 2nd",
+        "short": "Thanksgiving",
+        "amount": 25,
+        "kind": "dk",
+        "week": 12
+      },
+      {
+        "manager": "HAYDEN",
+        "label": "Squid Game Winner",
+        "short": "Squid Game",
+        "amount": 100,
+        "kind": "squid",
+        "week": 12
+      }
+    ],
+    "1": {
+      "high": {
+        "managers": [
+          "HAYDEN"
+        ],
+        "value": "184.00"
+      },
+      "category": {
+        "managers": [
+          "GARRETT"
+        ],
+        "value": "33.90",
+        "detail": "D'Andre Swift"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "SCARPITTI"
+          ],
+          "value": "41.66",
+          "detail": "Josh Allen"
+        },
+        "RB": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "36.80",
+          "detail": "Derrick Henry"
+        },
+        "WR": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "31.70",
+          "detail": "Christian Watson"
+        },
+        "TE": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "20.00",
+          "detail": "Trey McBride"
+        }
+      }
+    },
+    "2": {
+      "high": {
+        "managers": [
+          "SCARPITTI"
+        ],
+        "value": "146.62"
+      },
+      "category": {
+        "managers": [
+          "GANGUS"
+        ],
+        "value": "106.64",
+        "detail": "lost to COYNE"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "SCARPITTI"
+          ],
+          "value": "46.82",
+          "detail": "Josh Allen"
+        },
+        "RB": {
+          "managers": [
+            "COYNE"
+          ],
+          "value": "27.20",
+          "detail": "Jonathan Taylor"
+        },
+        "WR": {
+          "managers": [
+            "SCARPITTI"
+          ],
+          "value": "40.00",
+          "detail": "Jaxon Smith-Njigba"
+        },
+        "TE": {
+          "managers": [
+            "GRAHAM"
+          ],
+          "value": "22.60",
+          "detail": "Travis Kelce"
+        }
+      }
+    },
+    "3": {
+      "high": {
+        "managers": [
+          "HAYDEN"
+        ],
+        "value": "145.48"
+      },
+      "category": {
+        "managers": [
+          "GARRETT"
+        ],
+        "value": "37.90",
+        "detail": "Jahmyr Gibbs"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "COYNE"
+          ],
+          "value": "39.28",
+          "detail": "Brock Purdy"
+        },
+        "RB": {
+          "managers": [
+            "GARRETT"
+          ],
+          "value": "37.90",
+          "detail": "Jahmyr Gibbs"
+        },
+        "WR": {
+          "managers": [
+            "SCARPITTI"
+          ],
+          "value": "32.36",
+          "detail": "Jaxon Smith-Njigba"
+        },
+        "TE": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "24.60",
+          "detail": "Brock Bowers"
+        }
+      }
+    },
+    "4": {
+      "high": {
+        "managers": [
+          "GANGUS"
+        ],
+        "value": "151.68"
+      },
+      "category": {
+        "managers": [
+          "GARRETT"
+        ],
+        "value": "105.00",
+        "detail": "beat SCOTTY"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "ANTHONY"
+          ],
+          "value": "32.16",
+          "detail": "Drake Maye"
+        },
+        "RB": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "32.40",
+          "detail": "Kenneth Walker III"
+        },
+        "WR": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "40.20",
+          "detail": "Tetairoa McMillan"
+        },
+        "TE": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "17.60",
+          "detail": "Brock Bowers"
+        }
+      }
+    },
+    "5": {
+      "high": {
+        "managers": [
+          "SCARPITTI"
+        ],
+        "value": "168.20"
+      },
+      "category": {
+        "managers": [
+          "ANTHONY"
+        ],
+        "value": "49.46",
+        "detail": "Drake Maye"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "ANTHONY"
+          ],
+          "value": "49.46",
+          "detail": "Drake Maye"
+        },
+        "RB": {
+          "managers": [
+            "GARRETT"
+          ],
+          "value": "37.20",
+          "detail": "Jahmyr Gibbs"
+        },
+        "WR": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "31.30",
+          "detail": "Christian Watson"
+        },
+        "TE": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "26.90",
+          "detail": "Isaiah Likely"
+        }
+      }
+    },
+    "6": {
+      "high": {
+        "managers": [
+          "SCHILLING"
+        ],
+        "value": "128.16"
+      },
+      "category": {
+        "managers": [
+          "GANGUS"
+        ],
+        "value": "1.66",
+        "detail": "beat SCOTTY"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "37.34",
+          "detail": "Trevor Lawrence"
+        },
+        "RB": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "28.90",
+          "detail": "Kenneth Walker III"
+        },
+        "WR": {
+          "managers": [
+            "SCOTTY"
+          ],
+          "value": "24.50",
+          "detail": "Malik Nabers"
+        },
+        "TE": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "20.90",
+          "detail": "Isaiah Likely"
+        }
+      }
+    },
+    "7": {
+      "high": {
+        "managers": [
+          "SCHILLING"
+        ],
+        "value": "147.58"
+      },
+      "category": {
+        "managers": [
+          "SCARPITTI"
+        ],
+        "value": "28.80",
+        "detail": "Jaxon Smith-Njigba"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "36.88",
+          "detail": "Joe Burrow"
+        },
+        "RB": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "25.50",
+          "detail": "Bucky Irving"
+        },
+        "WR": {
+          "managers": [
+            "SCARPITTI"
+          ],
+          "value": "28.80",
+          "detail": "Jaxon Smith-Njigba"
+        },
+        "TE": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "24.10",
+          "detail": "Trey McBride"
+        }
+      }
+    },
+    "8": {
+      "high": {
+        "managers": [
+          "GARRETT"
+        ],
+        "value": "156.00"
+      },
+      "category": {
+        "managers": [
+          "GREG"
+        ],
+        "value": "34.50",
+        "detail": "Tee Higgins"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "53.48",
+          "detail": "Joe Burrow"
+        },
+        "RB": {
+          "managers": [
+            "SCARPITTI"
+          ],
+          "value": "30.90",
+          "detail": "Bhayshul Tuten"
+        },
+        "WR": {
+          "managers": [
+            "GREG"
+          ],
+          "value": "34.50",
+          "detail": "Tee Higgins"
+        },
+        "TE": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "24.70",
+          "detail": "Brock Bowers"
+        }
+      }
+    },
+    "9": {
+      "high": {
+        "managers": [
+          "GANGUS"
+        ],
+        "value": "144.68"
+      },
+      "category": {
+        "managers": [
+          "GANGUS"
+        ],
+        "value": "50.12",
+        "detail": "beating SCARPITTI"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "44.18",
+          "detail": "Jordan Love"
+        },
+        "RB": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "36.30",
+          "detail": "Kenneth Walker III"
+        },
+        "WR": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "30.50",
+          "detail": "CeeDee Lamb"
+        },
+        "TE": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "20.80",
+          "detail": "Brock Bowers"
+        }
+      }
+    },
+    "10": {
+      "high": {
+        "managers": [
+          "GARRETT"
+        ],
+        "value": "164.22"
+      },
+      "category": {
+        "managers": [
+          "GANGUS"
+        ],
+        "value": "0.12",
+        "detail": "lost to GRAHAM"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "GREG"
+          ],
+          "value": "47.42",
+          "detail": "Patrick Mahomes"
+        },
+        "RB": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "46.30",
+          "detail": "Christian McCaffrey"
+        },
+        "WR": {
+          "managers": [
+            "SCOTTY"
+          ],
+          "value": "32.60",
+          "detail": "Ja'Marr Chase"
+        },
+        "TE": {
+          "managers": [
+            "GANGUS"
+          ],
+          "value": "25.20",
+          "detail": "Isaiah Likely"
+        }
+      }
+    },
+    "11": {
+      "high": {
+        "managers": [
+          "GRAHAM"
+        ],
+        "value": "137.26"
+      },
+      "category": {
+        "managers": [
+          "GREG"
+        ],
+        "value": "18.50",
+        "detail": "Tyler Bass"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "GARRETT"
+          ],
+          "value": "45.90",
+          "detail": "Dak Prescott"
+        },
+        "RB": {
+          "managers": [
+            "ANTHONY"
+          ],
+          "value": "34.90",
+          "detail": "Jonah Coleman"
+        },
+        "WR": {
+          "managers": [
+            "SCHILLING"
+          ],
+          "value": "26.70",
+          "detail": "CeeDee Lamb"
+        },
+        "TE": {
+          "managers": [
+            "GRAHAM"
+          ],
+          "value": "22.40",
+          "detail": "Travis Kelce"
+        }
+      }
+    },
+    "12": {
+      "high": {
+        "managers": [
+          "COYNE"
+        ],
+        "value": "176.50"
+      },
+      "category": {
+        "managers": [
+          "GRAHAM"
+        ],
+        "value": "58.50",
+        "detail": "Chuba Hubbard + Kyren Williams"
+      },
+      "dots": {
+        "QB": {
+          "managers": [
+            "COYNE"
+          ],
+          "value": "31.30",
+          "detail": "Caleb Williams"
+        },
+        "RB": {
+          "managers": [
+            "GARRETT"
+          ],
+          "value": "49.70",
+          "detail": "Jahmyr Gibbs"
+        },
+        "WR": {
+          "managers": [
+            "COYNE"
+          ],
+          "value": "41.50",
+          "detail": "DeVonta Smith"
+        },
+        "TE": {
+          "managers": [
+            "HAYDEN"
+          ],
+          "value": "15.80",
+          "detail": "Michael Mayer"
+        }
+      }
+    }
+  }
+}

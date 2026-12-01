@@ -1,0 +1,142 @@
+---
+// Weekly bonus winner cards, built from the league data instead of hand-made
+// HTML. After settle_week.py --apply writes a week into 440-data's
+// bank-ledger.json, that week's card fills in on the next site build
+// (the site rebuilds every 30 minutes).
+//
+// Front: week title art + winner's face + name (or the category icon if the
+//        week hasn't been settled yet).
+// Back:  week title art + what they won it with + the category icon.
+import ledgerRaw from '../data/live/bank-ledger.json';
+import cats from '../data/live/bonus-categories.json';
+import layout from './bonus-art/layout.json';
+
+const titles = import.meta.glob('./bonus-art/week-*-title.svg', { query: '?raw', import: 'default', eager: true });
+const icons = import.meta.glob('./bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
+const faces = import.meta.glob('../data/live/avatars/*.svg', { query: '?raw', import: 'default', eager: true });
+
+const art = (set, w, kind) => set[`./bonus-art/week-${w}-${kind}.svg`] ?? '';
+
+// latest season in the ledger
+const season = Object.keys(ledgerRaw).filter((k) => /^\d{4}$/.test(k)).sort().pop();
+const weeks = ledgerRaw[season] ?? {};
+
+// one face per manager: drop the gray circle behind the head, make ids unique
+const face = (name) => {
+  const key = String(name).toLowerCase();
+  let svg = faces[`../data/live/avatars/${key}.svg`];
+  if (!svg) return '';
+  svg = svg.replace(/<\?xml[^>]*\?>/g, '').replace(/<circle[^>]*#e4e4e4[^>]*\/>/i, '');
+  const ids = [...new Set([...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))].sort((a, b) => b.length - a.length);
+  for (const id of ids) {
+    const e = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    svg = svg.replace(new RegExp(`(\\sid=")${e}(")`, 'g'), `$1av-${key}-${id}$2`)
+      .replace(new RegExp(`(url\\(#)${e}(\\))`, 'g'), `$1av-${key}-${id}$2`)
+      .replace(new RegExp(`(href="#)${e}(")`, 'g'), `$1av-${key}-${id}$2`);
+  }
+  return svg.replace('<svg', '<svg class="s4-wc-facesvg" preserveAspectRatio="xMidYMax meet"');
+};
+
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase();
+const shortName = (n) => {
+  const parts = String(n).split(' ');
+  return n.length > 15 && parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : n;
+};
+// The back-of-card sentence for each kind of category
+const backText = (key, c) => {
+  const v = c.value ?? '';
+  const d = c.detail ?? '';
+  const who = (c.managers ?? []).join(' & ');
+  const opp = (d.match(/(?:to|beat|beating)\s+([A-Za-z'-]+)/i) || [])[1];
+  switch (key) {
+    case 'match-up-blues': return [who, `${v} pts in the loss${opp ? ` to ${cap(opp)}` : ''}.`];
+    case 'lucky-duck': return [who, `Won with ${v} points.`];
+    case 'photo-finish':
+    case 'blow-out': return [who, `Won by ${v} pts.`];
+    case 'bad-beat': return [who, `Lost by ${v} pts.`];
+    case 'one-two-punch': return [d || who, `${v} combined pts.`];
+    case 'points-against': return [who, `${v} pts against.`];
+    default: return [d ? shortName(d) : who, `${v} pts.`];
+  }
+};
+
+const cards = (cats.categories ?? []).map((cat) => {
+  const won = weeks[String(cat.week)]?.category;
+  const managers = won?.managers?.filter(Boolean) ?? [];
+  const settled = managers.length > 0;
+  const [l1, l2] = settled ? backText(cat.key, won) : [cat.description, ''];
+  const ib = layout[cat.week]?.iconBox ?? [47.9, 82.8, 69.7, 104.6];
+  return {
+    week: cat.week,
+    label: cat.label,
+    settled,
+    name: settled ? managers.join(' & ') : 'TBD',
+    face: settled ? face(managers[0]) : '',
+    title: art(titles, cat.week, 'title'),
+    icon: art(icons, cat.week, 'icon'),
+    l1, l2,
+    iconStyle: `left:${(ib[0] / 74.28 * 100).toFixed(2)}%;top:${(ib[1] / 109.42 * 100).toFixed(2)}%;width:${((ib[2] - ib[0]) / 74.28 * 100).toFixed(2)}%`,
+  };
+});
+---
+<div class="s4-wc-grid" id="weeklyWinners">
+  {cards.map((c) => (
+    <button class="s4-wc" type="button" aria-label={`Week ${c.week}, ${c.label}: ${c.name}. Tap to flip.`}>
+      <span class="s4-wc-in">
+        <span class="s4-wc-side s4-wc-front">
+          <span class="s4-wc-art" set:html={c.title} />
+          {c.settled
+            ? <span class="s4-wc-face" set:html={c.face} />
+            : <span class="s4-wc-ph" set:html={c.icon} />}
+          <span class={`s4-wc-name${c.name.length > 10 ? ' s4-wc-long' : ''}`}>{c.name}</span>
+        </span>
+        <span class="s4-wc-side s4-wc-back">
+          <span class="s4-wc-art" set:html={c.title} />
+          <span class="s4-wc-txt"><span class="s4-wc-l1">{c.l1}</span>{c.l2 && <span class="s4-wc-l2">{c.l2}</span>}</span>
+          <span class="s4-wc-ico" style={c.iconStyle} set:html={c.icon} />
+        </span>
+      </span>
+    </button>
+  ))}
+</div>
+
+<style is:global>
+.s4-wc-grid{display:grid;grid-template-columns:repeat(5,152px);gap:20px;justify-content:center}
+.s4-wc{display:block;width:100%;aspect-ratio:74.28/109.42;border:0;padding:0;background:none;cursor:pointer;perspective:1000px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
+.s4-wc-in{position:relative;display:block;width:100%;height:100%;transition:transform .7s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
+.s4-wc.s4-flipped .s4-wc-in{transform:rotateY(180deg)}
+.s4-wc-side{position:absolute;inset:0;display:block;background:#fff;border-radius:17.69%/12.01%;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.s4-wc-back{transform:rotateY(180deg)}
+.s4-wc-art svg{position:absolute;inset:0;width:100%;height:100%}
+.s4-wc-face{position:absolute;left:20%;top:26.5%;width:60%;height:52.5%}
+.s4-wc-face svg{display:block;width:100%;height:100%}
+.s4-wc-ph{position:absolute;left:19.2%;top:30.7%;width:61.7%;aspect-ratio:1}
+.s4-wc-ph svg,.s4-wc-ico svg{display:block;width:100%;height:100%}
+.s4-wc-name{position:absolute;left:4%;right:4%;top:84.6%;text-align:center;font:400 13cqw/1 var(--display);letter-spacing:.03em;color:#2d2d2d;white-space:nowrap}
+.s4-wc-name.s4-wc-long{font-size:10.5cqw}
+.s4-wc-txt{position:absolute;left:15.9%;right:9%;top:33.6%;text-align:left;font:500 8.4cqw/1.55 'Madefor 440','Wix Madefor Text',ui-sans-serif,system-ui,sans-serif}
+.s4-wc-l1{display:block;color:#333}
+.s4-wc-l2{display:block;color:#a9a9a9}
+.s4-wc-ico{position:absolute;aspect-ratio:1}
+.s4-wc:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-radius:12%}
+/* tablets: 4 across, phones: 3 across */
+@media (min-width:601px) and (max-width:960px){ .s4-wc-grid{grid-template-columns:repeat(4,152px)} }
+@media (min-width:601px) and (max-width:780px){ .s4-wc-grid{grid-template-columns:repeat(3,152px)} }
+@media (max-width:600px){ .s4-wc-grid{grid-template-columns:repeat(3,81px);gap:10px} }
+@media (prefers-reduced-motion:reduce){ .s4-wc-in{transition:none} }
+</style>
+
+<script is:inline>
+{
+  const grid = document.getElementById('weeklyWinners');
+  if (grid) {
+    // tap to flip
+    grid.addEventListener('click', (e) => { const c = e.target.closest('.s4-wc'); if (c) c.classList.toggle('s4-flipped'); });
+    // fit each face drawing tightly to the head, chin at the bottom
+    const fit = () => grid.querySelectorAll('.s4-wc-facesvg').forEach((s) => {
+      try { const b = s.getBBox(); if (b.width > 0) s.setAttribute('viewBox', `${b.x} ${b.y} ${b.width} ${b.height}`); } catch (e) {}
+    });
+    fit();
+  }
+}
+</script>

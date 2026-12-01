@@ -7,6 +7,18 @@ import Widget from '../components/Widget.astro';
 import BonusSection from '../components/BonusSection.astro';
 ---
 <Base>
+  <script is:inline>
+  {
+    // Phones: like the current mobile site, every section is laid out at 290px
+    // wide and then scaled up to fill the screen (18px margin each side).
+    const r = document.documentElement;
+    const set = () => {
+      const w = r.clientWidth;
+      r.style.setProperty('--mz', w <= 600 ? Math.min(2, Math.max(1, (w - 36) / 290)).toFixed(4) : '1');
+    };
+    set(); addEventListener('resize', set);
+  }
+  </script>
   <div class="s4-home-stack">
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
     <Widget file="top-players.html" id="dot-pot" label="The Dot Pot" width={905} />
@@ -46,8 +58,23 @@ import BonusSection from '../components/BonusSection.astro';
 }
 /* waiver wire: same space below it as above it */
 [data-widget=draftkings] .tickbar{margin-bottom:25px!important}
+/* Phones: a 290px column scaled up to the screen width (see script above).
+   Spacing values here are in that 290px world. */
+@media (max-width:600px){
+  .s4-home-stack{width:290px;margin:0 auto;zoom:var(--mz,1)}
+  /* the scoreboard adds its own 16px side padding on phones; line it up with the rest */
+  html [data-widget=scoreboard]{padding-left:0!important;padding-right:0!important}
+  .s4-page{padding-top:22px}
+  /* the profiles widget's small-phone layout, so it always fits 290px */
+  html [data-widget=profiles]{--col:136px;--gap:14px;--row-gap:10px}
+  html [data-widget=profiles] .pp{padding:10px 0}
+  html [data-widget=profiles] .pp-grid{max-width:calc(2 * 136px + 14px)}
+  html [data-widget=profiles] .pp-title{margin-bottom:14px;max-width:290px}
+  html [data-widget=profiles] .pp-card img{width:108px;margin:0 auto}
+  html [data-widget=profiles] .pp-name{margin-top:8px;height:32px;line-height:32px;font-size:13px}
+}
 @media (max-width:700px){
-  .s4-home-stack{--g-dot:24px;--g-squid:18px;--g-prof:36px;--g-stand:24px;--g-bonus:32px;--g-dk:24px}
+  .s4-home-stack{--g-dot:20px;--g-squid:16px;--g-prof:28px;--g-stand:20px;--g-bonus:28px;--g-dk:20px}
   .s4-home-stack>#dot-pot{margin-top:calc(var(--g-dot) - 6px)}
   .s4-home-stack>#profiles{margin-top:calc(var(--g-prof) - 10px);margin-bottom:-11px}
   .s4-home-stack>#bonus{margin-top:calc(var(--g-bonus) - 3px)}

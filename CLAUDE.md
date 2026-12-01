@@ -22,7 +22,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   minutes, so editing a widget in 440-data reaches the site automatically.
   Don't hand-edit widgets here; edit them in 440-data. Placement/spacing tweaks
   belong in the page files (e.g. `src/pages/index.astro`), not in the widgets.
-- `src/pages/index.astro` — home page, sections in order. Gap between sections is
+- `src/components/WeeklyWinners.astro` — the Weekly Winners flip cards, BUILT
+  FROM DATA: `bank-ledger.json` (category winner per week, written by
+  `settle_week.py --apply` in 440-data), `bonus-categories.json`, and the faces in
+  440-data `docs/avatars/` (gray circle stripped). Week title + category icon art
+  lives in `src/components/bonus-art/` (extracted from the owner's card SVGs).
+  Back-of-card sentences per category are in `backText()`. Never hand-edit cards.
+- `src/data/live/` — cached copies of 440-data JSON + avatars, refreshed by
+  `scripts/sync-widgets.mjs` on every build.
+- `src/pages/index.astro` — home page, sections in order. On phones (<=600px) the
+  whole stack is laid out at 290px wide and scaled up with CSS zoom (--mz), the
+  way the old Wix mobile site worked, so widgets look like they did there. Gap between sections is
   `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
   the *visible* gaps equal.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
