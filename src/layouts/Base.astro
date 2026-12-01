@@ -28,8 +28,8 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
       --ink:#2d2d2d; --panel:#e4e4e4; --mint:#8aebc1; --handle:#a3a2a2; --paper:#fff; --p:0;
       --display:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;
       --gut:max(4vw,16px);
-      --pw:121px; --pgap:10px;
-      --rowW:calc(8*var(--pw) + 7*var(--pgap));
+      --pw:121px; --pgap:10px; --pn:8;
+      --rowW:calc(var(--pn)*var(--pw) + (var(--pn) - 1)*var(--pgap));
       --section-gap:72px;
     }
     @media (max-width:700px){ :root{ --section-gap:48px; } }

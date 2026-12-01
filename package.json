@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview"
+    "build": "node scripts/sync-widgets.mjs && astro build",
+    "preview": "astro preview",
+    "sync": "node scripts/sync-widgets.mjs"
   },
   "dependencies": {
     "astro": "^4.16.18",

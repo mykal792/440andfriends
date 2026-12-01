@@ -8,14 +8,20 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   shortcut pills and the footer all read from it. Rename or reorder pages here.
 - `src/components/Header.astro` — sticky header (LOG IN | logo | Ryder Cup flag +
   MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
-- `src/components/Pills.astro` — the shortcut pill row (hidden under 768px).
+- `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
+  pills share the longest label's width; if they don't all fit at >=12px text,
+  pills drop off the END of the list (order in pages.js = priority).
 - `src/components/Footer.astro` — footer.
 - `src/components/Widget.astro` + `src/lib/widget.js` — puts a stand-alone widget
   HTML file from `src/widgets/` directly on a page (no iframe): its CSS is scoped
   to its own section, SVG ids are prefixed, scripts run in their own block, and
   relative file paths point at the 440-data site.
-- `src/widgets/` — the widget HTML files exactly as built. To update one, replace
-  the file; nothing else needs to change.
+- `src/widgets/` — CACHED COPIES of the widget HTML files. The real versions live
+  in the 440-data repo (`docs/*.html`). `scripts/sync-widgets.mjs` pulls them
+  before every build (`npm run build`), and the deploy workflow rebuilds every 30
+  minutes, so editing a widget in 440-data reaches the site automatically.
+  Don't hand-edit widgets here; edit them in 440-data. Placement/spacing tweaks
+  belong in the page files (e.g. `src/pages/index.astro`), not in the widgets.
 - `src/pages/index.astro` — home page, sections in order. Gap between sections is
   `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
   the *visible* gaps equal.

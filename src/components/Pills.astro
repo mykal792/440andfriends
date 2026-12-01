@@ -1,5 +1,7 @@
 ---
-// The 8 shortcut pills under the header (desktop and tablet only), then the dashed line.
+// Shortcut pills under the header (desktop and tablet only), then the dashed line.
+// Order in src/data/pages.js = priority: when the screen is too narrow for all of
+// them at a readable size, pills drop off the END of the list.
 import { PILLS } from '../data/pages.js';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -13,12 +15,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <style is:global>
 .s4-pills{overflow-x:auto;scrollbar-width:none;padding:16px var(--gut) 18px}
 .s4-pills::-webkit-scrollbar{display:none}
-.s4-prow{display:grid;grid-template-columns:repeat(8,var(--pw));gap:var(--pgap);width:max-content;margin:0 auto}
-.s4-pill{display:block;text-align:center;border-radius:999px;background:var(--panel);padding:9px 6px 8px;font-size:var(--pfs,13px);color:var(--ink);text-decoration:none;white-space:nowrap;transition:background-color .2s ease-out,color .2s ease-out}
+.s4-prow{display:grid;grid-template-columns:repeat(var(--pn),var(--pw));gap:var(--pgap);width:max-content;margin:0 auto}
+.s4-pill{display:block;text-align:center;border-radius:999px;background:var(--panel);padding:9px 14px 8px;font-size:var(--pfs,13px);color:var(--ink);text-decoration:none;white-space:nowrap;transition:background-color .2s ease-out,color .2s ease-out}
 .s4-pill>span{display:block;transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
 @media (hover:hover){ .s4-pill:hover{background:var(--ink);color:#fff} .s4-pill:hover>span{transform:scale(.94)} }
 .s4-pill:active>span{transform:scale(.88)}
+.s4-pill.s4-off{display:none}
 .s4-pills-dash{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto}
+/* tablets: narrower side margins so the pills get more room */
+@media (min-width:768px) and (max-width:1100px){ html:root{--gut:20px} }
 /* phones and small tablets: no pills (everything is in the menu) */
 @media (max-width:767px){
   .s4-pills{display:none}
@@ -28,23 +33,36 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <script is:inline>
 {
-  // All 8 pills share the width of the longest label. If the window is too
-  // narrow for that, the text shrinks just enough to fit on one row.
+  // Every pill is as wide as the longest label + comfortable padding. If all of
+  // them don't fit at 12px or bigger, drop pills from the end until they do.
   const root = document.documentElement;
+  const PAD = 28, MIN_FONT = 12, MAX_FONT = 13;
   const fit = () => {
-    const ps = [...document.querySelectorAll('#pillRow .s4-pill')];
-    if (!ps.length || getComputedStyle(ps[0].parentElement.parentElement).display === 'none') return;
-    const cs = getComputedStyle(root);
-    const gap = parseFloat(cs.getPropertyValue('--pgap')) || 10;
-    const gut = parseFloat(getComputedStyle(document.querySelector('.s4-pills')).paddingLeft) || 16;
-    root.style.setProperty('--pfs', '13px');
-    ps.forEach((x) => (x.style.width = 'max-content'));
-    const natural = Math.ceil(Math.max(...ps.map((x) => x.getBoundingClientRect().width)));
-    ps.forEach((x) => (x.style.width = ''));
-    const room = Math.floor((document.documentElement.clientWidth - 2 * gut - 7 * gap) / 8);
-    const w = Math.min(natural, room);
-    if (w < natural) root.style.setProperty('--pfs', Math.max(9, 13 * (w - 12) / (natural - 12)).toFixed(2) + 'px');
-    root.style.setProperty('--pw', w + 'px');
+    const row = document.getElementById('pillRow');
+    const ps = row ? [...row.querySelectorAll('.s4-pill')] : [];
+    if (!ps.length || getComputedStyle(row.parentElement).display === 'none') return;
+    const gap = parseFloat(getComputedStyle(root).getPropertyValue('--pgap')) || 10;
+    const gut = parseFloat(getComputedStyle(row.parentElement).paddingLeft) || 16;
+    const avail = root.clientWidth - 2 * gut;
+    // measure the real label widths in this browser
+    const probe = document.createElement('span');
+    probe.className = 's4-label';
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0';
+    document.body.appendChild(probe);
+    const textW = (f, n) => { probe.style.fontSize = f + 'px'; let m = 0; ps.slice(0, n).forEach((p) => { probe.textContent = p.textContent.trim(); m = Math.max(m, probe.getBoundingClientRect().width); }); return Math.ceil(m); };
+    let pick = null;
+    for (let n = ps.length; n >= 4 && !pick; n--) {
+      for (let f = MAX_FONT; f >= MIN_FONT && !pick; f -= 0.5) {
+        const pw = textW(f, n) + PAD;
+        if (n * pw + (n - 1) * gap <= avail) pick = { n, f, pw };
+      }
+    }
+    if (!pick) { const n = 4; pick = { n, f: MIN_FONT, pw: Math.floor((avail - 3 * gap) / n) }; }
+    probe.remove();
+    ps.forEach((p, i) => p.classList.toggle('s4-off', i >= pick.n));
+    root.style.setProperty('--pn', pick.n);
+    root.style.setProperty('--pfs', pick.f + 'px');
+    root.style.setProperty('--pw', pick.pw + 'px');
   };
   fit();
   document.fonts && document.fonts.ready.then(fit);
