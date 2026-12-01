@@ -18,6 +18,8 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
   .replace(/(<g id="lg-f">[\s\S]*?<\/g>)(<\/g><\/svg>\s*)$/, '$1</a>$2');
 ---
 <header class="s4-hdr" id="s4-hdr">
+  <div class="s4-hdr-bg" aria-hidden="true"></div>
+  <div class="s4-hdr-sh" aria-hidden="true"></div>
   <div class="s4-bar">
     <div class="s4-left">
       <a class="s4-login s4-press s4-label" href={href('login')}><span>Log in</span><span class="s4-tri" aria-hidden="true"></span></a>
@@ -47,20 +49,33 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 <div class="s4-hdr-space" aria-hidden="true"></div>
 
 <style is:global>
-:root{--lw:clamp(250px,27vw,360px)}
-/* The header is pinned to the top. The spacer below it always keeps the header's
-   full (unfolded) height, so the page never shifts while the logo folds. */
-.s4-hdr{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:50;background:#fff;box-shadow:0 8px 14px -10px rgb(0 0 0/calc(.35*var(--p)))}
-.s4-hdr-space{height:calc(32px + var(--lw)*158.7/401.24)}
-html{scroll-padding-top:calc(var(--lw)*69.5/401.24 + 40px)}
+/* The header never changes size while you scroll. It is pinned at its full
+   height (--H); as you scroll, the white background slides up to the folded
+   height (--C) and the logo/buttons move and shrink with transforms only, which
+   phones animate smoothly. The spacer keeps the page from shifting. */
+:root{
+  --lw:clamp(250px,27vw,360px);            /* logo width */
+  --mbs:64px;                              /* menu button size */
+  --H:calc(32px + var(--lw)*0.39552);      /* unfolded: logo + padding */
+  --C:calc(var(--mbs) + 20px);             /* folded: menu button + padding */
+}
+.s4-hdr{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:50;height:var(--H);pointer-events:none}
+.s4-hdr-bg{position:absolute;left:0;right:0;top:0;height:var(--H);background:#fff;transform:translate3d(0,calc((var(--C) - var(--H))*var(--p)),0);will-change:transform}
+.s4-hdr-sh{position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(rgb(0 0 0/.10),rgb(0 0 0/0));transform:translate3d(0,calc(var(--H) - (var(--H) - var(--C))*var(--p)),0);opacity:var(--p);will-change:transform,opacity}
+.s4-hdr-space{height:var(--H)}
+html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr.s4-open{--p:1}
 .s4-hdr.s4-open,.s4-hdr.s4-closing{transition:--p .45s ease}
-.s4-hdr .s4-bar{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px;padding-block:calc(16px - 6px*var(--p))}
+.s4-hdr .s4-bar{position:relative;height:var(--H);width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px}
+.s4-hdr .s4-left,.s4-hdr .s4-right{pointer-events:auto;transform:translate3d(0,calc((var(--C) - var(--H))/2*var(--p)),0);will-change:transform}
 .s4-hdr .s4-left{justify-self:start;display:flex;align-items:center}
 .s4-hdr .s4-right{justify-self:end;display:flex;align-items:center;gap:clamp(18px,3vw,40px)}
 
-.s4-hdr .s4-logo{width:calc(var(--lw)*(1 - .12*var(--p)));height:calc(var(--lw)*(1 - .12*var(--p))*(69.5 + 89.2*(1 - var(--p)))/401.24);overflow:hidden}
+/* logo: slides up and shrinks a little so the flag ends centred in the folded bar */
+.s4-hdr .s4-logo{width:var(--lw);transform-origin:50% 0;will-change:transform;
+  transform:translate3d(0,calc(((var(--C) - var(--lw)*0.1524)/2 - (var(--H) - var(--lw)*0.39552)/2)*var(--p)),0) scale(calc(1 - .12*var(--p)))}
 .s4-hdr .s4-logo svg{width:100%;height:auto;display:block}
+.s4-hdr .s4-logo .s4-home{pointer-events:auto}
 .s4-hdr .s4-logo #lg-d{opacity:calc(1 - var(--p)*1.7)}
 .s4-hdr .s4-logo .s4-home path{transition:fill .2s}
 .s4-hdr .s4-logo .s4-home:hover path,.s4-hdr .s4-logo .s4-home:focus-visible path{fill:var(--mint)!important}
@@ -71,7 +86,7 @@ html{scroll-padding-top:calc(var(--lw)*69.5/401.24 + 40px)}
 .s4-hdr .s4-ryder{display:block;width:clamp(74px,7vw,96px)}
 .s4-hdr .s4-ryder svg{width:100%;height:auto;display:block}
 .s4-hdr .s4-menuBtn{border:0;background:none;padding:0;display:block;border-radius:13px;box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .22s ease-out}
-.s4-hdr .s4-menuBtn .s4-mb{display:block;width:64px;height:64px}
+.s4-hdr .s4-menuBtn .s4-mb{display:block;width:var(--mbs);height:var(--mbs)}
 .s4-hdr .s4-menuBtn svg{width:100%;height:100%;display:block}
 
 /* hover + press feel */
@@ -87,7 +102,7 @@ html{scroll-padding-top:calc(var(--lw)*69.5/401.24 + 40px)}
 .s4-tile:active .s4-box svg,.s4-tile.s4-down .s4-box svg{transform:scale(.8);transition-duration:.08s}
 
 /* menu panel */
-.s4-dropClip{position:absolute;left:0;right:0;top:100%;height:calc(100dvh - 100%);overflow:hidden;pointer-events:none}
+.s4-dropClip{position:absolute;left:0;right:0;top:var(--C);height:calc(100dvh - var(--C));overflow:hidden;pointer-events:none}
 .s4-catch{position:absolute;inset:0}
 .s4-hdr.s4-open .s4-catch{pointer-events:auto}
 .s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:30px max(5vw,16px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0);visibility:hidden;touch-action:pan-y}
@@ -111,8 +126,7 @@ html{scroll-padding-top:calc(var(--lw)*69.5/401.24 + 40px)}
   .s4-hdr .s4-right .s4-ryder{display:none}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
-  :root{--lw:min(196px,46vw)}
-  .s4-hdr .s4-menuBtn .s4-mb{width:50px;height:50px}
+  :root{--lw:min(196px,46vw);--mbs:50px}
   .s4-drop .s4-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px}
   .s4-drop{padding:20px 16px 0;border-radius:0 0 24px 24px}
   .s4-mhead{margin-bottom:16px}
