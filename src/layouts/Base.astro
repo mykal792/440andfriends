@@ -40,7 +40,10 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#fff;z-index:60}
     button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .s4-label{font-family:var(--display);letter-spacing:.05em;text-transform:uppercase}
-    .s4-dashline{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='1.75' y1='2' x2='10.5' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px repeat-x}
+    /* The one dashed line used everywhere on the site (white version on dark backgrounds). Hidden on phones. */
+    .s4-dashline,.s4-dash{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='1.75' y1='2' x2='10.5' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px repeat-x}
+    .s4-dash-w{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='1.75' y1='2' x2='10.5' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px repeat-x}
+    @media (max-width:767px){ .s4-dashline,.s4-dash,.s4-dash-w{display:none!important} }
     .s4-page{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;padding-top:var(--section-gap)}
     .s4-page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
     .s4-soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
