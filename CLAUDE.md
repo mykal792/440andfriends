@@ -75,7 +75,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the daily roundup at 13:00 UTC); it emails unread, un-emailed notifications
   through Resend (pg_net) from no-reply@440andfriends.com, using the key saved in
   Supabase Vault as `resend_api_key` (never in this repo). Test from the SQL
-  Editor: `select public.email_test('schilling');`. Links use `public.site_url()`.
+  Editor: `select public.email_test('schilling');` (sends your 3 latest notices).
+  Links use `public.site_url()`. The look (migration 010: `alert_item`, `alert_html`)
+  uses PNGs from 440-data `docs/email/` (email apps can't show SVG): re-run
+  `node scripts/email-pngs.cjs ../440-data/docs/` after adding or changing an avatar.
 - `.github/workflows/keepalive.yml` — daily ping so the free Supabase project
   doesn't pause; also re-enables the scheduled workflows (GitHub's 60-day rule).
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
