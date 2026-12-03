@@ -1,0 +1,142 @@
+---
+// Log in with an emailed 6-digit code. Only emails on the member list can get
+// in (the database refuses everyone else). Members stay signed in on that device.
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title="Log In">
+  <section class="lg" id="lg" data-base={base}>
+    <h1 class="s4-page-title">Log in</h1>
+
+    <form class="lg-card" id="lgEmail" data-step="email">
+      <p class="lg-lead">Enter your email and we'll send you a 6-digit code.</p>
+      <label class="lg-f"><span class="s4-label">Email</span>
+        <input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
+      </label>
+      <button class="lg-go s4-label" type="submit">Send my code</button>
+      <p class="lg-msg" role="alert"></p>
+    </form>
+
+    <form class="lg-card" id="lgCode" data-step="code" hidden>
+      <p class="lg-lead">We sent a code to <b class="lg-to"></b>. It can take a minute; check spam too.</p>
+      <label class="lg-f"><span class="s4-label">Code</span>
+        <input class="lg-code" type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="000000" />
+      </label>
+      <button class="lg-go s4-label" type="submit">Log in</button>
+      <p class="lg-msg" role="alert"></p>
+      <p class="lg-alt"><button type="button" class="lg-link" id="lgBack">Use a different email</button> · <button type="button" class="lg-link" id="lgResend">Send a new code</button></p>
+    </form>
+
+    <div class="lg-card lg-done" id="lgDone" hidden>
+      <img class="lg-av" alt="" width="96" height="96" />
+      <p class="lg-hi s4-label"></p>
+      <p class="lg-lead">You're logged in on this device and will stay logged in.</p>
+      <div class="lg-row">
+        <a class="lg-go s4-label" href={`${base}/updates/`}>Go to Updates</a>
+        <button type="button" class="lg-link" id="lgOut">Log out</button>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+.lg{max-width:460px;margin:0 auto}
+.lg-card{background:var(--panel);border-radius:26px;padding:30px clamp(20px,5vw,36px);display:flex;flex-direction:column;gap:16px}
+.lg-card[hidden]{display:none}
+.lg-lead{margin:0;text-align:center}
+.lg-f{display:flex;flex-direction:column;gap:6px}
+.lg-f span{font-size:13px}
+.lg-f input{font:16px/1.3 inherit;font-family:inherit;padding:14px 16px;border:3px solid transparent;border-radius:14px;background:#fff;color:var(--ink);outline:none;transition:border-color .2s}
+.lg-f input:focus{border-color:var(--ink)}
+.lg-code{text-align:center;font:400 30px/1 var(--display)!important;letter-spacing:.35em}
+.lg-go{display:block;text-align:center;text-decoration:none;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:15px 22px;font-size:16px;transition:background .2s,color .2s}
+.lg-go:hover{background:#000;color:var(--mint)}
+.lg-go:disabled{opacity:.55;cursor:wait}
+.lg-msg{margin:0;min-height:1.5em;text-align:center;font-size:14px;color:#b3261e}
+.lg-msg.ok{color:#2b7a55}
+.lg-alt{margin:0;text-align:center;font-size:14px;color:#7a7a78}
+.lg-link{border:0;background:none;padding:0;text-decoration:underline;color:var(--ink);font-size:14px}
+.lg-done{align-items:center;text-align:center}
+.lg-av{width:96px;height:96px;border-radius:50%}
+.lg-hi{margin:0;font-size:24px}
+.lg-row{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.lg-row .lg-go{width:100%}
+</style>
+
+<script>
+import { sb, currentMember, signOut } from '../lib/supabase.js';
+
+const base = document.getElementById('lg').dataset.base;
+const fE = document.getElementById('lgEmail');
+const fC = document.getElementById('lgCode');
+const done = document.getElementById('lgDone');
+let email = '';
+
+const show = (el) => [fE, fC, done].forEach((x) => (x.hidden = x !== el));
+const msg = (form, text, ok = false) => { const m = form.querySelector('.lg-msg'); m.textContent = text; m.classList.toggle('ok', ok); };
+const busy = (form, on) => (form.querySelector('.lg-go').disabled = on);
+
+function friendly(err) {
+  const t = (err?.message || '').toLowerCase();
+  if (t.includes('member list') || t.includes('database error saving new user')) return "That email isn't on the 440 & Friends member list. Ask the commish to add it.";
+  if (t.includes('rate') || t.includes('security purposes') || t.includes('too many')) return 'Too many tries. Wait a minute, then try again.';
+  if (t.includes('expired') || t.includes('invalid') || t.includes('token')) return "That code didn't work. Check it, or send a new one.";
+  return err?.message || 'Something went wrong. Try again.';
+}
+
+async function sendCode() {
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) throw error;
+}
+
+async function showDone() {
+  const me = await currentMember({ fresh: true });
+  if (!me) { show(fE); msg(fE, "You're signed in, but your email isn't linked to a member. Ask the commish."); return; }
+  done.querySelector('.lg-av').src = `${base}/avatars/${me.key}.svg`;
+  done.querySelector('.lg-hi').textContent = `Hey, ${me.display_name}`;
+  show(done);
+  window.dispatchEvent(new CustomEvent('s4-auth'));
+}
+
+fE.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  email = fE.email.value.trim().toLowerCase();
+  busy(fE, true); msg(fE, 'Sending…', true);
+  try {
+    await sendCode();
+    fC.querySelector('.lg-to').textContent = email;
+    msg(fE, ''); msg(fC, ''); fC.code.value = '';
+    show(fC); fC.code.focus();
+  } catch (err) { msg(fE, friendly(err)); }
+  busy(fE, false);
+});
+
+fC.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const token = fC.code.value.replace(/\D/g, '');
+  if (token.length !== 6) { msg(fC, 'The code is 6 digits.'); return; }
+  busy(fC, true); msg(fC, 'Checking…', true);
+  const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+  busy(fC, false);
+  if (error) { msg(fC, friendly(error)); return; }
+  await showDone();
+});
+
+// paste or type 6 digits: submit on its own
+fC.code.addEventListener('input', () => {
+  fC.code.value = fC.code.value.replace(/\D/g, '').slice(0, 6);
+  if (fC.code.value.length === 6) fC.requestSubmit();
+});
+
+document.getElementById('lgBack').addEventListener('click', () => { show(fE); fE.email.focus(); });
+document.getElementById('lgResend').addEventListener('click', async () => {
+  msg(fC, 'Sending a new code…', true);
+  try { await sendCode(); msg(fC, 'New code sent.', true); } catch (err) { msg(fC, friendly(err)); }
+});
+document.getElementById('lgOut').addEventListener('click', async () => {
+  await signOut(); window.dispatchEvent(new CustomEvent('s4-auth')); show(fE);
+});
+
+// already signed in on this device?
+sb.auth.getSession().then(({ data }) => { if (data.session) showDone(); }).catch(() => {});
+</script>

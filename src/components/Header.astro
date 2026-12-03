@@ -27,7 +27,18 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
   <div class="s4-hdr-sh" aria-hidden="true"></div>
   <div class="s4-bar">
     <div class="s4-left">
-      <a class="s4-login s4-press s4-label" href={href('login')}><span>Log in</span><span class="s4-tri" aria-hidden="true"></span></a>
+      <a class="s4-login s4-press s4-label" id="s4Login" href={href('login')}><span>Log in</span><span class="s4-tri" aria-hidden="true"></span></a>
+      <div class="s4-me" id="s4Me" data-base={base} hidden>
+        <button class="s4-meBtn" id="s4MeBtn" type="button" aria-expanded="false" aria-controls="s4UMenu">
+          <img class="s4-meAv" alt="" width="40" height="40" /><span class="s4-meName s4-label"></span>
+          <svg class="s4-chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="s4-umenu" id="s4UMenu" hidden>
+          <a class="s4-label" href={href('profiles')}>Profile</a>
+          <a class="s4-label" href={href('updates')}>Updates</a>
+          <button class="s4-label" type="button" id="s4Out">Log out</button>
+        </div>
+      </div>
     </div>
     <div class="s4-logo" set:html={isHome ? logo : logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
@@ -149,6 +160,25 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 @media (prefers-reduced-motion:reduce){
   .s4-drop,.s4-hdr.s4-open .s4-drop{transition:none}
 }
+/* signed in: avatar + name + menu (replaces LOG IN) */
+.s4-hdr .s4-left{position:relative}
+.s4-hdr.s4-in .s4-login{display:none}
+.s4-me[hidden]{display:none}
+.s4-meBtn{display:flex;align-items:center;gap:9px;border:0;background:none;padding:4px 10px 4px 4px;border-radius:999px;color:var(--ink);transition:background .2s}
+.s4-meBtn:hover,.s4-meBtn[aria-expanded=true]{background:var(--panel)}
+.s4-meAv{width:40px;height:40px;border-radius:50%;display:block}
+.s4-meName{font-size:16px;white-space:nowrap;max-width:16ch;overflow:hidden;text-overflow:ellipsis}
+.s4-chev{width:12px;height:8px;transition:transform .2s}
+.s4-meBtn[aria-expanded=true] .s4-chev{transform:rotate(180deg)}
+.s4-umenu{position:absolute;left:0;top:calc(100% + 8px);min-width:190px;background:var(--panel);border-radius:18px;padding:8px;box-shadow:0 12px 24px #0000002a;display:flex;flex-direction:column;z-index:5}
+.s4-umenu[hidden]{display:none}
+.s4-umenu a,.s4-umenu button{display:block;text-align:left;border:0;background:none;padding:11px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px}
+.s4-umenu a:hover,.s4-umenu button:hover{background:#fff}
+@media (max-width:700px){
+  .s4-meName{display:none}
+  .s4-meAv{width:34px;height:34px}
+  .s4-meBtn{padding-right:8px;gap:6px}
+}
 </style>
 
 <script is:inline>
@@ -196,4 +226,34 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
   };
   h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
 }
+</script>
+
+<script>
+// Signed-in header. Reads the saved session (no network if signed out).
+import { sb, currentMember, signOut } from '../lib/supabase.js';
+const hdr = document.getElementById('s4-hdr');
+const box = document.getElementById('s4Me');
+const btn = document.getElementById('s4MeBtn');
+const menu = document.getElementById('s4UMenu');
+const base = box.dataset.base;
+
+async function paint() {
+  const { data } = await sb.auth.getSession();
+  const me = data.session ? await currentMember({ fresh: true }) : null;
+  hdr.classList.toggle('s4-in', !!me);
+  box.hidden = !me;
+  if (!me) return;
+  box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
+  box.querySelector('.s4-meName').textContent = me.display_name;
+}
+const setMenu = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', open); };
+btn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
+document.addEventListener('click', (e) => { if (!box.contains(e.target)) setMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+document.getElementById('s4Out').addEventListener('click', async () => {
+  await signOut(); setMenu(false); paint();
+  window.dispatchEvent(new CustomEvent('s4-auth'));
+});
+addEventListener('s4-auth', paint);
+paint().catch(() => {});
 </script>
