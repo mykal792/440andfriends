@@ -38,14 +38,21 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   members not yet in season.json go in EXTRA_KEYS in the sync script.
 - `src/pages/index.astro` — home page, sections in order. On phones (<=600px) the
   whole stack is laid out at 290px wide and scaled up with CSS zoom (--mz), the
-  way the old Wix mobile site worked, so widgets look like they did there. Gap between sections is
+  way the old Wix mobile site worked, so widgets look like they did there. Parts
+  sized in cqw units (DraftKings block, Squid box, Weekly Winners cards) undo the
+  zoom with `--mzi`, because Safari zooms cqw text twice. Gap between sections is
   `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
   the *visible* gaps equal.
 - `src/pages/updates.astro` + `src/lib/updates/` + `src/styles/updates.css` — the
   Updates section (posts, polls, comments, likes, Roll Call), drawn in the browser
   from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
   Member HTML is cleaned with DOMPurify; commish weekly updates (.html files)
-  show in a sandboxed frame (no scripts).
+  show in a sandboxed frame (no scripts). Picks built into an update: a slot like
+  `<div data-poll="0" data-poll-q="Who takes the Solo Cup?" data-poll-opts="SCHILLING|SCARPITTI"
+  data-poll-members="schilling|scarpitti" data-poll-closes="2026-12-06T13:00:00-05:00">`
+  becomes a poll when the update is published (`polls.in_update`, migration 008) and
+  app.js (`framePolls`) draws it into the slot as a small pick card. Those polls stay
+  out of the Polls tab, the home page and notifications.
   Reactions (heart, laugh, up, down, fire, dead) are the site's own drawings in
   `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
   post/poll/comment). Comment replies are one level deep (`comments.parent_id`).

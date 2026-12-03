@@ -36,7 +36,7 @@ async function load() {
   const now = new Date().toISOString();
   const [up, pl, mem, st] = await Promise.all([
     sb.from('posts').select('id, title, week, created_at').eq('kind', 'update').order('created_at', { ascending: false }).limit(1),
-    sb.from('polls').select('*, poll_options(*)').is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`).order('created_at', { ascending: false }).limit(4),
+    sb.from('polls').select('*, poll_options(*)').is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`).order('created_at', { ascending: false }).limit(8),
     sb.from('members').select('key, display_name'),
     ME ? sb.from('member_settings').select('home_dismissed').eq('member_key', ME.key).maybeSingle() : null,
   ]);
@@ -46,7 +46,7 @@ async function load() {
   let seen = true;
   if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = !!v.data; }
   else if (upd) seen = Date.now() - Date.parse(upd.created_at) > 7 * 864e5;
-  const polls = pl.data || [];
+  const polls = (pl.data || []).filter((p) => !p.in_update); // picks built into an update stay in it
   MORE = Math.max(0, polls.length - 1);
   POLL = polls[0] ? await withVotes(polls[0]) : null;
   return { upd, seen };

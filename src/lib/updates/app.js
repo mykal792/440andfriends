@@ -113,7 +113,8 @@ async function loadPolls(filter) {
   if (filter.ids) qy = qy.in('id', filter.ids);
   if (filter.post) qy = qy.eq('post_id', filter.post).order('position');
   if (filter.season) qy = qy.eq('season', filter.season).order('created_at', { ascending: false }).order('position');
-  const { data: polls, error } = await qy;
+  let { data: polls, error } = await (filter.season ? qy.eq('in_update', false) : qy);
+  if (error && filter.season && /in_update/.test(error.message || '')) ({ data: polls, error } = await sb.from('polls').select('*, poll_options(*)').eq('season', filter.season).order('created_at', { ascending: false }).order('position'));
   if (error) throw error;
   if (!polls.length) return [];
   const ids = polls.map((p) => p.id), postIds = [...new Set(polls.map((p) => p.post_id).filter(Boolean))];
@@ -186,6 +187,7 @@ const pollList = (list, linkFrom = true) => list.map((p) => pollCard(p, false, l
 
 // redraw a poll card in place, sliding the bars from where they were
 function redrawPoll(p, justIdx) {
+  redrawFramePolls(p, justIdx);
   document.querySelectorAll(`.poll[data-pid="${p.id}"]`).forEach((c) => {
     // remember each answer's bar width and spot (by answer, since the order can change)
     const old = {}, top = {};
@@ -204,6 +206,118 @@ function redrawPoll(p, justIdx) {
     moved.forEach((oc) => { oc.style.transition = 'transform .55s cubic-bezier(.25,1,.35,1)'; oc.style.transform = ''; oc.addEventListener('transitionend', () => { oc.style.transition = ''; }, { once: true }); });
     fills.forEach((f, k) => { f.style.transition = ''; f.style.width = target[k]; });
   });
+}
+// --------------------------------------- polls placed inside an update
+// The commish's update can mark spots with <div data-poll="N">; the post's Nth poll
+// (by position) is drawn there as a small pick-the-winner card. The frame can't run
+// scripts, so this page draws into it and listens for the taps itself.
+const FP_CSS = `.fp{background:#f3f3f2;border-radius:20px;padding:14px 14px 12px;font-family:"Madefor",system-ui,sans-serif;color:#2d2d2d}
+.fp-q{text-align:center;font:400 13px/1.2 "Rotundo","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6f6f6c;margin:0 0 10px}
+.fp-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fp-o{position:relative;appearance:none;border:0;margin:0;cursor:pointer;background:#fff;color:#2d2d2d;border-radius:14px;padding:12px 8px 11px;font:400 clamp(14px,2.6vw,17px)/1 "Rotundo","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:inset 0 0 0 2px #e4e4e4;transition:background .2s,color .2s,box-shadow .2s,transform .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-o:hover:not(:disabled){box-shadow:inset 0 0 0 2px #2d2d2d}
+.fp-o:active:not(:disabled){transform:scale(.97)}
+.fp-o.mine{background:#2d2d2d;color:#fff;box-shadow:none}
+.fp-o.mine::after{content:"";position:absolute;top:50%;right:10px;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:#8aebc1}
+.fp-o.win{box-shadow:inset 0 0 0 2px #1f9e6a}
+.fp-o:disabled{cursor:default}
+.fp-o.just{animation:fpPop .35s ease}
+@keyframes fpPop{40%{transform:scale(1.05)}}
+.fp-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#e4e4e4;margin:12px 0 0;gap:3px}
+.fp-bar i{display:block;height:100%;transition:width .6s cubic-bezier(.25,1,.35,1)}
+.fp-bar i:first-child{background:#2d2d2d;border-radius:99px 0 0 99px}
+.fp-bar i:last-child{background:#8aebc1;border-radius:0 99px 99px 0}
+.fp-r{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:12.5px;color:#6f6f6c}
+.fp-r span{display:flex;align-items:center;gap:6px;min-width:0}
+.fp-r b{font-weight:700;color:#2d2d2d}
+.fp-f{display:inline-flex}
+.fp-f img{width:20px;height:20px;border-radius:50%;margin-left:-5px;box-shadow:0 0 0 2px #f3f3f2;background:#e4e4e4}
+.fp-f img:first-child{margin-left:0}
+.fp-m{text-align:center;font-size:12px;color:#6f6f6c;margin:9px 0 0}
+.fp-m a{color:#2d2d2d;font-weight:700}
+@media (max-width:480px){.fp{padding:12px 10px 10px}.fp-b{gap:8px}.fp-o{padding:11px 6px 10px;font-size:14px}.fp-o.mine::after{display:none}.fp-r{font-size:12px}}`;
+function framePoll(p, justIdx) {
+  const me = ME?.key, open = !p.closed;
+  const mine = p.opts.map((o, j) => o.who.includes(me) ? j : -1).filter((j) => j >= 0);
+  const hideAnon = p.anon && open;
+  const showRes = !hideAnon && (p.results === 'everyone' || (p.results === 'voters' && mine.length) || (p.closed && p.results !== 'me') || (p.results === 'me' && p.author === me));
+  const tot = p.opts.reduce((a, o) => a + nv(o), 0), top = Math.max(0, ...p.opts.map(nv));
+  const pct = (o) => tot ? Math.round(nv(o) / tot * 100) : 50;
+  const avUrl = (k) => new URL(`${BASE}/avatars/${k}.svg`, location.href).href;
+  const fcs = (o) => p.show_who && (!p.anon || p.closed) && o.who.length ? `<span class="fp-f">${o.who.filter((k) => HAS_AV.has(k)).slice(0, 5).map((k) => `<img src="${avUrl(k)}" alt="${esc(name(k))}" title="${esc(name(k))}">`).join('')}</span>` : '';
+  const two = p.opts.length === 2;
+  const meta = [];
+  if (open && !ME) meta.push(`<a href="${new URL(loginLink(), location.href).href}" target="_top">Log in to pick</a>`);
+  else if (open && !mine.length) meta.push(showRes && tot ? 'Tap a name to pick' : 'Tap a name to pick · see the split after you pick');
+  meta.push(`${p.voters} ${p.voters === 1 ? 'pick' : 'picks'}`);
+  if (p.closed) meta.push('Picks closed'); else if (p.closes) meta.push(`Closes ${closeText(p.closes)}`);
+  return `<p class="fp-q">${esc(p.question)}</p>
+    <div class="fp-b">${p.opts.map((o, j) => `<button class="fp-o ${mine.includes(j) ? 'mine' : ''} ${j === justIdx && mine.includes(j) ? 'just' : ''} ${p.closed && showRes && top && nv(o) === top ? 'win' : ''}" data-fvote="${p.id}:${j}" ${p.closed ? 'disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>
+    ${showRes && two && tot ? `<div class="fp-bar"><i style="width:${pct(p.opts[0])}%"></i><i style="width:${100 - pct(p.opts[0])}%"></i></div>
+    <div class="fp-r">${p.opts.map((o, j) => `<span>${j ? fcs(o) : ''}<b>${pct(o)}%</b>${plural(nv(o), 'pick')}${j ? '' : fcs(o)}</span>`).join('')}</div>` : ''}
+    <p class="fp-m">${meta.join(' · ')}</p>`;
+}
+// <div data-poll="N" data-poll-q="Question?" data-poll-opts="A|B" [data-poll-members="a|b"]
+//   [data-poll-closes="2026-12-06T13:00:00-05:00"] [data-poll-results="voters|everyone"]>
+function inlineSlots(html) {
+  if (!/data-poll-q/.test(html)) return [];
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  return [...d.querySelectorAll('[data-poll][data-poll-q]')].map((el) => {
+    const opts = (el.dataset.pollOpts || '').split('|').map((x) => x.trim()).filter(Boolean);
+    const mem = (el.dataset.pollMembers || '').split('|').map((x) => x.trim().toLowerCase());
+    const closes = el.dataset.pollCloses && !isNaN(Date.parse(el.dataset.pollCloses)) ? new Date(el.dataset.pollCloses).toISOString() : null;
+    return { n: +el.dataset.poll, question: el.dataset.pollQ.trim(), closes, results: el.dataset.pollResults === 'everyone' ? 'everyone' : 'voters',
+      opts: opts.map((label, i) => ({ label, member_key: LEAGUE.includes(mem[i]) ? mem[i] : null })) };
+  }).filter((x) => Number.isInteger(x.n) && x.question && x.opts.length >= 2);
+}
+// Only these polls carry in_update: they stay out of the Polls tab and the home page.
+const inlineReady = async () => !(await sb.from('polls').select('in_update').limit(1)).error;
+async function saveInlinePolls(postId, html) {
+  const slots = inlineSlots(html); if (!slots.length) return 0;
+  const { data: have } = await sb.from('polls').select('position').eq('post_id', postId).eq('in_update', true);
+  const taken = new Set((have || []).map((x) => x.position));
+  let made = 0;
+  for (const s of slots) {
+    if (taken.has(s.n)) continue;
+    const { data, error } = await sb.from('polls').insert({ post_id: postId, position: s.n, question: s.question, results: s.results, show_who: true, closes_at: s.closes, notify: false, in_update: true }).select('id').single();
+    if (error) throw error;
+    const r = await sb.from('poll_options').insert(s.opts.map((o, i) => ({ poll_id: data.id, position: i, label: o.label, member_key: o.member_key })));
+    if (r.error) throw r.error;
+    made++;
+  }
+  return made;
+}
+// the composer's preview: the pick cards drawn with no votes (tapping does nothing)
+function previewFramePolls(f, html) {
+  const slots = inlineSlots(html); if (!slots.length) return 0;
+  const fake = slots.map((s) => ({ id: 'pv' + s.n, in_update: true, position: s.n, question: s.question, results: 'voters', show_who: false, anon: false, voters: 0,
+    closes: s.closes ? Date.parse(s.closes) : null, closed: false, opts: s.opts.map((o) => ({ ...o, who: [], extra_votes: 0 })) }));
+  f.addEventListener('load', () => framePolls(f, fake));
+  return slots.length;
+}
+function framePolls(f, polls) {
+  let d; try { d = f.contentDocument; } catch (e) { return; }
+  const slots = d && [...d.querySelectorAll('[data-poll]')];
+  if (!slots?.length) return;
+  if (!d.getElementById('fp-css')) { const st = d.createElement('style'); st.id = 'fp-css'; st.textContent = FP_CSS; d.head.append(st); }
+  const placed = [];
+  slots.forEach((s) => { const n = +s.dataset.poll, p = polls.find((x) => x.in_update && x.position === n); if (!p) return;
+    s.innerHTML = `<div class="fp" data-fpid="${p.id}">${framePoll(p)}</div>`; placed.push(p.id); });
+  // these polls live in the update now, so they don't repeat under it
+  placed.forEach((id) => document.querySelectorAll(`#upd .polls .poll[data-pid="${id}"]`).forEach((c) => c.remove()));
+  document.querySelectorAll('#upd .polls').forEach((x) => { if (!x.children.length) x.closest('.blk').remove(); });
+  if (!d.fpWired) { d.fpWired = true;
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-fvote]'); if (!b) return; e.preventDefault(); const [id, j] = b.dataset.fvote.split(':'); vote(id, +j); }); }
+}
+function redrawFramePolls(p, justIdx) {
+  document.querySelectorAll('iframe.updframe').forEach((f) => { try {
+    f.contentDocument.querySelectorAll(`.fp[data-fpid="${p.id}"]`).forEach((c) => {
+      const old = [...c.querySelectorAll('.fp-bar i')].map((i) => i.style.width);
+      c.innerHTML = framePoll(p, justIdx);
+      const bars = [...c.querySelectorAll('.fp-bar i')], target = bars.map((i) => i.style.width);
+      bars.forEach((i, k) => { i.style.transition = 'none'; i.style.width = old[k] || '50%'; });
+      c.offsetWidth; bars.forEach((i, k) => { i.style.transition = ''; i.style.width = target[k]; });
+    }); } catch (e) {} });
 }
 async function refreshPoll(id, justIdx) {
   try { const [p] = await loadPolls({ ids: [id] }); if (p) redrawPoll(p, justIdx); } catch (e) { console.error(e); }
@@ -443,7 +557,7 @@ async function renderPost(id, stale) {
         <div class="cms">${thread(cms, true)}</div>
       </section>
     </div>`;
-  if (p.kind === 'update') $('#updDoc').append(updateFrame(p.body_html || ''));
+  if (p.kind === 'update') { const f = updateFrame(p.body_html || ''); f.addEventListener('load', () => framePolls(f, polls)); $('#updDoc').append(f); }
 }
 
 // public / members-only: a switch for the author and the commish, a label for everyone else
@@ -611,6 +725,7 @@ async function publish(btn) {
         const title = pane.querySelector('#ht').value.trim();
         if (!title) throw new Error('Add a headline for the list');
         if (!HTMLDOC) throw new Error("Add your update's .html file");
+        if (inlineSlots(HTMLDOC).length && !(await inlineReady())) throw new Error('This update has picks built in. Run database update #8 first');
         const wk = title.match(/week\s*(\d{1,2})/i);
         row = { kind: 'update', title, week: wk ? +wk[1] : null, body_html: HTMLDOC, cover_url: firstImg(HTMLDOC), notify };
         if (pane.querySelector('[data-set=priv]').checked) row.private = true;
@@ -618,6 +733,7 @@ async function publish(btn) {
       const { data, error } = await sb.from('posts').insert(row).select('id').single();
       if (error) throw error;
       await savePolls(polls, data.id, notify);
+      if (tab === 'html') await saveInlinePolls(data.id, HTMLDOC);
       goto = 'post-' + data.id;
     }
     DRAFT = null; closeComposer();
@@ -647,7 +763,7 @@ function openEdit(kind, obj) {
       <div class="field"><label class="d" for="ht">Headline for the list</label><input id="ht" value="${esc(obj.title || '')}"></div>
       <label class="drop" for="hf"><strong>Drop a new .html file to replace it</strong><span class="hf-name">or tap to pick one. Leave it to keep the current update.</span><input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>
       <div class="hprev"><p class="lbl">Preview</p></div></div>`);
-    m.querySelector('.hprev').append(updateFrame(HTMLDOC));
+    const fr = updateFrame(HTMLDOC); previewFramePolls(fr, HTMLDOC); m.querySelector('.hprev').append(fr);
   } else {
     m.innerHTML = editSheet('EDIT POST', `<div class="cp" data-cp="post"><div class="field"><input class="ptl" placeholder="Title (optional)" aria-label="Title" value="${esc(obj.title || '')}"></div>${rte("What's on your mind?")}</div>`);
     m.querySelector('.edit').innerHTML = DOMPurify.sanitize(obj.body_html || '', { ADD_ATTR: ['target', 'contenteditable'] });
@@ -687,6 +803,7 @@ async function saveEdit(btn) {
     }
     const { error } = await sb.from('posts').update({ ...row, updated_at: new Date().toISOString() }).eq('id', obj.id);
     if (error) throw error;
+    if (obj.kind === 'update' && inlineSlots(HTMLDOC).length && await inlineReady()) await saveInlinePolls(obj.id, HTMLDOC);
     closeComposer(); toast('Post saved.'); render();
   } catch (err) {
     btn.disabled = false; btn.textContent = 'Save changes';
@@ -701,7 +818,10 @@ function loadHtmlFile(file) {
     HTMLDOC = String(r.result);
     const sh = $('#modal .sheet'); if (!sh) return;
     sh.querySelector('.hf-name').textContent = `${file.name} · tap to swap it`;
-    const pv = sh.querySelector('.hprev'); pv.hidden = false; pv.innerHTML = '<p class="lbl">Preview</p>'; pv.append(updateFrame(HTMLDOC));
+    const pv = sh.querySelector('.hprev'); pv.hidden = false; pv.innerHTML = '<p class="lbl">Preview</p>';
+    const fr = updateFrame(HTMLDOC), n = previewFramePolls(fr, HTMLDOC);
+    if (n) pv.insertAdjacentHTML('beforeend', `<p class="lbl">${n} ${n === 1 ? 'pick' : 'picks'} built into this update. ${$('#modal [data-saveedit]') ? 'New ones go live when you save.' : 'They go live inside it when you publish.'}</p>`);
+    pv.append(fr);
     const ht = sh.querySelector('#ht'); if (!ht.value) { const t = HTMLDOC.match(/<title>([^<]*)<\/title>/i); if (t) ht.value = t[1].trim(); }
   };
   r.readAsText(file);

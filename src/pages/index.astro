@@ -15,7 +15,8 @@ import WhatsNew from '../components/WhatsNew.astro';
     const r = document.documentElement;
     const set = () => {
       const w = r.clientWidth;
-      r.style.setProperty('--mz', w <= 600 ? Math.min(2, Math.max(1, (w - 36) / 290)).toFixed(4) : '1');
+      const z = w <= 600 ? Math.min(2, Math.max(1, (w - 36) / 290)) : 1;
+      r.style.setProperty('--mz', z.toFixed(4)); r.style.setProperty('--mzi', (1 / z).toFixed(4));
     };
     set(); addEventListener('resize', set);
   }
@@ -84,6 +85,16 @@ html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
   html [data-widget=profiles] .pp-title{margin-bottom:14px;max-width:290px}
   html [data-widget=profiles] .pp-card img{width:108px;margin:0 auto}
   html [data-widget=profiles] .pp-name{margin-top:8px;height:32px;line-height:32px;font-size:13px}
+  /* Parts sized from their own width (cqw units) undo the zoom and lay out at real
+     size: Safari zooms cqw text a second time (too big, overlapping rows), and
+     the high-score lines are placed by measuring, which zoom throws off. */
+  html .s4-home-stack .s4-wc, html [data-widget=chopping-block] .wrap{zoom:var(--mzi,1)}
+  html [data-widget=chopping-block] .w{border-width:calc(2.5px * var(--mz,1))}
+}
+/* the DraftKings/high-score block switches to its phone layout under 430px of its
+   own width, so only undo the zoom where it stays under that */
+@media (max-width:465px){
+  html [data-widget=draftkings] #wrap{zoom:var(--mzi,1)}
 }
 @media (max-width:700px){
   .s4-home-stack{--g-dot:20px;--g-squid:16px;--g-prof:28px;--g-stand:20px;--g-bonus:28px;--g-dk:20px}
