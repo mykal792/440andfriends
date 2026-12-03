@@ -1,0 +1,141 @@
+---
+// A member's alert settings: what lights up the bell, what gets emailed, and
+// whether email comes right away or once a day. Saved on member_settings as you
+// tap (the email job in the database reads it: migration 009).
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const ROWS = [
+  ['posts', 'New posts and weekly updates'],
+  ['polls', 'New polls'],
+  ['mycm', 'Comments on your posts and polls'],
+  ['reply', 'Replies to your comments'],
+];
+---
+<Base title="Settings">
+  <section class="st" id="st" data-base={base}>
+    <h1 class="s4-page-title">Settings</h1>
+
+    <div class="st-card st-out" id="stOut" hidden>
+      <p>Log in to choose what you get notified about.</p>
+      <a class="st-go s4-label" href={`${base}/login/`}>Log in</a>
+    </div>
+
+    <div id="stIn" hidden>
+      <div class="st-card">
+        <h2 class="s4-label">Alerts</h2>
+        <p class="st-sub">Bell: the alerts at the top of the site. Email goes to <b id="stEmail">your email</b>.</p>
+        <div class="st-grid" role="table">
+          <div class="st-row st-hd" role="row"><span role="columnheader"></span><span role="columnheader" class="s4-label">Bell</span><span role="columnheader" class="s4-label">Email</span></div>
+          {ROWS.map(([k, label]) => (
+            <div class="st-row" role="row">
+              <span role="cell">{label}</span>
+              <span role="cell"><button class="st-sw" type="button" role="switch" aria-checked="true" data-k={k} data-ch="site" aria-label={`${label}: bell`}><i></i></button></span>
+              <span role="cell"><button class="st-sw" type="button" role="switch" aria-checked="true" data-k={k} data-ch="email" aria-label={`${label}: email`}><i></i></button></span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="st-card">
+        <h2 class="s4-label">Email</h2>
+        <p class="st-lbl">When should email come?</p>
+        <div class="st-seg" role="radiogroup" aria-label="When email comes">
+          <button type="button" role="radio" data-mode="now" class="s4-label">Right away</button>
+          <button type="button" role="radio" data-mode="daily" class="s4-label">Once a day</button>
+        </div>
+        <p class="st-note" id="stModeNote"></p>
+        <div class="st-row st-pause">
+          <span><b>Pause all email</b><small>The bell keeps working. Turn it back on any time.</small></span>
+          <button class="st-sw" type="button" role="switch" aria-checked="false" id="stPause" aria-label="Pause all email"><i></i></button>
+        </div>
+      </div>
+      <p class="st-saved" id="stSaved" aria-live="polite"></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+.st{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+#stIn{display:flex;flex-direction:column;gap:18px}
+#stIn[hidden],.st-card[hidden]{display:none}
+.st-card{background:var(--panel);border-radius:26px;padding:26px clamp(18px,5vw,32px)}
+.st-card h2{margin:0 0 6px;font-size:20px;font-weight:400}
+.st-sub,.st-note,.st-lbl{margin:0;font-size:14px;color:#6f6f6c;line-height:1.5}
+.st-sub b{color:var(--ink);font-weight:600;word-break:break-all}
+.st-lbl{margin:16px 0 10px;color:var(--ink);font-weight:600}
+.st-note{margin-top:10px}
+.st-out{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.st-out p{margin:0}
+.st-go{display:inline-block;text-decoration:none;border-radius:999px;background:var(--ink);color:#fff;padding:14px 26px;font-size:15px}
+.st-go:hover{background:#000;color:var(--mint)}
+.st-grid{margin-top:14px}
+.st-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;align-items:center;gap:8px;padding:13px 0;border-top:2px solid #d6d6d4;font-size:15px}
+.st-row > span:not(:first-child){display:flex;justify-content:center}
+.st-hd{border-top:0;padding:4px 0 8px}
+.st-hd span{font-size:12px;color:#6f6f6c;letter-spacing:.06em}
+.st-pause{grid-template-columns:minmax(0,1fr) auto;margin-top:18px}
+.st-pause small{display:block;font-size:13px;color:#6f6f6c;margin-top:2px}
+.st-pause b{font-weight:600}
+/* switch: gray track, white knob; on = charcoal track, mint knob */
+.st-sw{position:relative;width:48px;height:28px;border:0;border-radius:999px;background:#c4c4c2;padding:0;cursor:pointer;transition:background .2s;flex:none}
+.st-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .2s;box-shadow:0 1px 3px #0003}
+.st-sw[aria-checked=true]{background:var(--ink)}
+.st-sw[aria-checked=true] i{transform:translateX(20px);background:var(--mint)}
+.st-sw:disabled{opacity:.4;cursor:default}
+.st-seg{display:flex;background:#fff;border-radius:999px;padding:4px;gap:4px}
+.st-seg button{flex:1;border:0;background:none;border-radius:999px;padding:11px 10px 10px;font-size:13px;color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
+.st-seg button[aria-checked=true]{background:var(--ink);color:#fff}
+.st-saved{margin:0;text-align:center;font-size:14px;color:#2b7a55;min-height:1.4em}
+@media (max-width:480px){
+  .st-row{grid-template-columns:minmax(0,1fr) 54px 54px;font-size:14px}
+}
+</style>
+
+<script>
+import { sb, currentMember } from '../lib/supabase.js';
+const $ = (s) => document.querySelector(s);
+const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true } };
+let ME = null, S = null, timer = 0;
+
+const paint = () => {
+  document.querySelectorAll('.st-sw[data-k]').forEach((b) => {
+    const v = S.notify?.[b.dataset.k]?.[b.dataset.ch] !== false;
+    b.setAttribute('aria-checked', v);
+    if (b.dataset.ch === 'email') b.disabled = S.pause_email;
+  });
+  document.querySelectorAll('.st-seg button').forEach((b) => { b.setAttribute('aria-checked', b.dataset.mode === S.email_mode); b.disabled = S.pause_email; });
+  $('#stPause').setAttribute('aria-checked', !!S.pause_email);
+  $('#stModeNote').textContent = S.pause_email ? 'Email is paused.'
+    : S.email_mode === 'daily' ? 'One email around 8 AM Eastern with everything from the day before. No email if nothing happened.'
+    : 'An email a few minutes after something happens. If you already saw it on the site, no email.';
+};
+async function save() {
+  clearTimeout(timer);
+  const { error } = await sb.from('member_settings').upsert({ member_key: ME.key, notify: S.notify, email_mode: S.email_mode, pause_email: S.pause_email, updated_at: new Date().toISOString() }, { onConflict: 'member_key' });
+  const m = $('#stSaved'); m.style.color = error ? '#b3261e' : ''; m.textContent = error ? "Couldn't save. Try again." : 'Saved.';
+  timer = setTimeout(() => { m.textContent = ''; }, 2000);
+}
+document.addEventListener('click', (e) => {
+  if (!S) return;
+  const sw = e.target.closest('.st-sw[data-k]');
+  if (sw) { const { k, ch } = sw.dataset; S.notify = { ...S.notify, [k]: { ...(S.notify?.[k] || {}), [ch]: sw.getAttribute('aria-checked') !== 'true' } }; paint(); save(); return; }
+  const md = e.target.closest('.st-seg button');
+  if (md && !md.disabled) { S.email_mode = md.dataset.mode; paint(); save(); return; }
+  if (e.target.closest('#stPause')) { S.pause_email = !S.pause_email; paint(); save(); }
+});
+
+async function load() {
+  ME = await currentMember({ fresh: true });
+  $('#stOut').hidden = !!ME; $('#stIn').hidden = !ME;
+  if (!ME) return;
+  const [{ data: st }, { data: ses }] = await Promise.all([
+    sb.from('member_settings').select('notify, email_mode, pause_email').eq('member_key', ME.key).maybeSingle(),
+    sb.auth.getSession(),
+  ]);
+  S = { notify: { ...DEF, ...(st?.notify || {}) }, email_mode: st?.email_mode || 'now', pause_email: !!st?.pause_email };
+  const em = ses.session?.user?.email; if (em) $('#stEmail').textContent = em;
+  paint();
+}
+load();
+addEventListener('s4-auth', load);
+</script>

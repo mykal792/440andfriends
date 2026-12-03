@@ -1,0 +1,37 @@
+name: Keep the database awake
+
+# Free Supabase projects pause after a week with no activity (offseason!).
+# Once a day this asks the database for one tiny public row, which counts as
+# activity. If the database is down or paused, the run fails and GitHub emails
+# the repo owner.
+#
+# It also re-enables this repo's scheduled workflows: GitHub turns schedules off
+# after 60 days without a commit, which would stop this ping and the 30-minute
+# site rebuild in the offseason.
+on:
+  schedule:
+    - cron: '23 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          # the publishable key is public (it's in the site's own code)
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H 'apikey: sb_publishable_fC9n-WiA8gLwxaOEPH7WKA_sAj8FDQx' \
+            'https://aeftwauvssvbiqpxnkdc.supabase.co/rest/v1/seasons?select=year&limit=1')
+          echo "Supabase answered $code"
+          test "$code" = 200
+      - name: Keep schedules switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/deploy.yml/enable"

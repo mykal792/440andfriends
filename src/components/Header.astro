@@ -37,11 +37,12 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
         <div class="s4-notes" id="s4Notes" hidden>
           <div class="s4-nh"><span class="s4-label">Notifications</span><button type="button" id="s4ReadAll" hidden>Mark all read</button></div>
           <div class="s4-nlist" id="s4NList"></div>
-          <p class="s4-nf">Email alerts are coming soon.</p>
+          <a class="s4-nf" href={href('settings')}>Alert and email settings</a>
         </div>
         <div class="s4-umenu" id="s4UMenu" hidden>
           <a class="s4-label" href={href('profiles')}>Profile</a>
           <a class="s4-label" href={href('updates')}>Updates</a>
+          <a class="s4-label" href={href('settings')}>Settings</a>
           <button class="s4-label" type="button" id="s4Out">Log out</button>
         </div>
       </div>
@@ -205,7 +206,8 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nlist i{font-style:normal;font-weight:600}
 .s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
 .s4-nempty{margin:0;padding:18px 10px;text-align:center;color:#6f6f6c}
-.s4-nf{font-size:12px;color:#6f6f6c;margin:6px 10px}
+.s4-nf{display:block;font-size:13px;color:var(--ink);margin:6px 10px 4px;text-decoration:underline;text-underline-offset:3px}
+.s4-nf:hover{color:#000}
 @media (max-width:700px){
   .s4-bell{width:32px;height:32px}
   .s4-bell svg{width:18px;height:18px}
@@ -289,7 +291,9 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMenu(false); s
 // ---- the bell: your notifications, live ----
 const bell = document.getElementById('s4Bell'), notes = document.getElementById('s4Notes');
 const nlist = document.getElementById('s4NList'), badge = document.getElementById('s4BellN'), readAll = document.getElementById('s4ReadAll');
-let NOTES = [], NAMES = {}, chan = null, myKey = null;
+let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
+// the Settings page's "Bell" switches
+const wanted = (n) => PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const link = (n) => `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
@@ -334,11 +338,12 @@ async function loadNotes(me) {
   const [nt, mem] = await Promise.all([
     sb.from('notifications').select('id, kind, actor, post_id, poll_id, body, created_at, read_at').order('created_at', { ascending: false }).limit(30),
     sb.from('members').select('key, display_name'),
-  ]);
-  NOTES = nt.data || []; NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
+    sb.from('member_settings').select('notify').eq('member_key', me.key).maybeSingle(),
+  ]).then(([a, b, c]) => { PREF = c.data?.notify || {}; return [a, b]; });
+  NOTES = (nt.data || []).filter(wanted); NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
   drawNotes(); readFromHash();
   chan = sb.channel('s4-bell-' + me.key).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
-    if (NOTES.some((x) => x.id === n.id)) return;
+    if (NOTES.some((x) => x.id === n.id) || !wanted(n)) return;
     NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash();
     bell.classList.remove('s4-ring'); bell.offsetWidth; bell.classList.add('s4-ring');
   }).subscribe();

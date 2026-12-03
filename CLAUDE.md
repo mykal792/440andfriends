@@ -67,6 +67,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   haven't seen (unread update / poll you haven't voted in). The x on a button hides
   it until the next update/poll (saved on the account in `member_settings.home_dismissed`, migration 007,
   so it follows you across devices; localStorage `wn-dismissed` as well).
+- `src/pages/settings.astro` — a member's alert settings (avatar menu > Settings):
+  Bell / Email switches per kind, email "right away" or "once a day", pause.
+  Saved on `member_settings` (notify, email_mode, pause_email). The header bell
+  hides kinds switched off for the Bell.
+- Email alerts: migration 009. pg_cron runs `email_alerts()` every 5 minutes (and
+  the daily roundup at 13:00 UTC); it emails unread, un-emailed notifications
+  through Resend (pg_net) from no-reply@440andfriends.com, using the key saved in
+  Supabase Vault as `resend_api_key` (never in this repo). Test from the SQL
+  Editor: `select public.email_test('schilling');`. Links use `public.site_url()`.
+- `.github/workflows/keepalive.yml` — daily ping so the free Supabase project
+  doesn't pause; also re-enables the scheduled workflows (GitHub's 60-day rule).
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).
@@ -91,5 +102,5 @@ Live data comes from the `440-data` repo's GitHub Pages site
 
 ## Launch day
 Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
-add a `public/CNAME`, remove `noindex` from `src/layouts/Base.astro`, and point the
+add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
 domain's DNS (at Whois) at GitHub Pages.
