@@ -16,6 +16,9 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   {noindex && <meta name="robots" content="noindex,nofollow" />}
+  <link rel="icon" href={`${base}/favicon.ico`} sizes="48x48" />
+  <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+  <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
   <link rel="preload" href={`${base}/fonts/rotundo.otf`} as="font" type="font/otf" crossorigin />
   <style is:global set:html={`
     @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
