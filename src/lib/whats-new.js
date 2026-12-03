@@ -15,6 +15,12 @@ const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" o
 
 let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false;
 
+// "x" on a button hides it until the next update / poll comes out (this device only)
+const DKEY = 'wn-dismissed';
+const getD = () => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch { return {}; } };
+const setD = (k, id) => { const d = getD(); d[k] = id; try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch {} };
+const X = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+
 async function load() {
   ME = await currentMember();
   const now = new Date().toISOString();
@@ -74,14 +80,18 @@ function pollHTML(p) {
 }
 
 function paint(upd, seen) {
-  if (!upd && !POLL) { box.hidden = true; return; }
+  const d = getD();
+  const showU = upd && d.u !== upd.id, showP = POLL && d.p !== POLL.id;
+  if (!showU && !showP) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
   const voted = POLL && mineIdx(POLL).length;
   const upTitle = upd ? (upd.week ? `Week ${upd.week}` : upd.title || 'Weekly update') : '';
+  const x = (k, what) => `<button class="wn-x" data-wndismiss="${k}" aria-label="Hide this ${what} until the next one" title="Hide until the next one">${X}</button>`;
   box.innerHTML = `<div class="wn-row">
-    ${upd ? `<a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b>${seen ? 'Latest update' : 'New weekly update'}</b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>` : ''}
-    ${POLL ? `<button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b>${voted ? 'Live poll' : 'New poll'}</b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>` : ''}
+    ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
+    ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
   </div>
-  <div class="wn-panel" id="wnPanel" ${OPEN ? '' : 'hidden'}>${POLL ? pollHTML(POLL) : ''}</div>`;
+  <div class="wn-panel" id="wnPanel" ${OPEN && showP ? '' : 'hidden'}>${showP ? pollHTML(POLL) : ''}</div>`;
 }
 
 let STATE = null;
@@ -104,7 +114,15 @@ async function vote(j) {
 
 box.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
+  if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
+  if (t.dataset.wndismiss) {
+    const k = t.dataset.wndismiss, it = t.closest('.wn-item');
+    setD(k, k === 'u' ? STATE.upd.id : POLL.id);
+    if (k === 'p') OPEN = false;
+    it.classList.add('bye'); box.querySelector('#wnPanel').hidden = !OPEN;
+    setTimeout(() => paint(STATE.upd, STATE.seen), 220);
+    return;
+  }
   if (t.dataset.wnvote !== undefined) vote(+t.dataset.wnvote);
 });
 
