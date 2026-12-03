@@ -10,6 +10,7 @@
 import DOMPurify from 'dompurify';
 import { sb, currentMember } from '../supabase.js';
 import { I } from './icons.js';
+import { RX, RX_KEYS } from './reactions.js';
 import { initDrag } from './drag.js';
 import { rte, initEditor, closePops, resetEditor, syncTools, uploading, isEmpty } from './editor.js';
 
@@ -117,20 +118,20 @@ async function loadPolls(filter) {
   const [vt, cnt, lk, cm, ps] = await Promise.all([
     sb.from('votes').select('poll_id, option_id, member_key').in('poll_id', ids),
     sb.rpc('poll_voter_counts', { ids }),
-    sb.from('likes').select('target_id, member_key').eq('target_type', 'poll').in('target_id', ids),
-    sb.from('comments').select('id, poll_id, author, body_html, created_at').in('poll_id', ids).order('created_at'),
+    sb.from('likes').select('*').eq('target_type', 'poll').in('target_id', ids),
+    sb.from('comments').select('id, poll_id, parent_id, author, body_html, created_at').in('poll_id', ids).order('created_at'),
     postIds.length ? sb.from('posts').select('id, title').in('id', postIds) : { data: [] },
   ]);
+  rxLoad('poll', ids, lk.data); await loadCmLikes(cm.data || []);
   const titles = Object.fromEntries((ps.data || []).map((p) => [p.id, p.title]));
   const voters = Object.fromEntries((cnt.data || []).map((r) => [r.poll_id, r.voters]));
   return polls.map((p) => {
     const opts = p.poll_options.sort((a, b) => a.position - b.position).map((o) => ({ ...o, who: (vt.data || []).filter((v) => v.option_id === o.id).map((v) => v.member_key) }));
     const closes = p.closes_at ? Date.parse(p.closes_at) : null;
-    const likes = (lk.data || []).filter((l) => l.target_id === p.id).map((l) => l.member_key);
     const seenVoters = new Set(opts.flatMap((o) => o.who)).size;
     return { ...p, opts, closes, closed: !!p.closed_at || (closes !== null && closes <= Date.now()),
       voters: (voters[p.id] ?? seenVoters) + opts.reduce((a, o) => a + (o.extra_votes || 0), 0), from: p.post_id ? titles[p.post_id] || 'a post' : null,
-      likes, comments: (cm.data || []).filter((c) => c.poll_id === p.id) };
+      comments: (cm.data || []).filter((c) => c.poll_id === p.id) };
   });
 }
 
@@ -220,20 +221,52 @@ const whoSheet = (id, j) => { const p = POLLS[id], o = p.opts[j]; const hidden =
 const cbox = (target) => !ME
   ? `<div class="cbox"><a class="cb-prompt" href="${loginLink()}"><span>Log in to comment</span></a></div>`
   : `<div class="cbox" data-cbox="${target}"><button class="cb-prompt" data-cbopen>${av(ME.key)}<span>Add a comment…</span></button><div class="cb-full" hidden>${rte('Add a comment…', 'small')}<div class="cb-foot"><button class="btn ghost d" data-cbcancel>Cancel</button><button class="btn d" data-cbpost>Comment</button></div></div></div>`;
-const cmRow = (c) => `<div class="cm" data-cid="${c.id}">${av(c.author)}<div><strong>${esc(name(c.author))}</strong><span>${ago(c.created_at)}</span>${ME && (c.author === ME.key || isCommish()) ? `<button class="cmdel" data-delcm="${c.id}" title="Delete comment" aria-label="Delete comment">${I.trash}</button>` : ''}<div class="cmt">${clean(c.body_html)}</div></div></div>`;
-const pollActs = (p) => { const liked = !!ME && p.likes.includes(ME.key), n = p.likes.length, cms = p.comments.length, open = S.pcOpen.has(p.id);
-  return `<div class="acts pacts"><button class="act ${liked ? 'liked' : ''}" data-plike="${p.id}">${I.heart}<span>${n}</span></button><button class="act ${open ? 'on' : ''}" data-pcm="${p.id}">${I.chat}<span>${plural(cms, 'comment')}</span></button></div>
-  <div class="pthread" ${open ? '' : 'hidden'}><div class="cms">${p.comments.map(cmRow).join('')}</div>${cbox('poll:' + p.id)}</div>`; };
-
-async function toggleLike(type, id, btn) {
-  if (!ME) { toast(`<a href="${loginLink()}" style="color:inherit">Log in</a> to like things.`); return; }
-  const on = !btn.classList.contains('liked'), span = btn.querySelector('span');
-  document.querySelectorAll(type === 'poll' ? `[data-plike="${id}"]` : '[data-like]').forEach((b) => { b.classList.toggle('liked', on); b.querySelector('span').textContent = +span.textContent + (on ? 1 : -1); pop(b); });
-  if (type === 'poll' && POLLS[id]) POLLS[id].likes = on ? [...POLLS[id].likes, ME.key] : POLLS[id].likes.filter((k) => k !== ME.key);
-  const res = on ? await sb.from('likes').insert({ target_type: type, target_id: id })
-    : await sb.from('likes').delete().eq('target_type', type).eq('target_id', id).eq('member_key', ME.key);
-  if (res.error && res.error.code !== '23505') fail("That like didn't save", res.error);
+// Reactions (heart, laugh, up, down, fire, dead) on posts, polls and comments.
+// One per member per thing, stored in likes.reaction. RXS['post:<id>'] = { memberKey: reaction }.
+const RXS = {};
+function rxLoad(type, ids, rows) {
+  ids.forEach((i) => { RXS[type + ':' + i] = {}; });
+  (rows || []).forEach((l) => { (RXS[type + ':' + l.target_id] ||= {})[l.member_key] = RX[l.reaction] ? l.reaction : 'heart'; });
 }
+async function loadCmLikes(cms) {
+  const ids = cms.map((c) => c.id); if (!ids.length) return;
+  const { data } = await sb.from('likes').select('*').eq('target_type', 'comment').in('target_id', ids);
+  rxLoad('comment', ids, data);
+}
+const RX_ADD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20.4 12.6A8.5 8.5 0 1 1 11.4 3.5"/><path d="M8.3 14.6a4.3 4.3 0 0 0 7.4 0"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M19 2.6v5.2M16.4 5.2h5.2"/></svg>';
+const rxBar = (type, id, small = false) => {
+  const m = RXS[type + ':' + id] || {}, mine = ME && m[ME.key], n = Object.keys(m).length;
+  const counts = {}; Object.values(m).forEach((r) => { counts[r] = (counts[r] || 0) + 1; });
+  const kinds = RX_KEYS.filter((k) => counts[k]).sort((a, b) => counts[b] - counts[a]);
+  return `<span class="rx ${small ? 'sm' : ''}" data-rx="${type}:${id}"><button class="rx-main ${mine ? 'on' : ''}" data-rxmain title="${mine ? 'Take back your reaction' : 'Love it'}" aria-label="${mine ? 'Remove your reaction' : 'Love it'}">${mine ? RX[mine].svg : I.heart}</button><button class="rx-add" data-rxadd title="Pick a reaction" aria-label="Pick a reaction">${RX_ADD}</button>${n ? `<button class="rx-sum" data-rxwho title="See who reacted"><span class="rx-st">${kinds.slice(0, 3).map((k) => `<i>${RX[k].svg}</i>`).join('')}</span><b>${n}</b></button>` : ''}</span>`;
+};
+const rxPicker = (mine) => `<div class="rx-pick" role="menu">${RX_KEYS.map((k) => `<button data-rxpick="${k}" class="${mine === k ? 'on' : ''}" title="${RX[k].label}" aria-label="${RX[k].label}">${RX[k].svg}</button>`).join('')}</div>`;
+const rxSheet = (key) => { const m = RXS[key] || {};
+  const by = RX_KEYS.map((k) => [k, Object.keys(m).filter((u) => m[u] === k)]).filter(([, u]) => u.length);
+  return `<div class="scrim soft" id="wscrim"><div class="sheet who" role="dialog" aria-label="Reactions"><div class="sh"><h2>REACTIONS</h2><button class="x" data-closewho aria-label="Close">${I.xc}</button></div>
+  ${by.map(([k, u]) => `<p class="rxh"><span>${RX[k].svg}</span>${RX[k].label} · ${u.length}</p><div class="whogrid">${u.map((x) => `<div>${av(x)}<span class="d">${esc(name(x))}</span></div>`).join('')}</div>`).join('') || '<p class="whoq">No reactions yet.</p>'}</div></div>`; };
+async function setRx(key, kind) {
+  if (!ME) { toast(`<a href="${loginLink()}" style="color:inherit">Log in</a> to react.`); return; }
+  const [type, id] = key.split(':'), m = RXS[key] ||= {}, had = m[ME.key];
+  if (kind) m[ME.key] = kind; else delete m[ME.key];
+  document.querySelectorAll(`.rx[data-rx="${key}"]`).forEach((el) => { el.outerHTML = rxBar(type, id, el.classList.contains('sm')); });
+  document.querySelectorAll(`.rx[data-rx="${key}"] .rx-main`).forEach(pop);
+  const q = () => sb.from('likes');
+  const res = !kind ? await q().delete().eq('target_type', type).eq('target_id', id).eq('member_key', ME.key)
+    : had ? await q().update({ reaction: kind }).eq('target_type', type).eq('target_id', id).eq('member_key', ME.key)
+    : await q().insert({ target_type: type, target_id: id, reaction: kind });
+  if (res.error && res.error.code !== '23505') fail("That reaction didn't save", res.error);
+}
+const byTime = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
+const cmRow = (c, replies = null) => { const top = replies !== null;
+  return `<div class="cm ${top ? '' : 'rep'}" data-cid="${c.id}">${av(c.author)}<div><strong>${esc(name(c.author))}</strong><span>${ago(c.created_at)}</span>${ME && (c.author === ME.key || isCommish()) ? `<button class="cmdel" data-delcm="${c.id}" title="Delete comment" aria-label="Delete comment">${I.trash}</button>` : ''}<div class="cmt">${clean(c.body_html)}</div>
+    <div class="cmacts">${rxBar('comment', c.id, true)}<button class="cmrep" data-reply="${top ? c.id : c.parent_id}">Reply</button></div>
+    ${top ? `<div class="replies">${replies.map((r) => cmRow(r)).join('')}</div>` : ''}</div></div>`; };
+const thread = (cms, newest) => { const ids = new Set(cms.map((c) => c.id)); const top = cms.filter((c) => !c.parent_id || !ids.has(c.parent_id)).sort(byTime); if (newest) top.reverse();
+  return top.map((c) => cmRow(c, cms.filter((r) => r.parent_id === c.id).sort(byTime))).join(''); };
+const pollActs = (p) => { const cms = p.comments.length, open = S.pcOpen.has(p.id);
+  return `<div class="acts pacts">${rxBar('poll', p.id)}<button class="act ${open ? 'on' : ''}" data-pcm="${p.id}">${I.chat}<span>${plural(cms, 'comment')}</span></button></div>
+  <div class="pthread" ${open ? '' : 'hidden'}><div class="cms">${thread(p.comments, false)}</div>${cbox('poll:' + p.id)}</div>`; };
 
 async function postComment(bx) {
   const ed = bx.querySelector('.edit');
@@ -241,14 +274,20 @@ async function postComment(bx) {
   if (uploading(ed)) { toast('Hang on, a photo is still uploading.'); return; }
   const [kind, id] = bx.dataset.cbox.split(':');
   const btn = bx.querySelector('[data-cbpost]'); btn.disabled = true;
-  const { data, error } = await sb.from('comments').insert({ [kind === 'post' ? 'post_id' : 'poll_id']: id, body_html: ed.innerHTML }).select('id, author, body_html, created_at, poll_id').single();
+  const parent = bx.dataset.parent || null;
+  const { data, error } = await sb.from('comments').insert({ [kind === 'post' ? 'post_id' : 'poll_id']: id, parent_id: parent, body_html: ed.innerHTML }).select('id, author, parent_id, body_html, created_at, poll_id').single();
   btn.disabled = false;
-  if (error) { fail("Your comment didn't post", error); return; }
-  const list = bx.parentElement.querySelector('.cms');
-  list.insertAdjacentHTML(kind === 'post' ? 'afterbegin' : 'beforeend', cmRow(data));
-  (kind === 'post' ? list.firstElementChild : list.lastElementChild).classList.add('new');
-  if (kind === 'poll' && POLLS[id]) { POLLS[id].comments.push(data); const n = POLLS[id].comments.length; bx.closest('.poll').querySelector('[data-pcm] span').textContent = plural(n, 'comment'); }
-  if (kind === 'post') { const n = list.children.length; const b = $('[data-gocm] span'); if (b) b.textContent = plural(n, 'comment'); }
+  if (error) { fail(parent ? "Your reply didn't post" : "Your comment didn't post", error); return; }
+  RXS['comment:' + data.id] = {};
+  if (kind === 'poll' && POLLS[id]) { POLLS[id].comments.push(data); bx.closest('.poll').querySelector('[data-pcm] span').textContent = plural(POLLS[id].comments.length, 'comment'); }
+  if (parent) { bx.insertAdjacentHTML('beforebegin', cmRow(data)); bx.previousElementSibling.classList.add('new'); bx.remove(); }
+  else {
+    const list = bx.parentElement.querySelector('.cms');
+    list.insertAdjacentHTML(kind === 'post' ? 'afterbegin' : 'beforeend', cmRow(data, []));
+    (kind === 'post' ? list.firstElementChild : list.lastElementChild).classList.add('new');
+  }
+  if (kind === 'post') { const b = $('[data-gocm] span'); if (b) b.textContent = plural($('#cms .cms').querySelectorAll('.cm').length, 'comment'); }
+  if (parent) return;
   resetEditor(ed); bx.querySelector('.cb-full').hidden = true; bx.querySelector('.cb-prompt').hidden = false;
 }
 
@@ -359,21 +398,22 @@ async function renderPost(id, stale) {
     sb.from('posts').select('*').eq('id', id).maybeSingle(),
     loadPolls({ post: id }),
     sb.from('post_views').select('member_key, first_viewed_at').eq('post_id', id),
-    sb.from('likes').select('member_key').eq('target_type', 'post').eq('target_id', id),
-    sb.from('comments').select('id, author, body_html, created_at').eq('post_id', id).order('created_at', { ascending: false }),
+    sb.from('likes').select('*').eq('target_type', 'post').eq('target_id', id),
+    sb.from('comments').select('id, author, parent_id, body_html, created_at').eq('post_id', id).order('created_at', { ascending: false }),
   ]);
   if (stale()) return;
   const p = pr.data; CURPOST = p;
   if (!p) { app.innerHTML = `${updHead(false)}<div class="empty"><span class="d">${ME ? 'Post not found' : 'Members only'}</span><p>${ME ? 'It may have been deleted.' : `This post may be for league members only. <a href="${loginLink()}">Log in</a> to see it.`}</p></div>`; return; }
   const viewed = Object.fromEntries((vw.data || []).map((v) => [v.member_key, v.first_viewed_at]));
   if (ME && !viewed[ME.key]) { viewed[ME.key] = new Date().toISOString(); sb.from('post_views').insert({ post_id: id }).then(() => {}); }
-  const likes = (lk.data || []).map((l) => l.member_key), liked = !!ME && likes.includes(ME.key);
+  rxLoad('post', [id], lk.data);
   const cms = cm.data || [];
+  await loadCmLikes(cms); if (stale()) return;
   const seen = LEAGUE.filter((k) => viewed[k]), missing = LEAGUE.filter((k) => !viewed[k]);
   const notice = missing.length && missing.length <= 3 ? ` ${missing.map(name).join(missing.length === 2 ? ' and ' : ', ')}, you're on notice.` : '';
   const canDel = ME && (p.author === ME.key || isCommish());
   const short = p.kind === 'update' && p.week ? 'Week ' + p.week : (p.title || 'Post');
-  const ptop = `<div class="ptop">${privCtl(p, canDel)}<span>${fmtDay(p.created_at)}</span><i>•</i><span class="pt-v">${I.eye}${plural(seen.length, 'view')}</span></div>`;
+  const ptop = `<div class="ptop">${privCtl(p, canDel)}<span>${fmtDay(p.created_at)}</span><i>•</i><span class="pt-v">${I.eye}${plural(seen.length, 'view')}</span>${canDel ? `<span class="pown"><button class="pdel" data-editpost title="Edit this post" aria-label="Edit this post">${I.edit}</button><button class="pdel" data-delpost="${p.id}" title="Delete this post" aria-label="Delete this post">${I.trash}</button></span>` : ''}</div>`;
   app.innerHTML = `${updHead(false)}${crumbs([['Updates', ''], [String(p.season), String(p.season)], [short]])}
     <div class="post">
       ${p.kind === 'update' ? `${ptop}<div class="doc" id="updDoc"></div>` : `<article class="mpost"><div class="mp-h">${av(p.author)}<div><b>${esc(name(p.author))}</b></div>${ptop}</div>${p.title ? `<h2 class="mp-t">${esc(p.title)}</h2>` : ''}<div class="mp-b">${clean(p.body_html)}</div></article>`}
@@ -381,10 +421,10 @@ async function renderPost(id, stale) {
       <section class="blk"><div class="bh"><h2>ROLL CALL</h2></div>
         <div class="seen d">${LEAGUE.map((k) => `<div class="${viewed[k] ? '' : 'no'}" title="${viewed[k] ? 'Viewed ' + fmtDate(viewed[k]) : 'Not yet'}">${av(k)}<span>${esc(name(k))}</span><small>${viewed[k] ? fmtDate(viewed[k]) : 'Not yet'}</small></div>`).join('')}</div>
         <p class="seencount">${seen.length} of ${LEAGUE.length} have seen it.${esc(notice)}</p></section>
-      <div class="acts"><button class="act ${liked ? 'liked' : ''}" data-like="${p.id}">${I.heart}<span>${likes.length}</span></button><button class="act" data-gocm>${I.chat}<span>${plural(cms.length, 'comment')}</span></button>${canDel ? `<button class="act pedit2" data-editpost>${I.edit}<span>Edit</span></button><button class="act pdel2" data-delpost="${p.id}">${I.trash}<span>Delete</span></button>` : ''}</div>
+      <div class="acts">${rxBar('post', p.id)}<button class="act" data-gocm>${I.chat}<span>${plural(cms.length, 'comment')}</span></button></div>
       <section class="blk" id="cms"><div class="bh"><h2>COMMENTS</h2></div>
         ${cbox('post:' + p.id)}
-        <div class="cms">${cms.map(cmRow).join('')}</div>
+        <div class="cms">${thread(cms, true)}</div>
       </section>
     </div>`;
   if (p.kind === 'update') $('#updDoc').append(updateFrame(p.body_html || ''));
@@ -658,9 +698,11 @@ const seasonSheet = () => { const n = +CUR + 1; return `<div class="scrim soft u
 
 // ---------------------------------------------------------------- clicks
 const refreshList = () => { const l = $('#lst'); if (!l) return; l.innerHTML = ROUTE().page === 'year' ? yearList() : landingList(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.rx-pick').forEach((x) => x.remove()); });
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button,a[data-crumb],[data-year],label.swrow');
   if (!t || !t.closest('.hmore')) document.querySelectorAll('.hmenu').forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', false); });
+  if (!t || !t.closest('.rx-pick,[data-rxadd]')) document.querySelectorAll('.rx-pick').forEach((x) => x.remove());
   if (!t) { if (e.target.id === 'wscrim') $('#modal2').innerHTML = ''; return; }
   if (t.matches('label.swrow') || !t.closest('#upd,#modal,#modal2')) return;
   const d = t.dataset;
@@ -708,17 +750,35 @@ document.addEventListener('click', async (e) => {
   if (d.tab) { if (S.tab === d.tab) return; slide(t); const r = ROUTE(); const tab = d.tab;
     setTimeout(() => { location.hash = hashFor(tab, r.page === 'year' ? r.y : null); scrollTo(0, 0); }, 300); return; }
   if (d.view) { if (S.view === d.view) return; S.view = d.view; try { localStorage.setItem('upd-view', S.view); } catch (err) {} slide(t); setTimeout(refreshList, 180); return; }
-  if (d.like) { toggleLike('post', d.like, t); return; }
-  if (d.plike) { toggleLike('poll', d.plike, t); return; }
   if (d.pcm) { const id = d.pcm, th = t.closest('.poll').querySelector('.pthread'); th.hidden = !th.hidden; th.hidden ? S.pcOpen.delete(id) : S.pcOpen.add(id); t.classList.toggle('on', !th.hidden); return; }
   if (d.gocm !== undefined) { $('#cms').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (d.cbopen !== undefined) { const bx = t.closest('.cbox'); t.hidden = true; bx.querySelector('.cb-full').hidden = false; bx.querySelector('.edit').focus(); return; }
-  if (d.cbcancel !== undefined) { const bx = t.closest('.cbox'); bx.querySelector('.cb-full').hidden = true; bx.querySelector('.cb-prompt').hidden = false; closePops(); return; }
+  if (d.cbcancel !== undefined) { const bx = t.closest('.cbox'); if (bx.dataset.parent) { bx.remove(); closePops(); return; } bx.querySelector('.cb-full').hidden = true; bx.querySelector('.cb-prompt').hidden = false; closePops(); return; }
   if (d.cbpost !== undefined) { postComment(t.closest('.cbox')); return; }
-  if (d.delcm) { if (!confirm('Delete this comment?')) return; const { error } = await sb.from('comments').delete().eq('id', d.delcm); if (error) { fail("Couldn't delete", error); return; }
+  if (d.rxmain !== undefined) { const key = t.closest('.rx').dataset.rx; setRx(key, ME && RXS[key]?.[ME.key] ? null : 'heart'); return; }
+  if (d.rxadd !== undefined) { if (!ME) { setRx(t.closest('.rx').dataset.rx, null); return; } const rx = t.closest('.rx'), open = rx.querySelector('.rx-pick');
+    document.querySelectorAll('.rx-pick').forEach((x) => x.remove()); if (!open) { rx.insertAdjacentHTML('beforeend', rxPicker(RXS[rx.dataset.rx]?.[ME.key])); rx.querySelector('.rx-pick button').focus(); } return; }
+  if (d.rxpick) { const key = t.closest('.rx').dataset.rx; setRx(key, RXS[key]?.[ME?.key] === d.rxpick ? null : d.rxpick); return; }
+  if (d.rxwho !== undefined) { $('#modal2').innerHTML = rxSheet(t.closest('.rx').dataset.rx); return; }
+  if (d.reply) {
+    if (!ME) { toast(`<a href="${loginLink()}" style="color:inherit">Log in</a> to reply.`); return; }
+    const cm = document.querySelector(`.cm[data-cid="${d.reply}"]`); if (!cm) return;
+    const reps = cm.querySelector('.replies'); let bx = reps.querySelector(':scope > .cbox');
+    if (!bx) {
+      const main = cm.closest('#cms, .pthread').querySelector(':scope > .cbox');
+      reps.insertAdjacentHTML('beforeend', cbox(main.dataset.cbox)); bx = reps.lastElementChild; bx.dataset.parent = d.reply; bx.classList.add('rbox');
+      bx.querySelector('[data-cbpost]').textContent = 'Reply';
+    }
+    bx.querySelector('.cb-prompt').hidden = true; bx.querySelector('.cb-full').hidden = false;
+    const ed = bx.querySelector('.edit'), who = t.closest('.cm.rep');
+    if (who && !ed.textContent.trim()) ed.innerHTML = `<b>@${esc(t.closest('.cm').querySelector('strong').textContent)}</b>&nbsp;`;
+    ed.focus(); const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
+    return;
+  }
+  if (d.delcm) { if (!confirm(t.closest('.cm').querySelector('.replies .cm') ? 'Delete this comment and its replies?' : 'Delete this comment?')) return; const { error } = await sb.from('comments').delete().eq('id', d.delcm); if (error) { fail("Couldn't delete", error); return; }
     const row = t.closest('.cm'), poll = t.closest('.poll'); row.remove();
-    if (poll && POLLS[poll.dataset.pid]) { const p = POLLS[poll.dataset.pid]; p.comments = p.comments.filter((c) => c.id !== d.delcm); poll.querySelector('[data-pcm] span').textContent = plural(p.comments.length, 'comment'); }
-    else { const b = $('[data-gocm] span'); if (b) b.textContent = plural($('#cms .cms').children.length, 'comment'); }
+    if (poll && POLLS[poll.dataset.pid]) { const p = POLLS[poll.dataset.pid]; p.comments = p.comments.filter((c) => c.id !== d.delcm && c.parent_id !== d.delcm); poll.querySelector('[data-pcm] span').textContent = plural(p.comments.length, 'comment'); }
+    else { const b = $('[data-gocm] span'); if (b) b.textContent = plural($('#cms .cms').querySelectorAll('.cm').length, 'comment'); }
     return; }
   if (d.delpost) { if (!confirm('Delete this post, its polls, votes and comments? This can’t be undone.')) return; const p = await sb.from('posts').select('season').eq('id', d.delpost).single(); const { error } = await sb.from('posts').delete().eq('id', d.delpost); if (error) { fail("Couldn't delete", error); return; } toast('Post deleted.'); location.hash = String(p.data?.season || CUR); return; }
   if (d.delpoll) { if (!confirm('Delete this poll and all its votes and comments? This can’t be undone.')) return; const { error } = await sb.from('polls').delete().eq('id', d.delpoll); if (error) { fail("Couldn't delete", error); return; } toast('Poll deleted.'); document.querySelectorAll(`.poll[data-pid="${d.delpoll}"]`).forEach((c) => c.remove()); return; }

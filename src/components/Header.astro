@@ -297,6 +297,7 @@ const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
   if (n.kind === 'poll') return `${who} started a poll: <i>${esc(n.body)}</i>`;
+  if (n.kind === 'reply') return `${who} replied to your comment: “${esc(n.body)}”`;
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   return `${who}: ${esc(n.body)}`;
 };

@@ -46,6 +46,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
   Member HTML is cleaned with DOMPurify; commish weekly updates (.html files)
   show in a sandboxed frame (no scripts).
+  Reactions (heart, laugh, up, down, fire, dead) are the site's own drawings in
+  `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
+  post/poll/comment). Comment replies are one level deep (`comments.parent_id`).
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).

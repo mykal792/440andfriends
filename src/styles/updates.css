@@ -749,7 +749,7 @@ a.prow:hover .ptitle{text-decoration:underline;text-underline-offset:3px}
 .pdel:hover,.cmdel:hover{color:var(--red);background:#fdeeee}
 .cm > div{position:relative}
 .cmdel{position:absolute;top:-4px;right:0;margin:0;opacity:0;transition:opacity .15s}
-.cm:hover .cmdel,.cmdel:focus-visible{opacity:1}
+.cm:hover > div > .cmdel,.cmdel:focus-visible{opacity:1}
 @media (hover:none){.cmdel{opacity:1}}
 .act.pedit2{margin-left:auto}
 .act.pedit2,.act.pdel2{color:#9a9a97}
@@ -780,7 +780,7 @@ html.upd-lock{overflow:hidden}
 /* owner's tools on a poll */
 .pown{margin-left:auto;display:flex;gap:2px}
 .pown .pdel{margin:0}
-.pown .pdel[data-editpoll]:hover{color:var(--ink);background:#f0f0ee}
+.pown .pdel[data-editpoll]:hover,.pown .pdel[data-editpost]:hover{color:var(--ink);background:#f0f0ee}
 .enote{font-size:13px;color:var(--soft)}
 /* header sits close under the pills; breadcrumbs go under it */
 .upd{margin-top:calc(26px - var(--section-gap))}
@@ -825,3 +825,53 @@ html.upd-lock{overflow:hidden}
 .privmark{display:inline-grid;vertical-align:1px;margin-left:8px;color:#808285}
 .privmark svg{width:14px;height:14px}
 @media (max-width:600px){ .mp-h{flex-wrap:wrap} .mp-h .ptop{width:100%;justify-content:flex-start;margin:4px 0 0 60px} .hmenu{min-width:190px} }
+
+/* comment likes + replies */
+.cmacts{display:flex;align-items:center;gap:16px;margin-top:5px}
+.cmrep{border:0;background:none;padding:2px 0;font:600 12.5px/1 'MadeforV','Madefor',sans-serif;color:#9a9a97;cursor:pointer}
+.cmrep:hover{color:var(--ink)}
+.replies:empty{display:none}
+.replies{margin-top:4px}
+.cm.rep{grid-template-columns:30px minmax(0,1fr);gap:8px;margin:12px 0 0}
+.cm.rep .av{width:30px;height:30px}
+.rbox{margin-top:12px}
+.ptop .pown{margin-left:4px}
+
+/* reactions: the 440 set (src/lib/updates/reactions.js) */
+.rx{position:relative;display:inline-flex;align-items:center;gap:6px}
+.rx svg{display:block}
+.rx-main{border:3px solid #e4e4e4;background:#fff;border-radius:999px;height:40px;min-width:52px;padding:0 14px;display:grid;place-items:center;color:#2d2d2d;cursor:pointer;transition:background .2s,border-color .2s}
+.rx-main svg{width:20px;height:20px}
+.rx-main:hover{border-color:#cfcfcc}
+.rx-main.on{background:#effcf6;border-color:var(--mint)}
+.rx-main.pop svg{animation:rxpop .35s ease}
+@keyframes rxpop{40%{transform:scale(1.35)}}
+.rx-add{border:3px solid #e4e4e4;background:#fff;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;color:#9a9a97;cursor:pointer;transition:color .2s,border-color .2s}
+.rx-add svg{width:19px;height:19px}
+.rx-add:hover{color:var(--ink);border-color:#cfcfcc}
+.rx-sum{border:0;background:none;display:flex;align-items:center;gap:6px;padding:2px 4px;cursor:pointer;color:var(--ink);font:600 14px/1 'MadeforV','Madefor',sans-serif}
+.rx-st{display:flex}
+.rx-st i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff;margin-left:-7px}
+.rx-st i:first-child{margin-left:0}
+.rx-st svg{width:22px;height:22px}
+.rx-sum:hover b{text-decoration:underline;text-underline-offset:3px}
+.rx-pick{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;display:flex;gap:2px;padding:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.14);animation:rxin .18s ease}
+@keyframes rxin{from{opacity:0;transform:translateY(6px) scale(.96)}}
+.rx-pick button{border:0;background:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
+.rx-pick svg{width:30px;height:30px;transition:transform .15s}
+.rx-pick button:hover svg,.rx-pick button:focus-visible svg{transform:translateY(-3px) scale(1.18)}
+.rx-pick button.on{background:#effcf6}
+.rx.sm{gap:10px}
+.rx.sm .rx-main,.rx.sm .rx-add{border:0;height:auto;min-width:0;width:auto;padding:2px 0;background:none;color:#9a9a97}
+.rx.sm .rx-main.on{background:none}
+.rx.sm .rx-main svg{width:16px;height:16px}
+.rx.sm .rx-add svg{width:15px;height:15px}
+.rx.sm .rx-main:hover,.rx.sm .rx-add:hover{color:var(--ink)}
+.rx.sm .rx-sum{font-size:12.5px;gap:4px;padding:0}
+.rx.sm .rx-st i{width:19px;height:19px;margin-left:-5px}
+.rx.sm .rx-st i:first-child{margin-left:0}
+.rx.sm .rx-st svg{width:16px;height:16px}
+.rx.sm .rx-pick button{width:36px;height:36px}
+.rx.sm .rx-pick svg{width:25px;height:25px}
+.rxh{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font:700 14px/1 'MadeforV','Madefor',sans-serif}
+.rxh span svg{width:24px;height:24px;display:block}
