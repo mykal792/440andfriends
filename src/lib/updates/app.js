@@ -25,6 +25,7 @@ const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : '';
 let M = {}, LEAGUE = [], ME = null, SEASONS = [], CUR = '';
+const NO_ROLL_CALL = ['dean'];
 const name = (k) => M[k]?.display_name || cap(k);
 const face = (k) => HAS_AV.has(k) ? `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy">` : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#cfcfcc"/><text x="50" y="64" text-anchor="middle" font-family="Rotundo,sans-serif" font-size="42" fill="#2d2d2d">${esc((name(k) || '?')[0].toUpperCase())}</text></svg>`;
 const av = (k) => `<span class="av">${face(k)}</span>`;
@@ -71,7 +72,8 @@ async function loadBasics() {
   ]);
   if (mem.error) throw mem.error; if (sea.error) throw sea.error;
   M = Object.fromEntries(mem.data.map((m) => [m.key, m]));
-  LEAGUE = mem.data.filter((m) => m.active).map((m) => m.key);
+  // Roll Call faces: active members except those who share a team (Dean shares Coyne's)
+  LEAGUE = mem.data.filter((m) => m.active && !NO_ROLL_CALL.includes(m.key)).map((m) => m.key);
   SEASONS = sea.data;
   CUR = String((SEASONS.find((s) => s.is_current) || SEASONS[0]).year);
   ME = me;
@@ -151,6 +153,8 @@ function pollCard(p, inGroup = false, linkFrom = true) {
   const showRes = !p.legacy && !hideAnon && (p.results === 'everyone' || (p.results === 'voters' && mine.length) || (p.closed && p.results !== 'me') || (p.results === 'me' && p.author === me));
   const tot = p.opts.reduce((a, o) => a + nv(o), 0) || 1;
   const showWho = p.show_who && (!p.anon || p.closed);
+  // closed polls: the top answer (or tied answers) lights up as the winner
+  const top = Math.max(0, ...p.opts.map(nv)), win = (o) => p.closed && showRes && top > 0 && nv(o) === top;
   const imgs = p.layout === 'grid' || p.opts.some((o) => o.image_url || o.member_key);
   const meta = p.legacy ? [`From the old site · results weren't saved`] : [`${p.voters} ${p.voters === 1 ? 'person' : 'people'} voted`];
   if (p.closed && !p.legacy) meta.push(`Closed ${fmtDate(p.closed_at || p.closes)}`);
@@ -167,9 +171,9 @@ function pollCard(p, inGroup = false, linkFrom = true) {
     <h3>${esc(p.question)}</h3>
     <div class="opts ${p.layout}">${p.opts.map((o, j) => {
       const pct = Math.round(nv(o) / tot * 100), mn = mine.includes(j);
-      return `<div class="oc"><button class="opt ${mn ? 'mine' : ''} ${showRes ? 'res' : ''}" data-vote="${p.id}:${j}" ${p.closed ? 'disabled' : ''}>
+      return `<div class="oc"><button class="opt ${mn ? 'mine' : ''} ${showRes ? 'res' : ''} ${win(o) ? 'win' : ''}" data-vote="${p.id}:${j}" ${p.closed ? 'disabled' : ''}>
         ${imgs ? `<span class="oimg">${optImg(o)}${showRes && p.layout === 'grid' ? `<span class="opct d">${pct}%</span>` : ''}</span>` : ''}
-        <span class="bar"><span class="fill" style="width:${showRes ? pct : mn ? 100 : 0}%"></span><span class="ck">${I.dcheck}</span><span class="lab">${esc(o.label)}</span>${showRes && p.layout !== 'grid' ? `<span class="pct d">${pct}%</span>` : ''}</span></button>
+        <span class="bar"><span class="fill" style="width:${showRes ? pct : mn ? 100 : 0}%"></span><span class="ck">${I.dcheck}</span><span class="lab">${esc(o.label)}</span>${win(o) ? `<span class="wtag d">Winner</span>` : ''}${showRes && p.layout !== 'grid' ? `<span class="pct d">${pct}%</span>` : ''}</span></button>
         ${showRes && p.show_count ? `<div class="under"><button class="vc" data-who="${p.id}:${j}">${plural(nv(o), 'vote')}</button>${showWho && o.who.length ? faces(o.who) : ''}</div>` : ''}</div>`;
     }).join('')}</div>
     <div class="pfoot"><p class="pmeta">${meta.join('<i>•</i>')}</p></div>${pollActs(p)}</article>`;

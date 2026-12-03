@@ -9,11 +9,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <h1 class="s4-page-title">Log in</h1>
 
     <form class="lg-card" id="lgEmail" data-step="email">
-      <p class="lg-lead">Enter your email and we'll email you a log-in code.</p>
+      <p class="lg-only s4-label">League members only</p>
+      <p class="lg-lead">Log in with the email the commish has on file and we'll send you a code.</p>
       <label class="lg-f"><span class="s4-label">Email</span>
         <input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
       </label>
       <button class="lg-go s4-label" type="submit">Send my code</button>
+      <p class="lg-note">Not in the league? No log in needed: public posts are open to everyone.</p>
       <p class="lg-msg" role="alert"></p>
     </form>
 
@@ -44,6 +46,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lg-card{background:var(--panel);border-radius:26px;padding:30px clamp(20px,5vw,36px);display:flex;flex-direction:column;gap:16px}
 .lg-card[hidden]{display:none}
 .lg-lead{margin:0;text-align:center}
+.lg-only{margin:0 auto;text-align:center;font-size:13px;letter-spacing:.06em;background:#2d2d2d;color:#8aebc1;border-radius:999px;padding:7px 14px;width:max-content;max-width:100%}
+.lg-note{margin:0;text-align:center;font-size:13px;color:#808285}
 .lg-f{display:flex;flex-direction:column;gap:6px}
 .lg-f span{font-size:13px}
 .lg-f input{font:16px/1.3 inherit;font-family:inherit;padding:14px 16px;border:3px solid transparent;border-radius:14px;background:#fff;color:var(--ink);outline:none;transition:border-color .2s}
