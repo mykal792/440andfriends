@@ -1,0 +1,112 @@
+// Home page "What's new" strip: the latest weekly update (opens in Updates) and
+// the newest live poll, which opens right here so the guys can vote from home.
+// NEW shows until you've opened the update / voted in the poll.
+import { sb, currentMember } from './supabase.js';
+import { I } from './updates/icons.js';
+
+const box = document.getElementById('wn');
+const BASE = box.dataset.base;
+const UPD = `${BASE}/updates/`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const closeText = (ts) => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" onerror="this.remove()">`;
+
+let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false;
+
+async function load() {
+  ME = await currentMember();
+  const now = new Date().toISOString();
+  const [up, pl, mem] = await Promise.all([
+    sb.from('posts').select('id, title, week, created_at').eq('kind', 'update').order('created_at', { ascending: false }).limit(1),
+    sb.from('polls').select('*, poll_options(*)').is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`).order('created_at', { ascending: false }).limit(4),
+    sb.from('members').select('key, display_name'),
+  ]);
+  (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
+  const upd = up.data?.[0] || null;
+  let seen = true;
+  if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = !!v.data; }
+  else if (upd) seen = Date.now() - Date.parse(upd.created_at) > 7 * 864e5;
+  const polls = pl.data || [];
+  MORE = Math.max(0, polls.length - 1);
+  POLL = polls[0] ? await withVotes(polls[0]) : null;
+  return { upd, seen };
+}
+
+// votes you're allowed to see (the database decides), plus the true voter count
+async function withVotes(p) {
+  const [vt, cnt] = await Promise.all([
+    sb.from('votes').select('option_id, member_key').eq('poll_id', p.id),
+    sb.rpc('poll_voter_counts', { ids: [p.id] }),
+  ]);
+  const opts = p.poll_options.sort((a, b) => a.position - b.position)
+    .map((o) => ({ ...o, who: (vt.data || []).filter((v) => v.option_id === o.id).map((v) => v.member_key) }));
+  const voters = (cnt.data?.[0]?.voters ?? new Set(opts.flatMap((o) => o.who)).size) + opts.reduce((a, o) => a + (o.extra_votes || 0), 0);
+  return { ...p, opts, voters };
+}
+
+const nv = (o) => o.who.length + (o.extra_votes || 0);
+const mineIdx = (p) => ME ? p.opts.map((o, j) => o.who.includes(ME.key) ? j : -1).filter((j) => j >= 0) : [];
+
+function pollHTML(p) {
+  const mine = mineIdx(p);
+  const hideAnon = p.anon; // open polls only here: anonymous = no numbers until it closes
+  const showRes = !hideAnon && (p.results === 'everyone' || (p.results === 'voters' && mine.length) || (p.results === 'me' && ME?.key === p.author));
+  const tot = p.opts.reduce((a, o) => a + nv(o), 0) || 1;
+  const order = p.opts.map((_, j) => j);
+  if (showRes && mine.length) order.sort((a, b) => nv(p.opts[b]) - nv(p.opts[a]) || a - b);
+  const meta = [`${p.voters} ${p.voters === 1 ? 'person' : 'people'} voted`];
+  if (p.multi) meta.push('Pick as many as you like');
+  if (hideAnon) meta.push('Anonymous · results when it closes');
+  else if (!showRes) meta.push(p.results === 'me' ? `Only ${esc(NAMES[p.author] || p.author)} sees the results` : 'Results show after you vote');
+  if (p.closes_at) meta.push(`Closes ${closeText(p.closes_at)}`);
+  return `<div class="wn-poll" data-pid="${p.id}">
+    ${p.image_url ? `<img class="wn-pimg" src="${esc(p.image_url)}" alt="">` : ''}
+    <h3>${esc(p.question)}</h3>
+    <div class="wn-opts">${order.map((j) => { const o = p.opts[j], mn = mine.includes(j), pct = Math.round(nv(o) / tot * 100);
+      return `<button class="wn-opt ${mn ? 'mine' : ''} ${showRes ? 'res' : ''}" data-wnvote="${j}"><span class="wn-fill" style="width:${showRes ? pct : mn ? 100 : 0}%"></span><span class="wn-ck">${I.dcheck}</span><span class="wn-lab">${esc(o.label)}</span>${showRes ? `<span class="wn-pct">${pct}%</span>` : ''}</button>
+        ${showRes && p.show_count ? `<div class="wn-under">${plural(nv(o), 'vote')}${p.show_who && !p.anon && o.who.length ? `<span class="wn-faces">${o.who.slice(0, 6).map(face).join('')}</span>` : ''}</div>` : ''}`; }).join('')}</div>
+    <p class="wn-meta">${meta.join('<i>•</i>')}</p>
+    ${ME ? '' : `<p class="wn-login"><a href="${BASE}/login/">Log in</a> to vote. League members only.</p>`}
+    <div class="wn-foot"><a href="${UPD}#poll-${p.id}">Comments &amp; reactions in Updates ${I.chev}</a>${MORE ? `<a href="${UPD}#polls">${plural(MORE, 'more live poll')} ${I.chev}</a>` : ''}</div>
+  </div>`;
+}
+
+function paint(upd, seen) {
+  if (!upd && !POLL) { box.hidden = true; return; }
+  const voted = POLL && mineIdx(POLL).length;
+  const upTitle = upd ? (upd.week ? `Week ${upd.week}` : upd.title || 'Weekly update') : '';
+  box.innerHTML = `<div class="wn-row">
+    ${upd ? `<a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b>${seen ? 'Latest update' : 'New weekly update'}</b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>` : ''}
+    ${POLL ? `<button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b>${voted ? 'Live poll' : 'New poll'}</b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>` : ''}
+  </div>
+  <div class="wn-panel" id="wnPanel" ${OPEN ? '' : 'hidden'}>${POLL ? pollHTML(POLL) : ''}</div>`;
+}
+
+let STATE = null;
+async function vote(j) {
+  if (!ME) { location.href = `${BASE}/login/`; return; }
+  const p = POLL, o = p.opts[j], has = o.who.includes(ME.key);
+  const res = has ? await sb.from('votes').delete().eq('option_id', o.id).eq('member_key', ME.key)
+    : await sb.from('votes').insert({ poll_id: p.id, option_id: o.id });
+  if (res.error) { alert("Your vote didn't save: " + res.error.message); return; }
+  POLL = await withVotes(p);
+  // slide answers into their new places
+  const before = {}; box.querySelectorAll('.wn-opt').forEach((b) => { before[b.dataset.wnvote] = b.getBoundingClientRect().top; });
+  paint(STATE.upd, STATE.seen);
+  const moved = [];
+  box.querySelectorAll('.wn-opt').forEach((b) => { const dy = (before[b.dataset.wnvote] ?? 0) - b.getBoundingClientRect().top; const g = [b, b.nextElementSibling?.classList.contains('wn-under') ? b.nextElementSibling : null].filter(Boolean);
+    if (Math.abs(dy) > 1) g.forEach((x) => { x.style.transition = 'none'; x.style.transform = `translateY(${dy}px)`; moved.push(x); }); });
+  box.offsetWidth; moved.forEach((x) => { x.style.transition = 'transform .5s cubic-bezier(.25,1,.35,1)'; x.style.transform = ''; });
+  const b = box.querySelector(`[data-wnvote="${j}"]`); if (b?.classList.contains('mine')) b.classList.add('just');
+}
+
+box.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
+  if (t.dataset.wnvote !== undefined) vote(+t.dataset.wnvote);
+});
+
+load().then((s) => { STATE = s; paint(s.upd, s.seen); }).catch((e) => { console.error(e); box.hidden = true; });
+window.addEventListener('s4-auth', () => load().then((s) => { STATE = s; paint(s.upd, s.seen); }));

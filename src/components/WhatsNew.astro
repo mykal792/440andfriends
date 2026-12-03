@@ -1,0 +1,84 @@
+---
+// "What's new" strip on the home page: latest weekly update + the newest live
+// poll (votable right here). Drawn in the browser from Supabase by
+// src/lib/whats-new.js. index.astro moves it up under the season title.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<div class="wn" id="wn" data-base={base} aria-label="What's new" role="region"></div>
+<script>
+  import '../lib/whats-new.js';
+</script>
+
+<style is:global>
+.wn{max-width:760px;margin:6px auto 30px;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#2d2d2d}
+.wn:empty{display:none}
+.wn *{box-sizing:border-box}
+.wn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.wn-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:70px;background:#e4e4e4;border:0;border-radius:22px;padding:12px 18px 12px 13px;text-align:left;color:#2d2d2d;text-decoration:none;font:inherit;cursor:pointer;box-shadow:inset 0 0 0 0 #2d2d2d;transition:box-shadow .2s ease}
+.wn-btn:hover,.wn-btn.on{box-shadow:inset 0 0 0 3px #2d2d2d}
+.wn-btn:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.wn-ic{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#2d2d2d;color:#8aebc1}
+.wn-ic svg{width:22px;height:22px;transition:transform .2s ease}
+.wn-btn:hover .wn-ic svg{transform:scale(.82)}
+.wn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.wn-txt b{font:400 15px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.wn-txt small{font-size:13.5px;line-height:1.25;color:#5f6063;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wn-new{flex:none;background:#8aebc1;color:#2d2d2d;font:400 11px/1 var(--display);letter-spacing:.05em;border-radius:999px;padding:5px 9px 4px;animation:wnpulse 2.2s ease-in-out infinite}
+@keyframes wnpulse{50%{box-shadow:0 0 0 5px rgba(138,235,193,.35)}}
+.wn-go{flex:none;display:grid;place-items:center;width:14px}
+.wn-go svg{width:9px;height:14px;transition:transform .25s ease}
+.wn-chev svg{transform:rotate(90deg)}
+.wn-btn.on .wn-chev svg{transform:rotate(-90deg)}
+.wn-panel{margin-top:14px;background:#fff;border:3px solid #e4e4e4;border-radius:24px;padding:22px 24px 18px;animation:wnin .25s ease}
+@keyframes wnin{from{opacity:0;transform:translateY(-6px)}}
+.wn-pimg{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:0 0 16px}
+.wn-poll h3{margin:0 0 18px;font:600 18px/1.35 'Madefor 440',ui-sans-serif,system-ui,sans-serif}
+.wn-opts{display:grid;gap:12px}
+.wn-opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;border:3px solid #bababa;border-radius:999px;background:#fff;padding:8px 18px 8px 22px;overflow:hidden;font:400 16px/1.25 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#2d2d2d;text-align:left;cursor:pointer;transition:border-color .2s}
+.wn-opt:hover{border-color:#8f8f8f}
+.wn-opt.mine{border-color:#333;padding-left:10px}
+.wn-fill{position:absolute;inset:0 auto 0 0;background:#e4e4e4;border-radius:0 999px 999px 0;transition:width .8s cubic-bezier(.25,1,.35,1)}
+.wn-opt:not(.res):not(.mine) .wn-fill{width:0!important}
+.wn-opt.mine .wn-fill{background:#8aebc1}
+.wn-ck{position:relative;display:none;flex:none;width:27px;height:27px}
+.wn-ck svg{display:block;width:100%;height:100%}
+.wn-opt.mine .wn-ck{display:block}
+.wn-opt.just .wn-ck{animation:wnck .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes wnck{from{transform:scale(0)}}
+.wn-lab{position:relative;flex:1;min-width:0}
+.wn-pct{position:relative;font:400 19px/1 var(--display)}
+.wn-under{display:flex;align-items:center;gap:10px;margin:-4px 0 2px 20px;font-size:12.5px;color:#808285}
+.wn-faces{display:flex}
+.wn-faces img{width:22px;height:22px;border-radius:50%;background:#e4e4e4;margin-left:-5px;box-shadow:0 0 0 2px #fff}
+.wn-faces img:first-child{margin-left:0}
+.wn-meta{margin:16px 0 0;font-size:12.5px;color:#808285}
+.wn-meta i{font-style:normal;margin:0 6px}
+.wn-login{margin:8px 0 0;font-size:13.5px}
+.wn-login a{color:#2d2d2d;font-weight:700}
+.wn-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:2px solid #e4e4e4}
+.wn-foot a{display:inline-flex;align-items:center;gap:6px;color:#2d2d2d;font-size:13.5px;font-weight:600;text-decoration:none}
+.wn-foot a:hover{text-decoration:underline;text-underline-offset:3px}
+.wn-foot svg{width:7px;height:11px}
+@media (max-width:600px){
+  /* phones: the home stack is a 290px column scaled up, so sizes here are in that world */
+  .wn{margin:2px auto 16px}
+  .wn-row{grid-template-columns:1fr;gap:8px}
+  .wn-btn{min-height:52px;border-radius:16px;padding:8px 12px 8px 8px;gap:9px}
+  .wn-ic{width:34px;height:34px}
+  .wn-ic svg{width:17px;height:17px}
+  .wn-txt b{font-size:11.5px}
+  .wn-txt small{font-size:10.5px}
+  .wn-new{font-size:8.5px;padding:4px 6px 3px}
+  .wn-panel{margin-top:8px;border-radius:16px;padding:14px 12px 12px;border-width:2px}
+  .wn-poll h3{font-size:13.5px;margin-bottom:12px}
+  .wn-opts{gap:8px}
+  .wn-opt{min-height:36px;font-size:12px;border-width:2px;padding:5px 12px 5px 14px;gap:8px}
+  .wn-opt.mine{padding-left:6px}
+  .wn-ck{width:20px;height:20px}
+  .wn-pct{font-size:13px}
+  .wn-under{font-size:9.5px;margin-left:14px;gap:6px}
+  .wn-faces img{width:16px;height:16px}
+  .wn-meta,.wn-login{font-size:9.5px}
+  .wn-foot a{font-size:10.5px}
+}
+</style>

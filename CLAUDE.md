@@ -49,6 +49,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Reactions (heart, laugh, up, down, fire, dead) are the site's own drawings in
   `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
   post/poll/comment). Comment replies are one level deep (`comments.parent_id`).
+- `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
+  strip (latest weekly update + newest live poll, votable on the home page). It is
+  moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).
