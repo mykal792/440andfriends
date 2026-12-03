@@ -165,11 +165,15 @@ function pollCard(p, inGroup = false, linkFrom = true) {
   if (open && !ME) meta.push(`<a href="${loginLink()}">Log in to vote</a>`);
   else if (open && !mine.length) meta.push('Tap an answer to vote');
   const canDel = ME && (p.author === me || isCommish());
+  // Ranked by votes (ties keep the written order), but only once you've voted or it's closed:
+  // before that the order would leak results and nudge people toward the leader.
+  const order = p.opts.map((_, j) => j);
+  if (showRes && (mine.length || p.closed)) order.sort((a, b) => nv(p.opts[b]) - nv(p.opts[a]) || a - b);
   return `<article class="poll ${p.closed ? 'is-closed' : ''}" data-pid="${p.id}" data-g="${inGroup ? 1 : ''}" data-nl="${linkFrom ? '' : 1}">${p.closed ? `<span class="plock" title="Voting closed">${I.lock}</span>` : ''}
     <div class="from">${av(p.author)}<span>${esc(name(p.author))}</span>${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<span class="pown"><button class="pdel" data-editpoll="${p.id}" title="Edit this poll" aria-label="Edit this poll">${I.edit}</button><button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button></span>` : ''}</div>
     ${p.image_url ? `<img class="pqimg" src="${esc(p.image_url)}" alt="">` : ''}
     <h3>${esc(p.question)}</h3>
-    <div class="opts ${p.layout}">${p.opts.map((o, j) => {
+    <div class="opts ${p.layout}">${order.map((j) => { const o = p.opts[j];
       const pct = Math.round(nv(o) / tot * 100), mn = mine.includes(j);
       return `<div class="oc"><button class="opt ${mn ? 'mine' : ''} ${showRes ? 'res' : ''} ${win(o) ? 'win' : ''}" data-vote="${p.id}:${j}" ${p.closed ? 'disabled' : ''}>
         ${imgs ? `<span class="oimg">${optImg(o)}${showRes && p.layout === 'grid' ? `<span class="opct d">${pct}%</span>` : ''}</span>` : ''}
@@ -183,13 +187,21 @@ const pollList = (list, linkFrom = true) => list.map((p) => pollCard(p, false, l
 // redraw a poll card in place, sliding the bars from where they were
 function redrawPoll(p, justIdx) {
   document.querySelectorAll(`.poll[data-pid="${p.id}"]`).forEach((c) => {
-    const old = [...c.querySelectorAll('.fill')].map((f) => f.style.width);
+    // remember each answer's bar width and spot (by answer, since the order can change)
+    const old = {}, top = {};
+    c.querySelectorAll('.oc').forEach((oc) => { const k = oc.querySelector('.opt').dataset.vote; old[k] = oc.querySelector('.fill').style.width; top[k] = oc.getBoundingClientRect().top; });
     const tmp = document.createElement('div'); tmp.innerHTML = pollCard(p, !!c.dataset.g, !c.dataset.nl); const nc = tmp.firstElementChild;
     const fills = [...nc.querySelectorAll('.fill')], target = fills.map((f) => f.style.width);
-    fills.forEach((f, k) => { f.style.transition = 'none'; f.style.width = old[k] || '0%'; });
+    fills.forEach((f) => { f.style.transition = 'none'; f.style.width = old[f.closest('.opt').dataset.vote] || '0%'; });
     if (justIdx !== undefined) { const b = nc.querySelector(`[data-vote="${p.id}:${justIdx}"]`); if (b && b.classList.contains('mine')) b.classList.add('just'); }
     const th = c.querySelector('.pthread'); if (th) nc.querySelector('.pthread').replaceWith(th);
-    c.replaceWith(nc); nc.offsetWidth;
+    c.replaceWith(nc);
+    // slide answers that changed places (FLIP)
+    const moved = [];
+    nc.querySelectorAll('.oc').forEach((oc) => { const k = oc.querySelector('.opt').dataset.vote, dy = top[k] - oc.getBoundingClientRect().top;
+      if (top[k] !== undefined && Math.abs(dy) > 1) { oc.style.transition = 'none'; oc.style.transform = `translateY(${dy}px)`; moved.push(oc); } });
+    nc.offsetWidth;
+    moved.forEach((oc) => { oc.style.transition = 'transform .55s cubic-bezier(.25,1,.35,1)'; oc.style.transform = ''; oc.addEventListener('transitionend', () => { oc.style.transition = ''; }, { once: true }); });
     fills.forEach((f, k) => { f.style.transition = ''; f.style.width = target[k]; });
   });
 }
