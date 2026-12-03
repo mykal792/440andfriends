@@ -33,6 +33,12 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
           <img class="s4-meAv" alt="" width="40" height="40" /><span class="s4-meName s4-label"></span>
           <svg class="s4-chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+        <button class="s4-bell" id="s4Bell" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="s4Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><b id="s4BellN" hidden></b></button>
+        <div class="s4-notes" id="s4Notes" hidden>
+          <div class="s4-nh"><span class="s4-label">Notifications</span><button type="button" id="s4ReadAll" hidden>Mark all read</button></div>
+          <div class="s4-nlist" id="s4NList"></div>
+          <p class="s4-nf">Email alerts are coming soon.</p>
+        </div>
         <div class="s4-umenu" id="s4UMenu" hidden>
           <a class="s4-label" href={href('profiles')}>Profile</a>
           <a class="s4-label" href={href('updates')}>Updates</a>
@@ -174,7 +180,35 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-umenu[hidden]{display:none}
 .s4-umenu a,.s4-umenu button{display:block;text-align:left;border:0;background:none;padding:11px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px}
 .s4-umenu a:hover,.s4-umenu button:hover{background:#fff}
+/* the bell: gray circle, black badge with mint numbers */
+.s4-me{display:flex;align-items:center;gap:4px;position:relative}
+.s4-bell{position:relative;flex:none;border:0;background:var(--panel);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;padding:0;color:var(--ink);transition:background .2s,color .2s}
+.s4-bell svg{width:20px;height:20px;display:block}
+.s4-bell:hover,.s4-bell[aria-expanded=true]{background:var(--ink);color:#fff}
+.s4-bell b{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:var(--mint);font:400 11px/20px var(--display);letter-spacing:0;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #fff}
+.s4-bell b[hidden]{display:none}
+.s4-bell.s4-ring svg{animation:s4ring .9s ease}
+@keyframes s4ring{0%,100%{transform:none}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.s4-bell.s4-ring svg{animation:none}}
+.s4-notes{position:absolute;top:calc(100% + 8px);left:0;z-index:6;width:min(380px,calc(100vw - 32px));background:#fff;border-radius:18px;box-shadow:0 14px 40px #0003;padding:8px;font:14px/1.4 'Madefor 440',ui-sans-serif,system-ui,sans-serif}
+.s4-notes[hidden]{display:none}
+.s4-nh{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 6px}
+.s4-nh .s4-label{font-size:13px}
+.s4-nh button{border:0;background:none;padding:2px 4px;font-size:12px;color:#6f6f6c;text-decoration:underline;text-underline-offset:2px}
+.s4-nh button:hover{color:var(--ink)}
+.s4-nlist{max-height:min(420px,60vh);overflow:auto;overscroll-behavior:contain}
+.s4-nlist a{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:12px;color:var(--ink);text-decoration:none}
+.s4-nlist a:hover{background:#f3f3f1}
+.s4-nlist a.s4-unread{background:#effcf6}
+.s4-nlist a.s4-unread:hover{background:#e2f8ee}
+.s4-nlist img{width:36px;height:36px;border-radius:50%;display:block;background:var(--panel)}
+.s4-nlist i{font-style:normal;font-weight:600}
+.s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
+.s4-nempty{margin:0;padding:18px 10px;text-align:center;color:#6f6f6c}
+.s4-nf{font-size:12px;color:#6f6f6c;margin:6px 10px}
 @media (max-width:700px){
+  .s4-bell{width:32px;height:32px}
+  .s4-bell svg{width:18px;height:18px}
   .s4-meName{display:none}
   .s4-meAv{width:34px;height:34px}
   .s4-meBtn{padding-right:8px;gap:6px}
@@ -246,14 +280,72 @@ async function paint() {
   box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
   box.querySelector('.s4-meName').textContent = me.display_name;
 }
-const setMenu = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', open); };
+async function paintAll() { await paint(); const { data } = await sb.auth.getSession(); loadNotes(data.session ? await currentMember() : null).catch(() => {}); }
+const setMenu = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', open); if (open) setNotes(false); };
 btn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
-document.addEventListener('click', (e) => { if (!box.contains(e.target)) setMenu(false); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+document.addEventListener('click', (e) => { if (!box.contains(e.target)) { setMenu(false); setNotes(false); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMenu(false); setNotes(false); } });
+
+// ---- the bell: your notifications, live ----
+const bell = document.getElementById('s4Bell'), notes = document.getElementById('s4Notes');
+const nlist = document.getElementById('s4NList'), badge = document.getElementById('s4BellN'), readAll = document.getElementById('s4ReadAll');
+let NOTES = [], NAMES = {}, chan = null, myKey = null;
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const link = (n) => `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+const text = (n) => {
+  const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
+  if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
+  if (n.kind === 'poll') return `${who} started a poll: <i>${esc(n.body)}</i>`;
+  if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
+  return `${who}: ${esc(n.body)}`;
+};
+function drawNotes() {
+  const unread = NOTES.filter((n) => !n.read_at).length;
+  badge.hidden = !unread; badge.textContent = unread > 99 ? '99+' : unread;
+  bell.setAttribute('aria-label', unread ? `Notifications, ${unread} unread` : 'Notifications');
+  readAll.hidden = !unread;
+  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}" class="${n.read_at ? '' : 's4-unread'}"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'"><span>${text(n)}<small>${when(n.created_at)}</small></span></a>`).join('')
+    : '<p class="s4-nempty">Nothing new yet. When someone posts, starts a poll or comments on yours, it shows up here.</p>';
+}
+const setNotes = (open) => { notes.hidden = !open; bell.setAttribute('aria-expanded', open); if (open) { menu.hidden = true; btn.setAttribute('aria-expanded', false); drawNotes(); } };
+bell.addEventListener('click', (e) => { e.stopPropagation(); setNotes(notes.hidden); });
+async function markRead(filter) {
+  const now = new Date().toISOString(); let changed = false;
+  NOTES.forEach((n) => { if (!n.read_at && filter(n)) { n.read_at = now; changed = true; } });
+  if (!changed) return; drawNotes();
+  const ids = NOTES.filter((n) => n.read_at === now).map((n) => n.id);
+  await sb.from('notifications').update({ read_at: now }).in('id', ids);
+}
+nlist.addEventListener('click', (e) => { const a = e.target.closest('a[data-nid]'); if (!a) return; markRead((n) => n.id === +a.dataset.nid); setNotes(false); });
+readAll.addEventListener('click', (e) => { e.stopPropagation(); markRead(() => true); });
+// opening a post or poll on the Updates page counts as reading its notifications
+function readFromHash() {
+  if (!myKey || !location.pathname.endsWith('/updates/')) return;
+  const m = location.hash.match(/^#(post|poll)-([\w-]+)$/); if (!m) return;
+  markRead((n) => (m[1] === 'post' ? n.post_id : n.poll_id) === m[2]);
+}
+addEventListener('hashchange', readFromHash);
+async function loadNotes(me) {
+  if (chan) { sb.removeChannel(chan); chan = null; }
+  myKey = me?.key || null; NOTES = [];
+  if (!me) return;
+  const [nt, mem] = await Promise.all([
+    sb.from('notifications').select('id, kind, actor, post_id, poll_id, body, created_at, read_at').order('created_at', { ascending: false }).limit(30),
+    sb.from('members').select('key, display_name'),
+  ]);
+  NOTES = nt.data || []; NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
+  drawNotes(); readFromHash();
+  chan = sb.channel('s4-bell-' + me.key).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
+    if (NOTES.some((x) => x.id === n.id)) return;
+    NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash();
+    bell.classList.remove('s4-ring'); bell.offsetWidth; bell.classList.add('s4-ring');
+  }).subscribe();
+}
 document.getElementById('s4Out').addEventListener('click', async () => {
   await signOut(); setMenu(false); paint();
   window.dispatchEvent(new CustomEvent('s4-auth'));
 });
-addEventListener('s4-auth', paint);
-paint().catch(() => {});
+addEventListener('s4-auth', () => paintAll().catch(() => {}));
+paintAll().catch(() => {});
 </script>
