@@ -463,7 +463,7 @@ const composer = (tab) => `<div class="scrim upd-layer" id="scrim"><div class="s
     <div class="field"><label class="d" for="ht">Headline for the list</label><input id="ht" placeholder="Week 13 Update: ${CUR}"></div>
     <label class="drop" for="hf"><strong>Drop your update's .html file here</strong><span class="hf-name">or tap to pick it. You'll see a preview below before it goes live.</span><input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>
     <div class="hprev" hidden></div>
-    ${sw('priv', 'Members only', false, 'Hide it from anyone who isn’t logged in. You can change this later.')}
+    ${sw('priv', 'Members only', true, 'Hide it from anyone who isn’t logged in. You can change this later.')}
     ${pollPane('html')}
   </div>` : ''}
   </div>
