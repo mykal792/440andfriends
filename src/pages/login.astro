@@ -9,7 +9,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <h1 class="s4-page-title">Log in</h1>
 
     <form class="lg-card" id="lgEmail" data-step="email">
-      <p class="lg-lead">Enter your email and we'll send you a 6-digit code.</p>
+      <p class="lg-lead">Enter your email and we'll email you a log-in code.</p>
       <label class="lg-f"><span class="s4-label">Email</span>
         <input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
       </label>
@@ -20,7 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <form class="lg-card" id="lgCode" data-step="code" hidden>
       <p class="lg-lead">We sent a code to <b class="lg-to"></b>. It can take a minute; check spam too.</p>
       <label class="lg-f"><span class="s4-label">Code</span>
-        <input class="lg-code" type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="000000" />
+        <input class="lg-code" type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required placeholder="Code" />
       </label>
       <button class="lg-go s4-label" type="submit">Log in</button>
       <p class="lg-msg" role="alert"></p>
@@ -48,7 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lg-f span{font-size:13px}
 .lg-f input{font:16px/1.3 inherit;font-family:inherit;padding:14px 16px;border:3px solid transparent;border-radius:14px;background:#fff;color:var(--ink);outline:none;transition:border-color .2s}
 .lg-f input:focus{border-color:var(--ink)}
-.lg-code{text-align:center;font:400 30px/1 var(--display)!important;letter-spacing:.35em}
+.lg-code{text-align:center;font:400 30px/1 var(--display)!important;letter-spacing:.25em}
 .lg-go{display:block;text-align:center;text-decoration:none;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:15px 22px;font-size:16px;transition:background .2s,color .2s}
 .lg-go:hover{background:#000;color:var(--mint)}
 .lg-go:disabled{opacity:.55;cursor:wait}
@@ -114,7 +114,7 @@ fE.addEventListener('submit', async (e) => {
 fC.addEventListener('submit', async (e) => {
   e.preventDefault();
   const token = fC.code.value.replace(/\D/g, '');
-  if (token.length !== 6) { msg(fC, 'The code is 6 digits.'); return; }
+  if (token.length < 6) { msg(fC, 'Enter the whole code from the email.'); return; }
   busy(fC, true); msg(fC, 'Checking…', true);
   const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
   busy(fC, false);
@@ -122,10 +122,10 @@ fC.addEventListener('submit', async (e) => {
   await showDone();
 });
 
-// paste or type 6 digits: submit on its own
-fC.code.addEventListener('input', () => {
-  fC.code.value = fC.code.value.replace(/\D/g, '').slice(0, 6);
-  if (fC.code.value.length === 6) fC.requestSubmit();
+// digits only; a pasted code submits on its own
+fC.code.addEventListener('input', (e) => {
+  fC.code.value = fC.code.value.replace(/\D/g, '').slice(0, 10);
+  if (e.inputType === 'insertFromPaste' && fC.code.value.length >= 6) fC.requestSubmit();
 });
 
 document.getElementById('lgBack').addEventListener('click', () => { show(fE); fE.email.focus(); });
