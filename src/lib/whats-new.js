@@ -15,20 +15,32 @@ const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" o
 
 let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false;
 
-// "x" on a button hides it until the next update / poll comes out (this device only)
+// "x" on a button hides it until the next update / poll comes out. Logged in, that's
+// saved on your account (member_settings.home_dismissed) so it follows you to every
+// device; this device also keeps a copy (and it's all logged-out visitors get).
 const DKEY = 'wn-dismissed';
-const getD = () => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch { return {}; } };
-const setD = (k, id) => { const d = getD(); d[k] = id; try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch {} };
+let DB = {};
+const local = () => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch { return {}; } };
+const hidden = (k, id) => local()[k] === id || DB[k] === id;
+function setD(k, id) {
+  const d = local(); d[k] = id; try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch {}
+  if (!ME) return;
+  DB = { ...DB, [k]: id };
+  sb.from('member_settings').upsert({ member_key: ME.key, home_dismissed: DB }, { onConflict: 'member_key' })
+    .then(({ error }) => { if (error) console.warn('dismiss not saved to account', error.message); });
+}
 const X = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
 
 async function load() {
   ME = await currentMember();
   const now = new Date().toISOString();
-  const [up, pl, mem] = await Promise.all([
+  const [up, pl, mem, st] = await Promise.all([
     sb.from('posts').select('id, title, week, created_at').eq('kind', 'update').order('created_at', { ascending: false }).limit(1),
     sb.from('polls').select('*, poll_options(*)').is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`).order('created_at', { ascending: false }).limit(4),
     sb.from('members').select('key, display_name'),
+    ME ? sb.from('member_settings').select('home_dismissed').eq('member_key', ME.key).maybeSingle() : null,
   ]);
+  DB = st?.data?.home_dismissed || {};
   (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   const upd = up.data?.[0] || null;
   let seen = true;
@@ -80,8 +92,7 @@ function pollHTML(p) {
 }
 
 function paint(upd, seen) {
-  const d = getD();
-  const showU = upd && d.u !== upd.id, showP = POLL && d.p !== POLL.id;
+  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id);
   if (!showU && !showP) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   const voted = POLL && mineIdx(POLL).length;

@@ -54,7 +54,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
   On phones it shows as two small side-by-side pills, and only for things you
   haven't seen (unread update / poll you haven't voted in). The x on a button hides
-  it until the next update/poll (saved in localStorage `wn-dismissed`, per device).
+  it until the next update/poll (saved on the account in `member_settings.home_dismissed`, migration 007,
+  so it follows you across devices; localStorage `wn-dismissed` as well).
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).
