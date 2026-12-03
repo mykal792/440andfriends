@@ -1,0 +1,26 @@
+---
+// Updates: posts, polls, comments, likes and Roll Call. The page is drawn in
+// the browser from the Supabase database by src/lib/updates/app.js.
+import Base from '../layouts/Base.astro';
+import updIcon from '../components/icons/updates.svg?raw';
+import '../styles/updates.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const avatars = Object.keys(import.meta.glob('../data/live/avatars/*.svg')).map((f) => f.split('/').pop().replace('.svg', ''));
+---
+<Base title="Updates">
+  <style slot="head" is:global set:html={`
+    @font-face{font-family:'Rotundo';src:url(${base}/fonts/rotundo.otf) format('opentype');font-display:swap}
+    @font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}
+    @font-face{font-family:'Madefor';src:url(${base}/fonts/madefor.woff) format('woff');font-display:swap}
+  `}></style>
+  <div class="upd" id="upd" data-base={base} data-avatars={JSON.stringify(avatars)}>
+    <template id="updIcon"><Fragment set:html={updIcon} /></template>
+    <div id="app"><div class="empty"><p>Loading…</p></div></div>
+  </div>
+  <div id="modal" class="upd-layer"></div>
+  <div id="modal2" class="upd-layer"></div>
+</Base>
+
+<script>
+import '../lib/updates/app.js';
+</script>

@@ -41,6 +41,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   way the old Wix mobile site worked, so widgets look like they did there. Gap between sections is
   `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
   the *visible* gaps equal.
+- `src/pages/updates.astro` + `src/lib/updates/` + `src/styles/updates.css` — the
+  Updates section (posts, polls, comments, likes, Roll Call), drawn in the browser
+  from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
+  Member HTML is cleaned with DOMPurify; commish weekly updates (.html files)
+  show in a sandboxed frame (no scripts).
+- `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
+  header shows the signed-in member. Database setup: `supabase/migrations/`
+  (run by hand in the Supabase SQL Editor).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
