@@ -56,7 +56,6 @@ const slide = (btn) => { btn.parentElement.querySelectorAll('button').forEach((b
 const pop = (b) => { b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); };
 const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([label, go], i) => i === items.length - 1 ? `<span class="cur">${esc(label)}</span>` : `<a href="#${go}" data-crumb="${go}">${esc(label)}</a>${I.chev}`).join('')}</nav>`;
 const updHead = (views) => `<div class="head"><div class="l">${tabSeg()}${isCommish() ? `<button class="nsbtn" data-newseason aria-label="Start the ${+CUR + 1} season"><span>+</span><em>Start ${+CUR + 1} season</em></button>` : ''}</div><a class="ttl home" href="#" data-crumb="" title="Back to Updates"><h1>UPDATES</h1><span class="ic">${UPD}</span></a><div class="r">${views ? viewSeg() : ''}</div></div>`;
-const newBtn = (cls = '') => S.tab === 'polls' ? `<button class="btn d ${cls}" data-newpoll><span class="bi">${I.bars}</span>New poll</button>` : `<button class="btn d ${cls}" data-new><span class="bi">${I.feed}</span>New post</button>`;
 const npBar = () => { const poll = S.tab === 'polls';
   if (!ME) return `<div class="npbar"><a class="np-prompt" href="${loginLink()}"><span class="np-t">Log in to ${poll ? 'ask the league something' : 'post'}</span><span class="np-go">Log in</span></a></div>`;
   return `<div class="npbar"><button class="np-prompt" ${poll ? 'data-newpoll' : 'data-new'}>${av(ME.key)}<span class="np-t">${poll ? 'Ask the league something…' : 'Share something with the league…'}</span><span class="np-go"><span class="bi">${poll ? I.bars : I.feed}</span>${poll ? 'New poll' : 'New post'}</span></button></div>`; };
@@ -138,10 +137,7 @@ async function loadPolls(filter) {
 // ------------------------------------------------------------------ polls
 let POLLS = {}; // id -> poll on screen
 const faces = (ks, max = 7) => `<span class="faces">${ks.slice(0, max).map((k) => av(k)).join('')}${ks.length > max ? `<span class="more">+${ks.length - max}</span>` : ''}</span>`;
-const parts = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60].map((v) => String(v).padStart(2, '0')); };
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const cdClock = (ts, many, big) => `<div class="cdc ${big ? 'big' : ''}"><span class="cdc-i">${I.clockl}</span><div class="cdc-row">${['Days', 'Hr', 'Min', 'Sec'].map((l, i) => `${i ? '<i class="d">:</i>' : ''}<span class="u"><b class="d" data-big="${ts}" data-i="${i}">${parts(ts - Date.now())[i]}</b><small class="d">${l}</small></span>`).join('')}</div><p>${many ? 'Polls close' : 'Poll closes'} ${closeText(ts)}</p></div>`;
-const bigTimer = (ts, many, anon) => `<div class="cdown">${cdClock(ts, many, true)}${anon ? '<p class="cd-anon">Anonymous votes · results revealed when voting closes</p>' : ''}</div>`;
 const optImg = (o) => o.image_url ? `<img src="${esc(o.image_url)}" alt="">` : o.member_key ? face(o.member_key) : '';
 
 function pollCard(p, inGroup = false, linkFrom = true) {
@@ -158,10 +154,12 @@ function pollCard(p, inGroup = false, linkFrom = true) {
   if (p.multi) meta.push('Pick as many as you like');
   if (hideAnon) { if (!inGroup) meta.push('Anonymous · results revealed when voting closes'); }
   else if (!showRes && open) meta.push(p.results === 'me' ? `Only ${esc(name(p.author))} sees the results` : 'Results show after you vote');
-  if (open) meta.push(!ME ? `<a href="${loginLink()}">Log in to vote</a>` : mine.length ? (p.multi ? 'Tap an answer again to take it back' : 'Tap another answer to change your vote') : 'Tap an answer to vote');
+  if (open && p.closes) meta.push(`Closes ${closeText(p.closes)}`);
+  if (open && !ME) meta.push(`<a href="${loginLink()}">Log in to vote</a>`);
+  else if (open && !mine.length) meta.push('Tap an answer to vote');
   const canDel = ME && (p.author === me || isCommish());
   return `<article class="poll ${p.closed ? 'is-closed' : ''}" data-pid="${p.id}" data-g="${inGroup ? 1 : ''}" data-nl="${linkFrom ? '' : 1}">${p.closed ? `<span class="plock" title="Voting closed">${I.lock}</span>` : ''}
-    <div class="from">${av(p.author)}<span>${esc(name(p.author))}</span>${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button>` : ''}</div>
+    <div class="from">${av(p.author)}<span>${esc(name(p.author))}</span>${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<span class="pown"><button class="pdel" data-editpoll="${p.id}" title="Edit this poll" aria-label="Edit this poll">${I.edit}</button><button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button></span>` : ''}</div>
     ${p.image_url ? `<img class="pqimg" src="${esc(p.image_url)}" alt="">` : ''}
     <h3>${esc(p.question)}</h3>
     <div class="opts ${p.layout}">${p.opts.map((o, j) => {
@@ -171,20 +169,9 @@ function pollCard(p, inGroup = false, linkFrom = true) {
         <span class="bar"><span class="fill" style="width:${showRes ? pct : mn ? 100 : 0}%"></span><span class="ck">${I.dcheck}</span><span class="lab">${esc(o.label)}</span>${showRes && p.layout !== 'grid' ? `<span class="pct d">${pct}%</span>` : ''}</span></button>
         ${showRes && p.show_count ? `<div class="under"><button class="vc" data-who="${p.id}:${j}">${plural(o.who.length, 'vote')}</button>${showWho && o.who.length ? faces(o.who) : ''}</div>` : ''}</div>`;
     }).join('')}</div>
-    <div class="pfoot"><p class="pmeta">${meta.join('<i>•</i>')}</p>${open && p.closes && !inGroup ? cdClock(p.closes, false) : ''}</div>${pollActs(p)}</article>`;
+    <div class="pfoot"><p class="pmeta">${meta.join('<i>•</i>')}</p></div>${pollActs(p)}</article>`;
 }
-// polls from the same post that close together share one countdown above them
-const pollList = (list, linkFrom = true) => { let out = '';
-  for (let i = 0; i < list.length;) {
-    const p = list[i], g = [p];
-    while (!p.closed && p.closes && p.post_id && list[i + g.length] && list[i + g.length].post_id === p.post_id && list[i + g.length].closes === p.closes && !list[i + g.length].closed) g.push(list[i + g.length]);
-    out += g.length > 1 ? `<div class="pgroup">${bigTimer(p.closes, true, g.some((x) => x.anon))}${g.map((x) => pollCard(x, true, linkFrom)).join('')}</div>` : pollCard(p, false, linkFrom);
-    i += g.length;
-  }
-  return out; };
-const tick = () => document.querySelectorAll('[data-big]').forEach((el) => { el.textContent = parts(+el.dataset.big - Date.now())[+el.dataset.i]; });
-const loop = () => { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 20); };
-loop();
+const pollList = (list, linkFrom = true) => list.map((p) => pollCard(p, false, linkFrom)).join('');
 
 // redraw a poll card in place, sliding the bars from where they were
 function redrawPoll(p, justIdx) {
@@ -288,10 +275,10 @@ function updateFrame(html) {
 }
 
 // ------------------------------------------------------------- screens
-let STATS = [];
+let STATS = [], CURPOST = null;
 const landingList = () => {
   const L = STATS.filter((s) => S.tab === 'posts' ? s.posts || String(s.season) === CUR : s.polls || String(s.season) === CUR);
-  const yb = (y) => String(y) === CUR ? newBtn() : '<span class="sp"></span>';
+  const yb = () => '<span class="sp"></span>';
   const posts = S.tab === 'posts';
   const n = (s) => posts ? s.posts : s.polls, last = (s) => posts ? s.last_post : s.last_poll;
   const num = (s) => posts ? s.views : s.votes;
@@ -335,8 +322,8 @@ async function render() {
       $('#lst').innerHTML = landingList();
     } else if (r.page === 'year') {
       const cur = r.y === CUR;
-      app.innerHTML = `${crumbs(S.tab === 'polls' ? [['Updates', ''], ['Polls', 'polls'], [r.y]] : [['Updates', ''], [r.y]])}
-        <div class="yhd">${updHead(true)}<div class="ydiv"><span>${r.y}</span></div>${cur ? npBar() : ''}</div><div id="lst">${loading()}</div>`;
+      app.innerHTML = `${updHead(true)}${crumbs(S.tab === 'polls' ? [['Updates', ''], ['Polls', 'polls'], [r.y]] : [['Updates', ''], [r.y]])}
+        <div class="yhd"><div class="ydiv"><span>${r.y}</span></div>${cur ? npBar() : ''}</div><div id="lst">${loading()}</div>`;
       const [posts, polls] = await Promise.all([S.tab === 'posts' ? loadPosts(+r.y) : [], S.tab === 'polls' ? loadPolls({ season: +r.y }) : []]);
       if (stale()) return;
       YEAR = { y: r.y, posts, polls };
@@ -349,7 +336,7 @@ async function render() {
       const [p] = await loadPolls({ ids: [r.id] }); if (stale()) return;
       if (!p) { app.innerHTML = `${updHead(false)}<div class="empty"><span class="d">Poll not found</span><p>It may have been deleted.</p></div>`; return; }
       S.pcOpen.add(p.id);
-      app.innerHTML = `${crumbs([['Updates', ''], ['Polls', 'polls'], [String(p.season), 'polls-' + p.season], ['Poll']])}${updHead(false)}<div class="polls">${pollCard(p)}</div>`;
+      app.innerHTML = `${updHead(false)}${crumbs([['Updates', ''], ['Polls', 'polls'], [String(p.season), 'polls-' + p.season], ['Poll']])}<div class="polls">${pollCard(p)}</div>`;
     }
   } catch (err) {
     if (stale()) return;
@@ -368,7 +355,7 @@ async function renderPost(id, stale) {
     sb.from('comments').select('id, author, body_html, created_at').eq('post_id', id).order('created_at', { ascending: false }),
   ]);
   if (stale()) return;
-  const p = pr.data;
+  const p = pr.data; CURPOST = p;
   if (!p) { app.innerHTML = `${updHead(false)}<div class="empty"><span class="d">Post not found</span><p>It may have been deleted.</p></div>`; return; }
   const viewed = Object.fromEntries((vw.data || []).map((v) => [v.member_key, v.first_viewed_at]));
   if (ME && !viewed[ME.key]) { viewed[ME.key] = new Date().toISOString(); sb.from('post_views').insert({ post_id: id }).then(() => {}); }
@@ -378,15 +365,14 @@ async function renderPost(id, stale) {
   const notice = missing.length && missing.length <= 3 ? ` ${missing.map(name).join(missing.length === 2 ? ' and ' : ', ')}, you're on notice.` : '';
   const canDel = ME && (p.author === ME.key || isCommish());
   const short = p.kind === 'update' && p.week ? 'Week ' + p.week : (p.title || 'Post');
-  app.innerHTML = `${crumbs([['Updates', ''], [String(p.season), String(p.season)], [short]])}
-    ${updHead(false)}
+  app.innerHTML = `${updHead(false)}${crumbs([['Updates', ''], [String(p.season), String(p.season)], [short]])}
     <div class="post">
       ${p.kind === 'update' ? '<div class="doc" id="updDoc"></div>' : `<article class="mpost"><div class="mp-h">${av(p.author)}<div><b>${esc(name(p.author))}</b><small>${fmtDay(p.created_at)}</small></div></div>${p.title ? `<h2 class="mp-t">${esc(p.title)}</h2>` : ''}<div class="mp-b">${clean(p.body_html)}</div></article>`}
       ${polls.length ? `<section class="blk"><div class="polls">${pollList(polls, false)}</div></section>` : ''}
       <section class="blk"><div class="bh"><h2>ROLL CALL</h2></div>
         <div class="seen d">${LEAGUE.map((k) => `<div class="${viewed[k] ? '' : 'no'}" title="${viewed[k] ? 'Viewed ' + fmtDate(viewed[k]) : 'Not yet'}">${av(k)}<span>${esc(name(k))}</span><small>${viewed[k] ? fmtDate(viewed[k]) : 'Not yet'}</small></div>`).join('')}</div>
         <p class="seencount">${seen.length} of ${LEAGUE.length} have seen it.${esc(notice)}</p></section>
-      <div class="acts"><button class="act ${liked ? 'liked' : ''}" data-like="${p.id}">${I.heart}<span>${likes.length}</span></button><button class="act" data-gocm>${I.chat}<span>${plural(cms.length, 'comment')}</span></button>${canDel ? `<button class="act pdel2" data-delpost="${p.id}">${I.trash}<span>Delete post</span></button>` : ''}</div>
+      <div class="acts"><button class="act ${liked ? 'liked' : ''}" data-like="${p.id}">${I.heart}<span>${likes.length}</span></button><button class="act" data-gocm>${I.chat}<span>${plural(cms.length, 'comment')}</span></button>${canDel ? `<button class="act pedit2" data-editpost>${I.edit}<span>Edit</span></button><button class="act pdel2" data-delpost="${p.id}">${I.trash}<span>Delete</span></button>` : ''}</div>
       <section class="blk" id="cms"><div class="bh"><h2>COMMENTS</h2></div>
         ${cbox('post:' + p.id)}
         <div class="cms">${cms.map(cmRow).join('')}</div>
@@ -399,34 +385,37 @@ async function renderPost(id, stale) {
 const sw = (k, label, on, hint = '') => `<label class="swrow"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><input type="checkbox" class="sw" data-set="${k}" ${on ? 'checked' : ''}></label>`;
 const inAWeek = () => { const d = new Date(Date.now() + 7 * 864e5); return d.toLocaleDateString('en-CA'); };
 let PBN = 0;
-const pollBuilder = (preset = {}) => { const id = 'pb' + (++PBN), ans = preset.ans || ['', ''];
-  return `<div class="pb" data-pb="${id}" data-layout="list">
-  <div class="bhd"><span class="d pbn">Poll</span><button class="pbtn ico" data-psettings aria-label="Poll settings" title="Poll settings">${I.gear}</button><button class="pbtn ico" data-rmpoll aria-label="Remove poll" title="Remove poll">${I.trash}</button></div>
+const localDT = (ts) => { const d = new Date(ts), z = (n) => String(n).padStart(2, '0'); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}:${z(d.getMinutes())}`]; };
+const pollBuilder = (preset = {}) => { const id = 'pb' + (++PBN), P = preset.poll, ans = preset.ans || ['', ''];
+  const [wd, wt] = P?.closes ? localDT(P.closes) : [inAWeek(), '20:00'];
+  const aimgOn = !!P && (P.layout === 'grid' || P.opts.some((o) => o.image_url));
+  return `<div class="pb" data-pb="${id}" data-layout="${P?.layout || 'list'}">
+  <div class="bhd"><span class="d pbn">Poll</span><button class="pbtn ico" data-psettings aria-label="Poll settings" title="Poll settings">${I.gear}</button>${P ? '' : `<button class="pbtn ico" data-rmpoll aria-label="Remove poll" title="Remove poll">${I.trash}</button>`}</div>
   ${preset.presets ? `<div class="presets d"><button data-preset="att">Attendance</button><button data-preset="rule">Rule change</button><button data-preset="yn">Yes / No</button><button data-preset="who">Pick a manager</button></div>` : ''}
-  <label class="qimg" hidden><input type="file" accept="image/*" class="fpick" hidden><span class="qi-empty">${I.img}Tap to add an image to the question</span><img alt=""><button class="rmimg" data-rmimg aria-label="Remove image">${I.xc}</button></label>
-  <textarea class="pq" rows="1" placeholder="Ask away…" aria-label="Question">${esc(preset.q || '')}</textarea>
-  <div class="pans">${ans.map((a, i) => ansRow(i, a)).join('')}</div>
+  <label class="qimg ${P?.image_url ? 'has' : ''}" ${P?.image_url ? `data-src="${esc(P.image_url)}"` : 'hidden'}><input type="file" accept="image/*" class="fpick" hidden><span class="qi-empty">${I.img}Tap to add an image to the question</span><img alt="" ${P?.image_url ? `src="${esc(P.image_url)}"` : ''}><button class="rmimg" data-rmimg aria-label="Remove image">${I.xc}</button></label>
+  <textarea class="pq" rows="1" placeholder="Ask away…" aria-label="Question">${esc(P ? P.question : preset.q || '')}</textarea>
+  <div class="pans">${P ? P.opts.map((o, i) => ansRow(i, o.label, o.member_key || '', o.id, o.image_url || '', aimgOn)).join('') : ans.map((a, i) => ansRow(i, a)).join('')}</div>
   <div class="arow"><button class="addans" data-addans>✚ Add answer</button><button class="pbtn memb" data-mempick>${I.people}<span><span class="lg">League </span>members</span></button></div>
   <div class="mempick" hidden><p class="lbl">Tap the members to use as answers.</p><div class="mgrid">${LEAGUE.map((k) => `<button class="mchip" data-mem="${k}"><span class="mw">${av(k)}<span class="mck">${I.mcheck}</span></span><span>${esc(name(k))}</span></button>`).join('')}</div><button class="selall" data-mall>${I.people}<span>Select all</span></button></div>
   <div class="chips"></div>
   <div class="pset" hidden>
     <div class="psh">${seg('pst', [['layout', 'Layout'], ['settings', 'Settings']], 'layout', 'pseg')}</div>
     <div class="pp" data-pp="layout">
-      <h4>Question</h4>${sw('qimg', 'Add an image to the question', false)}
-      <h4>Answers</h4><div class="lay"><button class="on" data-lay="list">${I.laylist}<span>List</span></button><button data-lay="grid">${I.laygrid}<span>Grid</span></button></div>
-      ${sw('aimg', 'Add an image to each answer', false)}
+      <h4>Question</h4>${sw('qimg', 'Add an image to the question', !!P?.image_url)}
+      <h4>Answers</h4><div class="lay"><button class="${P?.layout === 'grid' ? '' : 'on'}" data-lay="list">${I.laylist}<span>List</span></button><button class="${P?.layout === 'grid' ? 'on' : ''}" data-lay="grid">${I.laygrid}<span>Grid</span></button></div>
+      ${sw('aimg', 'Add an image to each answer', aimgOn)}
     </div>
     <div class="pp" data-pp="settings" hidden>
-      <h4>Voting</h4>${sw('multi', 'Allow multiple answers', false)}${sw('anon', 'Anonymous until voting closes', !!preset.anon, 'Nobody sees who voted for what until the timer runs out')}
-      ${sw('timer', 'Close voting at a set time', !!preset.timer, 'Shows a countdown on the poll')}
-      <div class="when" ${preset.timer ? '' : 'hidden'}><input type="date" value="${inAWeek()}" aria-label="Closing date"><input type="time" value="20:00" aria-label="Closing time"></div>
+      <h4>Voting</h4>${sw('multi', 'Allow multiple answers', !!P?.multi)}${sw('anon', 'Anonymous until voting closes', !!(P ? P.anon : preset.anon), 'Nobody sees who voted for what until voting closes')}
+      ${sw('timer', 'Close voting at a set time', !!(P ? P.closes : preset.timer), 'Shows the closing date on the poll')}
+      <div class="when" ${(P ? P.closes : preset.timer) ? '' : 'hidden'}><input type="date" value="${wd}" aria-label="Closing date"><input type="time" value="${wt}" aria-label="Closing time"></div>
       <h4>Results</h4><p class="lbl">Who can see the results?</p>
-      <div class="radios">${[['everyone', 'Everyone'], ['voters', 'Voters (after they vote)'], ['me', 'Only me']].map(([v, l]) => `<label><input type="radio" name="res-${id}" value="${v}" ${v === 'everyone' ? 'checked' : ''}> ${l}</label>`).join('')}</div>
-      ${sw('count', 'Show vote count', true)}${sw('who', 'Show what each person voted for', true)}
+      <div class="radios">${[['everyone', 'Everyone'], ['voters', 'Voters (after they vote)'], ['me', 'Only me']].map(([v, l]) => `<label><input type="radio" name="res-${id}" value="${v}" ${v === (P?.results || 'everyone') ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      ${sw('count', 'Show vote count', P ? P.show_count : true)}${sw('who', 'Show what each person voted for', P ? P.show_who : true)}
     </div>
   </div>
 </div>`; };
-const ansRow = (i, v = '', mem = '') => `<div class="ans" ${mem ? `data-m="${mem}"` : ''}><span class="grip" aria-label="Drag to reorder" title="Drag to reorder">${I.grip}</span><label class="aimg ${mem ? 'face' : ''}" ${mem ? '' : 'hidden'} title="Add an image">${mem ? face(mem) : `<input type="file" accept="image/*" class="fpick" hidden>${I.img}<img alt="">`}</label><input placeholder="Answer ${i + 1}" aria-label="Answer ${i + 1}" value="${esc(v)}"><button class="rmans" data-rmans aria-label="Remove answer">${I.xc}</button></div>`;
+const ansRow = (i, v = '', mem = '', oid = '', img = '', show = false) => `<div class="ans" ${mem ? `data-m="${mem}"` : ''} ${oid ? `data-oid="${oid}"` : ''} ${img ? `data-src="${esc(img)}"` : ''}><span class="grip" aria-label="Drag to reorder" title="Drag to reorder">${I.grip}</span><label class="aimg ${mem ? 'face' : ''} ${img ? 'has' : ''}" ${mem || img || show ? '' : 'hidden'} title="Add an image">${mem ? face(mem) : `<input type="file" accept="image/*" class="fpick" hidden>${I.img}<img alt="" ${img ? `src="${esc(img)}"` : ''}>`}</label><input placeholder="Answer ${i + 1}" aria-label="Answer ${i + 1}" value="${esc(v)}"><button class="rmans" data-rmans aria-label="Remove answer">${I.xc}</button></div>`;
 const renumber = (rt) => { rt.querySelectorAll('.pb').forEach((pb, i, all) => { pb.querySelector('.pbn').textContent = all.length > 1 ? `Poll ${i + 1}` : 'Poll'; });
   rt.querySelectorAll('.pans').forEach((pa) => pa.querySelectorAll('input:not(.fpick)').forEach((inp, i) => { inp.placeholder = `Answer ${i + 1}`; inp.setAttribute('aria-label', `Answer ${i + 1}`); })); };
 const chips = (pb) => { const c = []; const q = (k) => pb.querySelector(`[data-set="${k}"]`).checked;
@@ -487,22 +476,22 @@ async function upload(file) {
 }
 
 // read the poll builders in a pane into rows ready to save (uploads their images)
-async function collectPolls(pane) {
+async function collectPolls(pane, orig = null) {
   const out = [];
   for (const pb of pane.querySelectorAll('.pb')) {
     const q = pb.querySelector('.pq').value.trim();
-    const rows = [...pb.querySelectorAll('.ans')].map((r) => ({ label: r.querySelector('input:not(.fpick)').value.trim(), member_key: r.dataset.m || null, file: r.querySelector('.fpick')?.files[0] || null })).filter((a) => a.label);
+    const rows = [...pb.querySelectorAll('.ans')].map((r) => ({ id: r.dataset.oid || null, label: r.querySelector('input:not(.fpick)').value.trim(), member_key: r.dataset.m || null, file: r.querySelector('.fpick')?.files[0] || null, image_url: r.dataset.src || null })).filter((a) => a.label);
     if (!q && !rows.length) continue;
     if (!q) throw new Error('Each poll needs a question');
     if (rows.length < 2) throw new Error(`"${q}" needs at least 2 answers`);
     const set = (k) => pb.querySelector(`[data-set="${k}"]`).checked;
     const timer = set('timer'), closes = timer ? closesAt(pb) : null;
-    if (timer && (!closes || closes <= Date.now())) throw new Error(`Pick a closing time in the future for "${q}"`);
-    const qf = set('qimg') ? pb.querySelector('.qimg .fpick').files[0] : null;
+    if (timer && (!closes || closes <= Date.now()) && !(orig && orig.closes === closes)) throw new Error(`Pick a closing time in the future for "${q}"`);
+    const qf = set('qimg') ? pb.querySelector('.qimg .fpick').files[0] : null, qold = set('qimg') ? pb.querySelector('.qimg').dataset.src || null : null;
     out.push({
       poll: { question: q, layout: pb.dataset.layout, multi: set('multi'), anon: set('anon'), results: pb.querySelector('.radios input:checked').value,
-        show_count: set('count'), show_who: set('who'), closes_at: closes ? new Date(closes).toISOString() : null, image_url: qf ? await upload(qf) : null },
-      options: await Promise.all(rows.map(async (a, i) => ({ position: i, label: a.label, member_key: a.member_key, image_url: a.file ? await upload(a.file) : null }))),
+        show_count: set('count'), show_who: set('who'), closes_at: closes ? new Date(closes).toISOString() : null, image_url: qf ? await upload(qf) : qold },
+      options: await Promise.all(rows.map(async (a, i) => ({ id: a.id, position: i, label: a.label, member_key: a.member_key, image_url: a.file ? await upload(a.file) : a.image_url }))),
     });
   }
   return out;
@@ -511,7 +500,7 @@ async function savePolls(list, postId, notify) {
   for (const [i, { poll, options }] of list.entries()) {
     const { data, error } = await sb.from('polls').insert({ ...poll, post_id: postId, position: i, notify }).select('id').single();
     if (error) throw error;
-    const r = await sb.from('poll_options').insert(options.map((o) => ({ ...o, poll_id: data.id })));
+    const r = await sb.from('poll_options').insert(options.map(({ id, ...o }) => ({ ...o, poll_id: data.id })));
     if (r.error) throw r.error;
   }
 }
@@ -557,6 +546,71 @@ async function publish(btn) {
   }
 }
 
+// ------------------------------------------------- edit after publishing
+let EDIT = null;
+const editSheet = (title, inner) => `<div class="scrim upd-layer" id="scrim"><div class="sheet" role="dialog" aria-label="${title}">
+  <div class="sh">${av(ME.key)}<h2 class="ctitle">${title}</h2><button class="x" data-closeedit aria-label="Close">${I.xc}</button></div>
+  <div class="cbody">${inner}</div>
+  <div class="foot2"><span class="enote">Changes show for everyone right away. Nobody gets notified.</span><button class="btn d" data-saveedit>Save changes</button></div></div></div>`;
+function openEdit(kind, obj) {
+  EDIT = { kind, obj }; HTMLDOC = '';
+  const m = $('#modal');
+  if (kind === 'poll') {
+    m.innerHTML = editSheet('EDIT POLL', `<div class="cp" data-cp="poll"><div class="pslot">${pollBuilder({ poll: obj })}</div></div>`);
+    const pb = m.querySelector('.pb'); chips(pb); syncMem(pb); const q = pb.querySelector('.pq'); q.style.height = q.scrollHeight + 'px';
+  } else if (obj.kind === 'update') {
+    HTMLDOC = obj.body_html || '';
+    m.innerHTML = editSheet('EDIT UPDATE', `<div class="cp" data-cp="html">
+      <div class="field"><label class="d" for="ht">Headline for the list</label><input id="ht" value="${esc(obj.title || '')}"></div>
+      <label class="drop" for="hf"><strong>Drop a new .html file to replace it</strong><span class="hf-name">or tap to pick one. Leave it to keep the current update.</span><input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>
+      <div class="hprev"><p class="lbl">Preview</p></div></div>`);
+    m.querySelector('.hprev').append(updateFrame(HTMLDOC));
+  } else {
+    m.innerHTML = editSheet('EDIT POST', `<div class="cp" data-cp="post"><div class="field"><input class="ptl" placeholder="Title (optional)" aria-label="Title" value="${esc(obj.title || '')}"></div>${rte("What's on your mind?")}</div>`);
+    m.querySelector('.edit').innerHTML = DOMPurify.sanitize(obj.body_html || '', { ADD_ATTR: ['target', 'contenteditable'] });
+  }
+  document.documentElement.classList.add('upd-lock');
+  requestAnimationFrame(() => placeThumbs(false));
+}
+async function saveEdit(btn) {
+  const { kind, obj } = EDIT, pane = $('#modal .cp');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    if (kind === 'poll') {
+      const [one] = await collectPolls(pane, obj);
+      if (!one) throw new Error('Write a question and at least 2 answers');
+      const keep = new Set(one.options.filter((o) => o.id).map((o) => o.id));
+      const gone = obj.opts.filter((o) => !keep.has(o.id));
+      if (gone.length && !confirm(`Remove ${gone.map((o) => `"${o.label}"`).join(', ')}? Any votes for ${gone.length > 1 ? 'those answers' : 'it'} go too.`)) throw new Error('Nothing saved');
+      let r = await sb.from('polls').update(one.poll).eq('id', obj.id); if (r.error) throw r.error;
+      if (gone.length) { r = await sb.from('poll_options').delete().in('id', gone.map((o) => o.id)); if (r.error) throw r.error; }
+      for (const { id, ...o } of one.options) {
+        r = id ? await sb.from('poll_options').update(o).eq('id', id) : await sb.from('poll_options').insert({ ...o, poll_id: obj.id });
+        if (r.error) throw r.error;
+      }
+      closeComposer(); toast('Poll saved.'); refreshPoll(obj.id);
+      return;
+    }
+    let row;
+    if (obj.kind === 'update') {
+      const title = pane.querySelector('#ht').value.trim(); if (!title) throw new Error('Add a headline for the list');
+      const wk = title.match(/week\s*(\d{1,2})/i);
+      row = { title, week: wk ? +wk[1] : null, body_html: HTMLDOC, cover_url: firstImg(HTMLDOC) };
+    } else {
+      const ed = pane.querySelector('.edit'), title = pane.querySelector('.ptl').value.trim();
+      if (uploading(ed)) throw new Error('A photo is still uploading. Give it a second');
+      const body = isEmpty(ed) ? '' : ed.innerHTML;
+      row = { title: title || null, body_html: body, cover_url: firstImg(body) };
+    }
+    const { error } = await sb.from('posts').update({ ...row, updated_at: new Date().toISOString() }).eq('id', obj.id);
+    if (error) throw error;
+    closeComposer(); toast('Post saved.'); render();
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Save changes';
+    if (err.message !== 'Nothing saved') toast(esc(err.message || "Couldn't save. Try again"));
+  }
+}
+
 function loadHtmlFile(file) {
   if (!file) return;
   const r = new FileReader();
@@ -589,10 +643,14 @@ document.addEventListener('click', async (e) => {
   if (d.close !== undefined) { const s = $('#modal .scrim'); if (s) { DRAFT = s; s.remove(); document.documentElement.classList.remove('upd-lock'); toast('Draft saved. Open New post or New poll to pick it back up.'); } return; }
   if (d.startover !== undefined) { const tab = $('#modal [data-ctab].on').dataset.ctab; $('#modal').innerHTML = composer(tab); HTMLDOC = ''; requestAnimationFrame(() => placeThumbs(false)); return; }
   if (d.publish !== undefined) { publish(t); return; }
+  if (d.editpost !== undefined) { if (CURPOST) openEdit('post', CURPOST); return; }
+  if (d.editpoll) { if (POLLS[d.editpoll]) openEdit('poll', POLLS[d.editpoll]); return; }
+  if (d.saveedit !== undefined) { saveEdit(t); return; }
+  if (d.closeedit !== undefined) { closeComposer(); EDIT = null; return; }
   if (d.addpoll) { const s = t.parentElement.querySelector(`[data-slot="${d.addpoll}"]`); s.insertAdjacentHTML('beforeend', pollBuilder({ presets: d.addpoll === 'html' })); renumber(s); requestAnimationFrame(() => placeThumbs(false)); s.lastElementChild.querySelector('.pq').focus(); return; }
   if (d.rmpoll !== undefined) { const s = t.closest('.pslot'); t.closest('.pb').remove(); renumber(s); return; }
   if (d.addans !== undefined) { const pa = t.closest('.pb').querySelector('.pans'); pa.insertAdjacentHTML('beforeend', ansRow(pa.children.length)); const pb = t.closest('.pb'); pa.lastElementChild.querySelector('.aimg').hidden = !pb.querySelector('[data-set=aimg]').checked && pb.dataset.layout !== 'grid'; pa.lastElementChild.querySelector('input:not(.fpick)').focus(); return; }
-  if (d.rmimg !== undefined) { e.preventDefault(); const box = t.closest('.qimg'); box.classList.remove('has'); box.querySelector('img').removeAttribute('src'); box.querySelector('input').value = ''; return; }
+  if (d.rmimg !== undefined) { e.preventDefault(); const box = t.closest('.qimg'); box.classList.remove('has'); box.querySelector('img').removeAttribute('src'); box.querySelector('input').value = ''; delete box.dataset.src; return; }
   if (d.mempick !== undefined) { const mp = t.closest('.pb').querySelector('.mempick'); mp.hidden = !mp.hidden; t.classList.toggle('on', !mp.hidden); return; }
   if (d.mem || d.mall !== undefined) { const pb = t.closest('.pb'); const pa = pb.querySelector('.pans');
     const has = (k) => pa.querySelector(`[data-m="${k}"]`);

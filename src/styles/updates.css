@@ -751,7 +751,9 @@ a.prow:hover .ptitle{text-decoration:underline;text-underline-offset:3px}
 .cmdel{position:absolute;top:-4px;right:0;margin:0;opacity:0;transition:opacity .15s}
 .cm:hover .cmdel,.cmdel:focus-visible{opacity:1}
 @media (hover:none){.cmdel{opacity:1}}
-.act.pdel2{margin-left:auto;color:#9a9a97}
+.act.pedit2{margin-left:auto}
+.act.pedit2,.act.pdel2{color:#9a9a97}
+.act.pedit2:hover{color:var(--ink)}
 .act.pdel2:hover{color:var(--red)}
 /* a member's own post */
 .mpost{border:4px solid #e4e4e4;border-radius:20px;padding:24px clamp(18px,4vw,40px) 28px}
@@ -774,3 +776,17 @@ a.prow:hover .ptitle{text-decoration:underline;text-underline-offset:3px}
 .drop.over{border-color:var(--ink);background:#f4f4f4}
 html.upd-lock{overflow:hidden}
 .empty p a{color:inherit}
+
+/* owner's tools on a poll */
+.pown{margin-left:auto;display:flex;gap:2px}
+.pown .pdel{margin:0}
+.pown .pdel[data-editpoll]:hover{color:var(--ink);background:#f0f0ee}
+.enote{font-size:13px;color:var(--soft)}
+/* header sits close under the pills; breadcrumbs go under it */
+.upd{margin-top:calc(26px - var(--section-gap))}
+.upd .head{margin:0 0 12px}
+.upd .head + .crumbs{margin:0 0 26px}
+.upd .head + #lst,.upd .head + .empty{margin-top:28px}
+.upd .head + .crumbs + .post,.upd .head + .crumbs + .polls{margin-top:0}
+/* on a post, polls line up with the post above them */
+.post .polls{max-width:none}
