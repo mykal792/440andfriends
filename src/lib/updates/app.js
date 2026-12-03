@@ -129,7 +129,7 @@ async function loadPolls(filter) {
     const likes = (lk.data || []).filter((l) => l.target_id === p.id).map((l) => l.member_key);
     const seenVoters = new Set(opts.flatMap((o) => o.who)).size;
     return { ...p, opts, closes, closed: !!p.closed_at || (closes !== null && closes <= Date.now()),
-      voters: voters[p.id] ?? seenVoters, from: p.post_id ? titles[p.post_id] || 'a post' : null,
+      voters: (voters[p.id] ?? seenVoters) + opts.reduce((a, o) => a + (o.extra_votes || 0), 0), from: p.post_id ? titles[p.post_id] || 'a post' : null,
       likes, comments: (cm.data || []).filter((c) => c.poll_id === p.id) };
   });
 }
@@ -140,13 +140,15 @@ const faces = (ks, max = 7) => `<span class="faces">${ks.slice(0, max).map((k) =
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const optImg = (o) => o.image_url ? `<img src="${esc(o.image_url)}" alt="">` : o.member_key ? face(o.member_key) : '';
 
+// extra_votes: old-site votes with no name attached (secret ballots, logged-out visitors)
+const nv = (o) => o.who.length + (o.extra_votes || 0);
 function pollCard(p, inGroup = false, linkFrom = true) {
   POLLS[p.id] = p;
   const open = !p.closed, me = ME?.key;
   const mine = p.opts.map((o, j) => o.who.includes(me) ? j : -1).filter((j) => j >= 0);
   const hideAnon = p.anon && open; // anonymous votes: no numbers at all until it closes
   const showRes = !p.legacy && !hideAnon && (p.results === 'everyone' || (p.results === 'voters' && mine.length) || (p.closed && p.results !== 'me') || (p.results === 'me' && p.author === me));
-  const tot = p.opts.reduce((a, o) => a + o.who.length, 0) || 1;
+  const tot = p.opts.reduce((a, o) => a + nv(o), 0) || 1;
   const showWho = p.show_who && (!p.anon || p.closed);
   const imgs = p.layout === 'grid' || p.opts.some((o) => o.image_url || o.member_key);
   const meta = p.legacy ? [`From the old site · results weren't saved`] : [`${p.voters} ${p.voters === 1 ? 'person' : 'people'} voted`];
@@ -163,11 +165,11 @@ function pollCard(p, inGroup = false, linkFrom = true) {
     ${p.image_url ? `<img class="pqimg" src="${esc(p.image_url)}" alt="">` : ''}
     <h3>${esc(p.question)}</h3>
     <div class="opts ${p.layout}">${p.opts.map((o, j) => {
-      const pct = Math.round(o.who.length / tot * 100), mn = mine.includes(j);
+      const pct = Math.round(nv(o) / tot * 100), mn = mine.includes(j);
       return `<div class="oc"><button class="opt ${mn ? 'mine' : ''} ${showRes ? 'res' : ''}" data-vote="${p.id}:${j}" ${p.closed ? 'disabled' : ''}>
         ${imgs ? `<span class="oimg">${optImg(o)}${showRes && p.layout === 'grid' ? `<span class="opct d">${pct}%</span>` : ''}</span>` : ''}
         <span class="bar"><span class="fill" style="width:${showRes ? pct : mn ? 100 : 0}%"></span><span class="ck">${I.dcheck}</span><span class="lab">${esc(o.label)}</span>${showRes && p.layout !== 'grid' ? `<span class="pct d">${pct}%</span>` : ''}</span></button>
-        ${showRes && p.show_count ? `<div class="under"><button class="vc" data-who="${p.id}:${j}">${plural(o.who.length, 'vote')}</button>${showWho && o.who.length ? faces(o.who) : ''}</div>` : ''}</div>`;
+        ${showRes && p.show_count ? `<div class="under"><button class="vc" data-who="${p.id}:${j}">${plural(nv(o), 'vote')}</button>${showWho && o.who.length ? faces(o.who) : ''}</div>` : ''}</div>`;
     }).join('')}</div>
     <div class="pfoot"><p class="pmeta">${meta.join('<i>•</i>')}</p></div>${pollActs(p)}</article>`;
 }
@@ -211,8 +213,8 @@ async function vote(id, j) {
 
 const whoSheet = (id, j) => { const p = POLLS[id], o = p.opts[j]; const hidden = p.anon && !p.closed;
   return `<div class="scrim soft" id="wscrim"><div class="sheet who" role="dialog" aria-label="Who voted"><div class="sh"><h2>${esc(o.label)}</h2><button class="x" data-closewho aria-label="Close">${I.xc}</button></div>
-  <p class="whoq">${esc(p.question)} · ${plural(o.who.length, 'vote')}</p>
-  ${hidden ? `<p class="anon big-anon">${I.lock}Names are hidden until voting closes${p.closes ? ` on ${fmtDate(p.closes)}` : ''}.</p>` : `<div class="whogrid">${o.who.map((k) => `<div>${av(k)}<span class="d">${esc(name(k))}</span></div>`).join('') || '<p class="whoq">No votes yet.</p>'}</div>`}</div></div>`; };
+  <p class="whoq">${esc(p.question)} · ${plural(nv(o), 'vote')}</p>
+  ${hidden ? `<p class="anon big-anon">${I.lock}Names are hidden until voting closes${p.closes ? ` on ${fmtDate(p.closes)}` : ''}.</p>` : `<div class="whogrid">${o.who.map((k) => `<div>${av(k)}<span class="d">${esc(name(k))}</span></div>`).join('') || (o.extra_votes ? '' : '<p class="whoq">No votes yet.</p>')}</div>${o.extra_votes ? `<p class="whoq">+ ${plural(o.extra_votes, 'vote')} from the old site with no names attached</p>` : ''}`}</div></div>`; };
 
 // --------------------------------------------------- comments + likes
 const cbox = (target) => !ME

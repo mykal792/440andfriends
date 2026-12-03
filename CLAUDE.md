@@ -50,7 +50,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).
 - Old Wix posts (2018–2026) were imported once by `supabase/migrations/004_wix_import.sql`
-  (`legacy = true` on posts/polls; Wix poll results weren't recoverable). Their images
+  (`legacy = true` on posts); `005_wix_poll_results.sql` added the old votes (`poll_options.extra_votes` = votes with no name, e.g. secret ballots). Their images
   live in 440-data `docs/wix-archive/`. Imported weekly updates store a 440-data URL in
   `body_html`, which the page fetches and shows in the sandboxed frame.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
