@@ -38,7 +38,7 @@ const loginLink = () => `${BASE}/login/`;
 const S = { tab: 'posts', view: 'list', plikes: new Set(), pcOpen: new Set() };
 try { S.view = localStorage.getItem('upd-view') || 'list'; } catch (e) {}
 const isPhone = () => innerWidth <= 600;
-const V = () => isPhone() ? 'list' : S.view;
+const V = () => 'list'; // the list is the only view (the tiles view was dropped)
 
 const toast = (msg) => { document.querySelectorAll('.toast').forEach((x) => x.remove()); const t = document.createElement('div'); t.className = 'toast upd-layer'; t.innerHTML = msg; document.body.append(t); setTimeout(() => t.classList.add('in'), 10); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 400); }, 3200); };
 const fail = (what, err) => { console.error(what, err); toast(`${esc(what)}: ${esc(err?.message || 'something went wrong')}`); };
@@ -57,7 +57,7 @@ const placeThumbs = (animate) => document.querySelectorAll('.seg').forEach((sg) 
 const slide = (btn) => { btn.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn)); placeThumbs(true); };
 const pop = (b) => { b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); };
 const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([label, go], i) => i === items.length - 1 ? `<span class="cur">${esc(label)}</span>` : `<a href="#${go}" data-crumb="${go}">${esc(label)}</a>${I.chev}`).join('')}</nav>`;
-const updHead = (views) => `<div class="head"><div class="l">${tabSeg()}</div><a class="ttl home" href="#" data-crumb="" title="Back to Updates"><h1>UPDATES</h1><span class="ic">${UPD}</span></a><div class="r">${views ? viewSeg() : ''}${isCommish() ? `<div class="hmore"><button class="hdots" data-hdots aria-label="Updates settings" aria-expanded="false"><i></i><i></i><i></i></button><div class="hmenu" hidden><p class="hm-h d">Updates settings</p><button data-newseason><span class="hm-plus">+</span>New season</button></div></div>` : ''}</div></div>`;
+const updHead = (views) => `<div class="head"><div class="l">${tabSeg()}</div><a class="ttl home" href="#" data-crumb="" title="Back to Updates"><h1>UPDATES</h1><span class="ic">${UPD}</span></a><div class="r">${isCommish() ? `<div class="hmore"><button class="hdots" data-hdots aria-label="Updates settings" aria-expanded="false"><i></i><i></i><i></i></button><div class="hmenu" hidden><p class="hm-h d">Updates settings</p><button data-newseason><span class="hm-plus">+</span>New season</button></div></div>` : ''}</div></div>`;
 const npBar = () => { const poll = S.tab === 'polls';
   if (!ME) return `<div class="npbar"><a class="np-prompt" href="${loginLink()}"><span class="np-t">Log in to ${poll ? 'ask the league something' : 'post'}</span><span class="np-go">Log in</span></a></div>`;
   return `<div class="npbar"><button class="np-prompt" ${poll ? 'data-newpoll' : 'data-new'}>${av(ME.key)}<span class="np-t">${poll ? 'Ask the league something…' : 'Share something with the league…'}</span><span class="np-go"><span class="bi">${poll ? I.bars : I.feed}</span>${poll ? 'New poll' : 'New post'}</span></button></div>`; };
@@ -91,6 +91,38 @@ async function loadSeasonStats() {
   });
 }
 
+// ------------------------------------------------- read / unread (inbox)
+// A post is new to you until you open it; a poll until you vote or it closes.
+// Only the last NEW_DAYS count, so the archive doesn't light up, and you're never
+// "behind" on your own posts. Logged out: nothing is marked.
+const NEW_DAYS = 30;
+const newCutoff = () => new Date(Date.now() - NEW_DAYS * 864e5).toISOString();
+const isFresh = (ts) => ts >= newCutoff();
+const newPill = (txt = 'New') => `<span class="newpill d">${txt}</span>`;
+let UNREAD = { posts: {}, polls: {} }; // season -> count
+async function loadUnread() {
+  UNREAD = { posts: {}, polls: {} };
+  if (!ME) return UNREAD;
+  const now = new Date().toISOString();
+  const openPolls = (inl) => { let q = sb.from('polls').select('id, season, author').eq('legacy', false).is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`); return inl ? q.eq('in_update', false) : q; };
+  const [ps, pv, qv] = await Promise.all([
+    sb.from('posts').select('id, season, author').eq('legacy', false).gte('created_at', newCutoff()),
+    sb.from('post_views').select('post_id').eq('member_key', ME.key),
+    sb.from('votes').select('poll_id').eq('member_key', ME.key),
+  ]);
+  let pl = await openPolls(true); if (pl.error) pl = await openPolls(false);
+  const seen = new Set((pv.data || []).map((x) => x.post_id)), voted = new Set((qv.data || []).map((x) => x.poll_id));
+  (ps.data || []).forEach((p) => { if (p.author !== ME.key && !seen.has(p.id)) UNREAD.posts[p.season] = (UNREAD.posts[p.season] || 0) + 1; });
+  (pl.data || []).forEach((p) => { if (!voted.has(p.id)) UNREAD.polls[p.season] = (UNREAD.polls[p.season] || 0) + 1; });
+  return UNREAD;
+}
+// mint dot on the Posts / Polls switch when something in it is new
+function markTabs() {
+  const sum = (o) => Object.values(o).reduce((a, n) => a + n, 0);
+  [['posts', sum(UNREAD.posts)], ['polls', sum(UNREAD.polls)]].forEach(([t, n]) => document.querySelectorAll(`[data-tab="${t}"]`).forEach((b) => {
+    b.querySelector('.ndot')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<i class="ndot" title="${n} new"></i>`); }));
+}
+
 // Posts of a season, with comment / view counts and whether they hold polls.
 async function loadPosts(year) {
   const { data: posts, error } = await sb.from('posts').select('*').eq('season', year).order('pinned', { ascending: false }).order('created_at', { ascending: false });
@@ -99,12 +131,14 @@ async function loadPosts(year) {
   if (!ids.length) return [];
   const [cm, vw, pl] = await Promise.all([
     sb.from('comments').select('post_id').in('post_id', ids),
-    sb.from('post_views').select('post_id').in('post_id', ids),
+    sb.from('post_views').select('post_id, member_key').in('post_id', ids),
     sb.from('polls').select('post_id').in('post_id', ids),
   ]);
   const count = (rows, k) => (rows || []).reduce((m, r) => (m[r[k]] = (m[r[k]] || 0) + 1, m), {});
   const c = count(cm.data, 'post_id'), v = count(vw.data, 'post_id'), q = count(pl.data, 'post_id');
-  return posts.map((p) => ({ ...p, comments: c[p.id] || 0, views: v[p.id] || 0, hasPoll: !!q[p.id] }));
+  const mine = new Set((vw.data || []).filter((r) => ME && r.member_key === ME.key).map((r) => r.post_id));
+  return posts.map((p) => ({ ...p, comments: c[p.id] || 0, views: v[p.id] || 0, hasPoll: !!q[p.id],
+    unread: !!ME && !p.legacy && p.author !== ME.key && isFresh(p.created_at) && !mine.has(p.id) }));
 }
 
 // Polls (by filter) with answers, the votes you're allowed to see, counts, likes and comments.
@@ -171,7 +205,7 @@ function pollCard(p, inGroup = false, linkFrom = true) {
   const order = p.opts.map((_, j) => j);
   if (showRes && (mine.length || p.closed)) order.sort((a, b) => nv(p.opts[b]) - nv(p.opts[a]) || a - b);
   return `<article class="poll ${p.closed ? 'is-closed' : ''}" data-pid="${p.id}" data-g="${inGroup ? 1 : ''}" data-nl="${linkFrom ? '' : 1}">${p.closed ? `<span class="plock" title="Voting closed">${I.lock}</span>` : ''}
-    <div class="from">${av(p.author)}<span>${esc(name(p.author))}</span>${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<span class="pown"><button class="pdel" data-editpoll="${p.id}" title="Edit this poll" aria-label="Edit this poll">${I.edit}</button><button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button></span>` : ''}</div>
+    <div class="from">${av(p.author)}<span>${esc(name(p.author))}</span>${me && open && !mine.length && !p.legacy && !p.in_update ? newPill() : ''}${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<span class="pown"><button class="pdel" data-editpoll="${p.id}" title="Edit this poll" aria-label="Edit this poll">${I.edit}</button><button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button></span>` : ''}</div>
     ${p.image_url ? `<img class="pqimg" src="${esc(p.image_url)}" alt="">` : ''}
     <h3>${esc(p.question)}</h3>
     <div class="opts ${p.layout}">${order.map((j) => { const o = p.opts[j];
@@ -463,12 +497,12 @@ const landingList = () => {
   const sub = (s, list) => n(s) ? (list ? `Last ${posts ? 'post' : 'poll'} ${fmtDay(last(s))} · ${plural(n(s), posts ? 'post' : 'poll')}` : `${plural(n(s), posts ? 'post' : 'poll')} · last one ${fmtDay(last(s))}`) : 'Nothing here yet';
   if (!L.length) return `<div class="empty"><span class="d">Nothing yet</span></div>`;
   return V() === 'list'
-    ? `<div class="rows">${L.map((s) => `<div class="yr" data-year="${s.season}"><div><span class="big">${s.season}</span><div class="meta">${sub(s, true)}</div></div>${yb(s.season)}${tail(s, true) || '<span></span>'}</div>`).join('')}</div>`
+    ? `<div class="rows">${L.map((s) => `<div class="yr" data-year="${s.season}"><div><span class="big">${s.season}</span>${(posts ? UNREAD.posts : UNREAD.polls)[s.season] ? newPill(`${(posts ? UNREAD.posts : UNREAD.polls)[s.season]} new`) : ''}<div class="meta">${sub(s, true)}</div></div>${yb(s.season)}${tail(s, true) || '<span></span>'}</div>`).join('')}</div>`
     : `<div class="tiles">${L.map((s) => `<div class="tile" data-year="${s.season}"><span class="big">${s.season}</span><div class="meta">${sub(s, false)}</div><div class="bottom">${yb(s.season)}${tail(s, false)}</div></div>`).join('')}</div>`;
 };
 
 let YEAR = { y: null, posts: [], polls: [] };
-const postRow = (p) => `<a class="prow" href="#post-${p.id}">${p.kind === 'update' && p.week ? `<span class="wk d">Week<b>${p.week}</b></span>` : av(p.author)}<div><div class="ptitle">${esc(p.title || 'Untitled post')}${p.private ? `<span class="privmark" title="Members only">${I.lock}</span>` : ''}</div><div class="meta">${fmtDay(p.created_at)} · ${esc(name(p.author))} ${p.hasPoll ? `<span class="pollmark d">${I.poll} Poll</span>` : ''}</div></div><div class="pstats views-n"><span>${I.chat}${p.comments}</span><span>${I.eye}${p.views}</span></div></a>`;
+const postRow = (p) => `<a class="prow ${p.unread ? 'unread' : ''}" href="#post-${p.id}">${p.kind === 'update' && p.week ? `<span class="wk d">Week<b>${p.week}</b></span>` : av(p.author)}<div><div class="ptitle">${esc(p.title || 'Untitled post')}${p.private ? `<span class="privmark" title="Members only">${I.lock}</span>` : ''}${p.unread ? newPill() : ''}</div><div class="meta">${fmtDay(p.created_at)} · ${esc(name(p.author))} ${p.hasPoll ? `<span class="pollmark d">${I.poll} Poll</span>` : ''}</div></div><div class="pstats views-n"><span>${I.chat}${p.comments}</span><span>${I.eye}${p.views}</span></div></a>`;
 const postTile = (p) => `<a class="tile" href="#post-${p.id}">${p.cover_url ? `<div class="cover"><img src="${esc(p.cover_url)}" alt=""></div>` : `<div class="top">${av(p.author).replace('class="av"', 'class="av" style="width:44px;height:44px"')}<b>${esc(name(p.author))}</b></div>`}<div class="ptitle" style="font-size:17px">${esc(p.title || 'Untitled post')}</div><div class="bottom"><span class="meta" style="margin:0">${fmtDay(p.created_at)}</span><span class="pstats views-n"><span>${I.chat}${p.comments}</span><span>${I.eye}${p.views}</span></span></div></a>`;
 const yearList = () => {
   const y = YEAR.y, fresh = `<div class="empty"><span class="d">${y === CUR ? 'Fresh season' : 'Nothing here'}</span><p>Nothing in ${y} yet.${y === CUR ? (S.tab === 'polls' ? ' Ask the league something.' : ' Kick it off with the first post.') : ''}</p></div>`;
@@ -495,16 +529,16 @@ async function render() {
   try {
     if (r.page === 'landing') {
       app.innerHTML = `${updHead(true)}<div id="lst">${loading()}</div>`;
-      STATS = await loadSeasonStats(); if (stale()) return;
-      $('#lst').innerHTML = landingList();
+      [STATS] = await Promise.all([loadSeasonStats(), loadUnread()]); if (stale()) return;
+      $('#lst').innerHTML = landingList(); markTabs();
     } else if (r.page === 'year') {
       const cur = r.y === CUR;
       app.innerHTML = `${updHead(true)}${crumbs(S.tab === 'polls' ? [['Updates', ''], ['Polls', 'polls'], [r.y]] : [['Updates', ''], [r.y]])}
         <div class="yhd"><div class="ydiv"><span>${r.y}</span></div>${cur ? npBar() : ''}</div><div id="lst">${loading()}</div>`;
-      const [posts, polls] = await Promise.all([S.tab === 'posts' ? loadPosts(+r.y) : [], S.tab === 'polls' ? loadPolls({ season: +r.y }) : []]);
+      const [posts, polls] = await Promise.all([S.tab === 'posts' ? loadPosts(+r.y) : [], S.tab === 'polls' ? loadPolls({ season: +r.y }) : [], loadUnread()]);
       if (stale()) return;
       YEAR = { y: r.y, posts, polls };
-      $('#lst').innerHTML = yearList();
+      $('#lst').innerHTML = yearList(); markTabs();
     } else if (r.page === 'post') {
       app.innerHTML = `${updHead(false)}${loading()}`;
       await renderPost(r.id, stale);

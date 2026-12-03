@@ -883,3 +883,22 @@ html.upd-lock{overflow:hidden}
 .wtag{position:relative;flex:none;margin-left:8px;background:#2d2d2d;color:#8aebc1;border-radius:999px;padding:4px 9px 3px;font-size:10.5px;letter-spacing:.06em;line-height:1}
 .opts.grid .wtag{display:none}
 .opts.grid .opt.win .oimg{box-shadow:0 0 0 3px #8aebc1}
+
+/* ---- inbox: new until you open it (posts) or vote (polls) ---- */
+.newpill{display:inline-block;background:#8aebc1;color:#2d2d2d;border-radius:999px;font-size:10px;line-height:1;letter-spacing:.07em;padding:4px 8px 3px;margin-left:9px;vertical-align:3px;white-space:nowrap}
+.yr .big + .newpill{vertical-align:middle;font-size:11px;padding:5px 9px 4px;margin-left:12px;position:relative;top:-6px}
+.from .newpill{margin-left:2px;vertical-align:0}
+.prow.unread .wk{background:#2d2d2d;color:#8aebc1}
+.prow.unread .wk b{color:#8aebc1}
+.prow.unread .av{box-shadow:0 0 0 3px #8aebc1}
+.seg button{position:relative}
+.seg .ndot{position:absolute;top:2px;right:3px;width:8px;height:8px;border-radius:50%;background:#8aebc1;box-shadow:0 0 0 2px #fff;pointer-events:none}
+@media (max-width:600px){
+  .hdots{width:34px;height:34px;gap:3px}
+  .hdots i{width:4px;height:4px}
+  .yr .big + .newpill{top:-4px;margin-left:8px}
+}
+@media (max-width:380px){
+  .ttl h1{font-size:28px}
+  .ttl .ic{width:34px;transform:translate(6px,-50%)}
+}

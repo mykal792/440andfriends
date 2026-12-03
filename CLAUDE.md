@@ -53,6 +53,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   becomes a poll when the update is published (`polls.in_update`, migration 008) and
   app.js (`framePolls`) draws it into the slot as a small pick card. Those polls stay
   out of the Polls tab, the home page and notifications.
+  Inbox marks: a post is NEW (pill; update week circle goes charcoal + mint) until
+  you open it (`post_views`); a poll until you vote or it closes. Only the last 30
+  days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
+  mint dot, year rows say "N new". List view only (the tiles view was dropped).
   Reactions (heart, laugh, up, down, fire, dead) are the site's own drawings in
   `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
   post/poll/comment). Comment replies are one level deep (`comments.parent_id`).
