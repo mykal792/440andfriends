@@ -49,6 +49,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).
+- Old Wix posts (2018–2026) were imported once by `supabase/migrations/004_wix_import.sql`
+  (`legacy = true` on posts/polls; Wix poll results weren't recoverable). Their images
+  live in 440-data `docs/wix-archive/`. Imported weekly updates store a 440-data URL in
+  `body_html`, which the page fetches and shows in the sandboxed frame.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

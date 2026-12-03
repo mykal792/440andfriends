@@ -145,12 +145,12 @@ function pollCard(p, inGroup = false, linkFrom = true) {
   const open = !p.closed, me = ME?.key;
   const mine = p.opts.map((o, j) => o.who.includes(me) ? j : -1).filter((j) => j >= 0);
   const hideAnon = p.anon && open; // anonymous votes: no numbers at all until it closes
-  const showRes = !hideAnon && (p.results === 'everyone' || (p.results === 'voters' && mine.length) || (p.closed && p.results !== 'me') || (p.results === 'me' && p.author === me));
+  const showRes = !p.legacy && !hideAnon && (p.results === 'everyone' || (p.results === 'voters' && mine.length) || (p.closed && p.results !== 'me') || (p.results === 'me' && p.author === me));
   const tot = p.opts.reduce((a, o) => a + o.who.length, 0) || 1;
   const showWho = p.show_who && (!p.anon || p.closed);
   const imgs = p.layout === 'grid' || p.opts.some((o) => o.image_url || o.member_key);
-  const meta = [`${p.voters} ${p.voters === 1 ? 'person' : 'people'} voted`];
-  if (p.closed) meta.push(`Closed ${fmtDate(p.closed_at || p.closes)}`);
+  const meta = p.legacy ? [`From the old site · results weren't saved`] : [`${p.voters} ${p.voters === 1 ? 'person' : 'people'} voted`];
+  if (p.closed && !p.legacy) meta.push(`Closed ${fmtDate(p.closed_at || p.closes)}`);
   if (p.multi) meta.push('Pick as many as you like');
   if (hideAnon) { if (!inGroup) meta.push('Anonymous · results revealed when voting closes'); }
   else if (!showRes && open) meta.push(p.results === 'me' ? `Only ${esc(name(p.author))} sees the results` : 'Results show after you vote');
@@ -265,7 +265,13 @@ function updateFrame(html) {
   const f = document.createElement('iframe');
   f.className = 'updframe'; f.title = 'Weekly update';
   f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  f.srcdoc = html.replace(/<head([^>]*)>/i, '<head$1><base target="_blank">');
+  const show = (doc, url) => { f.srcdoc = doc.replace(/<head([^>]*)>/i, `<head$1><base target="_blank"${url ? ` href="${esc(url)}"` : ''}>`); };
+  // updates brought over from Wix are stored as a link to the page in 440-data
+  if (/^https:\/\/\S+$/.test(html.trim())) {
+    const url = html.trim(); f.srcdoc = '<p style="font:15px sans-serif;color:#888;text-align:center;padding:40px">Loading…</p>';
+    fetch(url).then((r) => r.ok ? r.text() : Promise.reject(r.status)).then((t) => show(t, url))
+      .catch(() => { f.srcdoc = `<p style="font:15px sans-serif;color:#888;text-align:center;padding:40px">Couldn't load this update. <a href="${esc(url)}" target="_blank">Open it on its own page</a></p>`; });
+  } else show(html);
   // measure the page's own content (not the frame), so it can shrink as well as grow
   const fit = () => { try { const d = f.contentDocument, b = d.body; if (!b) return; const cs = getComputedStyle(b);
     const h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
