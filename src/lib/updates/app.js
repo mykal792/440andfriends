@@ -55,7 +55,7 @@ const placeThumbs = (animate) => document.querySelectorAll('.seg').forEach((sg) 
 const slide = (btn) => { btn.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn)); placeThumbs(true); };
 const pop = (b) => { b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); };
 const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([label, go], i) => i === items.length - 1 ? `<span class="cur">${esc(label)}</span>` : `<a href="#${go}" data-crumb="${go}">${esc(label)}</a>${I.chev}`).join('')}</nav>`;
-const updHead = (views) => `<div class="head"><div class="l">${tabSeg()}${isCommish() ? `<button class="nsbtn" data-newseason aria-label="Start the ${+CUR + 1} season"><span>+</span><em>Start ${+CUR + 1} season</em></button>` : ''}</div><a class="ttl home" href="#" data-crumb="" title="Back to Updates"><h1>UPDATES</h1><span class="ic">${UPD}</span></a><div class="r">${views ? viewSeg() : ''}</div></div>`;
+const updHead = (views) => `<div class="head"><div class="l">${tabSeg()}</div><a class="ttl home" href="#" data-crumb="" title="Back to Updates"><h1>UPDATES</h1><span class="ic">${UPD}</span></a><div class="r">${views ? viewSeg() : ''}${isCommish() ? `<div class="hmore"><button class="hdots" data-hdots aria-label="Updates settings" aria-expanded="false"><i></i><i></i><i></i></button><div class="hmenu" hidden><p class="hm-h d">Updates settings</p><button data-newseason><span class="hm-plus">+</span>New season</button></div></div>` : ''}</div></div>`;
 const npBar = () => { const poll = S.tab === 'polls';
   if (!ME) return `<div class="npbar"><a class="np-prompt" href="${loginLink()}"><span class="np-t">Log in to ${poll ? 'ask the league something' : 'post'}</span><span class="np-go">Log in</span></a></div>`;
   return `<div class="npbar"><button class="np-prompt" ${poll ? 'data-newpoll' : 'data-new'}>${av(ME.key)}<span class="np-t">${poll ? 'Ask the league something…' : 'Share something with the league…'}</span><span class="np-go"><span class="bi">${poll ? I.bars : I.feed}</span>${poll ? 'New poll' : 'New post'}</span></button></div>`; };
@@ -90,7 +90,7 @@ async function loadSeasonStats() {
 
 // Posts of a season, with comment / view counts and whether they hold polls.
 async function loadPosts(year) {
-  const { data: posts, error } = await sb.from('posts').select('id, season, author, kind, title, week, cover_url, pinned, created_at').eq('season', year).order('pinned', { ascending: false }).order('created_at', { ascending: false });
+  const { data: posts, error } = await sb.from('posts').select('*').eq('season', year).order('pinned', { ascending: false }).order('created_at', { ascending: false });
   if (error) throw error;
   const ids = posts.map((p) => p.id);
   if (!ids.length) return [];
@@ -291,7 +291,7 @@ const landingList = () => {
 };
 
 let YEAR = { y: null, posts: [], polls: [] };
-const postRow = (p) => `<a class="prow" href="#post-${p.id}">${p.kind === 'update' && p.week ? `<span class="wk d">Week<b>${p.week}</b></span>` : av(p.author)}<div><div class="ptitle">${esc(p.title || 'Untitled post')}</div><div class="meta">${fmtDay(p.created_at)} · ${esc(name(p.author))} ${p.hasPoll ? `<span class="pollmark d">${I.poll} Poll</span>` : ''}</div></div><div class="pstats views-n"><span>${I.chat}${p.comments}</span><span>${I.eye}${p.views}</span></div></a>`;
+const postRow = (p) => `<a class="prow" href="#post-${p.id}">${p.kind === 'update' && p.week ? `<span class="wk d">Week<b>${p.week}</b></span>` : av(p.author)}<div><div class="ptitle">${esc(p.title || 'Untitled post')}${p.private ? `<span class="privmark" title="Members only">${I.lock}</span>` : ''}</div><div class="meta">${fmtDay(p.created_at)} · ${esc(name(p.author))} ${p.hasPoll ? `<span class="pollmark d">${I.poll} Poll</span>` : ''}</div></div><div class="pstats views-n"><span>${I.chat}${p.comments}</span><span>${I.eye}${p.views}</span></div></a>`;
 const postTile = (p) => `<a class="tile" href="#post-${p.id}">${p.cover_url ? `<div class="cover"><img src="${esc(p.cover_url)}" alt=""></div>` : `<div class="top">${av(p.author).replace('class="av"', 'class="av" style="width:44px;height:44px"')}<b>${esc(name(p.author))}</b></div>`}<div class="ptitle" style="font-size:17px">${esc(p.title || 'Untitled post')}</div><div class="bottom"><span class="meta" style="margin:0">${fmtDay(p.created_at)}</span><span class="pstats views-n"><span>${I.chat}${p.comments}</span><span>${I.eye}${p.views}</span></span></div></a>`;
 const yearList = () => {
   const y = YEAR.y, fresh = `<div class="empty"><span class="d">${y === CUR ? 'Fresh season' : 'Nothing here'}</span><p>Nothing in ${y} yet.${y === CUR ? (S.tab === 'polls' ? ' Ask the league something.' : ' Kick it off with the first post.') : ''}</p></div>`;
@@ -356,7 +356,7 @@ async function renderPost(id, stale) {
   ]);
   if (stale()) return;
   const p = pr.data; CURPOST = p;
-  if (!p) { app.innerHTML = `${updHead(false)}<div class="empty"><span class="d">Post not found</span><p>It may have been deleted.</p></div>`; return; }
+  if (!p) { app.innerHTML = `${updHead(false)}<div class="empty"><span class="d">${ME ? 'Post not found' : 'Members only'}</span><p>${ME ? 'It may have been deleted.' : `This post may be for league members only. <a href="${loginLink()}">Log in</a> to see it.`}</p></div>`; return; }
   const viewed = Object.fromEntries((vw.data || []).map((v) => [v.member_key, v.first_viewed_at]));
   if (ME && !viewed[ME.key]) { viewed[ME.key] = new Date().toISOString(); sb.from('post_views').insert({ post_id: id }).then(() => {}); }
   const likes = (lk.data || []).map((l) => l.member_key), liked = !!ME && likes.includes(ME.key);
@@ -365,9 +365,10 @@ async function renderPost(id, stale) {
   const notice = missing.length && missing.length <= 3 ? ` ${missing.map(name).join(missing.length === 2 ? ' and ' : ', ')}, you're on notice.` : '';
   const canDel = ME && (p.author === ME.key || isCommish());
   const short = p.kind === 'update' && p.week ? 'Week ' + p.week : (p.title || 'Post');
+  const ptop = `<div class="ptop">${privCtl(p, canDel)}<span>${fmtDay(p.created_at)}</span><i>•</i><span class="pt-v">${I.eye}${plural(seen.length, 'view')}</span></div>`;
   app.innerHTML = `${updHead(false)}${crumbs([['Updates', ''], [String(p.season), String(p.season)], [short]])}
     <div class="post">
-      ${p.kind === 'update' ? '<div class="doc" id="updDoc"></div>' : `<article class="mpost"><div class="mp-h">${av(p.author)}<div><b>${esc(name(p.author))}</b><small>${fmtDay(p.created_at)}</small></div></div>${p.title ? `<h2 class="mp-t">${esc(p.title)}</h2>` : ''}<div class="mp-b">${clean(p.body_html)}</div></article>`}
+      ${p.kind === 'update' ? `${ptop}<div class="doc" id="updDoc"></div>` : `<article class="mpost"><div class="mp-h">${av(p.author)}<div><b>${esc(name(p.author))}</b></div>${ptop}</div>${p.title ? `<h2 class="mp-t">${esc(p.title)}</h2>` : ''}<div class="mp-b">${clean(p.body_html)}</div></article>`}
       ${polls.length ? `<section class="blk"><div class="polls">${pollList(polls, false)}</div></section>` : ''}
       <section class="blk"><div class="bh"><h2>ROLL CALL</h2></div>
         <div class="seen d">${LEAGUE.map((k) => `<div class="${viewed[k] ? '' : 'no'}" title="${viewed[k] ? 'Viewed ' + fmtDate(viewed[k]) : 'Not yet'}">${av(k)}<span>${esc(name(k))}</span><small>${viewed[k] ? fmtDate(viewed[k]) : 'Not yet'}</small></div>`).join('')}</div>
@@ -379,6 +380,20 @@ async function renderPost(id, stale) {
       </section>
     </div>`;
   if (p.kind === 'update') $('#updDoc').append(updateFrame(p.body_html || ''));
+}
+
+// public / members-only: a switch for the author and the commish, a label for everyone else
+const privCtl = (p, mine) => mine
+  ? `<button class="privtog ${p.private ? 'on' : ''}" data-privtog role="switch" aria-checked="${!!p.private}" title="${p.private ? 'Only league members can see this. Tap to make it public.' : 'Anyone can see this. Tap to make it members only.'}"><span class="pv-t"></span>${p.private ? `${I.lock}Private` : 'Public'}</button>`
+  : p.private ? `<span class="privlbl">${I.lock}Members only</span>` : '';
+async function togglePrivate(btn) {
+  const p = CURPOST; if (!p) return;
+  const next = !p.private; btn.disabled = true;
+  const { error } = await sb.from('posts').update({ private: next }).eq('id', p.id);
+  btn.disabled = false;
+  if (error) { fail(/private/.test(error.message) ? 'Run database update #3 first' : "Couldn't change it", error); return; }
+  p.private = next; btn.outerHTML = privCtl(p, true);
+  toast(next ? `${I.lock} Private. Only league members can see this post.` : 'Public. Anyone can see this post.');
 }
 
 // ------------------------------------------------------------- composer
@@ -438,6 +453,7 @@ const composer = (tab) => `<div class="scrim upd-layer" id="scrim"><div class="s
   <div class="cp" data-cp="post" ${tab === 'post' ? '' : 'hidden'}>
     <div class="field"><input class="ptl" placeholder="Title (optional)" aria-label="Title"></div>
     ${rte("What's on your mind?")}
+    ${sw('priv', 'Members only', false, 'Hide it from anyone who isn’t logged in. You can change this later.')}
     ${pollPane('post')}
   </div>
   <div class="cp" data-cp="poll" ${tab === 'poll' ? '' : 'hidden'}>
@@ -447,6 +463,7 @@ const composer = (tab) => `<div class="scrim upd-layer" id="scrim"><div class="s
     <div class="field"><label class="d" for="ht">Headline for the list</label><input id="ht" placeholder="Week 13 Update: ${CUR}"></div>
     <label class="drop" for="hf"><strong>Drop your update's .html file here</strong><span class="hf-name">or tap to pick it. You'll see a preview below before it goes live.</span><input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>
     <div class="hprev" hidden></div>
+    ${sw('priv', 'Members only', false, 'Hide it from anyone who isn’t logged in. You can change this later.')}
     ${pollPane('html')}
   </div>` : ''}
   </div>
@@ -525,12 +542,14 @@ async function publish(btn) {
         if (isEmpty(ed) && !title && !polls.length) throw new Error('Write something first');
         const body = isEmpty(ed) ? '' : ed.innerHTML;
         row = { kind: 'post', title: title || null, body_html: body, cover_url: firstImg(body), notify };
+        if (pane.querySelector('[data-set=priv]').checked) row.private = true;
       } else {
         const title = pane.querySelector('#ht').value.trim();
         if (!title) throw new Error('Add a headline for the list');
         if (!HTMLDOC) throw new Error("Add your update's .html file");
         const wk = title.match(/week\s*(\d{1,2})/i);
         row = { kind: 'update', title, week: wk ? +wk[1] : null, body_html: HTMLDOC, cover_url: firstImg(HTMLDOC), notify };
+        if (pane.querySelector('[data-set=priv]').checked) row.private = true;
       }
       const { data, error } = await sb.from('posts').insert(row).select('id').single();
       if (error) throw error;
@@ -633,6 +652,7 @@ const seasonSheet = () => { const n = +CUR + 1; return `<div class="scrim soft u
 const refreshList = () => { const l = $('#lst'); if (!l) return; l.innerHTML = ROUTE().page === 'year' ? yearList() : landingList(); };
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button,a[data-crumb],[data-year],label.swrow');
+  if (!t || !t.closest('.hmore')) document.querySelectorAll('.hmenu').forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', false); });
   if (!t) { if (e.target.id === 'wscrim') $('#modal2').innerHTML = ''; return; }
   if (t.matches('label.swrow') || !t.closest('#upd,#modal,#modal2')) return;
   const d = t.dataset;
@@ -670,7 +690,9 @@ document.addEventListener('click', async (e) => {
     if (d.preset === 'rule') { pb.querySelector('[data-set=anon]').checked = true; pb.querySelector('[data-set=timer]').checked = true; pb.querySelector('.when').hidden = false; }
     chips(pb); pb.querySelector('.pq').focus(); return; }
   if (d.who) { const [id, j] = d.who.split(':'); $('#modal2').innerHTML = whoSheet(id, +j); return; }
-  if (d.newseason !== undefined) { $('#modal2').innerHTML = seasonSheet(); return; }
+  if (d.hdots !== undefined) { const m = t.nextElementSibling; m.hidden = !m.hidden; t.setAttribute('aria-expanded', !m.hidden); return; }
+  if (d.privtog !== undefined) { togglePrivate(t); return; }
+  if (d.newseason !== undefined) { t.closest('.hmenu')?.setAttribute('hidden', ''); $('#modal2').innerHTML = seasonSheet(); return; }
   if (d.startseason !== undefined) { t.disabled = true; const { data, error } = await sb.rpc('start_season'); if (error) { t.disabled = false; fail("Couldn't start the season", error); return; }
     $('#modal2').innerHTML = ''; await loadBasics(); toast(`The ${data} season is open. ${data - 1} moved to the archive.`); location.hash = ''; render(); return; }
   if (d.closewho !== undefined) { $('#modal2').innerHTML = ''; return; }

@@ -790,3 +790,38 @@ html.upd-lock{overflow:hidden}
 .upd .head + .crumbs + .post,.upd .head + .crumbs + .polls{margin-top:0}
 /* on a post, polls line up with the post above them */
 .post .polls{max-width:none}
+
+/* ⋯ Updates settings (commish) */
+.head .r{display:flex;align-items:center;gap:10px}
+.hmore{position:relative}
+.hdots{display:flex;align-items:center;justify-content:center;gap:4px;width:40px;height:40px;border:0;border-radius:50%;background:var(--panel);padding:0;transition:background .2s}
+.hdots i{width:5px;height:5px;border-radius:50%;background:var(--ink);transition:background .2s}
+.hdots:hover,.hdots[aria-expanded=true]{background:var(--ink)}
+.hdots:hover i,.hdots[aria-expanded=true] i{background:#fff}
+.hmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:210px;background:var(--panel);border-radius:18px;padding:8px;box-shadow:0 12px 24px #0000002a}
+.hmenu[hidden]{display:none}
+.hm-h{margin:4px 10px 6px;font-size:11px;color:#808285}
+.hmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:10px 10px;border-radius:12px;font:400 15px/1 var(--d);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.hmenu button:hover{background:#fff}
+.hm-plus{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--mint);display:grid;place-items:center;font-size:17px;line-height:1}
+/* date + views in the post's top-right corner */
+.mp-h{position:relative}
+.mp-h .ptop{margin-left:auto}
+.ptop{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;font:400 12.5px/1.2 'MadeforV','Madefor',sans-serif;color:#808285}
+.ptop i{font-style:normal}
+.pt-v{display:inline-flex;align-items:center;gap:5px}
+.pt-v svg{width:15px;height:15px}
+.post > .ptop{margin:0 4px 10px}
+/* public / private */
+.privtog{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:3px 4px;margin-right:4px;font:inherit;color:#808285;border-radius:999px}
+.privtog .pv-t{position:relative;width:30px;height:18px;border-radius:9px;background:#bababa;transition:background .2s}
+.privtog .pv-t::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.privtog.on .pv-t{background:var(--ink)}
+.privtog.on .pv-t::after{transform:translateX(12px);background:var(--mint)}
+.privtog.on{color:var(--ink)}
+.privtog svg,.privlbl svg{width:12px;height:12px;margin-right:-3px}
+.privtog:hover{color:var(--ink)}
+.privlbl{display:inline-flex;align-items:center;gap:6px;color:var(--ink);margin-right:4px}
+.privmark{display:inline-grid;vertical-align:1px;margin-left:8px;color:#808285}
+.privmark svg{width:14px;height:14px}
+@media (max-width:600px){ .mp-h{flex-wrap:wrap} .mp-h .ptop{width:100%;justify-content:flex-start;margin:4px 0 0 60px} .hmenu{min-width:190px} }
