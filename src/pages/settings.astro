@@ -9,6 +9,7 @@ const ROWS = [
   ['polls', 'New polls'],
   ['mycm', 'Comments on your posts and polls'],
   ['reply', 'Replies to your comments'],
+  ['rps', 'Rock Paper Scissors'],
 ];
 ---
 <Base title="Settings">
@@ -99,7 +100,7 @@ const ROWS = [
 <script>
 import { sb, currentMember } from '../lib/supabase.js';
 const $ = (s) => document.querySelector(s);
-const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true } };
+const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true }, rps: { site: true, email: true } };
 let ME = null, S = null, timer = 0;
 
 const paint = () => {

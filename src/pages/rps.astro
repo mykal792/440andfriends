@@ -1,0 +1,30 @@
+---
+// Rock Paper Scissors: best of 3, 5 or 7 against anyone in the league, over days.
+// Drawn in the browser by src/lib/rps.js from Supabase (migration 018).
+import Base from '../layouts/Base.astro';
+import '../styles/rps.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title="Rock Paper Scissors">
+  <div class="rps" id="rps" data-base={base}>
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <h1 class="d">Rock Paper Scissors</h1>
+          <p class="sub">Best of 3, 5 or 7. Challenge anyone in the league and play it out over days.</p>
+        </div>
+        <div class="ctl">
+          <div class="seg d" id="tabs"><span class="thumb"></span><button data-v="play" class="on">Play</button><button data-v="records">Records</button></div>
+          <button class="btn d chal" id="chal" data-challenge hidden><span aria-hidden="true">+</span> Challenge</button>
+        </div>
+      </div>
+      <div id="view"><div class="empty">Loading…</div></div>
+    </div>
+    <div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</Base>
+
+<script>
+import '../lib/rps.js';
+</script>

@@ -1,6 +1,6 @@
 # Rock Paper Scissors art
 
-The owner's own drawings (mint circle, white hand, charcoal outline), saved as delivered.
+The owner's own drawings (mint circle, white hand, charcoal #333333 outline). The page (src/lib/rps.js) drops the circle and draws its own behind each hand, so it can be gray, mint or charcoal.
 Use them as artwork; don't redraw them.
 
 - `rock.svg` - fist

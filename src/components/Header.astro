@@ -304,12 +304,13 @@ let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 const wanted = (n) => PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const link = (n) => `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+const link = (n) => n.kind === 'rps' ? `${base}/rps/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
   if (n.kind === 'poll') return `${who} started a poll: <i>${esc(n.body)}</i>`;
   if (n.kind === 'reply') return `${who} replied to your comment: “${esc(n.body)}”`;
+  if (n.kind === 'rps') return `${who} ${esc(n.body)}`;
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   return `${who}: ${esc(n.body)}`;
 };
