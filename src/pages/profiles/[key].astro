@@ -64,6 +64,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
         if (L.x != null) Object.assign(im.style, { left: (L.x / j.w) * 100 + '%', top: (L.y / j.h) * 100 + '%', width: (L.w / j.w) * 100 + '%', height: (L.h / j.h) * 100 + '%' });
         else im.className = 'all';
         if (L.pixel) im.classList.add('px');
+        if (L.fit) im.style.objectFit = L.fit;               // 'cover': fills its box, cropped (as Wix showed it)
         box.appendChild(im);
         return new Promise((ok) => { im.onload = im.onerror = ok; });
       });
