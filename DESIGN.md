@@ -4,7 +4,7 @@ Full design system (palette, type, shapes, drawings, samples):
 https://claude.ai/artifact/Tqj5JAYXLRVeyMMQEw3TVA
 
 ## Official palette (owner, Dec 2026)
-Only these nine, plus **tints of the greens and grays**:
+Only these, plus **tints of the greens and grays**:
 
 | Name | Hex | Job |
 |---|---|---|
@@ -17,6 +17,20 @@ Only these nine, plus **tints of the greens and grays**:
 | red | `#ED402E` | errors, delete, losing |
 | gray | `#BABABA` | disabled, thumbs-down (never text) |
 | light gray | `#E4E4E4` | panels, 3px control borders |
+
+Also official (owner, Dec 2026):
+
+| Name | Hex | Job |
+|---|---|---|
+| gold | `#F2B705` | 1st place, trophies, champions |
+| silver | `#BABABA` | 2nd place (same as gray) |
+| bronze | `#C08457` | 3rd place |
+| squid pink | `#FB287E` | Squid Game only |
+
+Gold, bronze and pink are fills and marks (medals, dots, badges), never small text on white
+(gold 1.8:1, bronze 3.1:1, pink 3.7:1). Charcoal text on gold is 7.0:1, on bronze 4.0:1.
+
+Exception the owner approved: the standings chart's 12 team lines keep their own colors.
 
 Tints in use: mint-pale `#E9FBF3`, gray-50 `#FAFAF9`, gray-100 `#F0F0EE`, gray-600 `#6F6F6C` (secondary text).
 
