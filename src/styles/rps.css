@@ -16,22 +16,22 @@
 /* the sliding switch (Play / Records, and Best of 3 / 5 / 7) */
 .rps .seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
 .rps .seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--char);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
-.rps .seg button{border:0;background:none;border-radius:999px;padding:10px 18px 8px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .25s;white-space:nowrap}
+.rps .seg button{border:0;background:none;border-radius:999px;padding:9px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .25s;white-space:nowrap}
 .rps .seg button.on{color:#fff}
-.rps .btn{border:0;border-radius:999px;background:var(--char);color:#fff;padding:12px 20px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.rps .btn{border:0;border-radius:999px;background:var(--char);color:#fff;padding:11.5px 20px;font-size:13px;cursor:pointer;white-space:nowrap}
 .rps .btn.ghost{background:var(--panel);color:var(--ink)}
 .rps .btn:disabled{opacity:.35;cursor:default}
 /* + Challenge: charcoal pill, mint plus; hover turns it mint with a charcoal plus */
 .rps .chal{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;height:44px;line-height:1;transition:background .15s,color .15s}
 .rps .chal svg{width:13px;height:13px;flex:none;color:var(--mint);transition:color .15s}
-.rps .chal span{display:block;padding-top:2px}
-@supports (text-box:trim-both cap alphabetic){.rps .chal span{text-box:trim-both cap alphabetic;padding-top:0}}
+.rps .chal span{display:block}
+@supports (text-box:trim-both cap alphabetic){.rps .chal span{text-box:trim-both cap alphabetic}}
 @media (hover:hover){.rps .chal:hover{background:var(--mint);color:var(--ink)}.rps .chal:hover svg{color:var(--ink)}}
-@media (max-width:600px){.rps .top>div:first-child{width:100%}.rps .ctl{width:100%}.rps .ctl .seg{flex:1}.rps .ctl .seg button{flex:1;padding:10px 6px 8px;font-size:12px}.rps .chal{padding:12px 14px 10px;font-size:12px}}
+@media (max-width:600px){.rps .top>div:first-child{width:100%}.rps .ctl{width:100%}.rps .ctl .seg{flex:1}.rps .ctl .seg button{flex:1;padding:9px 6px;font-size:12px}.rps .chal{padding:0 14px;font-size:12px}}
 .rps .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
 @media (max-width:820px){.rps .grid{grid-template-columns:1fr}}
 .rps h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.rps h2 .n{background:var(--mint);color:var(--ink);border-radius:999px;font-size:12px;padding:2px 8px 1px;letter-spacing:0}
+.rps h2 .n{background:var(--mint);color:var(--ink);border-radius:999px;font-size:12px;padding:2.5px 8px 1.5px;letter-spacing:0}
 .rps .sec{margin-bottom:26px}
 .rps .empty{color:var(--mute);font-size:14px;background:var(--soft);border-radius:18px;padding:16px 18px}
 .rps .empty a{color:var(--ink);font-weight:700}
@@ -112,7 +112,7 @@ html.rps-lock{overflow:hidden}
 /* challenge */
 .rps .opp-list{display:grid;gap:10px;margin:14px 0}
 .rps .op.sur{background:var(--tint)}
-.rps .op .q{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 6px;border-radius:50%;background:var(--char);color:var(--mint);font-size:26px;box-shadow:0 0 0 2px #fff}
+.rps .op .q{display:grid;place-items:center;padding-top:1.5px;box-sizing:border-box;width:52px;height:52px;margin:0 auto 6px;border-radius:50%;background:var(--char);color:var(--mint);font-size:26px;box-shadow:0 0 0 2px #fff}
 @supports (text-box:trim-both cap alphabetic){.rps .op .q{text-box:trim-both cap alphabetic}}
 .rps .op{border:2px solid transparent;background:var(--soft);border-radius:18px;padding:12px 8px 10px;cursor:pointer;text-align:center}
 .rps .op .av{margin:0 auto 6px;width:52px;height:52px}
@@ -176,7 +176,7 @@ html.rps-lock{overflow:hidden}
 .rps .gc .num{display:block;font-family:var(--R);font-size:28px;line-height:1}
 .rps .gc .num.lead{color:var(--mint)}
 /* the leader's number on a light card: mint on a charcoal pill */
-.rps .gc.their .num.lead,.rps .gc.go .num.lead{display:inline-block;background:var(--char);color:var(--mint);border-radius:999px;padding:5px 10px 3px;margin:-5px 0 -3px 0}
+.rps .gc.their .num.lead,.rps .gc.go .num.lead{display:inline-block;background:var(--char);color:var(--mint);border-radius:999px;padding:4px 10px;margin:-4px 0}
 .rps .gc .nm2{display:block;font-size:16px;font-weight:700;margin-top:2px}
 .rps .gc .what{display:block;font-size:13px;color:#e4e4e4;margin:10px 0 0}
 .rps .gc.their .what{color:var(--mute)}
@@ -191,7 +191,7 @@ html.rps-lock{overflow:hidden}
 .rps .gc.pubc>span{display:flex}.rps .gc.pubc .what{display:block}
 .rps .gc .lbl{font-size:13px;color:#e4e4e4;margin-bottom:12px;align-items:center}
 .rps .lbl.c{text-align:center;font-size:14px;color:var(--mute);margin:4px 40px 10px}
-.rps .tag{display:inline-block;background:var(--mint);color:var(--ink);border-radius:999px;font:400 10px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px 3px;margin-right:6px;vertical-align:1px}
+.rps .tag{display:inline-block;background:var(--mint);color:var(--ink);border-radius:999px;font:400 10px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;padding:4px calc(7px - .06em) 3px 7px;margin-right:6px;vertical-align:1px}
 .rps .pubt{color:var(--ink)!important}
 .rps .live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ed402e;box-shadow:0 0 0 4px #ed402e33;animation:rps-blink 1.6s infinite}
 @keyframes rps-blink{50%{opacity:.35}}

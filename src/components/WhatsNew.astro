@@ -35,7 +35,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .wn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .wn-txt b{font:400 15px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .wn-txt small{font-size:13.5px;line-height:1.25;color:#5f6063;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wn-new{flex:none;background:#8aebc1;color:#333333;font:400 11px/1 var(--display);letter-spacing:.05em;border-radius:999px;padding:5px 9px 4px;animation:wnpulse 2.2s ease-in-out infinite}
+.wn-new{flex:none;background:#8aebc1;color:#333333;font:400 11px/1 var(--display);letter-spacing:.05em;border-radius:999px;padding:4.5px calc(9px - .05em) 4.5px 9px;animation:wnpulse 2.2s ease-in-out infinite}
 @keyframes wnpulse{50%{box-shadow:0 0 0 5px rgba(138,235,193,.35)}}
 .wn-go{flex:none;display:grid;place-items:center;width:14px}
 .wn-go svg{width:9px;height:14px;transition:transform .25s ease}

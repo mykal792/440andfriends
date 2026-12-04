@@ -29,7 +29,7 @@
 .tds .lock .row{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:12px;align-items:center;border-top:2px solid var(--panel);padding-top:12px}
 .tds .meter{flex:1 1 auto;height:8px;background:var(--panel);border-radius:9px;overflow:hidden}
 .tds .meter i{display:block;height:100%;background:var(--mintd);border-radius:9px}
-.tds .btn{border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:12px 20px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.tds .btn{border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:11.5px 20px;font-size:13px;cursor:pointer;white-space:nowrap}
 .tds .lock .btn{background:#fff;color:var(--char)}
 .tds .btn:hover{background:#000;color:var(--mint)}
 .tds .slip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px;margin:0 0 22px}
@@ -133,7 +133,7 @@
 .tds .rr .st{font-size:12px;color:var(--mute);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tds .rr.wait .st.on{color:var(--ink);font-weight:600}
 .tds .rr .ck .ld.big{width:12px;height:12px;margin:7px;vertical-align:0}
-.tds .stk{display:inline-block;font:400 9px/1 var(--tdr);letter-spacing:.05em;text-transform:uppercase;padding:4px 8px 3px;border-radius:999px;margin-top:5px;background:var(--panel);color:var(--ink)}
+.tds .stk{display:inline-block;font:400 9px/1 var(--tdr);letter-spacing:.05em;text-transform:uppercase;padding:3.5px calc(8px - .05em) 3.5px 8px;border-radius:999px;margin-top:5px;background:var(--panel);color:var(--ink)}
 .tds .stk.h{background:#e9fbf3;box-shadow:inset 0 0 0 1.5px var(--mintd)}
 .tds .sti{display:inline-block;width:20px;height:20px;margin-left:6px;vertical-align:-3px}
 .tds .sti svg{width:100%;height:100%;display:block}

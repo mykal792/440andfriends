@@ -90,7 +90,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/pages/settings.astro` — a member's alert settings (avatar menu > Settings):
   Bell / Email switches per kind, email "right away" or "once a day", pause.
   Saved on `member_settings` (notify, email_mode, pause_email). The header bell
-  hides kinds switched off for the Bell.
+  hides kinds switched off for the Bell. Bell has "Mark all read" and "Clear all" (deletes
+  your own notifications; migration 019).
 - Email alerts: migration 009. pg_cron runs `email_alerts()` every 5 minutes (and
   the daily roundup at 13:00 UTC); it emails unread, un-emailed notifications
   through Resend (pg_net) from no-reply@440andfriends.com, using the key saved in
@@ -134,6 +135,9 @@ Live data comes from the `440-data` repo's GitHub Pages site
   shipping (DESIGN.md > Page margins).
 - Avatar grids: every row the same count (12 = 6+6, never 7+5). Use `data-even` and
   `src/lib/even-rows.js` (DESIGN.md > Avatar rows).
+- Rotundo text is centered in every pill, tag, button and circle (even top/bottom padding,
+  right padding minus the letter spacing; the font's ascent/descent overrides do the rest).
+  DESIGN.md > Text in pills and circles. Check with `scripts/pill-check.cjs`.
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
 

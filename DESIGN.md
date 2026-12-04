@@ -66,6 +66,23 @@ columns. If the count is prime (11, 7, 5), make it even: add a useful tile (the 
 Scissors challenge picker adds "Surprise me" as the 12th), let the tiles shrink into one row,
 or show a list.
 
+## Text in pills and circles
+Rotundo text sits **dead center** in every pill, tag, badge, button and circle, round or oblong:
+same space above and below the letters, same space left and right. Never low, never left.
+- The Rotundo `@font-face` (Base.astro, updates.astro) sets `ascent-override:85%;
+  descent-override:15%;line-gap-override:0%`, so the capitals sit in the middle of the line in
+  every browser. (The font file has two sets of heights; Safari and Chrome picked different
+  ones, so text was low on iPhones.) Any new page or widget that loads Rotundo itself copies
+  those three lines.
+- Pills get EVEN top and bottom padding (`5px 10px`, not `5px 10px 4px`).
+- Letter spacing leaves a gap after the last letter: take it off the right padding
+  (`padding:5px calc(10px - .06em) 5px 10px` with `letter-spacing:.06em`).
+- A single letter or number in a circle (a "?" or a round count): `display:grid;place-items:center`
+  plus `text-box:trim-both cap alphabetic` under `@supports`.
+- Check it by measuring the letters, not the box: `node scripts/pill-check.cjs <page urls>` (with
+  `astro preview` running) finds every Rotundo pill on a phone-sized page and flags any whose
+  letters sit more than 0.6px off center. Small fixes after that are fine (a half-pixel more on top).
+
 ## Hover and highlights
 Hover and "it's your turn" highlights use mint or a mint tint, with charcoal text and icons on
 them. Don't use the dark green (#2EB57B) for hovers, buttons or highlights; keep it rare. Tap

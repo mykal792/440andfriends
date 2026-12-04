@@ -58,7 +58,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-inc button{margin-left:auto;background:#333333!important;color:#fff!important;border-radius:999px;padding:5px 10px!important;font-size:11px!important;white-space:nowrap}
 .lc-log{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#fafaf9}
 .lc-empty{margin:auto;color:#6f6f6c;font-size:13px;text-align:center}
-.lc-day{align-self:center;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c;background:#efefed;border-radius:999px;padding:5px 10px 4px}
+.lc-day{align-self:center;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c;background:#efefed;border-radius:999px;padding:4.5px calc(10px - .06em) 4.5px 10px}
 .lc-o{display:flex;align-items:flex-end;gap:8px}
 .lc-o>.lc-av{margin-bottom:2px}
 .lc-o.same,.lc-me.same{margin-top:-6px}
@@ -170,7 +170,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-seg.go-l::before{animation:lcsegl .32s cubic-bezier(.3,1.2,.5,1)}
 @keyframes lcsegr{from{transform:none}}
 @keyframes lcsegl{from{transform:translateX(calc(100% + 2px))}}
-.lc-seg button{flex:1;position:relative;border-radius:999px;padding:8px 10px 7px!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase;color:#6f6f6c!important;display:flex!important;align-items:center;justify-content:center;gap:6px}
+.lc-seg button{flex:1;position:relative;border-radius:999px;padding:7.5px 10px!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase;color:#6f6f6c!important;display:flex!important;align-items:center;justify-content:center;gap:6px}
 .lc-seg button{background:none!important;transition:color .25s}
 .lc-seg button.on{color:#fff!important}
 .lc-seg b{min-width:18px;height:18px;border-radius:9px;background:#8aebc1;color:#333333;font:400 11px/18px var(--display);padding:0 5px}
@@ -218,7 +218,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-conv.picked{background:#e9fbf2!important}
 .lc-conv.picked .lc-tick{background:#333333;border-color:#333333;color:#8aebc1}
 .lc-pickgo{padding:10px 12px;border-top:2px solid #f0f0ee;background:#fff}
-.lc-pickgo button{width:100%;padding:13px 12px 12px!important;border-radius:999px;background:#333333!important;color:#fff!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-pickgo button{width:100%;padding:12.5px 12px!important;border-radius:999px;background:#333333!important;color:#fff!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lc-pickgo button:disabled{opacity:.35;cursor:default}
 .lc-info .lc-conv:hover{background:none!important}
 .lc-ih{margin:14px 8px 2px;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c}

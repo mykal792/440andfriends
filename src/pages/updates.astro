@@ -9,7 +9,7 @@ const avatars = Object.keys(import.meta.glob('../data/live/avatars/*.svg')).map(
 ---
 <Base title="Updates">
   <style slot="head" is:global set:html={`
-    @font-face{font-family:'Rotundo';src:url(${base}/fonts/rotundo.otf) format('opentype');font-display:swap}
+    @font-face{font-family:'Rotundo';src:url(${base}/fonts/rotundo.otf) format('opentype');font-display:swap;ascent-override:85%;descent-override:15%;line-gap-override:0%}
     @font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}
     @font-face{font-family:'Madefor';src:url(${base}/fonts/madefor.woff) format('woff');font-display:swap}
   `}></style>

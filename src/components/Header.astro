@@ -39,7 +39,7 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
         </button>
         <button class="s4-bell" id="s4Bell" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="s4Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><b id="s4BellN" hidden></b></button>
         <div class="s4-notes" id="s4Notes" hidden>
-          <div class="s4-nh"><span class="s4-label">Notifications</span><button type="button" id="s4ReadAll" hidden>Mark all read</button></div>
+          <div class="s4-nh"><span class="s4-label">Notifications</span><span class="s4-nact"><button type="button" id="s4ReadAll" hidden>Mark all read</button><button type="button" id="s4Clear" hidden>Clear all</button></span></div>
           <div class="s4-nlist" id="s4NList"></div>
           <a class="s4-nf" href={href('settings')}>Alert and email settings</a>
         </div>
@@ -194,7 +194,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-bell{position:relative;flex:none;border:0;background:var(--panel);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;padding:0;color:var(--ink);transition:background .2s,color .2s}
 .s4-bell svg{width:20px;height:20px;display:block}
 .s4-bell:hover,.s4-bell[aria-expanded=true]{background:var(--ink);color:#fff}
-.s4-bell b{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:var(--mint);font:400 11px/20px var(--display);letter-spacing:0;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #fff}
+.s4-bell b{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:var(--mint);font:400 11px/1 var(--display);letter-spacing:0;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px #fff}
 .s4-bell b[hidden]{display:none}
 .s4-bell.s4-ring svg{animation:s4ring .9s ease}
 @keyframes s4ring{0%,100%{transform:none}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
@@ -205,6 +205,8 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nh .s4-label{font-size:13px}
 .s4-nh button{border:0;background:none;padding:2px 4px;font-size:12px;color:#6f6f6c;text-decoration:underline;text-underline-offset:2px}
 .s4-nh button:hover{color:var(--ink)}
+.s4-nact{display:flex;gap:6px}
+.s4-nlist.s4-going a{transition:opacity .2s,transform .2s;opacity:0;transform:translateX(24px)}
 .s4-nlist{max-height:min(420px,60vh);overflow:auto;overscroll-behavior:contain}
 .s4-nlist a{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:12px;color:var(--ink);text-decoration:none}
 .s4-nlist a:hover{background:#f3f3f1}
@@ -214,7 +216,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nface{position:relative;width:36px;height:36px}
 .s4-nlist .s4-rpsb{position:absolute;right:-4px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#333333;color:#8aebc1;box-shadow:0 0 0 2px #fff;display:grid;place-items:center}
 .s4-nlist .s4-rpsb svg{width:13px;height:13px;display:block}
-.s4-rpst{display:inline-block;background:#333333;color:#8aebc1;border-radius:999px;font:400 9.5px/1 var(--display);letter-spacing:.06em;padding:4px 6px 3px;margin-right:6px;vertical-align:2px}
+.s4-rpst{display:inline-block;background:#333333;color:#8aebc1;border-radius:999px;font:400 9.5px/1 var(--display);letter-spacing:.06em;padding:4px calc(6px - .06em) 4px 6px;margin-right:6px;vertical-align:1px}
 .s4-nlist i{font-style:normal;font-weight:600}
 .s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
 .s4-nempty{margin:0;padding:18px 10px;text-align:center;color:#6f6f6c}
@@ -303,7 +305,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMenu(false); s
 
 // ---- the bell: your notifications, live ----
 const bell = document.getElementById('s4Bell'), notes = document.getElementById('s4Notes');
-const nlist = document.getElementById('s4NList'), badge = document.getElementById('s4BellN'), readAll = document.getElementById('s4ReadAll');
+const nlist = document.getElementById('s4NList'), badge = document.getElementById('s4BellN'), readAll = document.getElementById('s4ReadAll'), clearAll = document.getElementById('s4Clear');
 let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 // the Settings page's "Bell" switches
 const wanted = (n) => PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
@@ -343,9 +345,9 @@ function drawNotes() {
   const unread = NOTES.filter((n) => !n.read_at).length;
   badge.hidden = !unread; badge.textContent = unread > 99 ? '99+' : unread;
   bell.setAttribute('aria-label', unread ? `Notifications, ${unread} unread` : 'Notifications');
-  readAll.hidden = !unread;
+  readAll.hidden = !unread; clearAll.hidden = !NOTES.length;
   nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}" class="${n.read_at ? '' : 's4-unread'}"><span class="s4-nface"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'">${n.kind === 'rps' ? `<i class="s4-rpsb" aria-hidden="true">${RPS_IC}</i>` : ''}</span><span>${text(n)}<small>${when(n.created_at)}</small></span></a>`).join('')
-    : '<p class="s4-nempty">Nothing new yet. When someone posts, starts a poll or comments on yours, it shows up here.</p>';
+    : '<p class="s4-nempty">All caught up. When someone posts, starts a poll or comments on yours, it shows up here.</p>';
 }
 const setNotes = (open) => { notes.hidden = !open; bell.setAttribute('aria-expanded', open); if (open) { menu.hidden = true; btn.setAttribute('aria-expanded', false); drawNotes(); } };
 bell.addEventListener('click', (e) => { e.stopPropagation(); setNotes(notes.hidden); });
@@ -358,6 +360,17 @@ async function markRead(filter) {
 }
 nlist.addEventListener('click', (e) => { const a = e.target.closest('a[data-nid]'); if (!a) return; markRead((n) => n.id === +a.dataset.nid); setNotes(false); });
 readAll.addEventListener('click', (e) => { e.stopPropagation(); markRead(() => true); });
+// Clear all: the rows slide away and they're deleted (your own only). If the
+// database says no, they come back.
+clearAll.addEventListener('click', async (e) => {
+  e.stopPropagation(); if (!NOTES.length) return;
+  const gone = NOTES; nlist.classList.add('s4-going');
+  await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220));
+  NOTES = []; nlist.classList.remove('s4-going'); drawNotes();
+  // everything of yours up to the newest one you saw (older ones past the 30 shown too)
+  const { error } = await sb.from('notifications').delete().eq('member_key', myKey).lte('created_at', gone[0].created_at);
+  if (error) { console.warn('clear', error.message); NOTES = gone; drawNotes(); }
+});
 // opening a post or poll on the Updates page counts as reading its notifications
 function readFromHash() {
   if (!myKey || !location.pathname.endsWith('/updates/')) return;
