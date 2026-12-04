@@ -86,7 +86,7 @@ function lockCard(picks) {
   const n = Object.keys(picks).length;
   const P = parlay(CUR.week, Object.values(picks));
   const lk = etTime(CUR.lock, { weekday: 'short', month: 'short', day: 'numeric' });
-  return `<div class="lock"><div><b class="d">Picks lock ${esc(lk)} · 12:00 PM ET</b><small>An hour before the 1:00 games, so injury news is in. Sunday games only; change your pick until then.</small></div><div class="cd d" id="cd">${timeLeft()}</div>
+  return `<div class="lock"><div><b class="lk"><span>Picks lock ${esc(lk)}</span> <span>at 12 PM ET</span></b></div><div class="cd d" id="cd" title="Time left to pick">${timeLeft()}</div>
     <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${n} of ${M.length} in</span><span class="meter"><i style="width:${M.length ? n / M.length * 100 : 0}%"></i></span></div></div>
     <div class="par"><div><small class="d">Parlay · ${P.n} legs</small><b class="d">${usd(P.stake)}</b></div><div><small class="d">Odds</small><b class="d">${P.am}</b></div><div class="hi"><small class="d">Pays if all hit</small><b class="d">${usd(P.pay)}</b></div><div><small class="d">Split ${P.n} ways</small><b class="d">${P.n ? usd(P.pay / P.n) : '—'}<small style="display:inline;margin-left:4px">each</small></b></div></div>
     <p class="parn">Approximate, from FanDuel's latest odds. $0.50 per pick; FanDuel sets the final price when the bet is placed.</p>`;

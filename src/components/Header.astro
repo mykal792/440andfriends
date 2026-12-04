@@ -6,8 +6,9 @@ import logoSvg from './logo.svg?raw';
 import menuSvg from './menu-button.svg?raw';
 import ryderSvg from './ryder-flag.svg?raw';
 
-// home: full logo that folds to the flag as you scroll.
-// Every other page: just the flag, at one fixed size, linking home.
+// Every page: a fixed bar with just the flag (linking home); it never moves or folds.
+// Home also gets the 440 & FRIENDS wordmark + banner under the bar, in the page,
+// so it simply scrolls away with everything else.
 interface Props { home?: boolean }
 const { home: isHome = false } = Astro.props;
 
@@ -21,8 +22,11 @@ const home = `${base}/`;
 const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
   `<a href="${home}" class="s4-home" aria-label="440 &amp; Friends home"><g id="lg-f"><rect x="175" y="17" width="52" height="43" fill="transparent"/>`)
   .replace(/(<g id="lg-f">[\s\S]*?<\/g>)(<\/g><\/svg>\s*)$/, '$1</a>$2');
+// the wordmark: same artwork cropped to the text + banner (ids dropped, it's a copy)
+const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').replace(/ id="lg-[a-z]"/g, '')
+  .replace('<svg', '<svg role="img" aria-label="440 &amp; Friends Fantasy Football League"');
 ---
-<header class={`s4-hdr${isHome ? '' : ' s4-sub'}`} id="s4-hdr">
+<header class="s4-hdr s4-sub" id="s4-hdr">
   <div class="s4-hdr-bg" aria-hidden="true"></div>
   <div class="s4-hdr-sh" aria-hidden="true"></div>
   <div class="s4-bar">
@@ -47,7 +51,7 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
         </div>
       </div>
     </div>
-    <div class="s4-logo" set:html={isHome ? logo : logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
+    <div class="s4-logo" set:html={logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
       <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
@@ -70,6 +74,7 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
   </div>
 </header>
 <div class="s4-hdr-space" aria-hidden="true"></div>
+{isHome && <div class="s4-word" set:html={word} />}
 
 <style is:global>
 /* The header never changes size while you scroll. It is pinned at its full
@@ -86,7 +91,10 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 .s4-hdr-bg{position:absolute;left:0;right:0;top:0;height:var(--H);background:#fff;transform:translate3d(0,calc((var(--C) - var(--H))*var(--p)),0);will-change:transform}
 .s4-hdr-sh{position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(rgb(0 0 0/.10),rgb(0 0 0/0));transform:translate3d(0,calc(var(--H) - (var(--H) - var(--C))*var(--p)),0);opacity:var(--p);will-change:transform,opacity}
 .s4-hdr-space{height:var(--H)}
-/* sub-pages: flag only, never folds */
+/* home wordmark: part of the page, scrolls away under the bar */
+.s4-word{width:var(--lw);margin:clamp(4px,1.5vw,14px) auto clamp(6px,2.5vw,20px)}
+.s4-word svg{display:block;width:100%;height:auto}
+/* the bar: flag only, never folds */
 .s4-sub{--H:var(--C)}
 .s4-sub + .s4-hdr-space{height:var(--C)}
 .s4-hdr.s4-sub .s4-logo{width:var(--fw,74px);transform:none!important}
@@ -157,16 +165,6 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
-  /* home, phones: the flag sits bigger on the button row and the 440 & FRIENDS
-     text + banner drop below it, so the bell has room. --B = the button row. */
-  :root{--B:calc(32px + var(--lw)*0.39552);--H:calc(30px + var(--lw)*0.575)}
-  .s4-hdr:not(.s4-sub) .s4-bar{height:var(--B)}
-  .s4-hdr:not(.s4-sub) .s4-left,.s4-hdr:not(.s4-sub) .s4-right{transform:translate3d(0,calc((var(--C) - var(--B))/2*var(--p)),0)}
-  .s4-hdr:not(.s4-sub) .s4-logo{transform-origin:50% calc(var(--lw)*0.19776);
-    transform:translate3d(0,calc((var(--C) - var(--B))/2*var(--p)),0)}
-  .s4-hdr:not(.s4-sub) .s4-logo svg{overflow:visible}
-  .s4-hdr:not(.s4-sub) .s4-logo :is(#lg-e,#lg-f){transform-box:view-box;transform-origin:201.6px 34.55px;transform:translateY(44.8px) scale(1.4)}
-  .s4-hdr:not(.s4-sub) .s4-logo #lg-d{transform:translateY(72px)}
   .s4-drop .s4-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px}
   .s4-drop{padding:20px 16px 0;border-radius:0 0 24px 24px}
   .s4-mhead{margin-bottom:16px}
