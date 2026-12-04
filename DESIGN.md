@@ -49,6 +49,15 @@ Pills (`999px`) for buttons, pills, tabs, inputs, badges. Panels 22px, cards/bub
 Charcoal outlines on drawings (stroke 2 on a 24px icon); mint fill; gray for "no".
 Shadows only on floating things. Light mode only. Motion stops under reduce-motion. No sound.
 
+## Page margins
+Phones: everything sits **16px from the screen edge**, on every page, lined up with the header
+(avatar on the left, MENU on the right). That is `--gut` (`max(4vw,16px)` in Base.astro), and the
+page column `.s4-page` already applies it. A page or widget never adds its own side padding on
+top of that (its outer wrapper gets `padding-left:0;padding-right:0`). The home page's 290px
+phone column is scaled to the screen width minus 32px, so it lands on the same 16px.
+Check it on every new page: on a 390px-wide phone, the page's boxes start at x=16 and end 16px
+from the right.
+
 ## Switches and toggles
 The pill inside any switch or toggle **slides** from one side to the other (about 0.3s, a slight
 overshoot: `cubic-bezier(.3,1.2,.5,1)`). It never jumps. On/off switches: the knob slides and turns

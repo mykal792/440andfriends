@@ -124,6 +124,9 @@ Live data comes from the `440-data` repo's GitHub Pages site
 - Menu panel drops over content (does not push it), full-width gray band with
   rounded bottom corners, grab handle to close. No sound.
 - Keep the visible gaps between home sections equal.
+- Page margins on phones: 16px from the screen edge on EVERY page (`--gut`, same as the
+  header). New pages don't add side padding of their own; measure it on a 390px phone before
+  shipping (DESIGN.md > Page margins).
 
 ## Launch day
 Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,

@@ -11,11 +11,11 @@ import WhatsNew from '../components/WhatsNew.astro';
   <script is:inline>
   {
     // Phones: like the current mobile site, every section is laid out at 290px
-    // wide and then scaled up to fill the screen (18px margin each side).
+    // wide and then scaled up to fill the screen, 16px from each edge (the site's phone margin, --gut).
     const r = document.documentElement;
     const set = () => {
       const w = r.clientWidth;
-      const z = w <= 600 ? Math.min(2, Math.max(1, (w - 36) / 290)) : 1;
+      const z = w <= 600 ? Math.min(2, Math.max(1, (w - 32) / 290)) : 1;
       r.style.setProperty('--mz', z.toFixed(4)); r.style.setProperty('--mzi', (1 / z).toFixed(4));
     };
     set(); addEventListener('resize', set);
