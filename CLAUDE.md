@@ -118,6 +118,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
   `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
   rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.
+  Profile buttons SHELF / DRAFT / RIVALRY / MEDALS (drawn in the widget) send `s4-profile-pop`;
+  `[key].astro` opens a pop-up for it (empty for now).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.

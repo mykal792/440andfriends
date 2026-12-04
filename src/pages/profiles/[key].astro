@@ -21,11 +21,47 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <a class="s4-prof-back" href={`${base}/profiles/`}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All profiles</a>
     <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={820} />
   </div>
+  <!-- the profile buttons' pop-ups (Shelf, Draft, Rivalry, Medals): empty for now -->
+  <div class="s4-pop" id="s4Pop" hidden>
+    <div class="s4-pop-sh" role="dialog" aria-modal="true" aria-labelledby="s4PopT">
+      <div class="s4-pop-hd"><h2 id="s4PopT"></h2><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="s4-pop-body" id="s4PopB"></div>
+    </div>
+  </div>
 </Base>
+<script>
+  const pop = document.getElementById('s4Pop'), t = document.getElementById('s4PopT'), body = document.getElementById('s4PopB');
+  let last: Element | null = null;
+  const close = () => { pop.classList.remove('on'); setTimeout(() => { pop.hidden = true; }, 250); document.documentElement.style.overflow = ''; (last as HTMLElement)?.focus?.(); };
+  addEventListener('s4-profile-pop', (e: Event) => {
+    const d = (e as CustomEvent).detail; last = document.activeElement;
+    t.textContent = d.label; pop.dataset.kind = d.kind; body.innerHTML = '';
+    pop.hidden = false; requestAnimationFrame(() => pop.classList.add('on'));
+    document.documentElement.style.overflow = 'hidden';
+    (pop.querySelector('.s4-pop-x') as HTMLElement).focus();
+  });
+  pop.addEventListener('click', (e) => { if (e.target === pop || (e.target as Element).closest('.s4-pop-x')) close(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
+</script>
 <style is:global>
   .s4-prof{padding:8px 0 72px}
   .s4-prof-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;background:var(--panel);border-radius:999px;padding:9px calc(14px - .05em) 9px 10px}
   .s4-prof-back svg{width:12px;height:12px}
   @media (hover:hover){.s4-prof-back:hover{background:var(--mint)}}
   html [data-widget=profile]{padding-left:0;padding-right:0}
+  .s4-pop{position:fixed;inset:0;z-index:60;background:#3333;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .25s}
+  .s4-pop.on{opacity:1}
+  .s4-pop[hidden]{display:none}
+  .s4-pop-sh{width:min(640px,100%);min-height:min(420px,70vh);background:#fff;border-radius:22px;box-shadow:0 14px 40px #0003;padding:18px 18px 24px;transform:translateY(16px);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+  .s4-pop.on .s4-pop-sh{transform:none}
+  .s4-pop-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .s4-pop-hd h2{margin:0 0 0 6px;font:400 20px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+  .s4-pop-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .s4-pop-x svg{width:14px;height:14px}
+  @media (hover:hover){.s4-pop-x:hover{background:var(--mint)}}
+  @media (max-width:600px){
+    .s4-pop{align-items:flex-end;padding:0}
+    .s4-pop-sh{width:100%;border-radius:22px 22px 0 0;min-height:60vh;transform:translateY(40%)}
+  }
+  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh{transition:none}}
 </style>
