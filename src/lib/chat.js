@@ -4,6 +4,7 @@
 // don't announce themselves, so they look offline. Typing dots: broadcast on the same channel.
 // Double-click / double-tap / long-press a message: react, reply, edit, copy, delete.
 // Reactions: public.chat_reactions; replies + edits: chat_messages.reply_to / edited_at (migration 011).
+// Group chats: rooms 'g:<uuid>' in chat_rooms, people in chat_room_members (migration 012).
 import { sb, currentMember } from './supabase.js';
 import { RX } from './updates/reactions.js';
 
@@ -24,6 +25,8 @@ const I = {
   dm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>',
+  addp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6M19 8v6M16 11h6"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
 };
 const EMOJI = '😂 🤣 😅 😭 😤 😡 🤬 😱 🙄 😬 🤔 🫡 😎 🥳 🤡 💀 👀 🙌 👏 👍 👎 🖕 💪 🙏 🔥 💯 🚨 🏈 🏆 🥇 🍺 🍻 🦃 💸 💰 📉 📈 🗑️ 🧻 🐐 🤝 ❤️ 💔 ✅ ❌'.split(' ');
@@ -53,19 +56,30 @@ const CRX_KEYS = Object.keys(CRX);
 
 let ME = null, NAMES = {}, MEMBERS = [], ALL = [], MSGS = [], RXS = {}, ONLINE = [], TYPING = {}, INCOG = false, IS_COMMISH = false, EXTRAS = true;
 let open = false, whoOpen = false, menuOpen = false, pop = false, msgChan = null, presChan = null, typingSent = 0;
-let VIEW = LEAGUE_ROOM;         // 'league' | 'dms' (your DM list) | 'pick' (start a DM) | 'dm:<a>:<b>'
+let VIEW = LEAGUE_ROOM;         // 'league' | 'dms' (your DM list) | 'pick' (new message / add people) | 'dm:<a>:<b>' | 'g:<uuid>'
+let GROUPS = {};                // my group chats: id -> { id, name, created_by, created_at, members: [{ k, by, at }] }
+let GROUPS_OK = true;           // false until migration 012 is run
+let PICKED = null, PICK_FOR = null;  // the picker: who's ticked, and the room we're adding to (null = new message)
+let INFO = false;               // a group's info page (members, add, rename, leave)
 let ACT = null;                 // the message whose action sheet is open
 let MODE = null;                // { kind: 'reply' | 'edit', id }
 let SELECT = null;              // Set of message ids picked in "Delete messages"
 let SEEN = {};
 const loadSeen = () => { try { SEEN = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; if (!SEEN.league) SEEN.league = +localStorage.getItem('lc-seen') || 0; } catch { SEEN = {}; } };
 const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch {} };
-const isRoom = (v) => v === LEAGUE_ROOM || v.startsWith('dm:');
+const isRoom = (v) => v === LEAGUE_ROOM || v.startsWith('dm:') || v.startsWith('g:');
+const isGroup = (v) => String(v).startsWith('g:');
+const gKeys = (r) => (GROUPS[r]?.members || []).map((x) => x.k);
+const gOthers = (r) => gKeys(r).filter((k) => k !== ME.key).sort((a, b) => nm(a).localeCompare(nm(b)));
+const andList = (ks, max = 3) => { const n = ks.map(nm); if (n.length <= 1) return n[0] || ''; if (n.length <= max) return n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1]; return n.slice(0, max).join(', ') + ` & ${n.length - max} more`; };
+const gName = (r) => GROUPS[r]?.name || andList(gOthers(r)) || 'Just you';
+const gFaces = (r) => { const o = gOthers(r); return `<span class="lc-gf">${(o.length ? o : [ME.key]).slice(0, 2).map((k) => face(k)).join('')}</span>`; };
 const dmRoom = (k) => 'dm:' + [ME.key, k].sort().join(':');
 const dmWith = (room) => room.slice(3).split(':').find((k) => k !== ME.key) || ME.key;
 const inRoom = (room) => ALL.filter((m) => m.room === room);
 const unreadIn = (room) => ALL.filter((m) => m.room === room && +m.id > (SEEN[room] || 0) && m.author !== ME.key).length;
-const dmRooms = () => [...new Set(ALL.filter((m) => m.room.startsWith('dm:')).map((m) => m.room))];
+// your conversations: DMs with messages + every group you're in (even before anyone talks)
+const dmRooms = () => [...new Set([...ALL.filter((m) => m.room.startsWith('dm:') || GROUPS[m.room]).map((m) => m.room), ...Object.keys(GROUPS)])];
 const dmUnread = () => dmRooms().reduce((n, r) => n + unreadIn(r), 0);
 const unread = () => unreadIn(LEAGUE_ROOM) + dmUnread();
 const syncView = () => { MSGS = isRoom(VIEW) ? inRoom(VIEW) : []; };
@@ -100,9 +114,25 @@ function msgHtml(m, prev) {
   if (mine) return `${day}<div class="lc-me ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}<div class="lc-stack">${bubble}<small>${tm(m.created_at)}${ed}</small></div></div>`;
   return `${day}<div class="lc-o ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}${same ? '<span class="lc-sp"></span>' : face(m.author)}<div class="lc-stack">${same ? '' : `<span class="lc-n">${esc(nm(m.author))} <small>${tm(m.created_at)}${ed}</small></span>`}${bubble}${same && m.edited_at ? '<small class="lc-ed">edited</small>' : ''}</div></div>`;
 }
+// a group's little "who started it / who added who" lines, mixed in with the messages
+function groupEvents(r) {
+  const g = GROUPS[r]; if (!g) return [];
+  const t0 = new Date(g.created_at) - 0, ev = [];
+  const first = g.members.filter((x) => new Date(x.at) - t0 < 60e3 && x.k !== g.created_by);
+  ev.push({ _ev: true, created_at: g.created_at, text: `${g.created_by === ME.key ? 'You' : esc(nm(g.created_by))} started the group${first.length ? ' with ' + esc(andList(first.map((x) => x.k), 99)) : ''}` });
+  const later = {};
+  g.members.filter((x) => new Date(x.at) - t0 >= 60e3).forEach((x) => { const key = x.by + '|' + Math.floor(new Date(x.at) / 60e3); (later[key] ??= { by: x.by, at: x.at, ks: [] }).ks.push(x.k); });
+  Object.values(later).forEach((x) => ev.push({ _ev: true, created_at: x.at, text: `${x.by === ME.key ? 'You' : esc(nm(x.by))} added ${esc(x.ks.map((k) => k === ME.key ? 'you' : nm(k)).join(', ').replace(/, ([^,]*)$/, ' & $1'))}` }));
+  return ev;
+}
 function logHtml() {
-  if (!MSGS.length) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
-  return MSGS.map((m, i) => msgHtml(m, MSGS[i - 1])).join('');
+  const items = isGroup(VIEW) ? [...groupEvents(VIEW), ...MSGS].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a._ev ? -1 : 1)) : MSGS;
+  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
+  return items.map((m, i) => {
+    const prev = items[i - 1];
+    if (m._ev) return `${!prev || dayLabel(prev.created_at) !== dayLabel(m.created_at) ? `<div class="lc-day">${dayLabel(m.created_at)}</div>` : ''}<div class="lc-sys">${m.text}</div>`;
+    return msgHtml(m, prev?._ev ? { author: null, created_at: prev.created_at } : prev);
+  }).join('') + (isGroup(VIEW) && !MSGS.length ? '<div class="lc-empty">No messages yet. Say something to the group.</div>' : '');
 }
 function typingHtml() {
   const t = Object.keys(TYPING).filter((k) => k !== ME.key && TYPING[k].room === VIEW);
@@ -110,6 +140,11 @@ function typingHtml() {
 }
 function hereHtml() {
   if (!isRoom(VIEW)) return '';
+  if (isGroup(VIEW)) {
+    const on = gOthers(VIEW).filter((k) => ONLINE.includes(k));
+    return on.length ? `<div class="lc-here"><span class="lc-hf">${on.slice(0, 3).map((k) => face(k)).join('')}</span><span>${esc(andList(on, 2))} ${on.length === 1 ? 'is' : 'are'} on the site now</span></div>`
+      : '<div class="lc-here quiet">Nobody else in this group is on right now. It\'ll be waiting for them.</div>';
+  }
   if (VIEW !== LEAGUE_ROOM) {
     const k = dmWith(VIEW), on = ONLINE.includes(k);
     return on ? `<div class="lc-here"><span class="lc-hf">${face(k)}</span><span>${esc(nm(k))} is on the site now</span></div>`
@@ -131,7 +166,7 @@ function whoHtml() {
 function menuHtml() {
   if (!menuOpen) return '';
   return `<div class="lc-menu" role="menu">
-    <button role="menuitem" data-lc="pick">${I.dm}<span><b>Send a DM</b><small>A private message to anyone in the league.</small></span></button>
+    <button role="menuitem" data-lc="pick">${I.dm}<span><b>Send a DM</b><small>A private message to one guy, or a group chat.</small></span></button>
     <button role="menuitem" data-lc="incog">${I.ghost}<span><b>${INCOG ? 'Go visible' : 'Go incognito'}</b><small>${INCOG ? "You look offline right now." : 'Look offline to everyone in chat.'}</small></span></button>
     ${isRoom(VIEW) ? `<button role="menuitem" data-lc="selstart">${I.trash}<span><b>Delete messages</b><small>${IS_COMMISH && VIEW === LEAGUE_ROOM ? 'Pick any messages to remove for everyone.' : 'Pick your messages to remove for everyone.'}</small></span></button>` : ''}
     <p class="lc-tipline">Double-tap or press and hold a message to react, reply or edit.</p></div>`;
@@ -143,25 +178,61 @@ function headHtml() {
 }
 const when = (ts) => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? tm(ts) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 function tabsHtml() {
-  if (VIEW.startsWith('dm:') || VIEW === 'pick') {
-    const k = VIEW === 'pick' ? null : dmWith(VIEW);
-    return `<div class="lc-tabs dm"><button class="lc-back" data-lc="view" data-v="dms" aria-label="Back to your DMs">${I.back}<span>DMs</span></button>
-      ${k ? `<span class="lc-with">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}<span><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Private message'}</small></span></span>` : '<span class="lc-with"><span><b>Send a DM</b><small>Pick anyone in the league</small></span></span>'}</div>`;
+  const back = (v, label) => `<button class="lc-back" data-lc="view" data-v="${esc(v)}" aria-label="Back">${I.back}<span>${label}</span></button>`;
+  if (VIEW === 'pick') {
+    return `<div class="lc-tabs dm">${PICK_FOR ? back(PICK_FOR, 'Back') : back('dms', 'DMs')}
+      <span class="lc-with"><span><b>${PICK_FOR ? 'Add people' : 'New message'}</b><small>${PICK_FOR ? (isGroup(PICK_FOR) ? `to ${esc(snip(gName(PICK_FOR), 34))}` : `Starts a new group with ${esc(nm(dmWith(PICK_FOR)))}`) : GROUPS_OK ? 'Pick one guy for a DM, or more for a group' : 'Pick anyone in the league'}</small></span></span></div>`;
+  }
+  if (isGroup(VIEW)) {
+    const n = gKeys(VIEW).length;
+    return `<div class="lc-tabs dm">${INFO ? back(VIEW, 'Chat') : back('dms', 'DMs')}
+      <button class="lc-with lc-gbtn" data-lc="info" aria-label="Group info">${gFaces(VIEW)}<span><b>${esc(gName(VIEW))}</b><small>${n} ${n === 1 ? 'person' : 'people'}${INFO ? '' : ' · tap for info'}</small></span></button>
+      ${INFO ? '' : `<button class="lc-addp" data-lc="addp" aria-label="Add people" title="Add people">${I.addp}</button>`}</div>`;
+  }
+  if (VIEW.startsWith('dm:')) {
+    const k = dmWith(VIEW);
+    return `<div class="lc-tabs dm">${back('dms', 'DMs')}
+      <span class="lc-with">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}<span><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Private message'}</small></span></span>
+      ${GROUPS_OK && k !== ME.key ? `<button class="lc-addp" data-lc="addp" aria-label="Add people (starts a group)" title="Add people (starts a new group)">${I.addp}</button>` : ''}</div>`;
   }
   const lu = unreadIn(LEAGUE_ROOM), du = dmUnread();
   return `<div class="lc-tabs"><div class="lc-seg"><button class="${VIEW === LEAGUE_ROOM ? 'on' : ''}" data-lc="view" data-v="league">League${VIEW !== LEAGUE_ROOM && lu ? '<i class="lc-nd"></i>' : ''}</button><button class="${VIEW === 'dms' ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div></div>`;
 }
 function dmListHtml() {
-  const rooms = dmRooms().map((r) => { const ms = inRoom(r); return { r, last: ms[ms.length - 1], n: unreadIn(r) }; }).sort((a, b) => b.last.id - a.last.id);
+  const rooms = dmRooms().map((r) => { const ms = inRoom(r), last = ms[ms.length - 1]; return { r, last, n: unreadIn(r), at: new Date(last ? last.created_at : GROUPS[r]?.created_at || 0) }; }).sort((a, b) => b.at - a.at);
   return `<div class="lc-list"><button class="lc-new" data-lc="pick">${I.dm}<span>New message</span></button>
-    ${rooms.length ? rooms.map(({ r, last, n }) => { const k = dmWith(r);
-      return `<button class="lc-conv ${n ? 'unread' : ''}" data-lc="view" data-v="${esc(r)}"><span class="lc-cf">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}</span>
-        <span class="lc-cm"><b>${esc(nm(k))}</b><small>${last.author === ME.key ? 'You: ' : ''}${esc(snip(last.body, 60))}</small></span><span class="lc-ct">${when(last.created_at)}${n ? `<b>${n}</b>` : ''}</span></button>`; }).join('')
-    : '<p class="lc-empty2">No DMs yet. Tap <b>New message</b> to send one. Only the two of you can read it.</p>'}</div>`;
+    ${rooms.length ? rooms.map(({ r, last, n, at }) => {
+      const g = isGroup(r), k = g ? null : dmWith(r);
+      const who = !last ? 'New group. Say something.' : `${last.author === ME.key ? 'You: ' : g ? esc(nm(last.author)) + ': ' : ''}${esc(snip(last.body, 60))}`;
+      return `<button class="lc-conv ${n ? 'unread' : ''}" data-lc="view" data-v="${esc(r)}"><span class="lc-cf">${g ? gFaces(r) : face(k) + (ONLINE.includes(k) ? '<i class="lc-dot"></i>' : '')}</span>
+        <span class="lc-cm"><b>${esc(g ? gName(r) : nm(k))}</b><small>${who}</small></span><span class="lc-ct">${when(last ? last.created_at : at)}${n ? `<b>${n}</b>` : ''}</span></button>`; }).join('')
+    : `<p class="lc-empty2">No DMs yet. Tap <b>New message</b> to send one.${GROUPS_OK ? ' Pick one guy for a DM, or a few for a group chat.' : ''} Only the people in it can read it.</p>`}</div>`;
 }
 function pickHtml() {
-  const list = MEMBERS.filter((k) => k !== ME.key).sort((a, b) => (ONLINE.includes(b) - ONLINE.includes(a)) || nm(a).localeCompare(nm(b)));
-  return `<div class="lc-list">${list.map((k) => `<button class="lc-conv" data-lc="dmto" data-k="${esc(k)}"><span class="lc-cf">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Offline · gets it next time he’s on'}</small></span></button>`).join('')}</div>`;
+  // who's already in it (when adding people) doesn't show up again
+  const have = PICK_FOR ? (isGroup(PICK_FOR) ? gKeys(PICK_FOR) : [ME.key, dmWith(PICK_FOR)]) : [ME.key];
+  const list = MEMBERS.filter((k) => !have.includes(k)).sort((a, b) => (ONLINE.includes(b) - ONLINE.includes(a)) || nm(a).localeCompare(nm(b)));
+  // without migration 012 there are no groups: one tap opens the DM like before
+  if (!GROUPS_OK) return `<div class="lc-list">${list.map((k) => `<button class="lc-conv" data-lc="dmto" data-k="${esc(k)}"><span class="lc-cf">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Offline · gets it next time he’s on'}</small></span></button>`).join('')}</div>`;
+  return `<div class="lc-list lc-picker">${list.length ? list.map((k) => `<button class="lc-conv ${PICKED.has(k) ? 'picked' : ''}" data-lc="pk" data-k="${esc(k)}" aria-pressed="${PICKED.has(k)}"><span class="lc-cf">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Offline · gets it next time he’s on'}</small></span><span class="lc-tick">${I.check}</span></button>`).join('')
+    : '<p class="lc-empty2">Everybody in the league is already in here.</p>'}</div>${pickGoHtml()}`;
+}
+function pickGoHtml() {
+  const n = PICKED.size, ks = [...PICKED];
+  const go = PICK_FOR ? (isGroup(PICK_FOR) ? `Add ${n ? esc(andList(ks, 2)) : 'people'}` : `Start a group${n ? ` with ${esc(nm(dmWith(PICK_FOR)))} & ${n === 1 ? esc(nm(ks[0])) : n + ' more'}` : ''}`)
+    : !n ? 'Pick someone' : n === 1 ? `Message ${esc(nm(ks[0]))}` : `Start a group with ${n} guys`;
+  return `<div class="lc-pickgo"><button data-lc="pickgo" ${n ? '' : 'disabled'}>${go}</button></div>`;
+}
+function infoHtml() {
+  const g = GROUPS[VIEW]; if (!g) return '';
+  const ms = [...g.members].sort((a, b) => (b.k === ME.key) - (a.k === ME.key) || nm(a.k).localeCompare(nm(b.k)));
+  return `<div class="lc-list lc-info">
+    <form class="lc-rename" id="lcName"><label for="lcNameIn">Group name</label><div><input id="lcNameIn" maxlength="40" placeholder="${esc(andList(gOthers(VIEW)) || 'Name this group')}" value="${esc(g.name || '')}"><button>Save</button></div></form>
+    <p class="lc-ih">${ms.length} ${ms.length === 1 ? 'person' : 'people'}</p>
+    ${ms.map((x) => `<div class="lc-conv"><span class="lc-cf">${face(x.k)}${x.k !== ME.key && ONLINE.includes(x.k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${x.k === ME.key ? 'You' : esc(nm(x.k))}</b><small>${x.k === g.created_by ? 'Started the group' : `Added by ${x.by === ME.key ? 'you' : esc(nm(x.by))}`}</small></span></div>`).join('')}
+    <button class="lc-new" data-lc="addp">${I.addp}<span>Add people</span></button>
+    <button class="lc-new lc-danger" data-lc="leave">${I.out}<span>Leave group</span></button>
+    <p class="lc-empty2">Only the people in this group can read it. Anyone in it can add people or change the name. People you add can see the messages from before they joined.</p></div>`;
 }
 function barHtml() {
   if (SELECT) return '';
@@ -173,7 +244,7 @@ function footHtml() {
   if (SELECT) return `<div class="lc-selbar"><button data-lc="selcancel">Cancel</button><span>${SELECT.size ? SELECT.size + ' selected' : 'Tap messages to pick them'}</span><button class="lc-danger" data-lc="seldel" ${SELECT.size ? '' : 'disabled'}>Delete for everyone</button></div>`;
   return `<div id="lcHere">${hereHtml()}</div><div id="lcBar">${barHtml()}</div>
     <form class="lc-in" id="lcForm"><button type="button" class="lc-ib ${pop ? 'open' : ''}" data-lc="pop" aria-label="Emoji">${I.smile}</button>
-      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
+      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
 }
 function sheetHtml() {
   const m = ACT && byId(ACT); if (!m) return '';
@@ -195,7 +266,7 @@ function render() {
   const keep = document.getElementById('lcIn')?.value || '';
   root.innerHTML = `<div class="lc-p ${SELECT ? 'selecting' : ''}" role="dialog" aria-label="Live chat">
     <div class="lc-h" id="lcH">${headHtml()}</div><div id="lcWho">${whoHtml()}</div><div id="lcTabs">${tabsHtml()}</div>
-    ${isRoom(VIEW) ? `<div class="lc-log" id="lcLog">${logHtml()}</div><div id="lcTyping">${typingHtml()}</div>
+    ${isRoom(VIEW) && INFO ? infoHtml() : isRoom(VIEW) ? `<div class="lc-log" id="lcLog">${logHtml()}</div><div id="lcTyping">${typingHtml()}</div>
     <div class="lc-pop" id="lcPop" ${pop ? '' : 'hidden'}><div class="lc-emo">${EMOJI.map((e) => `<button data-lc="emo" data-e="${e}">${e}</button>`).join('')}</div></div>
     <div id="lcFoot">${footHtml()}</div>` : VIEW === 'pick' ? pickHtml() : dmListHtml()}<div id="lcSheet">${sheetHtml()}</div></div>${fab()}`;
   const i = document.getElementById('lcIn'); if (i) i.value = keep;
@@ -235,6 +306,7 @@ async function load() {
   NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
   MEMBERS = [ME.key, ...act.map((m) => m.key).filter((k) => k !== ME.key)];
   INCOG = !!st.data?.incognito;
+  if (EXTRAS) await loadGroups(); else GROUPS_OK = false;
   RXS = {};
   if (EXTRAS && ALL.length) {
     const r = await sb.from('chat_reactions').select('message_id, member_key, reaction').gte('message_id', ALL[0].id);
@@ -242,11 +314,36 @@ async function load() {
     (r.data || []).forEach((x) => { (RXS[x.message_id] ??= {})[x.member_key] = x.reaction; });
   }
 }
+// my group chats, who's in them, and their messages (new groups' messages are added to ALL)
+async function loadGroups() {
+  const [gr, gm] = await Promise.all([
+    sb.from('chat_rooms').select('id, name, created_by, created_at'),
+    sb.from('chat_room_members').select('room, member_key, added_by, added_at').order('added_at'),
+  ]);
+  if (gr.error || gm.error) { GROUPS_OK = false; GROUPS = {}; return; }
+  GROUPS_OK = true;
+  const next = {};
+  (gr.data || []).forEach((g) => { next[g.id] = { ...g, members: [] }; });
+  (gm.data || []).forEach((x) => next[x.room]?.members.push({ k: x.member_key, by: x.added_by, at: x.added_at }));
+  Object.keys(next).forEach((r) => { if (!next[r].members.some((x) => x.k === ME.key)) delete next[r]; });  // groups you started and left
+  const fresh = Object.keys(next).filter((r) => !GROUPS[r]);
+  GROUPS = next;
+  if (fresh.length) {
+    const { data } = await sb.from('chat_messages').select(COLS + ', room').in('room', fresh).order('id', { ascending: false }).limit(400);
+    const have = new Set(ALL.map((m) => String(m.id)));
+    ALL = [...ALL, ...(data || []).filter((m) => !have.has(String(m.id)))].sort((a, b) => a.id - b.id);
+  }
+  ALL = ALL.filter((m) => !isGroup(m.room) || GROUPS[m.room]);
+  syncView();
+}
+let groupTimer = null;
+const reloadGroups = () => { clearTimeout(groupTimer); groupTimer = setTimeout(async () => { await loadGroups(); if (isGroup(VIEW) && !GROUPS[VIEW]) { VIEW = 'dms'; INFO = false; } if (open) render(); else redrawBits(); }, 250); };
 function setRx(mid, who, r) { if (r) (RXS[mid] ??= {})[who] = r; else if (RXS[mid]) { delete RXS[mid][who]; if (!Object.keys(RXS[mid]).length) delete RXS[mid]; } }
 function listen() {
   msgChan = sb.channel('lc-msgs')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: m }) => {
-      if (byId(m.id) || !(m.room === LEAGUE_ROOM || m.room.startsWith('dm:'))) return;
+      if (byId(m.id) || !isRoom(m.room)) return;
+      if (isGroup(m.room) && !GROUPS[m.room]) reloadGroups();  // a group you were just added to
       ALL.push(m); if (TYPING[m.author]) { clearTimeout(TYPING[m.author].timer); delete TYPING[m.author]; } syncView();
       if (open && m.room === VIEW && document.visibilityState === 'visible') markSeen();
       if (open && m.room === VIEW) { redrawLog(); redrawBits(); } else if (open && VIEW === 'dms') render(); else redrawBits();
@@ -261,6 +358,11 @@ function listen() {
     if (eventType === 'DELETE') setRx(o.message_id, o.member_key, null); else setRx(n.message_id, n.member_key, n.reaction);
     if (open) { redrawLog(); if (ACT) redrawSheet(); }
   });
+  if (GROUPS_OK) msgChan
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_room_members' }, () => reloadGroups())
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_rooms' }, ({ new: g }) => {
+      if (!GROUPS[g.id]) return; GROUPS[g.id].name = g.name; if (open) { redrawBits(); if (VIEW === 'dms') render(); }
+    });
   msgChan.subscribe();
   presChan = sb.channel('lc-online', { config: { presence: { key: ME.key } } })
     .on('presence', { event: 'sync' }, () => {
@@ -269,7 +371,7 @@ function listen() {
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       const k = payload?.k; if (!k || k === ME.key) return;
       const room = payload.room || LEAGUE_ROOM;
-      if (room !== LEAGUE_ROOM && room !== dmRoom(k)) return;  // someone else's DM: not ours to show
+      if (room !== LEAGUE_ROOM && room !== dmRoom(k) && !(isGroup(room) && gKeys(room).includes(k))) return;  // someone else's DM: not ours to show
       clearTimeout(TYPING[k]?.timer); TYPING[k] = { room, timer: setTimeout(() => { delete TYPING[k]; redrawBits(); }, 4000) }; redrawBits();
     })
     .subscribe((s) => { if (s === 'SUBSCRIBED' && !INCOG) presChan.track({ at: Date.now() }); });
@@ -287,7 +389,7 @@ async function start() {
   const me = data.session ? await currentMember() : null;
   if (msgChan) { sb.removeChannel(msgChan); msgChan = null; }
   if (presChan) { sb.removeChannel(presChan); presChan = null; }
-  ME = me; ONLINE = []; ALL = []; MSGS = []; RXS = {}; open = false; VIEW = LEAGUE_ROOM; loadSeen(); ACT = null; MODE = null; SELECT = null;
+  ME = me; ONLINE = []; ALL = []; MSGS = []; RXS = {}; GROUPS = {}; open = false; VIEW = LEAGUE_ROOM; loadSeen(); ACT = null; MODE = null; SELECT = null; INFO = false; PICKED = null; PICK_FOR = null;
   if (!me) return render();
   IS_COMMISH = !!me.is_commish;
   await load(); render(); listen();
@@ -323,6 +425,27 @@ async function react(mid, r) {
     : sb.from('chat_reactions').delete().eq('message_id', mid).eq('member_key', ME.key);
   const { error } = await q;
   if (error) { setRx(mid, ME.key, cur); redrawLog(); }
+}
+/* ---------- group chats ---------- */
+async function makeGroup(keys) {
+  const { data: id, error } = await sb.rpc('start_chat_group', { people: keys });
+  if (error || !id) { alert("Couldn't start the group. Try again."); return null; }
+  const at = new Date().toISOString();
+  GROUPS[id] = { id, name: null, created_by: ME.key, created_at: at, members: [ME.key, ...keys].map((k) => ({ k, by: ME.key, at })) };
+  return id;
+}
+async function addPeople(room, keys) {
+  const { error } = await sb.from('chat_room_members').insert(keys.map((k) => ({ room, member_key: k })));
+  if (error) { alert("Couldn't add them. Try again."); return false; }
+  const at = new Date().toISOString();
+  keys.forEach((k) => { if (!gKeys(room).includes(k)) GROUPS[room].members.push({ k, by: ME.key, at }); });
+  return true;
+}
+function goView(v) {
+  VIEW = v; INFO = false; menuOpen = false; whoOpen = false; MODE = null; SELECT = null; ACT = null; pop = false;
+  if (v !== 'pick') { PICKED = null; PICK_FOR = null; }
+  syncView(); markSeen(); render();
+  if (isRoom(VIEW) && matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();
 }
 async function deleteIds(ids) {
   if (!ids.length) return;
@@ -361,7 +484,17 @@ root.addEventListener('dblclick', (e) => { const b = e.target.closest('.lc-b'); 
 root.addEventListener('contextmenu', (e) => { const b = e.target.closest('.lc-b'); if (!b) return; e.preventDefault(); if (!ACT) openSheet(b.dataset.mid); });
 
 /* ---------- events ---------- */
-root.addEventListener('submit', (e) => { e.preventDefault(); send(); });
+root.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.target.id !== 'lcName') return send();
+  const g = GROUPS[VIEW]; if (!g) return;
+  const v = document.getElementById('lcNameIn').value.trim().slice(0, 40) || null, was = g.name;
+  if (v === was) return;
+  g.name = v; redrawBits();
+  const { error } = await sb.from('chat_rooms').update({ name: v }).eq('id', g.id);
+  if (error) { g.name = was; redrawBits(); alert("Couldn't rename the group. Try again."); return; }
+  INFO = false; render();
+});
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'lcIn' || INCOG || !presChan || MODE?.kind === 'edit') return;
   if (Date.now() - typingSent > 2500) { typingSent = Date.now(); presChan.send({ type: 'broadcast', event: 'typing', payload: { k: ME.key, room: VIEW } }); }
@@ -375,10 +508,23 @@ root.addEventListener('click', async (e) => {
   if (a === 'toggle') { open = !open; whoOpen = false; menuOpen = false; pop = false; ACT = null; SELECT = null; if (open) markSeen(); render(); if (open && matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus(); }
   else if (a === 'who') { whoOpen = !whoOpen; menuOpen = false; redrawBits(); }
   else if (a === 'menu') { menuOpen = !menuOpen; redrawBits(); }
-  else if (a === 'view' || a === 'pick' || a === 'dmto') {
-    VIEW = a === 'pick' ? 'pick' : a === 'dmto' ? dmRoom(t.dataset.k) : t.dataset.v;
-    menuOpen = false; whoOpen = false; MODE = null; SELECT = null; ACT = null; pop = false; syncView(); markSeen(); render();
-    if (isRoom(VIEW) && matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();
+  else if (a === 'view') goView(t.dataset.v);
+  else if (a === 'dmto') goView(dmRoom(t.dataset.k));
+  else if (a === 'pick' || a === 'addp') { PICK_FOR = a === 'addp' && isRoom(VIEW) ? VIEW : null; PICKED = new Set(); goView('pick'); }
+  else if (a === 'pk') { const k = t.dataset.k, on = !PICKED.has(k); on ? PICKED.add(k) : PICKED.delete(k); t.classList.toggle('picked', on); t.setAttribute('aria-pressed', on); root.querySelector('.lc-pickgo').outerHTML = pickGoHtml(); }
+  else if (a === 'pickgo' && PICKED?.size) {
+    const ks = [...PICKED]; t.disabled = true;
+    if (!PICK_FOR && ks.length === 1) return goView(dmRoom(ks[0]));
+    if (PICK_FOR && isGroup(PICK_FOR)) { if (await addPeople(PICK_FOR, ks)) goView(PICK_FOR); else t.disabled = false; return; }
+    const id = await makeGroup(PICK_FOR ? [dmWith(PICK_FOR), ...ks] : ks);
+    if (id) goView(id); else t.disabled = false;
+  }
+  else if (a === 'info') { INFO = !INFO; render(); }
+  else if (a === 'leave' && GROUPS[VIEW]) {
+    if (!confirm(`Leave ${gName(VIEW)}? You won't see its messages anymore unless someone adds you back.`)) return;
+    const r = VIEW, { error } = await sb.from('chat_room_members').delete().eq('room', r).eq('member_key', ME.key);
+    if (error) { alert("Couldn't leave. Try again."); return; }
+    delete GROUPS[r]; ALL = ALL.filter((m) => m.room !== r); goView('dms');
   }
   else if (a === 'pop') { pop = !pop; document.getElementById('lcPop').hidden = !pop; t.classList.toggle('open', pop); }
   else if (a === 'emo') { const i = document.getElementById('lcIn'); i.value += t.dataset.e; i.focus(); }
@@ -409,7 +555,7 @@ root.addEventListener('click', async (e) => {
 });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !open) return;
-  if (ACT) closeSheet(); else if (menuOpen) { menuOpen = false; redrawBits(); } else if (SELECT) { SELECT = null; render(); } else if (MODE) { MODE = null; redrawFoot(); } else { open = false; render(); }
+  if (ACT) closeSheet(); else if (INFO) { INFO = false; render(); } else if (menuOpen) { menuOpen = false; redrawBits(); } else if (SELECT) { SELECT = null; render(); } else if (MODE) { MODE = null; redrawFoot(); } else { open = false; render(); }
 });
 document.addEventListener('visibilitychange', () => { if (open && document.visibilityState === 'visible') { markSeen(); redrawBits(); } });
 // the site menu panel covers the corner button while it's open

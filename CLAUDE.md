@@ -79,7 +79,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   every member (online or not), threads in room 'dm:<a>:<b>' with the same message sheet.
   All rooms load at once (`ALL`); unread per room per device (localStorage `lc-seen2`).
   Migration 011 adds those columns/table and `chat_room_ok()` (DM rooms
-  'dm:<a>:<b>', keys a-z, only those two can read). Incognito (`member_settings.incognito`)
+  'dm:<a>:<b>', keys a-z, only those two can read). Group chats (migration 012): rooms
+  'g:<uuid>' in `chat_rooms` (optional name) with people in `chat_room_members`; started
+  with `start_chat_group(people[])`; anyone in a group can add people, rename it, leave
+  (deletes own row); the commish can't see groups he isn't in. New message picker: one
+  person = DM, more = group; "Add people" in a 1:1 DM starts a NEW group (DM stays private).
+  Group info page (tap the group's name): members, add, rename, leave. Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
 - `src/pages/settings.astro` — a member's alert settings (avatar menu > Settings):
