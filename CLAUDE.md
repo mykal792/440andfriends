@@ -71,7 +71,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Base.astro), members only: corner button (green dot + "N online" when someone else is
   on, mint unread count), panel with the league room (`chat_messages`, room 'league',
   migration 001), who's online (Realtime presence; online members only), typing dots
-  (broadcast), emoji, delete your own (commish: any). Incognito (`member_settings.incognito`)
+  (broadcast), emoji. Double-click / double-tap / long-press a message opens a sheet:
+  reactions (posts' set minus the skull, plus HA HA and "!", in `CRX`; `chat_reactions`,
+  one per member per message), Reply (`reply_to`), Edit own (`edited_at`), Copy, Delete
+  for everyone (own; commish: any). The ⋯ menu: incognito + "Delete messages" (pick
+  several). Migration 011 adds those columns/table and `chat_room_ok()` (DM rooms
+  'dm:<a>:<b>', keys a-z, only those two can read). Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
 - `src/pages/settings.astro` — a member's alert settings (avatar menu > Settings):
