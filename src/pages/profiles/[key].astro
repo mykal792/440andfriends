@@ -1,0 +1,31 @@
+---
+// One manager's profile: the profile-stats widget from 440-data (header with the
+// team song, this season, career, playoffs, history, bonus, versus), drawn for
+// this player. Its team song plays through the site's player (src/lib/song.js),
+// which loads the song's first seconds as soon as the page opens.
+import Base from '../../layouts/Base.astro';
+import Widget from '../../components/Widget.astro';
+import season from '../../data/live/season.json';
+import { DATA_URL } from '../../data/pages.js';
+
+export function getStaticPaths() {
+  return season.managers.map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
+}
+const { key, name } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title={name.charAt(0) + name.slice(1).toLowerCase()}>
+  <script is:inline define:vars={{ key, DATA_URL }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL;</script>
+  <script>import '../../lib/song.js';</script>
+  <div class="s4-prof">
+    <a class="s4-prof-back" href={`${base}/profiles/`}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All profiles</a>
+    <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={820} />
+  </div>
+</Base>
+<style is:global>
+  .s4-prof{padding:8px 0 72px}
+  .s4-prof-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;background:var(--panel);border-radius:999px;padding:9px calc(14px - .05em) 9px 10px}
+  .s4-prof-back svg{width:12px;height:12px}
+  @media (hover:hover){.s4-prof-back:hover{background:var(--mint)}}
+  html [data-widget=profile]{padding-left:0;padding-right:0}
+</style>

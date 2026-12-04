@@ -2,14 +2,21 @@
 // Drops one of the stand-alone widget files onto the page as a normal section
 // (no iframe), so it grows and shrinks with its content.
 import { loadWidget } from '../lib/widget.js';
+import season from '../data/live/season.json';
 
 interface Props { file: string; id: string; label?: string; width?: number }
 const { file, id, label, width } = Astro.props;
 const w = loadWidget(file, id);
+// Widgets still link to the old Wix pages (www.440andfriends.com/<key>): point
+// a manager's link at their profile here, anything else at that page here.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const KEYS = new Set(season.managers.map((m) => m.key));
+const html = w.html.replace(/href="https?:\/\/(?:www\.)?440andfriends\.com\/([\w-]*)\/?"/g, (m, k) =>
+  `href="${base}/${KEYS.has(k.toLowerCase()) ? 'profiles/' + k.toLowerCase() + '/' : k ? k + '/' : ''}"`);
 ---
 <Fragment set:html={w.fontLinks.join('')} />
 <style is:global set:html={w.css}></style>
 <section class="s4-widget" data-widget={id} id={id} aria-label={label} style={width ? `--w:${width}px` : undefined}>
-  <Fragment set:html={w.html} />
+  <Fragment set:html={html} />
 </section>
 {w.js && <script is:inline set:html={w.js}></script>}

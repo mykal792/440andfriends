@@ -114,6 +114,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
   7-day forfeit). Bell notices are kind 'rps'. Home "What's new" shows a "Your turn" reminder
   (key 'r'); `/rps/#m-<id>` opens that match. Hand art: `src/components/rps/`.
+- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid) and `[key].astro`
+  (one page per manager in season.json, the 440-data `profile-stats.html` widget with
+  `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
+  rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.
+- `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
+  state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
+  plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
+  Both made by 440-data `make_song_files.py` (re-run it after adding/changing a song). The
+  widget turns the rule under the team name into a progress bar with a football. One
+  player for the site, so it can later keep playing across pages.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

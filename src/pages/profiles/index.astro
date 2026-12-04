@@ -1,0 +1,21 @@
+---
+// Profiles: every current manager (the same grid as the home page), each linking
+// to /profiles/<key>/.
+import Base from '../../layouts/Base.astro';
+import Widget from '../../components/Widget.astro';
+---
+<Base title="Profiles">
+  <div class="s4-profiles">
+    <Widget file="player-profiles.html" id="profiles" label="Player profiles" width={980} />
+  </div>
+</Base>
+<style is:global>
+  .s4-profiles{padding:12px 0 72px}
+  html .s4-profiles [data-widget=profiles] .pp{padding-left:0;padding-right:0}
+  /* phones: two columns that reach the 16px page margins */
+  @media (max-width:600px){
+    html .s4-profiles [data-widget=profiles]{--gap:14px;--row-gap:18px}
+    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:none}
+    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - var(--gap)) / 2);width:auto}
+  }
+</style>

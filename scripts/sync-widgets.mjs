@@ -15,6 +15,7 @@ const FILES = [
   'player-profiles.html',
   'standings-and-power-lines.html',
   'dk-block.html',
+  'profile-stats.html',
 ];
 
 // Data the site builds from (Weekly Winners cards etc.)
