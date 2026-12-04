@@ -46,7 +46,7 @@ const dayLabel = (ts) => {
 };
 
 /* the chat's reaction set: the posts' drawings minus the skull, plus the owner's HA HA and "!!" */
-const C = '#2d2d2d', MN = '#8aebc1';
+const C = '#333333', MN = '#8aebc1';
 const CRX = {
   heart: RX.heart, laugh: RX.laugh, up: RX.up, down: RX.down, fire: RX.fire,
   // the owner's own drawings (Haha.svg, Exclamation.svg): just the charcoal letters; the pill around them in
@@ -63,6 +63,7 @@ let GROUPS = {};                // my group chats: id -> { id, name, created_by,
 let GROUPS_OK = true;           // false until migration 012 is run
 let PICKED = null, PICK_FOR = null;  // the picker: who's ticked, and the room we're adding to (null = new message)
 let INFO = false;               // a group's info page (members, add, rename, leave)
+let segR = null;                // which side the League | DMs switch was on last time it was drawn
 let ACT = null;                 // the message whose action sheet is open
 let MODE = null;                // { kind: 'reply' | 'edit', id }
 let SELECT = null;              // Set of message ids picked in "Delete messages"
@@ -201,8 +202,10 @@ function tabsHtml() {
       <span class="lc-with">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}<span><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Private message'}</small></span></span>
       ${GROUPS_OK && k !== ME.key ? `<button class="lc-addp" data-lc="addp" aria-label="Add people (starts a group)" title="Add people (starts a new group)">${I.addp}</button>` : ''}</div>`;
   }
-  const lu = unreadIn(LEAGUE_ROOM), du = dmUnread();
-  return `<div class="lc-tabs"><div class="lc-seg"><button class="${VIEW === LEAGUE_ROOM ? 'on' : ''}" data-lc="view" data-v="league">League${VIEW !== LEAGUE_ROOM && lu ? '<i class="lc-nd"></i>' : ''}</button><button class="${VIEW === 'dms' ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div></div>`;
+  const lu = unreadIn(LEAGUE_ROOM), du = dmUnread(), r = VIEW === 'dms';
+  // the whole switch is redrawn on a change, so the slide plays as an animation from the old side
+  const go = segR === null || segR === r ? '' : r ? 'go-r' : 'go-l'; segR = r;
+  return `<div class="lc-tabs"><div class="lc-seg ${r ? 'r' : ''} ${go}"><button class="${VIEW === LEAGUE_ROOM ? 'on' : ''}" data-lc="view" data-v="league">League${VIEW !== LEAGUE_ROOM && lu ? '<i class="lc-nd"></i>' : ''}</button><button class="${VIEW === 'dms' ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div></div>`;
 }
 function dmListHtml() {
   const rooms = dmRooms().map((r) => { const ms = inRoom(r), last = ms[ms.length - 1]; return { r, last, n: unreadIn(r), at: new Date(last ? last.created_at : GROUPS[r]?.created_at || 0) }; }).sort((a, b) => b.at - a.at);
@@ -326,7 +329,7 @@ async function load() {
   ]);
   EXTRAS = !msg.error;
   if (msg.error) msg = await sb.from('chat_messages').select('id, room, author, body, created_at').eq('room', LEAGUE_ROOM).order('id', { ascending: false }).limit(150);
-  ALL = [...(msg.data || []), ...(EXTRAS ? dms.data || [] : [])].sort((a, b) => a.id - b.id); syncView();
+  ALL = [...new Map([...(msg.data || []), ...(EXTRAS ? dms.data || [] : [])].map((m) => [String(m.id), m])).values()].sort((a, b) => a.id - b.id); syncView();
   const act = (mem.data || []).filter((m) => m.active);
   NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
   MEMBERS = [ME.key, ...act.map((m) => m.key).filter((k) => k !== ME.key)];

@@ -27,7 +27,7 @@ const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : '';
 let M = {}, LEAGUE = [], ME = null, SEASONS = [], CUR = '';
 const NO_ROLL_CALL = ['dean'];
 const name = (k) => M[k]?.display_name || cap(k);
-const face = (k) => HAS_AV.has(k) ? `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy">` : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#cfcfcc"/><text x="50" y="64" text-anchor="middle" font-family="Rotundo,sans-serif" font-size="42" fill="#2d2d2d">${esc((name(k) || '?')[0].toUpperCase())}</text></svg>`;
+const face = (k) => HAS_AV.has(k) ? `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy">` : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#cfcfcc"/><text x="50" y="64" text-anchor="middle" font-family="Rotundo,sans-serif" font-size="42" fill="#333333">${esc((name(k) || '?')[0].toUpperCase())}</text></svg>`;
 const av = (k) => `<span class="av">${face(k)}</span>`;
 const isCommish = () => !!ME?.is_commish;
 const fmtDay = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -245,30 +245,30 @@ function redrawPoll(p, justIdx) {
 // The commish's update can mark spots with <div data-poll="N">; the post's Nth poll
 // (by position) is drawn there as a small pick-the-winner card. The frame can't run
 // scripts, so this page draws into it and listens for the taps itself.
-const FP_CSS = `.fp{background:#f3f3f2;border-radius:20px;padding:14px 14px 12px;font-family:"Madefor",system-ui,sans-serif;color:#2d2d2d}
+const FP_CSS = `.fp{background:#f3f3f2;border-radius:20px;padding:14px 14px 12px;font-family:"Madefor",system-ui,sans-serif;color:#333333}
 .fp-q{text-align:center;font:400 13px/1.2 "Rotundo","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6f6f6c;margin:0 0 10px}
 .fp-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fp-o{position:relative;appearance:none;border:0;margin:0;cursor:pointer;background:#fff;color:#2d2d2d;border-radius:14px;padding:12px 8px 11px;font:400 clamp(14px,2.6vw,17px)/1 "Rotundo","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:inset 0 0 0 2px #e4e4e4;transition:background .2s,color .2s,box-shadow .2s,transform .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fp-o:hover:not(:disabled){box-shadow:inset 0 0 0 2px #2d2d2d}
+.fp-o{position:relative;appearance:none;border:0;margin:0;cursor:pointer;background:#fff;color:#333333;border-radius:14px;padding:12px 8px 11px;font:400 clamp(14px,2.6vw,17px)/1 "Rotundo","Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:inset 0 0 0 2px #e4e4e4;transition:background .2s,color .2s,box-shadow .2s,transform .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-o:hover:not(:disabled){box-shadow:inset 0 0 0 2px #333333}
 .fp-o:active:not(:disabled){transform:scale(.97)}
-.fp-o.mine{background:#2d2d2d;color:#fff;box-shadow:none}
+.fp-o.mine{background:#333333;color:#fff;box-shadow:none}
 .fp-o.mine::after{content:"";position:absolute;top:50%;right:10px;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:#8aebc1}
-.fp-o.win{box-shadow:inset 0 0 0 2px #1f9e6a}
+.fp-o.win{box-shadow:inset 0 0 0 2px #2eb57b}
 .fp-o:disabled{cursor:default}
 .fp-o.just{animation:fpPop .35s ease}
 @keyframes fpPop{40%{transform:scale(1.05)}}
 .fp-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#e4e4e4;margin:12px 0 0;gap:3px}
 .fp-bar i{display:block;height:100%;transition:width .6s cubic-bezier(.25,1,.35,1)}
-.fp-bar i:first-child{background:#2d2d2d;border-radius:99px 0 0 99px}
+.fp-bar i:first-child{background:#333333;border-radius:99px 0 0 99px}
 .fp-bar i:last-child{background:#8aebc1;border-radius:0 99px 99px 0}
 .fp-r{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:12.5px;color:#6f6f6c}
 .fp-r span{display:flex;align-items:center;gap:6px;min-width:0}
-.fp-r b{font-weight:700;color:#2d2d2d}
+.fp-r b{font-weight:700;color:#333333}
 .fp-f{display:inline-flex}
 .fp-f img{width:20px;height:20px;border-radius:50%;margin-left:-5px;box-shadow:0 0 0 2px #f3f3f2;background:#e4e4e4}
 .fp-f img:first-child{margin-left:0}
 .fp-m{text-align:center;font-size:12px;color:#6f6f6c;margin:9px 0 0}
-.fp-m a{color:#2d2d2d;font-weight:700}
+.fp-m a{color:#333333;font-weight:700}
 @media (max-width:480px){.fp{padding:12px 10px 10px}.fp-b{gap:8px}.fp-o{padding:11px 6px 10px;font-size:14px}.fp-o.mine::after{display:none}.fp-r{font-size:12px}}`;
 function framePoll(p, justIdx) {
   const me = ME?.key, open = !p.closed;

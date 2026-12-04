@@ -10,7 +10,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </script>
 
 <style is:global>
-.wn{max-width:760px;margin:6px auto 30px;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#2d2d2d}
+.wn{max-width:760px;margin:6px auto 30px;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#333333}
 .wn:empty{display:none}
 .wn *{box-sizing:border-box}
 .wn-row{display:flex;flex-wrap:wrap;gap:14px}
@@ -18,22 +18,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .wn-item.bye{opacity:0;transform:scale(.92)}
 .wn-short{display:none}
 /* little x in the corner: hides the button until the next update / poll */
-.wn-x{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#2d2d2d;color:#fff;cursor:pointer;box-shadow:0 0 0 3px #fff;transition:opacity .15s,transform .15s}
+.wn-x{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#333333;color:#fff;cursor:pointer;box-shadow:0 0 0 3px #fff;transition:opacity .15s,transform .15s}
 .wn-x svg{width:10px;height:10px}
-.wn-x:hover{background:#000;transform:scale(1.08)}
+.wn-x:hover{background:#333333;transform:scale(1.08)}
 .wn-x:focus-visible{outline:3px solid #8aebc1;outline-offset:1px}
 .wn-x::after{content:'';position:absolute;inset:-8px}
 @media (hover:hover){.wn-x{opacity:0}.wn-item:hover .wn-x,.wn-x:focus-visible{opacity:1}}
-.wn-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:70px;background:#e4e4e4;border:0;border-radius:22px;padding:12px 18px 12px 13px;text-align:left;color:#2d2d2d;text-decoration:none;font:inherit;cursor:pointer;box-shadow:inset 0 0 0 0 #2d2d2d;transition:box-shadow .2s ease}
-.wn-btn:hover,.wn-btn.on{box-shadow:inset 0 0 0 3px #2d2d2d}
+.wn-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:70px;background:#e4e4e4;border:0;border-radius:22px;padding:12px 18px 12px 13px;text-align:left;color:#333333;text-decoration:none;font:inherit;cursor:pointer;box-shadow:inset 0 0 0 0 #333333;transition:box-shadow .2s ease}
+.wn-btn:hover,.wn-btn.on{box-shadow:inset 0 0 0 3px #333333}
 .wn-btn:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
-.wn-ic{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#2d2d2d;color:#8aebc1}
+.wn-ic{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#333333;color:#8aebc1}
 .wn-ic svg{width:22px;height:22px;transition:transform .2s ease}
 .wn-btn:hover .wn-ic svg{transform:scale(.82)}
 .wn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .wn-txt b{font:400 15px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .wn-txt small{font-size:13.5px;line-height:1.25;color:#5f6063;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wn-new{flex:none;background:#8aebc1;color:#2d2d2d;font:400 11px/1 var(--display);letter-spacing:.05em;border-radius:999px;padding:5px 9px 4px;animation:wnpulse 2.2s ease-in-out infinite}
+.wn-new{flex:none;background:#8aebc1;color:#333333;font:400 11px/1 var(--display);letter-spacing:.05em;border-radius:999px;padding:5px 9px 4px;animation:wnpulse 2.2s ease-in-out infinite}
 @keyframes wnpulse{50%{box-shadow:0 0 0 5px rgba(138,235,193,.35)}}
 .wn-go{flex:none;display:grid;place-items:center;width:14px}
 .wn-go svg{width:9px;height:14px;transition:transform .25s ease}
@@ -44,7 +44,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .wn-pimg{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:0 0 16px}
 .wn-poll h3{margin:0 0 18px;font:600 18px/1.35 'Madefor 440',ui-sans-serif,system-ui,sans-serif}
 .wn-opts{display:grid;gap:12px}
-.wn-opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;border:3px solid #bababa;border-radius:999px;background:#fff;padding:8px 18px 8px 22px;overflow:hidden;font:400 16px/1.25 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#2d2d2d;text-align:left;cursor:pointer;transition:border-color .2s}
+.wn-opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;border:3px solid #bababa;border-radius:999px;background:#fff;padding:8px 18px 8px 22px;overflow:hidden;font:400 16px/1.25 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#333333;text-align:left;cursor:pointer;transition:border-color .2s}
 .wn-opt:hover{border-color:#8f8f8f}
 .wn-opt.mine{border-color:#333;padding-left:10px}
 .wn-fill{position:absolute;inset:0 auto 0 0;background:#e4e4e4;border-radius:0 999px 999px 0;transition:width .8s cubic-bezier(.25,1,.35,1)}
@@ -57,16 +57,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 @keyframes wnck{from{transform:scale(0)}}
 .wn-lab{position:relative;flex:1;min-width:0}
 .wn-pct{position:relative;font:400 19px/1 var(--display)}
-.wn-under{display:flex;align-items:center;gap:10px;margin:-4px 0 2px 20px;font-size:12.5px;color:#808285}
+.wn-under{display:flex;align-items:center;gap:10px;margin:-4px 0 2px 20px;font-size:12.5px;color:#6f6f6c}
 .wn-faces{display:flex}
 .wn-faces img{width:22px;height:22px;border-radius:50%;background:#e4e4e4;margin-left:-5px;box-shadow:0 0 0 2px #fff}
 .wn-faces img:first-child{margin-left:0}
-.wn-meta{margin:16px 0 0;font-size:12.5px;color:#808285}
+.wn-meta{margin:16px 0 0;font-size:12.5px;color:#6f6f6c}
 .wn-meta i{font-style:normal;margin:0 6px}
 .wn-login{margin:8px 0 0;font-size:13.5px}
-.wn-login a{color:#2d2d2d;font-weight:700}
+.wn-login a{color:#333333;font-weight:700}
 .wn-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:2px solid #e4e4e4}
-.wn-foot a{display:inline-flex;align-items:center;gap:6px;color:#2d2d2d;font-size:13.5px;font-weight:600;text-decoration:none}
+.wn-foot a{display:inline-flex;align-items:center;gap:6px;color:#333333;font-size:13.5px;font-weight:600;text-decoration:none}
 .wn-foot a:hover{text-decoration:underline;text-underline-offset:3px}
 .wn-foot svg{width:7px;height:11px}
 @media (max-width:600px){
@@ -78,7 +78,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .wn-row{flex-wrap:nowrap;gap:8px}
   .wn-item{flex:1 1 0}
   .wn-btn{min-height:34px;border-radius:999px;padding:4px 10px 4px 4px;gap:7px}
-  .wn-btn:hover,.wn-btn.on{box-shadow:inset 0 0 0 2px #2d2d2d}
+  .wn-btn:hover,.wn-btn.on{box-shadow:inset 0 0 0 2px #333333}
   .wn-ic{width:26px;height:26px}
   .wn-ic svg{width:13px;height:13px}
   .wn-long,.wn-txt small{display:none}

@@ -16,14 +16,14 @@ export const EMOJI = '😂 🤣 😅 😭 😤 😡 🤬 😱 🙄 😬 🤔 �
 
 let SEL = null;
 const inEd = (n) => n && (n.nodeType === 1 ? n : n.parentElement)?.closest('.edit');
-const SZ = { S: 14, M: 16, L: 21, XL: 28 }, DEF = { font: 'body', size: 'M', color: '#2d2d2d', b: false, i: false, hl: '' };
-const HL = [['#2d2d2d', 'Dark gray'], ['#8aebc1', 'Mint'], ['#ffe066', 'Yellow']];
+const SZ = { S: 14, M: 16, L: 21, XL: 28 }, DEF = { font: 'body', size: 'M', color: '#333333', b: false, i: false, hl: '' };
+const HL = [['#333333', 'Charcoal'], ['#8aebc1', 'Mint'], ['#e4e4e4', 'Light gray']];
 const TS = (ed) => ed._ts || (ed._ts = { ...DEF });
 const tsKey = (s) => [s.font, s.size, s.color, +s.b, +s.i, s.hl].join('|');
-const tsCss = (s) => `font-family:${s.font === 'title' ? 'Rotundo' : "'MadeforV'"};font-size:${SZ[s.size]}px;color:${s.color};font-weight:${s.b ? 700 : 400};font-style:${s.i ? 'italic' : 'normal'};letter-spacing:${s.font === 'title' ? '.03em' : '0'}${s.hl ? `;background:${s.hl};border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 2px${s.hl === '#2d2d2d' && s.color === '#2d2d2d' ? ';color:#fff' : ''}` : ''}`;
+const tsCss = (s) => `font-family:${s.font === 'title' ? 'Rotundo' : "'MadeforV'"};font-size:${SZ[s.size]}px;color:${s.color};font-weight:${s.b ? 700 : 400};font-style:${s.i ? 'italic' : 'normal'};letter-spacing:${s.font === 'title' ? '.03em' : '0'}${s.hl ? `;background:${s.hl};border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 2px${s.hl === '#333333' && s.color === '#333333' ? ';color:#fff' : ''}` : ''}`;
 export const syncTools = (ed) => { ed = ed || (SEL && inEd(SEL.startContainer)); if (!ed) return; const rt = ed.closest('.rte'), s = TS(ed);
   rt.querySelector('[data-tool=bold]').classList.toggle('on', s.b); rt.querySelector('[data-tool=italic]').classList.toggle('on', s.i);
-  const aa = rt.querySelector('[data-tool=style]'); aa.classList.toggle('ttl', s.font === 'title'); aa.style.color = s.color === '#2d2d2d' ? '' : s.color;
+  const aa = rt.querySelector('[data-tool=style]'); aa.classList.toggle('ttl', s.font === 'title'); aa.style.color = s.color === '#333333' ? '' : s.color;
   rt.querySelector('[data-tool=hl]').style.setProperty('--hl', s.hl || 'transparent'); };
 export const resetEditor = (ed) => { ed.innerHTML = ''; ed._ts = null; syncTools(ed); };
 const hasSel = (ed) => SEL && !SEL.collapsed && ed.contains(SEL.startContainer);
@@ -39,7 +39,7 @@ const POP = {
   style: (s) => `<div class="tp-h">Text</div>
     <div class="tp-sec"><span>Style</span><div class="tp-opts"><button data-tfont="title" class="d ${s.font === 'title' ? 'on' : ''}">Title</button><button data-tfont="body" class="${s.font === 'body' ? 'on' : ''}">Body</button></div></div>
     <div class="tp-sec"><span>Size</span><div class="tp-opts">${['S', 'M', 'L', 'XL'].map((l) => `<button data-tsize="${l}" class="${s.size === l ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="tp-sec"><span>Color</span><div class="tp-opts sw8">${['#2d2d2d', '#808285', '#1f9e6a', '#8aebc1', '#df4601', '#e5484d', '#2f6fd6', '#8b5cf6'].map((c) => `<button data-tcolor="${c}" class="${s.color === c ? 'on' : ''}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div></div>
+    <div class="tp-sec"><span>Color</span><div class="tp-opts sw8">${['#333333', '#6f6f6c', '#2eb57b', '#8aebc1', '#f4862c', '#ed402e', '#0c9bd7'].map((c) => `<button data-tcolor="${c}" class="${s.color === c ? 'on' : ''}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div></div>
     <p class="tp-note">Pick a style and keep typing, or select text to change it.</p>`,
 };
 const openPop = (tool, btn) => { const pop = btn.closest('.tbwrap').querySelector('.tpop'), ed0 = btn.closest('.rte').querySelector('.edit'); const same = !pop.hidden && pop.dataset.tool === tool;
@@ -93,7 +93,7 @@ export function initEditor({ upload, toast }) {
     if (d.tfont) { TS(ed).font = d.tfont; if (hasSel(ed)) cmd(ed, 'fontName', d.tfont === 'title' ? 'Rotundo' : 'MadeforV'); mark(b); syncTools(ed); return; }
     if (d.tsize) { TS(ed).size = d.tsize; if (hasSel(ed)) cmd(ed, 'fontSize', { S: 2, M: 3, L: 5, XL: 6 }[d.tsize]); mark(b); return; }
     if (d.tcolor) { TS(ed).color = d.tcolor; if (hasSel(ed)) cmd(ed, 'foreColor', d.tcolor); mark(b); syncTools(ed); return; }
-    if (d.thl !== undefined) { TS(ed).hl = d.thl; if (hasSel(ed)) { cmd(ed, 'hiliteColor', d.thl || 'transparent'); if (d.thl === '#2d2d2d') cmd(ed, 'foreColor', '#ffffff'); else if (TS(ed).color === '#2d2d2d') cmd(ed, 'foreColor', '#2d2d2d'); } mark(b); syncTools(ed); return; }
+    if (d.thl !== undefined) { TS(ed).hl = d.thl; if (hasSel(ed)) { cmd(ed, 'hiliteColor', d.thl || 'transparent'); if (d.thl === '#333333') cmd(ed, 'foreColor', '#ffffff'); else if (TS(ed).color === '#333333') cmd(ed, 'foreColor', '#333333'); } mark(b); syncTools(ed); return; }
   }, true);
   document.addEventListener('keydown', (e) => { const i = e.target.closest && e.target.closest('.tp-in'); if (i && e.key === 'Enter') { e.preventDefault(); const go = i.closest('.tpop').querySelector('[data-tdo]'); go && go.click(); } if (e.key === 'Escape') closePops(); });
   // photos + files: show right away, upload in the background, swap in the real link

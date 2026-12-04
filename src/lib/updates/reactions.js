@@ -1,6 +1,6 @@
 // The 440 reaction set: drawn for the site (charcoal outline, mint/gray fills),
 // not stock emoji. Order here = order in the picker.
-const C = '#2d2d2d', M = '#8aebc1', G = '#d9d9d6', W = '#fff';
+const C = '#333333', M = '#8aebc1', G = '#d9d9d6', W = '#fff';
 const s = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
 const thumb = `<rect x="2.6" y="10" width="4.4" height="10.4" rx="1.3" fill="${C}"/><path d="M7 10.6 10.7 4.2c.5-.9 1.8-1.1 2.5-.3.4.5.6 1.2.4 1.8l-1.1 3.8h5.7a2.1 2.1 0 0 1 2.1 2.4l-1.2 6.9a2.1 2.1 0 0 1-2.1 1.7H7z" stroke="${C}" stroke-width="2"/>`;
 export const RX = {

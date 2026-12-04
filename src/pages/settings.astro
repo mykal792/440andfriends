@@ -67,7 +67,7 @@ const ROWS = [
 .st-out{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 .st-out p{margin:0}
 .st-go{display:inline-block;text-decoration:none;border-radius:999px;background:var(--ink);color:#fff;padding:14px 26px;font-size:15px}
-.st-go:hover{background:#000;color:var(--mint)}
+.st-go:hover{background:#333333;color:var(--mint)}
 .st-grid{margin-top:14px}
 .st-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;align-items:center;gap:8px;padding:13px 0;border-top:2px solid #d6d6d4;font-size:15px}
 .st-row > span:not(:first-child){display:flex;justify-content:center}
@@ -77,15 +77,20 @@ const ROWS = [
 .st-pause small{display:block;font-size:13px;color:#6f6f6c;margin-top:2px}
 .st-pause b{font-weight:600}
 /* switch: gray track, white knob; on = charcoal track, mint knob */
-.st-sw{position:relative;width:48px;height:28px;border:0;border-radius:999px;background:#c4c4c2;padding:0;cursor:pointer;transition:background .2s;flex:none}
+.st-sw{position:relative;width:48px;height:28px;border:0;border-radius:999px;background:#bababa;padding:0;cursor:pointer;transition:background .2s;flex:none}
 .st-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .2s;box-shadow:0 1px 3px #0003}
 .st-sw[aria-checked=true]{background:var(--ink)}
 .st-sw[aria-checked=true] i{transform:translateX(20px);background:var(--mint)}
 .st-sw:disabled{opacity:.4;cursor:default}
-.st-seg{display:flex;background:#fff;border-radius:999px;padding:4px;gap:4px}
-.st-seg button{flex:1;border:0;background:none;border-radius:999px;padding:11px 10px 10px;font-size:13px;color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
-.st-seg button[aria-checked=true]{background:var(--ink);color:#fff}
-.st-saved{margin:0;text-align:center;font-size:14px;color:#2b7a55;min-height:1.4em}
+.st-seg{position:relative;isolation:isolate;display:flex;background:#fff;border-radius:999px;padding:4px;gap:4px}
+/* the dark pill slides between the two choices (design rule: switches slide, never jump) */
+.st-seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:999px;background:var(--ink);z-index:-1}
+.st-seg.r::before{transform:translateX(calc(100% + 4px))}
+.st-seg.anim::before{transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
+.st-seg:has(button:disabled)::before{opacity:.4}
+.st-seg button{flex:1;border:0;background:none;border-radius:999px;padding:11px 10px 10px;font-size:13px;color:var(--ink);cursor:pointer;transition:color .25s}
+.st-seg button[aria-checked=true]{color:#fff}
+.st-saved{margin:0;text-align:center;font-size:14px;color:#333333;min-height:1.4em}
 @media (max-width:480px){
   .st-row{grid-template-columns:minmax(0,1fr) 54px 54px;font-size:14px}
 }
@@ -104,6 +109,7 @@ const paint = () => {
     if (b.dataset.ch === 'email') b.disabled = S.pause_email;
   });
   document.querySelectorAll('.st-seg button').forEach((b) => { b.setAttribute('aria-checked', b.dataset.mode === S.email_mode); b.disabled = S.pause_email; });
+  document.querySelector('.st-seg')?.classList.toggle('r', S.email_mode === 'daily');
   $('#stPause').setAttribute('aria-checked', !!S.pause_email);
   $('#stModeNote').textContent = S.pause_email ? 'Email is paused.'
     : S.email_mode === 'daily' ? 'One email around 8 AM Eastern with everything from the day before. No email if nothing happened.'
@@ -112,7 +118,7 @@ const paint = () => {
 async function save() {
   clearTimeout(timer);
   const { error } = await sb.from('member_settings').upsert({ member_key: ME.key, notify: S.notify, email_mode: S.email_mode, pause_email: S.pause_email, updated_at: new Date().toISOString() }, { onConflict: 'member_key' });
-  const m = $('#stSaved'); m.style.color = error ? '#b3261e' : ''; m.textContent = error ? "Couldn't save. Try again." : 'Saved.';
+  const m = $('#stSaved'); m.style.color = ''; m.textContent = error ? "Couldn't save. Try again." : 'Saved.';
   timer = setTimeout(() => { m.textContent = ''; }, 2000);
 }
 document.addEventListener('click', (e) => {
@@ -120,7 +126,7 @@ document.addEventListener('click', (e) => {
   const sw = e.target.closest('.st-sw[data-k]');
   if (sw) { const { k, ch } = sw.dataset; S.notify = { ...S.notify, [k]: { ...(S.notify?.[k] || {}), [ch]: sw.getAttribute('aria-checked') !== 'true' } }; paint(); save(); return; }
   const md = e.target.closest('.st-seg button');
-  if (md && !md.disabled) { S.email_mode = md.dataset.mode; paint(); save(); return; }
+  if (md && !md.disabled) { md.parentElement.classList.add('anim'); S.email_mode = md.dataset.mode; paint(); save(); return; }
   if (e.target.closest('#stPause')) { S.pause_email = !S.pause_email; paint(); save(); }
 });
 

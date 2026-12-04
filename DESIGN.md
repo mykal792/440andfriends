@@ -23,8 +23,8 @@ Tints in use: mint-pale `#E9FBF3`, gray-50 `#FAFAF9`, gray-100 `#F0F0EE`, gray-6
 Text contrast: never white text on mint, green or orange. White on blue/red only at 24px+.
 Red text on white only 18px bold+. `#BABABA` and `#808285` are not text colors (use gray-600).
 
-Not yet migrated in code: `#2d2d2d` (→ `#333333`), `#1fbf75`/`#1f9e6a` (→ green `#2EB57B`),
-`#c0503a`/`#e5484d` (→ red `#ED402E`), `#808285`/`#9a9a98` text (→ gray-600).
+The site's code uses only these (Dec 2026). Small red or green TEXT becomes charcoal with a red or green dot/icon beside it.
+The only exception: black behind YouTube videos.
 
 ## Type
 Rotundo (`'Rotundo 440'`): headings, buttons, pills, tabs, tags. UPPERCASE, 0.02–0.06em tracking.
@@ -34,3 +34,10 @@ Madefor (`'Madefor 440'`): everything people read. Body and inputs 16px; smalles
 Pills (`999px`) for buttons, pills, tabs, inputs, badges. Panels 22px, cards/bubbles 16px, small 12px.
 Charcoal outlines on drawings (stroke 2 on a 24px icon); mint fill; gray for "no".
 Shadows only on floating things. Light mode only. Motion stops under reduce-motion. No sound.
+
+## Switches and toggles
+The pill inside any switch or toggle **slides** from one side to the other (about 0.3s, a slight
+overshoot: `cubic-bezier(.3,1.2,.5,1)`). It never jumps. On/off switches: the knob slides and turns
+mint on charcoal. Two- or three-way switches (League | DMs, Posts | Polls, Right away | Once a day):
+one dark pill moves behind the labels; the labels just change color. If the switch is redrawn on a
+change, play the slide as an animation from the old side. Under reduce-motion it just moves.
