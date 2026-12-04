@@ -26,7 +26,9 @@ export function currentMember({ fresh = false } = {}) {
   return mePromise;
 }
 
+// Log out on THIS device only. (Supabase's default is 'global', which also signs the
+// member out of every other phone, iPad and computer they're logged in on.)
 export async function signOut() {
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: 'local' });
   mePromise = null;
 }
