@@ -7,14 +7,15 @@ import Base from '../../layouts/Base.astro';
 import Widget from '../../components/Widget.astro';
 import season from '../../data/live/season.json';
 import { DATA_URL } from '../../data/pages.js';
+import { allMembers } from '../../data/members.js';
 
 export function getStaticPaths() {
-  return season.managers.map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
+  return allMembers(season).map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
 }
 const { key, name } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // JUMP TO PROFILE pills at the foot of the widget: every manager, this one charcoal
-const members = [...season.managers].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ k: m.key, n: m.name, href: `${base}/profiles/${m.key}/` }));
+const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ k: m.key, n: m.name, href: `${base}/profiles/${m.key}/` }));
 ---
 <Base title={name.charAt(0) + name.slice(1).toLowerCase()}>
   <script is:inline define:vars={{ key, DATA_URL, members }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL; window.S4_MEMBERS = members;</script>

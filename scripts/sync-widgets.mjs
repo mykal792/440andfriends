@@ -3,6 +3,7 @@
 // If 440-data can't be reached, the copies already in src/widgets/ are used.
 import fs from 'node:fs';
 import path from 'node:path';
+import { NEW_MEMBERS } from '../src/data/members.js';
 
 const SOURCE = 'https://raw.githubusercontent.com/mykal792/440-data/main/docs/';
 const DEST = path.resolve('src/widgets');
@@ -49,9 +50,9 @@ for (const [src, dest] of Object.entries(DATA_FILES)) {
 }
 // ---- avatar library: 440-data/docs/<style>/<key>.svg (see 440-data/docs/AVATARS.md) ----
 // Every style is tried for every known manager: everyone in season.json and the
-// ledger, plus anyone listed in EXTRA_KEYS (new members before their first season).
+// ledger, plus the new members in src/data/members.js (before their first season).
 const STYLES = ['avatars', 'avatars-head', 'avatars-profile', 'avatars-box', 'avatars-dance', 'avatars-motion'];
-const EXTRA_KEYS = ['cam', 'chipper'];
+const EXTRA_KEYS = NEW_MEMBERS.map((m) => m.key);   // src/data/members.js
 const keys = new Set(EXTRA_KEYS);
 try {
   const ledger = JSON.parse(fs.readFileSync(path.join(DATA_DEST, 'bank-ledger.json'), 'utf8'));

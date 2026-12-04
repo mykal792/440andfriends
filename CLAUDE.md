@@ -35,7 +35,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   only, drawn at Weekly Winners card scale), avatars-profile, avatars-box,
   avatars-dance, avatars-motion. Use `src/lib/avatars.js` (`avatarSvg`,
   `hasAvatar`, `avatarSize`) instead of loading avatar files directly. New
-  members not yet in season.json go in EXTRA_KEYS in the sync script.
+  members not yet in season.json go in `src/data/members.js` (NEW_MEMBERS: profile page, pill, avatars).
 - `src/pages/index.astro` — home page, sections in order. On phones (<=600px) the
   whole stack is laid out at 290px wide and scaled up with CSS zoom (--mz), the
   way the old Wix mobile site worked, so widgets look like they did there. Parts
