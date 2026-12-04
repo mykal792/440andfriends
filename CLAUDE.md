@@ -115,7 +115,9 @@ Live data comes from the `440-data` repo's GitHub Pages site
 (`https://mykal792.github.io/440-data/`). This repo never talks to Yahoo.
 
 ## Design rules the owner set
-- Colors: charcoal #2d2d2d, panel gray #e4e4e4, mint #8aebc1. Font: Rotundo.
+- Follow `DESIGN.md` (official palette + rules; full design system linked there). Official
+  colors only, plus tints of the greens and grays. Charcoal is officially #333333 (older code
+  says #2d2d2d), panel gray #e4e4e4, mint #8aebc1. Fonts: Rotundo (display), Madefor (text).
 - Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
 - Pills: all the same width (longest label); dark gray + white text on hover;
   no outline. No pills on phones.
