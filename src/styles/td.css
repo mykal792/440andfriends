@@ -186,3 +186,8 @@
 .tds .toast.in{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .tds .bar{z-index:44}
 body.td-bar .lc-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+
+/* Touchdown leaders: the quick hit list above the games */
+.tds .hot{margin-bottom:16px}
+.tds .hotg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 14px}
+.tds .pl.used .c{font-size:10px;white-space:nowrap}

@@ -157,6 +157,16 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
+  /* home, phones: the flag sits bigger on the button row and the 440 & FRIENDS
+     text + banner drop below it, so the bell has room. --B = the button row. */
+  :root{--B:calc(32px + var(--lw)*0.39552);--H:calc(30px + var(--lw)*0.575)}
+  .s4-hdr:not(.s4-sub) .s4-bar{height:var(--B)}
+  .s4-hdr:not(.s4-sub) .s4-left,.s4-hdr:not(.s4-sub) .s4-right{transform:translate3d(0,calc((var(--C) - var(--B))/2*var(--p)),0)}
+  .s4-hdr:not(.s4-sub) .s4-logo{transform-origin:50% calc(var(--lw)*0.19776);
+    transform:translate3d(0,calc((var(--C) - var(--B))/2*var(--p)),0)}
+  .s4-hdr:not(.s4-sub) .s4-logo svg{overflow:visible}
+  .s4-hdr:not(.s4-sub) .s4-logo :is(#lg-e,#lg-f){transform-box:view-box;transform-origin:201.6px 34.55px;transform:translateY(44.8px) scale(1.4)}
+  .s4-hdr:not(.s4-sub) .s4-logo #lg-d{transform:translateY(72px)}
   .s4-drop .s4-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px}
   .s4-drop{padding:20px 16px 0;border-radius:0 0 24px 24px}
   .s4-mhead{margin-bottom:16px}
