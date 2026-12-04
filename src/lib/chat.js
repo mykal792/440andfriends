@@ -259,12 +259,22 @@ function sheetHtml() {
       ${canDelete(m) ? `<button class="lc-danger" data-lc="delone">${I.trash}<span>Delete for everyone</span></button>` : ''}
     </div></div>`;
 }
+// phones: the chat fills exactly the space above the keyboard, and the page behind it can't scroll
+const vv = window.visualViewport;
+function fitPanel() {
+  if (!vv) return;
+  root.style.setProperty('--lc-vh', vv.height + 'px');
+  root.style.setProperty('--lc-vt', vv.offsetTop + 'px');
+}
+vv?.addEventListener('resize', fitPanel); vv?.addEventListener('scroll', fitPanel);
+function lockPage() { document.documentElement.classList.toggle('lc-lock', !!(ME && open)); if (open) fitPanel(); }
 function render() {
-  if (!ME) { root.innerHTML = ''; root.hidden = true; return; }
+  if (!ME) { root.innerHTML = ''; root.hidden = true; lockPage(); return; }
   root.hidden = false;
+  lockPage();
   if (!open) { root.innerHTML = fab(); return; }
   const keep = document.getElementById('lcIn')?.value || '';
-  root.innerHTML = `<div class="lc-p ${SELECT ? 'selecting' : ''}" role="dialog" aria-label="Live chat">
+  root.innerHTML = `<div class="lc-bd"></div><div class="lc-p ${SELECT ? 'selecting' : ''}" role="dialog" aria-label="Live chat">
     <div class="lc-h" id="lcH">${headHtml()}</div><div id="lcWho">${whoHtml()}</div><div id="lcTabs">${tabsHtml()}</div>
     ${isRoom(VIEW) && INFO ? infoHtml() : isRoom(VIEW) ? `<div class="lc-log" id="lcLog">${logHtml()}</div><div id="lcTyping">${typingHtml()}</div>
     <div class="lc-pop" id="lcPop" ${pop ? '' : 'hidden'}><div class="lc-emo">${EMOJI.map((e) => `<button data-lc="emo" data-e="${e}">${e}</button>`).join('')}</div></div>

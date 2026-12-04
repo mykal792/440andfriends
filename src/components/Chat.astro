@@ -138,8 +138,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-send{flex:none;width:40px;height:40px;border-radius:50%;background:#2d2d2d!important;color:#8aebc1!important;display:grid;place-items:center}
 .lc-send svg{width:20px;height:20px}
 @media (prefers-reduced-motion:reduce){.lc-on::after,.lc-typing i{animation:none}.lc-p{animation:none}}
+.lc-bd{display:none}
 @media (max-width:600px){
-  .lc-p{inset:0;width:auto;height:100dvh;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);z-index:70}
+  .lc-p{inset:auto 0;top:var(--lc-vt,0px);width:auto;height:var(--lc-vh,100dvh);border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);z-index:70;animation:none}
+  /* solid white behind the chat (and behind the keyboard's bar), so the site never peeks through */
+  .lc-bd{display:block;position:fixed;left:0;right:0;top:-100vh;bottom:-100vh;background:#fff;z-index:69}
+  html.lc-lock,html.lc-lock body{overflow:hidden;overscroll-behavior:none}
   .lc-fab{right:16px;width:54px;height:54px}
   .lc-fab.open{display:none}
   .lc-h{padding-top:16px}
