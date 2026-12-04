@@ -3,6 +3,7 @@
 // NEW shows until you've opened the update / voted in the poll.
 import { sb, currentMember } from './supabase.js';
 import { I } from './updates/icons.js';
+import { DATA_URL } from '../data/pages.js';
 
 const box = document.getElementById('wn');
 const BASE = box.dataset.base;
@@ -13,7 +14,23 @@ const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', d
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" onerror="this.remove()">`;
 
-let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false;
+let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null;
+// Touchdown Syndicate reminder: shows from when the week's board is up until the
+// Sunday noon lock, only for members who haven't picked yet. x hides it for that week.
+const TD_URL = `${BASE}/td-syndicate/`;
+const TD_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 19.8c-1.6-4.4.2-10.3 4-13.3 3.4-2.7 8-3 11.6-2.3.7 3.6.4 8.2-2.3 11.6-3 3.8-8.9 5.6-13.3 4z"/><path d="M9 15l6-6M10.5 10.5l1.4 1.4M12.1 8.9l1.4 1.4M8.9 12.1l1.4 1.4"/></svg>';
+async function loadTD() {
+  if (!ME || ME.key === 'dean') return null;
+  try {
+    const r = await fetch(`${DATA_URL}td/current.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const c = await r.json();
+    if (!c.lock || Date.now() >= Date.parse(c.lock)) return null;
+    const { data, error } = await sb.from('td_picks').select('player_id').eq('season', c.season).eq('week', c.week).eq('member_key', ME.key).maybeSingle();
+    if (error || data) return null;
+    return { id: `${c.season}-${c.week}`, week: c.week, lock: c.lock };
+  } catch { return null; }
+}
 
 // "x" on a button hides it until the next update / poll comes out. Logged in, that's
 // saved on your account (member_settings.home_dismissed) so it follows you to every
@@ -41,6 +58,7 @@ async function load() {
     ME ? sb.from('member_settings').select('home_dismissed').eq('member_key', ME.key).maybeSingle() : null,
   ]);
   DB = st?.data?.home_dismissed || {};
+  TD = await loadTD();
   (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   const upd = up.data?.[0] || null;
   let seen = true;
@@ -92,13 +110,15 @@ function pollHTML(p) {
 }
 
 function paint(upd, seen) {
-  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id);
-  if (!showU && !showP) { box.hidden = true; box.innerHTML = ''; return; }
+  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id);
+  if (!showU && !showP && !showT) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   const voted = POLL && mineIdx(POLL).length;
   const upTitle = upd ? (upd.week ? `Week ${upd.week}` : upd.title || 'Weekly update') : '';
   const x = (k, what) => `<button class="wn-x" data-wndismiss="${k}" aria-label="Hide this ${what} until the next one" title="Hide until the next one">${X}</button>`;
+  const lockTxt = TD ? new Date(TD.lock).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }).replace(':00', '') : '';
   box.innerHTML = `<div class="wn-row">
+    ${showT ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${TD_URL}"><span class="wn-ic">${TD_IC}</span><span class="wn-txt"><b><span class="wn-long">Make your TD pick</span><span class="wn-short">TD pick</span></b><small>Week ${TD.week} · locks ${esc(lockTxt)} ET</small></span><span class="wn-go">${I.chev}</span></a>${x('t', 'reminder')}</div>` : ''}
     ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
     ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
   </div>
@@ -128,7 +148,7 @@ box.addEventListener('click', (e) => {
   if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
   if (t.dataset.wndismiss) {
     const k = t.dataset.wndismiss, it = t.closest('.wn-item');
-    setD(k, k === 'u' ? STATE.upd.id : POLL.id);
+    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : POLL.id);
     if (k === 'p') OPEN = false;
     it.classList.add('bye'); box.querySelector('#wnPanel').hidden = !OPEN;
     setTimeout(() => paint(STATE.upd, STATE.seen), 220);
