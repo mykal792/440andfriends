@@ -75,15 +75,19 @@ html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
   .s4-home-stack{width:290px;margin:0 auto;zoom:var(--mz,1)}
   /* the scoreboard adds its own 16px side padding on phones; line it up with the rest */
   html [data-widget=scoreboard]{padding-left:0!important;padding-right:0!important}
+  /* every box runs the full 290px, edge to edge, so the left and right edges line up
+     from top to bottom (the widest boxes, like High Score and Weekly Winners, set the width) */
+  html [data-widget=scoreboard] .rb__races{margin-left:0;margin-right:0}
+  html [data-widget=dot-pot], html [data-widget=standings]{padding-left:0!important;padding-right:0!important}
   .s4-page{padding-top:22px}
   html [data-widget=scoreboard] .rb__titlewrap{margin-top:-14px!important}
   html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:18px}
   /* the profiles widget's small-phone layout, so it always fits 290px */
-  html [data-widget=profiles]{--col:136px;--gap:14px;--row-gap:10px}
+  html [data-widget=profiles]{--col:138px;--gap:14px;--row-gap:10px}
   html [data-widget=profiles] .pp{padding:10px 0}
-  html [data-widget=profiles] .pp-grid{max-width:calc(2 * 136px + 14px)}
+  html [data-widget=profiles] .pp-grid{max-width:calc(2 * 138px + 14px)}
   html [data-widget=profiles] .pp-title{margin-bottom:14px;max-width:290px}
-  html [data-widget=profiles] .pp-card img{width:108px;margin:0 auto}
+  html [data-widget=profiles] .pp-card img{width:124px;margin:0 auto}
   html [data-widget=profiles] .pp-name{margin-top:8px;height:32px;line-height:32px;font-size:13px}
   /* Parts sized from their own width (cqw units) undo the zoom and lay out at real
      size: Safari zooms cqw text a second time (too big, overlapping rows), and
