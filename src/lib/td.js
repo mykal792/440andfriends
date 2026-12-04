@@ -211,6 +211,17 @@ function barView() {
 function moveThumb() { const on = $('#tabs .on'), th = $('#tabs .thumb'); if (on && th) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; } }
 const snapThumb = () => { const th = $('#tabs .thumb'); if (!th) return; th.style.transition = 'none'; moveThumb(); th.offsetWidth; th.style.transition = ''; };
 addEventListener('resize', snapThumb);
+// The pick strip: a column count that divides the players evenly (12 = 6+6 or 4+4+4,
+// never 5+5+2). Most columns that fit with tiles at least 190px wide (150px on phones).
+function fitSlip() {
+  const s = $('.slip'); if (!s) return;
+  const n = s.children.length, w = s.clientWidth, gap = parseFloat(getComputedStyle(s).columnGap) || 8;
+  const max = Math.max(1, Math.min(n, Math.floor((w + gap) / ((w < 560 ? 150 : 190) + gap))));
+  let c = max;
+  for (let k = max; k >= Math.ceil(max / 2); k--) if (n % k === 0) { c = k; break; }
+  s.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`;
+}
+addEventListener('resize', fitSlip);
 if (document.fonts) document.fonts.ready.then(snapThumb);
 
 function render() {
@@ -220,6 +231,7 @@ function render() {
   moveThumb();
   $('#sub').textContent = view === 'picks' ? (locked() ? `Game day · Week ${CUR.week} · who has scored so far` : `Anytime touchdown · Week ${CUR.week} · ${CUR.season} season`) : view === 'results' ? 'Who hit, week by week' : `Hit rate · ${CUR.season} season`;
   $('#view').innerHTML = view === 'picks' ? (locked() ? liveView() : picksView()) : view === 'results' ? resultsView() : boardView();
+  fitSlip();
   barView();
 }
 
