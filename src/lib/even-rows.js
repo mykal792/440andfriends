@@ -13,12 +13,16 @@ const fit = (el) => {
   const best = (cap) => { for (let c = Math.min(n, cap); c > 1; c--) if (n % c === 0) return c; return 1; };
   let c = best(most(min));
   if (c === 1 && n > 1) c = best(most(min * 0.62));
-  const v = `repeat(${c}, minmax(0, 1fr))`;
-  if (el.style.gridTemplateColumns !== v) el.style.gridTemplateColumns = v;
+  if (el.dataset.cols === String(c)) return;
+  el.dataset.cols = c; el.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`;
 };
 let queued = false;
+// chat messages, typing dots etc. change all the time and never hold an avatar grid
+// that needs fitting except the who's-online row; skip everything else in the chat
+const relevant = (list) => list.some((r) => { const t = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+  return !t?.closest?.('.lc-log, #lcTyping, #lcFoot, #lcSheet, .lc-fab') || t.closest('[data-even]'); });
 const all = () => { queued = false; document.querySelectorAll('[data-even]').forEach(fit); };
 const soon = () => { if (!queued) { queued = true; requestAnimationFrame(all); } };
-new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+new MutationObserver((l) => { if (relevant(l)) soon(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
 addEventListener('resize', soon);
 soon();

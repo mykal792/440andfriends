@@ -291,6 +291,15 @@ function fitPanel() {
   if (atBottom) scrollDown(true);
 }
 vv?.addEventListener('resize', fitPanel); vv?.addEventListener('scroll', fitPanel);
+// iPhone sometimes misses the "keyboard closed" resize, leaving the panel half height:
+// measure again a moment after the keyboard opens or closes, and on any window resize
+const refit = () => [120, 400, 800].forEach((ms) => setTimeout(() => { if (open) fitPanel(); }, ms));
+root.addEventListener('focusin', refit); root.addEventListener('focusout', refit); addEventListener('resize', refit);
+// tapping Send (or the emoji button) mustn't take the focus off the text box, so the
+// keyboard stays up like in Messages instead of closing and reopening
+['pointerdown', 'mousedown'].forEach((ev) => root.addEventListener(ev, (e) => {
+  if (e.target.closest('.lc-send, [data-lc=pop], [data-lc=emo]') && document.activeElement?.id === 'lcIn') e.preventDefault();
+}));
 let lockedY = null;
 function lockPage() {
   const on = !!(ME && open) && matchMedia('(max-width:600px)').matches, b = document.body.style;
@@ -326,7 +335,22 @@ function redrawLog() {
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80, top = log.scrollTop;
   log.innerHTML = logHtml(); if (atBottom) scrollDown(true); else log.scrollTop = top;
 }
-const redrawFoot = () => { const f = document.getElementById('lcFoot'); if (f) { const keep = document.getElementById('lcIn')?.value || ''; f.innerHTML = footHtml(); const i = document.getElementById('lcIn'); if (i) i.value = keep; } };
+// Redraw the bottom bar. If the text box is already there, update what's around it and
+// keep the box itself: replacing a focused box closes the phone keyboard (and on iPhone
+// left the chat squeezed to half the screen after every send).
+const redrawFoot = () => {
+  const f = document.getElementById('lcFoot'); if (!f) return;
+  const i = document.getElementById('lcIn'), t = document.createElement('div'); t.innerHTML = footHtml();
+  const ni = t.querySelector('#lcIn');
+  if (i && ni) {
+    ['lcHere', 'lcBar'].forEach((id) => { const a = document.getElementById(id), b = t.querySelector('#' + id); if (a && b) a.innerHTML = b.innerHTML; });
+    i.placeholder = ni.placeholder;
+    const s = f.querySelector('.lc-send'), ns = t.querySelector('.lc-send'); if (s && ns) { s.innerHTML = ns.innerHTML; s.setAttribute('aria-label', ns.getAttribute('aria-label')); }
+    f.querySelector('.lc-ib')?.classList.toggle('open', !!pop);
+    return;
+  }
+  const keep = i?.value || ''; f.innerHTML = t.innerHTML; const j = document.getElementById('lcIn'); if (j) j.value = keep;
+};
 const redrawSheet = () => { const s = document.getElementById('lcSheet'); if (s) s.innerHTML = sheetHtml(); };
 function scrollDown(force) { const l = document.getElementById('lcLog'); if (l && force) l.scrollTop = l.scrollHeight; }
 function markSeen() { if (!isRoom(VIEW) || !MSGS.length) return; SEEN[VIEW] = Math.max(SEEN[VIEW] || 0, +MSGS[MSGS.length - 1].id); saveSeen(); }
@@ -468,7 +492,8 @@ async function send() {
   const { data, error } = await sb.from('chat_messages').insert(row).select(EXTRAS ? COLS + ', room' : 'id, room, author, body, created_at').single();
   if (error) { const j = document.getElementById('lcIn'); if (j) j.value = v; alert("That message didn't send. Check your connection and try again."); return; }
   if (!byId(data.id)) { ALL.push({ room: row.room, ...data }); syncView(); }
-  markSeen(); redrawLog(); scrollDown(true); document.getElementById('lcIn')?.focus();
+  markSeen(); redrawLog(); scrollDown(true);
+  if (matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();   // phones: focus never left, so no refocus
 }
 async function react(mid, r) {
   const cur = RXS[mid]?.[ME.key], next = cur === r ? null : r;
