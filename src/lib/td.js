@@ -46,7 +46,12 @@ const weekPicks = (w) => PICKS.filter((p) => p.week === w);
 const curPicks = () => (CUR ? Object.fromEntries(weekPicks(CUR.week).map((p) => [p.member_key, p])) : {});
 const oddsOf = (w, id, pick) => (WEEKS[w]?.players?.[id]?.o) || pick?.odds || null;
 const tdsOf = (w, id) => WEEKS[w]?.players?.[id]?.s;
+// A player who didn't play (ruled out / inactive): his pick never went in. No parlay
+// leg, no $0.50, not on the leaderboard. The robot sets "out" from Yahoo.
+const voided = (p) => !!WEEKS[p.week]?.players?.[p.player_id]?.out;
+const counted = (picks) => picks.filter((p) => !voided(p));
 function parlay(w, picks) {
+  picks = counted(picks);
   const d = picks.reduce((x, p) => { const o = oddsOf(w, p.player_id, p); return x * (o ? dec(o) : 1); }, 1), stake = picks.length * STAKE;
   return { n: picks.length, stake, pay: stake * d, am: picks.length ? (d >= 2 ? '+' + Math.round((d - 1) * 100).toLocaleString('en-US') : '-' + Math.round(100 / (d - 1))) : '—' };
 }
@@ -91,12 +96,12 @@ function picksView() {
   const takenBy = (id) => Object.keys(picks).find((m) => picks[m].player_id === id);
   const strip = M.map((m) => { const pk = picks[m]; const p = pk && (players[pk.player_id] || { n: pk.player_name, t: pk.team, p: pk.pos });
     return `<div class="mt ${p ? '' : 'none'} ${m === ME?.key ? 'me' : ''}">${av(m)}<div><span class="nm d">${m === ME?.key ? 'You' : esc(NAMES[m] || m)}${p ? `<span class="ab" style="color:${TC[p.t] || '#333333'}">· ${esc(p.t)}</span>` : ''}</span><span class="pk" title="${p ? esc(p.n) : ''}">${p ? `<span class="pos sm" data-p="${p.p}">${p.p}</span><span class="fnm">${esc(short(p.n))}</span><span class="lnm">${esc(last(p.n))}</span>` : 'No pick yet'}</span></div>${p ? badge(p.t) : ''}</div>`; }).join('');
-  const show = (p) => (filt === 'All' || (filt === 'Open' ? !takenBy(p.id) : p.p === filt)) && (q ? (p.n + ' ' + p.t).toLowerCase().includes(q) : !p.x);
+  const show = (p) => (p.inj !== 'O' || takenBy(p.id)) && (filt === 'All' || (filt === 'Open' ? !takenBy(p.id) : p.p === filt)) && (q ? (p.n + ' ' + p.t).toLowerCase().includes(q) : !p.x);
   const order = (a, b) => 'QBRBWRTE'.indexOf(a.p) - 'QBRBWRTE'.indexOf(b.p) || (a.r ?? 9) - (b.r ?? 9);
   const byTeam = {};
   Object.values(players).forEach((p) => { (byTeam[p.t] = byTeam[p.t] || []).push(p); });
   const row = (p) => { const by = takenBy(p.id), mine = by && by === ME?.key, cls = mine ? 'mine' : by ? 'taken' : sel === p.id ? 'sel' : '';
-    return `<button class="pl ${cls}" data-p="${esc(p.id)}" ${by && !mine ? 'disabled' : ''}><span class="pos" data-p="${p.p}">${p.p}</span><span class="n">${esc(p.n)}${p.inj ? ` <small class="inj" title="${p.inj === 'Q' ? 'Questionable' : 'Doubtful'}">${p.inj}</small>` : ''}</span>${od(p.o)}<span class="t">${by && !mine ? av(by) : mine ? '<span class="c">YOURS</span>' : `<span class="c">${p.td} TD</span>`}</span></button>`; };
+    return `<button class="pl ${cls}" data-p="${esc(p.id)}" ${by && !mine ? 'disabled' : ''}><span class="pos" data-p="${p.p}">${p.p}</span><span class="n">${esc(p.n)}${p.inj ? ` <small class="inj" title="${{ Q: 'Questionable', D: 'Doubtful', O: 'Ruled out' }[p.inj]}">${p.inj}</small>` : ''}</span>${od(p.o)}<span class="t">${by && !mine ? av(by) : mine ? '<span class="c">YOURS</span>' : `<span class="c">${p.td} TD</span>`}</span></button>`; };
   const games = CUR.games.map((g) => { const A = (byTeam[g.a] || []).filter(show).sort(order), H = (byTeam[g.h] || []).filter(show).sort(order);
     if (!A.length && !H.length) return '';
     const snf = Number(etTime(g.kick, { hour: 'numeric', hour12: false })) >= 19;
@@ -120,23 +125,24 @@ function liveView() {
   const rows = M.filter((m) => picks.some((p) => p.member_key === m)).map((m) => {
     const pk = picks.find((p) => p.member_key === m), p = CUR.players[pk.player_id] || { n: pk.player_name, t: pk.team, p: pk.pos };
     const g = gOf(p.t) || {}, s = p.s ?? tdsOf(CUR.week, pk.player_id);
-    const st = s > 0 ? 'hit' : g.state === 'post' ? 'miss' : g.state === 'in' ? 'live' : 'up';
+    const st = p.out && !(s > 0) ? 'out' : s > 0 ? 'hit' : g.state === 'post' ? 'miss' : g.state === 'in' ? 'live' : 'up';
     const score = g.state && g.state !== 'pre' && g.as != null ? ` · ${g.a} ${g.as}, ${g.h} ${g.hs}` : '';
-    const txt = st === 'up' ? kick(g) : st === 'live' ? `${g.clock || 'Playing now'}${score}` : g.state === 'post' ? `Final${score}` : `${g.clock || ''}${score}`;
+    const txt = st === 'out' ? 'Didn’t play · doesn’t count' : st === 'up' ? kick(g) : st === 'live' ? `${g.clock || 'Playing now'}${score}` : g.state === 'post' ? `Final${score}` : `${g.clock || ''}${score}`;
     return { m, pk, p, st, txt };
   });
-  const hits = rows.filter((r) => r.st === 'hit'), dead = rows.filter((r) => r.st === 'miss'), wait = rows.filter((r) => r.st === 'live' || r.st === 'up');
+  const outs = rows.filter((r) => r.st === 'out'), hits = rows.filter((r) => r.st === 'hit'), dead = rows.filter((r) => r.st === 'miss'), wait = rows.filter((r) => r.st === 'live' || r.st === 'up');
   const P = parlay(CUR.week, picks), sat = M.filter((m) => !picks.some((p) => p.member_key === m));
-  const row = (r) => `<div class="rr ${r.st === 'hit' ? 'hit' : r.st === 'miss' ? 'miss' : 'wait'}"><span class="fc">${av(r.m)}</span><div><div class="who d">${esc(NAMES[r.m] || r.m)}</div><div class="pn">${esc(r.p.n)}</div><div class="st ${r.st === 'live' ? 'on' : ''}">${esc(r.txt)}</div></div>${od(oddsOf(CUR.week, r.pk.player_id, r.pk))}<span class="ck">${r.st === 'hit' ? CHK : r.st === 'live' ? '<i class="ld big" title="Playing now"></i>' : r.st === 'miss' ? NOCHK : LATER}</span></div>`;
+  const row = (r) => `<div class="rr ${r.st === 'hit' ? 'hit' : r.st === 'miss' || r.st === 'out' ? 'miss' : 'wait'}"><span class="fc">${av(r.m)}</span><div><div class="who d">${esc(NAMES[r.m] || r.m)}</div><div class="pn">${esc(r.p.n)}</div><div class="st ${r.st === 'live' ? 'on' : ''}">${esc(r.txt)}</div></div>${od(oddsOf(CUR.week, r.pk.player_id, r.pk))}<span class="ck">${r.st === 'hit' ? CHK : r.st === 'out' ? NOCHK : r.st === 'live' ? '<i class="ld big" title="Playing now"></i>' : r.st === 'miss' ? NOCHK : LATER}</span></div>`;
   const states = CUR.games.map((g) => g.state || 'pre');
   const where = states.every((s) => s === 'post') ? 'All Sunday games are final' : states.some((s) => s === 'in') ? 'Games on now' : states.some((s) => s === 'post') ? 'Between games' : 'Kickoff at 1:00';
   return `<div class="lock"><div><b class="d"><i class="ld"></i>Week ${CUR.week} · live</b><small>${where}${sat.length ? ` · sat out: ${sat.map((m) => esc(NAMES[m] || m)).join(', ')}` : ''}</small></div>
-    <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${hits.length} of ${rows.length} scored</span><span class="meter"><i style="width:${rows.length ? hits.length / rows.length * 100 : 0}%"></i></span></div></div>
+    <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${hits.length} of ${rows.length - outs.length} scored</span><span class="meter"><i style="width:${rows.length - outs.length ? hits.length / (rows.length - outs.length) * 100 : 0}%"></i></span></div></div>
     <div class="par"><div><small class="d">Parlay · ${P.n} legs</small><b class="d">${usd(P.stake)}</b></div><div><small class="d">Odds</small><b class="d">${P.am}</b></div>${dead.length ? `<div><small class="d">Parlay</small><b class="d">Busted</b></div>` : !wait.length && rows.length ? `<div class="hi"><small class="d">Parlay</small><b class="d">Won</b></div>` : `<div class="hi"><small class="d">Parlay</small><b class="d">Alive<small style="display:inline;margin-left:6px">${wait.length} to go</small></b></div>`}<div><small class="d">Pays if all hit</small><b class="d">${usd(P.pay)}</b></div></div>
     ${!rows.length ? '<p class="byes">No picks this week.</p>' : ''}
     ${wait.length ? `<p class="grp d">Still to score · ${wait.length}</p><div class="res">${wait.map(row).join('')}</div>` : ''}
     ${hits.length ? `<p class="grp d">Scored · ${hits.length}</p><div class="res">${hits.map(row).join('')}</div>` : ''}
-    ${dead.length ? `<p class="grp d">No touchdown · ${dead.length}</p><div class="res">${dead.map(row).join('')}</div>` : ''}`;
+    ${dead.length ? `<p class="grp d">No touchdown · ${dead.length}</p><div class="res">${dead.map(row).join('')}</div>` : ''}
+    ${outs.length ? `<p class="grp d">Didn’t play · ${outs.length}</p><div class="res">${outs.map(row).join('')}</div>` : ''}`;
 }
 
 // --- Results (finished weeks) ------------------------------------------------------
@@ -146,18 +152,18 @@ function resultsView() {
   if (!ME) return `<p class="tdn"><b>Log in to see the results.</b> <a href="${BASE}/login/">Log in</a> with your league email.</p>`;
   if (!weeks.length) return '<div class="lock"><div><b class="d">No results yet</b><small>Each week shows up here once its Sunday games are final.</small></div></div>';
   if (!weeks.includes(wk)) wk = weeks[weeks.length - 1];
-  const picks = weekPicks(wk), hit = picks.filter((p) => tdsOf(wk, p.player_id) > 0).length;
+  const picks = weekPicks(wk), live = counted(picks), hit = live.filter((p) => tdsOf(wk, p.player_id) > 0).length;
   const missing = M.filter((m) => !picks.some((p) => p.member_key === m));
-  const P = parlay(wk, picks), miss = picks.length - hit;
-  const long = picks.filter((p) => tdsOf(wk, p.player_id) > 0 && oddsOf(wk, p.player_id, p)).sort((a, b) => dec(oddsOf(wk, b.player_id, b)) - dec(oddsOf(wk, a.player_id, a)))[0];
+  const P = parlay(wk, picks), miss = live.length - hit;
+  const long = live.filter((p) => tdsOf(wk, p.player_id) > 0 && oddsOf(wk, p.player_id, p)).sort((a, b) => dec(oddsOf(wk, b.player_id, b)) - dec(oddsOf(wk, a.player_id, a)))[0];
   const i = weeks.indexOf(wk);
   const arrow = (w, dir) => `<button class="wbtn" data-w="${w ?? ''}" ${w == null ? 'disabled' : ''} aria-label="${dir < 0 ? 'Previous' : 'Next'} week"><svg viewBox="0 0 14 16"><path d="${dir < 0 ? 'M12 2v12L2 8z' : 'M2 2v12l10-6z'}" fill="currentColor"/></svg></button>`;
   return `<div class="lock"><div><b class="d">Week ${wk} results</b><small>${missing.length ? `Sat out: ${missing.map((m) => esc(NAMES[m] || m)).join(', ')}` : 'Everyone picked'}</small></div><div class="wbtns">${arrow(weeks[i - 1], -1)}${arrow(weeks[i + 1], 1)}</div>
-    <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${hit} of ${picks.length} scored</span><span class="meter"><i style="width:${picks.length ? hit / picks.length * 100 : 0}%"></i></span></div></div>
+    <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${hit} of ${live.length} scored</span><span class="meter"><i style="width:${live.length ? hit / live.length * 100 : 0}%"></i></span></div></div>
     <div class="par"><div><small class="d">Parlay · ${P.n} legs</small><b class="d">${usd(P.stake)}</b></div><div><small class="d">Odds</small><b class="d">${P.am}</b></div>${miss ? `<div><small class="d">Result</small><b class="d">Lost<small style="display:inline;margin-left:6px">${miss} missed</small></b></div>` : `<div class="hi"><small class="d">Won</small><b class="d">${usd(P.pay)}</b></div>`}<div><small class="d">Long shot</small><b class="d">${long ? esc(oddsOf(wk, long.player_id, long)) : '—'}${long ? `<small style="display:inline;margin-left:6px">${esc(last(long.player_name))}</small>` : ''}</b></div></div>
     <div style="height:10px"></div>
-    <div class="res">${picks.slice().sort((a, b) => (tdsOf(wk, b.player_id) > 0) - (tdsOf(wk, a.player_id) > 0)).map((p) => { const ok = tdsOf(wk, p.player_id) > 0;
-      return `<div class="rr ${ok ? 'hit' : 'miss'}"><span class="fc">${av(p.member_key)}</span><div><div class="who d">${esc(NAMES[p.member_key] || p.member_key)}</div><div class="pn">${esc(p.player_name)} <span class="who">${esc(p.team)} ${esc(p.pos)}</span></div></div>${od(oddsOf(wk, p.player_id, p))}<span class="ck" title="${ok ? 'Scored a touchdown' : 'No touchdown'}">${ok ? CHK : NOCHK}</span></div>`; }).join('')}</div>`;
+    <div class="res">${picks.slice().sort((a, b) => (tdsOf(wk, b.player_id) > 0) - (tdsOf(wk, a.player_id) > 0)).map((p) => { const ok = tdsOf(wk, p.player_id) > 0, out = !ok && voided(p);
+      return `<div class="rr ${ok ? 'hit' : 'miss'}"><span class="fc">${av(p.member_key)}</span><div><div class="who d">${esc(NAMES[p.member_key] || p.member_key)}</div><div class="pn">${esc(p.player_name)} <span class="who">${esc(p.team)} ${esc(p.pos)}</span></div>${out ? '<div class="st">Didn’t play · doesn’t count</div>' : ''}</div>${od(oddsOf(wk, p.player_id, p))}<span class="ck" title="${ok ? 'Scored a touchdown' : out ? 'Didn’t play' : 'No touchdown'}">${ok ? CHK : NOCHK}</span></div>`; }).join('')}</div>`;
 }
 
 // --- Leaderboard ------------------------------------------------------------------------
@@ -165,15 +171,15 @@ function boardView() {
   if (!ME) return `<p class="tdn"><b>Log in to see the leaderboard.</b> <a href="${BASE}/login/">Log in</a> with your league email.</p>`;
   const weeks = doneWeeks();
   const st = M.map((m) => {
-    const mine = weeks.map((w) => weekPicks(w).find((p) => p.member_key === m));
+    const mine = weeks.map((w) => counted(weekPicks(w)).find((p) => p.member_key === m));
     const made = mine.filter(Boolean), hits = made.filter((p) => tdsOf(p.week, p.player_id) > 0).length;
     let n = 0; const lastHit = made.length ? tdsOf(made[made.length - 1].week, made[made.length - 1].player_id) > 0 : null;
     for (let i = made.length - 1; i >= 0 && (tdsOf(made[i].week, made[i].player_id) > 0) === lastHit; i--) n++;
-    const owed = PICKS.filter((p) => p.member_key === m && (p.week !== CUR.week || locked())).length * STAKE;
+    const owed = counted(PICKS.filter((p) => p.member_key === m && (p.week !== CUR.week || locked()))).length * STAKE;
     return { m, made: made.length, hits, pct: made.length ? hits / made.length : 0, n, lastHit, lastWk: made.length ? made[made.length - 1].week : null, owed };
   }).sort((a, b) => b.pct - a.pct || b.hits - a.hits || b.made - a.made);
   const made = st.reduce((a, s) => a + s.made, 0), hits = st.reduce((a, s) => a + s.hits, 0);
-  const won = weeks.filter((w) => { const p = weekPicks(w); return p.length && p.every((x) => tdsOf(w, x.player_id) > 0); }).length;
+  const won = weeks.filter((w) => { const p = counted(weekPicks(w)); return p.length && p.every((x) => tdsOf(w, x.player_id) > 0); }).length;
   const owedAll = st.reduce((a, s) => a + s.owed, 0);
   const when = (s) => s.lastWk === weeks[weeks.length - 1] ? 'last week' : 'last time';
   const icon = (s) => !s.made ? '' : s.lastHit ? (s.n >= 3 ? `<span class="sti" title="On fire: hit ${s.n} in a row">${FIRE}</span>` : '') : `<span class="sti" title="Cold: missed ${s.n === 1 ? when(s) : s.n + ' in a row'}">${SNOW}</span>`;
@@ -192,7 +198,7 @@ function barView() {
   bar.hidden = !show; document.body.classList.toggle('td-bar', !!show);
   if (!show) return;
   if (sel) { const p = CUR.players[sel]; bar.innerHTML = `<div class="w"><small class="d">Your pick${mine ? ' (replaces ' + esc(mine.player_name) + ')' : ''}</small><b>${esc(p.n)}</b>${od(p.o)} <small style="display:inline">${p.t} ${p.p} · adds $0.50 to your tab</small></div><div style="display:flex;gap:8px"><button class="btn d ghost" data-cancel>Cancel</button><button class="btn d" data-submit>Submit pick</button></div>`; }
-  else bar.innerHTML = `<div class="w"><small class="d">Your pick is in</small><b>${esc(mine.player_name)}</b>${od(oddsOf(CUR.week, mine.player_id, mine))} <small style="display:inline">${esc(mine.team)} ${esc(mine.pos)} · change it until Sun noon</small></div><button class="btn d ghost" data-drop>Take it back</button>`;
+  else bar.innerHTML = `<div class="w"><small class="d">Your pick is in</small><b>${esc(mine.player_name)}</b>${od(oddsOf(CUR.week, mine.player_id, mine))} <small style="display:inline">${CUR.players[mine.player_id]?.inj === 'O' ? 'He’s been ruled out. Switch before Sun noon' : `${esc(mine.team)} ${esc(mine.pos)} · change it until Sun noon`}</small></div><button class="btn d ghost" data-drop>Take it back</button>`;
 }
 
 function moveThumb() { const on = $('#tabs .on'), th = $('#tabs .thumb'); if (on && th) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; } }
