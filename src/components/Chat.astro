@@ -139,6 +139,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-send svg{width:20px;height:20px}
 @media (prefers-reduced-motion:reduce){.lc-on::after,.lc-typing i{animation:none}.lc-p{animation:none}}
 .lc-bd{display:none}
+/* nothing in the chat is selectable text (iPhone's long-press copy bar), except the boxes you type in */
+.lc-p{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.lc-p input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (max-width:600px){
   .lc-p{inset:auto 0;top:var(--lc-vt,0px);width:auto;height:var(--lc-vh,100dvh);border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);z-index:70;animation:none}
   /* solid white behind the chat (and behind the keyboard's bar), so the site never peeks through */

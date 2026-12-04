@@ -263,11 +263,20 @@ function sheetHtml() {
 const vv = window.visualViewport;
 function fitPanel() {
   if (!vv) return;
+  const l = document.getElementById('lcLog'), atBottom = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80;
   root.style.setProperty('--lc-vh', vv.height + 'px');
   root.style.setProperty('--lc-vt', vv.offsetTop + 'px');
+  if (atBottom) scrollDown(true);
 }
 vv?.addEventListener('resize', fitPanel); vv?.addEventListener('scroll', fitPanel);
-function lockPage() { document.documentElement.classList.toggle('lc-lock', !!(ME && open)); if (open) fitPanel(); }
+let lockedY = null;
+function lockPage() {
+  const on = !!(ME && open) && matchMedia('(max-width:600px)').matches, b = document.body.style;
+  if (on && lockedY === null) { lockedY = scrollY; Object.assign(b, { position: 'fixed', top: -lockedY + 'px', left: '0', right: '0' }); }
+  if (!on && lockedY !== null) { Object.assign(b, { position: '', top: '', left: '', right: '' }); scrollTo(0, lockedY); lockedY = null; }
+  document.documentElement.classList.toggle('lc-lock', on);
+  if (on) fitPanel();
+}
 function render() {
   if (!ME) { root.innerHTML = ''; root.hidden = true; lockPage(); return; }
   root.hidden = false;
@@ -467,28 +476,33 @@ async function deleteIds(ids) {
 /* ---------- picking a message: double-click, double-tap, press and hold, right-click ---------- */
 function openSheet(id) {
   if (SELECT) return;
-  ACT = id; pop = false; document.getElementById('lcPop')?.setAttribute('hidden', '');
+  ACT = id; sheetAt = Date.now(); pop = false; document.getElementById('lcPop')?.setAttribute('hidden', '');
   redrawSheet(); navigator.vibrate?.(8);
   root.querySelectorAll('.lc-b.hl').forEach((b) => b.classList.remove('hl'));
   root.querySelector(`.lc-b[data-mid="${id}"]`)?.classList.add('hl');
 }
 function closeSheet() { ACT = null; redrawSheet(); root.querySelectorAll('.lc-b.hl').forEach((b) => b.classList.remove('hl')); }
-let press = null, lastTap = { id: null, t: 0 };
-root.addEventListener('pointerdown', (e) => {
-  const b = e.target.closest('.lc-b'); if (!b || e.target.closest('a') || SELECT) return;
-  const id = b.dataset.mid, x = e.clientX, y = e.clientY;
-  press = { id, x, y, timer: setTimeout(() => { press.fired = true; openSheet(id); }, 480) };
-});
-const endPress = () => { if (press) clearTimeout(press.timer); };
-root.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) { clearTimeout(press.timer); press = null; } });
-root.addEventListener('pointercancel', () => { endPress(); press = null; });
-root.addEventListener('pointerup', (e) => {
-  if (!press) return; endPress();
-  const p = press; press = null; if (p.fired) return;
-  if (e.pointerType === 'mouse') return; // mouse uses dblclick
+// Phones use touch events (iPhone Safari is unreliable with pointer events for this):
+// double-tap a bubble, or press and hold it. Mouse: double-click or right-click.
+let press = null, lastTap = { id: null, t: 0, x: 0, y: 0 }, sheetAt = 0;
+root.addEventListener('touchstart', (e) => {
+  const b = e.target.closest('.lc-b'); if (!b || e.target.closest('a') || SELECT || e.touches.length > 1) { press = null; return; }
+  const id = b.dataset.mid, { clientX: x, clientY: y } = e.touches[0];
+  press = { id, x, y, timer: setTimeout(() => { press.fired = true; openSheet(id); }, 450) };
+}, { passive: true });
+root.addEventListener('touchmove', (e) => {
+  if (!press) return; const t = e.touches[0];
+  if (Math.hypot(t.clientX - press.x, t.clientY - press.y) > 10) { clearTimeout(press.timer); press = null; }
+}, { passive: true });
+root.addEventListener('touchcancel', () => { if (press) clearTimeout(press.timer); press = null; });
+root.addEventListener('touchend', (e) => {
+  if (!press) return; clearTimeout(press.timer);
+  const p = press; press = null;
+  if (p.fired) { e.preventDefault(); return; }  // the hold already opened the sheet: no tap, no text selection
   const now = Date.now();
-  if (lastTap.id === p.id && now - lastTap.t < 320) { lastTap = { id: null, t: 0 }; openSheet(p.id); }
-  else lastTap = { id: p.id, t: now };
+  if (lastTap.id === p.id && now - lastTap.t < 450 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
+    e.preventDefault(); lastTap = { id: null, t: 0 }; openSheet(p.id);
+  } else lastTap = { id: p.id, t: now, x: p.x, y: p.y };
 });
 root.addEventListener('dblclick', (e) => { const b = e.target.closest('.lc-b'); if (!b || e.target.closest('a')) return; e.preventDefault(); window.getSelection()?.removeAllRanges(); openSheet(b.dataset.mid); });
 root.addEventListener('contextmenu', (e) => { const b = e.target.closest('.lc-b'); if (!b) return; e.preventDefault(); if (!ACT) openSheet(b.dataset.mid); });
@@ -515,6 +529,7 @@ root.addEventListener('click', async (e) => {
   if (menuOpen && !e.target.closest('.lc-menu, [data-lc=menu]')) { menuOpen = false; redrawBits(); }
   const t = e.target.closest('[data-lc]'); if (!t) return;
   const a = t.dataset.lc, cur = ACT && byId(ACT);
+  if (ACT && t.closest('.lc-sheet, .lc-scrim') && Date.now() - sheetAt < 400) return;  // finger still lifting from the hold
   if (a === 'toggle') { open = !open; whoOpen = false; menuOpen = false; pop = false; ACT = null; SELECT = null; if (open) markSeen(); render(); if (open && matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus(); }
   else if (a === 'who') { whoOpen = !whoOpen; menuOpen = false; redrawBits(); }
   else if (a === 'menu') { menuOpen = !menuOpen; redrawBits(); }
