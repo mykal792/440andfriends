@@ -37,13 +37,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-who{display:none;padding:2px 14px 10px;border-bottom:2px solid #f0f0ee}
 .lc-who.open{display:block}
 .lc-who>div{display:flex;flex-wrap:wrap;gap:8px 6px}
-.lc-who>div>span{width:52px}
+.lc-who>div>*{width:52px}
 .lc-off{margin:8px 0 0;font-size:12px;color:#9a9a98}
-.lc-who>div>span{display:grid;justify-items:center;gap:3px;position:relative}
-.lc-who>div>span:not(.live) .lc-av{opacity:.35;filter:grayscale(1)}
-.lc-who>div>span:not(.live) small{color:#bababa}
-.lc-who>div>span.live small{color:#2d2d2d;font-weight:600}
-.lc-who>div>span.live::after{content:"";position:absolute;top:26px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--lc-g);box-shadow:0 0 0 2px #fff}
+.lc-who>div>*{display:grid;justify-items:center;gap:3px;position:relative}
+.lc-who>div>:not(.live) .lc-av{opacity:.35;filter:grayscale(1)}
+.lc-who>div>:not(.live) small{color:#bababa}
+.lc-who>div>.live small{color:#2d2d2d;font-weight:600}
+.lc-who>div>.live::after{content:"";position:absolute;top:26px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--lc-g);box-shadow:0 0 0 2px #fff}
 .lc-who .lc-av{width:36px;height:36px}
 .lc-who small{font-size:10px;color:#5e5e5e;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lc-inc{display:flex;align-items:center;gap:6px;font-size:12px;color:#5e5e5e;margin:10px 0 0;background:#f3f3f1;border-radius:12px;padding:7px 10px}
@@ -144,6 +144,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .lc-fab.open{display:none}
   .lc-h{padding-top:16px}
 }
+.lc-who>div>button{display:grid;justify-items:center;gap:3px;border-radius:12px;padding:2px 0!important}
+.lc-who>div>button:hover{background:#f3f3f1!important}
+.lc-tabs{display:flex;align-items:center;padding:0 12px 10px;border-bottom:2px solid #f0f0ee}
+.lc-seg{display:flex;background:#ececea;border-radius:999px;padding:3px;gap:2px;width:100%}
+.lc-seg button{flex:1;position:relative;border-radius:999px;padding:8px 10px 7px!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase;color:#6f6f6c!important;display:flex!important;align-items:center;justify-content:center;gap:6px}
+.lc-seg button.on{background:#2d2d2d!important;color:#fff!important}
+.lc-seg b{min-width:18px;height:18px;border-radius:9px;background:#8aebc1;color:#2d2d2d;font:400 11px/18px var(--display);padding:0 5px}
+.lc-nd{width:8px;height:8px;border-radius:50%;background:#1f9e6a}
+.lc-tabs.dm{gap:10px}
+.lc-back{display:flex!important;align-items:center;gap:2px;padding:7px 10px 7px 4px!important;border-radius:999px;background:#ececea!important;font:400 12px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase}
+.lc-back svg{width:16px;height:16px}
+.lc-with{display:flex;align-items:center;gap:8px;position:relative;min-width:0}
+.lc-with .lc-av{width:34px;height:34px}
+.lc-with b{display:block;font-size:14px;font-weight:600;line-height:1.2}.lc-with small{display:block;font-size:11px;color:#808285}
+.lc-dot{position:absolute;left:25px;top:24px;width:10px;height:10px;border-radius:50%;background:#1f9e6a;box-shadow:0 0 0 2px #fff}
+.lc-list{flex:1;overflow:auto;overscroll-behavior:contain;padding:10px;display:flex;flex-direction:column;gap:2px;background:#fafaf9}
+.lc-new{display:flex!important;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;padding:12px!important;border-radius:999px;background:#2d2d2d!important;color:#fff!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase}
+.lc-new svg{width:18px;height:18px;color:#8aebc1}
+.lc-conv{display:flex!important;align-items:center;gap:10px;padding:10px 8px!important;border-radius:14px;text-align:left;width:100%}
+.lc-conv:hover{background:#f0f0ee!important}
+.lc-cf{position:relative;flex:none}.lc-cf .lc-av{width:42px;height:42px}
+.lc-cf .lc-dot{left:31px;top:31px}
+.lc-cm{flex:1;min-width:0}
+.lc-cm b{display:block;font-size:14px;font-weight:600}
+.lc-cm small{display:block;font-size:12.5px;color:#808285;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-conv.unread .lc-cm small{color:#2d2d2d;font-weight:600}
+.lc-ct{display:grid;justify-items:end;gap:4px;font-size:11px;color:#9a9a98;flex:none}
+.lc-ct b{min-width:20px;height:20px;border-radius:10px;background:#8aebc1;color:#2d2d2d;font:400 11px/20px var(--display);text-align:center;padding:0 5px}
+.lc-empty2{margin:20px 12px;text-align:center;font-size:13px;color:#808285}
 </style>
 
 <script>
