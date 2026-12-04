@@ -211,6 +211,10 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nlist a.s4-unread{background:#effcf6}
 .s4-nlist a.s4-unread:hover{background:#e9fbf3}
 .s4-nlist img{width:36px;height:36px;border-radius:50%;display:block;background:var(--panel)}
+.s4-nface{position:relative;width:36px;height:36px}
+.s4-nlist .s4-rpsb{position:absolute;right:-4px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#333333;color:#8aebc1;box-shadow:0 0 0 2px #fff;display:grid;place-items:center}
+.s4-nlist .s4-rpsb svg{width:13px;height:13px;display:block}
+.s4-rpst{display:inline-block;background:#333333;color:#8aebc1;border-radius:999px;font:400 9.5px/1 var(--display);letter-spacing:.06em;padding:4px 6px 3px;margin-right:6px;vertical-align:2px}
 .s4-nlist i{font-style:normal;font-weight:600}
 .s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
 .s4-nempty{margin:0;padding:18px 10px;text-align:center;color:#6f6f6c}
@@ -275,6 +279,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 <script>
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
+import rpsArt from './icons/rps.svg?raw';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
 const btn = document.getElementById('s4MeBtn');
@@ -305,12 +310,32 @@ const wanted = (n) => PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.k
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const link = (n) => n.kind === 'rps' ? `${base}/rps/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+// RPS notices: a quick hit, not the play-by-play. The database writes the long
+// version; the bell boils it down by what kind of notice it is.
+const RPS_IC = rpsArt.replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:13px');
+function rpsText(n, who) {
+  const b = String(n.body || ''), tag = '<span class="s4-rpst">RPS</span>';
+  const vsName = (b.match(/ with ([^:.]+)/) || [])[1];
+  const rd = (b.match(/round (\d+)/) || [])[1];
+  let t;
+  if (b.startsWith('challenged you')) t = `${who} challenged you`;
+  else if (b.startsWith('threw first') || b.startsWith('is still waiting')) t = `Your turn against ${who}`;
+  else if (b.startsWith('nudged you')) t = `${who} nudged you. Your turn`;
+  else if (b.startsWith('answered round')) t = b.includes('you took it') ? `You won round ${rd} against ${who}` : b.includes('he took it') ? `${who} won round ${rd}` : `Round ${rd} against ${who} was a tie`;
+  else if (b.startsWith('beat you')) t = `${who} beat you`;
+  else if (b.startsWith('lost to you')) t = `You beat ${who}!`;
+  else if (b.startsWith('wins your')) t = `${who} wins by forfeit`;
+  else if (b.startsWith('forfeited')) t = `You win by forfeit against ${who}`;
+  else if (b.startsWith('started a public')) t = `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
+  else t = `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
+  return `${tag}${t}`;
+}
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
   if (n.kind === 'poll') return `${who} started a poll: <i>${esc(n.body)}</i>`;
   if (n.kind === 'reply') return `${who} replied to your comment: “${esc(n.body)}”`;
-  if (n.kind === 'rps') return `${who} ${esc(String(n.body).replace(/Rock Paper Scissors/g, 'RPS'))}`;
+  if (n.kind === 'rps') return rpsText(n, who);
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   return `${who}: ${esc(n.body)}`;
 };
@@ -319,7 +344,7 @@ function drawNotes() {
   badge.hidden = !unread; badge.textContent = unread > 99 ? '99+' : unread;
   bell.setAttribute('aria-label', unread ? `Notifications, ${unread} unread` : 'Notifications');
   readAll.hidden = !unread;
-  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}" class="${n.read_at ? '' : 's4-unread'}"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'"><span>${text(n)}<small>${when(n.created_at)}</small></span></a>`).join('')
+  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}" class="${n.read_at ? '' : 's4-unread'}"><span class="s4-nface"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'">${n.kind === 'rps' ? `<i class="s4-rpsb" aria-hidden="true">${RPS_IC}</i>` : ''}</span><span>${text(n)}<small>${when(n.created_at)}</small></span></a>`).join('')
     : '<p class="s4-nempty">Nothing new yet. When someone posts, starts a poll or comments on yours, it shows up here.</p>';
 }
 const setNotes = (open) => { notes.hidden = !open; bell.setAttribute('aria-expanded', open); if (open) { menu.hidden = true; btn.setAttribute('aria-expanded', false); drawNotes(); } };
