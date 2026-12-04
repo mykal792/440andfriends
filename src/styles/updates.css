@@ -905,3 +905,5 @@ html.upd-lock{overflow:hidden}
   .ttl h1{font-size:28px}
   .ttl .ic{width:34px;transform:translate(6px,-50%)}
 }
+/* nine reactions: keep the whole picker on screen on phones */
+@media (max-width:600px){.rx-pick button,.rx.sm .rx-pick button{width:34px;height:34px}.rx-pick svg,.rx.sm .rx-pick svg{width:25px;height:25px}}

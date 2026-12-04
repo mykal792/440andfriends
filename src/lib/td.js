@@ -204,8 +204,8 @@ function barView() {
   const show = view === 'picks' && !locked() && ME && (sel || mine);
   bar.hidden = !show; document.body.classList.toggle('td-bar', !!show);
   if (!show) return;
-  if (sel) { const p = CUR.players[sel]; bar.innerHTML = `<div class="w"><small class="d">Your pick${mine ? ' (replaces ' + esc(mine.player_name) + ')' : ''}</small><b>${esc(p.n)}</b>${od(p.o)} <small style="display:inline">${p.t} ${p.p} · adds $0.50 to your tab</small></div><div style="display:flex;gap:8px"><button class="btn d ghost" data-cancel>Cancel</button><button class="btn d" data-submit>Submit pick</button></div>`; }
-  else bar.innerHTML = `<div class="w"><small class="d">Your pick is in</small><b>${esc(mine.player_name)}</b>${od(oddsOf(CUR.week, mine.player_id, mine))} <small style="display:inline">${CUR.players[mine.player_id]?.inj === 'O' ? 'He’s been ruled out. Switch before Sun noon' : `${esc(mine.team)} ${esc(mine.pos)} · change it until Sun noon`}</small></div><button class="btn d ghost" data-drop>Take it back</button>`;
+  if (sel) { const p = CUR.players[sel]; bar.innerHTML = `<div class="w"><small class="d">Your pick${mine ? ' (replaces ' + esc(mine.player_name) + ')' : ''}</small><b>${esc(p.n)}</b>${od(p.o)}<span class="bsub"><span class="pos" data-p="${p.p}">${p.p}</span>${p.t} · adds $0.50 to your tab</span></div><div style="display:flex;gap:8px"><button class="btn d ghost" data-cancel>Cancel</button><button class="btn d" data-submit>Submit pick</button></div>`; }
+  else bar.innerHTML = `<div class="w"><small class="d">Your pick is in</small><b>${esc(mine.player_name)}</b>${od(oddsOf(CUR.week, mine.player_id, mine))}<span class="bsub"><span class="pos" data-p="${esc(mine.pos)}">${esc(mine.pos)}</span>${CUR.players[mine.player_id]?.inj === 'O' ? 'He’s been ruled out. Switch before Sun noon' : `${esc(mine.team)} · change by Sun noon`}</span></div><button class="btn d ghost" data-drop>Take it back</button>`;
 }
 
 function moveThumb() { const on = $('#tabs .on'), th = $('#tabs .thumb'); if (on && th) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; } }

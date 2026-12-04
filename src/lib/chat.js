@@ -80,6 +80,26 @@ const dmUnread = () => dmRooms().reduce((n, r) => n + unreadIn(r), 0);
 const unread = () => unreadIn(LEAGUE_ROOM) + dmUnread();
 const syncView = () => { MSGS = isRoom(VIEW) ? inRoom(VIEW) : []; };
 const others = () => ONLINE.filter((k) => k !== ME.key);
+// Idle: online, but nothing done on the site for 5 minutes (or the tab put away that long).
+// Shown as a gold dot + "Idle"; they still count as online in the header.
+let IDLE = new Set(), PRES = [], GONE = {}, presAt = 0, lastAct = Date.now(), myIdle = false;
+const IDLE_MS = 5 * 60e3;
+const isIdle = (k) => IDLE.has(k);
+const dot = (k) => ONLINE.includes(k) ? `<i class="lc-dot ${isIdle(k) ? 'idle' : ''}"></i>` : '';
+const onText = (k) => isIdle(k) ? 'Idle · online, not active' : 'Online now';
+const track = () => { if (presChan && !INCOG) presChan.track({ at: Date.now(), idle: myIdle }); };
+const setIdle = (v) => { if (myIdle === v) return; myIdle = v; track(); };
+['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove', 'wheel'].forEach((ev) =>
+  addEventListener(ev, () => { lastAct = Date.now(); if (myIdle) setIdle(false); }, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastAct = Date.now(); setIdle(false); } });
+setInterval(() => { if (!myIdle && Date.now() - lastAct > IDLE_MS) setIdle(true); }, 20e3);
+// "Garrett is online" / "Garrett went offline": little gray lines in the league room, this
+// visit only (not saved). A quick page change (leave + come back within 20s) says nothing.
+function presNote(k, on) {
+  PRES.push({ _ev: true, created_at: new Date().toISOString(), text: `${esc(nm(k))} ${on ? 'is online' : 'went offline'}` });
+  if (PRES.length > 40) PRES.shift();
+  if (open && VIEW === LEAGUE_ROOM) redrawLog();
+}
 const byId = (id) => ALL.find((x) => String(x.id) === String(id));
 const canDelete = (m) => m && (m.author === ME.key || (IS_COMMISH && m.room === LEAGUE_ROOM));
 const snip = (t, n = 70) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -126,7 +146,7 @@ function groupEvents(r) {
   return ev;
 }
 function logHtml() {
-  const items = isGroup(VIEW) ? [...groupEvents(VIEW), ...MSGS].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a._ev ? -1 : 1)) : MSGS;
+  const items = isGroup(VIEW) || (VIEW === LEAGUE_ROOM && PRES.length) ? [...(isGroup(VIEW) ? groupEvents(VIEW) : PRES), ...MSGS].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a._ev ? -1 : 1)) : MSGS;
   if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
   return items.map((m, i) => {
     const prev = items[i - 1];
@@ -160,7 +180,7 @@ function whoHtml() {
   // only the guys who are here right now (you first, unless you're incognito)
   const on = [...(INCOG ? [] : [ME.key]), ...MEMBERS.filter((k) => k !== ME.key && ONLINE.includes(k))];
   const off = MEMBERS.length - on.length - (INCOG ? 1 : 0);
-  return `<div class="lc-who ${whoOpen ? 'open' : ''}"><div>${on.map((k) => k === ME.key ? `<span class="live">${face(k)}<small>You</small></span>` : `<button class="live" data-lc="dmto" data-k="${esc(k)}" title="Send ${esc(nm(k))} a DM">${face(k)}<small>${esc(nm(k))}</small></button>`).join('')}</div>
+  return `<div class="lc-who ${whoOpen ? 'open' : ''}"><div>${on.map((k) => k === ME.key ? `<span class="live">${face(k)}<small>You</small></span>` : `<button class="live ${isIdle(k) ? 'idle' : ''}" data-lc="dmto" data-k="${esc(k)}" title="Send ${esc(nm(k))} a DM${isIdle(k) ? ' (idle: online, not active)' : ''}">${face(k)}<small>${esc(nm(k))}</small>${isIdle(k) ? '<em class="lc-idl">Idle</em>' : ''}</button>`).join('')}</div>
     <p class="lc-off">${!others().length ? 'Nobody else is on right now.' : `${off} other${off === 1 ? '' : 's'} offline.`}${INCOG ? " You're incognito, so you look offline." : ''}</p></div>`;
 }
 function menuHtml() {
@@ -192,7 +212,7 @@ function tabsHtml() {
   if (VIEW.startsWith('dm:')) {
     const k = dmWith(VIEW);
     return `<div class="lc-tabs dm">${back('dms', 'DMs')}
-      <span class="lc-with">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}<span><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Private message'}</small></span></span>
+      <span class="lc-with">${face(k)}${dot(k)}<span><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? onText(k) : 'Private message'}</small></span></span>
       ${GROUPS_OK && k !== ME.key ? `<button class="lc-addp" data-lc="addp" aria-label="Add people (starts a group)" title="Add people (starts a new group)">${I.addp}</button>` : ''}</div>`;
   }
   const lu = unreadIn(LEAGUE_ROOM), du = dmUnread(), r = VIEW === 'dms';
@@ -206,7 +226,7 @@ function dmListHtml() {
     ${rooms.length ? rooms.map(({ r, last, n, at }) => {
       const g = isGroup(r), k = g ? null : dmWith(r);
       const who = !last ? 'New group. Say something.' : `${last.author === ME.key ? 'You: ' : g ? esc(nm(last.author)) + ': ' : ''}${esc(snip(last.body, 60))}`;
-      return `<button class="lc-conv ${n ? 'unread' : ''}" data-lc="view" data-v="${esc(r)}"><span class="lc-cf">${g ? gFaces(r) : face(k) + (ONLINE.includes(k) ? '<i class="lc-dot"></i>' : '')}</span>
+      return `<button class="lc-conv ${n ? 'unread' : ''}" data-lc="view" data-v="${esc(r)}"><span class="lc-cf">${g ? gFaces(r) : face(k) + dot(k)}</span>
         <span class="lc-cm"><b>${esc(g ? gName(r) : nm(k))}</b><small>${who}</small></span><span class="lc-ct">${when(last ? last.created_at : at)}${n ? `<b>${n}</b>` : ''}</span></button>`; }).join('')
     : `<p class="lc-empty2">No DMs yet. Tap <b>New message</b> to send one.${GROUPS_OK ? ' Pick one guy for a DM, or a few for a group chat.' : ''} Only the people in it can read it.</p>`}</div>`;
 }
@@ -215,8 +235,8 @@ function pickHtml() {
   const have = PICK_FOR ? (isGroup(PICK_FOR) ? gKeys(PICK_FOR) : [ME.key, dmWith(PICK_FOR)]) : [ME.key];
   const list = MEMBERS.filter((k) => !have.includes(k)).sort((a, b) => (ONLINE.includes(b) - ONLINE.includes(a)) || nm(a).localeCompare(nm(b)));
   // without migration 012 there are no groups: one tap opens the DM like before
-  if (!GROUPS_OK) return `<div class="lc-list">${list.map((k) => `<button class="lc-conv" data-lc="dmto" data-k="${esc(k)}"><span class="lc-cf">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Offline · gets it next time he’s on'}</small></span></button>`).join('')}</div>`;
-  return `<div class="lc-list lc-picker">${list.length ? list.map((k) => `<button class="lc-conv ${PICKED.has(k) ? 'picked' : ''}" data-lc="pk" data-k="${esc(k)}" aria-pressed="${PICKED.has(k)}"><span class="lc-cf">${face(k)}${ONLINE.includes(k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? 'Online now' : 'Offline · gets it next time he’s on'}</small></span><span class="lc-tick">${I.check}</span></button>`).join('')
+  if (!GROUPS_OK) return `<div class="lc-list">${list.map((k) => `<button class="lc-conv" data-lc="dmto" data-k="${esc(k)}"><span class="lc-cf">${face(k)}${dot(k)}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? onText(k) : 'Offline · gets it next time he’s on'}</small></span></button>`).join('')}</div>`;
+  return `<div class="lc-list lc-picker">${list.length ? list.map((k) => `<button class="lc-conv ${PICKED.has(k) ? 'picked' : ''}" data-lc="pk" data-k="${esc(k)}" aria-pressed="${PICKED.has(k)}"><span class="lc-cf">${face(k)}${dot(k)}</span><span class="lc-cm"><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? onText(k) : 'Offline · gets it next time he’s on'}</small></span><span class="lc-tick">${I.check}</span></button>`).join('')
     : '<p class="lc-empty2">Everybody in the league is already in here.</p>'}</div>${pickGoHtml()}`;
 }
 function pickGoHtml() {
@@ -231,7 +251,7 @@ function infoHtml() {
   return `<div class="lc-list lc-info">
     <form class="lc-rename" id="lcName"><label for="lcNameIn">Group name</label><div><input id="lcNameIn" maxlength="40" placeholder="${esc(andList(gOthers(VIEW)) || 'Name this group')}" value="${esc(g.name || '')}"><button>Save</button></div></form>
     <p class="lc-ih">${ms.length} ${ms.length === 1 ? 'person' : 'people'}</p>
-    ${ms.map((x) => `<div class="lc-conv"><span class="lc-cf">${face(x.k)}${x.k !== ME.key && ONLINE.includes(x.k) ? '<i class="lc-dot"></i>' : ''}</span><span class="lc-cm"><b>${x.k === ME.key ? 'You' : esc(nm(x.k))}</b><small>${x.k === g.created_by ? 'Started the group' : `Added by ${x.by === ME.key ? 'you' : esc(nm(x.by))}`}</small></span></div>`).join('')}
+    ${ms.map((x) => `<div class="lc-conv"><span class="lc-cf">${face(x.k)}${x.k !== ME.key ? dot(x.k) : ''}</span><span class="lc-cm"><b>${x.k === ME.key ? 'You' : esc(nm(x.k))}</b><small>${x.k === g.created_by ? 'Started the group' : `Added by ${x.by === ME.key ? 'you' : esc(nm(x.by))}`}</small></span></div>`).join('')}
     <button class="lc-new" data-lc="addp">${I.addp}<span>Add people</span></button>
     <button class="lc-new lc-danger" data-lc="leave">${I.out}<span>Leave group</span></button>
     <p class="lc-empty2">Only the people in this group can read it. Anyone in it can add people or change the name. People you add can see the messages from before they joined.</p></div>`;
@@ -387,7 +407,19 @@ function listen() {
   msgChan.subscribe();
   presChan = sb.channel('lc-online', { config: { presence: { key: ME.key } } })
     .on('presence', { event: 'sync' }, () => {
-      ONLINE = Object.keys(presChan.presenceState()); redrawBits();
+      const st = presChan.presenceState();
+      ONLINE = Object.keys(st);
+      IDLE = new Set(ONLINE.filter((k) => st[k].every((m) => m.idle)));   // any active tab = active
+      redrawBits();
+    })
+    .on('presence', { event: 'join' }, ({ key, currentPresences }) => {
+      if (key === ME.key || currentPresences?.length || Date.now() - presAt < 4000) return;  // already here / first load
+      if (GONE[key]) { clearTimeout(GONE[key]); delete GONE[key]; return; }               // back within 20s: say nothing
+      presNote(key, true);
+    })
+    .on('presence', { event: 'leave' }, ({ key, currentPresences }) => {
+      if (key === ME.key || currentPresences?.length || GONE[key]) return;                // another tab is still on
+      GONE[key] = setTimeout(() => { delete GONE[key]; if (!presChan.presenceState()[key]) presNote(key, false); }, 20000);
     })
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       const k = payload?.k; if (!k || k === ME.key) return;
@@ -395,7 +427,7 @@ function listen() {
       if (room !== LEAGUE_ROOM && room !== dmRoom(k) && !(isGroup(room) && gKeys(room).includes(k))) return;  // someone else's DM: not ours to show
       clearTimeout(TYPING[k]?.timer); TYPING[k] = { room, timer: setTimeout(() => { delete TYPING[k]; redrawBits(); }, 4000) }; redrawBits();
     })
-    .subscribe((s) => { if (s === 'SUBSCRIBED' && !INCOG) presChan.track({ at: Date.now() }); });
+    .subscribe((s) => { if (s === 'SUBSCRIBED') { presAt = Date.now(); track(); } });
 }
 function dropMsgs(ids) {
   const gone = new Set(ids.map(String));
@@ -558,7 +590,7 @@ root.addEventListener('click', async (e) => {
   else if (a === 'incog') {
     INCOG = !INCOG; menuOpen = false; redrawBits();
     await sb.from('member_settings').update({ incognito: INCOG }).eq('member_key', ME.key);
-    if (presChan) { if (INCOG) presChan.untrack(); else presChan.track({ at: Date.now() }); }
+    if (presChan) { if (INCOG) presChan.untrack(); else track(); }
   }
   else if (a === 'selstart') { menuOpen = false; SELECT = new Set(); MODE = null; ACT = null; render(); }
   else if (a === 'selcancel') { SELECT = null; render(); }
