@@ -15,6 +15,7 @@ export const PAGES = [
   // League games
   { slug: 'squid-game',    name: 'Squid Game',    icon: 'squid-game',    pill: 8 },
   { slug: 'dot-pot',       name: 'Dot Pot',       icon: 'dot-pot' },
+  { slug: 'td-syndicate',  name: 'TD Syndicate',  icon: 'td-syndicate' },
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6, footer: [2, 3] },
   { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry',       footer: [3, 1], footerLabel: 'Rivalry Week' },
   // History
