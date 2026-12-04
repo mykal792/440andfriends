@@ -856,12 +856,14 @@ html.upd-lock{overflow:hidden}
 .rx-st i:first-child{margin-left:0}
 .rx-st svg{width:22px;height:22px}
 .rx-sum:hover b{text-decoration:underline;text-underline-offset:3px}
-.rx-pick{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;display:flex;gap:2px;padding:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.14);animation:rxin .18s ease}
+.rx-pick{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;display:flex;gap:2px;padding:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.14);animation:rxin .18s ease;max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none}
+.rx-pick::-webkit-scrollbar{display:none}
+.rx-pick button{flex:none}
 @keyframes rxin{from{opacity:0;transform:translateY(6px) scale(.96)}}
 .rx-pick button{border:0;background:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
 .rx-pick svg{width:30px;height:30px;transition:transform .15s}
 .rx-pick button:hover svg,.rx-pick button:focus-visible svg{transform:translateY(-3px) scale(1.18)}
-.rx-pick button.on{background:#effcf6}
+.rx-pick button.on{background:#e9fbf3;box-shadow:inset 0 0 0 3px #333333}
 .rx.sm{gap:10px}
 .rx.sm .rx-main,.rx.sm .rx-add{border:0;height:auto;min-width:0;width:auto;padding:2px 0;background:none;color:#6f6f6c}
 .rx.sm .rx-main.on{background:none}

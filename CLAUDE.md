@@ -57,7 +57,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   you open it (`post_views`); a poll until you vote or it closes. Only the last 30
   days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
   mint dot, year rows say "N new". List view only (the tiles view was dropped).
-  Reactions (heart, laugh, up, down, fire, dead) are the site's own drawings in
+  Reactions (heart, laugh, up, down, fire, dead, haha, bang; migration 014; the same set in chat) are the site's own drawings in
   `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
   post/poll/comment). Comment replies are one level deep (`comments.parent_id`).
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
@@ -72,7 +72,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   on, mint unread count), panel with the league room (`chat_messages`, room 'league',
   migration 001), who's online (Realtime presence; online members only), typing dots
   (broadcast), emoji. Double-click / double-tap / long-press a message opens a sheet:
-  reactions (posts' set minus the skull, plus HA HA and "!", in `CRX`; `chat_reactions`,
+  reactions (the site's one set from reactions.js; `chat_reactions`,
   one per member per message), Reply (`reply_to`), Edit own (`edited_at`), Copy, Delete
   for everyone (own; commish: any). The ⋯ menu: incognito + "Delete messages" (pick
   several) + "Send a DM". DMs: League | DMs switch under the header; DM list, a picker with
