@@ -4,6 +4,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I } from './updates/icons.js';
 import { DATA_URL } from '../data/pages.js';
+import rpsArt from '../components/icons/rps.svg?raw';
 
 const box = document.getElementById('wn');
 const BASE = box.dataset.base;
@@ -14,7 +15,7 @@ const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', d
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" onerror="this.remove()">`;
 
-let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null;
+let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null;
 // Touchdown Syndicate reminder: shows from when the week's board is up until the
 // Sunday noon lock, only for members who haven't picked yet. x hides it for that week.
 const TD_URL = `${BASE}/td-syndicate/`;
@@ -29,6 +30,26 @@ async function loadTD() {
     const { data, error } = await sb.from('td_picks').select('player_id').eq('season', c.season).eq('week', c.week).eq('member_key', ME.key).maybeSingle();
     if (error || data) return null;
     return { id: `${c.season}-${c.week}`, week: c.week, lock: c.lock };
+  } catch { return null; }
+}
+
+// Rock Paper Scissors reminder: shows whenever a match is waiting on your throw.
+// x hides it until the next throw comes in (the id changes with every throw).
+const RPS_URL = `${BASE}/rps/`;
+const RPS_IC = rpsArt.replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:12px');
+async function loadRPS() {
+  if (!ME || ME.key === 'dean') return null;
+  try {
+    const { data, error } = await sb.rpc('rps_load');
+    if (error || !data) return null;
+    const due = data.filter((m) => m.status === 'live' && m.due === ME.key).sort((a, b) => Date.parse(a.last) - Date.parse(b.last));
+    if (!due.length) return null;
+    const m = due[0], opp = m.a === ME.key ? m.b : m.a, last = m.rounds[m.rounds.length - 1];
+    const open = last && (!last.ta || !last.tb), left = Math.max(1, Math.ceil(7 - (Date.now() - Date.parse(m.last)) / 864e5));
+    return { id: due.map((x) => x.id + '@' + x.last).join(','), n: due.length, href: due.length === 1 ? `${RPS_URL}#m-${m.id}` : RPS_URL,
+      opp, many: due.length > 1, vs: `vs ${String(NAMES[opp] || opp).toLowerCase().replace(/^./, (c) => c.toUpperCase())}`,
+      mid: open && m.rounds.length === 1 && m.b === ME.key ? 'new challenge' : 'round ' + (open ? last.n : (last ? last.n + 1 : 1)),
+      left: `${left} day${left === 1 ? '' : 's'} left` };
   } catch { return null; }
 }
 
@@ -60,6 +81,7 @@ async function load() {
   DB = st?.data?.home_dismissed || {};
   TD = await loadTD();
   (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
+  RPS = await loadRPS();
   const upd = up.data?.[0] || null;
   let seen = true;
   if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = !!v.data; }
@@ -110,8 +132,8 @@ function pollHTML(p) {
 }
 
 function paint(upd, seen) {
-  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id);
-  if (!showU && !showP && !showT) { box.hidden = true; box.innerHTML = ''; return; }
+  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id), showR = RPS && !hidden('r', RPS.id);
+  if (!showU && !showP && !showT && !showR) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   const voted = POLL && mineIdx(POLL).length;
   const upTitle = upd ? (upd.week ? `Week ${upd.week}` : upd.title || 'Weekly update') : '';
@@ -119,6 +141,7 @@ function paint(upd, seen) {
   const lockTxt = TD ? new Date(TD.lock).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' }).replace(':00', '') : '';
   box.innerHTML = `<div class="wn-row">
     ${showT ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${TD_URL}"><span class="wn-ic">${TD_IC}</span><span class="wn-txt"><b><span class="wn-long">Make your TD pick</span><span class="wn-short">TD pick</span></b><small>Week ${TD.week} · locks ${esc(lockTxt)} ET</small></span><span class="wn-go">${I.chev}</span></a>${x('t', 'reminder')}</div>` : ''}
+    ${showR ? `<div class="wn-item wn-td wn-rps is-new"><a class="wn-btn" href="${RPS.href}"><span class="wn-ic">${RPS_IC}</span><span class="wn-txt"><b><span class="wn-long">Your turn in Rock Paper Scissors</span><span class="wn-short">Rock Paper Scissors</span></b><small><span class="wn-yt">Your turn · </span>${RPS.many ? `${RPS.n} matches waiting on you` : `${esc(RPS.vs)}<span class="wn-mid"> · ${esc(RPS.mid)}</span> · ${esc(RPS.left)}`}</small></span><span class="wn-go">${I.chev}</span></a>${x('r', 'reminder')}</div>` : ''}
     ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
     ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
   </div>
@@ -148,7 +171,7 @@ box.addEventListener('click', (e) => {
   if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
   if (t.dataset.wndismiss) {
     const k = t.dataset.wndismiss, it = t.closest('.wn-item');
-    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : POLL.id);
+    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : k === 'r' ? RPS.id : POLL.id);
     if (k === 'p') OPEN = false;
     it.classList.add('bye'); box.querySelector('#wnPanel').hidden = !OPEN;
     setTimeout(() => paint(STATE.upd, STATE.seen), 220);

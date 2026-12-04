@@ -379,7 +379,7 @@ async function vote(id, j) {
 const whoSheet = (id, j) => { const p = POLLS[id], o = p.opts[j]; const hidden = p.anon && !p.closed;
   return `<div class="scrim soft" id="wscrim"><div class="sheet who" role="dialog" aria-label="Who voted"><div class="sh"><h2>${esc(o.label)}</h2><button class="x" data-closewho aria-label="Close">${I.xc}</button></div>
   <p class="whoq">${esc(p.question)} · ${plural(nv(o), 'vote')}</p>
-  ${hidden ? `<p class="anon big-anon">${I.lock}Names are hidden until voting closes${p.closes ? ` on ${fmtDate(p.closes)}` : ''}.</p>` : `<div class="whogrid">${o.who.map((k) => `<div>${av(k)}<span class="d">${esc(name(k))}</span></div>`).join('') || (o.extra_votes ? '' : '<p class="whoq">No votes yet.</p>')}</div>${o.extra_votes ? `<p class="whoq">+ ${plural(o.extra_votes, 'vote')} from the old site with no names attached</p>` : ''}`}</div></div>`; };
+  ${hidden ? `<p class="anon big-anon">${I.lock}Names are hidden until voting closes${p.closes ? ` on ${fmtDate(p.closes)}` : ''}.</p>` : `<div class="whogrid" data-even="84">${o.who.map((k) => `<div>${av(k)}<span class="d">${esc(name(k))}</span></div>`).join('') || (o.extra_votes ? '' : '<p class="whoq">No votes yet.</p>')}</div>${o.extra_votes ? `<p class="whoq">+ ${plural(o.extra_votes, 'vote')} from the old site with no names attached</p>` : ''}`}</div></div>`; };
 
 // --------------------------------------------------- comments + likes
 const cbox = (target) => !ME
@@ -408,7 +408,7 @@ const rxPicker = (mine) => `<div class="rx-pick" role="menu">${RX_KEYS.map((k) =
 const rxSheet = (key) => { const m = RXS[key] || {};
   const by = RX_KEYS.map((k) => [k, Object.keys(m).filter((u) => m[u] === k)]).filter(([, u]) => u.length);
   return `<div class="scrim soft" id="wscrim"><div class="sheet who" role="dialog" aria-label="Reactions"><div class="sh"><h2>REACTIONS</h2><button class="x" data-closewho aria-label="Close">${I.xc}</button></div>
-  ${by.map(([k, u]) => `<p class="rxh"><span>${RX[k].svg}</span>${RX[k].label} · ${u.length}</p><div class="whogrid">${u.map((x) => `<div>${av(x)}<span class="d">${esc(name(x))}</span></div>`).join('')}</div>`).join('') || '<p class="whoq">No reactions yet.</p>'}</div></div>`; };
+  ${by.map(([k, u]) => `<p class="rxh"><span>${RX[k].svg}</span>${RX[k].label} · ${u.length}</p><div class="whogrid" data-even="84">${u.map((x) => `<div>${av(x)}<span class="d">${esc(name(x))}</span></div>`).join('')}</div>`).join('') || '<p class="whoq">No reactions yet.</p>'}</div></div>`; };
 async function setRx(key, kind) {
   if (!ME) { toast(`<a href="${loginLink()}" style="color:inherit">Log in</a> to react.`); return; }
   const [type, id] = key.split(':'), m = RXS[key] ||= {}, had = m[ME.key];

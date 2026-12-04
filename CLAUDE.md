@@ -108,6 +108,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`legacy = true` on posts); `005_wix_poll_results.sql` added the old votes (`poll_options.extra_votes` = votes with no name, e.g. secret ballots). Their images
   live in 440-data `docs/wix-archive/`. Imported weekly updates store a 440-data URL in
   `body_html`, which the page fetches and shows in the sandboxed frame.
+- `src/pages/rps.astro` + `src/lib/rps.js` + `src/styles/rps.css` — Rock Paper Scissors
+  (migration 018: rps_matches/rps_rounds, throws only via rps_throw/rps_challenge/rps_nudge,
+  read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
+  7-day forfeit). Bell notices are kind 'rps'. Home "What's new" shows a "Your turn" reminder
+  (key 'r'); `/rps/#m-<id>` opens that match. Hand art: `src/components/rps/`.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
@@ -127,6 +132,10 @@ Live data comes from the `440-data` repo's GitHub Pages site
 - Page margins on phones: 16px from the screen edge on EVERY page (`--gut`, same as the
   header). New pages don't add side padding of their own; measure it on a 390px phone before
   shipping (DESIGN.md > Page margins).
+- Avatar grids: every row the same count (12 = 6+6, never 7+5). Use `data-even` and
+  `src/lib/even-rows.js` (DESIGN.md > Avatar rows).
+- Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
+  only on mouse devices.
 
 ## Launch day
 Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,

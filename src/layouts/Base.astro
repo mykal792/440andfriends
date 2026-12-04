@@ -52,6 +52,8 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     @media (max-width:767px){ .s4-dashline,.s4-dash,.s4-dash-w{display:none!important} }
     .s4-page{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;padding-top:var(--section-gap)}
     .s4-page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
+    /* avatar grids: even rows (src/lib/even-rows.js sets the columns) */
+    [data-even]{display:grid}
     .s4-soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
   </style>
   <slot name="head" />
@@ -64,5 +66,6 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   </main>
   <Footer />
   <Chat />
+  <script>import '../lib/even-rows.js';</script>
 </body>
 </html>

@@ -58,6 +58,19 @@ phone column is scaled to the screen width minus 32px, so it lands on the same 1
 Check it on every new page: on a 390px-wide phone, the page's boxes start at x=16 and end 16px
 from the right.
 
+## Avatar rows
+Whenever avatars (faces) sit in a grid, every row has the same number of them: the column count
+always divides the number of faces. 12 people = 6+6, 4×3, 3×4 or 2×6, never 7+5. Mark the grid
+`data-even="<min tile width px>"` and `src/lib/even-rows.js` (loaded on every page) picks the
+columns. If the count is prime (11, 7, 5), make it even: add a useful tile (the Rock Paper
+Scissors challenge picker adds "Surprise me" as the 12th), let the tiles shrink into one row,
+or show a list.
+
+## Hover and highlights
+Hover and "it's your turn" highlights use mint or a mint tint, with charcoal text and icons on
+them. Don't use the dark green (#2EB57B) for hovers, buttons or highlights; keep it rare. Tap
+devices skip hover looks (`@media (hover:hover)`), so a tapped button doesn't stay lit.
+
 ## Switches and toggles
 The pill inside any switch or toggle **slides** from one side to the other (about 0.3s, a slight
 overshoot: `cubic-bezier(.3,1.2,.5,1)`). It never jumps. On/off switches: the knob slides and turns

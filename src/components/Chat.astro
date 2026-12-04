@@ -39,8 +39,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-onl em::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lc-g);margin-right:5px;vertical-align:1px}
 .lc-who{display:none;padding:2px 14px 10px;border-bottom:2px solid #f0f0ee}
 .lc-who.open{display:block}
-.lc-who>div{display:flex;flex-wrap:wrap;gap:8px 6px}
-.lc-who>div>*{width:52px}
+.lc-who>div{display:grid;gap:8px 6px;justify-items:center}
+.lc-who>div>*{width:52px;max-width:100%}
 .lc-off{margin:8px 0 0;font-size:12px;color:#6f6f6c}
 .lc-who>div>*{display:grid;justify-items:center;gap:3px;position:relative}
 .lc-who>div>:not(.live) .lc-av{opacity:.35;filter:grayscale(1)}

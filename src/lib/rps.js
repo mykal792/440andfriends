@@ -73,7 +73,7 @@ function card(m) {
   const left = daysLeft(m), hot = left <= 2 ? `<span class="hot">${my ? 'You forfeit' : o + ' forfeits'} in ${Math.max(0, Math.ceil(left))}d</span>` : '';
   const btn = my ? `<button class="btn d play" data-open="${m.id}">Throw</button>`
     : `<button class="btn d nudge" data-nudge="${m.id}" ${canNudge(m) ? '' : 'disabled'}>${canNudge(m) ? 'Nudge' : 'Nudged'}</button>`;
-  return `<div class="gc ${my ? '' : 'their'}" data-open="${m.id}" role="button" tabindex="0">
+  return `<div class="gc ${my ? "go" : "their"}" data-open="${m.id}" role="button" tabindex="0">
     <div class="pl"><span class="p">${av(ME.key)}<span><span class="num ${m.my > m.their ? 'lead' : ''}">${m.my}</span><span class="nm2">You</span></span></span>
       <span class="p">${av(m.opp)}<span><span class="num ${m.their > m.my ? 'lead' : ''}">${m.their}</span><span class="nm2">${esc(o)}</span></span></span></div>
     <div class="what">${m.pub ? `<span class="tag">Public</span>${esc(m.label || 'Public match')} · ` : ''}${line} · <span class="nw">best of ${m.best}</span></div>
@@ -160,7 +160,7 @@ function records() {
     <div class="lg"><span><i class="r"></i>Rock</span><span><i class="p"></i>Paper</span><span><i class="s"></i>Scissors</span><span>Rounds = won–lost–tied</span></div>
   </div></div>
   <div class="sec"><h2 class="d">Head to head</h2><div class="card">
-    <div class="chips">${KEYS.map((k) => `<button class="chip ${k === H2H ? 'on' : ''}" data-h2h="${k}" title="${esc(nm(k))}" aria-label="${esc(nm(k))}">${av(k)}</button>`).join('')}</div>
+    <div class="chips" data-even="44">${KEYS.map((k) => `<button class="chip ${k === H2H ? 'on' : ''}" data-h2h="${k}" title="${esc(nm(k))}" aria-label="${esc(nm(k))}">${av(k)}</button>`).join('')}</div>
     <div class="facts"><div class="fact"><b>${s.w}–${s.l}</b><small>matches</small></div><div class="fact"><b>${s.rw}–${s.rl}</b><small>rounds</small></div><div class="fact"><b>${s.streak}</b><small>streak</small></div></div>
     <p class="blurb">${tot ? `<b>${esc(nm(H2H))}</b> throws ${T[fav].toLowerCase()} ${pct(fav)}% of the time (rock ${pct('r')}%, paper ${pct('p')}%, scissors ${pct('s')}%).` : `<b>${esc(nm(H2H))}</b> hasn't finished a match yet.`}</p>
     <div class="h2h">${opps.map((o) => `${av(o.k, 'xs')}<span>${esc(nm(o.k))}<span class="bar">${o.w + o.l ? `<i style="width:${o.w / (o.w + o.l) * 100}%"></i>` : ''}</span></span><span class="wl">${o.w + o.l ? o.w + '–' + o.l : '—'}</span>`).join('')}</div>
@@ -223,8 +223,9 @@ function challengeSheet(step = 1, who = null) {
     const busy = new Set(ALL.filter((m) => m.status === 'live' && (m.a === ME.key || m.b === ME.key)).map((m) => (m.a === ME.key ? m.b : m.a)));
     const S = stats()[ME.key];
     openSheet(`<p class="prompt d" style="margin-top:4px">Who are you challenging?</p><p class="hint">One live match at a time with each guy.</p>
-      <div class="opp-list">${KEYS.filter((k) => k !== ME.key).map((k) => { const v = S?.vs[k];
-        return `<button class="op" data-opp="${k}" ${busy.has(k) ? 'disabled' : ''}>${av(k)}<span class="nm d">${esc(nm(k))}</span><small>${busy.has(k) ? 'Match going' : v ? `You're ${v.w}–${v.l}` : 'Never played'}</small></button>`; }).join('')}</div>`);
+      <div class="opp-list" data-even="96">${KEYS.filter((k) => k !== ME.key).map((k) => { const v = S?.vs[k];
+        return `<button class="op" data-opp="${k}" ${busy.has(k) ? 'disabled' : ''}>${av(k)}<span class="nm d">${esc(nm(k))}</span><small>${busy.has(k) ? 'Match going' : v ? `You're ${v.w}–${v.l}` : 'Never played'}</small></button>`; }).join('')}
+        <button class="op sur" data-surprise ${KEYS.some((k) => k !== ME.key && !busy.has(k)) ? '' : 'disabled'}><span class="q d" aria-hidden="true">?</span><span class="nm d">Surprise me</span><small>A random guy</small></button></div>`);
     return;
   }
   PICK = null; BEST = 3; challengeSheet.who = who;
@@ -306,6 +307,11 @@ root.addEventListener('click', (e) => {
   else if ('challenge' in d) challengeSheet(1);
   else if (d.h2h) { H2H = d.h2h; render(); }
   else if (d.opp) challengeSheet(2, d.opp);
+  else if ('surprise' in d) {
+    const busy = new Set(ALL.filter((m) => m.status === 'live' && (m.a === ME.key || m.b === ME.key)).map((m) => (m.a === ME.key ? m.b : m.a)));
+    const free = KEYS.filter((k) => k !== ME.key && !busy.has(k));
+    if (free.length) challengeSheet(2, free[Math.floor(Math.random() * free.length)]);
+  }
   else if (d.best) {
     BEST = +d.best; t.parentNode.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t)); thumb(t.parentNode);
     sh.querySelector('#bo').textContent = 'BEST OF ' + BEST; sh.querySelector('#bot').textContent = `First to ${need(BEST)} round wins`;
@@ -357,6 +363,8 @@ async function boot() {
     }
   } catch (e) { console.warn('rps boot', e); }
   render(); thumb($('#tabs'), true);
+  const want = location.hash.match(/^#m-(\d+)$/);
+  if (want && ME) { const m = ALL.find((x) => x.id === +want[1] && x.status === 'live' && (x.a === ME.key || x.b === ME.key)); try { history.replaceState(null, '', location.pathname); } catch (e) {} if (m) matchSheet(mine(m)); }
 }
 addEventListener('s4-auth', () => location.reload());
 boot();

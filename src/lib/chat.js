@@ -180,7 +180,7 @@ function whoHtml() {
   // only the guys who are here right now (you first, unless you're incognito)
   const on = [...(INCOG ? [] : [ME.key]), ...MEMBERS.filter((k) => k !== ME.key && ONLINE.includes(k))];
   const off = MEMBERS.length - on.length - (INCOG ? 1 : 0);
-  return `<div class="lc-who ${whoOpen ? 'open' : ''}"><div>${on.map((k) => k === ME.key ? `<span class="live">${face(k)}<small>You</small></span>` : `<button class="live ${isIdle(k) ? 'idle' : ''}" data-lc="dmto" data-k="${esc(k)}" title="Send ${esc(nm(k))} a DM${isIdle(k) ? ' (idle: online, not active)' : ''}">${face(k)}<small>${esc(nm(k))}</small>${isIdle(k) ? '<em class="lc-idl">Idle</em>' : ''}</button>`).join('')}</div>
+  return `<div class="lc-who ${whoOpen ? 'open' : ''}"><div data-even="52">${on.map((k) => k === ME.key ? `<span class="live">${face(k)}<small>You</small></span>` : `<button class="live ${isIdle(k) ? 'idle' : ''}" data-lc="dmto" data-k="${esc(k)}" title="Send ${esc(nm(k))} a DM${isIdle(k) ? ' (idle: online, not active)' : ''}">${face(k)}<small>${esc(nm(k))}</small>${isIdle(k) ? '<em class="lc-idl">Idle</em>' : ''}</button>`).join('')}</div>
     <p class="lc-off">${!others().length ? 'Nobody else is on right now.' : `${off} other${off === 1 ? '' : 's'} offline.`}${INCOG ? " You're incognito, so you look offline." : ''}</p></div>`;
 }
 function menuHtml() {

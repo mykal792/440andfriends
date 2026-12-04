@@ -136,6 +136,7 @@
 .who h2{font:700 21px/1.3 'MadeforV','Madefor',ui-sans-serif,system-ui,sans-serif;letter-spacing:0}
 .whoq{font-size:14px;color:var(--soft);margin:0 0 14px}
 .whogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:16px 10px}
+.whogrid[data-even] .av{max-width:100%;height:auto;aspect-ratio:1}
 .whogrid div{display:grid;justify-items:center;gap:6px}
 .whogrid .av{width:72px;height:72px}
 .whogrid span{font-size:12px}
