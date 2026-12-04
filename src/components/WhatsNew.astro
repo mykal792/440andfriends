@@ -19,8 +19,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .wn-short{display:none}
 /* the TD pick reminder takes its own row on top */
 .wn-item.wn-td{flex-basis:100%}
-.wn-yt{display:none}
-@media (max-width:600px){.wn-yt{display:inline}.wn-mid{display:none}}
 /* little x in the corner: hides the button until the next update / poll */
 .wn-x{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#333333;color:#fff;cursor:pointer;box-shadow:0 0 0 3px #fff;transition:opacity .15s,transform .15s}
 .wn-x svg{width:10px;height:10px}
@@ -103,8 +101,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .wn-td .wn-short{display:none}
   .wn-td .wn-txt small{display:block;font-size:10px}
   .wn-td .wn-btn{min-height:40px}
-  .wn-rps .wn-long{display:none}
-  .wn-rps .wn-short{display:inline}
   .wn-panel{margin-top:8px;border-radius:16px;padding:14px 12px 12px;border-width:2px}
   .wn-poll h3{font-size:13.5px;margin-bottom:12px}
   .wn-opts{gap:8px}
