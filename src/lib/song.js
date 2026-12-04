@@ -11,6 +11,7 @@
 //   S4Song.preload(key)        fetch the intro (and the song's length)
 //   S4Song.toggle(key)         play / pause that song (call it inside the tap)
 //   S4Song.on(fn)              fn({who, playing, t, dur}) on every change, and ~10x a second while playing
+//   S4Song.seek(key, t)        jump to t seconds (drag the football)
 //   S4Song.state()             the same object, now
 import { DATA_URL } from '../data/pages.js';
 
@@ -101,6 +102,16 @@ function start(k) {
   emit(); tick();
 }
 function stop() { playing = false; full.pause(); intro.pause(); emit(); }
+// jump to t seconds (the progress bar's football was dragged there). Playing or paused,
+// it moves to the full song at that spot; if it was playing it keeps going from there.
+function seek(k, t) {
+  if (who !== k || !isFinite(t)) return;
+  if (mode !== 'full') { intro.pause(); handing = false; mode = 'full'; }
+  full.muted = false;
+  try { full.currentTime = Math.max(0, t); } catch (e) {}
+  if (playing && full.paused) full.play().catch(() => {});
+  emit();
+}
 function toggle(k) { if (who === k && playing) stop(); else start(k); }
 
-window.S4Song = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, fullMuted: full.muted, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+window.S4Song = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, fullMuted: full.muted, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
