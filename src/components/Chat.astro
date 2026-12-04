@@ -16,6 +16,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-fab:hover{transform:scale(.94)}
 .lc-fab svg{width:26px;height:26px}
 .lc-fab b{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#8aebc1;color:#2d2d2d;font:400 12px/22px var(--display);box-shadow:0 0 0 2px #fff}
+/* chat is going: a soft green glow breathing around the button */
+.lc-fab.busy{animation:lcglow 2.6s ease-in-out infinite}
+@keyframes lcglow{0%,100%{box-shadow:0 8px 22px #0003,0 0 0 0 #1fbf7500,0 0 14px 2px #1fbf7540}50%{box-shadow:0 8px 22px #0003,0 0 0 6px #1fbf7533,0 0 26px 8px #1fbf7566}}
 .lc-on{position:absolute;left:1px;bottom:3px;width:14px;height:14px;border-radius:50%;background:#1fbf75;box-shadow:0 0 0 3px #fff}
 .lc-on::after{content:"";position:absolute;inset:0;border-radius:50%;background:#1fbf75;animation:lcpulse 2.4s ease-out infinite}
 @keyframes lcpulse{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(2.4);opacity:0}}
@@ -137,7 +140,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-in input:focus{border-color:#2d2d2d}
 .lc-send{flex:none;width:40px;height:40px;border-radius:50%;background:#2d2d2d!important;color:#8aebc1!important;display:grid;place-items:center}
 .lc-send svg{width:20px;height:20px}
-@media (prefers-reduced-motion:reduce){.lc-on::after,.lc-typing i{animation:none}.lc-p{animation:none}}
+@media (prefers-reduced-motion:reduce){.lc-fab.busy{animation:none;box-shadow:0 8px 22px #0003,0 0 0 4px #1fbf7555}.lc-on::after,.lc-typing i{animation:none}.lc-p{animation:none}}
 .lc-bd{display:none}
 /* nothing in the chat is selectable text (iPhone's long-press copy bar), except the boxes you type in */
 .lc-p{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
