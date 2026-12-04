@@ -89,7 +89,7 @@ html.rps-lock{overflow:hidden}
 .rps .go-row .btn{padding:15px 36px 14px;font-size:15px}
 /* the reveal: hand boxes are one fixed size the whole time */
 .rps .stage{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:18px 0 6px}
-.rps .stage .hb{width:clamp(96px,28vw,130px);aspect-ratio:1;border-radius:50%;background:var(--panel);justify-self:center;overflow:hidden;transition:background .2s}
+.rps .stage .hb{width:clamp(96px,28vw,130px);aspect-ratio:1;border-radius:50%;background:var(--panel);margin:0 auto;overflow:hidden;transition:background .2s}
 .rps .stage .hb.w{background:var(--mint)}
 .rps .stage .hb.q{display:grid;place-items:center;font-size:40px;color:var(--mute)}
 .rps .stage .mid{font-family:var(--R);font-size:16px;color:var(--mute)}
