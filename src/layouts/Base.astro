@@ -2,6 +2,7 @@
 import Header from '../components/Header.astro';
 import Pills from '../components/Pills.astro';
 import Footer from '../components/Footer.astro';
+import Chat from '../components/Chat.astro';
 
 interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean }
 const { title, description = '440 & Friends Fantasy Football League', noindex = true, home = false } = Astro.props;
@@ -62,5 +63,6 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     <slot />
   </main>
   <Footer />
+  <Chat />
 </body>
 </html>

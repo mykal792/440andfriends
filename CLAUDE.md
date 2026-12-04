@@ -67,6 +67,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   haven't seen (unread update / poll you haven't voted in). The x on a button hides
   it until the next update/poll (saved on the account in `member_settings.home_dismissed`, migration 007,
   so it follows you across devices; localStorage `wn-dismissed` as well).
+- `src/components/Chat.astro` + `src/lib/chat.js` — live chat on every page (in
+  Base.astro), members only: corner button (green dot + "N online" when someone else is
+  on, mint unread count), panel with the league room (`chat_messages`, room 'league',
+  migration 001), who's online (Realtime presence; online members only), typing dots
+  (broadcast), emoji, delete your own (commish: any). Incognito (`member_settings.incognito`)
+  hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
+  later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
 - `src/pages/settings.astro` — a member's alert settings (avatar menu > Settings):
   Bell / Email switches per kind, email "right away" or "once a day", pause.
   Saved on `member_settings` (notify, email_mode, pause_email). The header bell
