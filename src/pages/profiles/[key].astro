@@ -13,55 +13,125 @@ export function getStaticPaths() {
 }
 const { key, name } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// JUMP TO PROFILE pills at the foot of the widget: every manager, this one charcoal
+const members = [...season.managers].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ k: m.key, n: m.name, href: `${base}/profiles/${m.key}/` }));
 ---
 <Base title={name.charAt(0) + name.slice(1).toLowerCase()}>
-  <script is:inline define:vars={{ key, DATA_URL }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL;</script>
+  <script is:inline define:vars={{ key, DATA_URL, members }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL; window.S4_MEMBERS = members;</script>
   <script>import '../../lib/song.js';</script>
   <div class="s4-prof">
-    <a class="s4-prof-back" href={`${base}/profiles/`}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>All profiles</a>
     <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={820} />
   </div>
-  <!-- the profile buttons' pop-ups (Shelf, Draft, Rivalry, Medals): empty for now -->
+  <!-- the profile buttons' pop-ups (Shelf, Draft, Rivalry, Medals): a drawer that slides up
+       from the bottom and fills the screen; its inside scrolls. Shelf draws the trophy shelf
+       from 440-data docs/shelves/<key>/ (see the README there); the rest are empty for now. -->
   <div class="s4-pop" id="s4Pop" hidden>
     <div class="s4-pop-sh" role="dialog" aria-modal="true" aria-labelledby="s4PopT">
-      <div class="s4-pop-hd"><h2 id="s4PopT"></h2><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="s4-pop-top">
+        <div class="s4-pop-grab" aria-hidden="true"><i></i></div>
+        <div class="s4-pop-hd"><h2 id="s4PopT"></h2><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      </div>
       <div class="s4-pop-body" id="s4PopB"></div>
     </div>
   </div>
 </Base>
 <script>
-  const pop = document.getElementById('s4Pop'), t = document.getElementById('s4PopT'), body = document.getElementById('s4PopB');
-  let last: Element | null = null;
-  const close = () => { pop.classList.remove('on'); setTimeout(() => { pop.hidden = true; }, 250); document.documentElement.style.overflow = ''; (last as HTMLElement)?.focus?.(); };
+  import { DATA_URL } from '../../data/pages.js';
+  const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
+  const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
+  let last: Element | null = null, closing = 0;
+  const close = () => {
+    if (pop.hidden) return;
+    sh.style.transition = ''; sh.style.transform = '';
+    pop.classList.remove('on'); clearTimeout(closing);
+    closing = window.setTimeout(() => { pop.hidden = true; }, 380);
+    document.documentElement.style.overflow = ''; (last as HTMLElement)?.focus?.();
+  };
+
+  // the trophy shelf: the pieces in shelf.json stacked on one canvas (a GIF can sit
+  // under a piece with a see-through hole, like the TV screen)
+  const shelves: Record<string, Promise<HTMLElement | null>> = {};
+  function shelf(who: string, label: string) {
+    const dir = DATA_URL + 'shelves/' + who + '/';
+    return (shelves[who] = shelves[who] || fetch(dir + 'shelf.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j || !j.layers) return null;
+      const box = document.createElement('div');
+      box.className = 's4-shelf'; box.style.aspectRatio = j.w + ' / ' + j.h;
+      box.setAttribute('role', 'img'); box.setAttribute('aria-label', label + "'s trophy shelf");
+      const loads = j.layers.map((L: any) => {
+        const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = dir + L.src;
+        if (L.x != null) Object.assign(im.style, { left: (L.x / j.w) * 100 + '%', top: (L.y / j.h) * 100 + '%', width: (L.w / j.w) * 100 + '%', height: (L.h / j.h) * 100 + '%' });
+        else im.className = 'all';
+        if (L.pixel) im.classList.add('px');
+        box.appendChild(im);
+        return new Promise((ok) => { im.onload = im.onerror = ok; });
+      });
+      Promise.all(loads).then(() => box.classList.add('in'));
+      return box;
+    }).catch(() => null));
+  }
+  const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
+  const exit = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 's4-pop-exit'; b.textContent = 'EXIT'; b.addEventListener('click', close); return b; };
+
   addEventListener('s4-profile-pop', (e: Event) => {
-    const d = (e as CustomEvent).detail; last = document.activeElement;
-    t.textContent = d.label; pop.dataset.kind = d.kind; body.innerHTML = '';
-    pop.hidden = false; requestAnimationFrame(() => pop.classList.add('on'));
+    const d = (e as CustomEvent).detail; last = document.activeElement; clearTimeout(closing);
+    t.textContent = d.label; pop.dataset.kind = d.kind; body.innerHTML = ''; body.scrollTop = 0;
+    pop.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('on')));
     document.documentElement.style.overflow = 'hidden';
-    (pop.querySelector('.s4-pop-x') as HTMLElement).focus();
+    (pop.querySelector('.s4-pop-x') as HTMLElement).focus({ preventScroll: true });
+    const name = (window as any).S4_MEMBERS?.find((m: any) => m.k === d.who)?.n || d.who;
+    const nice = name.charAt(0) + name.slice(1).toLowerCase();
+    if (d.kind === 'shelf') {
+      shelf(d.who, nice).then((box) => {
+        if (pop.dataset.kind !== 'shelf') return;
+        body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s trophy shelf") }));
+        body.appendChild(exit());
+      });
+    } else { body.innerHTML = soon(d.label.charAt(0) + d.label.slice(1).toLowerCase()); body.appendChild(exit()); }
   });
   pop.addEventListener('click', (e) => { if (e.target === pop || (e.target as Element).closest('.s4-pop-x')) close(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
+
+  // pull the drawer down by its top bar to close it
+  const top = pop.querySelector('.s4-pop-top') as HTMLElement;
+  let y0: number | null = null, dy = 0;
+  top.addEventListener('pointerdown', (e) => {
+    if ((e.target as Element).closest('button')) return;
+    y0 = e.clientY; dy = 0; top.setPointerCapture(e.pointerId); sh.style.transition = 'none';
+  });
+  top.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+  const drop = () => {
+    if (y0 === null) return; y0 = null;
+    if (dy > 90) close(); else { sh.style.transition = ''; sh.style.transform = ''; }
+  };
+  top.addEventListener('pointerup', drop); top.addEventListener('pointercancel', drop);
 </script>
 <style is:global>
-  .s4-prof{padding:8px 0 72px}
-  .s4-prof-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;background:var(--panel);border-radius:999px;padding:9px calc(14px - .05em) 9px 10px}
-  .s4-prof-back svg{width:12px;height:12px}
-  @media (hover:hover){.s4-prof-back:hover{background:var(--mint)}}
+  /* the profile sits close under the header (the page's usual top gap is for the home stack) */
+  .s4-page:has(.s4-prof){padding-top:28px}
+  @media (max-width:600px){.s4-page:has(.s4-prof){padding-top:16px}}
+  .s4-prof{padding:0 0 72px}
   html [data-widget=profile]{padding-left:0;padding-right:0}
-  .s4-pop{position:fixed;inset:0;z-index:60;background:#3333;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .25s}
-  .s4-pop.on{opacity:1}
+  .s4-pop{position:fixed;inset:0;z-index:60;background:#33333300;transition:background .38s}
+  .s4-pop.on{background:#33333373}
   .s4-pop[hidden]{display:none}
-  .s4-pop-sh{width:min(640px,100%);min-height:min(420px,70vh);background:#fff;border-radius:22px;box-shadow:0 14px 40px #0003;padding:18px 18px 24px;transform:translateY(16px);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+  .s4-pop-sh{position:absolute;left:0;right:0;top:10px;bottom:0;display:flex;flex-direction:column;background:var(--panel);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #0003;transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.9,.25,1)}
   .s4-pop.on .s4-pop-sh{transform:none}
-  .s4-pop-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .s4-pop-hd h2{margin:0 0 0 6px;font:400 20px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
-  .s4-pop-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .s4-pop-top{flex:none;cursor:grab;touch-action:none;user-select:none}
+  .s4-pop-grab{padding:10px 0 2px}
+  .s4-pop-grab i{display:block;width:44px;height:5px;margin:0 auto;border-radius:3px;background:var(--handle)}
+  .s4-pop-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(calc(520px + 2*var(--gut,16px)),100%);margin:0 auto;padding:4px var(--gut,16px) 10px;box-sizing:border-box}
+  .s4-pop-hd h2{margin:0 0 0 2px;font:400 20px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+  .s4-pop-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer}
   .s4-pop-x svg{width:14px;height:14px}
-  @media (hover:hover){.s4-pop-x:hover{background:var(--mint)}}
-  @media (max-width:600px){
-    .s4-pop{align-items:flex-end;padding:0}
-    .s4-pop-sh{width:100%;border-radius:22px 22px 0 0;min-height:60vh;transform:translateY(40%)}
-  }
-  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh{transition:none}}
+  .s4-pop-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px var(--gut,16px) 40px}
+  .s4-shelf{position:relative;width:min(100%,520px);margin:0 auto;opacity:0;transition:opacity .3s}
+  .s4-shelf.in{opacity:1}
+  .s4-shelf img{position:absolute;display:block;max-width:none}
+  .s4-shelf img.all{inset:0;width:100%;height:100%}
+  .s4-shelf img.px{image-rendering:pixelated}
+  .s4-pop-soon{margin:18vh auto 0;text-align:center;font:400 16px/1.4 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+  .s4-pop-exit{display:block;margin:22px auto 0;border:0;border-radius:999px;background:#fff;color:var(--ink);font:400 13px/1 var(--display);letter-spacing:.06em;padding:12px calc(26px - .06em) 12px 26px;cursor:pointer}
+  @media (hover:hover){.s4-pop-x:hover,.s4-pop-exit:hover{background:var(--mint)}}
+  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf{transition:none}}
 </style>

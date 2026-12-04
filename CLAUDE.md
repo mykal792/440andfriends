@@ -119,7 +119,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
   rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.
   Profile buttons SHELF / DRAFT / RIVALRY / MEDALS (drawn in the widget) send `s4-profile-pop`;
-  `[key].astro` opens a pop-up for it (empty for now).
+  `[key].astro` opens a full-screen drawer from the bottom (scrolls inside; pull the bar down,
+  X, EXIT or Escape to close). SHELF stacks the pieces in 440-data `docs/shelves/<key>/shelf.json`
+  (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon". The
+  others are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
