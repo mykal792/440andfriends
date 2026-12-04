@@ -283,13 +283,23 @@ function sheetHtml() {
 }
 // phones: the chat fills exactly the space above the keyboard, and the page behind it can't scroll
 const vv = window.visualViewport;
+// Keyboard down: the panel is simply the whole screen (top 0, full height). Keyboard up:
+// it follows the visible area above the keyboard. iPhone can leave a stale scroll offset
+// after the keyboard closes, which pushed the panel half off the screen and froze it, so
+// only trust the offset while the keyboard is really up, and put the page back at the top.
 function fitPanel() {
   if (!vv) return;
+  const full = window.innerHeight, kb = vv.height < full - 80 && document.activeElement?.tagName === 'INPUT';
+  const h = Math.round(kb ? vv.height : full), t = Math.round(kb ? Math.max(0, vv.offsetTop) : 0), key = h + ':' + t;
+  if (!kb && lockedY !== null && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
+  if (key === root.style.getPropertyValue('--lc-vh').replace('px', '') + ':' + root.style.getPropertyValue('--lc-vt').replace('px', '')) return;
   const l = document.getElementById('lcLog'), atBottom = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80;
-  root.style.setProperty('--lc-vh', vv.height + 'px');
-  root.style.setProperty('--lc-vt', vv.offsetTop + 'px');
+  root.style.setProperty('--lc-vh', h + 'px');
+  root.style.setProperty('--lc-vt', t + 'px');
   if (atBottom) scrollDown(true);
 }
+// safety net: while the chat is open on a phone, check a few times a second
+setInterval(() => { if (open && lockedY !== null) fitPanel(); }, 300);
 vv?.addEventListener('resize', fitPanel); vv?.addEventListener('scroll', fitPanel);
 // iPhone sometimes misses the "keyboard closed" resize, leaving the panel half height:
 // measure again a moment after the keyboard opens or closes, and on any window resize
