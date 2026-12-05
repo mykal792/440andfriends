@@ -104,7 +104,7 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
 html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr.s4-open{--p:1}
 .s4-hdr.s4-open,.s4-hdr.s4-closing{transition:--p .45s ease}
-.s4-hdr .s4-bar{position:relative;height:var(--H);width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px}
+.s4-hdr .s4-bar{position:relative;height:var(--H);width:var(--pageW);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px}
 .s4-hdr .s4-left,.s4-hdr .s4-right{pointer-events:auto;transform:translate3d(0,calc((var(--C) - var(--H))/2*var(--p)),0);will-change:transform}
 .s4-hdr .s4-left{justify-self:start;display:flex;align-items:center}
 .s4-hdr .s4-right{justify-self:end;display:flex;align-items:center;gap:clamp(18px,3vw,40px)}

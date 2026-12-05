@@ -24,11 +24,15 @@ const COLS = [
 const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPlayNote' };
 ---
 <Base title="Champions">
-  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}`}></style>
   <div class="ch" id="ch">
     {HERO && (
       <section class="ch-hero" aria-label={`${HERO.year} champion`}>
-        <div class="ch-card">
+        <picture class="ch-art">
+          <source media="(max-width:600px)" srcset={`${ART}hero/${HERO.year}-phone.svg`} />
+          <img src={`${ART}hero/${HERO.year}-desktop.svg`} alt={`${HERO.year} champion: ${HERO.first} ${HERO.last}, ${HERO.record}, ${HERO.avg} points a game`} />
+        </picture>
+        <div class="ch-card" hidden>
           <div class="ch-year">{HERO.year}</div>
           <div class="ch-box ch-trophy"><img src={ART + 'hero-trophy.svg'} alt="" /></div>
           <div class="ch-box ch-me">
@@ -42,8 +46,8 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
           </picture>
           <div class="ch-box ch-stat ch-rec"><b>Record</b><i></i><span>{HERO.record}</span></div>
           <div class="ch-box ch-stat ch-avg"><b>Avg Points</b><i></i><span>{HERO.avg}</span></div>
-          <img class="ch-confetti" src={ART + 'confetti.gif'} alt="" />
         </div>
+        <img class="ch-confetti" src={ART + 'confetti.gif'} alt="" />
       </section>
     )}
 
@@ -85,7 +89,11 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   .ch a{color:inherit;text-decoration:none}
 
   /* ---- hero: drawn in the units of the old Wix card (438.37 x 301.16; phone 254.33 x 408.71) ---- */
-  .ch-hero{width:min(100%,720px);margin:0 auto;container-type:inline-size}
+  /* the owner's champion art (440-data docs/champions/hero/<year>-desktop.svg / -phone.svg);
+     the card drawn from data below shows only for a year that has no art yet */
+  .ch-hero{position:relative;width:min(100%,960px);margin:0 auto;container-type:inline-size}
+  .ch-art img{display:block;width:100%;height:auto}
+  .ch-card[hidden]{display:none}
   .ch-card{--u:calc(100cqw / 438.37);position:relative;aspect-ratio:438.37/301.16;background:#e4e4e4;border-radius:calc(23.46*var(--u));overflow:hidden}
   .ch-card>*{position:absolute}
   .ch-year{left:0;right:0;top:calc(10.9*var(--u));text-align:center;font:400 calc(21.7*var(--u))/1 var(--r);letter-spacing:.02em}
@@ -107,7 +115,7 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   .ch-stat b{top:calc(10.95*var(--u));font:400 calc(12.3*var(--u))/1 var(--r);letter-spacing:.05em;text-transform:uppercase}
   .ch-stat i{top:calc(27.1*var(--u));left:calc(19.2*var(--u));right:calc(19.2*var(--u));height:calc(2.6*var(--u));border-radius:9px;background:#bababa}
   .ch-stat span{top:calc(37.4*var(--u));font:400 calc(24.4*var(--u))/1 var(--r);letter-spacing:.03em}
-  .ch-confetti{inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:3}
+  .ch-confetti{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:3;border-radius:5.35cqw}
   @media (max-width:600px){
     .ch-card{--u:calc(100cqw / 254.33);aspect-ratio:254.33/408.71}
     .ch-year{top:calc(14.7*var(--u));font-size:calc(21.9*var(--u))}
@@ -140,7 +148,7 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden}
   .ch-row{display:grid;grid-template-columns:90px repeat(6,minmax(0,1fr));border-bottom:3px solid #e4e4e4}
   .ch-row:last-child{border-bottom:0}
-  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 16px;white-space:nowrap;border-left:3px solid #e4e4e4;font:500 13px/1.2 'MadeforV','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 16px;white-space:nowrap;border-left:3px solid #e4e4e4;font:400 13px/1.2 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
   .ch-row>.ch-y{justify-content:center;border-left:0;font:400 13px/1.2 var(--r);letter-spacing:.04em}
   .ch-head{background:#e4e4e4}
   .ch-head>*{border-left-color:#e4e4e4;font:400 13px/1.2 var(--r)!important;letter-spacing:.04em}
@@ -165,7 +173,7 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   }
 
   /* ---- banner wall ---- */
-  .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,270px));justify-content:center;gap:28px 36px}
+  .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin:0 auto;gap:28px 48px}
   .ch-banner{display:block;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
   .ch-banner.in{opacity:1;transform:none}
   .ch-banner img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
@@ -180,6 +188,10 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
 </style>
 
 <script>
+  // no art for this year yet: show the card drawn from data instead
+  const art = document.querySelector('.ch-art img');
+  const useCard = () => { document.querySelector('.ch-art')?.remove(); document.querySelector('.ch-card')?.removeAttribute('hidden'); };
+  if (art) { if (art.complete && !art.naturalWidth) useCard(); else art.addEventListener('error', useCard); }
   // Podium / Season Awards switch (phones), and the banners folding down as they come into view
   const seg = document.querySelector('.ch-seg');
   const grid = document.querySelector('.ch-grid');

@@ -20,7 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 @media (hover:hover){ .s4-pill:hover{background:var(--ink);color:#fff} .s4-pill:hover>span{transform:scale(.94)} }
 .s4-pill:active>span{transform:scale(.88)}
 .s4-pill.s4-off{display:none}
-.s4-pills-dash{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto}
+.s4-pills-dash{width:var(--pageW);margin:0 auto}
 /* tablets: narrower side margins so the pills get more room */
 @media (min-width:768px) and (max-width:1100px){ html:root{--gut:20px} }
 /* phones and small tablets: no pills (everything is in the menu) */

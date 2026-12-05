@@ -32,9 +32,12 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
       color-scheme:light;
       --ink:#333333; --panel:#e4e4e4; --mint:#8aebc1; --handle:#a3a2a2; --paper:#fff; --p:0;
       --display:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;
-      --gut:max(4vw,16px);
+      --gut:clamp(16px,4vw,24px);
       --pw:121px; --pgap:10px; --pn:8;
       --rowW:calc(var(--pn)*var(--pw) + (var(--pn) - 1)*var(--pgap));
+      /* the page column: the screen minus the side margins, up to the desktop pill row (never
+         narrower than the screen allows just because the pills shrank on a tablet) */
+      --pageW:min(calc(100% - 2*var(--gut)), max(var(--rowW), 1040px));
       --section-gap:72px;
     }
     @media (max-width:700px){ :root{ --section-gap:48px; } }
@@ -50,7 +53,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     .s4-dashline,.s4-dash{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     .s4-dash-w{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     @media (max-width:767px){ .s4-dashline,.s4-dash,.s4-dash-w{display:none!important} }
-    .s4-page{width:min(var(--rowW),calc(100% - 2*var(--gut)));margin:0 auto;padding-top:var(--section-gap)}
+    .s4-page{width:var(--pageW);margin:0 auto;padding-top:var(--section-gap)}
     .s4-page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
     /* avatar grids: even rows (src/lib/even-rows.js sets the columns) */
     [data-even]{display:grid}

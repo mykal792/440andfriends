@@ -21,7 +21,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   <script is:inline define:vars={{ key, DATA_URL, members }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL; window.S4_MEMBERS = members;</script>
   <script>import '../../lib/song.js';</script>
   <div class="s4-prof">
-    <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={820} />
+    <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={960} />
   </div>
   <!-- the profile buttons' pop-ups (Shelf, Draft, Rivalry, Medals): a drawer that slides up
        from the bottom and fills the screen; its inside scrolls. Shelf draws the trophy shelf

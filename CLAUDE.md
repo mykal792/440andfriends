@@ -129,8 +129,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Both made by 440-data `make_song_files.py` (re-run it after adding/changing a song). The
   widget turns the rule under the team name into a progress bar with a football. One
   player for the site, so it can later keep playing across pages.
-- `src/pages/champions.astro` + `src/lib/champions.js` — Champions: latest champion's card (Wix layout,
-  avatars-box face, record + avg points), Box Scores pill, Season Champions grid (podium; In-Season =
+- `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
+  SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
+  drawn from data instead) under the confetti GIF, all content 960px wide (grid names in Laro Soft Medium,
+  `public/fonts/`), Box Scores pill, Season Champions grid (podium; In-Season =
   best regular-season record; Points; All-Play, ties by record then head-to-head then points; phones
   get a Podium | Season Awards switch) and the banner wall. All built from 440-data
   `docs/history/seasons.json` + `matchups.json` (synced to src/data/live), finished seasons only, so a
@@ -155,7 +157,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
   rounded bottom corners, grab handle to close. No sound.
 - Keep the visible gaps between home sections equal.
 - Page margins on phones: 16px from the screen edge on EVERY page (`--gut`, same as the
-  header). New pages don't add side padding of their own; measure it on a 390px phone before
+  header); tablets 20px. The page column is `--pageW` (Base.astro): screen minus margins, up to the
+  desktop pill row - it no longer shrinks with the pills on tablets. New pages don't add side padding of their own; measure it on a 390px phone before
   shipping (DESIGN.md > Page margins).
 - Avatar grids: every row the same count (12 = 6+6, never 7+5). Use `data-even` and
   `src/lib/even-rows.js` (DESIGN.md > Avatar rows).
