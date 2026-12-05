@@ -14,7 +14,8 @@ Only these, plus **tints of the greens and grays**:
 | green | `#2EB57B` | live/winning: online dot, chat glow |
 | blue | `#0C9BD7` | info, links in graphics |
 | orange | `#F4862C` | heads-up, deadlines |
-| red | `#ED402E` | errors, delete, losing |
+| red | `#ED402E` | errors, delete; QB on the Dot Pot and position pills |
+| loss red | `#FF697B` | losing: L pills, losses, negative numbers, money down |
 | gray | `#BABABA` | disabled, thumbs-down (never text) |
 | light gray | `#E4E4E4` | panels, 3px control borders |
 
