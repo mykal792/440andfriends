@@ -197,15 +197,27 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-stats p{margin:calc(6*var(--u)) 0 0;font:500 max(calc(5.6*var(--u)),11px)/1.35 var(--txt);color:#6f6f6c}
   .dp-big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4*var(--u));margin-top:calc(14*var(--u));min-width:0}
   .dp-big b{font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;text-align:center;min-width:0;max-width:100%}
-  /* the four top boxes: what's under the title sits centered between the rule and the box's foot */
-  .dp-stats>.dp-card{display:flex;flex-direction:column}
-  .dp-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) 0 calc(4*var(--u))}
-  .dp-body>:first-child,.dp-body>.dp-city+.dp-team{margin-top:0}
-  .dp-city{margin-bottom:calc(3*var(--u))}
-  .dp-stats p.dp-best{margin-top:calc(8*var(--u))}
+  /* the four top boxes share 4 lines (subgrid): title / small line (pill, city) / big / caption,
+     so the big numbers and the captions line up across the row */
+  .dp-stats{grid-template-rows:repeat(4,auto);row-gap:0}
+  .dp-top{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;justify-items:center}
+  .dp-top{padding-bottom:calc(13*var(--u))}
+  .dp-top>h3{justify-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:calc(5*var(--u))}
+  .dp-top>h3::after{margin-top:0;align-self:stretch}
+  .dp-pre{display:flex;align-items:flex-end;justify-content:center;padding-top:calc(7*var(--u));min-height:0}
+  /* a box with nothing over its big number (Draft Rank, Medalists): the number takes that line too, bigger */
+  .dp-pre:empty{display:none}
+  .dp-pre:empty+.dp-mid{grid-row:2/span 2;padding-top:calc(5*var(--u))}
+  .dp-pre:empty+.dp-mid .dp-num{font-size:calc(26*var(--u))}
+  .dp-cap{grid-row:4}
+  .dp-mid{align-self:center;display:grid;place-items:center;padding-top:calc(3*var(--u));min-width:0;max-width:100%}
+  .dp-mid .dp-num{margin:0}
+  .dp-stats p.dp-cap{margin:0;padding-top:calc(6*var(--u))}
+  .dp-name{font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;text-align:center}
+  .dp-pre .dp-pill{--h:calc(12*var(--u));width:calc(22*var(--u));font-size:calc(6.4*var(--u))}
   .dp-num{margin-top:calc(10*var(--u));font:400 calc(19.1*var(--u))/1 var(--display);letter-spacing:calc(.4*var(--u))}
   .dp-num>span{display:inline-block;transform:scaleX(.85)}
-  .dp-city{margin-top:calc(8*var(--u));font:600 max(calc(5.4*var(--u)),11px)/1 var(--txt);letter-spacing:.12em;text-transform:uppercase;color:#6f6f6c}
+  .dp-city{margin:0;font:600 max(calc(5.4*var(--u)),11px)/1 var(--txt);letter-spacing:.12em;text-transform:uppercase;color:#6f6f6c}
     .dp-pill{--h:calc(10*var(--u));flex:none;width:calc(18*var(--u));height:var(--h);display:inline-grid;place-items:center;border-radius:999px;font:400 calc(5.6*var(--u))/1 var(--display);letter-spacing:calc(.1*var(--u));padding-left:calc(.1*var(--u));color:#fff;box-sizing:border-box}
   .dp-big .dp-pill{--h:calc(12*var(--u));width:calc(22*var(--u));font-size:calc(6.4*var(--u))}
   .dp-star{width:1em;height:1em;flex:none;vertical-align:-.12em;margin-left:.4em}
@@ -231,11 +243,11 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-years{display:flex;flex-direction:column}
   .dp-years h3{margin-bottom:calc(5*var(--u))}
   .dp-ylist{position:relative;isolation:isolate;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:calc(1.5*var(--u))}
-  .dp-years button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:999px;background:none;color:var(--ink);font:400 calc(8.2*var(--u))/1 var(--display);letter-spacing:calc(.28*var(--u));padding:calc(4.5*var(--u)) calc(7*var(--u) - calc(.28*var(--u))) calc(4.5*var(--u)) calc(7*var(--u));cursor:pointer;position:relative;transition:color .3s;-webkit-tap-highlight-color:transparent}
+  .dp-years button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:999px;background:none;color:var(--ink);font:400 calc(8.2*var(--u))/1 var(--display);letter-spacing:calc(.28*var(--u));padding:calc(4.5*var(--u)) calc(7*var(--u) - calc(.28*var(--u))) calc(4.5*var(--u)) calc(7*var(--u));cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
   .dp-years button>*{position:relative;z-index:2}
-  .dp-years button[aria-pressed=true]{background:transparent;color:#fff}
-  .dp-yknob{position:absolute;z-index:1;left:0;top:0;border-radius:999px;background:#333;pointer-events:none;transition:transform .3s cubic-bezier(.3,1.2,.5,1),width .3s cubic-bezier(.3,1.2,.5,1),height .3s cubic-bezier(.3,1.2,.5,1)}
-  .dp-yknob.still{transition:none}
+  .dp-years button>.dp-yw{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:inherit;color:#fff;clip-path:inset(50%);pointer-events:none}
+  .dp-years button[aria-pressed=true]{background:transparent}
+  .dp-yknob{position:absolute;z-index:1;left:0;top:0;border-radius:999px;background:#333;pointer-events:none}
   @media (hover:hover){.dp-years button[aria-pressed=false]:hover{background:#8aebc1}}
   .dp-card.dp-year{--in:calc(7.6*var(--u));padding:calc(12*var(--u)) 0 calc(3*var(--u));overflow:hidden}
   .dp-yhd{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(5*var(--u));margin:0 var(--in);padding:0 calc(2*var(--u))}
@@ -254,7 +266,8 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-picks .dp-pill{--h:max(calc(12.5*var(--u)),22px);width:max(calc(21*var(--u)),36px);font-size:max(calc(5.8*var(--u)),10px);justify-self:center}
   .dp-tm{font:400 max(calc(6*var(--u)),11px)/1 var(--display);color:#6f6f6c;text-align:center;letter-spacing:calc(.3*var(--u))}
   @media (max-width:760px){
-    .dp-stats{grid-template-columns:1fr 1fr}.dp-most,.dp-rankc{grid-column:1/-1}
+    .dp-stats{grid-template-columns:1fr 1fr;grid-template-rows:repeat(12,auto)}.dp-most,.dp-rankc{grid-column:1/-1}
+    .dp-top~.dp-top{margin-top:calc(10.4*var(--u))}
     .dp-two,.dp-sel{grid-template-columns:1fr}.dp-two>*,.dp-sel>.dp-year{grid-column:auto}
     .dp-years{position:sticky;top:-6px;z-index:2;padding:calc(4*var(--u)) 0;background:var(--panel);border-radius:0}
     .dp-years h3{display:none}
@@ -263,5 +276,5 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     .dp-years button{flex:none;font-size:max(calc(7*var(--u)),11px)}
     .dp-years button::before{content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;background:#fff}
   }
-  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf,.s4-pop-thumb,.dp-yknob{transition:none}}
+  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf,.s4-pop-thumb{transition:none}}
 </style>

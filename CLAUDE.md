@@ -122,8 +122,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `[key].astro` opens a full-screen drawer from the bottom (scrolls inside; pull the bar down,
   X or Escape to close; no EXIT button). SHELF stacks the pieces in 440-data `docs/shelves/<key>/shelf.json`
   (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon".
-  DRAFT is the draft profile (`src/lib/draft-profile.ts`; top row DRAFT RANK / MOST DRAFTED / MEDALISTS / TEAM, 4 equal boxes,
-  phones: rank and most drafted full width. Draft Rank = career order by average season draft value (sum of the season's picks'
+  DRAFT is the draft profile (`src/lib/draft-profile.ts`; top row DRAFT RANK / MOST DRAFTED / MEDALISTS / TEAM, 4 equal boxes
+  sharing 4 lines by CSS subgrid (title / pill-or-city / big / caption) so numbers and captions line up; a box with
+  no pill/city line gets a bigger number across both lines; phones: rank and most drafted full width. YEARS switcher:
+  the pill moves by script and each year's white copy (.dp-yw) is clipped to it every frame (no dark-on-dark flash);
+  switching fills the rows in place and holds the drawer's scroll (iPhone jumped). Draft Rank = career order by average season draft value (sum of the season's picks'
   injury-adjusted DVS), only members with a profile (`S4_MEMBERS`) ranked; "BEST DRAFT" = his best season rank + those years; built in the browser from 440-data
   `docs/history/drafts.json` + `seasons.json`): Most Drafted / Season Medalists (name in `STAR_NAME`) /
   Most Drafted Team (nickname written out, "49ERS"), Best + Worst picks, top 5 each, by the Draft Value Score (value over

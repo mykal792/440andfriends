@@ -121,10 +121,13 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const myYears = Object.entries(byYear).filter(([, r]) => r[who]).map(([y, r]) => ({ y: +y, r: r[who] }));
   const topR = myYears.length ? Math.min(...myYears.map((x) => x.r)) : 0;
   const topYears = myYears.filter((x) => x.r === topR).map((x) => x.y).sort((a, b) => a - b);
-  const rankBox = myRank
-    ? `<div class="dp-num dp-rank"><span>#${myRank}</span></div><p>of ${career.length} drafters</p>
-       <p class="dp-best">Best draft: #${topR}<br>${topYears.length}&times; &middot; ${topYears.join(' &middot; ')}</p>`
-    : '<div class="dp-num dp-rank"><span>-</span></div><p>Not ranked</p>';
+  // the four top boxes share four lines (title / small line over the big one / big / caption) so
+  // their big numbers and captions line up across the row
+  const card = (title: string, pre: string, big: string, cap: string, cls = '') =>
+    `<section class="dp-card dp-c dp-top${cls}"><h3>${title}</h3><div class="dp-pre">${pre}</div><div class="dp-mid">${big}</div><p class="dp-cap">${cap}</p></section>`;
+  const rankCard = myRank
+    ? card('DRAFT RANK', '', `<div class="dp-num"><span>#${myRank}</span></div>`, `Best draft: #${topR}<br>${topYears.length}&times; &middot; ${topYears.join(' &middot; ')}`, ' dp-rankc')
+    : card('DRAFT RANK', '', '<div class="dp-num"><span>-</span></div>', 'Not ranked yet', ' dp-rankc');
 
   const N = years.length;
   const tile = (v: V & { gain: number }) => `<li>
@@ -133,27 +136,16 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <div class="dp-move"><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
     </li>`;
 
+  const chip = (y: number) => `<span>${y}</span>${MEDAL[finish[y]] ? `<i style="background:${MEDAL[finish[y]]}"></i>` : ''}`;
   const el = document.createElement('div');
   el.className = 'dp';
   el.innerHTML = `
     <h2 class="dp-sec">DRAFT STATS</h2>
     <div class="dp-stats">
-      <section class="dp-card dp-c dp-rankc">
-        <h3>DRAFT RANK</h3>
-        <div class="dp-body">${rankBox}</div>
-      </section>
-      <section class="dp-card dp-c dp-most">
-        <h3>MOST DRAFTED</h3>
-        <div class="dp-body">${top ? `<div class="dp-big">${posPill(top[1].pos)}<b>${esc(top[0])}</b></div><p>${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}</p>` : '<p>-</p>'}</div>
-      </section>
-      <section class="dp-card dp-c">
-        <h3>${STAR_NAME.toUpperCase()}S</h3>
-        <div class="dp-body"><div class="dp-num"><span>${stars}</span></div><p>Top QB, RB, WR or TE</p></div>
-      </section>
-      <section class="dp-card dp-c">
-        <h3>MOST DRAFTED TEAM</h3>
-        <div class="dp-body">${fav ? `<div class="dp-city">${esc(teamCity[fav[0]] || '')}</div><div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}</div>
-      </section>
+      ${rankCard}
+      ${top ? card('MOST DRAFTED', posPill(top[1].pos), `<b class="dp-name">${esc(top[0])}</b>`, `${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}`, ' dp-most') : card('MOST DRAFTED', '', '-', '', ' dp-most')}
+      ${card(STAR_NAME.toUpperCase() + 'S', '', `<div class="dp-num"><span>${stars}</span></div>`, 'Top QB, RB, WR or TE')}
+      ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`) : card('MOST DRAFTED TEAM', '', '-', '')}
     </div>
     <div class="dp-two">
       <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Most value over what his draft slot usually brings</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
@@ -163,7 +155,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
       <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>League Champion</span><span><i style="background:${MEDAL[2]}"></i>2nd Place</span><span><i style="background:${MEDAL[3]}"></i>3rd Place</span><span>${star('QB')}${STAR_NAME} (position's top scorer)</span></p>
       <div class="dp-sel">
-        <nav class="dp-card dp-years" aria-label="Seasons"><h3>YEARS</h3><div class="dp-ylist"><span class="dp-yknob still" aria-hidden="true"></span>${years.map((s, i) => `<button type="button" data-y="${s.season}" aria-pressed="${i === 0}"><span>${s.season}</span>${MEDAL[finish[s.season]] ? `<i style="background:${MEDAL[finish[s.season]]}"></i>` : ''}</button>`).join('')}</div></nav>
+        <nav class="dp-card dp-years" aria-label="Seasons"><h3>YEARS</h3><div class="dp-ylist"><span class="dp-yknob" aria-hidden="true"></span>${years.map((s, i) => `<button type="button" data-y="${s.season}" aria-pressed="${i === 0}">${chip(s.season)}<span class="dp-yw" aria-hidden="true">${chip(s.season)}</span></button>`).join('')}</div></nav>
         <div class="dp-card dp-year"></div>
       </div>
     </section>`;
@@ -182,29 +174,68 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     };
     slideRaf = requestAnimationFrame(step);
   };
+  // the year's picks: the rows are filled in place (same elements), and the drawer's scroll is held
+  // where it was, so switching years never moves the page
+  box.innerHTML = `<div class="dp-yhd"><b></b><span></span><em hidden>IN PROGRESS</em></div>
+      <div class="dp-colhd"><span></span><span>PLAYER</span><span>POS</span><span>TEAM</span></div><ol class="dp-picks"></ol>`;
+  const ol = box.querySelector('.dp-picks') as HTMLElement;
+  const scroller = () => { let n: HTMLElement | null = el.parentElement; while (n && !/(auto|scroll)/.test(getComputedStyle(n).overflowY)) n = n.parentElement; return n; };
+  let userMoved = false;
+  ['touchmove', 'wheel', 'keydown'].forEach((e) => el.addEventListener(e, () => { userMoved = true; }, { passive: true }));
+  const hold = (sc: HTMLElement | null) => {
+    if (!sc) return;
+    const top = sc.scrollTop, until = performance.now() + 700;
+    userMoved = false;
+    const keep = () => { if (userMoved) return; if (sc.scrollTop !== top) sc.scrollTop = top; if (performance.now() < until) requestAnimationFrame(keep); };
+    keep();
+  };
   const show = (y: number) => {
+    const sc = scroller();
+    hold(sc);
     const s = years.find((x) => x.season === y)!;
-    const f = finish[y];
-    box.innerHTML = `<div class="dp-yhd"><b>${y}</b><span>${ord(s.mine[0].pick).toUpperCase()} PICK</span>${finished[y] ? '' : '<em>IN PROGRESS</em>'}</div>
-      <div class="dp-colhd"><span></span><span>PLAYER</span><span>POS</span><span>TEAM</span></div>
-      <ol class="dp-picks">${s.mine.map((p, i) => `<li><span class="dp-rd">${i + 1}</span><span class="dp-nm">${esc(p.player)}${p.star ? star(p.pos) : ''}</span>${posPill(p.pos)}<span class="dp-tm">${esc(p.nfl)}</span></li>`).join('')}</ol>`;
+    (box.querySelector('.dp-yhd b') as HTMLElement).textContent = String(y);
+    (box.querySelector('.dp-yhd span') as HTMLElement).textContent = ord(s.mine[0].pick).toUpperCase() + ' PICK';
+    (box.querySelector('.dp-yhd em') as HTMLElement).hidden = !!finished[y];
+    const rows = s.mine.map((p, i) => `<span class="dp-rd">${i + 1}</span><span class="dp-nm">${esc(p.player)}${p.star ? star(p.pos) : ''}</span>${posPill(p.pos)}<span class="dp-tm">${esc(p.nfl)}</span>`);
+    while (ol.children.length > rows.length) ol.lastElementChild!.remove();
+    while (ol.children.length < rows.length) ol.appendChild(document.createElement('li'));
+    rows.forEach((h, i) => { const li = ol.children[i] as HTMLElement; if (li.innerHTML !== h) li.innerHTML = h; });
+    if (sc) hold(sc);
     el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => {
       const on = +b.dataset.y! === y; b.setAttribute('aria-pressed', String(on));
       const list = b.parentElement!;                                  // phones: keep the chip in view
       if (on && list.scrollWidth > list.clientWidth) slideTo(list, b.offsetLeft - list.clientWidth / 2 + b.offsetWidth / 2);
     });
   };
-  el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => b.addEventListener('click', () => show(+b.dataset.y!)));
-  // the charcoal pill slides to the picked year (down the column on desktop, across the chips on phones)
+  // the charcoal pill slides to the picked year (down the column on desktop, across the chips on phones);
+  // each chip's white copy is clipped to wherever the pill is, every frame
   const knob = el.querySelector<HTMLElement>('.dp-yknob')!;
+  const btns = Array.from(el.querySelectorAll<HTMLElement>('.dp-years button'));
+  let k = { x: 0, y: 0, w: 0, h: 0 }, knobRaf = 0;
+  const draw = () => {
+    knob.style.transform = `translate(${k.x}px,${k.y}px)`; knob.style.width = k.w + 'px'; knob.style.height = k.h + 'px';
+    for (const b of btns) {
+      const w = b.querySelector('.dp-yw') as HTMLElement, bx = b.offsetLeft, by = b.offsetTop, bw = b.offsetWidth, bh = b.offsetHeight;
+      const l = Math.max(0, k.x - bx), r = Math.max(0, bx + bw - k.x - k.w), t = Math.max(0, k.y - by), btm = Math.max(0, by + bh - k.y - k.h);
+      w.style.clipPath = l + r >= bw || t + btm >= bh ? 'inset(50%)' : `inset(${t}px ${r}px ${btm}px ${l}px round ${k.h / 2}px)`;
+    }
+  };
   const place = (anim: boolean) => {
     const b = el.querySelector<HTMLElement>('.dp-years button[aria-pressed=true]');
     if (!b) return;
-    knob.classList.toggle('still', !anim);
-    knob.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
-    knob.style.width = b.offsetWidth + 'px'; knob.style.height = b.offsetHeight + 'px';
+    const to = { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight };
+    cancelAnimationFrame(knobRaf);
+    if (!anim || !k.w || matchMedia('(prefers-reduced-motion: reduce)').matches) { k = to; draw(); return; }
+    const from = { ...k }, t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 300), e = 1 - Math.pow(1 - p, 3);
+      k = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e };
+      draw();
+      if (p < 1) knobRaf = requestAnimationFrame(step);
+    };
+    knobRaf = requestAnimationFrame(step);
   };
-  el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => b.addEventListener('click', () => place(true)));
+  btns.forEach((b) => b.addEventListener('click', () => { show(+b.dataset.y!); place(true); }));
   new ResizeObserver(() => place(false)).observe(knob.parentElement!);
   show(years[0].season);
   return el;
