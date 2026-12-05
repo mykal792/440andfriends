@@ -81,7 +81,6 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   const draftFor = (who: string) => (draftData = draftData || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any, any]) : null)).catch(() => null))
     .then((a) => (a ? draftProfile(who, a[0], a[1]) : null));
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
-  const exit = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 's4-pop-exit'; b.textContent = 'EXIT'; b.addEventListener('click', close); return b; };
 
   const tabs = Array.from(pop.querySelectorAll<HTMLElement>('.s4-pop-tabs button'));
   const thumb = pop.querySelector('.s4-pop-thumb') as HTMLElement;
@@ -97,7 +96,6 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     const fill = (box: HTMLElement | null) => {
       if (pop.dataset.kind !== k) return;
       body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s " + LABEL[k]) }));
-      body.appendChild(exit());
     };
     if (k === 'shelf') shelf(who, nice).then(fill);
     else if (k === 'draft') draftFor(who).then(fill);
@@ -175,8 +173,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .s4-shelf img.all{inset:0;width:100%;height:100%}
   .s4-shelf img.px{image-rendering:pixelated}
   .s4-pop-soon{margin:18vh auto 0;text-align:center;font:400 16px/1.4 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
-  .s4-pop-exit{display:block;margin:22px auto 0;border:0;border-radius:999px;background:#fff;color:var(--ink);font:400 13px/1 var(--display);letter-spacing:.06em;padding:12px calc(26px - .06em) 12px 26px;cursor:pointer}
-  @media (hover:hover){.s4-pop-x:hover,.s4-pop-exit:hover{background:var(--mint)}}
+  @media (hover:hover){.s4-pop-x:hover{background:var(--mint)}}
   /* the draft profile (src/lib/draft-profile.ts) */
   .s4-pop-hd{width:min(calc(1200px + 2*var(--gut,16px)),100%)!important}
   /* Sizes come from the profile widget's own artboard (440-data profile-stats.html), so the two
