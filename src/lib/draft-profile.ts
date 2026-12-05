@@ -93,7 +93,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const N = years.length;
   const tile = (v: V & { gain: number }) => `<li>
       ${posPill(v.p.pos)}
-      <div class="dp-who"><b>${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}</small></div>
+      <div class="dp-who"><b>${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}${v.p.nfl ? ` &middot; <span class="dp-tag">${esc(v.p.nfl)}</span>` : ''}</small></div>
       <div class="dp-move"><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
     </li>`;
 

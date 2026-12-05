@@ -124,8 +124,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon".
   DRAFT is the draft profile (`src/lib/draft-profile.ts`, built in the browser from 440-data
   `docs/history/drafts.json` + `seasons.json`): Most Drafted / Season Medalists (name in `STAR_NAME`) /
-  Most Drafted Team (nickname written out, "49ERS"), Best + Worst picks, top 5 each, by points over draft slot (his
-  points minus what the Nth player taken at his position usually scores here; "WR17 -> WR1" as the caption), and Draft Selections (the owner's Wix layout: years card down the left,
+  Most Drafted Team (nickname written out, "49ERS"), Best + Worst picks, top 5 each, by the Draft Value Score (value over
+  replacement vs. what that pick usually brings; "WR17 -> WR1" as the caption; the method is 440-data docs/history/DRAFT-VALUE.md), and Draft Selections (the owner's Wix layout: years card down the left,
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
   numbers and the Best/Worst tiles; Made for Text (caps) for the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
