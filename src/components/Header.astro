@@ -368,8 +368,13 @@ clearAll.addEventListener('click', async (e) => {
   await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220));
   NOTES = []; nlist.classList.remove('s4-going'); drawNotes();
   // everything of yours up to the newest one you saw (older ones past the 30 shown too)
-  const { error } = await sb.from('notifications').delete().eq('member_key', myKey).lte('created_at', gone[0].created_at);
-  if (error) { console.warn('clear', error.message); NOTES = gone; drawNotes(); }
+  const upTo = gone[0].created_at;
+  const { error } = await sb.from('notifications').delete().eq('member_key', myKey).lte('created_at', upTo);
+  // a delete the database doesn't allow (migration 019 not run) "succeeds" with nothing
+  // deleted, so check: if they're still there, the list comes back instead of quietly
+  // reappearing on the next page
+  const left = error ? null : (await sb.from('notifications').select('id').eq('member_key', myKey).lte('created_at', upTo).limit(1)).data;
+  if (error || !left || left.length) { console.warn('clear', error?.message || 'nothing deleted (run migration 019)'); NOTES = gone; drawNotes(); }
 });
 // opening a post or poll on the Updates page counts as reading its notifications
 function readFromHash() {
