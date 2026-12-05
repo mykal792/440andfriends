@@ -57,12 +57,12 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
     <div class="ch-grid" data-v="podium">
       <div class="ch-row ch-head">
         <span class="ch-y">Year</span>
-        {COLS.map(([k, label, medal]) => <span class={`c-${k}`}>{medal && <i class={`dot ${medal}`}></i>}{label}</span>)}
+        {COLS.map(([k, label]) => <span class={`c-${k}`}>{label}</span>)}
       </div>
       {ROWS.map((r) => (
         <div class="ch-row">
           <span class="ch-y">{r.year}</span>
-          {COLS.map(([k]) => <span class={`c-${k}`} title={notes[k] ? r[notes[k]] : undefined} set:html={who(r[k])} />)}
+          {COLS.map(([k, , medal]) => <span class={`c-${k}`} title={notes[k] ? r[notes[k]] : undefined} set:html={(medal ? `<i class="dot ${medal}"></i>` : '') + who(r[k])} />)}
         </div>
       ))}
     </div>
@@ -135,17 +135,17 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   .ch-sub{margin:-8px 0 26px;text-align:center;color:#6f6f6c;font:14px/1.4 'Madefor 440',system-ui,sans-serif}
 
   /* ---- Season Champions grid ---- */
-  .ch-grid{max-width:960px;margin:0 auto;font:400 15px/1 var(--r);letter-spacing:.04em;text-transform:uppercase}
-  .ch-row{display:grid;grid-template-columns:.7fr repeat(6,1fr);align-items:center;text-align:center;border-bottom:2px solid #e4e4e4}
-  .ch-row>*{padding:15px 4px 13px;white-space:nowrap}
+  /* bordered table, the owner's design: gray header row, a line between every cell */
+  .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden}
+  .ch-row{display:grid;grid-template-columns:90px repeat(6,minmax(0,1fr));border-bottom:3px solid #e4e4e4}
   .ch-row:last-child{border-bottom:0}
-  .ch-head{background:#e4e4e4;border-radius:14px;border-bottom:0;font-size:12px;letter-spacing:.06em}
-  .ch-head>*{padding:13px 4px 11px}
-  .ch-y{font-size:inherit}
-  .ch-row a{display:inline-block;border-radius:999px;padding:5px 10px 4px;margin:-5px 0 -4px;transition:background-color .2s ease-out}
+  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 16px;white-space:nowrap;border-left:3px solid #e4e4e4;font:500 13px/1.2 'Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+  .ch-row>.ch-y{justify-content:center;border-left:0;font:400 13px/1.2 var(--r);letter-spacing:.04em}
+  .ch-head{background:#e4e4e4}
+  .ch-head>*{border-left-color:#e4e4e4;font:400 13px/1.2 var(--r)!important;letter-spacing:.04em}
+  .ch-row a,.ch-row span>span{border-radius:999px;padding:4px 8px 3px;margin:-4px -8px -3px;overflow:hidden;text-overflow:ellipsis;transition:background-color .2s ease-out}
   @media (hover:hover){ .ch-row a:hover{background:#8aebc1} }
-  .ch-row span:not(.ch-y)>span{display:inline-block;padding:0 10px}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 7px 0 0;vertical-align:-1px}
+  .dot{flex:none;width:11px;height:11px;border-radius:50%}
   .dot.gold{background:#f2b705}.dot.silver{background:#bababa}.dot.bronze{background:#c08457}
   .ch-seg{display:none}
   @media (max-width:760px){
@@ -154,12 +154,11 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
     .ch-seg button.on{color:#fff}
     .ch-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
     .ch-seg.awards .ch-thumb{transform:translateX(100%)}
-    .ch-grid{font-size:12px;letter-spacing:.03em}
-    .ch-row{grid-template-columns:44px repeat(3,minmax(0,1fr))}
-    .ch-head{font-size:10px;border-radius:12px}
-    .ch-row>*{padding:13px 2px 11px}
-    .ch-row a{padding:5px 6px 4px}
-    .dot{width:8px;height:8px;margin-right:5px;vertical-align:0}
+    .ch-grid{border-radius:16px}
+    .ch-row{grid-template-columns:52px repeat(3,minmax(0,1fr))}
+    .ch-row>*{padding:12px 8px;gap:5px;font-size:11px;letter-spacing:.01em}
+    .ch-row>.ch-y,.ch-head>*{font-size:11px!important}
+    .dot{width:8px;height:8px}
     .ch-grid[data-v="podium"] :is(.c-inSeason,.c-points,.c-allPlay),
     .ch-grid[data-v="awards"] :is(.c-first,.c-second,.c-third){display:none}
   }
