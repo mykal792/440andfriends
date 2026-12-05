@@ -2,7 +2,10 @@
 // 440-data docs/history/drafts.json (pull_drafts.py: every pick of every season, with the
 // player's season points and the position's top scorer starred) and seasons.json (finish).
 //
-//   Most Drafted / Medalists Drafted / Favorite Team   (no trophies, no avg slot)
+//   Draft Rank / Most Drafted / Medalists Drafted / Favorite Team
+//   Draft Rank: each season, a manager's draft = the sum of his picks' injury-adjusted DVS;
+//   the season's drafts are ranked, and the career rank orders managers by their average
+//   season draft value. Only `ranked` managers (the members with a profile) are ranked.
 //   Best + Worst Picks   Draft Value Score (VORP over what the pick usually brings), see below
 //   Draft Selections     every season's picks, years down the left (chips on phones)
 
@@ -43,7 +46,28 @@ export function posPill(pos: string) {
 }
 const star = (pos: string) => `<svg class="dp-star" viewBox="0 0 16.92 16.92" role="img" aria-label="season medalist"><circle cx="8.46" cy="8.46" r="8.46" fill="${POS_COLOR[posKey(pos)] || '#333'}"/><path d="${STAR_D}" fill="#fff"/></svg>`;
 
-export function draftProfile(who: string, drafts: { seasons: DSeason[] }, seasons: any) {
+// every ranked manager's draft, season by season, and the career order (average season value)
+function draftRanks(drafts: { seasons: DSeason[] }, finished: Record<number, boolean>, ranked: Set<string>) {
+  const byYear: Record<number, Record<string, number>> = {};   // season -> manager -> his rank that season
+  const sum: Record<string, { v: number; n: number }> = {};
+  for (const s of drafts.seasons || []) {
+    if (!finished[s.season]) continue;
+    const tot: Record<string, number> = {};
+    for (const p of s.picks) {
+      const v = p.adj ?? p.dvs;
+      if (v == null || !p.manager || !ranked.has(p.manager)) continue;
+      tot[p.manager] = (tot[p.manager] || 0) + v;
+    }
+    const order = Object.entries(tot).sort((a, b) => b[1] - a[1]);
+    if (!order.length) continue;
+    byYear[s.season] = Object.fromEntries(order.map(([m], i) => [m, i + 1]));
+    for (const [m, v] of order) { const c = (sum[m] = sum[m] || { v: 0, n: 0 }); c.v += v; c.n++; }
+  }
+  const career = Object.entries(sum).sort((a, b) => b[1].v / b[1].n - a[1].v / a[1].n).map(([m]) => m);
+  return { byYear, career };
+}
+
+export function draftProfile(who: string, drafts: { seasons: DSeason[] }, seasons: any, rankedKeys?: string[]) {
   const finish: Record<number, number> = {};
   const finished: Record<number, boolean> = {};
   for (const s of seasons?.seasons || []) {
@@ -90,6 +114,18 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const top = Object.entries(cnt).sort((a, b) => b[1].n - a[1].n || Math.max(...b[1].yrs) - Math.max(...a[1].yrs))[0];
   const fav = Object.entries(teamN).sort((a, b) => b[1] - a[1])[0];
 
+  // Draft Rank: his place among the ranked managers, and his best season(s)
+  const ranked = new Set(rankedKeys && rankedKeys.length ? rankedKeys : drafts.seasons.flatMap((x) => x.picks.map((p) => p.manager || '')).filter(Boolean));
+  const { byYear, career } = draftRanks(drafts, finished, ranked);
+  const myRank = career.indexOf(who) + 1;
+  const myYears = Object.entries(byYear).filter(([, r]) => r[who]).map(([y, r]) => ({ y: +y, r: r[who] }));
+  const topR = myYears.length ? Math.min(...myYears.map((x) => x.r)) : 0;
+  const topYears = myYears.filter((x) => x.r === topR).map((x) => x.y).sort((a, b) => a - b);
+  const rankBox = myRank
+    ? `<div class="dp-num dp-rank"><span>${myRank}</span></div><p>of ${career.length} drafters</p>
+       <p class="dp-best"><b>BEST DRAFT</b><span><em>#${topR}</em>${topYears.map((y) => `<i>${y}</i>`).join('')}</span></p>`
+    : '<div class="dp-num dp-rank"><span>-</span></div><p>Not ranked</p>';
+
   const N = years.length;
   const tile = (v: V & { gain: number }) => `<li>
       ${posPill(v.p.pos)}
@@ -102,6 +138,10 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   el.innerHTML = `
     <h2 class="dp-sec">DRAFT STATS</h2>
     <div class="dp-stats">
+      <section class="dp-card dp-c dp-rankc">
+        <h3>DRAFT RANK</h3>
+        ${rankBox}
+      </section>
       <section class="dp-card dp-c dp-most">
         <h3>MOST DRAFTED</h3>
         ${top ? `<div class="dp-big">${posPill(top[1].pos)}<b>${esc(top[0])}</b></div><p>${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}</p>` : '<p>-</p>'}
