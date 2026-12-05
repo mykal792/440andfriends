@@ -123,8 +123,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   X or Escape to close; no EXIT button). SHELF stacks the pieces in 440-data `docs/shelves/<key>/shelf.json`
   (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon".
   DRAFT is the draft profile (`src/lib/draft-profile.ts`; top row DRAFT RANK / MOST DRAFTED / MEDALISTS / TEAM, 4 equal boxes
-  sharing 4 lines by CSS subgrid (title / pill-or-city / big / caption) so numbers and captions line up; a box with
-  no pill/city line gets a bigger number across both lines; phones: rank and most drafted full width. YEARS switcher:
+  sharing 3 lines by CSS subgrid (title / big part centered / caption on the foot); a lone big number (no pill or city) is
+  bigger; a team name too wide for its box shrinks (`fit`). Best/Worst show a 0-100 grade (50 = what the slot usually
+  brings, 100 = league's best DVS ever, 0 = worst adjusted DVS), rows split by thin inset rules (no tiles); phones: rank and most drafted full width. YEARS switcher:
   the pill moves by script and each year's white copy (.dp-yw) is clipped to it every frame (no dark-on-dark flash);
   switching fills the rows in place and holds the drawer's scroll (iPhone jumped). Draft Rank = career order by average season draft value (sum of the season's picks'
   injury-adjusted DVS), only members with a profile (`S4_MEMBERS`) ranked; "BEST DRAFT" = his best season rank + those years; built in the browser from 440-data
@@ -134,7 +135,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
   numbers and the Best/Worst tiles; Made for Text (caps) for the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
-  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one). Position pills are
+  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), in line with the name from 640px up, its own row on phones. YEARS box is only as tall as its years. Position pills are
   Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap

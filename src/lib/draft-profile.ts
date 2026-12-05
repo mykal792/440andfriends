@@ -100,8 +100,16 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
         slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
     }
   }
-  const best = vals.slice().sort((a, b) => b.best - a.best).slice(0, 5).map((v) => ({ ...v, gain: v.best }));
-  const worst = vals.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 5).map((v) => ({ ...v, gain: v.worst }));
+  // the score as a 0-100 grade: 50 = exactly what that slot usually brings, 100 = the best pick in
+  // league history (DVS), 0 = the worst (injury-adjusted DVS, 4+ games)
+  let hi = 1, lo = -1;
+  for (const s of drafts.seasons || []) if (finished[s.season]) for (const p of s.picks) {
+    if (p.dvs != null) hi = Math.max(hi, p.dvs);
+    if ((p.g ?? 0) >= 4 && (p.adj ?? p.dvs) != null) lo = Math.min(lo, (p.adj ?? p.dvs)!);
+  }
+  const grade = (v: number) => Math.round(Math.max(0, Math.min(100, v >= 0 ? 50 + (50 * v) / hi : 50 - (50 * v) / lo)));
+  const best = vals.slice().sort((a, b) => b.best - a.best).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.dvs!) }));
+  const worst = vals.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.adj ?? v.p.dvs!) }));
 
   // most drafted player, most drafted NFL team, medalists
   const cnt: Record<string, { n: number; pos: string; yrs: number[] }> = {}, teamN: Record<string, number> = {}, teamCity: Record<string, string> = {};
@@ -124,7 +132,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   // the four top boxes share four lines (title / small line over the big one / big / caption) so
   // their big numbers and captions line up across the row
   const card = (title: string, pre: string, big: string, cap: string, cls = '') =>
-    `<section class="dp-card dp-c dp-top${cls}"><h3>${title}</h3><div class="dp-pre">${pre}</div><div class="dp-mid">${big}</div><p class="dp-cap">${cap}</p></section>`;
+    `<section class="dp-card dp-c dp-top${cls}"><h3>${title}</h3><div class="dp-mid${pre ? '' : ' solo'}">${pre ? `<div class="dp-pre">${pre}</div>` : ''}${big}</div><p class="dp-cap">${cap}</p></section>`;
   const rankCard = myRank
     ? card('DRAFT RANK', '', `<div class="dp-num"><span>#${myRank}</span></div>`, `Best draft: #${topR}<br>${topYears.length}&times; &middot; ${topYears.join(' &middot; ')}`, ' dp-rankc')
     : card('DRAFT RANK', '', '<div class="dp-num"><span>-</span></div>', 'Not ranked yet', ' dp-rankc');
@@ -133,7 +141,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const tile = (v: V & { gain: number }) => `<li>
       ${posPill(v.p.pos)}
       <div class="dp-who"><b>${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}${v.p.nfl ? ` &middot; <span class="dp-tag">${esc(v.p.nfl)}</span>` : ''}</small></div>
-      <div class="dp-move"><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
+      <div class="dp-move"><em class="${v.gain >= 50 ? 'up' : 'dn'}">${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
     </li>`;
 
   const chip = (y: number) => `<span>${y}</span>${MEDAL[finish[y]] ? `<i style="background:${MEDAL[finish[y]]}"></i>` : ''}`;
@@ -148,8 +156,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`) : card('MOST DRAFTED TEAM', '', '-', '')}
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Most value over what his draft slot usually brings</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Least value for his draft slot, games missed hurt set aside</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Graded 0 to 100, where 50 is what his draft slot usually brings</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Graded 0 to 100, games missed hurt set aside</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
@@ -237,6 +245,15 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   };
   btns.forEach((b) => b.addEventListener('click', () => { show(+b.dataset.y!); place(true); }));
   new ResizeObserver(() => place(false)).observe(knob.parentElement!);
+  // a big word too wide for its box (STEELERS on a narrow box) shrinks to fit
+  const fit = () => el.querySelectorAll<HTMLElement>('.dp-top .dp-num').forEach((n) => {
+    n.style.fontSize = '';
+    const card = n.closest('.dp-top') as HTMLElement, cs = getComputedStyle(card);
+    const room = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const w = (n.firstElementChild as HTMLElement).getBoundingClientRect().width;
+    if (room > 0 && w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room) / w * 0.97 + 'px';
+  });
+  new ResizeObserver(fit).observe(el.querySelector('.dp-stats')!);
   show(years[0].season);
   return el;
 }
