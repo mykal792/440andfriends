@@ -122,8 +122,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const topR = myYears.length ? Math.min(...myYears.map((x) => x.r)) : 0;
   const topYears = myYears.filter((x) => x.r === topR).map((x) => x.y).sort((a, b) => a - b);
   const rankBox = myRank
-    ? `<div class="dp-num dp-rank"><span>${myRank}</span></div><p>of ${career.length} drafters</p>
-       <p class="dp-best"><b>BEST DRAFT</b><span><em>#${topR}</em>${topYears.map((y) => `<i>${y}</i>`).join('')}</span></p>`
+    ? `<div class="dp-num dp-rank"><span>#${myRank}</span></div><p>of ${career.length} drafters</p>
+       <p class="dp-best">Best draft: #${topR}<br>${topYears.length}&times; &middot; ${topYears.join(' &middot; ')}</p>`
     : '<div class="dp-num dp-rank"><span>-</span></div><p>Not ranked</p>';
 
   const N = years.length;
@@ -140,19 +140,19 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     <div class="dp-stats">
       <section class="dp-card dp-c dp-rankc">
         <h3>DRAFT RANK</h3>
-        ${rankBox}
+        <div class="dp-body">${rankBox}</div>
       </section>
       <section class="dp-card dp-c dp-most">
         <h3>MOST DRAFTED</h3>
-        ${top ? `<div class="dp-big">${posPill(top[1].pos)}<b>${esc(top[0])}</b></div><p>${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}</p>` : '<p>-</p>'}
+        <div class="dp-body">${top ? `<div class="dp-big">${posPill(top[1].pos)}<b>${esc(top[0])}</b></div><p>${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}</p>` : '<p>-</p>'}</div>
       </section>
       <section class="dp-card dp-c">
         <h3>${STAR_NAME.toUpperCase()}S</h3>
-        <div class="dp-num"><span>${stars}</span></div><p>Top QB, RB, WR or TE</p>
+        <div class="dp-body"><div class="dp-num"><span>${stars}</span></div><p>Top QB, RB, WR or TE</p></div>
       </section>
       <section class="dp-card dp-c">
         <h3>MOST DRAFTED TEAM</h3>
-        ${fav ? `<div class="dp-city">${esc(teamCity[fav[0]] || '')}</div><div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}
+        <div class="dp-body">${fav ? `<div class="dp-city">${esc(teamCity[fav[0]] || '')}</div><div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}</div>
       </section>
     </div>
     <div class="dp-two">
@@ -169,6 +169,19 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     </section>`;
 
   const box = el.querySelector('.dp-year') as HTMLElement;
+  // move only the chip row sideways (element.scrollTo smooth can scroll the drawer too on iPhone)
+  let slideRaf = 0;
+  const slideTo = (list: HTMLElement, to: number) => {
+    cancelAnimationFrame(slideRaf);
+    to = Math.max(0, Math.min(to, list.scrollWidth - list.clientWidth));
+    const from = list.scrollLeft, t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 300), e = 1 - Math.pow(1 - k, 3);
+      list.scrollLeft = from + (to - from) * e;
+      if (k < 1) slideRaf = requestAnimationFrame(step);
+    };
+    slideRaf = requestAnimationFrame(step);
+  };
   const show = (y: number) => {
     const s = years.find((x) => x.season === y)!;
     const f = finish[y];
@@ -178,7 +191,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => {
       const on = +b.dataset.y! === y; b.setAttribute('aria-pressed', String(on));
       const list = b.parentElement!;                                  // phones: keep the chip in view
-      if (on && list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - list.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
+      if (on && list.scrollWidth > list.clientWidth) slideTo(list, b.offsetLeft - list.clientWidth / 2 + b.offsetWidth / 2);
     });
   };
   el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => b.addEventListener('click', () => show(+b.dataset.y!)));
