@@ -121,7 +121,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Profile buttons SHELF / DRAFT / RIVALRY / MEDALS (drawn in the widget) send `s4-profile-pop`;
   `[key].astro` opens a full-screen drawer from the bottom (scrolls inside; pull the bar down,
   X, EXIT or Escape to close). SHELF stacks the pieces in 440-data `docs/shelves/<key>/shelf.json`
-  (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon". The
+  (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon".
   DRAFT is the draft profile (`src/lib/draft-profile.ts`, built in the browser from 440-data
   `docs/history/drafts.json` + `seasons.json`): Most Drafted / Medalists Drafted / Favorite NFL Team,
   Best + Worst picks by value (drafted Nth at his position vs. where he finished), a round-by-round
