@@ -123,9 +123,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   X, EXIT or Escape to close). SHELF stacks the pieces in 440-data `docs/shelves/<key>/shelf.json`
   (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon".
   DRAFT is the draft profile (`src/lib/draft-profile.ts`, built in the browser from 440-data
-  `docs/history/drafts.json` + `seasons.json`): Most Drafted / Medalists Drafted / Favorite NFL Team,
-  Best + Worst picks by value (drafted Nth at his position vs. where he finished), a round-by-round
-  dot chart, and every season's picks (medalist stars from the drafts file). Position pills are the
+  `docs/history/drafts.json` + `seasons.json`): Most Drafted / Season Medalists (name in `STAR_NAME`) /
+  Most Drafted Team (NFL colors), Best + Worst picks by value (drafted Nth at his position vs. where he
+  finished), Draft Value by Season bars (your picks' points vs. the league's average draft), and Draft
+  Selections (years down the left, picks on the right; chips on phones). The drawer header shows the
+  member's avatar + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one). Position pills are the
   owner's art (`src/lib/pos-pills.json`, from top-players.html). RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap

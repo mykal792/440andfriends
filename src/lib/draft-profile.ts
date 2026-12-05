@@ -13,8 +13,19 @@ type Pick = { pick: number; round: number; manager: string | null; player: strin
 type DSeason = { season: number; picks: Pick[] };
 
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#8aebc1', DEF: '#bababa' };
-const ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
+// the season's top scorer at QB/RB/WR/TE (the whole-season Dot Pot): its name, in one place
+export const STAR_NAME = 'Season Medalist';
+// NFL team colors (artwork keeps its own colors): primary, then the letters' color
+const NFL: Record<string, [string, string]> = {
+  ARI: ['#97233F', '#fff'], ATL: ['#A71930', '#fff'], BAL: ['#241773', '#fff'], BUF: ['#00338D', '#fff'], CAR: ['#0085CA', '#101820'],
+  CHI: ['#0B162A', '#fff'], CIN: ['#FB4F14', '#000'], CLE: ['#311D00', '#FF3C00'], DAL: ['#003594', '#fff'], DEN: ['#FB4F14', '#002244'],
+  DET: ['#0076B6', '#fff'], GB: ['#203731', '#FFB612'], HOU: ['#03202F', '#fff'], IND: ['#002C5F', '#fff'], JAX: ['#006778', '#D7A22A'],
+  KC: ['#E31837', '#fff'], LAC: ['#0080C6', '#FFC20E'], SD: ['#0080C6', '#FFC20E'], LAR: ['#003594', '#FFD100'], STL: ['#002244', '#B3995D'],
+  LV: ['#000000', '#A5ACAF'], OAK: ['#000000', '#A5ACAF'], MIA: ['#008E97', '#fff'], MIN: ['#4F2683', '#FFC62F'], NE: ['#002244', '#fff'],
+  NO: ['#101820', '#D3BC8D'], NYG: ['#0B2265', '#fff'], NYJ: ['#125740', '#fff'], PHI: ['#004C54', '#fff'], PIT: ['#101820', '#FFB612'],
+  SF: ['#AA0000', '#B3995D'], SEA: ['#002244', '#69BE28'], TB: ['#D50A0A', '#fff'], TEN: ['#0C2340', '#4B92DB'], WAS: ['#5A1414', '#FFB612'],
+};
 const MEDAL: Record<number, string> = { 1: '#f6c835', 2: '#e2e2e2', 3: '#cd905e' };
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -71,14 +82,14 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const top = Object.entries(cnt).sort((a, b) => b[1].n - a[1].n || Math.max(...b[1].yrs) - Math.max(...a[1].yrs))[0];
   const fav = Object.entries(teamN).sort((a, b) => b[1] - a[1])[0];
 
-  // tendencies: picks per position per round, across every season
-  const rounds = Math.max(...years.map((s) => Math.max(...s.mine.map((p) => p.round))));
-  const grid: Record<string, number[]> = {};
-  ORDER.forEach((k) => (grid[k] = Array(rounds).fill(0)));
-  for (const s of years) for (const p of s.mine) { const k = posKey(p.pos); if (grid[k] && p.round <= rounds) grid[k][p.round - 1]++; }
-  const rows = ORDER.filter((k) => grid[k].some((n) => n));
-  const firstPos = Object.entries(rows.reduce((o: Record<string, number>, k) => ((o[k] = grid[k][0]), o), {})).sort((a, b) => b[1] - a[1])[0];
-
+  // draft value by season: the points your drafted players scored that season against the
+  // league's average draft (every team's picks, same season)
+  const dv = years.filter((s) => finished[s.season]).map((s) => {
+    const teams = new Set(s.picks.map((p) => p.manager)).size || 10;
+    const all = s.picks.reduce((t, p) => t + (p.pts || 0), 0) / teams;
+    const me = s.mine.reduce((t, p) => t + (p.pts || 0), 0);
+    return { y: s.season, d: Math.round(me - all), f: finish[s.season] };
+  }).sort((a, b) => a.y - b.y);
   const N = years.length;
   const tile = (v: V) => `<li>
       ${posPill(v.p.pos)}
@@ -86,19 +97,18 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <div class="dp-move"><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em></div>
     </li>`;
 
-  // the dot chart, as SVG: rows = positions, columns = rounds, dot area = how often
-  const cw = 26, rh = 26, lw = 40, th = 20, W = lw + rounds * cw, H = th + rows.length * rh;
-  let dots = '';
-  rounds && Array.from({ length: rounds }, (_, r) => (dots += `<text x="${lw + r * cw + cw / 2}" y="12" class="dp-rn">${r + 1}</text>`));
-  rows.forEach((k, i) => {
-    const cy = th + i * rh + rh / 2;
-    dots += `<line x1="${lw}" x2="${W - 4}" y1="${cy}" y2="${cy}" class="dp-gl"/><text x="0" y="${cy + 4}" class="dp-pl">${k}</text>`;
-    grid[k].forEach((n, r) => {
-      if (!n) return;
-      const rad = 3 + 8.5 * Math.sqrt(n / N);
-      dots += `<circle cx="${lw + r * cw + cw / 2}" cy="${cy}" r="${rad.toFixed(1)}" fill="${POS_COLOR[k]}"><title>${k} in round ${r + 1}: ${n} of ${N} drafts</title></circle>`;
-    });
+  // the bar chart: one bar a season, up = better than the league's average draft
+  const bw = 30, gap = 10, bTop = 22, mid = 92, bot = 162, W = Math.max(1, dv.length) * (bw + gap) - gap, H = bot + 30;
+  const mx = Math.max(1, ...dv.map((v) => Math.abs(v.d)));
+  let bars = `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="dp-zero"/>`;
+  dv.forEach((v, i) => {
+    const x = i * (bw + gap), h = Math.max(2, (Math.abs(v.d) / mx) * (mid - bTop)), up = v.d >= 0, y = up ? mid - h : mid;
+    bars += `<rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="6" fill="${up ? '#2eb57b' : '#ff697b'}"><title>${v.y}: ${up ? '+' : ''}${v.d} points vs. the average draft</title></rect>`;
+    bars += `<text x="${x + bw / 2}" y="${(up ? y - 5 : y + h + 11).toFixed(1)}" class="dp-bv">${up ? '+' : ''}${v.d}</text>`;
+    bars += `<text x="${x + bw / 2}" y="${bot + 12}" class="dp-by">'${String(v.y).slice(2)}</text>`;
+    if (MEDAL[v.f]) bars += `<circle cx="${x + bw / 2}" cy="${bot + 23}" r="4" fill="${MEDAL[v.f]}"${v.f === 2 ? ' stroke="#bababa" stroke-width="1"' : ''}/>`;
   });
+  const bestYr = dv.slice().sort((a, b) => b.d - a.d)[0];
 
   const el = document.createElement('div');
   el.className = 'dp';
@@ -109,28 +119,30 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
         ${top ? `<div class="dp-big">${posPill(top[1].pos)}<b>${esc(top[0])}</b></div><p>${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}</p>` : '<p>-</p>'}
       </section>
       <section class="dp-card">
-        <h3>MEDALISTS DRAFTED</h3>
-        <div class="dp-num">${stars}</div><p>A position's top scorer that season</p>
+        <h3>${STAR_NAME.toUpperCase()}S</h3>
+        <div class="dp-num">${stars}</div><p>Drafted the season's top QB, RB, WR or TE</p>
       </section>
       <section class="dp-card">
-        <h3>FAVORITE NFL TEAM</h3>
-        <div class="dp-num">${fav ? esc(fav[0]) : '-'}</div><p>${fav ? fav[1] + ' players drafted' : ''}</p>
+        <h3>MOST DRAFTED TEAM</h3>
+        ${fav ? `<div class="dp-team" style="background:${(NFL[fav[0]] || ['#333', '#fff'])[0]};color:${(NFL[fav[0]] || ['#333', '#fff'])[1]}">${esc(fav[0])}</div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}
       </section>
     </div>
     <div class="dp-two">
       <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Drafted at his position &rarr; where he finished</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
       <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Rounds 1&ndash;5, the biggest drops</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
-    <section class="dp-card dp-tend">
-      <h3>DRAFT TENDENCIES</h3>
-      <p class="dp-sub">What you take, round by round, over ${N} draft${N === 1 ? '' : 's'}. The bigger the dot, the more often.${firstPos && firstPos[1] ? ` First pick: ${firstPos[0]} ${firstPos[1]} of ${N}.` : ''}</p>
-      <div class="dp-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Positions drafted by round">${dots}</svg></div>
-    </section>
-    <section class="dp-card dp-sel">
-      <div class="dp-selhd"><h3>DRAFT SELECTIONS</h3>
-        <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>Champion</span><span><i class="s2" style="background:${MEDAL[2]}"></i>2nd</span><span><i style="background:${MEDAL[3]}"></i>3rd</span><span>${star('QB')}Season medalist</span></p></div>
-      <div class="dp-years" role="tablist">${years.map((s, i) => `<button type="button" role="tab" data-y="${s.season}" aria-selected="${i === 0}">${s.season}${MEDAL[finish[s.season]] ? `<i${finish[s.season] === 2 ? ' class="s2"' : ''} style="background:${MEDAL[finish[s.season]]}"></i>` : ''}</button>`).join('')}</div>
-      <div class="dp-year"></div>
+    ${dv.length ? `<section class="dp-card dp-tend">
+      <h3>DRAFT VALUE BY SEASON</h3>
+      <p class="dp-sub">Points your drafted players scored that season, against the league's average draft.${bestYr ? ` Best draft: ${bestYr.y} (${bestYr.d >= 0 ? '+' : ''}${bestYr.d}).` : ''} Dots mark medal finishes.</p>
+      <div class="dp-chart"><svg viewBox="-4 0 ${W + 8} ${H}" role="img" aria-label="Draft value by season">${bars}</svg></div>
+    </section>` : ''}
+    <section class="dp-selwrap">
+      <div class="dp-card dp-selhd"><h3>DRAFT SELECTIONS</h3>
+        <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>Champion</span><span><i class="s2" style="background:${MEDAL[2]}"></i>2nd place</span><span><i style="background:${MEDAL[3]}"></i>3rd place</span><span>${star('QB')}${STAR_NAME}</span></p></div>
+      <div class="dp-sel">
+        <nav class="dp-card dp-years" aria-label="Seasons"><h3>YEARS</h3><div class="dp-ylist">${years.map((s, i) => `<button type="button" data-y="${s.season}" aria-pressed="${i === 0}"><span>${s.season}</span>${MEDAL[finish[s.season]] ? `<i${finish[s.season] === 2 ? ' class="s2"' : ''} style="background:${MEDAL[finish[s.season]]}"></i>` : ''}</button>`).join('')}</div></nav>
+        <div class="dp-card dp-year"></div>
+      </div>
     </section>`;
 
   const box = el.querySelector('.dp-year') as HTMLElement;
@@ -140,8 +152,9 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     box.innerHTML = `<div class="dp-yhd"><b>${y}</b><span>${ord(s.mine[0].pick)} PICK</span>${f ? `<em>${f === 1 ? 'CHAMPION' : 'FINISHED ' + ord(f).toUpperCase()}${MEDAL[f] ? `<i${f === 2 ? ' class="s2"' : ''} style="background:${MEDAL[f]}"></i>` : ''}</em>` : finished[y] ? '' : '<em>IN PROGRESS</em>'}</div>
       <ol class="dp-picks">${s.mine.map((p) => `<li><span class="dp-rd">${p.round}</span><span class="dp-nm">${esc(p.player)}${p.star ? star(p.pos) : ''}</span>${posPill(p.pos)}<span class="dp-tm">${esc(p.nfl)}</span><span class="dp-pt">${p.pts != null && finished[y] ? p.pts.toFixed(1) : ''}</span></li>`).join('')}</ol>`;
     el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => {
-      const on = +b.dataset.y! === y; b.setAttribute('aria-selected', String(on));
-      if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const on = +b.dataset.y! === y; b.setAttribute('aria-pressed', String(on));
+      const list = b.parentElement!;                                  // phones: keep the chip in view
+      if (on && list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - list.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
     });
   };
   el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => b.addEventListener('click', () => show(+b.dataset.y!)));

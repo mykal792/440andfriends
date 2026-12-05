@@ -31,7 +31,9 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     <div class="s4-pop-sh" role="dialog" aria-modal="true" aria-labelledby="s4PopT">
       <div class="s4-pop-top">
         <div class="s4-pop-grab" aria-hidden="true"><i></i></div>
-        <div class="s4-pop-hd"><h2 id="s4PopT"></h2><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+        <div class="s4-pop-hd"><img class="s4-pop-av" id="s4PopAv" alt="" width="44" height="44"><h2 id="s4PopT"></h2><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+        <!-- the four drawers are one: a sliding switch moves between them -->
+        <div class="s4-pop-tabs" role="tablist" aria-label="Profile drawers"><i class="s4-pop-thumb" aria-hidden="true"></i>{[['shelf', 'SHELF'], ['draft', 'DRAFT'], ['rivalry', 'RIVALRY'], ['medals', 'MEDALS']].map(([k, l]) => <button type="button" role="tab" data-k={k} aria-selected="false">{l}</button>)}</div>
       </div>
       <div class="s4-pop-body" id="s4PopB"></div>
     </div>
@@ -81,27 +83,42 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
   const exit = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 's4-pop-exit'; b.textContent = 'EXIT'; b.addEventListener('click', close); return b; };
 
+  const tabs = Array.from(pop.querySelectorAll<HTMLElement>('.s4-pop-tabs button'));
+  const thumb = pop.querySelector('.s4-pop-thumb') as HTMLElement;
+  const LABEL: Record<string, string> = { shelf: 'trophy shelf', draft: 'draft history', rivalry: 'rivalry', medals: 'medals' };
+  let who = '', nice = '';
+  const place = (k: string) => {                                    // the thumb slides under the picked tab
+    const b = tabs.find((x) => x.dataset.k === k); if (!b) return;
+    tabs.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft}px)`;
+  };
+  function openKind(k: string) {
+    pop.dataset.kind = k; body.innerHTML = ''; body.scrollTop = 0; place(k);
+    const fill = (box: HTMLElement | null) => {
+      if (pop.dataset.kind !== k) return;
+      body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s " + LABEL[k]) }));
+      body.appendChild(exit());
+    };
+    if (k === 'shelf') shelf(who, nice).then(fill);
+    else if (k === 'draft') draftFor(who).then(fill);
+    else fill(null);
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => { if (pop.dataset.kind !== b.dataset.k) openKind(b.dataset.k!); }));
+  addEventListener('resize', () => { if (!pop.hidden) place(pop.dataset.kind || ''); });
+
   addEventListener('s4-profile-pop', (e: Event) => {
     const d = (e as CustomEvent).detail; last = document.activeElement; clearTimeout(closing);
-    t.textContent = d.label; pop.dataset.kind = d.kind; body.innerHTML = ''; body.scrollTop = 0;
+    who = d.who;
+    const name = (window as any).S4_MEMBERS?.find((m: any) => m.k === d.who)?.n || d.who;
+    nice = name.charAt(0) + name.slice(1).toLowerCase();
+    t.textContent = String(name).toUpperCase();
+    const av = document.getElementById('s4PopAv') as HTMLImageElement;
+    av.onerror = () => { av.onerror = null; av.src = DATA_URL + 'avatars-profile/' + who + '.svg'; };
+    av.src = DATA_URL + 'avatars/' + who + '.svg';
     pop.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('on')));
     document.documentElement.style.overflow = 'hidden';
+    thumb.style.transition = 'none'; openKind(d.kind); void thumb.offsetWidth; thumb.style.transition = '';
     (pop.querySelector('.s4-pop-x') as HTMLElement).focus({ preventScroll: true });
-    const name = (window as any).S4_MEMBERS?.find((m: any) => m.k === d.who)?.n || d.who;
-    const nice = name.charAt(0) + name.slice(1).toLowerCase();
-    if (d.kind === 'shelf') {
-      shelf(d.who, nice).then((box) => {
-        if (pop.dataset.kind !== 'shelf') return;
-        body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s trophy shelf") }));
-        body.appendChild(exit());
-      });
-    } else if (d.kind === 'draft') {
-      draftFor(d.who).then((box) => {
-        if (pop.dataset.kind !== 'draft') return;
-        body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s draft history") }));
-        body.appendChild(exit());
-      });
-    } else { body.innerHTML = soon(d.label.charAt(0) + d.label.slice(1).toLowerCase()); body.appendChild(exit()); }
   });
   pop.addEventListener('click', (e) => { if (e.target === pop || (e.target as Element).closest('.s4-pop-x')) close(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
@@ -134,8 +151,15 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .s4-pop-top{flex:none;cursor:grab;touch-action:none;user-select:none}
   .s4-pop-grab{padding:10px 0 2px}
   .s4-pop-grab i{display:block;width:44px;height:5px;margin:0 auto;border-radius:3px;background:var(--handle)}
-  .s4-pop-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(calc(520px + 2*var(--gut,16px)),100%);margin:0 auto;padding:4px var(--gut,16px) 10px;box-sizing:border-box}
-  .s4-pop-hd h2{margin:0 0 0 2px;font:400 20px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+  .s4-pop-hd{display:flex;align-items:center;gap:12px;width:min(calc(520px + 2*var(--gut,16px)),100%);margin:0 auto;padding:4px var(--gut,16px) 10px;box-sizing:border-box}
+  .s4-pop-hd h2{margin:0 auto 0 2px;font:400 20px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+  .s4-pop-av{flex:none;width:44px;height:44px;border-radius:50%;display:block}
+  .s4-pop-tabs{position:relative;display:flex;width:min(calc(100% - 2*var(--gut,16px)),520px);margin:0 auto 12px;padding:4px;box-sizing:border-box;background:#fff;border-radius:999px}
+  .s4-pop[data-kind=draft] .s4-pop-tabs{width:min(calc(100% - 2*var(--gut,16px)),520px)}
+  .s4-pop-tabs button{position:relative;z-index:1;flex:1;border:0;background:none;color:var(--ink);font:400 12px/1 var(--display);letter-spacing:.06em;padding:10px calc(4px - .06em) 10px 4px;border-radius:999px;cursor:pointer;transition:color .3s}
+  .s4-pop-tabs button[aria-selected=true]{color:#fff}
+  .s4-pop-thumb{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ink);transition:transform .3s cubic-bezier(.3,1.3,.5,1),width .3s cubic-bezier(.3,1.3,.5,1)}
+  @media (hover:hover){.s4-pop-tabs button[aria-selected=false]:hover{color:var(--ink);background:var(--mint)}}
   .s4-pop-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer}
   .s4-pop-x svg{width:14px;height:14px}
   .s4-pop-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px var(--gut,16px) 40px}
@@ -175,21 +199,26 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-move em.up{background:#8aebc1}.dp-move em.dn{background:#ff697b}
   .dp-none{justify-content:center;color:#6f6f6c;font-size:12px}
   .dp-chart{overflow-x:auto}
-  .dp-chart svg{display:block;width:100%;max-width:760px;margin:0 auto;height:auto;font-family:var(--display)}
-  .dp-rn{font-size:8px;fill:#6f6f6c;text-anchor:middle}
-  .dp-pl{font-size:9px;fill:#333;letter-spacing:.04em}
-  .dp-gl{stroke:#f0f0ee;stroke-width:1}
-  .dp-selhd{display:grid;gap:10px}
+  .dp-chart svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto;font-family:var(--display)}
+  .dp-zero{stroke:#e4e4e4;stroke-width:2}
+  .dp-bv{font-size:8.5px;fill:#333;text-anchor:middle}
+  .dp-by{font-size:9px;fill:#6f6f6c;text-anchor:middle}
+  .dp-team{display:inline-block;margin-top:12px;padding:7px calc(14px - .02em) 7px 14px;border-radius:12px;font:400 26px/1 var(--display);letter-spacing:.02em}
+  .dp-selwrap{display:grid;gap:14px}
+  .dp-selhd{display:grid;gap:12px}
   .dp-key{margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#6f6f6c}
   .dp-key span{display:inline-flex;align-items:center;gap:6px}
   .dp-key i,.dp-years i,.dp-yhd i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
   .dp-key .dp-star{margin:0}
   .dp-key i.s2,.dp-years i.s2,.dp-yhd i.s2{box-shadow:inset 0 0 0 1.5px #bababa}
-  .dp-years{display:flex;gap:6px;overflow-x:auto;margin:14px -20px 0;padding:0 20px 4px;scrollbar-width:none}
-  .dp-years::-webkit-scrollbar{display:none}
-  .dp-years button{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:#e4e4e4;color:var(--ink);font:400 13px/1 var(--display);letter-spacing:.04em;padding:9px calc(14px - .04em) 9px 14px;cursor:pointer;transition:background .2s,color .2s}
-  .dp-years button[aria-selected=true]{background:#333;color:#fff}
-  @media (hover:hover){.dp-years button[aria-selected=false]:hover{background:#8aebc1}}
+  .dp-sel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:stretch}
+  .dp-years{display:flex;flex-direction:column;padding:16px 14px}
+  .dp-years h3{padding:0 8px 10px}
+  .dp-ylist{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+  .dp-years button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:14px;background:none;color:var(--ink);font:400 18px/1 var(--display);letter-spacing:.02em;padding:11px calc(14px - .02em) 11px 14px;cursor:pointer;text-align:left;transition:background .2s,color .2s}
+  .dp-years button[aria-pressed=true]{background:#333;color:#fff}
+  @media (hover:hover){.dp-years button[aria-pressed=false]:hover{background:#8aebc1}}
+  .dp-year{padding-top:4px}
   .dp-yhd{display:flex;align-items:center;gap:12px;margin:16px 0 6px}
   .dp-yhd b{font:400 26px/1 var(--display);letter-spacing:.02em}
   .dp-yhd span{font-size:12px;color:#6f6f6c;letter-spacing:.06em}
@@ -205,10 +234,16 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   @media (max-width:760px){
     .dp-stats{grid-template-columns:1fr 1fr}.dp-most{grid-column:1/-1}
     .dp-two{grid-template-columns:1fr}
-    .dp-card{padding:16px 16px;border-radius:18px}.dp-years{margin:12px -16px 0;padding:0 16px 4px}
+    .dp-card{padding:16px 16px;border-radius:18px}
+    .dp-sel{grid-template-columns:1fr}
+    .dp-years{position:sticky;top:-6px;z-index:2;padding:10px 0;background:var(--panel);border-radius:0}
+    .dp-years h3{display:none}
+    .dp-ylist{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}
+    .dp-ylist::-webkit-scrollbar{display:none}
+    .dp-years button{flex:none;background:#fff;font-size:13px;letter-spacing:.04em;padding:9px calc(14px - .04em) 9px 14px;border-radius:999px}
     .dp-picks li{grid-template-columns:20px minmax(0,1fr) 34px 34px 42px;gap:8px}
     .dp-pill{width:34px;height:17px}.dp-pill-t{line-height:17px}
     .dp-big b{font-size:18px}
   }
-  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf{transition:none}}
+  @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf,.s4-pop-thumb{transition:none}}
 </style>
