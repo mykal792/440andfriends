@@ -126,7 +126,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/history/drafts.json` + `seasons.json`): Most Drafted / Season Medalists (name in `STAR_NAME`) /
   Most Drafted Team (nickname written out, "49ERS"), Best + Worst picks by value, top 5 each (drafted Nth at
   his position vs. where he finished), and Draft Selections (the owner's Wix layout: years card down the left,
-  the year's picks with PLAYER / POS / TEAM on the right; chips on phones). The drawer header shows the
+  the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
+  units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo, #a2a0a0
+  captions, box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
   member's avatar + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one). Position pills are the
   owner's art (`src/lib/pos-pills.json`, from top-players.html); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,

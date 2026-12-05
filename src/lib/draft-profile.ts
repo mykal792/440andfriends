@@ -84,33 +84,34 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const tile = (v: V) => `<li>
       ${posPill(v.p.pos)}
       <div class="dp-who"><b>${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}</small></div>
-      <div class="dp-move"><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em></div>
+      <div class="dp-move"><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
     </li>`;
 
   const el = document.createElement('div');
   el.className = 'dp';
   el.innerHTML = `
+    <h2 class="dp-sec">DRAFT STATS</h2>
     <div class="dp-stats">
-      <section class="dp-card dp-most">
+      <section class="dp-card dp-c dp-most">
         <h3>MOST DRAFTED</h3>
         ${top ? `<div class="dp-big">${posPill(top[1].pos)}<b>${esc(top[0])}</b></div><p>${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}</p>` : '<p>-</p>'}
       </section>
-      <section class="dp-card">
+      <section class="dp-card dp-c">
         <h3>${STAR_NAME.toUpperCase()}S</h3>
-        <div class="dp-num">${stars}</div><p>Drafted the season's top QB, RB, WR or TE</p>
+        <div class="dp-num"><span>${stars}</span></div><p>Top QB, RB, WR or TE</p>
       </section>
-      <section class="dp-card">
+      <section class="dp-card dp-c">
         <h3>MOST DRAFTED TEAM</h3>
-        ${fav ? `<div class="dp-num">${esc(fav[0]).toUpperCase()}</div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}
+        ${fav ? `<div class="dp-num"><span>${esc(fav[0]).toUpperCase()}</span></div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}
       </section>
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Drafted at his position &rarr; where he finished</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Rounds 1&ndash;5, the biggest drops</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">DRAFTED AT HIS POSITION &rarr; WHERE HE FINISHED</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">ROUNDS 1&ndash;5, THE BIGGEST DROPS</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
-      <div class="dp-card dp-selhd"><h2>DRAFT SELECTIONS</h2>
-        <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>League Champion</span><span><i style="background:${MEDAL[2]}"></i>2nd Place</span><span><i style="background:${MEDAL[3]}"></i>3rd Place</span><span>${star('QB')}${STAR_NAME} (position's top scorer)</span></p></div>
+      <h2 class="dp-sec">DRAFT SELECTIONS</h2>
+      <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>League Champion</span><span><i style="background:${MEDAL[2]}"></i>2nd Place</span><span><i style="background:${MEDAL[3]}"></i>3rd Place</span><span>${star('QB')}${STAR_NAME} (position's top scorer)</span></p>
       <div class="dp-sel">
         <nav class="dp-card dp-years" aria-label="Seasons"><h3>YEARS</h3><div class="dp-ylist">${years.map((s, i) => `<button type="button" data-y="${s.season}" aria-pressed="${i === 0}"><span>${s.season}</span>${MEDAL[finish[s.season]] ? `<i style="background:${MEDAL[finish[s.season]]}"></i>` : ''}</button>`).join('')}</div></nav>
         <div class="dp-card dp-year"></div>
