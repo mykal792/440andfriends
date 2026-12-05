@@ -1,0 +1,204 @@
+---
+// Champions: the latest champion's card, the Season Champions grid and the banner wall.
+// Everything is worked out at build time from the league history (src/lib/champions.js),
+// so a new champion shows up on its own once the season is final. The art (ribbon,
+// trophy, confetti, banners) lives in 440-data docs/champions/.
+import Base from '../layouts/Base.astro';
+import { DATA_URL } from '../data/pages.js';
+import { ROWS, HERO, TITLE_GAMES } from '../lib/champions.js';
+import { avatarSvg } from '../lib/avatars.js';
+import season from '../data/live/season.json';
+import { allMembers } from '../data/members.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const ART = DATA_URL + 'champions/';
+const PROFILE = new Set(allMembers(season).map((m) => m.key));
+const name = (k) => String(k).toUpperCase();
+const who = (k) => PROFILE.has(k) ? `<a href="${base}/profiles/${k}/">${name(k)}</a>` : `<span>${name(k)}</span>`;
+const heroFace = HERO ? (avatarSvg(HERO.key, 'avatars-box', { className: 'ch-face' }) || avatarSvg(HERO.key, 'avatars-profile', { className: 'ch-face' })) : '';
+const boxYears = new Set(TITLE_GAMES.map((g) => g.year));
+const COLS = [
+  ['first', 'Champion', 'gold'], ['second', '2nd Place', 'silver'], ['third', '3rd Place', 'bronze'],
+  ['inSeason', 'In-Season', ''], ['points', 'Points', ''], ['allPlay', 'All-Play', ''],
+];
+const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPlayNote' };
+---
+<Base title="Champions">
+  <div class="ch" id="ch">
+    {HERO && (
+      <section class="ch-hero" aria-label={`${HERO.year} champion`}>
+        <div class="ch-card">
+          <div class="ch-year">{HERO.year}</div>
+          <div class="ch-box ch-trophy"><img src={ART + 'hero-trophy.svg'} alt="" /></div>
+          <div class="ch-box ch-me">
+            <div class="ch-face-wrap" set:html={heroFace} />
+            <div class="ch-first">{HERO.first}</div>
+            <div class="ch-last">{HERO.last}</div>
+          </div>
+          <picture class="ch-ribbon">
+            <source media="(max-width:600px)" srcset={ART + 'ribbon-phone.svg'} />
+            <img src={ART + 'ribbon.svg'} alt="Champion" />
+          </picture>
+          <div class="ch-box ch-stat ch-rec"><b>Record</b><i></i><span>{HERO.record}</span></div>
+          <div class="ch-box ch-stat ch-avg"><b>Avg Points</b><i></i><span>{HERO.avg}</span></div>
+          <img class="ch-confetti" src={ART + 'confetti.gif'} alt="" />
+        </div>
+      </section>
+    )}
+
+    <a class="ch-pill" href={`${base}/boxscores/`}><span>Box Scores</span></a>
+
+    <h2 class="ch-h"><span class="s4-dash"></span><span class="ch-ht">Season Champions</span><span class="s4-dash"></span></h2>
+    <div class="ch-seg" role="tablist" aria-label="Show">
+      <span class="ch-thumb"></span>
+      <button role="tab" class="on" aria-selected="true" data-v="podium">Podium</button>
+      <button role="tab" aria-selected="false" data-v="awards">Season Awards</button>
+    </div>
+    <div class="ch-grid" data-v="podium">
+      <div class="ch-row ch-head">
+        <span class="ch-y">Year</span>
+        {COLS.map(([k, label, medal]) => <span class={`c-${k}`}>{medal && <i class={`dot ${medal}`}></i>}{label}</span>)}
+      </div>
+      {ROWS.map((r) => (
+        <div class="ch-row">
+          <span class="ch-y">{r.year}</span>
+          {COLS.map(([k]) => <span class={`c-${k}`} title={notes[k] ? r[notes[k]] : undefined} set:html={who(r[k])} />)}
+        </div>
+      ))}
+    </div>
+
+    <h2 class="ch-h ch-h2"><span class="s4-dash"></span><span class="ch-ht">Banners</span><span class="s4-dash"></span></h2>
+    <p class="ch-sub">Tap a banner to see that year's championship box score</p>
+    <div class="ch-banners">
+      {ROWS.map((r) => (
+        <a class="ch-banner" href={boxYears.has(r.year) ? `${base}/boxscores/?year=${r.year}` : undefined}>
+          <img src={`${ART}banners/${r.year}.webp`} alt={`${r.year} champion banner`} loading="lazy" width="600" height="900" />
+        </a>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<style is:global>
+  .ch{--r:var(--display);color:#333333;padding-bottom:var(--section-gap)}
+  .ch a{color:inherit;text-decoration:none}
+
+  /* ---- hero: drawn in the units of the old Wix card (438.37 x 301.16; phone 254.33 x 408.71) ---- */
+  .ch-hero{width:min(100%,720px);margin:0 auto;container-type:inline-size}
+  .ch-card{--u:calc(100cqw / 438.37);position:relative;aspect-ratio:438.37/301.16;background:#e4e4e4;border-radius:calc(23.46*var(--u));overflow:hidden}
+  .ch-card>*{position:absolute}
+  .ch-year{left:0;right:0;top:calc(10.9*var(--u));text-align:center;font:400 calc(21.7*var(--u))/1 var(--r);letter-spacing:.02em}
+  .ch-ribbon{left:calc(24.82*var(--u));top:calc(31.06*var(--u));width:calc(388.73*var(--u));z-index:2}
+  .ch-ribbon img{display:block;width:100%;height:auto}
+  .ch-box{background:#fff;border-radius:calc(13.61*var(--u))}
+  .ch-trophy{left:calc(13.45*var(--u));top:calc(123.32*var(--u));width:calc(128.33*var(--u));height:calc(162.56*var(--u))}
+  .ch-trophy img{position:absolute;left:calc((36.66 - 13.45)*var(--u));top:calc((130.44 - 123.32)*var(--u));width:calc(81.9*var(--u));height:auto}
+  .ch-me{left:calc(152.8*var(--u));top:calc(99.8*var(--u));width:calc(132.8*var(--u));height:calc(186.1*var(--u));text-align:center}
+  .ch-face-wrap{position:absolute;left:calc((143.7 - 152.8)*var(--u));top:calc((98 - 99.8)*var(--u));width:calc(148.2*var(--u));height:calc(148.2*var(--u))}
+  .ch-face-wrap svg{display:block;width:100%;height:100%}
+  .ch-first,.ch-last{position:absolute;left:0;right:0;white-space:nowrap;line-height:1}
+  .ch-first{top:calc((238.6 - 99.8)*var(--u));font:400 calc(12.6*var(--u))/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.04em}
+  .ch-last{top:calc((253.7 - 99.8)*var(--u));font:400 calc(18*var(--u))/1 var(--r);letter-spacing:.03em}
+  .ch-stat{left:calc(296.6*var(--u));width:calc(128.3*var(--u));height:calc(76.6*var(--u));text-align:center}
+  .ch-rec{top:calc(123.4*var(--u))}
+  .ch-avg{top:calc(209.6*var(--u))}
+  .ch-stat>*{position:absolute;left:0;right:0;font-style:normal;line-height:1}
+  .ch-stat b{top:calc(10.95*var(--u));font:400 calc(12.3*var(--u))/1 var(--r);letter-spacing:.05em;text-transform:uppercase}
+  .ch-stat i{top:calc(27.1*var(--u));left:calc(19.2*var(--u));right:calc(19.2*var(--u));height:calc(2.6*var(--u));border-radius:9px;background:#bababa}
+  .ch-stat span{top:calc(37.4*var(--u));font:400 calc(24.4*var(--u))/1 var(--r);letter-spacing:.03em}
+  .ch-confetti{inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:3}
+  @media (max-width:600px){
+    .ch-card{--u:calc(100cqw / 254.33);aspect-ratio:254.33/408.71}
+    .ch-year{top:calc(14.7*var(--u));font-size:calc(21.9*var(--u))}
+    .ch-ribbon{left:calc(6.7*var(--u));top:calc(35.9*var(--u));width:calc(240.94*var(--u))}
+    .ch-trophy{display:none}
+    .ch-me{left:calc(18.7*var(--u));top:calc(68.9*var(--u));width:calc(217*var(--u));height:calc(238.7*var(--u))}
+    .ch-face-wrap{left:calc((15.77 - 18.7)*var(--u));top:calc((54.7 - 68.9)*var(--u));width:calc(215.5*var(--u));height:calc(215.5*var(--u))}
+    .ch-first{top:calc((249.6 - 68.9)*var(--u));font-size:calc(17.8*var(--u))}
+    .ch-last{top:calc((271.8 - 68.9)*var(--u));font-size:calc(24.9*var(--u))}
+    .ch-stat{top:calc(318.1*var(--u));width:calc(103.3*var(--u));height:calc(69.6*var(--u))}
+    .ch-rec{left:calc(18.4*var(--u))}
+    .ch-avg{left:calc(132.8*var(--u))}
+    .ch-stat b{top:calc(9.2*var(--u));font-size:calc(11.4*var(--u))}
+    .ch-stat i{top:calc(24*var(--u));left:calc(9.8*var(--u));right:calc(9.8*var(--u))}
+    .ch-stat span{top:calc(31*var(--u));font-size:calc(25*var(--u))}
+  }
+
+  /* ---- Box Scores pill ---- */
+  .ch-pill{display:table;margin:22px auto 0;border-radius:999px;background:#e4e4e4;padding:10px 21px 9px 22px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;transition:background-color .2s ease-out}
+  @media (hover:hover){ .ch-pill:hover{background:#8aebc1} }
+
+  /* ---- section headings ---- */
+  .ch-h{display:flex;align-items:center;gap:18px;margin:var(--section-gap) 0 20px;font:400 clamp(22px,3vw,30px)/1 var(--r);letter-spacing:.03em;text-transform:uppercase}
+  .ch-h .s4-dash{flex:1}
+  .ch-ht{flex:none;margin:0 auto}
+  .ch-sub{margin:-8px 0 26px;text-align:center;color:#6f6f6c;font:14px/1.4 'Madefor 440',system-ui,sans-serif}
+
+  /* ---- Season Champions grid ---- */
+  .ch-grid{max-width:960px;margin:0 auto;font:400 15px/1 var(--r);letter-spacing:.04em;text-transform:uppercase}
+  .ch-row{display:grid;grid-template-columns:.7fr repeat(6,1fr);align-items:center;text-align:center;border-bottom:2px solid #e4e4e4}
+  .ch-row>*{padding:15px 4px 13px;white-space:nowrap}
+  .ch-row:last-child{border-bottom:0}
+  .ch-head{background:#e4e4e4;border-radius:14px;border-bottom:0;font-size:12px;letter-spacing:.06em}
+  .ch-head>*{padding:13px 4px 11px}
+  .ch-y{font-size:inherit}
+  .ch-row a{display:inline-block;border-radius:999px;padding:5px 10px 4px;margin:-5px 0 -4px;transition:background-color .2s ease-out}
+  @media (hover:hover){ .ch-row a:hover{background:#8aebc1} }
+  .ch-row span:not(.ch-y)>span{display:inline-block;padding:0 10px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 7px 0 0;vertical-align:-1px}
+  .dot.gold{background:#f2b705}.dot.silver{background:#bababa}.dot.bronze{background:#c08457}
+  .ch-seg{display:none}
+  @media (max-width:760px){
+    .ch-seg{position:relative;isolation:isolate;display:flex;background:#e4e4e4;border-radius:999px;padding:4px;margin:0 0 14px}
+    .ch-seg button{flex:1;border:0;background:none;border-radius:999px;padding:10px 6px 8px;font:400 12px/1 var(--r);letter-spacing:.05em;text-transform:uppercase;color:#333333;transition:color .25s}
+    .ch-seg button.on{color:#fff}
+    .ch-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
+    .ch-seg.awards .ch-thumb{transform:translateX(100%)}
+    .ch-grid{font-size:12px;letter-spacing:.03em}
+    .ch-row{grid-template-columns:44px repeat(3,minmax(0,1fr))}
+    .ch-head{font-size:10px;border-radius:12px}
+    .ch-row>*{padding:13px 2px 11px}
+    .ch-row a{padding:5px 6px 4px}
+    .dot{width:8px;height:8px;margin-right:5px;vertical-align:0}
+    .ch-grid[data-v="podium"] :is(.c-inSeason,.c-points,.c-allPlay),
+    .ch-grid[data-v="awards"] :is(.c-first,.c-second,.c-third){display:none}
+  }
+
+  /* ---- banner wall ---- */
+  .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,270px));justify-content:center;gap:28px 36px}
+  .ch-banner{display:block;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
+  .ch-banner.in{opacity:1;transform:none}
+  .ch-banner img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
+  @media (hover:hover){ .ch-banner.in[href]:hover{transition:transform .18s ease;transform:translateY(-6px)} }
+  .ch-banners>.ch-banner:last-child:nth-child(3n+1){grid-column:2}
+  @media (max-width:600px){
+    .ch-banners{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+    .ch-banners>.ch-banner:last-child:nth-child(3n+1){grid-column:auto}
+    .ch-banners>.ch-banner:last-child:nth-child(odd){grid-column:1 / -1;width:calc(50% - 9px);justify-self:center}
+  }
+  @media (prefers-reduced-motion:reduce){ .ch-banner{opacity:1;transform:none;transition:none} }
+</style>
+
+<script>
+  // Podium / Season Awards switch (phones), and the banners folding down as they come into view
+  const seg = document.querySelector('.ch-seg');
+  const grid = document.querySelector('.ch-grid');
+  seg?.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    for (const x of seg.querySelectorAll('button')) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); }
+    seg.classList.toggle('awards', b.dataset.v === 'awards');
+    grid.dataset.v = b.dataset.v;
+  });
+  const banners = [...document.querySelectorAll('.ch-banner')];
+  banners.forEach((el, i) => {
+    el.style.transitionDelay = (i % 3) * 80 + 'ms';
+    el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; }, { once: true });
+  });
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((list) => {
+      for (const en of list) if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    }, { threshold: 0.1, rootMargin: '150px 0px -20px 0px' });
+    banners.forEach((el) => io.observe(el));
+  } else banners.forEach((el) => el.classList.add('in'));
+</script>

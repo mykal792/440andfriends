@@ -11,3 +11,16 @@ export function allMembers(season) {
   const have = new Set(season.managers.map((m) => m.key));
   return [...season.managers.map((m) => ({ key: m.key, name: m.name })), ...NEW_MEMBERS.filter((m) => !have.has(m.key))];
 }
+
+// Full names, where the champions page shows first + last (hero card). Anyone
+// missing here shows their league name.
+export const FULL_NAMES = {
+  greg: 'Greg Cameron',
+  schilling: 'Mike Schilling',
+  garrett: 'Garrett Girouard',
+  gangus: 'Michael Conn',
+  scarpitti: 'Mark Scarpitti',
+  hayden: 'Mark Hayden',
+  anthony: 'Anthony Cameron',
+  scotty: 'Scott Reagan',
+};

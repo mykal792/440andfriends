@@ -1,0 +1,172 @@
+---
+// Championship Box Scores (linked from the Champions page; /boxscores/?year=2025).
+// The title game of every finished season comes from the league history
+// (src/lib/champions.js); its lineups are the 440-data box score file
+// docs/boxscores/<id>.json (pull_boxscores.py pulls each one once).
+import Base from '../layouts/Base.astro';
+import { DATA_URL } from '../data/pages.js';
+import { TITLE_GAMES } from '../lib/champions.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const ART = DATA_URL + 'champions/';
+---
+<Base title="Championship Box Scores">
+  <div class="bx" id="bx" data-data={DATA_URL} data-games={JSON.stringify(TITLE_GAMES)}>
+    <img class="bx-title" src={ART + 'box-header.svg'} alt="Championship Box Scores" />
+
+    <div class="bx-years" role="tablist" aria-label="Season">
+      {TITLE_GAMES.map((g, i) => <button role="tab" class={i === 0 ? 'on' : ''} aria-selected={i === 0 ? 'true' : 'false'} data-y={g.year}>{g.year}</button>)}
+    </div>
+
+    <section class="bx-game" aria-live="polite">
+      <div class="bx-top">
+        <div class="bx-av bx-l"><img alt="" /></div>
+        <div class="bx-mid">
+          <div class="bx-year"><i></i><span></span><i></i></div>
+          <div class="bx-rib"><span>Championship</span></div>
+          <div class="bx-scores"><span class="bx-sl"></span><span class="bx-sr"></span></div>
+        </div>
+        <div class="bx-av bx-r"><img alt="" /><img class="bx-trophy" src={ART + 'trophy.svg'} alt="Champion" /></div>
+      </div>
+      <div class="bx-names"><div class="bx-nl"></div><b>VS</b><div class="bx-nr"></div></div>
+      <div class="bx-table"></div>
+    </section>
+
+    <a class="bx-back" href={`${base}/champions/`}><span>&larr; Back to Champions</span></a>
+  </div>
+</Base>
+
+<style is:global>
+  .bx{--r:var(--display);--m:'Madefor 440',system-ui,sans-serif;color:#333333;max-width:900px;margin:0 auto;padding-bottom:var(--section-gap)}
+  .bx-title{display:block;width:min(100%,760px);height:auto;margin:0 auto}
+  .bx-years{display:flex;justify-content:center;gap:8px;margin:28px 0 0;flex-wrap:wrap}
+  .bx-years button{border:0;border-radius:999px;background:#e4e4e4;color:#333333;width:56px;padding:8px 0 7px;font:400 13px/1.25 var(--r);letter-spacing:.04em;transition:background-color .2s ease-out,color .2s ease-out}
+  .bx-years button.on{background:#333333;color:#fff}
+  @media (hover:hover){ .bx-years button:not(.on):hover{background:#8aebc1} }
+
+  .bx-game{margin-top:48px;transition:opacity .2s}
+  .bx-game.wait{opacity:.35}
+  .bx-top{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:12px}
+  .bx-av{position:relative;justify-self:center;width:min(100%,200px);aspect-ratio:1}
+  .bx-av img:first-child{position:absolute;inset:0;width:100%;height:100%}
+  .bx-trophy{position:absolute;right:-26%;bottom:-4%;height:66%;width:auto;z-index:2}
+  .bx-mid{text-align:center;padding-bottom:8%}
+  .bx-year{display:flex;align-items:center;justify-content:center;gap:14px;font:400 clamp(26px,4.2vw,40px)/1 var(--r);letter-spacing:.02em}
+  .bx-year i{width:clamp(18px,6vw,56px);height:3px;border-radius:2px;background:#e4e4e4}
+  .bx-rib{margin:14px auto 0;width:min(100%,272px);background:#e4e4e4;clip-path:polygon(0 0,100% 0,93% 50%,100% 100%,0 100%,7% 50%);padding:12px 0 10px;font:400 clamp(12px,1.9vw,19px)/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
+  .bx-scores{display:flex;justify-content:space-between;gap:12px;margin:30px auto 0;width:min(100%,272px)}
+  .bx-scores span{min-width:42%;border:2px solid #e4e4e4;border-radius:9px;padding:7px 8px 5px;font:400 clamp(14px,2vw,20px)/1 var(--r);letter-spacing:.03em}
+  .bx-names{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-top:22px}
+  .bx-names>div{background:#e4e4e4;border-radius:8px;text-align:center;padding:13px 6px 11px;font:400 clamp(15px,2.4vw,24px)/1 var(--r);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bx-names b{font:400 clamp(18px,2.6vw,26px)/1 var(--r);font-weight:400;padding:0 clamp(8px,4vw,46px)}
+
+  .bx-table{margin-top:22px;border:2px solid #e4e4e4;border-radius:20px;padding:18px 26px}
+  .bx-row{display:grid;grid-template-columns:1.25fr 1.35fr .8fr .62fr .8fr 1.25fr 1.35fr;align-items:stretch}
+  .bx-row>div{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:8px 12px 7px;border-bottom:2px solid #e4e4e4;min-height:52px}
+  .bx-row:last-child>div{border-bottom:0}
+  .bx-row>.bx-pos{border-bottom:0;align-items:center;padding:0}
+  .bx-nm.l,.bx-st.l,.bx-pt.r,.bx-nm.r{border-right:2px solid #e4e4e4}
+  .bx-nm small{display:block;font:500 11px/1 var(--m);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+  .bx-nm span{font:400 15px/1.05 var(--r);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:normal}
+  .bx-st{font:11px/1.35 var(--m);color:#333333}
+  .bx-pt{font:600 15px/1 var(--m);text-align:center;align-items:center}
+  .bx-pos span{background:#e4e4e4;border-radius:7px;min-width:46px;padding:5px 7px 4px;text-align:center;font:400 13px/1.1 var(--r);letter-spacing:.04em}
+  .bx-err{text-align:center;color:#6f6f6c;padding:40px 10px;margin:0}
+
+  .bx-back{display:table;margin:48px auto 0;border-radius:999px;background:#e4e4e4;padding:11px 22px 10px 23px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;color:#333333;text-decoration:none;transition:background-color .2s ease-out}
+  @media (hover:hover){ .bx-back:hover{background:#8aebc1} }
+
+  @media (max-width:760px){
+    .bx-years{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:22px calc(-1*var(--gut)) 0;padding:0 var(--gut)}
+    .bx-years::-webkit-scrollbar{display:none}
+    .bx-years button{flex:none;width:52px;font-size:12px}
+    .bx-game{margin-top:36px}
+    .bx-top{gap:6px}
+    .bx-trophy{right:-10%;height:58%}
+    .bx-top{overflow-x:clip}
+    .bx-rib{margin-top:9px;padding:8px 0 6px}
+    .bx-scores{margin-top:14px;gap:6px}
+    .bx-scores span{border-radius:7px;padding:6px 4px 4px}
+    .bx-names{gap:6px;margin-top:14px}
+    .bx-names>div{border-radius:6px;padding:10px 4px 8px}
+    .bx-names b{padding:0 6px}
+    .bx-table{border-radius:14px;padding:6px 8px;margin-top:14px}
+    .bx-row{grid-template-columns:1.6fr .95fr .85fr .95fr 1.6fr}
+    .bx-st{display:none!important}
+    .bx-row>div{padding:7px 6px 6px;min-height:44px}
+    .bx-row>.bx-pt{padding:0 2px}
+    .bx-nm small{font-size:8.5px;margin-bottom:2px}
+    .bx-nm span{font-size:12px;letter-spacing:.01em}
+    .bx-pt{font-size:12px}
+    .bx-pos span{min-width:34px;font-size:10.5px;padding:4px 4px 3px;border-radius:6px}
+    .bx-nm.r{border-right:0!important}
+  }
+</style>
+
+<script>
+  const root = document.getElementById('bx');
+  const DATA = root.dataset.data;
+  const GAMES = JSON.parse(root.dataset.games);
+  const cache = {};
+  const $ = (s) => root.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pts = (n) => Number(n || 0).toFixed(2);
+  const slot = (s) => (s === 'DEF' ? 'DST' : s);
+
+  function face(img, key) {
+    img.onerror = () => { img.onerror = null; img.src = `${DATA}avatars-profile/${key}.svg`; };
+    img.src = `${DATA}avatars-box/${key}.svg`;
+    img.alt = key;
+  }
+  const nameCell = (p, side) => `<div class="bx-nm ${side}">${p?.first ? `<small>${esc(p.first)}</small>` : ''}<span>${esc(p?.last || '')}</span></div>`;
+
+  function draw(g, box) {
+    const W = box.a.manager === g.winner ? box.a : box.b;   // champion on the right, with the trophy
+    const L = W === box.a ? box.b : box.a;
+    face($('.bx-l img'), L.manager);
+    face($('.bx-r img'), W.manager);
+    $('.bx-year span').textContent = g.year;
+    $('.bx-sl').textContent = pts(L.points);
+    $('.bx-sr').textContent = pts(W.points);
+    $('.bx-nl').textContent = L.team_name || L.manager;
+    $('.bx-nr').textContent = W.team_name || W.manager;
+    const n = Math.max(L.players.length, W.players.length);
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const l = L.players[i], r = W.players[i];
+      h += `<div class="bx-row">${nameCell(l, 'l')}<div class="bx-st l">${esc(l?.line)}</div><div class="bx-pt l">${l ? pts(l.pts) : ''}</div>`
+        + `<div class="bx-pos"><span>${esc(slot((l || r).slot))}</span></div>`
+        + `<div class="bx-pt r">${r ? pts(r.pts) : ''}</div>${nameCell(r, 'r')}<div class="bx-st r">${esc(r?.line)}</div></div>`;
+    }
+    $('.bx-table').innerHTML = h;
+  }
+
+  async function show(year, push) {
+    const g = GAMES.find((x) => String(x.year) === String(year)) || GAMES[0];
+    if (!g) return;
+    for (const b of root.querySelectorAll('.bx-years button')) {
+      const on = b.dataset.y === String(g.year);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+      if (on && push !== undefined) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    }
+    if (push) history.replaceState(null, '', `?year=${g.year}`);
+    const game = $('.bx-game');
+    game.classList.add('wait');
+    try {
+      cache[g.id] ||= fetch(`${DATA}boxscores/${g.id}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+      draw(g, await cache[g.id]);
+    } catch (e) {
+      delete cache[g.id];
+      $('.bx-table').innerHTML = `<p class="bx-err">Couldn't load the ${g.year} box score. Try again in a minute.</p>`;
+    }
+    game.classList.remove('wait');
+  }
+
+  root.querySelector('.bx-years').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) show(b.dataset.y, true);
+  });
+  const want = new URLSearchParams(location.search).get('year');
+  show(want || GAMES[0]?.year, want ? false : undefined);
+</script>

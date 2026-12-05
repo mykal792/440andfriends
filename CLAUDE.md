@@ -129,6 +129,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Both made by 440-data `make_song_files.py` (re-run it after adding/changing a song). The
   widget turns the rule under the team name into a progress bar with a football. One
   player for the site, so it can later keep playing across pages.
+- `src/pages/champions.astro` + `src/lib/champions.js` — Champions: latest champion's card (Wix layout,
+  avatars-box face, record + avg points), Box Scores pill, Season Champions grid (podium; In-Season =
+  best regular-season record; Points; All-Play, ties by record then head-to-head then points; phones
+  get a Podium | Season Awards switch) and the banner wall. All built from 440-data
+  `docs/history/seasons.json` + `matchups.json` (synced to src/data/live), finished seasons only, so a
+  new champion appears on its own. Art in 440-data `docs/champions/` (banners/<year>.webp - add one
+  each year). Full names for the card: `FULL_NAMES` in `src/data/members.js`.
+  `src/pages/boxscores.astro` (`/boxscores/?year=`) draws each title game from 440-data
+  `docs/boxscores/<id>.json` (pull_boxscores.py pulls championship games too).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
