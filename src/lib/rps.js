@@ -171,7 +171,7 @@ function records() {
 const ov = $('#ov'), sh = $('#sh');
 let CUR = null, PICK = null, BEST = 3, BUSY = false;
 const close = () => { ov.classList.remove('open'); document.documentElement.classList.remove('rps-lock'); CUR = null; render(); };
-function openSheet(html) { sh.innerHTML = `<button class="x" data-x aria-label="Close">×</button>` + html; ov.classList.add('open'); document.documentElement.classList.add('rps-lock'); }
+function openSheet(html) { sh.innerHTML = `<button class="x" data-x aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` + html; ov.classList.add('open'); document.documentElement.classList.add('rps-lock'); }
 
 const BADGE = { w: ['✓', 'You win'], l: ['✕', 'You lose'], t: ['=', 'Tie'] };
 const res = (r) => (win(r.me, r.opp) ? 'w' : win(r.opp, r.me) ? 'l' : 't');

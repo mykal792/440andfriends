@@ -27,9 +27,13 @@ Also official (owner, Dec 2026):
 | silver | `#E2E2E2` | 2nd place |
 | bronze | `#CD905E` | 3rd place |
 | squid pink | `#FB287E` | Squid Game only |
+| kicker purple | `#A55CEC` | K position pill only |
 
 Gold, bronze and pink are fills and marks (medals, dots, badges), never small text on white
 (gold 1.6:1, silver 1.3:1, bronze 2.7:1, pink 3.7:1). Charcoal text on gold is 8.0:1, on silver 9.8:1, on bronze 4.7:1.
+
+Position pills (Rotundo, white letters): QB `#ED402E`, RB `#0C9BD7`, WR `#2EB57B`, TE `#F4862C`,
+K `#A55CEC`, DST `#9B9B9B` (a gray tint). QB/RB/WR/TE use the owner's pill art (`src/lib/pos-pills.json`).
 
 Exception the owner approved: the standings chart's 12 team lines keep their own colors.
 
@@ -83,6 +87,11 @@ same space above and below the letters, same space left and right. Never low, ne
 - Check it by measuring the letters, not the box: `node scripts/pill-check.cjs <page urls>` (with
   `astro preview` running) finds every Rotundo pill on a phone-sized page and flags any whose
   letters sit more than 0.6px off center. Small fixes after that are fine (a half-pixel more on top).
+
+## Close buttons
+One close X everywhere (drawers, sheets, chat, games): a plain circle a step off its ground - white on
+gray panels, light gray `#E4E4E4` on white - with a gray `#6F6F6C` X (2px, round ends). No outline or
+ring; a mint focus ring only for keyboard focus. 32-40px.
 
 ## Hover and highlights
 Hover and "it's your turn" highlights use mint or a mint tint, with charcoal text and icons on
