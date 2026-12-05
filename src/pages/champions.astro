@@ -24,6 +24,7 @@ const COLS = [
 const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPlayNote' };
 ---
 <Base title="Champions">
+  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
   <div class="ch" id="ch">
     {HERO && (
       <section class="ch-hero" aria-label={`${HERO.year} champion`}>
@@ -139,7 +140,7 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden}
   .ch-row{display:grid;grid-template-columns:90px repeat(6,minmax(0,1fr));border-bottom:3px solid #e4e4e4}
   .ch-row:last-child{border-bottom:0}
-  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 16px;white-space:nowrap;border-left:3px solid #e4e4e4;font:500 13px/1.2 'Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 16px;white-space:nowrap;border-left:3px solid #e4e4e4;font:500 13px/1.2 'MadeforV','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
   .ch-row>.ch-y{justify-content:center;border-left:0;font:400 13px/1.2 var(--r);letter-spacing:.04em}
   .ch-head{background:#e4e4e4}
   .ch-head>*{border-left-color:#e4e4e4;font:400 13px/1.2 var(--r)!important;letter-spacing:.04em}
