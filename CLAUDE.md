@@ -68,8 +68,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   it until the next update/poll (saved on the account in `member_settings.home_dismissed`, migration 007,
   so it follows you across devices; localStorage `wn-dismissed` as well).
 - `src/components/Chat.astro` + `src/lib/chat.js` — live chat on every page (in
-  Base.astro), members only: corner button (green dot + "N online" when someone else is
-  on, mint unread count), panel with the league room (`chat_messages`, room 'league',
+  Base.astro), members only: corner button (green glow + "N online" on hover when someone else is
+  on, no dot; mint unread count top right), panel with the league room (`chat_messages`, room 'league',
   migration 001), who's online (Realtime presence; online members only), typing dots
   (broadcast), emoji. Double-click / double-tap / long-press a message opens a sheet:
   reactions (the site's one set from reactions.js; `chat_reactions`,

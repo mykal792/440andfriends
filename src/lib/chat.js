@@ -108,11 +108,14 @@ const snip = (t, n = 70) => { t = String(t || '').replace(/\s+/g, ' ').trim(); r
 // "the chat is going": someone else is typing, or posted in the last 10 minutes (in a room you can see)
 const ACTIVE_MS = 10 * 60e3;
 const chatty = () => Object.keys(TYPING).some((k) => k !== ME.key) || ALL.some((m) => m.author !== ME.key && Date.now() - new Date(m.created_at) < ACTIVE_MS);
-setInterval(() => { if (ME && !open) root.querySelector('.lc-fab')?.classList.toggle('busy', chatty()); }, 30e3);
+// the corner button glows green while anyone else is online (or chatting); no dot, so the
+// only mark on it is the mint unread count
+const glow = () => others().length > 0 || chatty();
+setInterval(() => { if (ME && !open) root.querySelector('.lc-fab')?.classList.toggle('busy', glow()); }, 30e3);
 function fab() {
   const o = others(), n = unread();
-  return `<button class="lc-fab ${open ? 'open' : ''} ${!open && chatty() ? 'busy' : ''}" data-lc="toggle" aria-label="${open ? 'Close live chat' : `Open live chat${o.length ? `, ${o.length} online` : ''}${n ? `, ${n} unread` : ''}`}">${I.chat}
-    ${!open && n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}${!open && o.length ? `<i class="lc-on"></i><em class="lc-tip">${o.length} online</em>` : ''}</button>`;
+  return `<button class="lc-fab ${open ? 'open' : ''} ${!open && glow() ? 'busy' : ''}" data-lc="toggle" aria-label="${open ? 'Close live chat' : `Open live chat${o.length ? `, ${o.length} online` : ''}${n ? `, ${n} unread` : ''}`}">${I.chat}
+    ${!open && n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}${!open && o.length ? `<em class="lc-tip">${o.length} online</em>` : ''}</button>`;
 }
 function rxHtml(m) {
   const r = RXS[m.id]; if (!r) return '';
