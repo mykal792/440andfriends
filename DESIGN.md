@@ -33,7 +33,9 @@ Gold, bronze and pink are fills and marks (medals, dots, badges), never small te
 (gold 1.6:1, silver 1.3:1, bronze 2.7:1, pink 3.7:1). Charcoal text on gold is 8.0:1, on silver 9.8:1, on bronze 4.7:1.
 
 Position pills (Rotundo, white letters): QB `#ED402E`, RB `#0C9BD7`, WR `#2EB57B`, TE `#F4862C`,
-K `#A55CEC`, DST `#989898` (a gray tint). QB/RB/WR/TE use the owner's pill art (`src/lib/pos-pills.json`).
+K `#A55CEC`, DST `#989898` (a gray tint).
+Pills run a little tall (owner): about half as tall as wide, never skinny. Pills in a column of
+numbers (+47, -26) are all one width, whatever the number.
 
 Exception the owner approved: the standings chart's 12 team lines keep their own colors.
 

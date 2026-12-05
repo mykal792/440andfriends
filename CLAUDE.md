@@ -124,13 +124,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (README there; a GIF can sit under a see-through TV screen); no folder = "coming soon".
   DRAFT is the draft profile (`src/lib/draft-profile.ts`, built in the browser from 440-data
   `docs/history/drafts.json` + `seasons.json`): Most Drafted / Season Medalists (name in `STAR_NAME`) /
-  Most Drafted Team (nickname written out, "49ERS"), Best + Worst picks by value, top 5 each (drafted Nth at
-  his position vs. where he finished), and Draft Selections (the owner's Wix layout: years card down the left,
+  Most Drafted Team (nickname written out, "49ERS"), Best + Worst picks, top 5 each, by points over draft slot (his
+  points minus what the Nth player taken at his position usually scores here; "WR17 -> WR1" as the caption), and Draft Selections (the owner's Wix layout: years card down the left,
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
   numbers and the Best/Worst tiles; Made for Text (caps) for the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
-  member's avatar + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one). Position pills are the
-  owner's art (`src/lib/pos-pills.json`, from top-players.html); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
+  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one). Position pills are
+  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.

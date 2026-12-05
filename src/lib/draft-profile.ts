@@ -3,11 +3,9 @@
 // player's season points and the position's top scorer starred) and seasons.json (finish).
 //
 //   Most Drafted / Medalists Drafted / Favorite Team   (no trophies, no avg slot)
-//   Best + Worst Picks   by value: where the player was drafted at his position that year
-//                        (RB8 = the 8th RB taken) against where he finished (RB2)
-//   Draft Tendencies     a round-by-round dot chart: what you take in each round
-//   Draft Selections     every season's picks, a year switch on top
-import PILLS from './pos-pills.json';
+//   Best + Worst Picks   points over his draft slot: his points minus what the Nth player taken
+//                        at his position usually scores here (RB8 drafted -> RB2 finish as caption)
+//   Draft Selections     every season's picks, years down the left (chips on phones)
 
 type Pick = { pick: number; round: number; manager: string | null; player: string; pos: string; nfl: string; pts: number | null; star?: boolean };
 type DSeason = { season: number; picks: Pick[] };
@@ -30,11 +28,10 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&
 const posKey = (p: string) => (p === 'DST' || p === 'D/ST' ? 'DEF' : (p || '').split(',')[0]);
 const ord = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
-// the owner's pill art for QB/RB/WR/TE; K and DEF get a plain pill in their color, charcoal letters
+// a position pill: Rotundo letters, white, on the position's color (sized by the page's CSS)
 export function posPill(pos: string) {
-  const k = posKey(pos), art = (PILLS as any)[k];
-  if (art) return `<svg class="dp-pill" viewBox="${art.vb}" role="img" aria-label="${k}">${art.svg}</svg>`;
-  return `<span class="dp-pill dp-pill-t" style="background:${POS_COLOR[k] || '#989898'}">${esc(k === 'DEF' ? 'DST' : k || '-')}</span>`;
+  const k = posKey(pos);
+  return `<span class="dp-pill" style="background:${POS_COLOR[k] || '#989898'}">${esc(k === 'DEF' ? 'DST' : k || '-')}</span>`;
 }
 const star = (pos: string) => `<svg class="dp-star" viewBox="0 0 16.92 16.92" role="img" aria-label="season medalist"><circle cx="8.46" cy="8.46" r="8.46" fill="${POS_COLOR[posKey(pos)] || '#333'}"/><path d="${STAR_D}" fill="#fff"/></svg>`;
 
@@ -49,7 +46,20 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const years = (drafts.seasons || []).map((s) => ({ ...s, mine: s.picks.filter((p) => p.manager === who) })).filter((s) => s.mine.length).sort((a, b) => b.season - a.season);
   if (!years.length) return null;
 
-  // value: drafted as the Nth at his position that year vs. where his points finished
+  // value = points over his draft slot: his season points minus what the Nth player taken at
+  // his position usually scores in this league (the average over every finished season), so a
+  // 5th-rounder who becomes WR1 with 389 points counts for more than a 13th-rounder who jumps 40
+  // spots. dr/fr (RB8 drafted -> RB2 finish) stay as the caption.
+  const usual: Record<string, number[]> = {};
+  for (const s of drafts.seasons || []) {
+    if (!finished[s.season]) continue;
+    const seen: Record<string, number> = {};
+    for (const p of s.picks) {
+      const k = posKey(p.pos); seen[k] = (seen[k] || 0) + 1;
+      if (p.pts != null) (usual[k + seen[k]] = usual[k + seen[k]] || []).push(p.pts);
+    }
+  }
+  const avg = (a: number[] | undefined) => (a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   type V = { p: Pick; year: number; dr: number; fr: number; gain: number; slot: string };
   const vals: V[] = [];
   for (const s of years) {
@@ -63,11 +73,13 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       const list = byPos[k];
       const dr = list.indexOf(p) + 1;
       const fr = list.filter((q) => (q.pts ?? -1e9) > (p.pts as number)).length + 1;
-      vals.push({ p, year: s.season, dr, fr, gain: dr - fr, slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
+      const exp = avg(usual[k + dr]);
+      if (exp == null) continue;
+      vals.push({ p, year: s.season, dr, fr, gain: Math.round((p.pts as number) - exp), slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
     }
   }
   const best = vals.slice().sort((a, b) => b.gain - a.gain || b.dr - a.dr).slice(0, 5);
-  const worst = vals.filter((v) => v.p.round <= 5).sort((a, b) => a.gain - b.gain || a.dr - b.dr).slice(0, 5);
+  const worst = vals.slice().sort((a, b) => a.gain - b.gain || a.dr - b.dr).slice(0, 5);
 
   // most drafted player, most drafted NFL team, medalists
   const cnt: Record<string, { n: number; pos: string; yrs: number[] }> = {}, teamN: Record<string, number> = {};
@@ -106,8 +118,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       </section>
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Drafted at his position &rarr; where he finished</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Rounds 1&ndash;5, the biggest drops</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Points over what his draft slot usually scores</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Points under what his draft slot usually scores</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
