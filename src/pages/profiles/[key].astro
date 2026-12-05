@@ -162,9 +162,18 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .s4-pop-thumb{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ink);transition:transform .3s cubic-bezier(.3,1.3,.5,1),width .3s cubic-bezier(.3,1.3,.5,1)}
   @media (hover:hover){.s4-pop-tabs button[aria-selected=false]:hover{color:var(--ink);background:var(--mint)}}
   .s4-pop-x{flex:none;margin-left:auto;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
+  /* iPad / desktop: wider side margins (--side), the avatar + name + switch row sits lower with room
+     above it, and the X keeps to the drawer's top right corner */
+  .s4-pop-sh{--side:var(--gut,16px)}
+  @media (min-width:640px){
+    .s4-pop-sh{--side:clamp(36px,5.5vw,72px)}
+    .s4-pop-top{position:relative}
+    .s4-pop-hd{padding:24px max(var(--side),64px) 20px var(--side)}
+    .s4-pop-x{position:absolute;top:16px;right:18px;margin:0}
+  }
   .s4-pop-x:focus{outline:none}.s4-pop-x:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
   .s4-pop-x svg{width:14px;height:14px}
-  .s4-pop-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px var(--gut,16px) 40px}
+  .s4-pop-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px var(--side) 40px}
   .s4-shelf{position:relative;width:min(100%,520px);margin:0 auto;opacity:0;transition:opacity .3s}
   .s4-shelf.in{opacity:1}
   .s4-shelf img{position:absolute;display:block;max-width:none}
@@ -173,7 +182,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .s4-pop-soon{margin:18vh auto 0;text-align:center;font:400 16px/1.4 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
   @media (hover:hover){.s4-pop-x:hover{background:var(--mint)}}
   /* the draft profile (src/lib/draft-profile.ts) */
-  .s4-pop-hd{width:min(calc(1200px + 2*var(--gut,16px)),100%)!important}
+  .s4-pop-hd{width:min(calc(1200px + 2*var(--side)),100%)!important}
   /* Sizes come from the profile widget's own artboard (440-data profile-stats.html), so the two
      read as one thing: 1u = one artboard unit at the profile's scale (406 units across on
      iPad/desktop, capped at the profile's 960px; 254.33 across under 500px). Rotundo throughout,
@@ -196,17 +205,17 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4*var(--u));margin-top:calc(14*var(--u));min-width:0}
   .dp-big b{font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;text-align:center;min-width:0;max-width:100%}
   /* the four top boxes share 3 lines (subgrid): title / big / caption. The big part (with its pill or
-     city) is centered in its line, the captions sit on the boxes' foot, so both line up across the row */
+     city) sits on the bottom of its line and the caption right under it, one block; the captions line up */
   .dp-stats{grid-template-rows:repeat(3,auto);row-gap:0}
-  .dp-top{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;justify-items:center;padding-bottom:calc(11*var(--u))}
+  .dp-top{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;justify-items:center;padding-bottom:calc(9*var(--u))}
   .dp-top>h3{justify-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:calc(5*var(--u))}
   .dp-top>h3::after{margin-top:0;align-self:stretch}
-  .dp-mid{align-self:center;display:flex;flex-direction:column;align-items:center;gap:calc(4*var(--u));padding:calc(10*var(--u)) 0 calc(4*var(--u));min-width:0;max-width:100%}
+  .dp-mid{align-self:center;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u));padding:calc(7*var(--u)) 0 0;min-width:0;max-width:100%}
   .dp-mid .dp-num{margin:0;white-space:nowrap}
   .dp-mid.solo .dp-num{font-size:calc(26*var(--u))}
   .dp-mid:has(.dp-city){gap:calc(1*var(--u))}
-  .dp-stats p.dp-cap{align-self:end;margin:0;padding-top:calc(6*var(--u))}
-  .dp-name{font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;text-align:center}
+  .dp-stats p.dp-cap{align-self:start;margin:0;padding-top:calc(3.5*var(--u))}
+  .dp-name{white-space:nowrap;font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;text-align:center}
   .dp-pre .dp-pill{--h:calc(12*var(--u));width:calc(22*var(--u));font-size:calc(6.4*var(--u))}
   .dp-num{margin-top:calc(10*var(--u));font:400 calc(19.1*var(--u))/1 var(--display);letter-spacing:calc(.4*var(--u))}
   .dp-num>span{display:inline-block;transform:scaleX(.85)}
@@ -233,10 +242,11 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-key span{display:inline-flex;align-items:center;gap:calc(3*var(--u))}
   .dp-key i,.dp-years i{width:max(calc(5.6*var(--u)),9px);height:max(calc(5.6*var(--u)),9px);border-radius:50%;display:inline-block;flex:none}
   .dp-key .dp-star{margin:0;width:max(calc(6.4*var(--u)),10px);height:max(calc(6.4*var(--u)),10px)}
-  .dp-sel{align-items:start}
+  .dp-sel{align-items:stretch}
+  .dp-sel.short>.dp-years{align-self:start}.dp-sel.short .dp-ylist{flex:none;justify-content:flex-start}
   .dp-years{display:flex;flex-direction:column}
   .dp-years h3{margin-bottom:calc(5*var(--u))}
-  .dp-ylist{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:calc(1.5*var(--u))}
+  .dp-ylist{position:relative;isolation:isolate;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:calc(1.5*var(--u))}
   .dp-years button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:999px;background:none;color:var(--ink);font:400 calc(8.2*var(--u))/1 var(--display);letter-spacing:calc(.28*var(--u));padding:calc(4.5*var(--u)) calc(7*var(--u) - calc(.28*var(--u))) calc(4.5*var(--u)) calc(7*var(--u));cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
   .dp-years button>*{position:relative;z-index:2}
   .dp-years button>.dp-yw{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:inherit;color:#fff;clip-path:inset(50%);pointer-events:none}

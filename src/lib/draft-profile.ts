@@ -246,6 +246,14 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   btns.forEach((b) => b.addEventListener('click', () => { show(+b.dataset.y!); place(true); }));
   new ResizeObserver(() => place(false)).observe(knob.parentElement!);
   // a big word too wide for its box (STEELERS on a narrow box) shrinks to fit
+  // Most Drafted's name stays on one line, shrinking as far as 8 units; past that it wraps
+  const fitName = () => el.querySelectorAll<HTMLElement>('.dp-name').forEach((n) => {
+    n.style.fontSize = ''; n.style.whiteSpace = '';
+    const card = n.closest('.dp-top') as HTMLElement, cs = getComputedStyle(card);
+    const room = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const f = parseFloat(getComputedStyle(n).fontSize), w = n.scrollWidth, min = (f / 11) * 8;
+    if (room > 0 && w > room) { const to = (f * room) / w * 0.97; n.style.fontSize = Math.max(min, to) + 'px'; if (to < min) n.style.whiteSpace = 'normal'; }
+  });
   const fit = () => el.querySelectorAll<HTMLElement>('.dp-top .dp-num').forEach((n) => {
     n.style.fontSize = '';
     const card = n.closest('.dp-top') as HTMLElement, cs = getComputedStyle(card);
@@ -253,7 +261,24 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     const w = (n.firstElementChild as HTMLElement).getBoundingClientRect().width;
     if (room > 0 && w > room) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * room) / w * 0.97 + 'px';
   });
-  new ResizeObserver(fit).observe(el.querySelector('.dp-stats')!);
+  new ResizeObserver(() => { fit(); fitName(); }).observe(el.querySelector('.dp-stats')!);
+  // YEARS: a manager with every season gets the full-height column (years spread to the draft box);
+  // one with fewer seasons gets that same spacing, so his box is just shorter
+  const allSeasons = (drafts.seasons || []).length;
+  const sel = el.querySelector('.dp-sel') as HTMLElement, ylist = el.querySelector('.dp-ylist') as HTMLElement;
+  let spacing = false;
+  const space = () => {
+    if (spacing) return; spacing = true;
+    sel.classList.remove('short'); ylist.style.gap = '';
+    if (years.length < allSeasons && getComputedStyle(ylist).flexDirection === 'column' && btns.length) {
+      const h = btns[0].offsetHeight, H = ylist.clientHeight;          // the full column's height
+      const gap = (H - allSeasons * h) / Math.max(1, allSeasons - 1);
+      if (gap > 0) { sel.classList.add('short'); ylist.style.gap = gap + 'px'; }
+    }
+    place(false);
+    requestAnimationFrame(() => { spacing = false; });
+  };
+  new ResizeObserver(space).observe(box);
   show(years[0].season);
   return el;
 }
