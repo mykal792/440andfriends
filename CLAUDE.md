@@ -136,7 +136,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
   numbers and the Best/Worst tiles; Made for Text (caps) for the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
-  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), in line with the name from 640px up (row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
+  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
   Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).

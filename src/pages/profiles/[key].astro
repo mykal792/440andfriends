@@ -168,8 +168,13 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   @media (min-width:640px){
     .s4-pop-sh{--side:clamp(36px,5.5vw,72px)}
     .s4-pop-top{position:relative}
-    .s4-pop-hd{padding:24px max(var(--side),64px) 20px var(--side)}
+    .s4-pop-hd{padding:22px var(--side)}
     .s4-pop-x{position:absolute;top:16px;right:18px;margin:0}
+  }
+  @media (min-width:640px) and (max-width:899.9px){.s4-pop-tabs{order:9;flex:1 0 100%;max-width:520px;margin:2px auto 0}}
+  @media (min-width:900px){
+    .s4-pop-hd{position:relative}
+    .s4-pop-tabs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 2*var(--side) - 520px));margin:0}
   }
   .s4-pop-x:focus{outline:none}.s4-pop-x:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
   .s4-pop-x svg{width:14px;height:14px}
@@ -213,8 +218,9 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-mid{align-self:center;display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u));padding:calc(7*var(--u)) 0 0;min-width:0;max-width:100%}
   .dp-mid .dp-num{margin:0;white-space:nowrap}
   .dp-mid.solo .dp-num{font-size:calc(26*var(--u))}
-  .dp-mid:has(.dp-city){gap:calc(1*var(--u))}
-  .dp-stats p.dp-cap{align-self:start;margin:0;padding-top:calc(3.5*var(--u))}
+  .dp-mid:has(.dp-city){gap:0}
+  .dp-pre:has(.dp-city){margin-bottom:calc(-1.5*var(--u))}
+  .dp-stats p.dp-cap{align-self:center;margin:0;padding-top:calc(3.5*var(--u))}
   .dp-name{white-space:nowrap;font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;text-align:center}
   .dp-pre .dp-pill{--h:calc(12*var(--u));width:calc(22*var(--u));font-size:calc(6.4*var(--u))}
   .dp-num{margin-top:calc(10*var(--u));font:400 calc(19.1*var(--u))/1 var(--display);letter-spacing:calc(.4*var(--u))}
@@ -227,6 +233,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-list{list-style:none;margin:calc(4*var(--u)) 0 0;padding:0;display:grid}
   .dp-list li{display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(30.14*var(--u));padding:0 calc(2*var(--u));min-width:0;border-bottom:calc(1.5*var(--u)) solid var(--div)}
   .dp-list li:last-child{border-bottom:0}
+  @container (max-width:499.9px){.dp-list li{min-height:calc(42*var(--u));padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u));box-sizing:border-box}.dp-who,.dp-move{gap:calc(3*var(--u))}}
   .dp-list .dp-pill{--h:max(calc(13*var(--u)),22px);width:max(calc(24*var(--u)),40px);font-size:max(calc(6.2*var(--u)),10px)}
   .dp-who{flex:1;min-width:0;display:grid;gap:calc(2.4*var(--u))}
   .dp-who b{font:400 max(calc(7.4*var(--u)),11px)/1.1 var(--display);letter-spacing:calc(.22*var(--u));text-transform:uppercase}
@@ -262,6 +269,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-colhd span:nth-child(3),.dp-picks li>.dp-pill{margin-right:calc(16*var(--u))}
   .dp-colhd{padding-top:calc(10*var(--u));padding-bottom:calc(3*var(--u));font:500 max(calc(4.9*var(--u)),9.5px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
   .dp-colhd span:nth-child(3),.dp-colhd span:nth-child(4){text-align:center}
+  .dp-colhd span:nth-child(3){justify-self:center;width:max(calc(21*var(--u)),36px);box-sizing:border-box;padding-left:.1em}
   .dp-picks{list-style:none;margin:0;padding:0}
   .dp-picks li{min-height:max(calc(22*var(--u)),40px);border-bottom:calc(1.5*var(--u)) solid var(--div)}
   .dp-picks li:last-child{border-bottom:0}
