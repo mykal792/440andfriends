@@ -128,7 +128,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   his position vs. where he finished), and Draft Selections (the owner's Wix layout: years card down the left,
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). The drawer header shows the
   member's avatar + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one). Position pills are the
-  owner's art (`src/lib/pos-pills.json`, from top-players.html); K is kicker purple #A55CEC, DST gray #9B9B9B. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
+  owner's art (`src/lib/pos-pills.json`, from top-players.html); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
@@ -157,7 +157,9 @@ Live data comes from the `440-data` repo's GitHub Pages site
   colors only, plus tints of the greens and grays. Charcoal #333333, panel gray #e4e4e4, mint #8aebc1, loss red #ff697b (losing; #ed402e is only for QB / position pills and errors)
   (the code was moved to the official colors in Dec 2026). Kicker purple #A55CEC = K position pill only.
   Close X everywhere: a circle one step off its ground (white on gray panels, #e4e4e4 on white), gray
-  #6f6f6c X, no outline (mint ring only for keyboard focus) - DESIGN.md > Close buttons. Switches slide, never jump. Fonts: Rotundo (display), Madefor (text).
+  #6f6f6c X, no outline (mint ring only for keyboard focus) - DESIGN.md > Close buttons.
+  Strokes: three weights, all #e4e4e4 - thin 1px row rules (inset, never edge to edge), medium 2px
+  panel dividers, thick 3px control/box borders (DESIGN.md > Strokes). Switches slide, never jump. Fonts: Rotundo (display), Madefor (text).
 - Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
 - Pills: all the same width (longest label); dark gray + white text on hover;
   no outline. No pills on phones.

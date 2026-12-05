@@ -2,7 +2,7 @@
    Official palette only: charcoal #333333, white, mint #8aebc1, green #2eb57b, red #ed402e,
    orange #f4862c, gray #bababa, light gray #e4e4e4 (+ tints of the greens and grays). */
 .rps{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;
-  --bg:#fff;--ink:#333333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--line:#d9d9d6;--char:#333333;--mint:#8aebc1;--tint:#e8fbf3;--tint2:#d3f8e7;
+  --bg:#fff;--ink:#333333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--line:#e4e4e4;--char:#333333;--mint:#8aebc1;--tint:#e8fbf3;--tint2:#d3f8e7;
   font:16px/1.5 var(--M);color:var(--ink)}
 .rps *{box-sizing:border-box;min-width:0}
 .rps button{font:inherit;color:inherit}
@@ -131,7 +131,7 @@ html.rps-lock{overflow:hidden}
 .rps .pubsw input:checked+.sw{background:var(--char)}.rps .pubsw input:checked+.sw::after{left:21px;background:var(--mint)}
 .rps .pubsw input:focus-visible+.sw{outline:2px solid var(--char);outline-offset:2px}
 .rps .pubsw b{display:block;font-size:15px}.rps .pubsw small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
-.rps .pubtxt{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 14px;font:inherit;font-size:16px;margin:0 0 6px;background:var(--bg);color:var(--ink)}
+.rps .pubtxt{width:100%;border:3px solid var(--line);border-radius:14px;padding:11px 14px;font:inherit;font-size:16px;margin:0 0 6px;background:var(--bg);color:var(--ink)}
 .rps .pubtxt:focus{outline:none;border-color:var(--char)}
 .rps .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);opacity:0;visibility:hidden;background:var(--char);color:#fff;border-radius:999px;padding:12px 20px;font-size:14px;transition:.25s;z-index:70;max-width:calc(100% - 32px);text-align:center}
 .rps .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}

@@ -12,7 +12,7 @@ import PILLS from './pos-pills.json';
 type Pick = { pick: number; round: number; manager: string | null; player: string; pos: string; nfl: string; pts: number | null; star?: boolean };
 type DSeason = { season: number; picks: Pick[] };
 
-export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#9b9b9b' };
+export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
 // the season's top scorer at QB/RB/WR/TE (the whole-season Dot Pot): its name, in one place
 export const STAR_NAME = 'Season Medalist';
@@ -34,7 +34,7 @@ const ord = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', '
 export function posPill(pos: string) {
   const k = posKey(pos), art = (PILLS as any)[k];
   if (art) return `<svg class="dp-pill" viewBox="${art.vb}" role="img" aria-label="${k}">${art.svg}</svg>`;
-  return `<span class="dp-pill dp-pill-t" style="background:${POS_COLOR[k] || '#9b9b9b'}">${esc(k === 'DEF' ? 'DST' : k || '-')}</span>`;
+  return `<span class="dp-pill dp-pill-t" style="background:${POS_COLOR[k] || '#989898'}">${esc(k === 'DEF' ? 'DST' : k || '-')}</span>`;
 }
 const star = (pos: string) => `<svg class="dp-star" viewBox="0 0 16.92 16.92" role="img" aria-label="season medalist"><circle cx="8.46" cy="8.46" r="8.46" fill="${POS_COLOR[posKey(pos)] || '#333'}"/><path d="${STAR_D}" fill="#fff"/></svg>`;
 

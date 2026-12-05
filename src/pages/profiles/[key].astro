@@ -200,14 +200,8 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-move em{font:400 16px/1 var(--display);font-style:normal;padding:4px 8px;border-radius:999px;color:var(--ink)}
   .dp-move em.up{background:#8aebc1}.dp-move em.dn{background:#ff697b}
   .dp-none{justify-content:center;color:#6f6f6c;font-size:12px}
-  .dp-chart{overflow-x:auto}
-  .dp-chart svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto;font-family:var(--display)}
-  .dp-zero{stroke:#e4e4e4;stroke-width:2}
-  .dp-bv{font-size:8.5px;fill:#333;text-anchor:middle}
-  .dp-by{font-size:9px;fill:#6f6f6c;text-anchor:middle}
-  .dp-team{display:inline-block;margin-top:12px;padding:7px calc(14px - .02em) 7px 14px;border-radius:12px;font:400 26px/1 var(--display);letter-spacing:.02em}
   .dp-selwrap{display:grid;gap:14px}
-  .dp-selhd{padding:26px 28px 24px}
+  .dp-selhd{padding:26px 24px 24px}
   .dp-selhd h2{margin:0 0 14px;font:400 clamp(28px,4.4vw,42px)/1 var(--display);letter-spacing:.02em}
   .dp-key{margin:0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--ink)}
   .dp-key span{display:inline-flex;align-items:center;gap:7px}
@@ -220,16 +214,16 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-years button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:14px;background:none;color:var(--ink);font:400 20px/1 var(--display);letter-spacing:.02em;padding:13px calc(14px - .02em) 13px 14px;cursor:pointer;text-align:left;transition:background .2s,color .2s}
   .dp-years button[aria-pressed=true]{background:#333;color:#fff}
   @media (hover:hover){.dp-years button[aria-pressed=false]:hover{background:#8aebc1}}
-  .dp-year{padding:0;overflow:hidden}
-  .dp-yhd{display:flex;align-items:baseline;gap:14px;padding:24px 24px 18px}
-  .dp-yhd b{font:400 30px/1 var(--display);letter-spacing:.02em}
-  .dp-yhd span{font-size:12px;color:#6f6f6c;letter-spacing:.1em}
-  .dp-yhd em{margin-left:auto;font:400 12px/1 var(--display);font-style:normal;letter-spacing:.06em}
-  .dp-colhd,.dp-picks li{display:grid;grid-template-columns:34px minmax(0,1fr) 46px 64px;align-items:center;gap:10px;padding:0 24px}
-  .dp-colhd{padding-bottom:10px;border-bottom:1px solid #ececec;font-size:11px;letter-spacing:.1em;color:#6f6f6c}
+  .dp-card.dp-year{--in:24px;padding:24px 0 8px;overflow:hidden}
+  .dp-yhd{display:flex;align-items:baseline;gap:12px;margin:0 var(--in) 18px}
+  .dp-yhd b{font:400 30px/.8 var(--display);letter-spacing:.02em}
+  .dp-yhd span,.dp-colhd{font:500 11px/1 'Madefor 440',sans-serif;letter-spacing:.1em;color:#6f6f6c}
+  .dp-yhd em{align-self:center;margin-left:auto;font:400 11px/1 var(--display);font-style:normal;letter-spacing:.06em;padding:6px calc(10px - .06em) 6px 10px;border-radius:999px;background:#e9fbf3}
+  .dp-colhd,.dp-picks li{display:grid;grid-template-columns:22px minmax(0,1fr) 46px 56px;align-items:center;gap:8px;margin:0 var(--in)}
+  .dp-colhd{padding-bottom:10px;border-bottom:1px solid #e4e4e4}
   .dp-colhd span:nth-child(3),.dp-colhd span:nth-child(4){text-align:center}
   .dp-picks{list-style:none;margin:0;padding:0}
-  .dp-picks li{min-height:53px;border-bottom:1px solid #ececec}
+  .dp-picks li{min-height:53px;border-bottom:1px solid #e4e4e4}
   .dp-picks li:last-child{border-bottom:0}
   .dp-rd{font:600 13px/1 'Laro Soft 440','Madefor 440',sans-serif}
   .dp-nm{font:600 14.5px/1.25 'Laro Soft 440','Madefor 440',sans-serif;text-transform:uppercase;letter-spacing:.03em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -249,11 +243,10 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     .dp-ylist::-webkit-scrollbar{display:none}
     .dp-years button{flex:none;background:#fff;font-size:13px;letter-spacing:.04em;padding:9px calc(16px - .04em) 9px 16px;border-radius:999px}
     .dp-years i{width:11px;height:11px}
-    .dp-yhd{padding:18px 16px 14px}.dp-yhd b{font-size:22px}.dp-yhd span{font-size:10px}
-    .dp-colhd,.dp-picks li{grid-template-columns:22px minmax(0,1fr) 34px 44px;gap:8px;padding:0 16px}
-    .dp-colhd{font-size:9.5px}
+    .dp-card.dp-year{--in:16px;padding:18px 0 4px}.dp-yhd{margin-bottom:14px;gap:10px}.dp-yhd b{font-size:22px}.dp-yhd span,.dp-colhd{font-size:9.5px}
+    .dp-colhd,.dp-picks li{grid-template-columns:16px minmax(0,1fr) 34px 34px;gap:8px}
     .dp-picks li{min-height:41px}
-    .dp-rd{font-size:11px}.dp-nm{font-size:12.5px}.dp-tm{font-size:11px}
+    .dp-rd{font-size:11px}.dp-nm{font-size:12px;letter-spacing:.02em}.dp-tm{font-size:10.5px;letter-spacing:.04em}
     .dp-picks .dp-pill{width:34px;height:23px}.dp-picks .dp-pill-t{line-height:23px;font-size:9px}
     .dp-big b{font-size:18px}
   }

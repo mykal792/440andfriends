@@ -33,7 +33,7 @@ Gold, bronze and pink are fills and marks (medals, dots, badges), never small te
 (gold 1.6:1, silver 1.3:1, bronze 2.7:1, pink 3.7:1). Charcoal text on gold is 8.0:1, on silver 9.8:1, on bronze 4.7:1.
 
 Position pills (Rotundo, white letters): QB `#ED402E`, RB `#0C9BD7`, WR `#2EB57B`, TE `#F4862C`,
-K `#A55CEC`, DST `#9B9B9B` (a gray tint). QB/RB/WR/TE use the owner's pill art (`src/lib/pos-pills.json`).
+K `#A55CEC`, DST `#989898` (a gray tint). QB/RB/WR/TE use the owner's pill art (`src/lib/pos-pills.json`).
 
 Exception the owner approved: the standings chart's 12 team lines keep their own colors.
 
@@ -87,6 +87,16 @@ same space above and below the letters, same space left and right. Never low, ne
 - Check it by measuring the letters, not the box: `node scripts/pill-check.cjs <page urls>` (with
   `astro preview` running) finds every Rotundo pill on a phone-sized page and flags any whose
   letters sit more than 0.6px off center. Small fixes after that are fine (a half-pixel more on top).
+
+## Strokes (lines and borders)
+Three weights only, all light gray `#E4E4E4` unless a drawing needs charcoal:
+- **thin 1px** - the rule between rows of a list or table (draft picks, bell rows, settings rows, RPS
+  tables). Rules stop at the card's inner margin (16px phone, 24px desktop), never edge to edge.
+- **medium 2px** - a rule that splits a panel into parts (chat header/footer bars, a card's foot,
+  the line after a small heading like YEARS); also icon outlines and the close X.
+- **thick 3px** - borders on controls and boxes: inputs, outline buttons, chips, poll and post boxes,
+  the breaks between posts in the Updates list.
+Widget art (the SVG widgets from 440-data) keeps its own drawn strokes.
 
 ## Close buttons
 One close X everywhere (drawers, sheets, chat, games): a plain circle a step off its ground - white on
