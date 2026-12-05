@@ -20,6 +20,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
 <Base title={name.charAt(0) + name.slice(1).toLowerCase()}>
   <script is:inline define:vars={{ key, DATA_URL, members }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL; window.S4_MEMBERS = members;</script>
   <script>import '../../lib/song.js';</script>
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}`}></style>
   <div class="s4-prof">
     <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={960} />
   </div>
@@ -38,6 +39,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
 </Base>
 <script>
   import { DATA_URL } from '../../data/pages.js';
+  import { draftProfile } from '../../lib/draft-profile';
   const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
   const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
   let last: Element | null = null, closing = 0;
@@ -72,6 +74,10 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       return box;
     }).catch(() => null));
   }
+  // the draft profile: built from 440-data history/drafts.json + seasons.json (both cached)
+  let draftData: Promise<[any, any] | null> | null = null;
+  const draftFor = (who: string) => (draftData = draftData || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any, any]) : null)).catch(() => null))
+    .then((a) => (a ? draftProfile(who, a[0], a[1]) : null));
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
   const exit = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 's4-pop-exit'; b.textContent = 'EXIT'; b.addEventListener('click', close); return b; };
 
@@ -87,6 +93,12 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       shelf(d.who, nice).then((box) => {
         if (pop.dataset.kind !== 'shelf') return;
         body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s trophy shelf") }));
+        body.appendChild(exit());
+      });
+    } else if (d.kind === 'draft') {
+      draftFor(d.who).then((box) => {
+        if (pop.dataset.kind !== 'draft') return;
+        body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s draft history") }));
         body.appendChild(exit());
       });
     } else { body.innerHTML = soon(d.label.charAt(0) + d.label.slice(1).toLowerCase()); body.appendChild(exit()); }
@@ -135,5 +147,68 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .s4-pop-soon{margin:18vh auto 0;text-align:center;font:400 16px/1.4 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
   .s4-pop-exit{display:block;margin:22px auto 0;border:0;border-radius:999px;background:#fff;color:var(--ink);font:400 13px/1 var(--display);letter-spacing:.06em;padding:12px calc(26px - .06em) 12px 26px;cursor:pointer}
   @media (hover:hover){.s4-pop-x:hover,.s4-pop-exit:hover{background:var(--mint)}}
+  /* the draft profile (src/lib/draft-profile.ts) */
+  .s4-pop[data-kind=draft] .s4-pop-hd{width:min(calc(960px + 2*var(--gut,16px)),100%)}
+  .dp{width:min(100%,960px);margin:0 auto;display:grid;gap:14px;color:var(--ink);font-family:'Madefor 440',system-ui,sans-serif}
+  .dp-card{background:#fff;border-radius:22px;padding:18px 20px;min-width:0}
+  .dp-card h3{margin:0;font:400 13px/1 var(--display);letter-spacing:.06em;display:flex;align-items:center;gap:10px}
+  .dp-card h3::after{content:'';flex:1;height:2px;border-radius:1px;background:#e4e4e4}
+  .dp-sub{margin:8px 0 12px;font-size:12px;line-height:1.35;color:#6f6f6c}
+  .dp-stats{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+  .dp-stats p{margin:6px 0 0;font-size:12px;color:#6f6f6c}
+  .dp-big{display:flex;align-items:center;gap:10px;margin-top:14px;min-width:0}
+  .dp-big b{font:400 22px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dp-num{margin-top:12px;font:400 30px/1 var(--display);letter-spacing:.02em}
+  .dp-pill{flex:none;width:38px;height:19px;display:inline-block}
+  .dp-pill-t{border-radius:999px;font:400 10px/19px var(--display);letter-spacing:.04em;text-align:center;color:var(--ink)}
+  .dp-star{width:13px;height:13px;flex:none;vertical-align:-2px;margin-left:5px}
+  .dp-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .dp-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .dp-list li{display:flex;align-items:center;gap:10px;background:#fafaf9;border-radius:14px;padding:9px 12px;min-width:0}
+  .dp-who{flex:1;min-width:0;display:grid}
+  .dp-who b{font:600 13px/1.25 'Laro Soft 440','Madefor 440',sans-serif;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dp-who small{font-size:11px;color:#6f6f6c}
+  .dp-move{flex:none;display:grid;justify-items:end;gap:2px}
+  .dp-move span{font-size:11px;color:#6f6f6c;white-space:nowrap}
+  .dp-move i{font-style:normal}
+  .dp-move em{font:400 16px/1 var(--display);font-style:normal;padding:4px 8px;border-radius:999px;color:var(--ink)}
+  .dp-move em.up{background:#8aebc1}.dp-move em.dn{background:#ff697b}
+  .dp-none{justify-content:center;color:#6f6f6c;font-size:12px}
+  .dp-chart{overflow-x:auto}
+  .dp-chart svg{display:block;width:100%;max-width:760px;margin:0 auto;height:auto;font-family:var(--display)}
+  .dp-rn{font-size:8px;fill:#6f6f6c;text-anchor:middle}
+  .dp-pl{font-size:9px;fill:#333;letter-spacing:.04em}
+  .dp-gl{stroke:#f0f0ee;stroke-width:1}
+  .dp-selhd{display:grid;gap:10px}
+  .dp-key{margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#6f6f6c}
+  .dp-key span{display:inline-flex;align-items:center;gap:6px}
+  .dp-key i,.dp-years i,.dp-yhd i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+  .dp-key .dp-star{margin:0}
+  .dp-key i.s2,.dp-years i.s2,.dp-yhd i.s2{box-shadow:inset 0 0 0 1.5px #bababa}
+  .dp-years{display:flex;gap:6px;overflow-x:auto;margin:14px -20px 0;padding:0 20px 4px;scrollbar-width:none}
+  .dp-years::-webkit-scrollbar{display:none}
+  .dp-years button{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:#e4e4e4;color:var(--ink);font:400 13px/1 var(--display);letter-spacing:.04em;padding:9px calc(14px - .04em) 9px 14px;cursor:pointer;transition:background .2s,color .2s}
+  .dp-years button[aria-selected=true]{background:#333;color:#fff}
+  @media (hover:hover){.dp-years button[aria-selected=false]:hover{background:#8aebc1}}
+  .dp-yhd{display:flex;align-items:center;gap:12px;margin:16px 0 6px}
+  .dp-yhd b{font:400 26px/1 var(--display);letter-spacing:.02em}
+  .dp-yhd span{font-size:12px;color:#6f6f6c;letter-spacing:.06em}
+  .dp-yhd em{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font:400 12px/1 var(--display);font-style:normal;letter-spacing:.06em}
+  .dp-yhd em i{width:14px;height:14px}
+  .dp-picks{list-style:none;margin:0;padding:0}
+  .dp-picks li{display:grid;grid-template-columns:24px minmax(0,1fr) 38px 40px 48px;align-items:center;gap:10px;padding:9px 0;border-top:2px solid #f0f0ee}
+  .dp-picks li:first-child{border-top:0}
+  .dp-rd{font:400 12px/1 var(--display);color:#6f6f6c;text-align:center}
+  .dp-nm{font:600 13px/1.25 'Laro Soft 440','Madefor 440',sans-serif;text-transform:uppercase;letter-spacing:.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dp-tm{font-size:11px;color:#6f6f6c;text-align:right;letter-spacing:.04em}
+  .dp-pt{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  @media (max-width:760px){
+    .dp-stats{grid-template-columns:1fr 1fr}.dp-most{grid-column:1/-1}
+    .dp-two{grid-template-columns:1fr}
+    .dp-card{padding:16px 16px;border-radius:18px}.dp-years{margin:12px -16px 0;padding:0 16px 4px}
+    .dp-picks li{grid-template-columns:20px minmax(0,1fr) 34px 34px 42px;gap:8px}
+    .dp-pill{width:34px;height:17px}.dp-pill-t{line-height:17px}
+    .dp-big b{font-size:18px}
+  }
   @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf{transition:none}}
 </style>
