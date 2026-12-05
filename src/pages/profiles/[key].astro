@@ -233,16 +233,27 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-list{list-style:none;margin:calc(4*var(--u)) 0 0;padding:0;display:grid}
   .dp-list li{display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(30.14*var(--u));padding:0 calc(2*var(--u));min-width:0;border-bottom:calc(1.5*var(--u)) solid var(--div)}
   .dp-list li:last-child{border-bottom:0}
-  @container (max-width:499.9px){.dp-list li{min-height:calc(42*var(--u));padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u));box-sizing:border-box}.dp-who,.dp-move{gap:calc(3*var(--u))}}
+  @container (max-width:499.9px){.dp-list li{min-height:calc(42*var(--u));padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u));box-sizing:border-box}.dp-who{gap:calc(3*var(--u))}}
   .dp-list .dp-pill{--h:max(calc(13*var(--u)),22px);width:max(calc(24*var(--u)),40px);font-size:max(calc(6.2*var(--u)),10px)}
   .dp-who{flex:1;min-width:0;display:grid;gap:calc(2.4*var(--u))}
-  .dp-who b{font:400 max(calc(7.4*var(--u)),11px)/1.1 var(--display);letter-spacing:calc(.22*var(--u));text-transform:uppercase}
-  .dp-who small,.dp-move span{font:500 max(calc(5.4*var(--u)),10.5px)/1.1 var(--txt);color:#6f6f6c;white-space:nowrap}
+  .dp-who b{font:400 max(calc(7.4*var(--u)),11px)/1.1 var(--display);letter-spacing:calc(.22*var(--u));text-transform:uppercase;white-space:nowrap;overflow:hidden}
+  .dp-who small,.dp-mv{font:500 max(calc(5.4*var(--u)),10.5px)/1.1 var(--txt);color:#6f6f6c;white-space:nowrap}
   .dp-tag{font:400 .95em/1 var(--display);letter-spacing:.06em}
-  .dp-move{flex:none;display:grid;justify-items:end;gap:calc(2.4*var(--u))}
-  .dp-move i{font-style:normal}
-  .dp-move em{display:grid;place-items:center;width:max(calc(25*var(--u)),46px);height:max(calc(11.5*var(--u)),22px);box-sizing:border-box;padding-left:calc(.2*var(--u));font:400 max(calc(6.6*var(--u)),11px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));border-radius:999px;color:var(--ink)}
-  .dp-move em.up{background:#8aebc1}.dp-move em.dn{background:#ff697b}
+  .dp-mv{flex:none}
+  .dp-mv i{font-style:normal}
+  .dp-grade{flex:none;display:grid;place-items:center;width:max(calc(25*var(--u)),46px);height:max(calc(11.5*var(--u)),22px);box-sizing:border-box;padding-left:calc(.2*var(--u));font:400 max(calc(6.6*var(--u)),11px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));border-radius:999px;color:var(--ink)}
+  .dp-grade.up{background:#8aebc1}.dp-grade.dn{background:#ff697b}
+  .dp-two>.dp-card{position:relative}
+  .dp-info{--b:max(calc(9.5*var(--u)),20px);position:absolute;top:calc(9*var(--u) + max(calc(7*var(--u)),11px)/2 - var(--b)/2);right:calc(7.6*var(--u));width:var(--b);height:var(--b);display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .dp-info svg{width:50%;height:50%}
+  .dp-info[aria-expanded=true]{background:#333;color:#fff}
+  .dp-info:focus-visible{outline:2px solid #8aebc1;outline-offset:2px}
+  @media (hover:hover){.dp-info[aria-expanded=false]:hover{background:#8aebc1;color:#333}}
+  .dp-tip{position:absolute;z-index:5;top:calc(9*var(--u) + max(calc(7*var(--u)),11px)/2 + max(calc(9.5*var(--u)),20px)/2 + 8px);right:calc(4*var(--u));left:calc(4*var(--u));max-width:340px;margin-left:auto;box-sizing:border-box;padding:14px 16px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.16);font:500 13px/1.45 var(--txt);color:#333}
+  .dp-tip[hidden]{display:none}
+  .dp-tip>b{display:block;margin-bottom:6px;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+  .dp-tip p{margin:0 0 8px}.dp-tip p:last-child{margin:0}
+  .dp-tip p b{font-weight:700}
   .dp-none{justify-content:center;color:var(--cap);font-size:var(--sm)}
   .dp-selwrap{display:grid;gap:calc(10.4*var(--u))}
   .dp-key{margin:0;padding:calc(6*var(--u)) calc(7.6*var(--u));background:#fff;border-radius:calc(10.8*var(--u));display:flex;flex-wrap:wrap;justify-content:center;gap:calc(4*var(--u)) calc(10*var(--u));font:500 max(calc(5.6*var(--u)),11px)/1.2 var(--txt)}
@@ -260,7 +271,10 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-years button[aria-pressed=true]{background:transparent}
   .dp-yknob{position:absolute;z-index:1;left:0;top:0;border-radius:999px;background:#333;pointer-events:none}
   @media (hover:hover){.dp-years button[aria-pressed=false]:hover{background:#8aebc1}}
-  .dp-card.dp-year{--in:calc(7.6*var(--u));padding:calc(12*var(--u)) 0 calc(3*var(--u));overflow:hidden}
+  .dp-card.dp-year{--in:calc(7.6*var(--u));padding:calc(12*var(--u)) 0 calc(3*var(--u));overflow:hidden;position:relative}
+  /* 1st / 2nd / 3rd: a trophy top right, centered over the TEAM column; the header rule stops short of it */
+  .dp-troph{position:absolute;top:calc(6*var(--u));right:calc(30.6*var(--u) - 9*var(--u));width:calc(18*var(--u));height:calc(22.5*var(--u))}
+  .dp-year.has-troph .dp-yhd::after{flex-basis:calc(100% + 4*var(--u) - 35*var(--u))}
   .dp-yhd{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(5*var(--u));margin:0 var(--in);padding:0 calc(2*var(--u))}
   .dp-yhd b{font:400 max(calc(9.2*var(--u)),15px)/.8 var(--display);letter-spacing:calc(.25*var(--u))}
   .dp-yhd span{font:500 max(calc(5.1*var(--u)),10px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}

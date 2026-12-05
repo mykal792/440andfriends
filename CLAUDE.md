@@ -126,7 +126,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   sharing 3 lines by CSS subgrid (title / big part / caption right under it, one block); Most Drafted's name stays on one line
   down to 8u, then wraps (`fitName`); a lone big number (no pill or city) is
   bigger; a team name too wide for its box shrinks (`fit`). Best/Worst show a 0-100 grade (50 = what the slot usually
-  brings, 100 = league's best DVS ever, 0 = worst adjusted DVS), rows split by thin inset rules (no tiles); phones: rank and most drafted full width. YEARS switcher:
+  brings, 100 = league's best DVS ever, 0 = worst adjusted DVS), rows split by thin inset rules (no tiles); each row: position pill, name (drops to "C. McCaffrey" when it would run into the note), the "RB9 -> RB1" note, then the grade pill on its own at the right; the method sits behind an (i) button top right of each box (`INFO_BEST`/`INFO_WORST`), not in a caption. A 1st/2nd/3rd-place season shows a trophy top right of its year box over the TEAM column, the header rule stopping short of it (`trophy()`: a plain medal-color cup until the league's Wix art is dropped in); phones: rank and most drafted full width. YEARS switcher:
   the pill moves by script and each year's white copy (.dp-yw) is clipped to it every frame (no dark-on-dark flash);
   switching fills the rows in place and holds the drawer's scroll (iPhone jumped). Draft Rank = career order by average season draft value (sum of the season's picks'
   injury-adjusted DVS), only members with a profile (`S4_MEMBERS`) ranked; "BEST DRAFT" = his best season rank + those years; built in the browser from 440-data

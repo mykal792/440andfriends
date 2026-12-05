@@ -34,6 +34,15 @@ const NFL_CITY: Record<string, string> = {
   TB: 'Tampa Bay', TEN: 'Tennessee', WAS: 'Washington',
 };
 const MEDAL: Record<number, string> = { 1: '#f6c835', 2: '#e2e2e2', 3: '#cd905e' };
+// the trophy in a year's box for a 1st / 2nd / 3rd place finish (a plain cup in the medal color;
+// swap in the league's own art here when it arrives)
+const trophy = (place: number) => MEDAL[place] ? `<svg class="dp-troph" viewBox="0 0 32 40" role="img" aria-label="${ord(place)} place"><path fill="none" stroke="${MEDAL[place]}" stroke-width="2.6" d="M8.5 5H4.6c-.9 0-1.6.7-1.6 1.6v1.6c0 3.4 2.6 6.2 6 6.6M23.5 5h3.9c.9 0 1.6.7 1.6 1.6v1.6c0 3.4-2.6 6.2-6 6.6"/><path fill="${MEDAL[place]}" d="M7.5 2h17v9.5a8.5 8.5 0 0 1-17 0z"/><rect x="14.3" y="19.5" width="3.4" height="6.5" fill="${MEDAL[place]}"/><rect x="10" y="25.6" width="12" height="3.4" rx="1.2" fill="${MEDAL[place]}"/><rect x="7" y="30" width="18" height="8.5" rx="1.6" fill="#333"/></svg>` : '';
+// a long name that won't fit beside the grade: first initial + last name ("C. McCaffrey")
+const shortName = (n: string) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
+// the (i) note on Best / Worst Draft Picks
+const INFO_BEST = `<b>How picks are graded</b><p>Each pick is scored on how much he beat a replacement-level player at his position (the 12th best QB or TE, the 30th RB or WR, by points per game), times the games he played.</p><p>That is compared with what the same draft slot usually brings in this league (the picks 7 spots either side, in every other season). The grade runs 0 to 100: <b>50</b> = exactly what the slot usually brings, <b>100</b> = the best pick in league history.</p><p>Under the name: the season, the pick and his NFL team. Beside the grade: where he was drafted at his position and where he finished (RB9 &rarr; RB1).</p>`;
+const INFO_WORST = `<b>How picks are graded</b><p>Same 0 to 100 grade: <b>50</b> = what the draft slot usually brings, <b>0</b> = the worst pick in league history. These are his lowest, among players who played at least 4 games.</p><p>Games missed hurt (injured reserve, PUP, or listed Out or Doubtful) are set aside, so a pick isn't a bust just for getting hurt. Suspensions, benchings and being cut still count.</p><p>Beside the grade: where he was drafted at his position and where he finished (WR9 &rarr; WR27).</p>`;
+const info = (k: string, html: string) => `<button type="button" class="dp-info" aria-label="What this means" aria-expanded="false" aria-controls="dp-tip-${k}"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg></button><div class="dp-tip" id="dp-tip-${k}" role="note" hidden>${html}</div>`;
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const posKey = (p: string) => (p === 'DST' || p === 'D/ST' ? 'DEF' : (p || '').split(',')[0]);
@@ -140,8 +149,9 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const N = years.length;
   const tile = (v: V & { gain: number }) => `<li>
       ${posPill(v.p.pos)}
-      <div class="dp-who"><b>${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}${v.p.nfl ? ` &middot; <span class="dp-tag">${esc(v.p.nfl)}</span>` : ''}</small></div>
-      <div class="dp-move"><em class="${v.gain >= 50 ? 'up' : 'dn'}">${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
+      <div class="dp-who"><b data-full="${esc(v.p.player)}" data-short="${esc(shortName(v.p.player))}">${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}${v.p.nfl ? ` &middot; <span class="dp-tag">${esc(v.p.nfl)}</span>` : ''}</small></div>
+      <span class="dp-mv">${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span>
+      <em class="dp-grade ${v.gain >= 50 ? 'up' : 'dn'}">${v.gain}</em>
     </li>`;
 
   const chip = (y: number) => `<span>${y}</span>${MEDAL[finish[y]] ? `<i style="background:${MEDAL[finish[y]]}"></i>` : ''}`;
@@ -156,8 +166,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`) : card('MOST DRAFTED TEAM', '', '-', '')}
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Graded 0 to 100, where 50 is what his draft slot usually brings</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Graded 0 to 100, games missed hurt set aside</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST DRAFT PICKS</h3>${info('best', INFO_BEST)}<ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST DRAFT PICKS</h3>${info('worst', INFO_WORST)}<ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
@@ -184,7 +194,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   };
   // the year's picks: the rows are filled in place (same elements), and the drawer's scroll is held
   // where it was, so switching years never moves the page
-  box.innerHTML = `<div class="dp-yhd"><b></b><span></span><em hidden>IN PROGRESS</em></div>
+  box.innerHTML = `<div class="dp-yhd"><b></b><span></span><em hidden>IN PROGRESS</em></div><span class="dp-trw"></span>
       <div class="dp-colhd"><span></span><span>PLAYER</span><span>POS</span><span>TEAM</span></div><ol class="dp-picks"></ol>`;
   const ol = box.querySelector('.dp-picks') as HTMLElement;
   const scroller = () => { let n: HTMLElement | null = el.parentElement; while (n && !/(auto|scroll)/.test(getComputedStyle(n).overflowY)) n = n.parentElement; return n; };
@@ -204,6 +214,9 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     (box.querySelector('.dp-yhd b') as HTMLElement).textContent = String(y);
     (box.querySelector('.dp-yhd span') as HTMLElement).textContent = ord(s.mine[0].pick).toUpperCase() + ' PICK';
     (box.querySelector('.dp-yhd em') as HTMLElement).hidden = !!finished[y];
+    const tr = trophy(finish[y]);
+    (box.querySelector('.dp-trw') as HTMLElement).innerHTML = tr;
+    box.classList.toggle('has-troph', !!tr);
     const rows = s.mine.map((p, i) => `<span class="dp-rd">${i + 1}</span><span class="dp-nm">${esc(p.player)}${p.star ? star(p.pos) : ''}</span>${posPill(p.pos)}<span class="dp-tm">${esc(p.nfl)}</span>`);
     while (ol.children.length > rows.length) ol.lastElementChild!.remove();
     while (ol.children.length < rows.length) ol.appendChild(document.createElement('li'));
@@ -280,5 +293,22 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   };
   new ResizeObserver(space).observe(box);
   show(years[0].season);
+  // Best / Worst: a name that would run into the "RB9 -> RB1" note drops to its first initial
+  const fitPicks = () => el.querySelectorAll<HTMLElement>('.dp-who b[data-full]').forEach((b) => {
+    b.textContent = b.dataset.full!;
+    if (b.scrollWidth > b.clientWidth + 1) b.textContent = b.dataset.short!;
+  });
+  new ResizeObserver(fitPicks).observe(el.querySelector('.dp-two')!);
+  // the (i) notes: one open at a time; a tap anywhere else or Escape closes it
+  const tips = () => el.querySelectorAll<HTMLElement>('.dp-info');
+  const shut = () => tips().forEach((b) => { b.setAttribute('aria-expanded', 'false'); (b.nextElementSibling as HTMLElement).hidden = true; });
+  tips().forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = b.getAttribute('aria-expanded') === 'true';
+    shut();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); (b.nextElementSibling as HTMLElement).hidden = false; }
+  }));
+  el.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.dp-tip')) shut(); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.querySelector('.dp-tip:not([hidden])')) { e.stopPropagation(); shut(); } });
   return el;
 }
