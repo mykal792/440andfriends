@@ -23,13 +23,13 @@ Also official (owner, Dec 2026):
 
 | Name | Hex | Job |
 |---|---|---|
-| gold | `#F2B705` | 1st place, trophies, champions |
-| silver | `#BABABA` | 2nd place (same as gray) |
-| bronze | `#C08457` | 3rd place |
+| gold | `#F6C835` | 1st place, trophies, champions |
+| silver | `#E2E2E2` | 2nd place |
+| bronze | `#CD905E` | 3rd place |
 | squid pink | `#FB287E` | Squid Game only |
 
 Gold, bronze and pink are fills and marks (medals, dots, badges), never small text on white
-(gold 1.8:1, bronze 3.1:1, pink 3.7:1). Charcoal text on gold is 7.0:1, on bronze 4.0:1.
+(gold 1.6:1, silver 1.3:1, bronze 2.7:1, pink 3.7:1). Charcoal text on gold is 8.0:1, on silver 9.8:1, on bronze 4.7:1.
 
 Exception the owner approved: the standings chart's 12 team lines keep their own colors.
 
