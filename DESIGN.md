@@ -48,6 +48,8 @@ The only exception: black behind YouTube videos.
 ## Type
 Rotundo (`'Rotundo 440'`): headings, buttons, pills, tabs, tags. UPPERCASE, 0.02–0.06em tracking.
 Madefor (`'Madefor 440'`): everything people read. Body and inputs 16px; smallest 11px.
+Don't let Rotundo take over (owner): titles, big numbers, years, short labels. Lists of names (players,
+picks), legends and anything that's a sentence are Madefor - in caps (600, ~.03em) for names in a list.
 
 ## Shape
 Pills (`999px`) for buttons, pills, tabs, inputs, badges. Panels 22px, cards/bubbles 16px, small 12px.

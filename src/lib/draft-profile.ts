@@ -106,8 +106,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       </section>
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">DRAFTED AT HIS POSITION &rarr; WHERE HE FINISHED</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">ROUNDS 1&ndash;5, THE BIGGEST DROPS</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Drafted at his position &rarr; where he finished</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Rounds 1&ndash;5, the biggest drops</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>

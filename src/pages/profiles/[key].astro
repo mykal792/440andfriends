@@ -20,7 +20,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
 <Base title={name.charAt(0) + name.slice(1).toLowerCase()}>
   <script is:inline define:vars={{ key, DATA_URL, members }}>window.S4_PROFILE = key; window.S4_DATA = DATA_URL; window.S4_MEMBERS = members;</script>
   <script>import '../../lib/song.js';</script>
-  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}`}></style>
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
   <div class="s4-prof">
     <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={960} />
   </div>
@@ -180,7 +180,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
      iPad/desktop, capped at the profile's 960px; 254.33 across under 500px). Rotundo throughout,
      gray #a2a0a0 captions, box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules. */
   .s4-pop-body{container-type:inline-size}
-  .dp{--u:calc(min(100cqw,960px) / 406);--div:#e1e1e1;--cap:#a2a0a0;--tile:#f6f6f6;--sm:max(calc(5.09*var(--u)),9.5px);
+  .dp{--u:calc(min(100cqw,960px) / 406);--div:#e1e1e1;--cap:#a2a0a0;--tile:#f6f6f6;--sm:max(calc(5.09*var(--u)),9.5px);--txt:'MadeforV','Madefor 440',system-ui,sans-serif;
     width:min(100%,1200px);margin:0 auto;display:grid;gap:calc(10.4*var(--u));color:var(--ink);font-family:var(--display)}
   @container (max-width:499.9px){.dp{--u:calc(100cqw / 254.33)}}
   .dp-sec{display:flex;align-items:center;gap:calc(7*var(--u));margin:calc(4*var(--u)) 0 0;font:400 calc(9.2*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));white-space:nowrap}
@@ -190,9 +190,9 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-card h3::after,.dp-yhd::after{content:'';display:block;height:calc(1.5*var(--u));margin:calc(5*var(--u)) calc(-2*var(--u)) 0;border-radius:99px;background:var(--div)}
   .dp-yhd::after{flex:0 0 calc(100% + 4*var(--u));margin-top:calc(5*var(--u))}
   .dp-c h3,.dp-c{text-align:center}
-  .dp-sub{margin:calc(4*var(--u)) 0 0;padding:0 calc(2*var(--u));font:400 var(--sm)/1.3 var(--display);letter-spacing:calc(.17*var(--u));color:var(--cap)}
+  .dp-sub{margin:calc(4*var(--u)) 0 0;padding:0 calc(2*var(--u));font:500 max(calc(5.6*var(--u)),11px)/1.35 var(--txt);color:#6f6f6c}
   .dp-stats{display:grid;grid-template-columns:2fr 1fr 1fr;gap:calc(10.4*var(--u))}
-  .dp-stats p{margin:calc(6*var(--u)) 0 0;font:400 var(--sm)/1.3 var(--display);letter-spacing:calc(.3*var(--u));color:var(--cap);text-transform:uppercase}
+  .dp-stats p{margin:calc(6*var(--u)) 0 0;font:500 max(calc(5.6*var(--u)),11px)/1.35 var(--txt);color:#6f6f6c}
   .dp-big{display:flex;align-items:center;justify-content:center;gap:calc(4*var(--u));margin-top:calc(14*var(--u));min-width:0}
   .dp-big b{font:400 calc(11*var(--u))/1.1 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dp-num{margin-top:calc(10*var(--u));font:400 calc(19.1*var(--u))/1 var(--display);letter-spacing:calc(.4*var(--u))}
@@ -215,7 +215,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-move em.up{background:#8aebc1}.dp-move em.dn{background:#ff697b}
   .dp-none{justify-content:center;color:var(--cap);font-size:var(--sm)}
   .dp-selwrap{display:grid;gap:calc(10.4*var(--u))}
-  .dp-key{margin:0;padding:calc(6*var(--u)) calc(7.6*var(--u));background:#fff;border-radius:calc(10.8*var(--u));display:flex;flex-wrap:wrap;justify-content:center;gap:calc(4*var(--u)) calc(10*var(--u));font:400 max(calc(5.3*var(--u)),10px)/1 var(--display);letter-spacing:calc(.2*var(--u));text-transform:uppercase}
+  .dp-key{margin:0;padding:calc(6*var(--u)) calc(7.6*var(--u));background:#fff;border-radius:calc(10.8*var(--u));display:flex;flex-wrap:wrap;justify-content:center;gap:calc(4*var(--u)) calc(10*var(--u));font:500 max(calc(5.6*var(--u)),11px)/1.2 var(--txt)}
   .dp-key span{display:inline-flex;align-items:center;gap:calc(3*var(--u))}
   .dp-key i,.dp-years i{width:max(calc(5.6*var(--u)),9px);height:max(calc(5.6*var(--u)),9px);border-radius:50%;display:inline-block;flex:none}
   .dp-key .dp-star{margin:0;width:max(calc(6.4*var(--u)),10px);height:max(calc(6.4*var(--u)),10px)}
@@ -229,20 +229,19 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .dp-card.dp-year{--in:calc(7.6*var(--u));padding:calc(9*var(--u)) 0 calc(3*var(--u));overflow:hidden}
   .dp-yhd{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(5*var(--u));margin:0 var(--in);padding:0 calc(2*var(--u))}
   .dp-yhd b{font:400 max(calc(9.2*var(--u)),15px)/.8 var(--display);letter-spacing:calc(.25*var(--u))}
-  .dp-yhd span{font:400 var(--sm)/1 var(--display);letter-spacing:calc(.3*var(--u));color:var(--cap)}
+  .dp-yhd span{font:500 max(calc(5.1*var(--u)),10px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
   .dp-yhd em{align-self:center;margin-left:auto;font:400 max(calc(5.3*var(--u)),9.5px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));padding:calc(1.8*var(--u)) calc(4.5*var(--u) - calc(.2*var(--u))) calc(1.8*var(--u)) calc(4.5*var(--u));border-radius:999px;background:#8aebc1}
   .dp-colhd,.dp-picks li{display:grid;grid-template-columns:calc(9*var(--u)) minmax(0,1fr) calc(22*var(--u)) calc(24*var(--u));align-items:center;gap:calc(4*var(--u));margin:0 var(--in);padding:0 calc(2*var(--u))}
-  .dp-colhd{padding-top:calc(8*var(--u));padding-bottom:calc(3*var(--u));font:400 max(calc(5.3*var(--u)),9px)/1 var(--display);letter-spacing:calc(.3*var(--u))}
+  .dp-colhd{padding-top:calc(8*var(--u));padding-bottom:calc(3*var(--u));font:500 max(calc(4.9*var(--u)),9.5px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
   .dp-colhd span:nth-child(3),.dp-colhd span:nth-child(4){text-align:center}
   .dp-picks{list-style:none;margin:0;padding:0}
   .dp-picks li{min-height:max(calc(22*var(--u)),40px);border-bottom:calc(1.5*var(--u)) solid var(--div)}
   .dp-picks li:last-child{border-bottom:0}
-  .dp-rd,.dp-nm,.dp-tm{padding-top:.12em}
-  .dp-rd{font:400 max(calc(6*var(--u)),10px)/1 var(--display);color:var(--cap)}
-  .dp-nm{font:400 max(calc(7.4*var(--u)),11.5px)/1.2 var(--display);letter-spacing:calc(.3*var(--u));text-transform:uppercase;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dp-rd{font:600 max(calc(5.6*var(--u)),11px)/1 var(--txt);color:#6f6f6c}
+  .dp-nm{font:600 max(calc(6.6*var(--u)),12px)/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dp-picks .dp-pill{width:calc(19.5*var(--u));height:calc(11.4*var(--u));min-width:32px;min-height:19px;justify-self:center}
   .dp-picks .dp-pill-t{line-height:max(calc(11.4*var(--u)),19px);font-size:max(calc(5.6*var(--u)),9px)}
-  .dp-tm{font:400 max(calc(6*var(--u)),10px)/1 var(--display);color:var(--cap);text-align:center;letter-spacing:calc(.3*var(--u))}
+  .dp-tm{font:600 max(calc(5.4*var(--u)),10.5px)/1 var(--txt);color:#6f6f6c;text-align:center;letter-spacing:.06em}
   @media (max-width:760px){
     .dp-stats{grid-template-columns:1fr 1fr}.dp-most{grid-column:1/-1}
     .dp-two{grid-template-columns:1fr}
