@@ -123,7 +123,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
       <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>League Champion</span><span><i style="background:${MEDAL[2]}"></i>2nd Place</span><span><i style="background:${MEDAL[3]}"></i>3rd Place</span><span>${star('QB')}${STAR_NAME} (position's top scorer)</span></p>
       <div class="dp-sel">
-        <nav class="dp-card dp-years" aria-label="Seasons"><h3>YEARS</h3><div class="dp-ylist">${years.map((s, i) => `<button type="button" data-y="${s.season}" aria-pressed="${i === 0}"><span>${s.season}</span>${MEDAL[finish[s.season]] ? `<i style="background:${MEDAL[finish[s.season]]}"></i>` : ''}</button>`).join('')}</div></nav>
+        <nav class="dp-card dp-years" aria-label="Seasons"><h3>YEARS</h3><div class="dp-ylist"><span class="dp-yknob still" aria-hidden="true"></span>${years.map((s, i) => `<button type="button" data-y="${s.season}" aria-pressed="${i === 0}"><span>${s.season}</span>${MEDAL[finish[s.season]] ? `<i style="background:${MEDAL[finish[s.season]]}"></i>` : ''}</button>`).join('')}</div></nav>
         <div class="dp-card dp-year"></div>
       </div>
     </section>`;
@@ -142,6 +142,17 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     });
   };
   el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => b.addEventListener('click', () => show(+b.dataset.y!)));
+  // the charcoal pill slides to the picked year (down the column on desktop, across the chips on phones)
+  const knob = el.querySelector<HTMLElement>('.dp-yknob')!;
+  const place = (anim: boolean) => {
+    const b = el.querySelector<HTMLElement>('.dp-years button[aria-pressed=true]');
+    if (!b) return;
+    knob.classList.toggle('still', !anim);
+    knob.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+    knob.style.width = b.offsetWidth + 'px'; knob.style.height = b.offsetHeight + 'px';
+  };
+  el.querySelectorAll<HTMLElement>('.dp-years button').forEach((b) => b.addEventListener('click', () => place(true)));
+  new ResizeObserver(() => place(false)).observe(knob.parentElement!);
   show(years[0].season);
   return el;
 }

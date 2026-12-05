@@ -67,6 +67,11 @@ phone column is scaled to the screen width minus 32px, so it lands on the same 1
 Check it on every new page: on a 390px-wide phone, the page's boxes start at x=16 and end 16px
 from the right.
 
+## Bento boxes (owner)
+When boxes sit in two or more rows, the gaps between them (the vertical lines) line up top to bottom, at every screen size. Build every row on the same column grid with the same gap (e.g. 4 equal columns: a wide box spans 2, a pair spans 2 + 2, a sidebar 1 + 3), never 2fr 1fr 1fr over 1fr 1fr, which drifts by half a gap.
+Check it on a tablet (1032px) and desktop: the left/right edges of the boxes above and below a gap
+should match to the pixel. Phones stack, so a single column is fine there.
+
 ## Avatar rows
 Whenever avatars (faces) sit in a grid, every row has the same number of them: the column count
 always divides the number of faces. 12 people = 6+6, 4×3, 3×4 or 2×6, never 7+5. Mark the grid
@@ -116,5 +121,6 @@ devices skip hover looks (`@media (hover:hover)`), so a tapped button doesn't st
 The pill inside any switch or toggle **slides** from one side to the other (about 0.3s, a slight
 overshoot: `cubic-bezier(.3,1.2,.5,1)`). It never jumps. On/off switches: the knob slides and turns
 mint on charcoal. Two- or three-way switches (League | DMs, Posts | Polls, Right away | Once a day):
-one dark pill moves behind the labels; the labels just change color. If the switch is redrawn on a
+one dark pill moves behind the labels; the labels just change color. The same goes for a
+list of choices (the draft drawer's YEARS column: the charcoal pill slides up and down). If the switch is redrawn on a
 change, play the slide as an animation from the old side. Under reduce-motion it just moves.

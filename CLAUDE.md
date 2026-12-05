@@ -172,6 +172,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
   header); tablets 20px. The page column is `--pageW` (Base.astro): screen minus margins, up to the
   desktop pill row - it no longer shrinks with the pills on tablets. New pages don't add side padding of their own; measure it on a 390px phone before
   shipping (DESIGN.md > Page margins).
+- Bento boxes: when boxes sit in 2+ rows, the gaps between them line up top to bottom (one shared
+  column grid for every row, e.g. 4 columns: 2 / 1 / 1 over 2 / 2). DESIGN.md > Bento boxes.
 - Avatar grids: every row the same count (12 = 6+6, never 7+5). Use `data-even` and
   `src/lib/even-rows.js` (DESIGN.md > Avatar rows).
 - Rotundo text is centered in every pill, tag, button and circle (even top/bottom padding,
