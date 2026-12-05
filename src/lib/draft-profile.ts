@@ -3,11 +3,11 @@
 // player's season points and the position's top scorer starred) and seasons.json (finish).
 //
 //   Most Drafted / Medalists Drafted / Favorite Team   (no trophies, no avg slot)
-//   Best + Worst Picks   points over his draft slot: his points minus what the Nth player taken
-//                        at his position usually scores here (RB8 drafted -> RB2 finish as caption)
+//   Best + Worst Picks   Draft Value Score (VORP over what the pick usually brings), see below
 //   Draft Selections     every season's picks, years down the left (chips on phones)
 
-type Pick = { pick: number; round: number; manager: string | null; player: string; pos: string; nfl: string; pts: number | null; star?: boolean };
+type Pick = { pick: number; round: number; manager: string | null; player: string; pos: string; nfl: string; pts: number | null; star?: boolean;
+  g?: number; vorp?: number; exp?: number; dvs?: number; adj?: number };
 type DSeason = { season: number; picks: Pick[] };
 
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
@@ -21,6 +21,14 @@ const NFL_NAME: Record<string, string> = {
   LAC: 'Chargers', SD: 'Chargers', LAR: 'Rams', STL: 'Rams', LV: 'Raiders', OAK: 'Raiders', MIA: 'Dolphins', MIN: 'Vikings',
   NE: 'Patriots', NO: 'Saints', NYG: 'Giants', NYJ: 'Jets', PHI: 'Eagles', PIT: 'Steelers', SF: '49ers', SEA: 'Seahawks',
   TB: 'Buccaneers', TEN: 'Titans', WAS: 'Commanders',
+};
+// team code -> its city, written small over the nickname
+const NFL_CITY: Record<string, string> = {
+  ARI: 'Arizona', ATL: 'Atlanta', BAL: 'Baltimore', BUF: 'Buffalo', CAR: 'Carolina', CHI: 'Chicago', CIN: 'Cincinnati', CLE: 'Cleveland',
+  DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GB: 'Green Bay', HOU: 'Houston', IND: 'Indianapolis', JAX: 'Jacksonville', KC: 'Kansas City',
+  LAC: 'Los Angeles', SD: 'San Diego', LAR: 'Los Angeles', STL: 'St. Louis', LV: 'Las Vegas', OAK: 'Oakland', MIA: 'Miami', MIN: 'Minnesota',
+  NE: 'New England', NO: 'New Orleans', NYG: 'New York', NYJ: 'New York', PHI: 'Philadelphia', PIT: 'Pittsburgh', SF: 'San Francisco', SEA: 'Seattle',
+  TB: 'Tampa Bay', TEN: 'Tennessee', WAS: 'Washington',
 };
 const MEDAL: Record<number, string> = { 1: '#f6c835', 2: '#e2e2e2', 3: '#cd905e' };
 
@@ -46,21 +54,13 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const years = (drafts.seasons || []).map((s) => ({ ...s, mine: s.picks.filter((p) => p.manager === who) })).filter((s) => s.mine.length).sort((a, b) => b.season - a.season);
   if (!years.length) return null;
 
-  // value = points over his draft slot: his season points minus what the Nth player taken at
-  // his position usually scores in this league (the average over every finished season), so a
-  // 5th-rounder who becomes WR1 with 389 points counts for more than a 13th-rounder who jumps 40
-  // spots. dr/fr (RB8 drafted -> RB2 finish) stay as the caption.
-  const usual: Record<string, number[]> = {};
-  for (const s of drafts.seasons || []) {
-    if (!finished[s.season]) continue;
-    const seen: Record<string, number> = {};
-    for (const p of s.picks) {
-      const k = posKey(p.pos); seen[k] = (seen[k] || 0) + 1;
-      if (p.pts != null) (usual[k + seen[k]] = usual[k + seen[k]] || []).push(p.pts);
-    }
-  }
-  const avg = (a: number[] | undefined) => (a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
-  type V = { p: Pick; year: number; dr: number; fr: number; gain: number; slot: string };
+  // Draft Value Score (the commish's method; 440-data draft_value.py writes it on every pick):
+  //   VORP = (points per game - replacement points per game) x games, replacement = the 12th
+  //   QB/TE/K/DST, the 30th RB/WR by points per game that season; DVS = VORP - what that overall
+  //   pick usually brings (the other seasons, +/-7 picks). Best = highest DVS. Worst = lowest
+  //   injury-adjusted DVS (games missed hurt don't count against him), 4+ games played.
+  // dr/fr (RB8 drafted -> RB2 finish) stay as the caption.
+  type V = { p: Pick; year: number; dr: number; fr: number; best: number; worst: number; ok: boolean; slot: string };
   const vals: V[] = [];
   for (const s of years) {
     if (!finished[s.season]) continue;
@@ -68,32 +68,30 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     for (const p of s.picks) (byPos[posKey(p.pos)] = byPos[posKey(p.pos)] || []).push(p);
     const teams = new Set(s.picks.filter((p) => p.round === 1).map((p) => p.manager)).size || 10;
     for (const p of s.mine) {
-      const k = posKey(p.pos);
-      if (k === 'K' || k === 'DEF' || p.pts == null) continue;
-      const list = byPos[k];
+      if (p.dvs == null) continue;
+      const list = byPos[posKey(p.pos)];
       const dr = list.indexOf(p) + 1;
-      const fr = list.filter((q) => (q.pts ?? -1e9) > (p.pts as number)).length + 1;
-      const exp = avg(usual[k + dr]);
-      if (exp == null) continue;
-      vals.push({ p, year: s.season, dr, fr, gain: Math.round((p.pts as number) - exp), slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
+      const fr = list.filter((q) => (q.pts ?? -1e9) > (p.pts ?? -1e9)).length + 1;
+      vals.push({ p, year: s.season, dr, fr, best: Math.round(p.dvs), worst: Math.round(p.adj ?? p.dvs), ok: (p.g ?? 0) >= 4,
+        slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
     }
   }
-  const best = vals.slice().sort((a, b) => b.gain - a.gain || b.dr - a.dr).slice(0, 5);
-  const worst = vals.slice().sort((a, b) => a.gain - b.gain || a.dr - b.dr).slice(0, 5);
+  const best = vals.slice().sort((a, b) => b.best - a.best).slice(0, 5).map((v) => ({ ...v, gain: v.best }));
+  const worst = vals.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 5).map((v) => ({ ...v, gain: v.worst }));
 
   // most drafted player, most drafted NFL team, medalists
-  const cnt: Record<string, { n: number; pos: string; yrs: number[] }> = {}, teamN: Record<string, number> = {};
+  const cnt: Record<string, { n: number; pos: string; yrs: number[] }> = {}, teamN: Record<string, number> = {}, teamCity: Record<string, string> = {};
   let stars = 0;
   for (const s of years) for (const p of s.mine) {
     if (posKey(p.pos) !== 'DEF') { const c = (cnt[p.player] = cnt[p.player] || { n: 0, pos: p.pos, yrs: [] }); c.n++; c.yrs.push(s.season); }
-    if (p.nfl) { const t = NFL_NAME[p.nfl] || p.nfl; teamN[t] = (teamN[t] || 0) + 1; }
+    if (p.nfl) { const t = NFL_NAME[p.nfl] || p.nfl; teamN[t] = (teamN[t] || 0) + 1; if (!teamCity[t]) teamCity[t] = NFL_CITY[p.nfl] || ''; }
     if (p.star) stars++;
   }
   const top = Object.entries(cnt).sort((a, b) => b[1].n - a[1].n || Math.max(...b[1].yrs) - Math.max(...a[1].yrs))[0];
   const fav = Object.entries(teamN).sort((a, b) => b[1] - a[1])[0];
 
   const N = years.length;
-  const tile = (v: V) => `<li>
+  const tile = (v: V & { gain: number }) => `<li>
       ${posPill(v.p.pos)}
       <div class="dp-who"><b>${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}</small></div>
       <div class="dp-move"><em class="${v.gain >= 0 ? 'up' : 'dn'}">${v.gain > 0 ? '+' : ''}${v.gain}</em><span>${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span></div>
@@ -114,12 +112,12 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       </section>
       <section class="dp-card dp-c">
         <h3>MOST DRAFTED TEAM</h3>
-        ${fav ? `<div class="dp-num"><span>${esc(fav[0]).toUpperCase()}</span></div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}
+        ${fav ? `<div class="dp-city">${esc(teamCity[fav[0]] || '')}</div><div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div><p>${fav[1]} players drafted</p>` : '<p>-</p>'}
       </section>
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Points over what his draft slot usually scores</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Points under what his draft slot usually scores</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST DRAFT PICKS</h3><p class="dp-sub">Most value over what his draft slot usually brings</p><ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST DRAFT PICKS</h3><p class="dp-sub">Least value for his draft slot, games missed hurt set aside</p><ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
