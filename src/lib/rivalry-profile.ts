@@ -47,9 +47,10 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const allA = h2h.filter((g) => g.winner_manager === me).length, allB = h2h.filter((g) => g.winner_manager === them).length;
   const first = h2h.length ? h2h[0].season : null, playoffs = h2h.filter((g) => g.type && g.type !== 'regular').length;
 
-  // the trophy holder dances (shades and all); everyone else is his usual self.
-  // Later: avatars-happy for the winner, avatars-sad for the loser (see mood() below).
-  const mood = (k: string) => (k === holder ? 'avatars-dance' : 'avatars-profile');
+  // reactions: the trophy holder wears his "won" face, the other guy his "lost" face. The holder
+  // comes from finished games only, so it changes once a year, when Rivalry Week is final.
+  // No reaction art for someone yet (Cam, Chipper): his usual profile animation instead.
+  const mood = (k: string) => (!holder ? 'avatars-profile' : k === holder ? 'avatars-won' : 'avatars-lost');
   const av = (k: string) => `<div class="rv-face"><img src="${dataUrl}${mood(k)}/${k}.svg" alt="" width="98" height="105" loading="lazy"></div>`;
   const pill = (k: string) => `<div class="rv-name"><b>${esc(nm(k))}</b><span class="rv-rib"${k === holder ? '' : ' hidden'}>Holds the trophy</span></div>`;
   const statusLine = now
@@ -108,6 +109,9 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   // no art yet (a new rivalry): a plain cup with the trophy's name in type
   const img = el.querySelector('img.rv-art'), scr = el.querySelector('img.rv-script');
   img?.addEventListener('error', () => { img.outerHTML = `<div class="rv-art rv-cup">${CUP}</div>`; });
+  el.querySelectorAll<HTMLImageElement>('.rv-face img').forEach((im) => im.addEventListener('error', () => {
+    if (!im.src.includes('/avatars-profile/')) im.src = im.src.replace(/\/avatars-(won|lost)\//, '/avatars-profile/');
+  }));
   scr?.addEventListener('error', () => { scr.outerHTML = `<b class="rv-script rv-tname">${esc(r.trophy)}</b>`; });
   return el;
 }
