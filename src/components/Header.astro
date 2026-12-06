@@ -54,7 +54,7 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
     <div class="s4-logo" set:html={logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
-      <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /><i class="s4-mdot" id="s4MDot" hidden></i></button>
+      <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
     </div>
   </div>
   <div class="s4-dropClip">
@@ -166,9 +166,6 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 /* count badge on a tile (Updates, RPS, later Podcast): same chip as the bell's */
 .s4-tile .s4-tn{position:absolute;top:-8px;right:-8px;min-width:28px;height:28px;border-radius:14px;padding:0 7px;background:var(--ink);color:var(--mint);font:400 15px/1 var(--display);letter-spacing:0;display:grid;place-items:center;box-shadow:0 0 0 3px var(--panel);z-index:1}
 .s4-tile .s4-tn[hidden]{display:none}
-.s4-hdr .s4-menuBtn{position:relative}
-.s4-mdot{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 2.5px var(--ink),0 0 0 4.5px #fff}
-.s4-mdot[hidden]{display:none}
 .s4-handle{display:block;width:100%;height:46px;margin-top:16px;border:0;background:none;padding:0;cursor:grab;touch-action:none}
 .s4-handle::after{content:"";display:block;margin:0 auto;width:64px;height:7px;border-radius:9px;background:var(--handle);transition:background .2s,width .2s}
 .s4-handle:hover::after{background:var(--ink);width:80px}
@@ -443,7 +440,6 @@ function setBadge(slug, n) {
   COUNTS[slug] = n || 0;
   const b = document.querySelector(`.s4-tile[data-slug="${slug}"] .s4-tn`);
   if (b) { const t = b.closest('.s4-tile'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; t.setAttribute('aria-label', t.querySelector('.s4-label').textContent + (n ? `, ${n} new` : '')); }
-  document.getElementById('s4MDot').hidden = !Object.values(COUNTS).some(Boolean);
 }
 window.s4Badge = setBadge;
 async function countUpdates(me) {
