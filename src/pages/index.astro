@@ -55,6 +55,8 @@ import WhatsNew from '../components/WhatsNew.astro';
 .s4-home-stack>#standings{margin-top:var(--g-stand)}
 .s4-home-stack>#bonus{margin-top:calc(var(--g-bonus) - 4px)}
 .s4-home-stack>#draftkings{margin-top:var(--g-dk)}
+/* the home page keeps its own top gap (the other pages use --page-top) */
+.s4-page:has(.s4-home-stack){padding-top:var(--section-gap)}
 /* Player Profiles: 12 faces in even rows (never 5 + 5 + 2): 2 rows of 6 on laptops/desktops (a mouse and
    1101px+), 3 rows of 4 on iPads/tablets, 6 rows of 2 on phones (the widget's own layout). */
 @media (min-width:601px){
@@ -90,7 +92,7 @@ html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
      from top to bottom (the widest boxes, like High Score and Weekly Winners, set the width) */
   html [data-widget=scoreboard] .rb__races{margin-left:0;margin-right:0}
   html [data-widget=dot-pot], html [data-widget=standings]{padding-left:0!important;padding-right:0!important}
-  .s4-page{padding-top:22px}
+  .s4-page:has(.s4-home-stack){padding-top:22px}
   html [data-widget=scoreboard] .rb__titlewrap{margin-top:-14px!important}
   html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:18px}
   /* the profiles widget's small-phone layout, so it always fits 290px */
