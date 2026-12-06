@@ -100,6 +100,12 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const lead = allA === allB ? `All square, ${allA} to ${allB}` : `${esc(nice(allA > allB ? me : them))} leads ${Math.max(allA, allB)} to ${Math.min(allA, allB)}`;
   const tot = allA + allB || 1;
 
+  // page mode: every Rivalry Week score, newest first; past 3 years the rest fold away
+  const pageRows = rw.slice().reverse().map((g, i) => {
+    const a = side(g, me), b = side(g, them), aw = g.winner_manager === me;
+    return `<li${i >= 3 ? ' class="more"' : ''}><span class="rv-yr">${g.season}</span><span class="rv-sc"><span class="${aw ? 'w' : ''}">${pts(a)}</span><em>to</em><span class="${aw ? '' : 'w'}">${pts(b)}</span></span><span class="rv-res won">${esc(nm(g.winner_manager))}</span></li>`;
+  }).join('');
+  const pageResults = rw.length ? `<h2 class="dp-sec">Results</h2><section class="rv-list rvp-res"><ul>${pageRows}</ul>${rw.length > 3 ? `<button class="rvp-more rvp-yrs" type="button" aria-expanded="false" data-label="Show all ${rw.length} years">Show all ${rw.length} years</button>` : ''}</section>` : '';
   const extra = `
   ${results ? `<section class="dp-card rv-list"><h3>Results · Week ${cfg.week}</h3><ul>${results}</ul></section>` : ''}
   <h2 class="dp-sec">All-time${first ? ` · since ${first}` : ''}</h2>
@@ -123,7 +129,7 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   </section>
   <h2 class="dp-sec">${opts.page ? 'Stats' : `Rivalry Week · since ${cfg.start}`}</h2>
   <div class="rv-stats">${col(A, false)}${BOLT}${col(B, true)}</div>
-${opts.page ? '' : extra}`;
+${opts.page ? pageResults : extra}`;
   // no art yet (a new rivalry): a plain cup with the trophy's name in type
   const img = el.querySelector('img.rv-art'), scr = el.querySelector('img.rv-script');
   img?.addEventListener('error', () => { img.outerHTML = `<div class="rv-art rv-cup">${CUP}</div>`; });

@@ -38,8 +38,9 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .s4-page:has(.rvp){padding-top:32px}
   @media (max-width:600px){.s4-page:has(.rvp){padding-top:20px}}
   .rvp-banner{margin:0 auto;max-width:520px}
+  @media (min-width:768px){.rvp-banner{max-width:min(760px,80vw)}}
   .rvp-banner svg{display:block;width:100%;height:auto;overflow:visible}
-  .rvp-intro{max-width:760px;margin:14px auto 0;text-align:center;font:500 15px/1.5 var(--txt);color:#555}
+  .rvp-intro{max-width:1000px;margin:18px auto 0;text-wrap:balance;text-align:center;font:500 15px/1.5 var(--txt);color:#555}
   .rvp-intro p{margin:0}
   .rvp-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:980px;margin:20px auto 0}
   .rvp-jump a{padding:10px calc(16px - .06em) 10px 16px;border-radius:999px;background:#e4e4e4;color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
@@ -51,7 +52,7 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .rvp-list,.rvp-strip{container-type:inline-size}
   .rvp-riv,.rvp-live{--u:calc(min(100cqw,960px) / 406);--pad:calc(10.4*var(--u))}
   @container (max-width:499.9px){.rvp-riv,.rvp-live{--u:calc(100cqw / 254.33)}}
-  .rvp-riv{max-width:calc(370*var(--u));margin:clamp(56px,7vw,80px) auto 0;scroll-margin-top:96px;--side:0px}
+  .rvp-riv{max-width:calc(370*var(--u));margin:clamp(44px,5.5vw,60px) auto 0;scroll-margin-top:96px;--side:0px}
   .rvp-riv .rv-hero{background:none;padding:0;border-radius:0}
   .rvp-riv .rv-stats{margin:0;padding:var(--pad);background:#e4e4e4;border-radius:calc(10.8*var(--u) + var(--pad))}
   .rvp-riv .rv-stats::after{display:none}
@@ -67,6 +68,10 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   }
   .rvp-riv .rv-vsx{justify-content:center;font-size:calc(9*var(--u));color:var(--ink)}
   .rvp-riv .rv-res{white-space:nowrap}
+  .rvp-riv .rv-list{margin:0}
+  .rvp-res li.more{display:none}.rvp-res.all li.more{display:grid}
+  .rvp-res .rvp-yrs{display:block;margin:calc(4*var(--u)) auto 0}
+  .rvp-form label{display:block;margin-bottom:12px}.rvp-form h3{margin-bottom:6px}
 
   /* the story: History / The Trophy / The Bet */
   .rvp-story{display:grid;gap:calc(10*var(--u));padding:calc(4*var(--u)) 0 0;background:none;border-radius:0}
