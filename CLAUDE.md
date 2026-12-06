@@ -213,8 +213,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
 - Faces and names link to the member's profile site-wide via `src/lib/profile-link.js` (`pFace`, `pName`; keys from
   `window.S4_PROFILE_KEYS` in Base.astro): no underline, mint tint on a name / small lift on a face on hover, no link to
   the page you're on, never inside buttons, other links or tap controls (chat, poll answers, pickers, flip cards).
-  Done: TD (picks list, results, leaderboard), RPS (records, head-to-head), Updates (authors, comments, voters,
-  viewers), Rivalry page, Champions grid. Widgets shared with the Wix site are left alone.
+  Done: Updates (authors, comments, voters, viewers), Rivalry page, Champions grid. Owner's call: NO links in the
+  games (Touchdown Syndicate, Rock Paper Scissors) or the standings/Weekly Winners flip cards; Wix-shared widgets left alone.
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
 
