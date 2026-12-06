@@ -200,7 +200,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .rv{max-width:calc(370*var(--u));margin:0 auto}
   .rv-hero{padding:calc(12*var(--u)) calc(14*var(--u)) calc(12*var(--u))}
   .rv-title{display:block;width:100%;max-width:calc(250*var(--u));height:auto;margin:0 auto calc(6*var(--u));overflow:visible}
-  .rv-vs{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;column-gap:calc(10*var(--u));row-gap:calc(6*var(--u));padding:0 calc(6*var(--u));margin-top:calc(8*var(--u))}
+  .rv-vs{display:grid;grid-template-columns:1fr .9fr 1fr;align-items:center;column-gap:calc(10*var(--u));row-gap:calc(6*var(--u));padding:0 calc(6*var(--u));margin-top:calc(8*var(--u))}
   .rv-vs>.rv-name{align-self:start}
   /* trophy status sits between the two name pills, centered on them */
   .rv-vs>.rv-stat{align-self:start;justify-content:center;height:calc(21.2*var(--u));margin:0;white-space:nowrap}
@@ -232,9 +232,9 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .rv-stat.yes i{background:#2eb57b}
   .rv-stat svg{width:70%;height:70%}
   .rv-last{margin:calc(5*var(--u)) 0 0;font:500 max(calc(6.2*var(--u)),12px)/1.35 var(--txt);color:#6f6f6c}
-  .rv-now{width:100%;margin:calc(10*var(--u)) 0 0;padding-top:calc(8*var(--u));border-top:1px solid #e4e4e4}
+  .rv-now{width:100%;margin:calc(12*var(--u)) 0 0}
   /* scores sit under the avatars: same columns as the faces row */
-  .rv-live{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;column-gap:calc(10*var(--u));padding:0 calc(6*var(--u));text-align:center}
+  .rv-live{display:grid;grid-template-columns:1fr .9fr 1fr;align-items:center;column-gap:calc(10*var(--u));padding:0 calc(6*var(--u));text-align:center}
   .rv-lt{justify-content:center;white-space:nowrap}
   .rv-live b{font:400 calc(13*var(--u))/1 var(--display);color:var(--cap)}.rv-live b.up{color:var(--ink)}
   .rv-lt{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:max(calc(5.4*var(--u)),10px);letter-spacing:calc(.25*var(--u));text-transform:uppercase}.rv-live i{width:8px;height:8px;border-radius:50%;background:#2eb57b;box-shadow:0 0 0 3px #2eb57b33}
@@ -274,7 +274,6 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     .rv-vs>.rv-stat i{width:calc(12*var(--u));height:calc(12*var(--u))}
     .rv-name b{font-size:calc(9.4*var(--u));padding-left:calc(2*var(--u));padding-right:calc(2*var(--u))}
     .rv-rib{font-size:calc(4.4*var(--u));padding-left:calc(4*var(--u));padding-right:calc(4*var(--u));white-space:nowrap}
-    .rv-sl{display:none}
     .rv-stats{grid-template-columns:1fr 1fr}
     .rv-bolt{display:none}
     .rv-col,.rv-col.flip{grid-template-columns:1fr}

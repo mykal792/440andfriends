@@ -103,7 +103,7 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
     ${script}
     <div class="rv-vs">
       ${av(me)}<div class="rv-mid">${art}</div>${av(them)}
-      ${pill(me)}<p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `<span class="rv-sl">Trophy status: </span>${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>${pill(them)}
+      ${pill(me)}<p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>${pill(them)}
     </div>
 
     ${statusLine}
