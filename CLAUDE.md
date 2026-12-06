@@ -251,3 +251,12 @@ add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remo
 domain's DNS (at Whois) at GitHub Pages.
 
 - TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+
+## Database updates (GitHub Action)
+- `.github/workflows/database.yml` ("Database update", Actions tab, Run workflow only, never automatic).
+  Steps: `check` (lists done/waiting), `apply` (runs waiting files in supabase/migrations),
+  `first-time setup` (one time: marks 001-021, or 001-022, as already run by hand).
+- Secrets SUPABASE_ACCESS_TOKEN (scoped, read-only + migrations) and SUPABASE_DB_PASSWORD are set by the owner in GitHub; never ask for them.
+- `apply` refuses if 001 shows as waiting (setup not done), so the early files can never re-run on the live DB.
+- Supabase CLI 3.x: commands target LOCAL unless `--remote`; keep `--remote -p` on every db command.
+- Claude can't read Actions logs or secrets through the proxy: the owner presses Run and reports what it says.

@@ -1,0 +1,69 @@
+# Database updates: applies the SQL files in supabase/migrations to Supabase.
+# Runs only when someone presses "Run workflow" on the Actions tab, never on its own.
+#   check  - shows which updates are done and which are waiting. Changes nothing.
+#   apply  - runs the waiting updates, in number order.
+#   first-time setup - one time only: records 001-021 (or 001-022) as already
+#                      done, since those were run by hand in the SQL Editor.
+# Needs repository secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD.
+name: Database update
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: What to do
+        type: choice
+        default: check
+        options:
+          - check
+          - apply
+          - first-time setup (022 already run by hand)
+          - first-time setup (022 not run yet)
+
+concurrency: database
+
+env:
+  PROJECT_REF: aeftwauvssvbiqpxnkdc
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets are set
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Missing secret SUPABASE_ACCESS_TOKEN"; exit 1; }
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Missing secret SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0   # the version this was tested with
+
+      - name: Connect to the project
+        run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: First-time setup (mark the hand-run updates as done)
+        if: startsWith(inputs.step, 'first-time setup')
+        run: |
+          last=21
+          case "${{ inputs.step }}" in *"already run"*) last=22;; esac
+          versions=$(for i in $(seq 1 $last); do printf '%03d ' "$i"; done)
+          supabase migration repair --status applied $versions --remote -p "$SUPABASE_DB_PASSWORD" --yes
+
+      - name: Apply waiting updates
+        if: inputs.step == 'apply'
+        run: |
+          # Safety: never re-run the early updates on the live database. If 001 shows as
+          # waiting, first-time setup hasn't been done, so stop here.
+          supabase db push --dry-run --remote -p "$SUPABASE_DB_PASSWORD" 2>&1 | tee plan.txt
+          if grep -q '001_updates_setup' plan.txt; then
+            echo "::error::Run 'first-time setup' first. Nothing was changed."; exit 1
+          fi
+          supabase db push --remote -p "$SUPABASE_DB_PASSWORD" --yes
+
+      - name: Where things stand
+        if: always()
+        run: supabase migration list --remote -p "$SUPABASE_DB_PASSWORD"
