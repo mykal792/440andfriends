@@ -206,3 +206,6 @@ html.rps-lock{overflow:hidden}
 .rps .gc.go .av{box-shadow:0 0 0 2px #fff}
 .rps .gc.go .btn.play{background:var(--char);color:#fff}
 .rps .gc.go .btn.play:focus-visible{background:var(--ink);box-shadow:0 0 0 3px var(--mint)}
+
+/* the page holds its own place on redraws (src/lib/keep-place.js) */
+.rps #view{overflow-anchor:none}

@@ -9,6 +9,7 @@
 // The first tab is "Make picks" until the lock, then "Live" until the board moves
 // to the next week (6 hours after the Sunday night kickoff).
 import { sb, currentMember } from './supabase.js';
+import { keepPlace, noteTap } from './keep-place.js';
 
 const root = document.getElementById('tds');
 const BASE = root.dataset.base;
@@ -230,9 +231,12 @@ function render() {
   $('#t1').innerHTML = locked() ? '<i class="ld"></i>Live' : 'Make picks';
   moveThumb();
   $('#sub').textContent = view === 'picks' ? (locked() ? `Game day · Week ${CUR.week} · who has scored so far` : `Anytime touchdown · Week ${CUR.week} · ${CUR.season} season`) : view === 'results' ? 'Who hit, week by week' : `Hit rate · ${CUR.season} season`;
-  $('#view').innerHTML = view === 'picks' ? (locked() ? liveView() : picksView()) : view === 'results' ? resultsView() : boardView();
-  fitSlip();
-  barView();
+  // rebuilt in one go, holding the tapped button where it was on screen (phones jumped)
+  keepPlace(() => {
+    $('#view').innerHTML = view === 'picks' ? (locked() ? liveView() : picksView()) : view === 'results' ? resultsView() : boardView();
+    fitSlip();
+    barView();
+  });
 }
 
 // --- actions ---------------------------------------------------------------------------
@@ -256,6 +260,7 @@ async function drop() {
   await loadPicks(); render(); toast('Pick taken back. He’s open again, and the $0.50 is off your tab.');
 }
 
+root.addEventListener('click', noteTap, true);
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;

@@ -157,6 +157,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   each year). Full names for the card: `FULL_NAMES` in `src/data/members.js`.
   `src/pages/boxscores.astro` (`/boxscores/?year=`) draws each title game from 440-data
   `docs/boxscores/<id>.json` (pull_boxscores.py pulls championship games too).
+- `src/lib/keep-place.js` — stops the page jumping when a tap redraws a view (phones jumped, often to the
+  bottom): `noteTap` (click, capture) remembers the tapped button, `keepPlace(() => redraw)` puts the same
+  button (tag + data-* attributes) back where it was on screen and holds it while layout settles. Used by
+  td.js and rps.js render(); use it for any new view that rebuilds with innerHTML on a tap.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -6,6 +6,7 @@
 // match through rps_challenge(); nudges through rps_nudge(). Realtime on rps_matches
 // reloads the page when anything moves.
 import { sb, currentMember } from './supabase.js';
+import { keepPlace, noteTap } from './keep-place.js';
 import rockSvg from '../components/rps/rock.svg?raw';
 import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
@@ -289,7 +290,7 @@ function render() {
   root.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === VIEW));
   thumb($('#tabs'));
   if (!ME) { $('#view').innerHTML = `<div class="empty">Log in to play. <a href="${BASE}/login/">Log in</a> with your league email; Rock Paper Scissors is members only.</div>`; return; }
-  $('#view').innerHTML = VIEW === 'play' ? play() : records();
+  keepPlace(() => { $('#view').innerHTML = VIEW === 'play' ? play() : records(); });   // hold the tapped button in place
 }
 let reloadT = null;
 const reload = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await load(); render(); }, 250); };
@@ -300,6 +301,7 @@ async function act(fn) {
 }
 async function rpc(name, args) { const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; }
 
+root.addEventListener('click', noteTap, true);
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button, .gc'); if (!t) { if (e.target === ov) close(); return; }
   const d = t.dataset;
