@@ -30,7 +30,7 @@
 html, body { margin: 0; padding: 0; background: transparent; }
 :root {
   --ink: #333333; --muted: #6D6E71; --faint: #A5A7AA; --line: #E6E6E6;
-  --pink: #FB2C7E; --mint: #CCF2DD; --mint-bar: #88E9BF; --green: #3E8875; --gold: #9A7400;
+  --pink: #fb287e; --mint: #CCF2DD; --mint-bar: #8aebc1; --green: #3E8875; --gold: #f6c835;
   --display: 'Rotundo','Archivo Black','Arial Black',sans-serif;
   --ui: 'Laro Soft','Nunito','Avenir Next',sans-serif;
   --body: 'Wix Madefor Text',system-ui,sans-serif;
@@ -51,7 +51,7 @@ html, body { margin: 0; padding: 0; background: transparent; }
 .top { display: flex; align-items: center; justify-content: space-between; margin-left: calc(-2 * var(--u)); }
 .wk { font-weight: 800; font-size: calc(11.4 * var(--u)); letter-spacing: .03em; text-transform: uppercase; }
 .tag { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); font-weight: 800; font-size: calc(9.5 * var(--u)); letter-spacing: .1em; color: var(--muted); white-space: nowrap; }
-.tag i { width: calc(7 * var(--u)); height: calc(7 * var(--u)); border-radius: 50%; background: #2DBE6C; }
+.tag i { width: calc(7 * var(--u)); height: calc(7 * var(--u)); border-radius: 50%; background: #2eb57b; }
 .tag.final i { background: var(--pink); }
 @keyframes pulse { 50% { opacity: .35; } }
 .tag.live i { animation: pulse 1.8s ease-in-out infinite; }
@@ -92,7 +92,7 @@ html, body { margin: 0; padding: 0; background: transparent; }
 .note { display: flex; align-items: center; gap: calc(8 * var(--u)); font-family: var(--body); font-weight: 500; font-size: calc(12 * var(--u)); color: var(--muted); white-space: nowrap; }
 .note .coin { width: calc(17 * var(--u)); height: calc(17 * var(--u)); }
 .note b { color: var(--ink); font-weight: 800; } .note b.win { color: var(--green); }
-.note.tok, .note.tok b { color: var(--gold); }
+.note.tok, .note.tok b { color: #333333; }
 
 /* ---------- redemption duel, same box ---------- */
 .vs { display: flex; align-items: flex-end; margin-top: calc(17.4 * var(--u)); }
@@ -133,7 +133,7 @@ html, body { margin: 0; padding: 0; background: transparent; }
 .champ .mid { width: calc(160 * var(--u)); padding-bottom: calc(15 * var(--u)); }
 .champ .mid .bar { margin-top: calc(8 * var(--u)); }
 .champ .mid .verdict { margin-top: calc(12 * var(--u)); }
-.verdict b.gold, .cap.gold { color: var(--gold); } .cap.gold i { background: var(--gold); }
+.verdict b.gold, .cap.gold { color: #333333; } .cap.gold i { background: var(--gold); }
 
 /* ---------- champion (week 12 settled): the winner, nobody else ----------
    Same geometry as the chopping-block row so it lands inside the fixed box:
@@ -210,7 +210,7 @@ html, body { margin: 0; padding: 0; background: transparent; }
   .belt { width: calc(80 * var(--u)); }
   .fver { display: block; margin-top: calc(18 * var(--u)); text-align: center; }
   .fver span { display: block; font-weight: 800; font-size: calc(8.5 * var(--u)); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
-  .fver b { display: block; margin-top: calc(7 * var(--u)); font-family: var(--display); font-weight: 900; font-size: calc(20 * var(--u)); letter-spacing: .02em; color: var(--gold); text-transform: uppercase; }
+  .fver b { display: block; margin-top: calc(7 * var(--u)); font-family: var(--display); font-weight: 900; font-size: calc(20 * var(--u)); letter-spacing: .02em; color: #333333; text-transform: uppercase; }
   .ttl.center h2 { padding: 0 calc(10 * var(--u)); }
   .empty { flex-direction: column; text-align: center; font-size: calc(14 * var(--u)); gap: calc(14 * var(--u)); padding: 0 calc(10 * var(--u)) calc(20 * var(--u)); line-height: 1.45; }
 }
