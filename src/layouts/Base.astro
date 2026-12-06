@@ -3,10 +3,14 @@ import Header from '../components/Header.astro';
 import Pills from '../components/Pills.astro';
 import Footer from '../components/Footer.astro';
 import Chat from '../components/Chat.astro';
+import season from '../data/live/season.json';
+import { allMembers } from '../data/members.js';
 
 interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean }
 const { title, description = '440 & Friends Fantasy Football League', noindex = true, home = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// who has a profile page: faces and names anywhere on the site link there (src/lib/profile-link.js)
+const profileKeys = allMembers(season).map((m) => m.key);
 const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
 ---
 <!doctype html>
@@ -64,6 +68,19 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     .s4-soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
   </style>
   <slot name="head" />
+  <script is:inline define:vars={{ profileKeys }}>window.S4_PROFILE_KEYS = profileKeys;</script>
+  <style is:global>
+    /* links to a member's profile (src/lib/profile-link.js): no underline or link color. A face's
+       link takes no room of its own (display:contents), so layouts don't change; on a mouse the face
+       lifts a touch and the name gets a mint tint */
+    a.s4-plf{display:contents;color:inherit;text-decoration:none}
+    a.s4-pln{color:inherit;text-decoration:none;border-radius:4px}
+    @media (hover:hover){
+      a.s4-plf img,a.s4-plf svg{transition:transform .2s}
+      a.s4-plf:hover img,a.s4-plf:hover svg{transform:translateY(-2px)}
+      a.s4-pln:hover{background:#8aebc166;box-shadow:0 0 0 3px #8aebc166}
+    }
+  </style>
 </head>
 <body>
   <Header home={home} />

@@ -210,6 +210,11 @@ Live data comes from the `440-data` repo's GitHub Pages site
 - Rotundo text is centered in every pill, tag, button and circle (even top/bottom padding,
   right padding minus the letter spacing; the font's ascent/descent overrides do the rest).
   DESIGN.md > Text in pills and circles. Check with `scripts/pill-check.cjs`.
+- Faces and names link to the member's profile site-wide via `src/lib/profile-link.js` (`pFace`, `pName`; keys from
+  `window.S4_PROFILE_KEYS` in Base.astro): no underline, mint tint on a name / small lift on a face on hover, no link to
+  the page you're on, never inside buttons, other links or tap controls (chat, poll answers, pickers, flip cards).
+  Done: TD (picks list, results, leaderboard), RPS (records, head-to-head), Updates (authors, comments, voters,
+  viewers), Rivalry page, Champions grid. Widgets shared with the Wix site are left alone.
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
 

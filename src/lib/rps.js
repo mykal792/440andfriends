@@ -10,6 +10,7 @@ import { keepPlace, noteTap } from './keep-place.js';
 import rockSvg from '../components/rps/rock.svg?raw';
 import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
+import { pFace, pName } from './profile-link.js';
 
 const root = document.getElementById('rps');
 let howOpen = false;                                   // the How it works box stays as you left it across redraws
@@ -155,7 +156,7 @@ function records() {
   const opps = KEYS.filter((k) => k !== H2H).map((k) => ({ k, ...(s.vs[k] || { w: 0, l: 0 }) })).sort((a, b) => (b.w + b.l) - (a.w + a.l) || b.w - a.w);
   return `<div class="grid"><div class="sec"><h2 class="d">League standings</h2><div class="card tblc">
     <table class="tbl"><thead><tr><th></th><th>Member</th><th>W–L</th><th>Pct</th><th class="hide">Rounds</th><th class="hide">Streak</th><th>Throws</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.k === ME.key ? 'me' : ''}"><td class="rk">${i + 1}</td><td><span class="nm">${av(r.k, 'xs')}${esc(nm(r.k))}</span></td>
+    ${rows.map((r, i) => `<tr class="${r.k === ME.key ? 'me' : ''}"><td class="rk">${i + 1}</td><td><span class="nm">${pFace(r.k, av(r.k, 'xs'))}${pName(r.k, esc(nm(r.k)))}</span></td>
       <td class="n">${r.w}–${r.l}</td><td class="n">${r.w + r.l ? r.pct.toFixed(3).replace(/^0/, '') : '—'}</td>
       <td class="n hide">${r.rw}–${r.rl}–${r.rt}</td><td class="n hide">${r.streak}</td>
       <td><span class="tb">${['r', 'p', 's'].map((t) => `<i class="${t}" style="width:${pc(r, t) * 100}%"></i>`).join('')}</span></td></tr>`).join('')}
@@ -166,7 +167,7 @@ function records() {
     <div class="chips" data-even="44">${KEYS.map((k) => `<button class="chip ${k === H2H ? 'on' : ''}" data-h2h="${k}" title="${esc(nm(k))}" aria-label="${esc(nm(k))}">${av(k)}</button>`).join('')}</div>
     <div class="facts"><div class="fact"><b>${s.w}–${s.l}</b><small>matches</small></div><div class="fact"><b>${s.rw}–${s.rl}</b><small>rounds</small></div><div class="fact"><b>${s.streak}</b><small>streak</small></div></div>
     <p class="blurb">${tot ? `<b>${esc(nm(H2H))}</b> throws ${T[fav].toLowerCase()} ${pct(fav)}% of the time (rock ${pct('r')}%, paper ${pct('p')}%, scissors ${pct('s')}%).` : `<b>${esc(nm(H2H))}</b> hasn't finished a match yet.`}</p>
-    <div class="h2h">${opps.map((o) => `${av(o.k, 'xs')}<span>${esc(nm(o.k))}<span class="bar">${o.w + o.l ? `<i style="width:${o.w / (o.w + o.l) * 100}%"></i>` : ''}</span></span><span class="wl">${o.w + o.l ? o.w + '–' + o.l : '—'}</span>`).join('')}</div>
+    <div class="h2h">${opps.map((o) => `${pFace(o.k, av(o.k, 'xs'))}<span>${pName(o.k, esc(nm(o.k)))}<span class="bar">${o.w + o.l ? `<i style="width:${o.w / (o.w + o.l) * 100}%"></i>` : ''}</span></span><span class="wl">${o.w + o.l ? o.w + '–' + o.l : '—'}</span>`).join('')}</div>
   </div></div></div>`;
 }
 

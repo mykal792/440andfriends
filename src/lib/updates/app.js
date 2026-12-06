@@ -13,6 +13,7 @@ import { I } from './icons.js';
 import { RX, RX_KEYS } from './reactions.js';
 import { initDrag } from './drag.js';
 import { rte, initEditor, closePops, resetEditor, syncTools, uploading, isEmpty } from './editor.js';
+import { pFace, pName } from '../profile-link.js';
 
 const root = document.getElementById('upd');
 const BASE = root.dataset.base;
@@ -205,7 +206,7 @@ function pollCard(p, inGroup = false, linkFrom = true) {
   const order = p.opts.map((_, j) => j);
   if (showRes && (mine.length || p.closed)) order.sort((a, b) => nv(p.opts[b]) - nv(p.opts[a]) || a - b);
   return `<article class="poll ${p.closed ? 'is-closed' : ''}" data-pid="${p.id}" data-g="${inGroup ? 1 : ''}" data-nl="${linkFrom ? '' : 1}">${p.closed ? `<span class="plock" title="Voting closed">${I.lock}</span>` : ''}
-    <div class="from">${av(p.author)}<span>${esc(name(p.author))}</span>${me && open && !mine.length && !p.legacy && !p.in_update ? newPill() : ''}${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<span class="pown"><button class="pdel" data-editpoll="${p.id}" title="Edit this poll" aria-label="Edit this poll">${I.edit}</button><button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button></span>` : ''}</div>
+    <div class="from">${pFace(p.author, av(p.author))}<span>${pName(p.author, esc(name(p.author)))}</span>${me && open && !mine.length && !p.legacy && !p.in_update ? newPill() : ''}${p.from && linkFrom ? `<i>•</i><a href="#post-${p.post_id}">in ${esc(p.from)}</a>` : ''}${canDel ? `<span class="pown"><button class="pdel" data-editpoll="${p.id}" title="Edit this poll" aria-label="Edit this poll">${I.edit}</button><button class="pdel" data-delpoll="${p.id}" title="Delete this poll" aria-label="Delete this poll">${I.trash}</button></span>` : ''}</div>
     ${p.image_url ? `<img class="pqimg" src="${esc(p.image_url)}" alt="">` : ''}
     <h3>${esc(p.question)}</h3>
     <div class="opts ${p.layout}">${order.map((j) => { const o = p.opts[j];
@@ -379,7 +380,7 @@ async function vote(id, j) {
 const whoSheet = (id, j) => { const p = POLLS[id], o = p.opts[j]; const hidden = p.anon && !p.closed;
   return `<div class="scrim soft" id="wscrim"><div class="sheet who" role="dialog" aria-label="Who voted"><div class="sh"><h2>${esc(o.label)}</h2><button class="x" data-closewho aria-label="Close">${I.xc}</button></div>
   <p class="whoq">${esc(p.question)} · ${plural(nv(o), 'vote')}</p>
-  ${hidden ? `<p class="anon big-anon">${I.lock}Names are hidden until voting closes${p.closes ? ` on ${fmtDate(p.closes)}` : ''}.</p>` : `<div class="whogrid" data-even="84">${o.who.map((k) => `<div>${av(k)}<span class="d">${esc(name(k))}</span></div>`).join('') || (o.extra_votes ? '' : '<p class="whoq">No votes yet.</p>')}</div>${o.extra_votes ? `<p class="whoq">+ ${plural(o.extra_votes, 'vote')} from the old site with no names attached</p>` : ''}`}</div></div>`; };
+  ${hidden ? `<p class="anon big-anon">${I.lock}Names are hidden until voting closes${p.closes ? ` on ${fmtDate(p.closes)}` : ''}.</p>` : `<div class="whogrid" data-even="84">${o.who.map((k) => `<div>${pFace(k, av(k))}<span class="d">${pName(k, esc(name(k)))}</span></div>`).join('') || (o.extra_votes ? '' : '<p class="whoq">No votes yet.</p>')}</div>${o.extra_votes ? `<p class="whoq">+ ${plural(o.extra_votes, 'vote')} from the old site with no names attached</p>` : ''}`}</div></div>`; };
 
 // --------------------------------------------------- comments + likes
 const cbox = (target) => !ME
@@ -408,7 +409,7 @@ const rxPicker = (mine) => `<div class="rx-pick" role="menu">${RX_KEYS.map((k) =
 const rxSheet = (key) => { const m = RXS[key] || {};
   const by = RX_KEYS.map((k) => [k, Object.keys(m).filter((u) => m[u] === k)]).filter(([, u]) => u.length);
   return `<div class="scrim soft" id="wscrim"><div class="sheet who" role="dialog" aria-label="Reactions"><div class="sh"><h2>REACTIONS</h2><button class="x" data-closewho aria-label="Close">${I.xc}</button></div>
-  ${by.map(([k, u]) => `<p class="rxh"><span>${RX[k].svg}</span>${RX[k].label} · ${u.length}</p><div class="whogrid" data-even="84">${u.map((x) => `<div>${av(x)}<span class="d">${esc(name(x))}</span></div>`).join('')}</div>`).join('') || '<p class="whoq">No reactions yet.</p>'}</div></div>`; };
+  ${by.map(([k, u]) => `<p class="rxh"><span>${RX[k].svg}</span>${RX[k].label} · ${u.length}</p><div class="whogrid" data-even="84">${u.map((x) => `<div>${pFace(x, av(x))}<span class="d">${pName(x, esc(name(x)))}</span></div>`).join('')}</div>`).join('') || '<p class="whoq">No reactions yet.</p>'}</div></div>`; };
 async function setRx(key, kind) {
   if (!ME) { toast(`<a href="${loginLink()}" style="color:inherit">Log in</a> to react.`); return; }
   const [type, id] = key.split(':'), m = RXS[key] ||= {}, had = m[ME.key];
@@ -423,7 +424,7 @@ async function setRx(key, kind) {
 }
 const byTime = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
 const cmRow = (c, replies = null) => { const top = replies !== null;
-  return `<div class="cm ${top ? '' : 'rep'}" data-cid="${c.id}">${av(c.author)}<div><strong>${esc(name(c.author))}</strong><span>${ago(c.created_at)}</span>${ME && (c.author === ME.key || isCommish()) ? `<button class="cmdel" data-delcm="${c.id}" title="Delete comment" aria-label="Delete comment">${I.trash}</button>` : ''}<div class="cmt">${clean(c.body_html)}</div>
+  return `<div class="cm ${top ? '' : 'rep'}" data-cid="${c.id}">${pFace(c.author, av(c.author))}<div><strong>${pName(c.author, esc(name(c.author)))}</strong><span>${ago(c.created_at)}</span>${ME && (c.author === ME.key || isCommish()) ? `<button class="cmdel" data-delcm="${c.id}" title="Delete comment" aria-label="Delete comment">${I.trash}</button>` : ''}<div class="cmt">${clean(c.body_html)}</div>
     <div class="cmacts">${rxBar('comment', c.id, true)}<button class="cmrep" data-reply="${top ? c.id : c.parent_id}">Reply</button></div>
     ${top ? `<div class="replies">${replies.map((r) => cmRow(r)).join('')}</div>` : ''}</div></div>`; };
 const thread = (cms, newest) => { const ids = new Set(cms.map((c) => c.id)); const top = cms.filter((c) => !c.parent_id || !ids.has(c.parent_id)).sort(byTime); if (newest) top.reverse();
@@ -580,10 +581,10 @@ async function renderPost(id, stale) {
   const ptop = `<div class="ptop">${privCtl(p, canDel)}<span>${fmtDay(p.created_at)}</span><i>•</i><span class="pt-v">${I.eye}${plural(seen.length, 'view')}</span>${canDel ? `<span class="pown"><button class="pdel" data-editpost title="Edit this post" aria-label="Edit this post">${I.edit}</button><button class="pdel" data-delpost="${p.id}" title="Delete this post" aria-label="Delete this post">${I.trash}</button></span>` : ''}</div>`;
   app.innerHTML = `${updHead(false)}${crumbs([['Updates', ''], [String(p.season), String(p.season)], [short]])}
     <div class="post">
-      ${p.kind === 'update' ? `${ptop}<div class="doc" id="updDoc"></div>` : `<article class="mpost"><div class="mp-h">${av(p.author)}<div><b>${esc(name(p.author))}</b></div>${ptop}</div>${p.title ? `<h2 class="mp-t">${esc(p.title)}</h2>` : ''}<div class="mp-b">${clean(p.body_html)}</div></article>`}
+      ${p.kind === 'update' ? `${ptop}<div class="doc" id="updDoc"></div>` : `<article class="mpost"><div class="mp-h">${pFace(p.author, av(p.author))}<div><b>${pName(p.author, esc(name(p.author)))}</b></div>${ptop}</div>${p.title ? `<h2 class="mp-t">${esc(p.title)}</h2>` : ''}<div class="mp-b">${clean(p.body_html)}</div></article>`}
       ${polls.length ? `<section class="blk"><div class="polls">${pollList(polls, false)}</div></section>` : ''}
       <section class="blk"><div class="bh"><h2>ROLL CALL</h2></div>
-        <div class="seen d">${LEAGUE.map((k) => `<div class="${viewed[k] ? '' : 'no'}" title="${viewed[k] ? 'Viewed ' + fmtDate(viewed[k]) : 'Not yet'}">${av(k)}<span>${esc(name(k))}</span><small>${viewed[k] ? fmtDate(viewed[k]) : 'Not yet'}</small></div>`).join('')}</div>
+        <div class="seen d">${LEAGUE.map((k) => `<div class="${viewed[k] ? '' : 'no'}" title="${viewed[k] ? 'Viewed ' + fmtDate(viewed[k]) : 'Not yet'}">${pFace(k, av(k))}<span>${pName(k, esc(name(k)))}</span><small>${viewed[k] ? fmtDate(viewed[k]) : 'Not yet'}</small></div>`).join('')}</div>
         <p class="seencount">${seen.length} of ${LEAGUE.length} have seen it.${esc(notice)}</p></section>
       <div class="acts">${rxBar('post', p.id)}<button class="act" data-gocm>${I.chat}<span>${plural(cms.length, 'comment')}</span></button></div>
       <section class="blk" id="cms"><div class="bh"><h2>COMMENTS</h2></div>
