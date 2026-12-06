@@ -71,9 +71,6 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const statusLine = now
     ? `<p class="rv-live"><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><span class="rv-ls">${esc(nice(me))} <b>${pts(now.mine)}</b> to <b>${pts(now.theirs)}</b> ${esc(nice(them))}</span>${holder ? `<span class="rv-lo">${esc(/^the /i.test(r.trophy) ? r.trophy : 'the ' + r.trophy)} is on the line</span>` : ''}</p>${odds}`
     : '';
-  const lastLine = last
-    ? `${esc(nice(last.winner_manager))} won it in ${last.season}, ${pts(Math.max(last.a.points, last.b.points))} to ${pts(Math.min(last.a.points, last.b.points))}`
-    : `First Rivalry Week: ${cfg.start}`;
   // the trophy's script name sits above the cup (both cut from the owner's rivalry boards)
   const script = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}">`;
   const art = `<div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}"><img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}-cup.svg" alt=""></div>`;
@@ -105,12 +102,9 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
     ${script}
     <div class="rv-vs">
       ${av(me)}<div class="rv-mid">${art}</div>${av(them)}
-      ${pill(me)}<span></span>${pill(them)}
+      ${pill(me)}<p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `<span class="rv-sl">Trophy status: </span>${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>${pill(them)}
     </div>
-    <div class="rv-sum">
-        <p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `<span class="rv-sl">Trophy status: </span>${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>
-        <p class="rv-last">${lastLine}</p>
-    </div>
+
     ${statusLine}
   </section>
   <h2 class="dp-sec">Rivalry Week · since ${cfg.start}</h2>
