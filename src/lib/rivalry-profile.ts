@@ -32,10 +32,10 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const iHold = holder === me;
   // this year's Rivalry Week game, while it's on (not in the history file yet)
   const season = Math.max(...games.map((g) => g.season));
-  let now: { mine: number; theirs: number; status: string } | null = null;
+  let now: { mine: number; theirs: number; pm: number; pt: number; status: string } | null = null;
   if (live && live.week === cfg.week && !rw.some((g) => g.season === season)) {
     const m = (live.matchups || []).find((x: any) => [x.home?.face, x.away?.face].includes(me) && [x.home?.face, x.away?.face].includes(them));
-    if (m) { const a = m.home.face === me ? m.home : m.away, b = m.home.face === me ? m.away : m.home; now = { mine: +a.score || 0, theirs: +b.score || 0, status: live.status || 'live' }; }
+    if (m) { const a = m.home.face === me ? m.home : m.away, b = m.home.face === me ? m.away : m.home; now = { mine: +a.score || 0, theirs: +b.score || 0, pm: +a.projected || 0, pt: +b.projected || 0, status: live.status || 'live' }; }
   }
 
   // stats per side (finished Rivalry Week games)
@@ -53,14 +53,30 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const mood = (k: string) => (!holder ? 'avatars-profile' : k === holder ? 'avatars-won' : 'avatars-lost');
   const av = (k: string) => `<div class="rv-face"><img src="${dataUrl}${mood(k)}/${k}.svg" alt="" width="98" height="105" loading="lazy"></div>`;
   const pill = (k: string) => `<div class="rv-name"><b>${esc(nm(k))}</b><span class="rv-rib"${k === holder ? '' : ' hidden'}>Holds the trophy</span></div>`;
+  // win chance: the projected margin against how much is still left to play (normal curve).
+  // ~120 points to go a side early on gives a spread of ~35; it narrows as games finish.
+  const winChance = (n: NonNullable<typeof now>) => {
+    if (n.status === 'final' || n.status === 'post') return n.mine > n.theirs ? 1 : n.mine < n.theirs ? 0 : 0.5;
+    const pm = n.pm || n.mine, pt = n.pt || n.theirs;
+    const left = Math.max(pm - n.mine, 0) + Math.max(pt - n.theirs, 0);
+    const sd = Math.max(2.3 * Math.sqrt(left), 0.5), z = (pm - pt) / sd;
+    const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+    const tail = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z >= 0 ? 1 - tail : tail;
+  };
+  const odds = now ? (() => {
+    const p = winChance(now), a = Math.round(p * 100), b = 100 - a;
+    return `<div class="rv-odds"><div class="rv-oh">Win chance</div><div class="rv-ob" role="img" aria-label="${esc(nice(me))} ${a}%, ${esc(nice(them))} ${b}%"><i style="flex:${Math.max(a, 4)}"><b>${a}%</b></i><i style="flex:${Math.max(b, 4)}"><b>${b}%</b></i></div><div class="rv-keys"><span><em>${esc(nm(me))}</em>${now.pm ? ` · projected ${pts(now.pm)}` : ''}</span><span>${now.pt ? `projected ${pts(now.pt)} · ` : ''}<em>${esc(nm(them))}</em></span></div></div>`;
+  })() : '';
   const statusLine = now
-    ? `<p class="rv-live"><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><span class="rv-ls">${esc(nice(me))} <b>${pts(now.mine)}</b> to <b>${pts(now.theirs)}</b> ${esc(nice(them))}</span>${holder ? `<span class="rv-lo">${esc(/^the /i.test(r.trophy) ? r.trophy : 'the ' + r.trophy)} is on the line</span>` : ''}</p>`
+    ? `<p class="rv-live"><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><span class="rv-ls">${esc(nice(me))} <b>${pts(now.mine)}</b> to <b>${pts(now.theirs)}</b> ${esc(nice(them))}</span>${holder ? `<span class="rv-lo">${esc(/^the /i.test(r.trophy) ? r.trophy : 'the ' + r.trophy)} is on the line</span>` : ''}</p>${odds}`
     : '';
   const lastLine = last
     ? `${esc(nice(last.winner_manager))} won it in ${last.season}, ${pts(Math.max(last.a.points, last.b.points))} to ${pts(Math.min(last.a.points, last.b.points))}`
     : `First Rivalry Week: ${cfg.start}`;
   // the trophy's script name sits above the cup (both cut from the owner's rivalry boards)
-  const art = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}"><div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}"><img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}-cup.svg" alt=""></div>`;
+  const script = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}">`;
+  const art = `<div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}"><img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}-cup.svg" alt=""></div>`;
   // the title on an arch with a star either side, like the boards
   const T = r.name.toUpperCase(), fs = Math.min(34, Math.round(450 / Math.max(T.length, 1)));
   const STAR = (x: number, y: number, rot: number) => `<path transform="translate(${x} ${y}) rotate(${rot})" d="M0,-11L3.2,-3.6L11.3,-3.5L5,1.6L7.1,9.4L0,4.9L-7.1,9.4L-5,1.6L-11.3,-3.5L-3.2,-3.6Z" fill="#d0d0d0" stroke="#d0d0d0" stroke-width="2.2" stroke-linejoin="round"/>`;
@@ -86,10 +102,10 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   el.innerHTML = `
   <section class="dp-card rv-hero">
     ${arch}
+    ${script}
     <div class="rv-vs">
-      <div class="rv-p">${av(me)}${pill(me)}</div>
-      <div class="rv-mid">${art}</div>
-      <div class="rv-p">${av(them)}${pill(them)}</div>
+      ${av(me)}<div class="rv-mid">${art}</div>${av(them)}
+      ${pill(me)}<span></span>${pill(them)}
     </div>
     <div class="rv-sum">
         <p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `<span class="rv-sl">Trophy status: </span>${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>
