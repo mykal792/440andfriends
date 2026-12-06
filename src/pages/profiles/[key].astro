@@ -272,9 +272,17 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     .rv-bolt{display:none}
     .rv-col,.rv-col.flip{grid-template-columns:1fr}
     .rv-col.flip .rv-wins{order:-1}
-    .rv-stats{position:relative}
-    .rv-stats::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--cap);border-radius:2px}
-    .rv-wins b{padding:calc(6*var(--u)) 0}
+    /* sized from the owner's mobile board (459.6 wide = the full 254.33u): two 101u columns
+       with a 50u lane between them and a dark rule down its middle; tall wins box, short score boxes */
+    .rv-stats{position:relative;column-gap:calc(50*var(--u))}
+    .rv-stats::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:calc(2.8*var(--u));margin-left:calc(-1.4*var(--u));background:var(--ink);border-radius:99px}
+    .rv-col,.rv-two{gap:calc(8.3*var(--u))}
+    .rv-st{padding:calc(9*var(--u)) calc(6*var(--u)) calc(4*var(--u))}
+    .rv-st h3{font-size:calc(7.8*var(--u))}
+    .rv-wins{height:calc(90*var(--u))}
+    .rv-two .rv-st{height:calc(52.5*var(--u))}
+    .rv-st b{flex:1;display:grid;place-items:center;margin-top:0;font-size:calc(14.5*var(--u))}
+    .rv-wins b{font-size:calc(44*var(--u))}
   }
   /* the draft profile (src/lib/draft-profile.ts) */
   .s4-pop-hd{width:min(calc(1200px + 2*var(--side)),100%)!important}
