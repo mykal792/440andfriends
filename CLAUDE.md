@@ -174,6 +174,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
+- THE WIX SITE IS STILL LIVE and shows some 440-data files (e.g. `docs/player-profiles.html`). Never change
+  a file the Wix site uses to suit the new site: make a separate copy for the new site
+  (`docs/site-player-profiles.html` = 12 members, 4 across; the Wix one stays 10 until 2027).
 Live data comes from the `440-data` repo's GitHub Pages site
 (`https://mykal792.github.io/440-data/`). This repo never talks to Yahoo.
 

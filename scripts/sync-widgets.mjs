@@ -14,6 +14,7 @@ const FILES = [
   'top-players.html',
   'squid-duel-widget.html',
   'player-profiles.html',
+  'site-player-profiles.html',   // the new site's 12-member copy (player-profiles.html stays as the Wix site shows it)
   'standings-and-power-lines.html',
   'dk-block.html',
   'profile-stats.html',
