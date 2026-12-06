@@ -55,10 +55,11 @@ import WhatsNew from '../components/WhatsNew.astro';
 .s4-home-stack>#standings{margin-top:var(--g-stand)}
 .s4-home-stack>#bonus{margin-top:calc(var(--g-bonus) - 4px)}
 .s4-home-stack>#draftkings{margin-top:var(--g-dk)}
-/* Player Profiles: 12 faces, always 2 rows of 6 on iPads/tablets and desktop (even rows,
+/* Player Profiles: 12 faces, always 3 rows of 4 on iPads/tablets and desktop (even rows,
    never 5 + 5 + 2), 6 rows of 2 on phones (the widget's own layout). */
 @media (min-width:601px){
-  html [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 5*var(--gap)) / 6);width:auto}
+  html [data-widget=profiles] .pp-grid{max-width:760px!important}
+  html [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 3*var(--gap)) / 4);width:auto}
   html [data-widget=profiles] .pp-card img{width:100%;height:auto}
 }
 @media (min-width:601px) and (max-width:1100px){

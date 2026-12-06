@@ -197,52 +197,55 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   @media (hover:hover){.s4-pop-x:hover{background:var(--mint)}}
   /* the rivalry (src/lib/rivalry-profile.ts): built on the draft profile's .dp units/cards */
   .rv-hero{padding:calc(12*var(--u)) calc(10*var(--u)) calc(12*var(--u))}
-  .rv-title{margin:0 0 calc(10*var(--u));text-align:center;font:400 calc(13*var(--u))/1 var(--display);letter-spacing:calc(.4*var(--u))}
-  .rv-vs{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:end;gap:calc(8*var(--u))}
+  .rv-title{margin:0 0 calc(12*var(--u));text-align:center;font:400 calc(16*var(--u))/1 var(--display);letter-spacing:calc(.4*var(--u))}
+  .rv-vs{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:end;gap:calc(6*var(--u))}
   .rv-p{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));min-width:0}
-  .rv-face{flex:1;display:flex;align-items:flex-end}.rv-face img{display:block;width:calc(62*var(--u));max-width:100%;height:auto}
+  .rv-face{flex:1;display:flex;align-items:flex-end}.rv-face img{display:block;width:calc(92*var(--u));max-width:100%;height:auto}
   .rv-name{display:flex;flex-direction:column;align-items:center;width:100%}
-  .rv-name b{display:block;width:100%;box-sizing:border-box;padding:calc(5*var(--u)) calc(4*var(--u)) calc(4.2*var(--u));border-radius:calc(4*var(--u));background:#e4e4e4;text-align:center;font:400 calc(10*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rv-rib[hidden]{display:block;visibility:hidden}.rv-rib{margin-top:calc(-1*var(--u));padding:calc(2.2*var(--u)) calc(6*var(--u)) calc(1.8*var(--u));background:var(--ink);color:#fff;font:400 calc(4.4*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 3px) 50%,100% 100%,0 100%,3px 50%)}
+  .rv-name b{display:block;width:100%;box-sizing:border-box;padding:calc(5*var(--u)) calc(4*var(--u)) calc(4.2*var(--u));border-radius:calc(4*var(--u));background:#e4e4e4;text-align:center;font:400 calc(12*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rv-rib[hidden]{display:block;visibility:hidden}.rv-rib{margin-top:calc(-1*var(--u));padding:calc(2.2*var(--u)) calc(6*var(--u)) calc(1.8*var(--u));background:var(--ink);color:#fff;font:400 calc(5.2*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 3px) 50%,100% 100%,0 100%,3px 50%)}
   .rv-mid{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
   .rv-tro{width:100%;display:flex;justify-content:center}
-  .rv-art{display:block;width:100%;max-width:calc(92*var(--u));height:calc(70*var(--u));object-fit:contain}
+  .rv-art{display:block;width:100%;max-width:calc(150*var(--u));height:calc(112*var(--u));object-fit:contain}
   .rv-cup{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u))}.rv-cup svg{height:80%}.rv-cup b{font:400 calc(7*var(--u))/1 var(--display)}
   .rv-tro.gone .rv-art{filter:grayscale(1);opacity:.32}
-  .rv-stat{display:flex;align-items:center;gap:calc(4*var(--u));margin:calc(8*var(--u)) 0 0;font:400 calc(6.4*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase}
-  .rv-stat i{display:grid;place-items:center;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;color:#fff;background:#ff697b}
+  .rv-stat{display:flex;align-items:center;gap:calc(4*var(--u));margin:calc(9*var(--u)) 0 0;font:400 calc(7.4*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase}
+  .rv-stat i{display:grid;place-items:center;width:calc(11.5*var(--u));height:calc(11.5*var(--u));border-radius:50%;color:#fff;background:#ff697b}
   .rv-stat.yes i{background:#2eb57b}
   .rv-stat svg{width:70%;height:70%}
-  .rv-last{margin:calc(4*var(--u)) 0 0;font:500 max(calc(5.4*var(--u)),11px)/1.35 var(--txt);color:#6f6f6c}
+  .rv-last{margin:calc(5*var(--u)) 0 0;font:500 max(calc(6.2*var(--u)),12px)/1.35 var(--txt);color:#6f6f6c}
   .rv-live{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:calc(2*var(--u)) calc(8*var(--u));margin:calc(10*var(--u)) 0 0;padding-top:calc(8*var(--u));border-top:1px solid #e4e4e4;font:500 max(calc(5.6*var(--u)),11px)/1.35 var(--txt);color:var(--ink)}
   .rv-lt{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:max(calc(5*var(--u)),10px);letter-spacing:calc(.25*var(--u));text-transform:uppercase}.rv-lo{color:#6f6f6c}.rv-live i{width:8px;height:8px;border-radius:50%;background:#2eb57b;box-shadow:0 0 0 3px #2eb57b33}
   .rv-stats{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:calc(10.4*var(--u))}
   .rv-col{display:grid;grid-template-columns:1fr 1fr;gap:calc(10.4*var(--u))}
   .rv-two{display:grid;gap:calc(10.4*var(--u))}
   .rv-st{text-align:center;display:flex;flex-direction:column}
-  .rv-st b{display:block;margin-top:calc(7*var(--u));font:400 calc(11*var(--u))/1 var(--display)}
-  .rv-wins b{flex:1;display:grid;place-items:center;margin-top:0;font-size:calc(34*var(--u))}
+  .rv-st b{display:block;margin-top:calc(7*var(--u));font:400 calc(13*var(--u))/1 var(--display)}
+  .rv-wins b{flex:1;display:grid;place-items:center;margin-top:0;font-size:calc(40*var(--u))}
   .rv-bolt{width:calc(30*var(--u));height:auto}
   .rv-list ul{list-style:none;margin:0;padding:0}
-  .rv-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(8*var(--u));padding:calc(6*var(--u)) calc(2*var(--u));border-bottom:1px solid #e4e4e4;font:400 calc(8*var(--u))/1 var(--display)}
+  .rv-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(8*var(--u));padding:calc(6*var(--u)) calc(2*var(--u));border-bottom:1px solid #e4e4e4;font:400 calc(9.2*var(--u))/1 var(--display)}
   .rv-list li:last-child{border-bottom:0}
   .rv-sc{display:flex;justify-content:center;align-items:baseline;gap:calc(5*var(--u));color:var(--cap)}
   .rv-sc .w{color:var(--ink)}
   .rv-sc em{font:500 max(calc(5*var(--u)),11px)/1 var(--txt);font-style:normal;color:var(--cap)}
   .rv-res{padding:calc(2.6*var(--u)) calc(5*var(--u)) calc(2.2*var(--u));border-radius:99px;font-size:calc(5.4*var(--u));letter-spacing:calc(.25*var(--u));text-transform:uppercase}
   .rv-res.won{background:var(--mint)}.rv-res.lost{background:#e4e4e4;color:#6f6f6c}
-  .rv-lead{margin:0 0 calc(7*var(--u));text-align:center;font:400 calc(9*var(--u))/1.1 var(--display);letter-spacing:calc(.25*var(--u))}
+  .rv-lead{margin:0 0 calc(7*var(--u));text-align:center;font:400 calc(10.4*var(--u))/1.1 var(--display);letter-spacing:calc(.25*var(--u))}
   .rv-bar{display:flex;gap:3px;height:calc(14*var(--u));min-height:22px}
   .rv-bar i{display:flex;align-items:center;padding:0 calc(5*var(--u));border-radius:99px 0 0 99px;background:var(--ink);color:#fff;min-width:28px}
   .rv-bar i+i{justify-content:flex-end;border-radius:0 99px 99px 0;background:#e4e4e4;color:var(--ink)}
-  .rv-bar b{font:400 calc(7*var(--u))/1 var(--display)}
+  .rv-bar b{font:400 calc(8*var(--u))/1 var(--display)}
   .rv-keys{display:flex;justify-content:space-between;gap:8px;margin-top:calc(5*var(--u));font:400 calc(5.4*var(--u))/1.2 var(--display);letter-spacing:calc(.25*var(--u));color:#6f6f6c}
   .rv-keys span:nth-child(2){font-family:var(--txt);text-transform:none;letter-spacing:0;text-align:center}
   /* phones: the board's phone layout - stats in two columns, one per side */
   @container (max-width:499.9px){
-    .rv-vs{grid-template-columns:1fr 1.1fr 1fr;gap:calc(5*var(--u))}
-    .rv-face img{width:calc(64*var(--u))}
-    .rv-art{height:calc(62*var(--u))}
+    .rv-hero{padding-left:calc(7*var(--u));padding-right:calc(7*var(--u))}
+    .rv-vs{grid-template-columns:1fr 1.15fr 1fr;gap:calc(4*var(--u))}
+    .rv-face img{width:calc(78*var(--u))}
+    .rv-art{height:calc(84*var(--u))}
+    .rv-name b{font-size:calc(9.4*var(--u));padding-left:calc(2*var(--u));padding-right:calc(2*var(--u))}
+    .rv-rib{font-size:calc(4.4*var(--u));padding-left:calc(4*var(--u));padding-right:calc(4*var(--u));white-space:nowrap}
     .rv-sl{display:none}
     .rv-live{flex-direction:column}
     .rv-stats{grid-template-columns:1fr 1fr}
