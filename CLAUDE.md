@@ -157,6 +157,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   each year). Full names for the card: `FULL_NAMES` in `src/data/members.js`.
   `src/pages/boxscores.astro` (`/boxscores/?year=`) draws each title game from 440-data
   `docs/boxscores/<id>.json` (pull_boxscores.py pulls championship games too).
+- Touchdown Syndicate leaderboard (`src/lib/td.js` boardView): a sliding Hit rate | Vs the odds switch. Vs the odds =
+  each pick a $100 bet at his odds (`pts`: hit +odds, or 10000/|odds| for a favorite; miss -100), sum per member;
+  avg odds = average chance to score turned back into odds. Picks with no odds on record don't count there.
 - `src/lib/keep-place.js` — stops the page jumping when a tap redraws a view (phones jumped, often to the
   bottom): `noteTap` (click, capture) remembers the tapped button, `keepPlace(() => redraw)` puts the same
   button (tag + data-* attributes) back where it was on screen and holds it while layout settles. Used by

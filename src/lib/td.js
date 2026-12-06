@@ -29,7 +29,7 @@ const SNOW = `<svg viewBox="-102.2 -78.7 874 874" aria-hidden="true"><path d="${
 
 let ME = null, NAMES = {}, M = [];            // M: member keys who can play
 let CUR = null, WEEKS = {}, PICKS = [];        // CUR: current.json; WEEKS: {n: wN.json}; PICKS: every pick this season
-let view = 'picks', sel = null, filt = 'All', q = '', wk = null;
+let view = 'picks', sel = null, filt = 'All', q = '', wk = null, lb = 'pct', lbWas = 'pct';
 try { const v = location.hash.slice(1); if (['picks', 'results', 'board'].includes(v)) view = v; } catch (e) {}
 
 const av = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
@@ -56,6 +56,11 @@ function parlay(w, picks) {
   const d = picks.reduce((x, p) => { const o = oddsOf(w, p.player_id, p); return x * (o ? dec(o) : 1); }, 1), stake = picks.length * STAKE;
   return { n: picks.length, stake, pay: stake * d, am: picks.length ? (d >= 2 ? '+' + Math.round((d - 1) * 100).toLocaleString('en-US') : '-' + Math.round(100 / (d - 1))) : '—' };
 }
+// Vs the odds: every pick counts as a $100 bet at his FanDuel odds. A hit pays what the
+// odds say (+500 -> +500, -150 -> +67), a miss costs 100. Above 0 = beating the odds.
+const UNIT = 100;
+const pts = (o, hit) => { o = +o; if (!o) return null; return hit ? (o > 0 ? o : (UNIT * 100) / -o) : -UNIT; };
+const sgn = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '') + Math.abs(Math.round(x)).toLocaleString('en-US');
 const od = (o) => `<span class="od" title="FanDuel anytime TD odds">${o ? esc(o) : '—'}</span>`;
 const timeLeft = () => { const s = Math.max(0, Date.parse(CUR.lock) - Date.now()) / 1000; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`; };
 
@@ -184,8 +189,15 @@ function boardView() {
     let n = 0; const lastHit = made.length ? tdsOf(made[made.length - 1].week, made[made.length - 1].player_id) > 0 : null;
     for (let i = made.length - 1; i >= 0 && (tdsOf(made[i].week, made[i].player_id) > 0) === lastHit; i--) n++;
     const owed = counted(PICKS.filter((p) => p.member_key === m && (p.week !== CUR.week || locked()))).length * STAKE;
-    return { m, made: made.length, hits, pct: made.length ? hits / made.length : 0, n, lastHit, lastWk: made.length ? made[made.length - 1].week : null, owed };
-  }).sort((a, b) => b.pct - a.pct || b.hits - a.hits || b.made - a.made);
+    // vs the odds (picks without odds on record don't count here)
+    let units = 0, bets = 0, oddsSum = 0;
+    made.forEach((p) => { const o = oddsOf(p.week, p.player_id, p), u = pts(o, tdsOf(p.week, p.player_id) > 0); if (u == null) return; units += u; bets++; oddsSum += 1 / dec(o); });
+    // typical odds: the average chance to score, turned back into odds (one +6000 flyer can't skew it)
+    const avgOdds = bets ? bets / oddsSum : 0;
+    return { m, made: made.length, hits, pct: made.length ? hits / made.length : 0, n, lastHit, lastWk: made.length ? made[made.length - 1].week : null, owed,
+      units, bets, avg: bets ? (avgOdds >= 2 ? '+' + Math.round((avgOdds - 1) * 100) : '\u2212' + Math.round(100 / (avgOdds - 1))) : '' };
+  }).sort(lb === 'odds' ? (a, b) => b.units - a.units || b.hits - a.hits || b.made - a.made : (a, b) => b.pct - a.pct || b.hits - a.hits || b.made - a.made);
+  const top = Math.max(1, ...st.map((s) => Math.abs(s.units)));
   const made = st.reduce((a, s) => a + s.made, 0), hits = st.reduce((a, s) => a + s.hits, 0);
   const won = weeks.filter((w) => { const p = counted(weekPicks(w)); return p.length && p.every((x) => tdsOf(w, x.player_id) > 0); }).length;
   const owedAll = st.reduce((a, s) => a + s.owed, 0);
@@ -196,7 +208,11 @@ function boardView() {
     <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${made ? Math.round(hits / made * 100) : 0}% of picks scored</span><span class="meter"><i style="width:${made ? hits / made * 100 : 0}%"></i></span></div></div>
     <div class="par"><div><small class="d">Picks made</small><b class="d">${made}</b></div><div><small class="d">Picks that hit</small><b class="d">${hits}</b></div><div><small class="d">Parlays won</small><b class="d">${won}<small style="display:inline;margin-left:6px">of ${weeks.length}</small></b></div><div class="hi"><small class="d">To collect</small><b class="d">${usd(owedAll)}</b></div></div>
     <div style="height:10px"></div>
-    <div class="lb">${st.map((s, i) => `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} picks</div>${streak(s)}</div><div class="pbw"><div class="pb"><i style="width:${s.pct * 100}%"></i></div></div><span class="pct d">${Math.round(s.pct * 100)}%<small class="owe">owes ${usd(s.owed)}</small></span></div>`).join('')}</div>`;
+    <div class="lbhd"><div class="seg d" id="lbseg"><span class="thumb"></span><button data-lb="pct" class="${lb === 'pct' ? 'on' : ''}">Hit rate</button><button data-lb="odds" class="${lb === 'odds' ? 'on' : ''}">Vs the odds</button></div>
+      <p class="lbn">${lb === 'odds' ? 'Each pick is a $100 bet at his odds: a hit at +500 scores +500, a miss scores \u2212100. Above 0 means you are beating the odds.' : 'Share of picks that scored a touchdown.'}</p></div>
+    <div class="lb">${st.map((s, i) => lb === 'odds'
+      ? `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} hit${s.bets ? ` \u00b7 avg odds ${s.avg}` : ''}</div>${streak(s)}</div><div class="pbw"><div class="pb dv"><i class="${s.units < 0 ? 'neg' : ''}" style="width:${Math.abs(s.units) / top * 50}%"></i></div></div><span class="pct d ${s.units > 0 ? 'up' : s.units < 0 ? 'dn' : ''}">${s.bets ? sgn(s.units) : '\u2014'}<small class="owe">owes ${usd(s.owed)}</small></span></div>`
+      : `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} picks</div>${streak(s)}</div><div class="pbw"><div class="pb"><i style="width:${s.pct * 100}%"></i></div></div><span class="pct d">${Math.round(s.pct * 100)}%<small class="owe">owes ${usd(s.owed)}</small></span></div>`).join('')}</div>`;
 }
 
 // --- the sticky bar ----------------------------------------------------------------------
@@ -209,6 +225,13 @@ function barView() {
   else bar.innerHTML = `<div class="w"><small class="d">Your pick is in</small><b>${esc(mine.player_name)}</b>${od(oddsOf(CUR.week, mine.player_id, mine))}<span class="bsub"><span class="pos" data-p="${esc(mine.pos)}">${esc(mine.pos)}</span>${CUR.players[mine.player_id]?.inj === 'O' ? 'He’s been ruled out. Switch before Sun noon' : `${esc(mine.team)} · change by Sun noon`}</span></div><button class="btn d ghost" data-drop>Take it back</button>`;
 }
 
+// the leaderboard switch slides from the old choice to the new one (the view is rebuilt underneath it)
+function slideLb() {
+  const seg = $('#lbseg'); if (!seg) return;
+  const th = seg.querySelector('.thumb'), at = (b) => { th.style.left = b.offsetLeft + 'px'; th.style.width = b.offsetWidth + 'px'; };
+  th.style.transition = 'none'; at(seg.querySelector(`[data-lb="${lbWas}"]`)); th.offsetWidth; th.style.transition = '';
+  at(seg.querySelector('.on')); lbWas = lb;
+}
 function moveThumb() { const on = $('#tabs .on'), th = $('#tabs .thumb'); if (on && th) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; } }
 const snapThumb = () => { const th = $('#tabs .thumb'); if (!th) return; th.style.transition = 'none'; moveThumb(); th.offsetWidth; th.style.transition = ''; };
 addEventListener('resize', snapThumb);
@@ -236,6 +259,7 @@ function render() {
     $('#view').innerHTML = view === 'picks' ? (locked() ? liveView() : picksView()) : view === 'results' ? resultsView() : boardView();
     fitSlip();
     barView();
+    slideLb();
   });
 }
 
@@ -265,6 +289,7 @@ root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
   if (d.v) { view = d.v; try { history.replaceState(null, '', '#' + view); } catch (err) {} sel = null; render(); return; }
+  if (d.lb) { if (d.lb !== lb) { lbWas = lb; lb = d.lb; render(); } return; }
   if (d.f) { filt = d.f; render(); return; }
   if (d.w) { wk = +d.w; render(); return; }
   if (d.p) { if (locked()) return; if (!ME) { toast('Log in to make your pick.'); return; } const mine = curPicks()[ME.key]; if (mine?.player_id === d.p) return; sel = sel === d.p ? null : d.p; render(); return; }

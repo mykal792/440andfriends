@@ -215,3 +215,13 @@ body.td-bar .lc-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 
 /* the page holds its own place on redraws (src/lib/keep-place.js); browser scroll anchoring would fight it */
 .tds #view{overflow-anchor:none}
+
+/* leaderboard: Hit rate | Vs the odds switch, and the vs-the-odds bar (green right of center = beating
+   the odds, loss red left = behind them) */
+.tds .lbhd{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 12px}
+.tds .lbn{margin:0;flex:1 1 260px;font-size:13px;color:var(--mute)}
+.tds .pb.dv{position:relative;overflow:visible;background:var(--panel)}
+.tds .pb.dv::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:2px;background:var(--mute)}
+.tds .pb.dv i{position:absolute;top:0;left:50%;background:#2eb57b;border-radius:0 9px 9px 0}
+.tds .pb.dv i.neg{left:auto;right:50%;background:#ff697b;border-radius:9px 0 0 9px}
+.tds .pct.up{color:#2eb57b}.tds .pct.dn{color:#ff697b}
