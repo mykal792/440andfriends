@@ -29,23 +29,33 @@ function liveGame(cfg: any, live: any, a: string, b: string) {
   return { mine: +A.score || 0, theirs: +B.score || 0, pm: +A.projected || 0, pt: +B.projected || 0, status: live.status || 'live' };
 }
 
+// the small trophy on a meter: the cup from the trophy art, in a white circle. The Cyber Trophy
+// (redhair) is a branding iron, too thin at this size, so it gets its T mark instead.
+const T_MARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#333" d="M3.2 6.6C6.4 5.1 9.2 4.6 12 4.6s5.6.5 8.8 2l-.9 1.9c-1.6-.7-3.1-1.2-4.8-1.4-.6.1-1 .5-1.2 1.1L12 19.4l-1.9-11.2c-.2-.6-.6-1-1.2-1.1-1.7.2-3.2.7-4.8 1.4z"/></svg>`;
+const icon = (r: any) => r.key === 'redhair' ? T_MARK : `<img src="${DATA}rivalry/trophies/${r.key}-cup.svg" alt="">`;
+
 function strip(cfg: any, live: any) {
   const rows = cfg.rivalries.map((r: any) => {
     const [a, b] = r.members, g = liveGame(cfg, live, a, b);
     if (!g) return '';
     const p = Math.round(winChance(g) * 100);
     const face = (k: string) => `<img src="${DATA}avatars/${k}.svg" alt="" width="40" height="40" loading="lazy">`;
+    // the trophy rides the meter: it sits closer to whoever is more likely to win (center = a coin flip)
+    const x = Math.min(94, Math.max(6, 100 - p));
     return `<a class="rvp-row" href="#${r.key}">
       <span class="rvp-nm">${face(a)}<b>${esc(nm(a))}</b></span>
       <span class="rvp-sc"><b class="${g.mine >= g.theirs ? 'up' : ''}">${g.mine.toFixed(2)}</b><i>–</i><b class="${g.theirs >= g.mine ? 'up' : ''}">${g.theirs.toFixed(2)}</b></span>
       <span class="rvp-nm r"><b>${esc(nm(b))}</b>${face(b)}</span>
-      <span class="rvp-bar" role="img" aria-label="Win chance: ${esc(nm(a))} ${p}%, ${esc(nm(b))} ${100 - p}%"><i style="flex:${Math.max(p, 4)}"><em>${p}%</em></i><i style="flex:${Math.max(100 - p, 4)}"><em>${100 - p}%</em></i></span>
-      <span class="rvp-tro">${esc(r.trophy)}</span>
+      <span class="rvp-meter" role="img" aria-label="${esc(r.trophy)}, win chance: ${esc(nm(a))} ${p}%, ${esc(nm(b))} ${100 - p}%">
+        <em class="${p >= 50 ? 'up' : ''}">${p}%</em>
+        <span class="rvp-track"><i class="rvp-fill" style="left:${Math.min(x, 50)}%;width:${Math.abs(x - 50)}%"></i><span class="rvp-mark" style="left:${x}%">${icon(r)}</span></span>
+        <em class="${p <= 50 ? 'up' : ''}">${100 - p}%</em>
+      </span>
     </a>`;
   }).join('');
   if (!rows) return '';
   const st = live.status === 'live' ? 'Live now' : 'This week';
-  return `<section class="rvp-live" aria-label="Rivalry Week scores"><h2 class="rvp-lh"><i></i>${st} · Week ${cfg.week}<span>Win chance</span></h2>${rows}</section>`;
+  return `<section class="rvp-live" aria-label="Rivalry Week scores"><h2 class="dp-sec rvp-lh"><span><i></i>${st} · Week ${cfg.week}</span></h2>${rows}</section>`;
 }
 
 function story(r: any, s: Story, bet: string | null, canEdit: boolean) {

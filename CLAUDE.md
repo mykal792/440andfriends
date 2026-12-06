@@ -165,8 +165,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   button (tag + data-* attributes) back where it was on screen and holds it while layout settles. Used by
   td.js and rps.js render(); use it for any new view that rebuilds with innerHTML on a tap.
 - `src/pages/rivalry.astro` + `src/lib/rivalry-page.ts` — Rivalry Week page: banner + intro, a jump button per
-  rivalry, during Week 13 a strip with all five live games + win chance (refreshes every minute), then each
-  rivalry's board (the drawer's `rivalryProfile` in page mode: pair in rivalries.json order, VS, "2025 Champion"
+  rivalry, during Week 13 a strip with all five live games (rows split by thin rules, no box; the trophy's cup rides
+  each meter toward the likelier winner, the Cyber Trophy as a T in a circle; refreshes every minute), then each
+  rivalry on plain white (only the stats sit in a gray box with white stat boxes): the board (the drawer's `rivalryProfile` in page mode: pair in rivalries.json order, VS, "2025 Champion"
   ribbon, faces/names link to profiles) + stats + story (History / The Trophy folded with "Say more", The Bet).
   Words from 440-data `rivalry/stories.json`; a bet the two rivals save on the site (Supabase `rivalry_bets`,
   `set_rivalry_bet()`, migration 020; members of each pair are listed in that table) replaces stories.json's.

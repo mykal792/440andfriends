@@ -46,14 +46,16 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   @media (hover:hover){.rvp-jump a:hover{background:var(--ink);color:#fff}}
   .rvp-soon{text-align:center;font:400 14px/1.4 var(--display);color:#a2a0a0;margin:40px 0}
 
-  /* every rivalry: the board in a gray container. Container corner = card corner + container padding */
+  /* every rivalry on plain white: header and story open, only the stats in a gray box (white stat boxes).
+     Gray box corner = stat box corner + the box's padding */
   .rvp-list,.rvp-strip{container-type:inline-size}
   .rvp-riv,.rvp-live{--u:calc(min(100cqw,960px) / 406);--pad:calc(10.4*var(--u))}
   @container (max-width:499.9px){.rvp-riv,.rvp-live{--u:calc(100cqw / 254.33)}}
-  /* phones: the board inside is laid out on the gray box's inside width (its own container), so its
-     unit is 0.918 of the box's: card corner 10.8 x 0.918 = 9.92 + 10.4 padding = 20.32 */
-  @media (max-width:531.9px){.rvp-riv{container-type:inline-size;border-radius:calc(20.32*var(--u))}}
-  .rvp-riv{max-width:calc(370*var(--u) + 2*var(--pad));margin:clamp(40px,6vw,64px) auto 0;padding:var(--pad);box-sizing:border-box;background:#e4e4e4;border-radius:calc(10.8*var(--u) + var(--pad));scroll-margin-top:96px;--side:var(--pad)}
+  .rvp-riv{max-width:calc(370*var(--u));margin:clamp(56px,7vw,80px) auto 0;scroll-margin-top:96px;--side:0px}
+  .rvp-riv .rv-hero{background:none;padding:0;border-radius:0}
+  .rvp-riv .rv-stats{margin:0;padding:var(--pad);background:#e4e4e4;border-radius:calc(10.8*var(--u) + var(--pad))}
+  .rvp-riv .rv-stats::after{display:none}
+  @container (max-width:499.9px){.rvp-riv .rv-stats{column-gap:var(--pad)}}
   .rvp-riv .rv{max-width:none}
   .rvp-riv .rv-face{text-decoration:none}
   .rvp-riv .rv-name a{display:block;width:100%;color:inherit;text-decoration:none}
@@ -67,7 +69,8 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .rvp-riv .rv-res{white-space:nowrap}
 
   /* the story: History / The Trophy / The Bet */
-  .rvp-story{display:grid;gap:calc(10*var(--u));padding:calc(10*var(--u)) calc(10*var(--u)) calc(11*var(--u))}
+  .rvp-story{display:grid;gap:calc(10*var(--u));padding:calc(4*var(--u)) 0 0;background:none;border-radius:0}
+  .rvp-story h3{padding:0}
   .rvp-story h3{display:flex;align-items:center;gap:10px}
   .rvp-story h3::after{display:none}
   .rvp-blk h3{font-size:max(calc(8*var(--u)),13px);padding:0}
@@ -87,28 +90,36 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .rvp-err{margin:6px 0 0;font:500 13px/1.3 var(--txt);color:#ed402e}
 
   /* Rivalry Week: the five live games */
-  .rvp-live{max-width:calc(370*var(--u) + 2*var(--pad));margin:28px auto 0;padding:var(--pad);box-sizing:border-box;background:#e4e4e4;border-radius:calc(10.8*var(--u) + var(--pad));display:grid;gap:calc(6*var(--u))}
-  .rvp-lh{display:flex;align-items:center;gap:8px;margin:calc(2*var(--u)) calc(4*var(--u)) calc(1*var(--u));font:400 max(calc(7*var(--u)),13px)/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+  .rvp-live{--cap:#a2a0a0;max-width:calc(370*var(--u));margin:28px auto 0}
+  .rvp-lh{margin:0 0 calc(2*var(--u))}
+  .rvp-lh span{display:inline-flex;align-items:center;gap:8px;text-transform:uppercase}
   .rvp-lh i{width:8px;height:8px;border-radius:50%;background:#2eb57b;box-shadow:0 0 0 3px #2eb57b33}
-  .rvp-lh span{margin-left:auto;font-size:max(calc(5.4*var(--u)),10px);color:#6f6f6c}
-  .rvp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;row-gap:calc(5*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));background:#fff;border-radius:calc(10.8*var(--u));color:var(--ink);text-decoration:none}
-  @media (hover:hover){.rvp-row:hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+  /* one row per game, split by thin inset rules (no boxes) */
+  .rvp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;row-gap:calc(5*var(--u));padding:calc(8*var(--u)) calc(4*var(--u));color:var(--ink);text-decoration:none;border-radius:calc(8*var(--u));position:relative}
+  .rvp-row+.rvp-row::before{content:'';position:absolute;top:0;left:calc(4*var(--u));right:calc(4*var(--u));height:1px;background:#e4e4e4}
+  @media (hover:hover){.rvp-row:hover{background:#8aebc133}.rvp-row:hover::before,.rvp-row:hover+.rvp-row::before{opacity:0}}
   .rvp-nm{display:flex;align-items:center;gap:8px;min-width:0}.rvp-nm.r{justify-content:flex-end}
   .rvp-nm img{width:max(calc(16*var(--u)),30px);height:auto;flex:none}
   .rvp-nm b{font:400 max(calc(7.4*var(--u)),12px)/1 var(--display);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rvp-sc{display:flex;align-items:baseline;gap:8px;font:400 max(calc(9*var(--u)),15px)/1 var(--display)}
   .rvp-sc b{color:#a2a0a0}.rvp-sc b.up{color:var(--ink)}.rvp-sc i{font-style:normal;color:#a2a0a0}
-  .rvp-bar{grid-column:1/-1;display:flex;gap:3px;height:max(calc(8*var(--u)),16px)}
-  .rvp-bar i{display:flex;align-items:center;padding:0 8px;border-radius:99px 0 0 99px;background:var(--ink);color:#fff;min-width:0}
-  .rvp-bar i+i{justify-content:flex-end;border-radius:0 99px 99px 0;background:#e4e4e4;color:var(--ink)}
-  .rvp-bar em{font:400 max(calc(5.2*var(--u)),10px)/1 var(--display);font-style:normal}
-  .rvp-tro{grid-column:1/-1;margin-top:-2px;text-align:center;font:500 max(calc(5.2*var(--u)),11px)/1 var(--txt);color:#6f6f6c}
+  /* the meter: a track with a center tick; the trophy slides toward the likelier winner, a dark fill from the center to it */
+  .rvp-meter{grid-column:1/-1;margin-top:max(calc(4*var(--u)),8px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+  .rvp-meter em{min-width:3.2em;font:400 max(calc(6.4*var(--u)),12px)/1 var(--display);font-style:normal;color:#a2a0a0}
+  .rvp-meter em:last-child{text-align:right}.rvp-meter em.up{color:var(--ink)}
+  .rvp-track{position:relative;height:max(calc(4*var(--u)),7px);border-radius:99px;background:#e4e4e4}
+  .rvp-track::after{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:#c9c9c9}
+  .rvp-fill{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:99px;transition:left .8s ease,width .8s ease}
+  .rvp-mark{--s:max(calc(17*var(--u)),32px);position:absolute;z-index:1;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #e4e4e4;transition:left .8s ease}
+  .rvp-mark img{width:72%;height:72%;object-fit:contain}
+  .rvp-mark svg{width:62%;height:62%}
   /* phones: no faces in the strip, so the whole names fit */
   @container (max-width:499.9px){
     .rvp-row{column-gap:6px}
     .rvp-nm img{display:none}
     .rvp-nm b{font-size:11.5px;letter-spacing:.02em}
     .rvp-sc{gap:4px;font-size:15px}
+    .rvp-meter{gap:6px}
   }
   @media (max-width:600px){.rvp-intro{font-size:14px}}
 </style>
