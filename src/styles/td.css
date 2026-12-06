@@ -238,3 +238,9 @@ body.td-bar .lc-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .tds .rules::details-content{height:0;overflow:hidden;transition:height .3s,content-visibility .3s allow-discrete}
 .tds .rules[open]::details-content{height:auto}
 @media (hover:hover){.tds .rules summary:hover .chev{background:var(--mint)}}
+
+/* The tab view: season total on the right of the top box */
+.tds .lock .tot{text-align:right}
+.tds .lock .tot b{font-size:28px;margin-top:4px}
+@media (max-width:600px){.tds .lock .tot{text-align:left}}
+@media (max-width:600px){.tds #tabs{gap:0}.tds #tabs button{flex:1 1 auto;padding:14px 2px 12px;font-size:11px;letter-spacing:.02em}.tds .lock:has(.tot){grid-template-columns:minmax(0,1fr) auto}.tds .lock .tot{text-align:right}.tds .lock .tot b{font-size:22px}}

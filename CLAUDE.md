@@ -221,4 +221,4 @@ Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
 add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
 domain's DNS (at Whois) at GitHub Pages.
 
-- TD leaderboard switch: Hit rate (default) | Vs the odds | The tab. "Owes" lives only in The tab. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).

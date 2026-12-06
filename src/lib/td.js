@@ -30,7 +30,7 @@ const SNOW = `<svg viewBox="-102.2 -78.7 874 874" aria-hidden="true"><path d="${
 let ME = null, NAMES = {}, M = [];            // M: member keys who can play
 let CUR = null, WEEKS = {}, PICKS = [];        // CUR: current.json; WEEKS: {n: wN.json}; PICKS: every pick this season
 let view = 'picks', sel = null, filt = 'All', q = '', wk = null, lb = 'pct', lbWas = 'pct';
-try { const v = location.hash.slice(1); if (['picks', 'results', 'board'].includes(v)) view = v; } catch (e) {}
+try { const v = location.hash.slice(1); if (['picks', 'results', 'board', 'tab'].includes(v)) view = v; } catch (e) {}
 
 const av = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
 const badge = (t) => `<span class="tb" style="background:${TC[t] || '#555555'}">${esc(t)}</span>`;
@@ -182,7 +182,7 @@ function resultsView() {
 // --- Leaderboard ------------------------------------------------------------------------
 function boardView() {
   if (!ME) return `<p class="tdn"><b>Log in to see the leaderboard.</b> <a href="${BASE}/login/">Log in</a> with your league email.</p>`;
-  const weeks = doneWeeks();
+  const weeks = doneWeeks(), by = view === 'tab' ? 'tab' : lb;
   const st = M.map((m) => {
     const mine = weeks.map((w) => counted(weekPicks(w)).find((p) => p.member_key === m));
     const made = mine.filter(Boolean), hits = made.filter((p) => tdsOf(p.week, p.player_id) > 0).length;
@@ -196,8 +196,8 @@ function boardView() {
     const avgOdds = bets ? bets / oddsSum : 0;
     return { m, made: made.length, hits, pct: made.length ? hits / made.length : 0, n, lastHit, lastWk: made.length ? made[made.length - 1].week : null, owed,
       units, bets, avg: bets ? (avgOdds >= 2 ? '+' + Math.round((avgOdds - 1) * 100) : '\u2212' + Math.round(100 / (avgOdds - 1))) : '' };
-  }).sort(lb === 'odds' ? (a, b) => b.units - a.units || b.hits - a.hits || b.made - a.made
-    : lb === 'tab' ? (a, b) => b.owed - a.owed || (NAMES[a.m] || a.m).localeCompare(NAMES[b.m] || b.m)
+  }).sort(by === 'odds' ? (a, b) => b.units - a.units || b.hits - a.hits || b.made - a.made
+    : by === 'tab' ? (a, b) => b.owed - a.owed || (NAMES[a.m] || a.m).localeCompare(NAMES[b.m] || b.m)
     : (a, b) => b.pct - a.pct || b.hits - a.hits || b.made - a.made);
   const topOwed = Math.max(STAKE, ...st.map((s) => s.owed));
   const top = Math.max(1, ...st.map((s) => Math.abs(s.units)));
@@ -207,15 +207,15 @@ function boardView() {
   const when = (s) => s.lastWk === weeks[weeks.length - 1] ? 'last week' : 'last time';
   const icon = (s) => !s.made ? '' : s.lastHit ? (s.n >= 3 ? `<span class="sti" title="On fire: hit ${s.n} in a row">${FIRE}</span>` : '') : `<span class="sti" title="Cold: missed ${s.n === 1 ? when(s) : s.n + ' in a row'}">${SNOW}</span>`;
   const streak = (s) => !s.made ? '<div class="ln stx">No picks yet</div>' : `<div class="ln stx">${s.n === 1 ? `${s.lastHit ? 'Hit' : 'Missed'} ${when(s)}` : `${s.lastHit ? 'Hit' : 'Missed'} ${s.n} in a row`}</div>`;
+  if (by === 'tab') return `<div class="lock"><div><b class="d">${CUR.season} tab</b><small>$${STAKE.toFixed(2)} a pick, added up all season. The commish collects at the end.</small></div><div class="tot"><small class="d">To collect</small><b class="d">${usd(owedAll)}</b></div></div>
+    <div class="lb">${st.map((s, i) => `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}</div><div class="ln">${Math.round(s.owed / STAKE)} pick${Math.round(s.owed / STAKE) === 1 ? '' : 's'} \u00d7 ${usd(STAKE)}</div></div><div class="pbw"><div class="pb"><i style="width:${s.owed / topOwed * 100}%"></i></div></div><span class="pct d">${usd(s.owed)}</span></div>`).join('')}</div>`;
   return `<div class="lock"><div><b class="d">${CUR.season} season</b><small>${weeks.length ? `${weeks.length} week${weeks.length > 1 ? 's' : ''} played` : 'The first results come in after Sunday'}</small></div>
     <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${made ? Math.round(hits / made * 100) : 0}% of picks scored</span><span class="meter"><i style="width:${made ? hits / made * 100 : 0}%"></i></span></div></div>
     <div class="par"><div><small class="d">Picks made</small><b class="d">${made}</b></div><div><small class="d">Picks that hit</small><b class="d">${hits}</b></div><div><small class="d">Parlays won</small><b class="d">${won}<small style="display:inline;margin-left:6px">of ${weeks.length}</small></b></div><div class="hi"><small class="d">To collect</small><b class="d">${usd(owedAll)}</b></div></div>
     <div style="height:10px"></div>
-    <div class="lbhd"><div class="seg d" id="lbseg"><span class="thumb"></span><button data-lb="pct" class="${lb === 'pct' ? 'on' : ''}">Hit rate</button><button data-lb="odds" class="${lb === 'odds' ? 'on' : ''}">Vs the odds</button><button data-lb="tab" class="${lb === 'tab' ? 'on' : ''}">The tab</button></div>
-      <p class="lbn">${lb === 'odds' ? 'Each pick is a $100 bet at his odds: a hit at +500 scores +500, a miss scores \u2212100. Above 0 means you are beating the odds.' : lb === 'tab' ? `$${STAKE.toFixed(2)} a pick, added up all season. The commish collects at the end.` : 'Share of picks that scored a touchdown.'}</p></div>
-    <div class="lb">${st.map((s, i) => lb === 'tab'
-      ? `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}</div><div class="ln">${Math.round(s.owed / STAKE)} pick${Math.round(s.owed / STAKE) === 1 ? '' : 's'} \u00d7 ${usd(STAKE)}</div></div><div class="pbw"><div class="pb"><i style="width:${s.owed / topOwed * 100}%"></i></div></div><span class="pct d">${usd(s.owed)}</span></div>`
-      : lb === 'odds'
+    <div class="lbhd"><div class="seg d" id="lbseg"><span class="thumb"></span><button data-lb="pct" class="${lb === 'pct' ? 'on' : ''}">Hit rate</button><button data-lb="odds" class="${lb === 'odds' ? 'on' : ''}">Vs the odds</button></div>
+      <p class="lbn">${lb === 'odds' ? 'Each pick is a $100 bet at his odds: a hit at +500 scores +500, a miss scores \u2212100. Above 0 means you are beating the odds.' : 'Share of picks that scored a touchdown.'}</p></div>
+    <div class="lb">${st.map((s, i) => lb === 'odds'
       ? `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} hit${s.bets ? ` \u00b7 avg odds ${s.avg}` : ''}</div>${streak(s)}</div><div class="pbw"><div class="pb dv"><i class="${s.units < 0 ? 'neg' : ''}" style="width:${Math.abs(s.units) / top * 50}%"></i></div></div><span class="pct d ${s.units > 0 ? 'up' : s.units < 0 ? 'dn' : ''}">${s.bets ? sgn(s.units) : '\u2014'}</span></div>`
       : `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} picks</div>${streak(s)}</div><div class="pbw"><div class="pb"><i style="width:${s.pct * 100}%"></i></div></div><span class="pct d">${Math.round(s.pct * 100)}%</span></div>`).join('')}</div>`;
 }
@@ -258,7 +258,7 @@ function render() {
   root.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === view));
   $('#t1').innerHTML = locked() ? '<i class="ld"></i>Live' : 'Make picks';
   moveThumb();
-  $('#sub').textContent = view === 'picks' ? (locked() ? `Game day · Week ${CUR.week} · who has scored so far` : `Anytime touchdown · Week ${CUR.week} · ${CUR.season} season`) : view === 'results' ? 'Who hit, week by week' : `Hit rate · ${CUR.season} season`;
+  $('#sub').textContent = view === 'picks' ? (locked() ? `Game day · Week ${CUR.week} · who has scored so far` : `Anytime touchdown · Week ${CUR.week} · ${CUR.season} season`) : view === 'results' ? 'Who hit, week by week' : view === 'tab' ? `What everyone owes · ${CUR.season} season` : `Leaderboard · ${CUR.season} season`;
   // rebuilt in one go, holding the tapped button where it was on screen (phones jumped)
   keepPlace(() => {
     $('#view').innerHTML = view === 'picks' ? (locked() ? liveView() : picksView()) : view === 'results' ? resultsView() : boardView();
