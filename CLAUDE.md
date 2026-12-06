@@ -117,7 +117,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
   7-day forfeit). Bell notices are kind 'rps'. Home "What's new" shows a "Your turn" reminder
   (key 'r'); `/rps/#m-<id>` opens that match. Hand art: `src/components/rps/`.
-- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid) and `[key].astro`
+- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
+  4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
   `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
   rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.

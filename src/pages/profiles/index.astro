@@ -12,13 +12,19 @@ import Widget from '../../components/Widget.astro';
 <style is:global>
   .s4-profiles{padding:12px 0 72px}
   html .s4-profiles [data-widget=profiles] .pp{padding-left:0;padding-right:0}
-  /* iPads and up: 3 rows of 4 (even rows) */
+  /* even rows: iPads/tablets 4 rows of 3 (faces capped so the grid suits a tablet screen),
+     laptops/desktops (a mouse and 1101px+) 2 rows of 6 across the page */
   @media (min-width:601px){
-    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:940px}
-    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 3*var(--gap)) / 4);width:auto}
+    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:min(100%,560px)}
+    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 2*var(--gap)) / 3);width:auto}
     html .s4-profiles [data-widget=profiles] .pp-card img{width:100%;height:auto}
   }
-  @media (min-width:1101px){ html .s4-profiles [data-widget=profiles] .pp-name{font-size:19px;height:50px;line-height:50px;margin-top:16px} }
+  @media (min-width:1101px) and (hover:hover) and (pointer:fine){
+    html .s4-profiles [data-widget=profiles]{--gap:24px}
+    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:none}
+    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 5*var(--gap)) / 6)}
+    html .s4-profiles [data-widget=profiles] .pp-name{font-size:16px;height:42px;line-height:42px;margin-top:12px}
+  }
   /* phones: two columns that reach the 16px page margins */
   @media (max-width:600px){
     html .s4-profiles [data-widget=profiles]{--gap:14px;--row-gap:18px}
