@@ -1,13 +1,15 @@
 ---
-// Records: the Hall of Records, the same widget the Wix site shows (440-data docs/record-book.html:
-// all-time standings, player spotlight, the record categories and each record's box score).
+// Records: the Hall of Records (440-data docs/site-record-book.html, the new site's copy of the Wix
+// record-book.html: all-time standings, player spotlight, the record categories and each record's
+// box score). On a desktop with 1100px+ of room it switches to a wide layout (standings | spotlight,
+// menu | record | box score) and the page runs up to 1200px wide (DESIGN.md: wide width).
 // Its data is 440-data records.json (build_records.py) + boxscores/<id>.json.
 import Base from '../layouts/Base.astro';
 import Widget from '../components/Widget.astro';
 ---
 <Base title="Records">
   <div class="s4-records">
-    <Widget file="record-book.html" id="records" label="The Hall of Records" />
+    <Widget file="site-record-book.html" id="records" label="The Hall of Records" />
   </div>
 </Base>
 <script>
@@ -28,4 +30,8 @@ import Widget from '../components/Widget.astro';
 </script>
 <style is:global>
   .s4-records{padding:12px 0 72px}
+  /* wide desktop (mouse + room): the record book has its own desktop layout, so it may use 1200px */
+  @media (min-width:1150px) and (hover:hover) and (pointer:fine){
+    .s4-page:has(.s4-records){width:min(calc(100% - 2*var(--gut)),1200px)}
+  }
 </style>

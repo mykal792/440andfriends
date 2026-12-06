@@ -179,8 +179,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   can rewrite all three parts on the site (one Edit button; Supabase `rivalry_bets` history/trophy/body,
   `set_rivalry_story()`, migrations 020 + 021; members of each pair are listed in that table); empty = stories.json's.
   The rivalry look is shared with the drawer in `src/styles/rivalry.css`.
-- `src/pages/records.astro` — Records: the 440-data `record-book.html` widget, the same one the Wix site shows (all-time
-  standings, player spotlight, record categories, box score), from `records.json` + `boxscores/<id>.json`.
+- `src/pages/records.astro` — Records: the 440-data `site-record-book.html` widget, the new site's copy of the Wix
+  `record-book.html` (never edit that one): all-time standings, player spotlight, record categories, box score, from
+  `records.json` + `boxscores/<id>.json`. With a mouse and 1100px+ of room it draws a wide layout (drawWide: 1 unit =
+  2px; standings | spotlight, menu | record | box score) and the page runs to 1200px. Phone/iPad keep the old layout.
   widget.js also points code-built folder paths ("avatars-profile/" + who + ".svg") at 440-data.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
