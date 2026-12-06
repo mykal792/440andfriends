@@ -12,6 +12,8 @@ import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
 
 const root = document.getElementById('rps');
+let howOpen = false;                                   // the How it works box stays as you left it across redraws
+root.addEventListener('toggle', (e) => { if (e.target.matches?.('details.how')) howOpen = e.target.open; }, true);
 const BASE = root.dataset.base;
 const $ = (s) => root.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -115,14 +117,14 @@ function play() {
       ${wait.map(card).join('') || '<div class="empty">No throws out right now.</div>'}</div>` : ''}
   </div><div>
     <div class="sec"><h2 class="d">Around the league</h2>${feed.length ? `<div class="feed">${feed.map(feedRow).join('')}</div>` : '<div class="empty">No finished matches yet. Be the first.</div>'}</div>
-    <div class="note"><b>How it works.</b> Pick who and how long: best of 3, 5 or 7. The challenger throws first. The other guy answers without seeing it, then both throws show.
+    <details class="note how"${howOpen ? ' open' : ''}><summary><b>How it works</b><i class="chev" aria-hidden="true"></i></summary><div>Pick who and how long: best of 3, 5 or 7. The challenger throws first. The other guy answers without seeing it, then both throws show.
       Whoever answered throws first next round, so it goes back and forth. Ties replay. First to 2, 3 or 4 round wins takes the match.
       The big numbers on a card are round wins.<br><br>
       <b>Alerts.</b> Site bell: challenged, your turn, match over, nudges (one nudge a day per match).
       One email if a throw has sat for 5 days. After 7 days with no throw, the guy who was waiting wins by forfeit.<br><br>
       <b>Public matches.</b> Flip a match to Public when it's settling something (a tie in the Dot Pot, a bet). The whole league gets a bell notice,
       it shows under Live for the league, and anyone can tap in and watch it round by round. A throw stays hidden until it's answered.
-      Everything else stays between the two of you until it's over; then anyone can tap a result to see the throws.</div>
+      Everything else stays between the two of you until it's over; then anyone can tap a result to see the throws.</div></details>
   </div></div>`;
 }
 const playing = () => ME && !NOT_PLAYERS.includes(ME.key);

@@ -209,3 +209,15 @@ html.rps-lock{overflow:hidden}
 
 /* the page holds its own place on redraws (src/lib/keep-place.js) */
 .rps #view{overflow-anchor:none}
+
+/* How it works folds up (closed by default) */
+.rps details.how{interpolate-size:allow-keywords}
+.rps .how summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.rps .how summary::-webkit-details-marker{display:none}
+.rps .how[open] summary{margin-bottom:8px}
+.rps .how .chev{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;position:relative}
+.rps .how .chev::before{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;border:solid #6f6f6c;border-width:0 2px 2px 0;transform:translate(-50%,-70%) rotate(45deg);transition:transform .3s}
+.rps .how[open] .chev::before{transform:translate(-50%,-30%) rotate(225deg)}
+.rps .how::details-content{height:0;overflow:hidden;transition:height .3s,content-visibility .3s allow-discrete}
+.rps .how[open]::details-content{height:auto}
+@media (hover:hover){.rps .how summary:hover .chev{background:var(--mint)}}

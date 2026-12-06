@@ -196,7 +196,10 @@ function boardView() {
     const avgOdds = bets ? bets / oddsSum : 0;
     return { m, made: made.length, hits, pct: made.length ? hits / made.length : 0, n, lastHit, lastWk: made.length ? made[made.length - 1].week : null, owed,
       units, bets, avg: bets ? (avgOdds >= 2 ? '+' + Math.round((avgOdds - 1) * 100) : '\u2212' + Math.round(100 / (avgOdds - 1))) : '' };
-  }).sort(lb === 'odds' ? (a, b) => b.units - a.units || b.hits - a.hits || b.made - a.made : (a, b) => b.pct - a.pct || b.hits - a.hits || b.made - a.made);
+  }).sort(lb === 'odds' ? (a, b) => b.units - a.units || b.hits - a.hits || b.made - a.made
+    : lb === 'tab' ? (a, b) => b.owed - a.owed || (NAMES[a.m] || a.m).localeCompare(NAMES[b.m] || b.m)
+    : (a, b) => b.pct - a.pct || b.hits - a.hits || b.made - a.made);
+  const topOwed = Math.max(STAKE, ...st.map((s) => s.owed));
   const top = Math.max(1, ...st.map((s) => Math.abs(s.units)));
   const made = st.reduce((a, s) => a + s.made, 0), hits = st.reduce((a, s) => a + s.hits, 0);
   const won = weeks.filter((w) => { const p = counted(weekPicks(w)); return p.length && p.every((x) => tdsOf(w, x.player_id) > 0); }).length;
@@ -208,11 +211,13 @@ function boardView() {
     <div class="row"><span class="d" style="font-size:13px;white-space:nowrap">${made ? Math.round(hits / made * 100) : 0}% of picks scored</span><span class="meter"><i style="width:${made ? hits / made * 100 : 0}%"></i></span></div></div>
     <div class="par"><div><small class="d">Picks made</small><b class="d">${made}</b></div><div><small class="d">Picks that hit</small><b class="d">${hits}</b></div><div><small class="d">Parlays won</small><b class="d">${won}<small style="display:inline;margin-left:6px">of ${weeks.length}</small></b></div><div class="hi"><small class="d">To collect</small><b class="d">${usd(owedAll)}</b></div></div>
     <div style="height:10px"></div>
-    <div class="lbhd"><div class="seg d" id="lbseg"><span class="thumb"></span><button data-lb="pct" class="${lb === 'pct' ? 'on' : ''}">Hit rate</button><button data-lb="odds" class="${lb === 'odds' ? 'on' : ''}">Vs the odds</button></div>
-      <p class="lbn">${lb === 'odds' ? 'Each pick is a $100 bet at his odds: a hit at +500 scores +500, a miss scores \u2212100. Above 0 means you are beating the odds.' : 'Share of picks that scored a touchdown.'}</p></div>
-    <div class="lb">${st.map((s, i) => lb === 'odds'
-      ? `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} hit${s.bets ? ` \u00b7 avg odds ${s.avg}` : ''}</div>${streak(s)}</div><div class="pbw"><div class="pb dv"><i class="${s.units < 0 ? 'neg' : ''}" style="width:${Math.abs(s.units) / top * 50}%"></i></div></div><span class="pct d ${s.units > 0 ? 'up' : s.units < 0 ? 'dn' : ''}">${s.bets ? sgn(s.units) : '\u2014'}<small class="owe">owes ${usd(s.owed)}</small></span></div>`
-      : `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} picks</div>${streak(s)}</div><div class="pbw"><div class="pb"><i style="width:${s.pct * 100}%"></i></div></div><span class="pct d">${Math.round(s.pct * 100)}%<small class="owe">owes ${usd(s.owed)}</small></span></div>`).join('')}</div>`;
+    <div class="lbhd"><div class="seg d" id="lbseg"><span class="thumb"></span><button data-lb="pct" class="${lb === 'pct' ? 'on' : ''}">Hit rate</button><button data-lb="odds" class="${lb === 'odds' ? 'on' : ''}">Vs the odds</button><button data-lb="tab" class="${lb === 'tab' ? 'on' : ''}">The tab</button></div>
+      <p class="lbn">${lb === 'odds' ? 'Each pick is a $100 bet at his odds: a hit at +500 scores +500, a miss scores \u2212100. Above 0 means you are beating the odds.' : lb === 'tab' ? `$${STAKE.toFixed(2)} a pick, added up all season. The commish collects at the end.` : 'Share of picks that scored a touchdown.'}</p></div>
+    <div class="lb">${st.map((s, i) => lb === 'tab'
+      ? `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}</div><div class="ln">${Math.round(s.owed / STAKE)} pick${Math.round(s.owed / STAKE) === 1 ? '' : 's'} \u00d7 ${usd(STAKE)}</div></div><div class="pbw"><div class="pb"><i style="width:${s.owed / topOwed * 100}%"></i></div></div><span class="pct d">${usd(s.owed)}</span></div>`
+      : lb === 'odds'
+      ? `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} hit${s.bets ? ` \u00b7 avg odds ${s.avg}` : ''}</div>${streak(s)}</div><div class="pbw"><div class="pb dv"><i class="${s.units < 0 ? 'neg' : ''}" style="width:${Math.abs(s.units) / top * 50}%"></i></div></div><span class="pct d ${s.units > 0 ? 'up' : s.units < 0 ? 'dn' : ''}">${s.bets ? sgn(s.units) : '\u2014'}</span></div>`
+      : `<div class="lr"><span class="rk d">${i + 1}</span>${av(s.m)}<div><div class="nm d">${esc(NAMES[s.m] || s.m)}${icon(s)}</div><div class="ln">${s.hits} of ${s.made} picks</div>${streak(s)}</div><div class="pbw"><div class="pb"><i style="width:${s.pct * 100}%"></i></div></div><span class="pct d">${Math.round(s.pct * 100)}%</span></div>`).join('')}</div>`;
 }
 
 // --- the sticky bar ----------------------------------------------------------------------

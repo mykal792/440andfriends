@@ -14,8 +14,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div class="seg d" id="tabs"><span class="thumb"></span><button data-v="picks" class="on" id="t1">Make picks</button><button data-v="results">Results</button><button data-v="board">Leaderboard</button></div>
       </div>
       <div id="view"><p class="byes">Loading this week’s board…</p></div>
-      <section class="rules">
-        <h2 class="d">How it works</h2>
+      <details class="rules">
+        <summary><h2 class="d">How it works</h2><i class="chev" aria-hidden="true"></i></summary>
         <ul>
           <li>One player each week: QB, RB, WR or TE.</li>
           <li>Any rushing or receiving touchdown counts. Passing touchdowns don't.</li>
@@ -29,7 +29,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li>Leaderboard, Vs the odds: each pick counts as a pretend $100 bet at his FanDuel odds. A hit pays what the odds say (+500 scores +500), a miss scores −100. Above 0 means you're beating the odds, so smart long shots count for more than safe picks.</li>
           <li>Every pick goes into one parlay at FanDuel: 7 picks = a 7-leg parlay for $3.50. Odds shown are FanDuel's, checked each morning until the lock.</li>
         </ul>
-      </section>
+      </details>
     </div>
     <div class="bar" id="bar" hidden></div>
     <div class="toast" id="toast" role="status"></div>
