@@ -14,10 +14,11 @@ import Widget from '../../components/Widget.astro';
   html .s4-profiles [data-widget=profiles] .pp{padding-left:0;padding-right:0}
   /* iPads and up: 3 rows of 4 (even rows) */
   @media (min-width:601px){
-    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:760px}
+    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:940px}
     html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 3*var(--gap)) / 4);width:auto}
     html .s4-profiles [data-widget=profiles] .pp-card img{width:100%;height:auto}
   }
+  @media (min-width:1101px){ html .s4-profiles [data-widget=profiles] .pp-name{font-size:19px;height:50px;line-height:50px;margin-top:16px} }
   /* phones: two columns that reach the 16px page margins */
   @media (max-width:600px){
     html .s4-profiles [data-widget=profiles]{--gap:14px;--row-gap:18px}

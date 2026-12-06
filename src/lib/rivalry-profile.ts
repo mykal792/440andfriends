@@ -47,7 +47,10 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const allA = h2h.filter((g) => g.winner_manager === me).length, allB = h2h.filter((g) => g.winner_manager === them).length;
   const first = h2h.length ? h2h[0].season : null, playoffs = h2h.filter((g) => g.type && g.type !== 'regular').length;
 
-  const av = (k: string) => `<div class="rv-face"><img src="${dataUrl}avatars-profile/${k}.svg" alt="" width="98" height="105" loading="lazy"></div>`;
+  // the trophy holder dances (shades and all); everyone else is his usual self.
+  // Later: avatars-happy for the winner, avatars-sad for the loser (see mood() below).
+  const mood = (k: string) => (k === holder ? 'avatars-dance' : 'avatars-profile');
+  const av = (k: string) => `<div class="rv-face"><img src="${dataUrl}${mood(k)}/${k}.svg" alt="" width="98" height="105" loading="lazy"></div>`;
   const pill = (k: string) => `<div class="rv-name"><b>${esc(nm(k))}</b><span class="rv-rib"${k === holder ? '' : ' hidden'}>Holds the trophy</span></div>`;
   const statusLine = now
     ? `<p class="rv-live"><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><span class="rv-ls">${esc(nice(me))} <b>${pts(now.mine)}</b> to <b>${pts(now.theirs)}</b> ${esc(nice(them))}</span>${holder ? `<span class="rv-lo">${esc(/^the /i.test(r.trophy) ? r.trophy : 'the ' + r.trophy)} is on the line</span>` : ''}</p>`
