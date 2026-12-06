@@ -42,7 +42,7 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .rvp-banner svg{display:block;width:100%;height:auto;overflow:visible}
   .rvp-intro{max-width:1000px;margin:4px auto 0;text-wrap:balance;text-align:center;font:500 15px/1.5 var(--txt);color:#555}
   .rvp-intro p{margin:0}
-  .rvp-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:980px;margin:20px auto 0}
+  .rvp-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:980px;margin:36px auto 0}
   .rvp-jump a{padding:10px calc(16px - .06em) 10px 16px;border-radius:999px;background:#e4e4e4;color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
   @media (hover:hover){.rvp-jump a:hover{background:var(--ink);color:#fff}}
   .rvp-soon{text-align:center;font:400 14px/1.4 var(--display);color:#a2a0a0;margin:40px 0}
@@ -95,8 +95,9 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .rvp-err{margin:6px 0 0;font:500 13px/1.3 var(--txt);color:#ed402e}
 
   /* Rivalry Week: the five live games */
-  .rvp-live{--cap:#a2a0a0;max-width:calc(370*var(--u));margin:48px auto 0}
-  @media (max-width:600px){.rvp-live{margin-top:40px}}
+  .rvp-live{--cap:#a2a0a0;max-width:calc(370*var(--u));margin:36px auto 0}
+  /* the jump buttons sit evenly between the description and Live Now */
+  @media (max-width:600px){.rvp-live,.rvp-jump{margin-top:30px}}
   .rvp-lh{margin:0 0 calc(2*var(--u))}
   .rvp-lh span{display:inline-flex;align-items:center;gap:8px;text-transform:uppercase}
   .rvp-lh i{width:8px;height:8px;border-radius:50%;background:#2eb57b;box-shadow:0 0 0 3px #2eb57b33}
