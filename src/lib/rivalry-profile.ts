@@ -64,7 +64,16 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   // reactions: the trophy holder wears his "won" face, the other guy his "lost" face. The holder
   // comes from finished games only, so it changes once a year, when Rivalry Week is final.
   // No reaction art for someone yet (Cam, Chipper): his usual profile animation instead.
-  const mood = (k: string) => (!holder ? 'avatars-profile' : k === holder ? 'avatars-won' : 'avatars-lost');
+  // During this year's Rivalry Week game last year's result doesn't count: both wear the normal
+  // face, and whoever falls to a 25% chance or less wears the lost face (it can flip back as the
+  // score changes). Once the game is final: the winner's won face, the loser's lost face.
+  const liveMood = (k: string) => {
+    if (!now) return '';
+    const p = winChance(now), mine = k === me ? p : 1 - p;
+    if (now.status === 'final' || now.status === 'post') return mine > 0.5 ? 'avatars-won' : mine < 0.5 ? 'avatars-lost' : 'avatars-profile';
+    return mine <= 0.25 ? 'avatars-lost' : 'avatars-profile';
+  };
+  const mood = (k: string) => liveMood(k) || (!holder ? 'avatars-profile' : k === holder ? 'avatars-won' : 'avatars-lost');
   const link = (k: string, inner: string, cls: string) => opts.href ? `<a class="${cls}" href="${opts.href(k)}" aria-label="${esc(nice(k))}'s profile">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
   const av = (k: string) => link(k, `<img src="${dataUrl}${mood(k)}/${k}.svg" alt="" width="98" height="105" loading="lazy">`, 'rv-face');
   const ribbon = opts.page && last ? `${last.season} Champion` : 'Holds the trophy';

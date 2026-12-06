@@ -164,6 +164,13 @@ async function main() {
         const old = document.querySelector(`#${r.key} .rv-now`);
         const fresh = rivalryProfile(r.members[0], cfg, games, nl, names, DATA, { page: true, href })?.querySelector('.rv-now');
         if (old && fresh) old.replaceWith(fresh);
+        // the faces follow the game (normal / lost at 25% or less)
+        const nb = rivalryProfile(r.members[0], cfg, games, nl, names, DATA, { page: true, href });
+        const nf = nb ? [...nb.querySelectorAll<HTMLImageElement>('.rv-face img')] : [];
+        document.querySelectorAll<HTMLImageElement>(`#${r.key} .rv-face img`).forEach((im, n) => {
+          const want = nf[n]?.getAttribute('src');
+          if (want && im.dataset.want !== want) { im.dataset.want = want; im.src = want; }
+        });
       }
     }, 60000);
   }

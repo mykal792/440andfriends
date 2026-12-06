@@ -169,6 +169,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   each meter toward the likelier winner, the Cyber Trophy as a T in a circle; refreshes every minute), then each
   rivalry on plain white (only the stats sit in a gray box with white stat boxes): the board (the drawer's `rivalryProfile` in page mode: pair in rivalries.json order, VS, "2025 Champion"
   ribbon, faces/names link to profiles) + stats + story (History / The Trophy folded with "Say more", The Bet).
+  Faces (page + drawer): during this year's game both wear the normal face, the lost face at a 25% chance or less
+  (flips with the score, refreshed every minute); once final, won/lost; the rest of the year, last year's holder.
   Results = every Rivalry Week score, newest first, past 3 years folded behind "Show all". Meter icons:
   440-data `rivalry/trophies/<key>-icon.svg`. Words from 440-data `rivalry/stories.json`; the two rivals (or the commish)
   can rewrite all three parts on the site (one Edit button; Supabase `rivalry_bets` history/trophy/body,
