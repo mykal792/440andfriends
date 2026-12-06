@@ -66,10 +66,11 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   };
   const odds = now ? (() => {
     const p = winChance(now), a = Math.round(p * 100), b = 100 - a;
-    return `<div class="rv-odds"><div class="rv-oh">Win chance</div><div class="rv-ob" role="img" aria-label="${esc(nice(me))} ${a}%, ${esc(nice(them))} ${b}%"><i style="flex:${Math.max(a, 4)}"><b>${a}%</b></i><i style="flex:${Math.max(b, 4)}"><b>${b}%</b></i></div><div class="rv-keys"><span><em>${esc(nm(me))}</em>${now.pm ? ` · projected ${pts(now.pm)}` : ''}</span><span>${now.pt ? `projected ${pts(now.pt)} · ` : ''}<em>${esc(nm(them))}</em></span></div></div>`;
+    return `<div class="rv-odds"><div class="rv-ob" role="img" aria-label="${esc(nice(me))} ${a}%, ${esc(nice(them))} ${b}%"><i style="flex:${Math.max(a, 4)}"><b>${a}%</b></i><i style="flex:${Math.max(b, 4)}"><b>${b}%</b></i></div><div class="rv-keys"><span>${now.pm ? `proj ${pts(now.pm)}` : ''}</span><em>Win chance</em><span>${now.pt ? `proj ${pts(now.pt)}` : ''}</span></div></div>`;
   })() : '';
+  // only during Rivalry Week (scoreboard week == the rivalry's week), so never a stale 0.00 the rest of the year
   const statusLine = now
-    ? `<p class="rv-live"><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><span class="rv-ls">${esc(nice(me))} <b>${pts(now.mine)}</b> to <b>${pts(now.theirs)}</b> ${esc(nice(them))}</span>${holder ? `<span class="rv-lo">${esc(/^the /i.test(r.trophy) ? r.trophy : 'the ' + r.trophy)} is on the line</span>` : ''}</p>${odds}`
+    ? `<div class="rv-now"><div class="rv-live"><b class="${now.mine >= now.theirs ? 'up' : ''}">${pts(now.mine)}</b><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><b class="${now.theirs >= now.mine ? 'up' : ''}">${pts(now.theirs)}</b></div>${odds}</div>`
     : '';
   // the trophy's script name sits above the cup (both cut from the owner's rivalry boards)
   const script = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}">`;
