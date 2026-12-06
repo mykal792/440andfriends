@@ -46,8 +46,10 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
          longer than the page column (the pills got longer; the pages kept their width) */
       --hdrW:min(calc(100% - 2*var(--gut)), max(var(--rowW), 1040px));
       --section-gap:72px;
+      /* where a page starts under the header (dashed line): titles sit close to it (owner) */
+      --page-top:32px;
     }
-    @media (max-width:700px){ :root{ --section-gap:48px; } }
+    @media (max-width:700px){ :root{ --section-gap:48px; --page-top:20px; } }
     *,*::before,*::after{box-sizing:border-box}
     html,body{margin:0}
     body{background:var(--paper);color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
@@ -64,7 +66,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     .s4-dashline,.s4-dash{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     .s4-dash-w{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     @media (max-width:767px){ .s4-dashline,.s4-dash,.s4-dash-w{display:none!important} }
-    .s4-page{width:var(--pageW);margin:0 auto;padding-top:var(--section-gap)}
+    .s4-page{width:var(--pageW);margin:0 auto;padding-top:var(--page-top)}
     .s4-page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
     /* avatar grids: even rows (src/lib/even-rows.js sets the columns) */
     [data-even]{display:grid}

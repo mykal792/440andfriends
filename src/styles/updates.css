@@ -785,7 +785,7 @@ html.upd-lock{overflow:hidden}
 .pown .pdel[data-editpoll]:hover,.pown .pdel[data-editpost]:hover{color:var(--ink);background:#f0f0ee}
 .enote{font-size:13px;color:var(--soft)}
 /* header sits close under the pills; breadcrumbs go under it */
-.upd{margin-top:calc(26px - var(--section-gap))}
+.upd{margin-top:calc(26px - var(--page-top))}
 .upd .head{margin:0 0 12px}
 .upd .head + .crumbs{margin:0 0 26px}
 .upd .head + #lst,.upd .head + .empty{margin-top:28px}

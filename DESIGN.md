@@ -67,6 +67,11 @@ phone column is scaled to the screen width minus 32px, so it lands on the same 1
 Check it on every new page: on a 390px-wide phone, the page's boxes start at x=16 and end 16px
 from the right.
 
+## Where a page starts (owner, Dec 2026)
+A page's title or banner sits close under the header: **32px below the dashed line** on iPad and
+desktop, **20px under the header bar** on phones (`--page-top` in Base.astro, the `.s4-page` top
+padding). Pages and widgets don't add their own space above the title. The home page has its own.
+
 ## Content widths on desktop (owner, Dec 2026)
 The site is responsive, so nothing is stuck at the old Wix width, but nothing runs edge to edge on
 a big screen either (only the footer and the menu panel are full-width bands). Three widths:
