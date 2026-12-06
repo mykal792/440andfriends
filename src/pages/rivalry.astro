@@ -1,0 +1,114 @@
+---
+// Rivalry Week: the banner and intro, a button per rivalry, then each rivalry's board, stats and
+// story (History / The Trophy / The Bet). During Week 13 a strip on top shows the five live games.
+// Drawn in the browser by src/lib/rivalry-page.ts from 440-data (rivalry/rivalries.json,
+// rivalry/stories.json, history/matchups.json, scoreboard.json) + Supabase rivalry_bets (020).
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import { DATA_URL } from '../data/pages.js';
+import { allMembers } from '../data/members.js';
+import '../styles/rivalry.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const names = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
+const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
+---
+<Base title="Rivalry Week">
+  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
+  <div class="rvp" id="rvp" data-data={DATA_URL} data-base={base} data-names={JSON.stringify(names)}>
+    <h1 class="rvp-banner">
+      <svg viewBox="0 0 460 84" role="img" aria-label="Rivalry Week">
+        <defs><path id="rvp-arc" d="M70,55 Q230,35 390,55" /></defs>
+        <path d="M8,22 Q230,-6 452,22 L436,44 L452,68 Q230,40 8,68 L24,44 Z" fill="#333" />
+        <path transform="translate(52 28)" d={BOLT} fill="#8aebc1" />
+        <path transform="translate(396 28)" d={BOLT} fill="#8aebc1" />
+        <text text-anchor="middle" style="font:400 34px var(--display);letter-spacing:2px;fill:#fff"><textPath href="#rvp-arc" startOffset="50%">RIVALRY WEEK</textPath></text>
+      </svg>
+    </h1>
+    <div class="rvp-intro"></div>
+    <nav class="rvp-jump" aria-label="Rivalries"></nav>
+    <div class="rvp-strip"></div>
+    <div class="rvp-list"><p class="rvp-soon">Loading…</p></div>
+  </div>
+</Base>
+
+<script>import '../lib/rivalry-page';</script>
+
+<style is:global>
+  .rvp{--txt:'MadeforV','Madefor 440',system-ui,sans-serif;padding-bottom:72px;color:var(--ink)}
+  .s4-page:has(.rvp){padding-top:32px}
+  @media (max-width:600px){.s4-page:has(.rvp){padding-top:20px}}
+  .rvp-banner{margin:0 auto;max-width:520px}
+  .rvp-banner svg{display:block;width:100%;height:auto;overflow:visible}
+  .rvp-intro{max-width:760px;margin:14px auto 0;text-align:center;font:500 15px/1.5 var(--txt);color:#555}
+  .rvp-intro p{margin:0}
+  .rvp-jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:980px;margin:20px auto 0}
+  .rvp-jump a{padding:10px calc(16px - .06em) 10px 16px;border-radius:999px;background:#e4e4e4;color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  @media (hover:hover){.rvp-jump a:hover{background:var(--ink);color:#fff}}
+  .rvp-soon{text-align:center;font:400 14px/1.4 var(--display);color:#a2a0a0;margin:40px 0}
+
+  /* every rivalry: the board in a gray container. Container corner = card corner + container padding */
+  .rvp-list,.rvp-strip{container-type:inline-size}
+  .rvp-riv,.rvp-live{--u:calc(min(100cqw,960px) / 406);--pad:calc(10.4*var(--u))}
+  @container (max-width:499.9px){.rvp-riv,.rvp-live{--u:calc(100cqw / 254.33)}}
+  /* phones: the board inside is laid out on the gray box's inside width (its own container), so its
+     unit is 0.918 of the box's: card corner 10.8 x 0.918 = 9.92 + 10.4 padding = 20.32 */
+  @media (max-width:531.9px){.rvp-riv{container-type:inline-size;border-radius:calc(20.32*var(--u))}}
+  .rvp-riv{max-width:calc(370*var(--u) + 2*var(--pad));margin:clamp(40px,6vw,64px) auto 0;padding:var(--pad);box-sizing:border-box;background:#e4e4e4;border-radius:calc(10.8*var(--u) + var(--pad));scroll-margin-top:96px;--side:var(--pad)}
+  .rvp-riv .rv{max-width:none}
+  .rvp-riv .rv-face{text-decoration:none}
+  .rvp-riv .rv-name a{display:block;width:100%;color:inherit;text-decoration:none}
+  @media (hover:hover){
+    .rvp-riv a.rv-face img{transition:transform .25s}
+    .rvp-riv a.rv-face:hover img{transform:translateY(-3px)}
+    .rvp-riv .rv-vs:has(a.rv-face:first-child:hover)>.rv-name:nth-of-type(1) b,
+    .rvp-riv .rv-name a:hover b{background:var(--mint)}
+  }
+  .rvp-riv .rv-vsx{justify-content:center;font-size:calc(9*var(--u));color:var(--ink)}
+  .rvp-riv .rv-res{white-space:nowrap}
+
+  /* the story: History / The Trophy / The Bet */
+  .rvp-story{display:grid;gap:calc(10*var(--u));padding:calc(10*var(--u)) calc(10*var(--u)) calc(11*var(--u))}
+  .rvp-story h3{display:flex;align-items:center;gap:10px}
+  .rvp-story h3::after{display:none}
+  .rvp-blk h3{font-size:max(calc(8*var(--u)),13px);padding:0}
+  .rvp-txt{margin-top:calc(4*var(--u));font:500 max(calc(6.4*var(--u)),14px)/1.5 var(--txt);color:#555}
+  .rvp-txt p{margin:0 0 .6em}.rvp-txt p:last-child{margin:0}
+  .rvp-txt.fold{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .rvp-txt.fold.open{display:block}
+  .rvp-more{margin-top:6px;padding:0;border:0;background:none;font:400 max(calc(5.6*var(--u)),12px)/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .rvp-edit{margin-left:auto;padding:7px calc(12px - .06em) 7px 12px;border:0;border-radius:999px;background:#e4e4e4;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+  @media (hover:hover){.rvp-edit:hover,.rvp-more:hover{background:var(--mint)}}
+  .rvp-form{margin-top:8px}
+  .rvp-form textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border:3px solid #e4e4e4;border-radius:10px;font:500 15px/1.45 var(--txt);color:var(--ink);resize:vertical}
+  .rvp-form textarea:focus{outline:none;border-color:var(--mint)}
+  .rvp-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+  .rvp-btns button{padding:10px calc(18px - .06em) 10px 18px;border:0;border-radius:999px;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+  .rvp-cancel{background:#e4e4e4}.rvp-save{background:var(--ink);color:#fff}
+  .rvp-err{margin:6px 0 0;font:500 13px/1.3 var(--txt);color:#ed402e}
+
+  /* Rivalry Week: the five live games */
+  .rvp-live{max-width:calc(370*var(--u) + 2*var(--pad));margin:28px auto 0;padding:var(--pad);box-sizing:border-box;background:#e4e4e4;border-radius:calc(10.8*var(--u) + var(--pad));display:grid;gap:calc(6*var(--u))}
+  .rvp-lh{display:flex;align-items:center;gap:8px;margin:calc(2*var(--u)) calc(4*var(--u)) calc(1*var(--u));font:400 max(calc(7*var(--u)),13px)/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+  .rvp-lh i{width:8px;height:8px;border-radius:50%;background:#2eb57b;box-shadow:0 0 0 3px #2eb57b33}
+  .rvp-lh span{margin-left:auto;font-size:max(calc(5.4*var(--u)),10px);color:#6f6f6c}
+  .rvp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;row-gap:calc(5*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));background:#fff;border-radius:calc(10.8*var(--u));color:var(--ink);text-decoration:none}
+  @media (hover:hover){.rvp-row:hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+  .rvp-nm{display:flex;align-items:center;gap:8px;min-width:0}.rvp-nm.r{justify-content:flex-end}
+  .rvp-nm img{width:max(calc(16*var(--u)),30px);height:auto;flex:none}
+  .rvp-nm b{font:400 max(calc(7.4*var(--u)),12px)/1 var(--display);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rvp-sc{display:flex;align-items:baseline;gap:8px;font:400 max(calc(9*var(--u)),15px)/1 var(--display)}
+  .rvp-sc b{color:#a2a0a0}.rvp-sc b.up{color:var(--ink)}.rvp-sc i{font-style:normal;color:#a2a0a0}
+  .rvp-bar{grid-column:1/-1;display:flex;gap:3px;height:max(calc(8*var(--u)),16px)}
+  .rvp-bar i{display:flex;align-items:center;padding:0 8px;border-radius:99px 0 0 99px;background:var(--ink);color:#fff;min-width:0}
+  .rvp-bar i+i{justify-content:flex-end;border-radius:0 99px 99px 0;background:#e4e4e4;color:var(--ink)}
+  .rvp-bar em{font:400 max(calc(5.2*var(--u)),10px)/1 var(--display);font-style:normal}
+  .rvp-tro{grid-column:1/-1;margin-top:-2px;text-align:center;font:500 max(calc(5.2*var(--u)),11px)/1 var(--txt);color:#6f6f6c}
+  /* phones: no faces in the strip, so the whole names fit */
+  @container (max-width:499.9px){
+    .rvp-row{column-gap:6px}
+    .rvp-nm img{display:none}
+    .rvp-nm b{font-size:11.5px;letter-spacing:.02em}
+    .rvp-sc{gap:4px;font-size:15px}
+  }
+  @media (max-width:600px){.rvp-intro{font-size:14px}}
+</style>

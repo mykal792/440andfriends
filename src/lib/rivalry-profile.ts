@@ -17,7 +17,21 @@ const BOLT = `<svg class="rv-bolt" viewBox="328.58 403.35 76.91 91.99" aria-hidd
 // no art for a trophy yet: a plain cup
 const CUP = `<svg viewBox="0 0 32 40" aria-hidden="true"><path fill="none" stroke="#333" stroke-width="2.6" d="M8.5 5H4.6c-.9 0-1.6.7-1.6 1.6v1.6c0 3.4 2.6 6.2 6 6.6M23.5 5h3.9c.9 0 1.6.7 1.6 1.6v1.6c0 3.4-2.6 6.2-6 6.6"/><path fill="#f6c835" d="M7.5 2h17v9.5a8.5 8.5 0 0 1-17 0z"/><rect x="14.3" y="19.5" width="3.4" height="6.5" fill="#f6c835"/><rect x="10" y="25.6" width="12" height="3.4" rx="1.2" fill="#f6c835"/><rect x="7" y="30" width="18" height="8.5" rx="1.6" fill="#333"/></svg>`;
 
-export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, names: Record<string, string>, dataUrl: string): HTMLElement | null {
+// win chance: the projected margin against how much is still left to play (normal curve).
+// ~120 points to go a side early on gives a spread of ~35; it narrows as games finish.
+export function winChance(n: { mine: number; theirs: number; pm: number; pt: number; status: string }) {
+  if (n.status === 'final' || n.status === 'post') return n.mine > n.theirs ? 1 : n.mine < n.theirs ? 0 : 0.5;
+  const pm = n.pm || n.mine, pt = n.pt || n.theirs;
+  const left = Math.max(pm - n.mine, 0) + Math.max(pt - n.theirs, 0);
+  const sd = Math.max(2.3 * Math.sqrt(left), 0.5), z = (pm - pt) / sd;
+  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+  const tail = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z >= 0 ? 1 - tail : tail;
+}
+
+export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, names: Record<string, string>, dataUrl: string, opts: { page?: boolean; href?: (k: string) => string } = {}): HTMLElement | null {
+  // opts.page: the Rivalry page's board (the pair in rivalries.json order, a VS between the names,
+  // the holder's ribbon says the year he won it, results name the winner); opts.href: faces and names link there
   const r = cfg.rivalries.find((x) => x.members.includes(who));
   if (!r) return null;
   const me = who, them = r.members[0] === who ? r.members[1] : r.members[0];
@@ -51,19 +65,10 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   // comes from finished games only, so it changes once a year, when Rivalry Week is final.
   // No reaction art for someone yet (Cam, Chipper): his usual profile animation instead.
   const mood = (k: string) => (!holder ? 'avatars-profile' : k === holder ? 'avatars-won' : 'avatars-lost');
-  const av = (k: string) => `<div class="rv-face"><img src="${dataUrl}${mood(k)}/${k}.svg" alt="" width="98" height="105" loading="lazy"></div>`;
-  const pill = (k: string) => `<div class="rv-name"><b>${esc(nm(k))}</b><span class="rv-rib"${k === holder ? '' : ' hidden'}>Holds the trophy</span></div>`;
-  // win chance: the projected margin against how much is still left to play (normal curve).
-  // ~120 points to go a side early on gives a spread of ~35; it narrows as games finish.
-  const winChance = (n: NonNullable<typeof now>) => {
-    if (n.status === 'final' || n.status === 'post') return n.mine > n.theirs ? 1 : n.mine < n.theirs ? 0 : 0.5;
-    const pm = n.pm || n.mine, pt = n.pt || n.theirs;
-    const left = Math.max(pm - n.mine, 0) + Math.max(pt - n.theirs, 0);
-    const sd = Math.max(2.3 * Math.sqrt(left), 0.5), z = (pm - pt) / sd;
-    const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
-    const tail = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-    return z >= 0 ? 1 - tail : tail;
-  };
+  const link = (k: string, inner: string, cls: string) => opts.href ? `<a class="${cls}" href="${opts.href(k)}" aria-label="${esc(nice(k))}'s profile">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
+  const av = (k: string) => link(k, `<img src="${dataUrl}${mood(k)}/${k}.svg" alt="" width="98" height="105" loading="lazy">`, 'rv-face');
+  const ribbon = opts.page && last ? `${last.season} Champion` : 'Holds the trophy';
+  const pill = (k: string) => `<div class="rv-name">${opts.href ? `<a href="${opts.href(k)}" tabindex="-1" aria-hidden="true">` : ''}<b>${esc(nm(k))}</b>${opts.href ? '</a>' : ''}<span class="rv-rib"${k === holder ? '' : ' hidden'}>${ribbon}</span></div>`;
   const odds = now ? (() => {
     const p = winChance(now), a = Math.round(p * 100), b = 100 - a;
     return `<div class="rv-odds"><div class="rv-ob" role="img" aria-label="${esc(nice(me))} ${a}%, ${esc(nice(them))} ${b}%"><i style="flex:${Math.max(a, 4)}"><b>${a}%</b></i><i style="flex:${Math.max(b, 4)}"><b>${b}%</b></i></div><div class="rv-keys"><span>${now.pm ? `proj ${pts(now.pm)}` : ''}</span><em>Win chance</em><span>${now.pt ? `proj ${pts(now.pt)}` : ''}</span></div></div>`;
@@ -74,7 +79,7 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
     : '';
   // the trophy's script name sits above the cup (both cut from the owner's rivalry boards)
   const script = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}">`;
-  const art = `<div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}"><img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}-cup.svg" alt=""></div>`;
+  const art = `<div class="rv-tro${iHold || opts.page ? ' held' : holder ? ' gone' : ''}"><img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}-cup.svg" alt=""></div>`;
   // the title on an arch with a star either side, like the boards
   const T = r.name.toUpperCase(), fs = Math.min(34, Math.round(450 / Math.max(T.length, 1)));
   const STAR = (x: number, y: number, rot: number) => `<path transform="translate(${x} ${y}) rotate(${rot})" d="M0,-11L3.2,-3.6L11.3,-3.5L5,1.6L7.1,9.4L0,4.9L-7.1,9.4L-5,1.6L-11.3,-3.5L-3.2,-3.6Z" fill="#d0d0d0" stroke="#d0d0d0" stroke-width="2.2" stroke-linejoin="round"/>`;
@@ -90,11 +95,19 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   };
   const results = rw.slice().reverse().map((g) => {
     const mine = side(g, me), theirs = side(g, them), won = g.winner_manager === me;
-    return `<li><span class="rv-yr">${g.season}</span><span class="rv-sc"><span class="${won ? 'w' : ''}">${pts(mine)}</span><em>to</em><span class="${won ? '' : 'w'}">${pts(theirs)}</span></span><span class="rv-res ${won ? 'won' : 'lost'}">${won ? 'Won' : 'Lost'}</span></li>`;
+    return `<li><span class="rv-yr">${g.season}</span><span class="rv-sc"><span class="${won ? 'w' : ''}">${pts(mine)}</span><em>to</em><span class="${won ? '' : 'w'}">${pts(theirs)}</span></span>${opts.page ? `<span class="rv-res won">${esc(nm(g.winner_manager))}</span>` : `<span class="rv-res ${won ? 'won' : 'lost'}">${won ? 'Won' : 'Lost'}</span>`}</li>`;
   }).join('');
   const lead = allA === allB ? `All square, ${allA} to ${allB}` : `${esc(nice(allA > allB ? me : them))} leads ${Math.max(allA, allB)} to ${Math.min(allA, allB)}`;
   const tot = allA + allB || 1;
 
+  const extra = `
+  ${results ? `<section class="dp-card rv-list"><h3>Results · Week ${cfg.week}</h3><ul>${results}</ul></section>` : ''}
+  <h2 class="dp-sec">All-time${first ? ` · since ${first}` : ''}</h2>
+  <section class="dp-card rv-all">
+    <p class="rv-lead">${h2h.length ? lead : 'They have never played'}</p>
+    ${h2h.length ? `<div class="rv-bar" role="img" aria-label="${esc(nice(me))} ${allA}, ${esc(nice(them))} ${allB}"><i style="flex:${allA / tot}"><b>${allA}</b></i><i style="flex:${allB / tot}"><b>${allB}</b></i></div>
+    <div class="rv-keys"><span>${esc(nm(me))}</span><span>${h2h.length} games${playoffs ? ` · ${playoffs} in the playoffs` : ''}</span><span>${esc(nm(them))}</span></div>` : ''}
+  </section>`;
   const el = document.createElement('div');
   el.className = 'dp rv';
   el.innerHTML = `
@@ -103,20 +116,14 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
     ${script}
     <div class="rv-vs">
       ${av(me)}<div class="rv-mid">${art}</div>${av(them)}
-      ${pill(me)}<p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>${pill(them)}
+      ${pill(me)}${opts.page ? '<p class="rv-stat rv-vsx">VS</p>' : `<p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>`}${pill(them)}
     </div>
 
     ${statusLine}
   </section>
-  <h2 class="dp-sec">Rivalry Week · since ${cfg.start}</h2>
+  <h2 class="dp-sec">${opts.page ? 'Stats' : `Rivalry Week · since ${cfg.start}`}</h2>
   <div class="rv-stats">${col(A, false)}${BOLT}${col(B, true)}</div>
-  ${results ? `<section class="dp-card rv-list"><h3>Results · Week ${cfg.week}</h3><ul>${results}</ul></section>` : ''}
-  <h2 class="dp-sec">All-time${first ? ` · since ${first}` : ''}</h2>
-  <section class="dp-card rv-all">
-    <p class="rv-lead">${h2h.length ? lead : 'They have never played'}</p>
-    ${h2h.length ? `<div class="rv-bar" role="img" aria-label="${esc(nice(me))} ${allA}, ${esc(nice(them))} ${allB}"><i style="flex:${allA / tot}"><b>${allA}</b></i><i style="flex:${allB / tot}"><b>${allB}</b></i></div>
-    <div class="rv-keys"><span>${esc(nm(me))}</span><span>${h2h.length} games${playoffs ? ` · ${playoffs} in the playoffs` : ''}</span><span>${esc(nm(them))}</span></div>` : ''}
-  </section>`;
+${opts.page ? '' : extra}`;
   // no art yet (a new rivalry): a plain cup with the trophy's name in type
   const img = el.querySelector('img.rv-art'), scr = el.querySelector('img.rv-script');
   img?.addEventListener('error', () => { img.outerHTML = `<div class="rv-art rv-cup">${CUP}</div>`; });

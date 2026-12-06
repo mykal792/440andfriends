@@ -8,6 +8,7 @@ import Widget from '../../components/Widget.astro';
 import season from '../../data/live/season.json';
 import { DATA_URL } from '../../data/pages.js';
 import { allMembers } from '../../data/members.js';
+import '../../styles/rivalry.css';
 
 export function getStaticPaths() {
   return allMembers(season).map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
@@ -195,103 +196,6 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   .s4-shelf img.px{image-rendering:pixelated}
   .s4-pop-soon{margin:18vh auto 0;text-align:center;font:400 16px/1.4 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
   @media (hover:hover){.s4-pop-x:hover{background:var(--mint)}}
-  /* the rivalry (src/lib/rivalry-profile.ts): built on the draft profile's .dp units/cards */
-  /* iPad/desktop: the whole rivalry a bit narrower, centered, so the faces don't float off to the sides */
-  .rv{max-width:calc(370*var(--u));margin:0 auto}
-  .rv-hero{padding:calc(12*var(--u)) calc(14*var(--u)) calc(12*var(--u))}
-  .rv-title{display:block;width:100%;max-width:calc(250*var(--u));height:auto;margin:0 auto calc(6*var(--u));overflow:visible}
-  .rv-vs{display:grid;grid-template-columns:1fr .9fr 1fr;align-items:center;column-gap:calc(10*var(--u));row-gap:calc(6*var(--u));padding:0 calc(6*var(--u));margin-top:calc(8*var(--u))}
-  .rv-vs>.rv-name{align-self:start}
-  /* trophy status sits between the two name pills, centered on them */
-  .rv-vs>.rv-stat{align-self:start;justify-content:center;height:calc(21.2*var(--u));margin:0;white-space:nowrap}
-  .rv-p{display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));min-width:0}
-  .rv-face{display:flex;justify-content:center}.rv-face img{display:block;width:calc(84*var(--u));max-width:100%;height:auto}
-  .rv-name{display:flex;flex-direction:column;align-items:center;width:100%}
-  .rv-name b{display:block;width:100%;box-sizing:border-box;padding:calc(5*var(--u)) calc(4*var(--u)) calc(4.2*var(--u));border-radius:calc(4*var(--u));background:#e4e4e4;text-align:center;font:400 calc(12*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rv-rib[hidden]{display:block;visibility:hidden}.rv-rib{margin-top:calc(-1*var(--u));padding:calc(2.2*var(--u)) calc(6*var(--u)) calc(1.8*var(--u));background:var(--ink);color:#fff;font:400 calc(5.2*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 3px) 50%,100% 100%,0 100%,3px 50%)}
-  .rv-mid{display:flex;justify-content:center;min-width:0}
-  .rv-script{display:block;width:100%;max-width:calc(150*var(--u));height:calc(26*var(--u));margin:calc(-2*var(--u)) auto 0;object-fit:contain}
-  .rv-tname{display:block;text-align:center}
-  .rv-odds{margin-top:calc(5*var(--u))}
-  .rv-ob{display:flex;gap:3px;height:calc(12*var(--u));min-height:20px}
-  .rv-ob i{display:flex;align-items:center;padding:0 calc(5*var(--u));border-radius:99px 0 0 99px;background:var(--ink);color:#fff;min-width:0;transition:flex .8s ease}
-  .rv-ob i+i{justify-content:flex-end;border-radius:0 99px 99px 0;background:#e4e4e4;color:var(--ink)}
-  .rv-ob b{font:400 max(calc(6.4*var(--u)),11px)/1 var(--display)}
-  .rv-odds .rv-keys{margin-top:calc(3*var(--u))}
-  .rv-odds .rv-keys span{font-family:var(--txt);font-weight:500;letter-spacing:0;text-transform:none}
-  .rv-odds .rv-keys{align-items:center}.rv-odds .rv-keys span{flex:1}.rv-odds .rv-keys span+em+span{text-align:right}
-  .rv-odds .rv-keys em{font-style:normal;font-family:var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase;color:var(--ink)}
-  .rv-tname{height:auto;font:400 calc(9*var(--u))/1.1 var(--display);letter-spacing:calc(.25*var(--u))}
-  .rv-sum{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:calc(10*var(--u))}
-  .rv-tro{width:100%;display:flex;justify-content:center}
-  .rv-art{display:block;width:100%;max-width:calc(150*var(--u));height:calc(100*var(--u));object-fit:contain}
-  .rv-cup{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u))}.rv-cup svg{height:80%}.rv-cup b{font:400 calc(7*var(--u))/1 var(--display)}
-  .rv-tro.gone .rv-art{filter:grayscale(1);opacity:.32}
-  .rv-stat{display:flex;align-items:center;gap:calc(4*var(--u));margin:0;font:400 calc(7.4*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));text-transform:uppercase}
-  .rv-stat i{display:grid;place-items:center;width:calc(11.5*var(--u));height:calc(11.5*var(--u));border-radius:50%;color:#fff;background:#ff697b}
-  .rv-stat.yes i{background:#2eb57b}
-  .rv-stat svg{width:70%;height:70%}
-  .rv-last{margin:calc(5*var(--u)) 0 0;font:500 max(calc(6.2*var(--u)),12px)/1.35 var(--txt);color:#6f6f6c}
-  .rv-now{width:100%;margin:calc(12*var(--u)) 0 0}
-  /* scores sit under the avatars: same columns as the faces row */
-  .rv-live{display:grid;grid-template-columns:1fr .9fr 1fr;align-items:center;column-gap:calc(10*var(--u));padding:0 calc(6*var(--u));text-align:center}
-  .rv-lt{justify-content:center;white-space:nowrap}
-  .rv-live b{font:400 calc(13*var(--u))/1 var(--display);color:var(--cap)}.rv-live b.up{color:var(--ink)}
-  .rv-lt{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:max(calc(5.4*var(--u)),10px);letter-spacing:calc(.25*var(--u));text-transform:uppercase}.rv-live i{width:8px;height:8px;border-radius:50%;background:#2eb57b;box-shadow:0 0 0 3px #2eb57b33}
-  .rv-stats{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:calc(10.4*var(--u))}
-  .rv-col{display:grid;grid-template-columns:1fr 1fr;gap:calc(10.4*var(--u))}
-  .rv-two{display:grid;gap:calc(10.4*var(--u))}
-  .rv-st{text-align:center;display:flex;flex-direction:column}
-  .rv-st b{display:block;margin-top:calc(7*var(--u));font:400 calc(13*var(--u))/1 var(--display)}
-  .rv-wins b{flex:1;display:grid;place-items:center;margin-top:0;font-size:calc(40*var(--u))}
-  .rv-bolt{width:calc(30*var(--u));height:auto}
-  .rv-list ul{list-style:none;margin:0;padding:0}
-  .rv-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(8*var(--u));padding:calc(6*var(--u)) calc(2*var(--u));border-bottom:1px solid #e4e4e4;font:400 calc(9.2*var(--u))/1 var(--display)}
-  .rv-list li:last-child{border-bottom:0}
-  .rv-sc{display:flex;justify-content:center;align-items:baseline;gap:calc(5*var(--u));color:var(--cap)}
-  .rv-sc .w{color:var(--ink)}
-  .rv-sc em{font:500 max(calc(5*var(--u)),11px)/1 var(--txt);font-style:normal;color:var(--cap)}
-  .rv-res{padding:calc(2.6*var(--u)) calc(5*var(--u)) calc(2.2*var(--u));border-radius:99px;font-size:calc(5.4*var(--u));letter-spacing:calc(.25*var(--u));text-transform:uppercase}
-  .rv-res.won{background:var(--mint)}.rv-res.lost{background:#e4e4e4;color:#6f6f6c}
-  .rv-lead{margin:0 0 calc(7*var(--u));text-align:center;font:400 calc(10.4*var(--u))/1.1 var(--display);letter-spacing:calc(.25*var(--u))}
-  .rv-bar{display:flex;gap:3px;height:calc(14*var(--u));min-height:22px}
-  .rv-bar i{display:flex;align-items:center;padding:0 calc(5*var(--u));border-radius:99px 0 0 99px;background:var(--ink);color:#fff;min-width:28px}
-  .rv-bar i+i{justify-content:flex-end;border-radius:0 99px 99px 0;background:#e4e4e4;color:var(--ink)}
-  .rv-bar b{font:400 calc(8*var(--u))/1 var(--display)}
-  .rv-keys{display:flex;justify-content:space-between;gap:8px;margin-top:calc(5*var(--u));font:400 calc(5.4*var(--u))/1.2 var(--display);letter-spacing:calc(.25*var(--u));color:#6f6f6c}
-  .rv-keys span:nth-child(2){font-family:var(--txt);text-transform:none;letter-spacing:0;text-align:center}
-  /* phones: the board's phone layout - stats in two columns, one per side */
-  @container (max-width:499.9px){
-    .rv-hero{padding-left:calc(12*var(--u));padding-right:calc(12*var(--u))}
-    .rv{max-width:none}
-    .rv-ln{display:none}
-    .rv-vs,.rv-live{grid-template-columns:1fr 1.15fr 1fr;column-gap:calc(7*var(--u));padding:0 calc(3*var(--u))}
-    .rv-script{height:calc(22*var(--u))}
-    .rv-face img{width:calc(66*var(--u))}
-    .rv-art{height:calc(66*var(--u))}
-    .rv-title{max-width:none;margin-bottom:calc(4*var(--u))}
-    .rv-vs>.rv-stat{height:calc(18.6*var(--u));font-size:calc(8.6*var(--u))}
-    .rv-vs>.rv-stat i{width:calc(12*var(--u));height:calc(12*var(--u))}
-    .rv-name b{font-size:calc(9.4*var(--u));padding-left:calc(2*var(--u));padding-right:calc(2*var(--u))}
-    .rv-rib{font-size:calc(4.4*var(--u));padding-left:calc(4*var(--u));padding-right:calc(4*var(--u));white-space:nowrap}
-    .rv-stats{grid-template-columns:1fr 1fr}
-    .rv-bolt{display:none}
-    .rv-col,.rv-col.flip{grid-template-columns:1fr}
-    .rv-col.flip .rv-wins{order:-1}
-    /* sized from the owner's mobile board (459.6 wide = the full 254.33u): two 101u columns
-       with a 50u lane between them and a dark rule down its middle; tall wins box, short score boxes */
-    .rv-stats{position:relative;column-gap:calc(48*var(--u))}
-    .rv-stats::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:calc(2*var(--u));margin-left:calc(-1*var(--u));background:var(--cap);border-radius:99px}
-    /* box-to-screen-edge = box-to-divider (24u): the stats, and the cards under them, come in to match */
-    .rv-stats,.rv-list,.rv-all{margin-left:calc(24*var(--u) - var(--side));margin-right:calc(24*var(--u) - var(--side))}
-    .rv-col,.rv-two{gap:calc(8.3*var(--u))}
-    .rv .rv-st{padding:calc(9*var(--u)) calc(5*var(--u)) calc(4*var(--u))}
-    .rv .rv-st h3{font-size:calc(6.4*var(--u));white-space:nowrap}
-    .rv-wins{height:calc(90*var(--u))}
-    .rv-two .rv-st{height:calc(52.5*var(--u))}
-    .rv-st b{flex:1;display:grid;place-items:center;margin-top:0;font-size:calc(14.5*var(--u))}
-    .rv-wins b{font-size:calc(44*var(--u))}
-  }
   /* the draft profile (src/lib/draft-profile.ts) */
   .s4-pop-hd{width:min(calc(1200px + 2*var(--side)),100%)!important}
   /* Sizes come from the profile widget's own artboard (440-data profile-stats.html), so the two
@@ -299,14 +203,6 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
      iPad/desktop, capped at the profile's 960px; 254.33 across under 500px). Rotundo throughout,
      gray #a2a0a0 captions, box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules. */
   .s4-pop-body{container-type:inline-size}
-  .dp{--u:calc(min(100cqw,960px) / 406);--div:#e1e1e1;--cap:#a2a0a0;--tile:#f6f6f6;--sm:max(calc(5.09*var(--u)),9.5px);--txt:'MadeforV','Madefor 440',system-ui,sans-serif;
-    width:min(100%,1200px);margin:0 auto;display:grid;gap:calc(10.4*var(--u));color:var(--ink);font-family:var(--display)}
-  @container (max-width:499.9px){.dp{--u:calc(100cqw / 254.33)}}
-  .dp-sec{display:flex;align-items:center;gap:calc(7*var(--u));margin:calc(4*var(--u)) 0 0;font:400 calc(9.2*var(--u))/1 var(--display);letter-spacing:calc(.25*var(--u));white-space:nowrap}
-  .dp-sec::before,.dp-sec::after{content:'';flex:1;height:calc(2*var(--u));border-radius:99px;background:var(--cap)}
-  .dp-card{background:#fff;border-radius:calc(10.8*var(--u));padding:calc(9*var(--u)) calc(7.6*var(--u));min-width:0}
-  .dp-card h3{margin:0;padding:0 calc(2*var(--u));font:400 max(calc(7*var(--u)),11px)/1 var(--display);letter-spacing:calc(.3*var(--u))}
-  .dp-card h3::after,.dp-yhd::after{content:'';display:block;height:calc(1.5*var(--u));margin:calc(5*var(--u)) calc(-2*var(--u)) 0;border-radius:99px;background:var(--div)}
   .dp-yhd::after{flex:0 0 calc(100% + 4*var(--u));margin-top:calc(9*var(--u))}
   .dp-c h3,.dp-c{text-align:center}
   .dp-sub{margin:calc(4*var(--u)) 0 0;padding:0 calc(2*var(--u));font:500 max(calc(5.6*var(--u)),11px)/1.35 var(--txt);color:#6f6f6c}
