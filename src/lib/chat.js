@@ -366,7 +366,19 @@ const redrawFoot = () => {
 };
 const redrawSheet = () => { const s = document.getElementById('lcSheet'); if (s) s.innerHTML = sheetHtml(); };
 function scrollDown(force) { const l = document.getElementById('lcLog'); if (l && force) l.scrollTop = l.scrollHeight; }
-function markSeen() { if (!isRoom(VIEW) || !MSGS.length) return; SEEN[VIEW] = Math.max(SEEN[VIEW] || 0, +MSGS[MSGS.length - 1].id); saveSeen(); }
+function markSeen() { if (!isRoom(VIEW) || !MSGS.length) return; const was = SEEN[VIEW] || 0; SEEN[VIEW] = Math.max(was, +MSGS[MSGS.length - 1].id); saveSeen(); if (SEEN[VIEW] !== was) pushSeen(); }
+// What you've read is also saved on your account (migration 022), so reading on
+// the phone clears the count on the laptop and iPad too. Each room only moves
+// forward: the higher of this device and the account wins.
+let seenChan = null, seenTimer = null;
+function mergeSeen(o) { let ch = false; Object.entries(o || {}).forEach(([r, v]) => { if (+v > (SEEN[r] || 0)) { SEEN[r] = +v; ch = true; } }); if (ch) saveSeen(); return ch; }
+const afterSeen = () => { if (open && VIEW === 'dms') render(); else redrawBits(); };
+async function syncSeen() { if (!ME) return; const { data, error } = await sb.rpc('chat_mark_seen', { seen: SEEN }); if (!error && mergeSeen(data)) afterSeen(); }
+function pushSeen() { clearTimeout(seenTimer); seenTimer = setTimeout(syncSeen, 600); }
+function listenSeen() {
+  seenChan = sb.channel('lc-seen-' + ME.key).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'member_settings', filter: `member_key=eq.${ME.key}` },
+    ({ new: r }) => { if (mergeSeen(r?.chat_seen)) afterSeen(); }).subscribe();
+}
 
 /* ---------- data ---------- */
 const COLS = 'id, author, body, created_at, reply_to, edited_at';
@@ -479,10 +491,11 @@ async function start() {
   const me = data.session ? await currentMember() : null;
   if (msgChan) { sb.removeChannel(msgChan); msgChan = null; }
   if (presChan) { sb.removeChannel(presChan); presChan = null; }
+  if (seenChan) { sb.removeChannel(seenChan); seenChan = null; }
   ME = me; ONLINE = []; ALL = []; MSGS = []; RXS = {}; GROUPS = {}; open = false; VIEW = LEAGUE_ROOM; loadSeen(); ACT = null; MODE = null; SELECT = null; INFO = false; PICKED = null; PICK_FOR = null;
   if (!me) return render();
   IS_COMMISH = !!me.is_commish;
-  await load(); render(); listen();
+  await load(); render(); listen(); listenSeen(); syncSeen();
 }
 
 async function send() {
@@ -654,7 +667,8 @@ addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !open) return;
   if (ACT) closeSheet(); else if (INFO) { INFO = false; render(); } else if (menuOpen) { menuOpen = false; redrawBits(); } else if (SELECT) { SELECT = null; render(); } else if (MODE) { MODE = null; redrawFoot(); } else { open = false; render(); }
 });
-document.addEventListener('visibilitychange', () => { if (open && document.visibilityState === 'visible') { markSeen(); redrawBits(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (open) { markSeen(); redrawBits(); } pushSeen(); });
+addEventListener('focus', () => pushSeen());
 // the site menu panel covers the corner button while it's open
 new MutationObserver(() => root.classList.toggle('lc-hide', !!document.getElementById('s4-hdr')?.classList.contains('s4-open')))
   .observe(document.getElementById('s4-hdr') || document.body, { attributes: true, attributeFilter: ['class'] });
