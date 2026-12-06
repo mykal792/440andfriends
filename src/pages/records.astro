@@ -10,6 +10,22 @@ import Widget from '../components/Widget.astro';
     <Widget file="record-book.html" id="records" label="The Hall of Records" />
   </div>
 </Base>
+<script>
+  // The record book redraws itself from scratch on every tap (it was made for an iframe on Wix). For a
+  // moment it has no height, the browser pulls the page up, and the page jumps. Hold its height and
+  // the scroll spot through the redraw.
+  const w = document.querySelector<HTMLElement>('[data-widget=records]');
+  w?.addEventListener('click', () => {
+    const root = w.querySelector<HTMLElement>('#root');
+    if (!root) return;
+    const y = window.scrollY;
+    root.style.minHeight = root.offsetHeight + 'px';
+    requestAnimationFrame(() => {
+      root.style.minHeight = '';
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    });
+  }, true);
+</script>
 <style is:global>
   .s4-records{padding:12px 0 72px}
   /* desktop: a little wider than the page column (it's one drawing, so it scales up as a whole) */
