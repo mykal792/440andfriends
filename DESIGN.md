@@ -67,6 +67,23 @@ phone column is scaled to the screen width minus 32px, so it lands on the same 1
 Check it on every new page: on a 390px-wide phone, the page's boxes start at x=16 and end 16px
 from the right.
 
+## Content widths on desktop (owner, Dec 2026)
+The site is responsive, so nothing is stuck at the old Wix width, but nothing runs edge to edge on
+a big screen either (only the footer and the menu panel are full-width bands). Three widths:
+1. **Reading width, about 720px**: long text (rivalry stories, posts, comments, how-it-works copy).
+   Wider lines are hard to read on any screen.
+2. **Page width (default), about 1040–1090px**: `--pageW`, the page column. Most pages. Pages line up
+   with each other as you move around the site.
+3. **Wide, up to about 1200px**: data-heavy views (big tables, standings, records) when they gain from
+   it. Only for layouts that use the room to show more: a drawing that just scales up looks zoomed
+   in. Give it a real desktop layout instead (smaller type, panels side by side). The same goes for
+   the home page's sections: they may go wider, but only with a desktop layout (smaller text and
+   icons, more shown), never just zoomed. It should never feel zoomed in or oversized.
+Phones and tablets: all three fill the screen minus the usual margins (16px phones, 20px tablets).
+The header (logo/menu bar, pills, dashed line) spans the pill row (`--hdrW`), which on desktop runs a
+little past the page column. On every page but home, the pills and dashed line stay pinned under
+the header bar while you scroll (iPad and desktop; phones have no pills).
+
 ## Bento boxes (owner)
 When boxes sit in two or more rows, the gaps between them (the vertical lines) line up top to bottom, at every screen size. Build every row on the same column grid with the same gap (e.g. 4 equal columns: a wide box spans 2, a pair spans 2 + 2, a sidebar 1 + 3), never 2fr 1fr 1fr over 1fr 1fr, which drifts by half a gap.
 Check it on a tablet (1032px) and desktop: the left/right edges of the boxes above and below a gap

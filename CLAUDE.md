@@ -11,6 +11,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
+  On every page but home (iPad + desktop) the pills + dashed line are pinned under the header bar.
+  Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
+  old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
 - `src/components/Footer.astro` — footer.
 - `src/components/Widget.astro` + `src/lib/widget.js` — puts a stand-alone widget
   HTML file from `src/widgets/` directly on a page (no iframe): its CSS is scoped

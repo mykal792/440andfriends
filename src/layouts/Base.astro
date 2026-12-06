@@ -41,7 +41,10 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
       --rowW:calc(var(--pn)*var(--pw) + (var(--pn) - 1)*var(--pgap));
       /* the page column: the screen minus the side margins, up to the desktop pill row (never
          narrower than the screen allows just because the pills shrank on a tablet) */
-      --pageW:min(calc(100% - 2*var(--gut)), max(var(--rowW), 1040px));
+      --pageW:min(calc(100% - 2*var(--gut)), max(var(--prow, var(--rowW)), 1040px));
+      /* the header (logo/menu bar, pills, dashed line) spans the pill row, which on desktop is a little
+         longer than the page column (the pills got longer; the pages kept their width) */
+      --hdrW:min(calc(100% - 2*var(--gut)), max(var(--rowW), 1040px));
       --section-gap:72px;
     }
     @media (max-width:700px){ :root{ --section-gap:48px; } }
@@ -84,7 +87,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
 </head>
 <body>
   <Header home={home} />
-  <Pills />
+  <Pills home={home} />
   <main class="s4-page" id="main">
     <slot />
   </main>

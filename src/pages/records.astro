@@ -28,8 +28,4 @@ import Widget from '../components/Widget.astro';
 </script>
 <style is:global>
   .s4-records{padding:12px 0 72px}
-  /* desktop: a little wider than the page column (it's one drawing, so it scales up as a whole) */
-  @media (min-width:1101px){
-    .s4-records{--wide:min(calc(100vw - 96px),1200px);width:var(--wide);margin-left:calc(50% - var(--wide)/2)}
-  }
 </style>
