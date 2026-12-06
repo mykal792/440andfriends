@@ -58,7 +58,14 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   const lastLine = last
     ? `${esc(nice(last.winner_manager))} won it in ${last.season}, ${pts(Math.max(last.a.points, last.b.points))} to ${pts(Math.min(last.a.points, last.b.points))}`
     : `First Rivalry Week: ${cfg.start}`;
-  const art = `<img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}.svg" alt="${esc(r.trophy)}">`;
+  // the trophy's script name sits above the cup (both cut from the owner's rivalry boards)
+  const art = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}"><div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}"><img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}-cup.svg" alt=""></div>`;
+  // the title on an arch with a star either side, like the boards
+  const T = r.name.toUpperCase(), fs = Math.min(34, Math.round(450 / Math.max(T.length, 1)));
+  const STAR = (x: number, y: number, rot: number) => `<path transform="translate(${x} ${y}) rotate(${rot})" d="M0,-11L3.2,-3.6L11.3,-3.5L5,1.6L7.1,9.4L0,4.9L-7.1,9.4L-5,1.6L-11.3,-3.5L-3.2,-3.6Z" fill="#d0d0d0" stroke="#d0d0d0" stroke-width="2.2" stroke-linejoin="round"/>`;
+  // stars hug the ends of the title: half its width out from the middle, on the arch
+  const sx = Math.min(202, T.length * fs * 0.4 + 26), sy = 677.3 - Math.sqrt(640 * 640 - sx * sx) - 10;
+  const arch = `<svg class="rv-title" viewBox="0 0 440 66" role="heading" aria-level="2" aria-label="${esc(r.name)}"><defs><path id="rv-arc-${r.key}" d="M44,62A640,640 0 0 1 396,62"/></defs>${STAR(220 - sx, sy, -14)}${STAR(220 + sx, sy, 14)}<text text-anchor="middle" style="font:400 ${fs}px var(--display);letter-spacing:1.5px;fill:var(--ink)"><textPath href="#rv-arc-${r.key}" startOffset="50%">${esc(T)}</textPath></text></svg>`;
 
   const stat = (t: string, v: string, big = false) => `<div class="dp-card rv-st${big ? ' rv-wins' : ''}"><h3>${t}</h3><b>${v}</b></div>`;
   const col = (s: typeof A, flip: boolean) => {
@@ -77,15 +84,15 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   el.className = 'dp rv';
   el.innerHTML = `
   <section class="dp-card rv-hero">
-    <h2 class="rv-title">${esc(r.name)}</h2>
+    ${arch}
     <div class="rv-vs">
       <div class="rv-p">${av(me)}${pill(me)}</div>
-      <div class="rv-mid">
-        <div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}">${art}</div>
+      <div class="rv-mid">${art}</div>
+      <div class="rv-p">${av(them)}${pill(them)}</div>
+    </div>
+    <div class="rv-sum">
         <p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `<span class="rv-sl">Trophy status: </span>${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>
         <p class="rv-last">${lastLine}</p>
-      </div>
-      <div class="rv-p">${av(them)}${pill(them)}</div>
     </div>
     ${statusLine}
   </section>
@@ -98,7 +105,9 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
     ${h2h.length ? `<div class="rv-bar" role="img" aria-label="${esc(nice(me))} ${allA}, ${esc(nice(them))} ${allB}"><i style="flex:${allA / tot}"><b>${allA}</b></i><i style="flex:${allB / tot}"><b>${allB}</b></i></div>
     <div class="rv-keys"><span>${esc(nm(me))}</span><span>${h2h.length} games${playoffs ? ` · ${playoffs} in the playoffs` : ''}</span><span>${esc(nm(them))}</span></div>` : ''}
   </section>`;
-  const img = el.querySelector('img.rv-art');
-  img?.addEventListener('error', () => { img.outerHTML = `<div class="rv-art rv-cup">${CUP}<b>${esc(r.trophy)}</b></div>`; });
+  // no art yet (a new rivalry): a plain cup with the trophy's name in type
+  const img = el.querySelector('img.rv-art'), scr = el.querySelector('img.rv-script');
+  img?.addEventListener('error', () => { img.outerHTML = `<div class="rv-art rv-cup">${CUP}</div>`; });
+  scr?.addEventListener('error', () => { scr.outerHTML = `<b class="rv-script rv-tname">${esc(r.trophy)}</b>`; });
   return el;
 }
