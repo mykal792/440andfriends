@@ -70,7 +70,7 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   })() : '';
   // only during Rivalry Week (scoreboard week == the rivalry's week), so never a stale 0.00 the rest of the year
   const statusLine = now
-    ? `<div class="rv-now"><div class="rv-live"><b class="${now.mine >= now.theirs ? 'up' : ''}">${pts(now.mine)}</b><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><b class="${now.theirs >= now.mine ? 'up' : ''}">${pts(now.theirs)}</b></div>${odds}</div>`
+    ? `<div class="rv-now"><div class="rv-live"><b class="${now.mine >= now.theirs ? 'up' : ''}">${pts(now.mine)}</b><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live<span class="rv-ln"> now</span>' : 'This week'} · Week ${cfg.week}</span><b class="${now.theirs >= now.mine ? 'up' : ''}">${pts(now.theirs)}</b></div>${odds}</div>`
     : '';
   // the trophy's script name sits above the cup (both cut from the owner's rivalry boards)
   const script = `<img class="rv-script" src="${dataUrl}rivalry/trophies/${r.key}-name.svg" alt="${esc(r.trophy)}">`;
