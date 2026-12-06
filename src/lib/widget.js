@@ -47,6 +47,9 @@ function absolutize(html, js) {
     isRel(u) && new RegExp(`\\.${FILE_EXT}(?:[?#].*)?$`, 'i').test(u) ? a + DATA_URL + u.replace(/^\.\//, '') + b : m);
   js = js.replace(new RegExp(`(['"\`])((?:\\./)?[\\w-]+(?:/[\\w.-]+)*\\.${FILE_EXT})\\1`, 'g'),
     (m, q, u) => q + DATA_URL + u.replace(/^\.\//, '') + q);
+  // a folder path that a file name is added to in code ("avatars-profile/" + who + ".svg"): only when
+  // the folder starts the expression, so paths already built on a base (D + "songs/" + ...) are left alone
+  js = js.replace(/([:(,=[]\s*)(['"])([A-Za-z][\w-]*\/(?:[\w-]+\/)*)\2(\s*\+)/g, (m, pre, q, u, plus) => pre + q + DATA_URL + u + q + plus);
   return { html, js };
 }
 
