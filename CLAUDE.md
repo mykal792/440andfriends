@@ -30,7 +30,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Back-of-card sentences per category are in `backText()`. Never hand-edit cards.
 - `src/data/live/` — cached copies of 440-data JSON + the avatar library,
   refreshed by `scripts/sync-widgets.mjs` on every build.
-- Avatar library: 440-data `docs/<style>/<key>.svg` (guide: 440-data
+- Avatar library (Cam + Chipper's animated motion/profile/dance files were rigged from their static art with Schilling's animation layers) : 440-data `docs/<style>/<key>.svg` (guide: 440-data
   `docs/AVATARS.md`). Styles: avatars (head on gray circle), avatars-head (head
   only, drawn at Weekly Winners card scale), avatars-profile, avatars-box,
   avatars-dance, avatars-motion. Use `src/lib/avatars.js` (`avatarSvg`,
@@ -139,7 +139,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
-  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY and MEDALS are empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
+  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. MEDALS is empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.

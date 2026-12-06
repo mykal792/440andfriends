@@ -1,0 +1,101 @@
+// The RIVALRY drawer on a profile: this member's Rivalry Week rivalry.
+//   1. the trophy: in color if he holds it, faded if not, and how it changed hands last time
+//      (during Rivalry Week: the live score, with the trophy on the line)
+//   2. Rivalry Week stats since it began (wins, average, high score), his side on the left
+//   3. every Rivalry Week result
+//   4. the all-time head-to-head between the two since 2013, as one bar
+// Built in the browser from 440-data rivalry/rivalries.json (who, names, trophy art),
+// history/matchups.json (every game) and scoreboard.json (this week, live).
+
+type Game = { season: number; week: number; type: string; a: { manager: string; points: number }; b: { manager: string; points: number }; winner_manager: string };
+type Riv = { key: string; name: string; trophy: string; members: [string, string] };
+type Cfg = { start: number; week: number; rivalries: Riv[] };
+
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const pts = (n: number) => n.toFixed(2);
+const BOLT = `<svg class="rv-bolt" viewBox="328.58 403.35 76.91 91.99" aria-hidden="true"><path d="M349.64,413.27h-10.66c-.07,0-.14.05-.15.13l-8.25,42.96c-.02.1.06.19.15.19h13.9c.09,0,.17.08.15.18l-4.61,36.43c-.02.15.17.24.27.12l13.94-16.15" fill="none" stroke="#333" stroke-linecap="round" stroke-width="4.08"/><path d="M360.68,405.47l-8.25,42.96c-.02.1.06.19.15.19h13.9c.09,0,.17.08.15.18l-4.61,36.43c-.02.15.17.24.27.12l41.16-47.66c.09-.1.02-.26-.12-.26h-17.78c-.11,0-.18-.11-.15-.21l10.61-31.66c.04-.1-.04-.21-.15-.21h-35.05c-.07,0-.14.05-.15.13Z" fill="#fff" stroke="#bfbebc" stroke-linecap="round" stroke-width="4.46"/></svg>`;
+// no art for a trophy yet: a plain cup
+const CUP = `<svg viewBox="0 0 32 40" aria-hidden="true"><path fill="none" stroke="#333" stroke-width="2.6" d="M8.5 5H4.6c-.9 0-1.6.7-1.6 1.6v1.6c0 3.4 2.6 6.2 6 6.6M23.5 5h3.9c.9 0 1.6.7 1.6 1.6v1.6c0 3.4-2.6 6.2-6 6.6"/><path fill="#f6c835" d="M7.5 2h17v9.5a8.5 8.5 0 0 1-17 0z"/><rect x="14.3" y="19.5" width="3.4" height="6.5" fill="#f6c835"/><rect x="10" y="25.6" width="12" height="3.4" rx="1.2" fill="#f6c835"/><rect x="7" y="30" width="18" height="8.5" rx="1.6" fill="#333"/></svg>`;
+
+export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, names: Record<string, string>, dataUrl: string): HTMLElement | null {
+  const r = cfg.rivalries.find((x) => x.members.includes(who));
+  if (!r) return null;
+  const me = who, them = r.members[0] === who ? r.members[1] : r.members[0];
+  const nm = (k: string) => (names[k] || k).toUpperCase();
+  const nice = (k: string) => { const n = names[k] || k; return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); };
+  const pair = (g: Game) => (g.a.manager === me && g.b.manager === them) || (g.a.manager === them && g.b.manager === me);
+  const side = (g: Game, k: string) => (g.a.manager === k ? g.a.points : g.b.points);
+  const h2h = games.filter(pair).sort((x, y) => x.season - y.season || x.week - y.week);
+  const rw = h2h.filter((g) => g.season >= cfg.start && g.week === cfg.week);       // Rivalry Week games, oldest first
+  const last = rw[rw.length - 1];
+  const holder = last ? last.winner_manager : '';
+  const iHold = holder === me;
+  // this year's Rivalry Week game, while it's on (not in the history file yet)
+  const season = Math.max(...games.map((g) => g.season));
+  let now: { mine: number; theirs: number; status: string } | null = null;
+  if (live && live.week === cfg.week && !rw.some((g) => g.season === season)) {
+    const m = (live.matchups || []).find((x: any) => [x.home?.face, x.away?.face].includes(me) && [x.home?.face, x.away?.face].includes(them));
+    if (m) { const a = m.home.face === me ? m.home : m.away, b = m.home.face === me ? m.away : m.home; now = { mine: +a.score || 0, theirs: +b.score || 0, status: live.status || 'live' }; }
+  }
+
+  // stats per side (finished Rivalry Week games)
+  const st = (k: string) => {
+    const s = rw.map((g) => side(g, k));
+    return { wins: rw.filter((g) => g.winner_manager === k).length, avg: s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0, high: s.length ? Math.max(...s) : 0, n: s.length };
+  };
+  const A = st(me), B = st(them);
+  const allA = h2h.filter((g) => g.winner_manager === me).length, allB = h2h.filter((g) => g.winner_manager === them).length;
+  const first = h2h.length ? h2h[0].season : null, playoffs = h2h.filter((g) => g.type && g.type !== 'regular').length;
+
+  const av = (k: string) => `<div class="rv-face"><img src="${dataUrl}avatars-profile/${k}.svg" alt="" width="98" height="105" loading="lazy"></div>`;
+  const pill = (k: string) => `<div class="rv-name"><b>${esc(nm(k))}</b><span class="rv-rib"${k === holder ? '' : ' hidden'}>Holds the trophy</span></div>`;
+  const statusLine = now
+    ? `<p class="rv-live"><span class="rv-lt"><i></i>${now.status === 'live' ? 'Live now' : 'This week'} · Week ${cfg.week}</span><span class="rv-ls">${esc(nice(me))} <b>${pts(now.mine)}</b> to <b>${pts(now.theirs)}</b> ${esc(nice(them))}</span>${holder ? `<span class="rv-lo">${esc(/^the /i.test(r.trophy) ? r.trophy : 'the ' + r.trophy)} is on the line</span>` : ''}</p>`
+    : '';
+  const lastLine = last
+    ? `${esc(nice(last.winner_manager))} won it in ${last.season}, ${pts(Math.max(last.a.points, last.b.points))} to ${pts(Math.min(last.a.points, last.b.points))}`
+    : `First Rivalry Week: ${cfg.start}`;
+  const art = `<img class="rv-art" src="${dataUrl}rivalry/trophies/${r.key}.svg" alt="${esc(r.trophy)}">`;
+
+  const stat = (t: string, v: string, big = false) => `<div class="dp-card rv-st${big ? ' rv-wins' : ''}"><h3>${t}</h3><b>${v}</b></div>`;
+  const col = (s: typeof A, flip: boolean) => {
+    const w = stat('Rivalry wins', String(s.wins), true);
+    const two = `<div class="rv-two">${stat('Average score', s.n ? pts(s.avg) : '-')}${stat('High score', s.n ? pts(s.high) : '-')}</div>`;
+    return `<div class="rv-col${flip ? ' flip' : ''}">${flip ? two + w : w + two}</div>`;
+  };
+  const results = rw.slice().reverse().map((g) => {
+    const mine = side(g, me), theirs = side(g, them), won = g.winner_manager === me;
+    return `<li><span class="rv-yr">${g.season}</span><span class="rv-sc"><span class="${won ? 'w' : ''}">${pts(mine)}</span><em>to</em><span class="${won ? '' : 'w'}">${pts(theirs)}</span></span><span class="rv-res ${won ? 'won' : 'lost'}">${won ? 'Won' : 'Lost'}</span></li>`;
+  }).join('');
+  const lead = allA === allB ? `All square, ${allA} to ${allB}` : `${esc(nice(allA > allB ? me : them))} leads ${Math.max(allA, allB)} to ${Math.min(allA, allB)}`;
+  const tot = allA + allB || 1;
+
+  const el = document.createElement('div');
+  el.className = 'dp rv';
+  el.innerHTML = `
+  <section class="dp-card rv-hero">
+    <h2 class="rv-title">${esc(r.name)}</h2>
+    <div class="rv-vs">
+      <div class="rv-p">${av(me)}${pill(me)}</div>
+      <div class="rv-mid">
+        <div class="rv-tro${iHold ? ' held' : holder ? ' gone' : ''}">${art}</div>
+        <p class="rv-stat ${iHold ? 'yes' : 'no'}">${holder ? `<span class="rv-sl">Trophy status: </span>${iHold ? 'held' : 'not held'}` : 'Up for grabs'}<i aria-hidden="true">${iHold ? '<svg viewBox="0 0 12 12"><path d="M3 6.2l2 2 4-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M3.8 3.8l4.4 4.4M8.2 3.8l-4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}</i></p>
+        <p class="rv-last">${lastLine}</p>
+      </div>
+      <div class="rv-p">${av(them)}${pill(them)}</div>
+    </div>
+    ${statusLine}
+  </section>
+  <h2 class="dp-sec">Rivalry Week · since ${cfg.start}</h2>
+  <div class="rv-stats">${col(A, false)}${BOLT}${col(B, true)}</div>
+  ${results ? `<section class="dp-card rv-list"><h3>Results · Week ${cfg.week}</h3><ul>${results}</ul></section>` : ''}
+  <h2 class="dp-sec">All-time${first ? ` · since ${first}` : ''}</h2>
+  <section class="dp-card rv-all">
+    <p class="rv-lead">${h2h.length ? lead : 'They have never played'}</p>
+    ${h2h.length ? `<div class="rv-bar" role="img" aria-label="${esc(nice(me))} ${allA}, ${esc(nice(them))} ${allB}"><i style="flex:${allA / tot}"><b>${allA}</b></i><i style="flex:${allB / tot}"><b>${allB}</b></i></div>
+    <div class="rv-keys"><span>${esc(nm(me))}</span><span>${h2h.length} games${playoffs ? ` · ${playoffs} in the playoffs` : ''}</span><span>${esc(nm(them))}</span></div>` : ''}
+  </section>`;
+  const img = el.querySelector('img.rv-art');
+  img?.addEventListener('error', () => { img.outerHTML = `<div class="rv-art rv-cup">${CUP}<b>${esc(r.trophy)}</b></div>`; });
+  return el;
+}
