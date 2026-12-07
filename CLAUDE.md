@@ -196,6 +196,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`squid_choose`). Migration 023. The page is DARK top to bottom (`<Base theme="squid">` sets html[data-theme], styles in
   `src/styles/squid.css`): page = the board's #191919 (board has no edge, lines up with the pills), pills #262626, pink #FB287E
   for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Board (2026-12 redesign): phases earn (wks 1-3 tokens) -> elim (Chopping Block: hero card LEFT of the list on iPad/desktop, stacks only at container <=700) -> finals (CHAMPIONSHIP) -> done; built for 12 teams (field/list grids even rows, minmax(0,..)); spotlight ring is an INSET box-shadow (an outer one got clipped); ranks by d.projected (same number it shows); missing art shows initials (hasArt); pick panel (#sqActions, squid.js panels) is cut to match: board u units, face cards (avatars/<id>.svg inlined, gray circle -> mint, pink when picked), tap selects + pink 'Challenge X' button sends (no confirm()); Rotundo 440 has ONE weight, never ask for 900 on the page (faux bold); sad face = 440-data docs/avatars-squid-lost/<key>.svg if present, else the jumpsuit avatar. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
+- `src/pages/standings.astro` + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
+  Stats | Playoff Race, all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (PF,
+  PA, diff, GB, streak, bank pills all one width) with a playoff line; a row opens to the roomy version of the home
+  widget's bank flip (bank split, dots, bonus badges = bonus-art week icons, avg/high/low, Full profile). Owner: no
+  results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced,
+  steady/swingy, top/bottom weeks), head-to-head grid. Playoff Race: 20k sims (live week from scoreboard.json, later
+  weeks from season.json "schedule", written by 440-data pull_standings.py), ties by points for; with the schedule,
+  every outcome of the games left gives In/Out and "Clinches with N wins". Phones: no bars, just the %.
+  The live projected order is NOT here: it's a small box on The Action (live page, to come).
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.

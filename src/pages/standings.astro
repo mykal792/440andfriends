@@ -1,0 +1,387 @@
+---
+// Standings: the season page. Tabs Standings | Stats | Playoff Race (the live projected order
+// lives on The Action). The table is football only; tap a row and it opens to that team's
+// results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
+import Base from '../layouts/Base.astro';
+import { ROWS, META, NAMES, STATS, H2H, RACE } from '../lib/standings.js';
+import { avatarSvg } from '../lib/avatars.js';
+
+const icons = import.meta.glob('../components/bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
+const icon = (w) => icons[`../components/bonus-art/week-${w}-icon.svg`] ?? '';
+const f2 = (n) => n.toFixed(2);
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
+const gb = (n) => (n === 0 ? '—' : (n % 1 ? n.toFixed(1) : String(n)));
+const face = (k, cls = 'st-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} st-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
+const POS = ['QB', 'RB', 'WR', 'TE'];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const byLuck = [...STATS].sort((a, b) => b.luck - a.luck);
+const maxLuck = Math.max(...STATS.map((x) => Math.abs(x.luck)), 1);
+const byAvg = [...STATS].sort((a, b) => b.avg - a.avg);
+const sdSorted = [...STATS].map((x) => x.sd).sort((a, b) => a - b);
+const steady = (sd) => (sd <= sdSorted[3] ? 'Steady' : sd >= sdSorted[sdSorted.length - 4] ? 'Swingy' : 'Middle');
+const paRank = Object.fromEntries([...STATS].sort((a, b) => b.paAvg - a.paAvg).map((x, i) => [x.key, i + 1]));
+const pct = (x) => (x >= 0.995 ? '>99%' : x > 0 && x < 0.005 ? '<1%' : Math.round(x * 100) + '%');
+const KEYS = ROWS.map((r) => r.key);
+---
+<Base title="Standings">
+  <div class="st">
+    <div class="st-top">
+      <h1 class="st-h1">{META.year} Standings</h1>
+      <div class="st-seg" role="tablist"><span class="thumb"></span><button class="on" data-tab="table">Standings</button><button data-tab="stats">Stats</button><button data-tab="race">Playoff Race</button></div>
+    </div>
+
+    <section class="st-card" data-pane="table">
+      <div class="st-head st-grid">
+        <span class="c-rk"></span><span class="c-team">Team</span><span class="c-rec">W-L</span><span class="c-pf">PF</span>
+        <span class="c-pa">PA</span><span class="c-diff">Diff</span><span class="c-gb">GB</span><span class="c-stk">Strk</span><span class="c-bank">Bank</span><span></span>
+      </div>
+      {ROWS.map((r, i) => (
+        <Fragment>
+          {i === META.playoff && <div class="st-line"><span>Playoff line</span></div>}
+          <div class={`st-row${i < META.playoff ? ' in' : ''}`}>
+            <button class="st-grid st-main" aria-expanded="false" aria-controls={`more-${r.key}`}>
+              <span class="c-rk">{r.rank}</span>
+              <span class="c-team"><Fragment set:html={face(r.key)} /><b>{r.name}</b></span>
+              <span class="c-rec">{r.w}-{r.l}{r.t ? `-${r.t}` : ''}</span>
+              <span class="c-pf">{f2(r.pf)}</span>
+              <span class="c-pa">{f2(r.pa)}</span>
+              <span class={`c-diff ${r.diff >= 0 ? 'up' : 'dn'}`}>{signed(r.diff)}</span>
+              <span class="c-gb">{gb(r.gb)}</span>
+              <span class={`c-stk ${r.streak[0] === 'W' ? 'w' : 'l'}`}>{r.streak}</span>
+              <span class="c-bank"><i>${r.bank.total}</i></span>
+              <span class="c-chev" aria-hidden="true"></span>
+            </button>
+            <div class="st-more" id={`more-${r.key}`}>
+              <div class="st-more-in">
+                <div class="st-peek">
+                  <div class="st-bank-l">
+                    <div class="st-bankhd"><h3 class="st-sub">Bank</h3><a class="st-prof" href={`${base}/profiles/${r.key}/`}>Full profile</a></div>
+                    <div class="st-money">${r.bank.total}</div>
+                    <div class="st-bar">{r.bank.parts.filter((p) => p.amt).map((p) => <span class={`b-${p.k}`} style={`flex:${p.amt}`}></span>)}</div>
+                    <ul class="st-key">{r.bank.parts.filter((p) => p.amt).map((p) => <li><i class={`b-${p.k}`}></i>{p.label}<b>${p.amt}</b></li>)}</ul>
+                    <dl class="st-mini">
+                      <div class="ph"><dt>PF</dt><dd>{f2(r.pf)}</dd></div>
+                      <div class="ph"><dt>PA</dt><dd>{f2(r.pa)}</dd></div>
+                      <div class="ph"><dt>Diff</dt><dd>{signed(r.diff)}</dd></div>
+                      <div class="ph"><dt>Streak</dt><dd>{r.streak}</dd></div>
+                      <div><dt>Avg</dt><dd>{f2(r.avg)}</dd></div>
+                      <div><dt>High</dt><dd>{f2(r.hi)}</dd></div>
+                      <div><dt>Low</dt><dd>{f2(r.lo)}</dd></div>
+                    </dl>
+                  </div>
+                  <div class="st-bank-r">
+                    <h3 class="st-sub">Dots</h3>
+                    <div class="st-dots">{POS.map((p) => <span class={`pos p-${p.toLowerCase()}${r.bank.dots[p] ? '' : ' none'}`}><b>{p}</b><i>{r.bank.dots[p]}</i></span>)}</div>
+                    <h3 class="st-sub">Badges</h3>
+                    <div class="st-badges">
+                      {r.bank.highs.length > 0 && <div class="bdg"><span class="hs">HS</span><small>High score{r.bank.highs.length > 1 ? ` ×${r.bank.highs.length}` : ''}</small><em>Wk {r.bank.highs.join(', ')}</em></div>}
+                      {r.bank.badges.map((b) => <div class="bdg"><span class="ic" set:html={icon(b.week)} /><small>{b.label}</small><em>Wk {b.week}</em></div>)}
+                      {r.bank.awards.map((a) => <div class="bdg"><span class="aw">${a.amount}</span><small>{a.label}</small><em>Award</em></div>)}
+                      {!r.bank.highs.length && !r.bank.badges.length && !r.bank.awards.length && <p class="none-yet">No badges yet.</p>}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Fragment>
+      ))}
+      <p class="st-foot">Through Week {META.week} · ties broken by points for · top {META.playoff} make the playoffs</p>
+    </section>
+
+    <div data-pane="stats" hidden>
+      <section class="st-card st-box">
+        <div class="st-bh"><h2>Luck</h2><p>Your record if you'd played everyone every week, against the record you got.</p></div>
+        <div class="lk-head lk-grid"><span>Team</span><span>Record</span><span>All-play</span><span class="lk-c">Lucky or not</span><span></span></div>
+        {byLuck.map((x) => (
+          <div class="lk-grid lk-row">
+            <span class="c-team"><Fragment set:html={face(x.key)} /><b>{x.name}</b></span>
+            <span class="num">{x.w}-{x.l}</span>
+            <span class="num">{x.apW}-{x.apL} <small>{Math.round(x.apPct * 100)}%</small></span>
+            <span class="lk-bar"><i class={x.luck >= 0 ? 'up' : 'dn'} style={`--w:${(Math.abs(x.luck) / maxLuck * 50).toFixed(1)}%`}></i></span><span class={`lk-n ${x.luck >= 0 ? 'up' : 'dn'}`}><b>{x.luck >= 0 ? '+' : '−'}{Math.abs(x.luck).toFixed(1)} {Math.abs(x.luck) >= 0.95 && Math.abs(x.luck) < 1.05 ? 'win' : 'wins'}</b></span>
+          </div>
+        ))}
+        <p class="st-foot">+1.3 wins = about one more win than your scores earned. Negative = your scores deserved better.</p>
+      </section>
+
+      <section class="st-card st-box">
+        <div class="st-bh"><h2>Scoring</h2><p>How each team puts up points, and what it ran into.</p></div>
+        <div class="sc-head sc-grid"><span>Team</span><span>Avg</span><span>Faced</span><span>Steady?</span><span>Top</span><span>Bottom</span></div>
+        {byAvg.map((x) => (
+          <div class="sc-grid sc-row">
+            <span class="c-team"><Fragment set:html={face(x.key)} /><b>{x.name}</b></span>
+            <span class="num">{f2(x.avg)}</span>
+            <span class="num">{f2(x.paAvg)} <small>#{paRank[x.key]}</small></span>
+            <span><em class={`tag t-${steady(x.sd).toLowerCase()}`}>{steady(x.sd)}</em></span>
+            <span class="num">{x.top || '—'}</span>
+            <span class="num">{x.bottom || '—'}</span>
+          </div>
+        ))}
+        <p class="st-foot">Faced = average points scored against you (#1 = toughest schedule). Top / Bottom = weeks with the league's highest / lowest score.</p>
+      </section>
+
+      <section class="st-card st-box">
+        <div class="st-bh"><h2>Head to head</h2><p>This season. Read across: the row's team against the column's.</p></div>
+        <div class="h2h-wrap"><table class="h2h">
+          <thead><tr><th></th>{KEYS.map((k) => <th set:html={face(k, 'h2h-av')} />)}</tr></thead>
+          <tbody>{KEYS.map((a) => (
+            <tr><th><Fragment set:html={face(a, 'h2h-av')} /><span>{NAMES[a]}</span></th>{KEYS.map((b) => {
+              if (a === b) return <td class="self"></td>;
+              const [w, l] = H2H[a][b];
+              return <td class={!w && !l ? '' : w > l ? 'w' : l > w ? 'l' : 'sp'}>{!w && !l ? '' : `${w}-${l}`}</td>;
+            })}</tr>
+          ))}</tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <section class="st-card st-box" data-pane="race" hidden>
+      <div class="st-bh"><h2>Playoff race</h2><p>Top {META.playoff} get in. {RACE.left} {RACE.left === 1 ? 'week' : 'weeks'} left{RACE.live ? `, Week ${RACE.week} live now` : ''}.</p></div>
+      <div class="rc-head rc-grid"><span></span><span>Team</span><span>W-L</span><span class="rc-now">Week {RACE.week}</span><span>Chance <span class="no-ph">to make it</span></span><span class="rc-one">#1 seed</span></div>
+      {RACE.rows.map((x, i) => (
+        <Fragment>
+          {i === META.playoff && <div class="st-line"><span>Playoff line</span></div>}
+          <div class={`rc-grid rc-row${x.status ? ` ${x.status}` : ''}`}>
+            <span class="c-rk">{i + 1}</span>
+            <span class="c-team"><Fragment set:html={face(x.key)} /><span class="rc-who"><b>{x.name}</b>{x.need && <small>Clinches with {x.need} {x.need === 1 ? 'win' : 'wins'}</small>}</span>{x.status === 'in' && <em class="tag t-in">In</em>}{x.status === 'out' && <em class="tag t-out">Out</em>}</span>
+            <span class="num">{x.w}-{x.l}</span>
+            <span class="rc-now">{x.now ? <Fragment><i class={x.now.winning ? 'w' : 'l'}></i>{f2(x.now.score)}<small>vs {NAMES[x.now.opp]} {f2(x.now.oppScore)}</small></Fragment> : '—'}</span>
+            <span class="rc-bar"><i style={`--w:${(x.odds * 100).toFixed(1)}%`}></i><b>{x.status === 'out' ? <Fragment><span class="ph-only">Out</span><span class="no-ph">{pct(x.odds)}</span></Fragment> : x.status === 'in' ? <Fragment><span class="ph-only">In</span><span class="no-ph">{pct(x.odds)}</span></Fragment> : x.odds === 0 ? '<1%' : pct(x.odds)}</b></span>
+            <span class="num rc-one">{x.top ? pct(x.top) : '—'}</span>
+          </div>
+        </Fragment>
+      ))}
+      <p class="st-foot">Chances come from playing out the rest of the season {RACE.sims.toLocaleString()} times: this week from the live scores and what each team has left, later weeks from how each team has scored all year. Ties go to points for. In / Out = locked no matter what. {RACE.known ? 'Clinches with = wins from your own games left that put you in, whatever everyone else does.' : 'The rest of the schedule isn\'t in yet, so later opponents are drawn at random for now.'}</p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  const root = document.querySelector('.st');
+  root?.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const main = t.closest('.st-main') as HTMLElement | null;
+    if (main) {
+      const row = main.parentElement!, open = !row.classList.contains('open');
+      row.classList.toggle('open', open); main.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    const b = t.closest('.st-seg button') as HTMLElement | null;
+    if (b) {
+      root.querySelectorAll('.st-seg button').forEach((x) => x.classList.toggle('on', x === b));
+      root.querySelectorAll('[data-pane]').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.pane !== b.dataset.tab));
+      place();
+    }
+  });
+  const thumb = root?.querySelector('.st-seg .thumb') as HTMLElement | null;
+  function place() { const on = root?.querySelector('.st-seg button.on') as HTMLElement | null; if (thumb && on) { thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; } }
+  if (thumb) { thumb.style.transition = 'none'; place(); thumb.offsetWidth; thumb.style.transition = ''; }
+  addEventListener('resize', place);
+</script>
+
+<style is:global>
+  .st{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--soft2:#fafaf9;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;--loss:#ff697b;--gold:#f6c835;
+    --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M);
+    width:min(100%,1200px);margin:0 auto 96px}
+  .st-top{display:flex;align-items:end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:22px}
+  .st-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
+  .st-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
+  .st-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+  .st-seg button{border:0;background:none;border-radius:999px;padding:13px calc(18px - .04em) 13px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
+  .st-seg button.on{color:#fff}
+
+  .st-card{border:3px solid var(--panel);border-radius:22px;padding:10px 24px 18px;background:#fff}
+  .st-grid{display:grid;grid-template-columns:34px minmax(0,1fr) 64px 92px 92px 92px 52px 56px 76px 28px;align-items:center;column-gap:12px}
+  .st-head{padding:12px 12px 10px;font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .st-head>span:not(.c-team){text-align:right}
+  .st-head .c-rec,.st-main .c-rec{text-align:center}
+  .st-row{border-top:1px solid var(--panel)}
+  .st-head + .st-row{border-top:0}
+  .st-main{width:100%;border:0;background:none;padding:10px 12px;border-radius:14px;font:inherit;color:inherit;cursor:pointer;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;transition:background-color .2s}
+  @media (hover:hover){.st-main:hover{background:var(--mintp)}}
+  .st-row.open .st-main{background:var(--soft)}
+  .c-rk{font:400 18px/1 var(--R);text-align:center!important}
+  .st-row.in .c-rk{color:var(--ink)}
+  .c-team{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+  .c-team b{font:400 18px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st-av{width:40px;height:40px;flex:none;border-radius:50%}
+  .st-ini{display:grid;place-items:center;background:var(--soft);font:400 13px/1 var(--R);color:var(--mute)}
+  .c-rec{font-weight:700}
+  .c-diff.dn{color:var(--ink)}
+  .c-diff.dn::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--loss);margin-right:6px;vertical-align:2px}
+  .c-diff.up::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#2eb57b;margin-right:6px;vertical-align:2px}
+  .c-stk{font:400 14px/1 var(--R);letter-spacing:.04em}
+  .c-bank i{display:block;text-align:center;font:400 15px/1 var(--R);font-style:normal;background:var(--mint);border-radius:999px;padding:7px calc(11px - .02em) 7px 11px;letter-spacing:.02em}
+  .c-chev{justify-self:end;width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:translateY(-3px) rotate(45deg);transition:transform .25s}
+  .st-row.open .c-chev{transform:translateY(2px) rotate(-135deg)}
+  .st-line{display:flex;align-items:center;gap:10px;margin:6px 0;font:400 10px/1 var(--R);letter-spacing:.08em;text-transform:uppercase;color:#2eb57b}
+  .st-line::before,.st-line::after{content:'';flex:1;height:2px;background:var(--mint)}
+  .st-line + .st-row{border-top:0}
+
+  .st-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+  .st-row.open .st-more{grid-template-rows:1fr}
+  .st-more>.st-more-in{overflow:hidden;min-height:0}
+  .st-more-in>*:first-child{margin-top:16px}
+  .st-more-in{padding:0 12px}
+  .st-row.open .st-more-in{padding-bottom:22px}
+  .st-peek{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px}
+  .st-bankhd{display:flex;align-items:center;justify-content:space-between}
+  .st-bankhd .st-sub{margin:0}
+  .st-prof{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--panel);border-radius:999px;padding:7px calc(11px - .06em) 7px 11px;text-decoration:none}
+  @media (hover:hover){.st-prof:hover{background:var(--mint)}}
+  .st-money{margin-top:10px}
+  .st-mini{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 0;padding-top:14px;border-top:2px solid var(--panel)}
+  .st-mini div{display:flex;align-items:baseline;gap:6px}
+  .st-mini dt{font:400 10px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .st-mini dd{margin:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .st-mini .ph{display:none}
+  .st-bank-r .st-sub:first-child{margin-top:0}
+  .st-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .st-nums .ph,.st-nums .ph2{display:none}
+  .st-nums>div{background:var(--soft2);border:2px solid var(--panel);border-radius:14px;padding:11px 14px}
+  .st-nums small,.st-sub{display:block;font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .st-nums b{display:block;margin-top:7px;font:400 20px/1 var(--R)}
+  .l3{display:flex!important;gap:5px}
+  .l3 i,.st-g b{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:400 12px/1 var(--R)}
+  .l3 i.w,.st-g.w b{background:var(--mint)}
+  .l3 i.l,.st-g.l b{background:var(--loss);color:#fff}
+  .st-sub{margin:22px 0 10px}
+  .st-res{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+  .st-g{display:grid;justify-items:center;gap:4px;background:var(--soft2);border:2px solid var(--panel);border-radius:12px;padding:8px 4px 9px;font-variant-numeric:tabular-nums}
+  .st-g small{font:400 10px/1 var(--R);letter-spacing:.06em;color:var(--mute)}
+  .st-gav{width:28px;height:28px}
+  .st-g span{font-size:13px;font-weight:700}
+  @media (max-width:1100px) and (min-width:861px){.st-g span{font-size:12px}.st-g em{font-size:10px}}
+  .st-g em{font-style:normal;font-size:11px;color:var(--mute)}
+  .st-bank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;margin-top:4px}
+  .st-money{font:400 40px/1 var(--R);letter-spacing:.01em}
+  .st-bar{display:flex;gap:3px;height:12px;margin:12px 0 12px;border-radius:999px;overflow:hidden;background:var(--soft)}
+  .b-dots{background:var(--mint)}.b-high{background:var(--gold)}.b-cat{background:#0c9bd7}.b-award{background:#f4862c}
+  .st-key{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13px}
+  .st-key li{display:flex;align-items:center;gap:8px}
+  .st-key i{width:10px;height:10px;border-radius:50%}
+  .st-key b{margin-left:auto;font-variant-numeric:tabular-nums}
+  .st-dots{display:flex;gap:8px;flex-wrap:wrap}
+  .pos{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 6px 5px 12px;color:#fff;font:400 13px/1 var(--R);letter-spacing:.04em}
+  .pos i{font-style:normal;display:grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#fff;color:var(--ink);font-size:13px}
+  .p-qb{background:#ed402e}.p-rb{background:#0c9bd7}.p-wr{background:#2eb57b}.p-te{background:#f4862c}
+  .pos.none{opacity:.35}
+  .st-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+  .bdg{display:grid;justify-items:center;gap:5px;text-align:center;background:var(--soft2);border:2px solid var(--panel);border-radius:14px;padding:12px 6px 10px}
+  .bdg .ic,.bdg .hs,.bdg .aw{width:52px;height:52px;display:grid;place-items:center}
+  .bdg .ic svg{width:100%;height:100%}
+  .bdg .hs,.bdg .aw{border-radius:50%;font:400 15px/1 var(--R);letter-spacing:.02em}
+  .bdg .hs{background:var(--gold)}
+  .bdg .aw{background:#f4862c;color:#fff}
+  .bdg small{font:600 11px/1.15 var(--M);letter-spacing:.03em;text-transform:uppercase}
+  .bdg em{font-style:normal;font-size:11px;color:var(--mute)}
+  .none-yet{margin:0;color:var(--mute);font-size:14px}
+  .st-foot{margin:14px 12px 0;font-size:12px;color:var(--mute)}
+  .st-soon p{margin:12px 0;color:var(--mute)}
+
+  @media (max-width:1100px){.st-grid{grid-template-columns:30px minmax(0,1fr) 56px 84px 84px 84px 44px 50px 70px 22px;column-gap:8px}}
+  @media (max-width:860px){
+    .st-grid{grid-template-columns:28px minmax(0,1fr) 52px 78px 70px 20px}
+    .c-pa,.c-diff,.c-gb,.c-stk{display:none}
+    .st-mini .ph{display:flex}
+    .st-peek{grid-template-columns:1fr;gap:20px}
+    .st-bank{grid-template-columns:1fr}
+    .st-res{grid-template-columns:repeat(6,minmax(0,1fr))}
+  }
+  @media (max-width:600px){
+    .st-top{align-items:stretch}
+    .st-seg{display:flex;width:100%}.st-seg button{flex:1 1 auto;padding:13px calc(10px - .04em) 13px 10px;font-size:11.5px}
+    .st-card{padding:4px 12px 14px;border-radius:18px}
+    .st-grid{grid-template-columns:20px minmax(0,1fr) 42px 58px 14px;column-gap:8px}
+    .c-pf{display:none}
+    .st-nums .ph2{display:block}
+    .st-head{padding:12px 6px 8px}
+    .st-main{padding:9px 6px;font-size:14px}
+    .c-team{gap:8px}.c-team b{font-size:15px}
+    .st-av{width:32px;height:32px}
+    .c-rk{font-size:15px}
+    .c-bank i{font-size:13px;padding:6px calc(8px - .02em) 6px 8px}
+    .st-more-in{padding:0 4px}
+    .st-nums{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .st-nums>div{padding:8px 8px;border-radius:12px}
+    .st-nums small{font-size:9.5px}
+    .st-nums b{font-size:14px;margin-top:6px}
+    .l3 i{width:18px;height:18px;font-size:10px}
+    .l3{gap:3px}
+    .st-res{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .st-badges{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+
+  .st-box{margin-bottom:22px;padding:22px 24px 18px}
+  .st-bh{display:flex;align-items:baseline;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;margin:0 0 10px}
+  .st-bh h2{margin:0;font:400 22px/1 var(--R);text-transform:uppercase;letter-spacing:.03em}
+  .st-bh p{margin:0;font-size:13px;color:var(--mute)}
+  .num{font-variant-numeric:tabular-nums}
+  .num small,.rc-now small{font-size:11px;color:var(--mute);margin-left:4px}
+  .lk-grid{display:grid;grid-template-columns:minmax(150px,1.2fr) 70px 110px minmax(0,2fr) 86px;align-items:center;column-gap:16px;padding:8px 0}
+  .sc-grid{display:grid;grid-template-columns:minmax(150px,1.4fr) 80px 110px 90px 56px 64px;align-items:center;column-gap:16px;padding:8px 0}
+  .rc-grid{display:grid;grid-template-columns:28px minmax(150px,1.2fr) 52px 190px minmax(0,1.6fr) 70px;align-items:center;column-gap:16px;padding:8px 0}
+  .lk-head,.sc-head,.rc-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
+  .lk-row,.sc-row,.rc-row{border-top:1px solid var(--panel);font-size:15px}
+  .lk-head + .lk-row,.sc-head + .sc-row,.rc-head + .rc-row,.st-line + .rc-row{border-top:0}
+  .lk-bar{position:relative;display:flex;align-items:center;height:26px}
+  .lk-bar::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--panel)}
+  .lk-bar i{position:absolute;top:6px;height:14px;width:var(--w);border-radius:999px}
+  .lk-bar i.up{left:50%;background:var(--mint)}
+  .lk-bar i.dn{right:50%;background:var(--loss)}
+  .lk-n{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lk-n b{font-weight:700}
+  .ph-only{display:none}
+  @media (max-width:600px){.ph-only{display:inline}.no-ph{display:none}}
+  .tag{display:inline-block;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px calc(9px - .06em) 5px 9px;background:var(--soft)}
+  .t-steady{background:var(--mintp);box-shadow:inset 0 0 0 2px var(--mint)}
+  .t-swingy{background:#fff0f2;box-shadow:inset 0 0 0 2px #ffc2cb}
+  .t-in{background:var(--mint);margin-left:8px}
+  .t-out{background:var(--panel);color:var(--mute);margin-left:8px}
+  .h2h-wrap{overflow-x:auto;margin:0 -4px}
+  .h2h{border-collapse:separate;border-spacing:4px;margin:0 auto;font-variant-numeric:tabular-nums}
+  .h2h th{font-weight:400}
+  .h2h thead th{padding:0 0 4px}
+  .h2h tbody th{text-align:left;white-space:nowrap;padding-right:8px}
+  .h2h tbody th span{font:400 13px/1 var(--R);letter-spacing:.03em;vertical-align:middle;margin-left:8px}
+  .h2h-av{width:30px;height:30px;vertical-align:middle}
+  .h2h td{width:54px;height:36px;text-align:center;border-radius:8px;background:var(--soft2);font-size:13px;font-weight:700}
+  .h2h td.w{background:var(--mint)}
+  .h2h td.l{background:#ffd5db}
+  .h2h td.sp{background:var(--panel)}
+  .h2h td.self{background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 4px,#fff 4px,#fff 8px)}
+  .rc-who{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .rc-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc-who small{font:600 11px/1 var(--M);color:var(--mute);white-space:nowrap}
+  .rc-who small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2eb57b;margin-right:5px;vertical-align:1px}
+  .rc-now{display:flex;align-items:baseline;gap:2px;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700}
+  .rc-now i{align-self:center;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  .rc-now i.w{background:#2eb57b}.rc-now i.l{background:var(--loss)}
+  .rc-head .rc-now{font-weight:400;font-size:11px}
+  .rc-bar{position:relative;display:flex;align-items:center;gap:12px}
+  .rc-bar::before{content:'';flex:1;order:0;height:14px;border-radius:999px;background:var(--soft)}
+  .rc-bar i{position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;width:calc((100% - 58px) * var(--w) / 100%);border-radius:999px;background:var(--mint)}
+  .rc-bar b{width:46px;text-align:right;font:400 15px/1 var(--R)}
+  @media (max-width:860px){
+    .lk-grid{grid-template-columns:minmax(0,1.2fr) 46px minmax(0,1.4fr) 70px}.lk-grid>:nth-child(3){display:none}
+    .sc-grid{grid-template-columns:minmax(0,1.4fr) 64px 92px 74px}.sc-grid>:nth-child(5),.sc-grid>:nth-child(6){display:none}
+    .rc-grid{grid-template-columns:24px minmax(0,1.2fr) 44px minmax(0,1.3fr)}.rc-now,.rc-one{display:none}
+  }
+  @media (max-width:600px){
+    .st-box{padding:16px 12px 12px}
+    .lk-row,.sc-row,.rc-row{font-size:13px}
+    .sc-grid{grid-template-columns:minmax(0,1fr) 56px 66px;column-gap:8px}.sc-grid>:nth-child(4){display:none}
+    .lk-grid,.rc-grid{column-gap:8px}
+    .lk-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 62px}.lk-grid>:nth-child(2){display:none}
+    .lk-head .lk-c{visibility:hidden}
+    .rc-grid{grid-template-columns:20px minmax(0,1fr) 64px}.rc-grid>:nth-child(3){display:none}
+    .rc-head>:nth-child(5){text-align:center}
+    .rc-bar{justify-content:center}.rc-bar::before,.rc-bar i{display:none}
+    .rc-bar b{width:auto;text-align:center}
+    .rc-row .tag{display:none}
+    .rc-row.out .rc-bar b{font-size:11px;letter-spacing:.06em}
+    .lk-grid .c-team b,.sc-grid .c-team b,.rc-grid .c-team b{font-size:14px}
+    .tag{padding:4px calc(7px - .06em) 4px 7px}
+  }
+  @media (max-width:380px){.st-seg button{font-size:10.5px;padding:12px calc(7px - .04em) 12px 7px;letter-spacing:.03em}}
+</style>

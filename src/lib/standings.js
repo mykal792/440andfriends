@@ -1,0 +1,175 @@
+// Standings page: everything worked out at build time from the league data (season.json for
+// ranks, records and bonuses; matchups.json for every game's score). The deploy rebuilds every
+// 30 minutes, so the page follows the season on its own.
+import season from '../data/live/season.json';
+import matchups from '../data/live/matchups.json';
+import cats from '../data/live/bonus-categories.json';
+
+const YEAR = season.league.season;
+const PLAYOFF = season.league.playoff_teams || 4;
+const last = season.weeks[season.weeks.length - 1];
+const names = Object.fromEntries(season.managers.map((m) => [m.key, m.name]));
+const catByWeek = Object.fromEntries((cats.categories || []).map((c) => [c.week, c]));
+
+export const META = { year: YEAR, week: last.week, playoff: PLAYOFF, weeks: season.league.regular_weeks };
+
+function results(key) {
+  return matchups.games
+    .filter((g) => g.season === YEAR && g.type === 'regular' && g.week <= last.week && (g.a.manager === key || g.b.manager === key))
+    .sort((x, y) => x.week - y.week)
+    .map((g) => {
+      const me = g.a.manager === key ? g.a : g.b, op = me === g.a ? g.b : g.a;
+      return { week: g.week, opp: op.manager, pf: me.points, pa: op.points, r: me.points > op.points ? 'W' : me.points < op.points ? 'L' : 'T' };
+    });
+}
+
+function bank(key) {
+  const list = (season.bonuses[key] || []);
+  const sum = (f) => list.filter(f).reduce((a, b) => a + (b.amount || 0), 0);
+  const dots = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  list.filter((b) => b.type === 'dot').forEach((b) => { dots[b.pos] = (dots[b.pos] || 0) + 1; });
+  return {
+    total: sum(() => true),
+    parts: [
+      { k: 'dots', label: 'Dot Pot', amt: sum((b) => b.type === 'dot') },
+      { k: 'high', label: 'High score', amt: sum((b) => b.type === 'high') },
+      { k: 'cat', label: 'Categories', amt: sum((b) => b.type === 'category') },
+      { k: 'award', label: 'Awards', amt: sum((b) => b.type === 'award') },
+    ],
+    dots,
+    highs: list.filter((b) => b.type === 'high').map((b) => b.week),
+    badges: list.filter((b) => b.type === 'category').map((b) => ({ week: b.week, label: catByWeek[b.week]?.label || b.label, amount: b.amount })),
+    awards: list.filter((b) => b.type === 'award').map((b) => ({ label: b.label, amount: b.amount })),
+  };
+}
+
+export const ROWS = last.teams.map((t) => {
+  const res = results(t.key);
+  const pf = res.reduce((a, g) => a + g.pf, 0), pa = res.reduce((a, g) => a + g.pa, 0);
+  let streak = '';
+  if (res.length) { const r = res[res.length - 1].r; let n = 0; for (let i = res.length - 1; i >= 0 && res[i].r === r; i--) n++; streak = r + n; }
+  const scores = res.map((g) => g.pf);
+  return {
+    key: t.key, name: names[t.key] || t.key.toUpperCase(), rank: t.rank, w: t.wins, l: t.losses, t: t.ties,
+    pf, pa, diff: pf - pa, avg: res.length ? pf / res.length : 0, streak, res,
+    hi: scores.length ? Math.max(...scores) : 0, lo: scores.length ? Math.min(...scores) : 0,
+    last3: res.slice(-3).map((g) => g.r).join(''),
+    bank: bank(t.key),
+  };
+}).sort((a, b) => a.rank - b.rank);
+
+const lead = ROWS[0];
+ROWS.forEach((r) => { r.gb = ((lead.w - r.w) + (r.l - lead.l)) / 2; });
+export const NAMES = names;
+
+// ---------- Stats tab: things that only make sense with everyone lined up ----------
+const games = matchups.games.filter((g) => g.season === YEAR && g.type === 'regular' && g.week <= last.week);
+const weeksPlayed = [...new Set(games.map((g) => g.week))].sort((a, b) => a - b);
+const weekScores = Object.fromEntries(weeksPlayed.map((w) => [w, Object.fromEntries(games.filter((g) => g.week === w).flatMap((g) => [[g.a.manager, g.a.points], [g.b.manager, g.b.points]]))]));
+
+export const STATS = ROWS.map((r) => {
+  let apW = 0, apL = 0, top = 0, bottom = 0;
+  for (const w of weeksPlayed) {
+    const s = weekScores[w], mine = s[r.key]; if (mine == null) continue;
+    const others = Object.entries(s).filter(([k]) => k !== r.key).map(([, v]) => v);
+    apW += others.filter((v) => mine > v).length; apL += others.filter((v) => mine < v).length;
+    const all = Object.values(s);
+    if (mine === Math.max(...all)) top++;
+    if (mine === Math.min(...all)) bottom++;
+  }
+  const n = r.res.length, apPct = apW / Math.max(1, apW + apL), expW = apPct * n;
+  const mean = r.avg, sd = Math.sqrt(r.res.reduce((a, g) => a + (g.pf - mean) ** 2, 0) / Math.max(1, n));
+  return { key: r.key, name: r.name, w: r.w, l: r.l, apW, apL, apPct, expW, luck: r.w - expW, avg: r.avg, paAvg: r.pa / Math.max(1, n), sd, top, bottom };
+});
+
+// head to head this season: H2H[a][b] = [wins, losses] for a against b
+export const H2H = Object.fromEntries(ROWS.map((r) => [r.key, Object.fromEntries(ROWS.map((o) => [o.key, [0, 0]]))]));
+for (const g of games) {
+  const a = g.a.manager, b = g.b.manager; if (!H2H[a] || !H2H[b]) continue;
+  if (g.a.points > g.b.points) { H2H[a][b][0]++; H2H[b][a][1]++; } else if (g.b.points > g.a.points) { H2H[b][a][0]++; H2H[a][b][1]++; }
+}
+
+// ---------- Playoff Race: simulate the weeks left ----------
+// Week now being played: the live scoreboard's games, from the live score and what's left
+// (its live projection). Later weeks: each team scores like it has all season. The schedule for
+// later weeks isn't in our data yet, so until it is those opponents are drawn at random.
+import board from '../data/live/scoreboard.json';
+export const RACE = (() => {
+  const total = season.league.regular_weeks, sims = 20000;
+  const liveWeek = board && board.week === last.week + 1 ? board : null;
+  const left = total - last.week, keys = ROWS.map((r) => r.key);
+  let seed = 440; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const stat = Object.fromEntries(STATS.map((s) => [s.key, s]));
+  const made = Object.fromEntries(keys.map((k) => [k, 0])), seedOne = Object.fromEntries(keys.map((k) => [k, 0]));
+  const livePairs = liveWeek ? liveWeek.matchups.map((m) => [m.home, m.away]) : [];
+  const sched = season.schedule || {};
+  const known = Array.from({ length: left }, (_, i) => last.week + 1 + i).every((w) => sched[w] || (w === last.week + 1 && livePairs.length));
+  for (let i = 0; i < sims; i++) {
+    const W = Object.fromEntries(ROWS.map((r) => [r.key, r.w])), PF = Object.fromEntries(ROWS.map((r) => [r.key, r.pf]));
+    for (let wk = 0; wk < left; wk++) {
+      let pairs;
+      const fixed = sched[last.week + 1 + wk];
+      if (wk === 0 && livePairs.length) pairs = livePairs.map(([h, a]) => [h.face, a.face, h, a]);
+      else if (fixed) pairs = fixed.map(([a, b]) => [a, b]);
+      else { const sh = [...keys].sort(() => rnd() - .5); pairs = []; for (let j = 0; j < sh.length; j += 2) pairs.push([sh[j], sh[j + 1]]); }
+      for (const [a, b, ha, hb] of pairs) {
+        const sc = (k, live) => live ? live.live_projected + gauss() * 7 * Math.sqrt(live.left || 0) : stat[k].avg + gauss() * Math.max(12, stat[k].sd);
+        const pa = sc(a, ha), pb = sc(b, hb);
+        PF[a] += pa; PF[b] += pb; if (pa > pb) W[a]++; else W[b]++;
+      }
+    }
+    const order = [...keys].sort((x, y) => W[y] - W[x] || PF[y] - PF[x]);
+    order.slice(0, PLAYOFF).forEach((k) => made[k]++); seedOne[order[0]]++;
+  }
+  // locked in or out, and how many wins clinch it: with the real schedule, every way the games
+  // left can go (2^games, 32k for three weeks of five games). Ties in wins count against you
+  // (points for could go either way), so "in" and "out" are certain.
+  const clinch = {};
+  if (known && left > 0 && left * keys.length / 2 <= 18) {
+    const gamesLeft = [];
+    for (let i = 0; i < left; i++) {
+      const w = last.week + 1 + i;
+      const pr = sched[w] || livePairs.map(([h, a]) => [h.face, a.face]);
+      pr.forEach(([a, b]) => gamesLeft.push([a, b]));
+    }
+    const idx = Object.fromEntries(keys.map((k, i) => [k, i]));
+    const base0 = keys.map((k) => ROWS.find((r) => r.key === k).w);
+    // per team, per number of its own wins: [all outcomes in?, any outcome in?]
+    const sure = keys.map(() => Array.from({ length: left + 1 }, () => ({ all: true, any: false, seen: false })));
+    const n = gamesLeft.length;
+    for (let mask = 0; mask < 1 << n; mask++) {
+      const W = base0.slice(), mine = keys.map(() => 0);
+      for (let g = 0; g < n; g++) { const win = gamesLeft[g][(mask >> g) & 1]; W[idx[win]]++; mine[idx[win]]++; }
+      for (let t = 0; t < keys.length; t++) {
+        let ge = 0, gt = 0;
+        for (let o = 0; o < keys.length; o++) if (o !== t) { if (W[o] >= W[t]) ge++; if (W[o] > W[t]) gt++; }
+        const c = sure[t][mine[t]]; c.seen = true;
+        if (ge >= PLAYOFF) c.all = false;
+        if (gt < PLAYOFF) c.any = true;
+      }
+    }
+    keys.forEach((k, t) => {
+      const by = sure[t];
+      const inAt = by.findIndex((_, w) => by.slice(w).every((c) => !c.seen || c.all));
+      const alive = by.some((c) => c.any);
+      clinch[k] = { inAt: inAt < 0 ? null : inAt, alive };
+    });
+  }
+  return {
+    live: !!liveWeek, week: liveWeek ? liveWeek.week : last.week + 1, left, sims, known,
+    rows: ROWS.map((r) => {
+      const c = clinch[r.key];
+      // without the schedule: only the plain win-count cases
+      const maxW = (k) => ROWS.find((o) => o.key === k).w + left;
+      const plain = ROWS.filter((o) => o.key !== r.key && o.w > maxW(r.key)).length >= PLAYOFF ? 'out'
+        : ROWS.filter((o) => o.key !== r.key && maxW(o.key) >= r.w).length < PLAYOFF ? 'in' : '';
+      const status = c ? (c.inAt === 0 ? 'in' : !c.alive ? 'out' : '') : plain;
+      const need = c && c.inAt > 0 ? c.inAt : null;
+      const lm = liveWeek && liveWeek.matchups.find((m) => m.home.face === r.key || m.away.face === r.key);
+      const me = lm ? (lm.home.face === r.key ? lm.home : lm.away) : null, op = lm ? (me === lm.home ? lm.away : lm.home) : null;
+      return { key: r.key, name: r.name, w: r.w, l: r.l, pf: r.pf, odds: made[r.key] / sims, top: seedOne[r.key] / sims, status, need,
+        now: me ? { score: me.score, opp: op.face, oppScore: op.score, winning: me.live_projected >= op.live_projected } : null };
+    }).sort((a, b) => b.odds - a.odds || b.w - a.w || b.pf - a.pf),
+  };
+})();
