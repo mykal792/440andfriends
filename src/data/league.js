@@ -10,3 +10,11 @@ export const SQUID = {
   // (10 teams -> week 12, 12 teams -> week 14)
   tieBreak: { game: 'rps', bestOf: 7 },   // exact ties: Rock Paper Scissors, best of 7
 };
+
+// Each member's line color on the power lines (the home page widget's colors, so a member
+// wears the same color everywhere). A member with no color here gets the next spare one.
+export const TEAM_COLORS = {
+  greg: '#FF8A2A', graham: '#22D3EE', anthony: '#FFC200', scotty: '#0E97C1', gangus: '#8AEBC1',
+  hayden: '#E094FF', garrett: '#3CAF94', coyne: '#FF4858', scarpitti: '#D0ECF2', schilling: '#93A8C9',
+};
+export const SPARE_COLORS = ['#F4862C', '#7E57C2', '#FB287E', '#D9A400'];

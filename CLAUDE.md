@@ -213,6 +213,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   weeks from season.json "schedule", written by 440-data pull_standings.py), ties by points for; with the schedule,
   every outcome of the games left gives In/Out and "Clinches with N wins". Phones: no bars, just the %.
   The live projected order is NOT here: it's a small box on The Action (live page, to come).
+  Power Lines (Standings tab, under the table; light version of the home widget's lines): Standings | Power switch,
+  smooth cubic curves (handles 0.42 of a column, like home), faces ride the line heads (lowest drawn last, traced on
+  top), no playoff line (places 1-4 just in black), the profile song bar's football scrubs weeks (exponential chase) +
+  play button. Power rank (standings.js LINES, POWER_FORMULA) = 50% season all-play + 25% last-3-weeks all-play + 25%
+  real win %, ties by PF. Team colors = the home widget's, kept in src/data/league.js TEAM_COLORS (new members get
+  SPARE_COLORS until the owner picks; Cam/Chipper pending, and the home widget's PALETTE needs the same two). Name buttons
+  all one width: desktop/iPad 2 rows (half the teams each), phones rows of 3 (a lone leftover becomes 2 + 2). Phones:
+  the week label sits above the bar so the bar runs full width. All explanation is behind the (i).
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.

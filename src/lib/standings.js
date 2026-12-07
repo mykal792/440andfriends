@@ -179,3 +179,44 @@ export const RACE = (() => {
     }).sort((a, b) => b.odds - a.odds || b.w - a.w || b.pf - a.pf),
   };
 })();
+
+// ---------- Power Lines: standings place and power rank, week by week ----------
+// Power rank after a week = 50% all-play win % for the season + 25% all-play win % over the
+// last 3 weeks (who's hot) + 25% real win % (results still count); ties by points for.
+// Team colors: the home page's (src/data/league.js TEAM_COLORS), so each member wears one color
+// site-wide; each line also ends in the team's face, so color is never the only way to tell them apart.
+import { TEAM_COLORS, SPARE_COLORS } from '../data/league.js';
+export const POWER_FORMULA = { season: 0.5, recent: 0.25, recentWeeks: 3, record: 0.25 };
+export const LINES = (() => {
+  const keys = season.managers.map((m) => m.key);
+  let spare = 0;
+  const color = Object.fromEntries(keys.map((k) => [k, TEAM_COLORS[k] || SPARE_COLORS[spare++ % SPARE_COLORS.length]]));
+  const weeks = season.weeks.filter((w) => w.week >= 1 && w.week <= last.week);
+  const std = Object.fromEntries(keys.map((k) => [k, []]));
+  const pow = Object.fromEntries(keys.map((k) => [k, []]));
+  const score = Object.fromEntries(keys.map((k) => [k, []]));
+  const F = POWER_FORMULA;
+  for (const wk of weeks) {
+    wk.teams.forEach((t) => std[t.key] && std[t.key].push(t.rank));
+    const played = weeksPlayed.filter((w) => w <= wk.week);
+    const recent = played.slice(-F.recentWeeks);
+    const ap = (k, list) => {
+      let w = 0, n = 0;
+      for (const x of list) { const s = weekScores[x], mine = s[k]; if (mine == null) continue; for (const [o, v] of Object.entries(s)) if (o !== k) { n++; if (mine > v) w++; else if (mine === v) w += 0.5; } }
+      return n ? w / n : 0;
+    };
+    const rec = (k) => {
+      let w = 0, n = 0;
+      for (const g of games) { if (g.week > wk.week) continue; const me = g.a.manager === k ? g.a : g.b.manager === k ? g.b : null; if (!me) continue; const op = me === g.a ? g.b : g.a; n++; if (me.points > op.points) w++; else if (me.points === op.points) w += 0.5; }
+      return n ? w / n : 0;
+    };
+    const pf = (k) => played.reduce((a, x) => a + (weekScores[x][k] || 0), 0);
+    const sc = keys.map((k) => ({ k, s: F.season * ap(k, played) + F.recent * ap(k, recent) + F.record * rec(k), pf: pf(k) }));
+    sc.sort((a, b) => b.s - a.s || b.pf - a.pf).forEach((x, i) => { pow[x.k].push(i + 1); score[x.k].push(Math.round(x.s * 1000) / 10); });
+  }
+  return {
+    weeks: weeks.map((w) => ({ week: w.week, short: w.short })),
+    playoff: PLAYOFF,
+    teams: keys.map((k) => ({ key: k, name: names[k] || k.toUpperCase(), color: color[k], std: std[k], pow: pow[k], score: score[k] })),
+  };
+})();

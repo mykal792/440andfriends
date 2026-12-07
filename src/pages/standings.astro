@@ -3,7 +3,7 @@
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
 import Base from '../layouts/Base.astro';
-import { ROWS, META, NAMES, STATS, H2H, RACE } from '../lib/standings.js';
+import { ROWS, META, NAMES, STATS, H2H, RACE, LINES, POWER_FORMULA } from '../lib/standings.js';
 import { avatarSvg } from '../lib/avatars.js';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
@@ -36,6 +36,13 @@ const badgeList = (r) => [
   ...r.bank.badges.map((b) => ({ week: b.week, kind: 'cat', art: icon(b.week), cap: b.label })),
 ].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'hs' ? -1 : 1) || a.week - b.week).map((b) => ({ ...b, top: 'Wk ' + b.week }))
   .concat(r.bank.awards.map((a, i) => ({ kind: 'aw', top: '$' + a.amount, art: awardArt(a.label, `${r.key}-aw${i}`), amt: '$' + a.amount, cap: a.label })));
+const plFaces = Object.fromEntries(LINES.teams.map((t) => [t.key, face(t.key, 'pl-av')]));
+const PF_ = POWER_FORMULA;
+// phone rows of 3 names; a lone one left over becomes two rows of 2 (10 teams = 3 / 3 / 2 / 2)
+const phoneRows = (() => { const n = LINES.teams.length, rows = Array(Math.floor(n / 3)).fill(3); if (n % 3 === 2) rows.push(2); if (n % 3 === 1) { rows.pop(); rows.push(2, 2); } return rows; })();
+const phoneBreaks = new Set(phoneRows.slice(0, -1).map((_, i) => phoneRows.slice(0, i + 1).reduce((a, b) => a + b, 0)));
+// the profile song bar's football (the owner's Football_small.svg)
+const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true"><path d="M204.91,62.75c0-.09,0-.17,0-.26C204.91,39.92,158.07-.01,100.63,0,43.18.01,0,45.15,0,62.53c0,.09,0,.17,0,.26h0c0,.09,0,.17,0,.26,0,22.57,46.84,62.5,104.28,62.49,57.44-.01,100.63-45.15,100.63-62.53,0-.09,0-.17,0-.26h0Z" fill="#754c29"/><g stroke="#fff" stroke-width="9.03"><line x1="47.19" y1="62.38" x2="157.73" y2="62.38"/><line x1="66.1" y1="49.49" x2="66.1" y2="76.05"/><line x1="90.34" y1="49.49" x2="90.34" y2="76.05"/><line x1="114.57" y1="49.49" x2="114.57" y2="76.05"/><line x1="138.81" y1="49.49" x2="138.81" y2="76.05"/></g></svg>';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const byLuck = [...STATS].sort((a, b) => b.luck - a.luck);
 const maxLuck = Math.max(...STATS.map((x) => Math.abs(x.luck)), 1);
@@ -107,6 +114,32 @@ const KEYS = ROWS.map((r) => r.key);
         </Fragment>
       ))}
       <p class="st-foot">Through Week {META.week} · ties broken by points for · top {META.playoff} make the playoffs</p>
+    </section>
+
+    <section class="st-card pl" data-pane="table" data-lines={JSON.stringify(LINES)}>
+      <div class="pl-top">
+        <div class="pl-title">
+          <h2>Power Lines</h2>
+          <button class="pl-i" type="button" aria-expanded="false" aria-controls="pl-info" aria-label="How the lines work">i</button>
+        </div>
+        <div class="pl-seg" role="tablist"><span class="thumb"></span><button class="on" data-mode="std">Standings</button><button data-mode="pow">Power</button></div>
+      </div>
+      <div class="pl-info" id="pl-info" hidden>
+        <p><b>Standings</b> = each team's place after every week. The top {META.playoff} places are in black: that's the playoff spots.</p>
+        <p><b>Power</b> ranks how good a team is playing, not just its record: {PF_.season * 100}% all-play win % for the season (your record if you played everyone every week), {PF_.recent * 100}% all-play win % over the last {PF_.recentWeeks} weeks (who's hot), {PF_.record * 100}% real win %. Ties go to points for.</p>
+        <p>Tap a face or a name to trace that team. Drag the football (or press play) to watch the season move week by week.</p>
+      </div>
+      <div class="pl-plot">
+        <svg class="pl-svg" aria-label="Place by week for every team"></svg>
+        <div class="pl-faces">{LINES.teams.map((t) => <button class="pl-face" data-k={t.key} style={`--c:${t.color}`} aria-label={`Trace ${t.name}`} set:html={plFaces[t.key]} />)}</div>
+      </div>
+      <div class="pl-scrub">
+        <button class="pl-play" type="button" aria-label="Play the season"><svg viewBox="0 0 12 12"><path d="M2 1l8 5-8 5z"/></svg></button>
+        <div class="pl-track"><input class="pl-range" type="range" min="0" max={LINES.weeks.length - 1} step="1" value={LINES.weeks.length - 1} aria-label="Week" /><i class="pl-rail"></i><i class="pl-fill"></i><span class="pl-ballw" set:html={BALL} /></div>
+        <span class="pl-wk"></span>
+        <button class="pl-clear" hidden>Clear</button>
+      </div>
+      <div class="pl-chips" style={`--per:${Math.ceil(LINES.teams.length / 2)}`}>{LINES.teams.map((t, i) => <Fragment>{phoneBreaks.has(i) && <i class="pl-br" aria-hidden="true" />}<button class="pl-chip" data-k={t.key} style={`--c:${t.color}`} aria-pressed="false"><i></i>{t.name}</button></Fragment>)}</div>
     </section>
 
     <div data-pane="stats" hidden>
@@ -216,6 +249,122 @@ const KEYS = ROWS.map((r) => r.key);
   function place() { const on = root?.querySelector('.st-seg button.on') as HTMLElement | null; if (thumb && on) { thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; } }
   if (thumb) { thumb.style.transition = 'none'; place(); thumb.offsetWidth; thumb.style.transition = ''; }
   addEventListener('resize', place);
+
+  // ---------- Power Lines ----------
+  // Same feel as the home page's lines: smooth curves (cubic, handles 0.42 of a column), the face
+  // rides the head of each line, and the football scrubs time (exponential chase, like home).
+  const pl = document.querySelector('.pl') as HTMLElement | null;
+  if (pl) {
+    const L = JSON.parse(pl.dataset.lines!);
+    const svg = pl.querySelector('.pl-svg') as SVGSVGElement, faces = pl.querySelector('.pl-faces') as HTMLElement, plot = pl.querySelector('.pl-plot') as HTMLElement;
+    const range = pl.querySelector('.pl-range') as HTMLInputElement, track = pl.querySelector('.pl-track') as HTMLElement;
+    const wkEl = pl.querySelector('.pl-wk') as HTMLElement, play = pl.querySelector('.pl-play') as HTMLElement;
+    const n = L.teams.length, W = L.weeks.length, LAST = W - 1;
+    let mode: 'std' | 'pow' = 'std'; const sel = new Set<string>();
+    let cur = LAST, target = LAST, raf = 0, timer = 0, playing = false;
+    let G = { w: 0, left: 0, col: 0, top: 0, row: 0, fs: 0, narrow: false };
+    const x = (i: number) => G.left + i * G.col, y = (r: number) => G.top + (r - 1) * G.row;
+    const lerp = (a: any, b: any, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    function path(rs: number[], c: number) {
+      const k = G.col * 0.42;
+      let d = `M${x(0).toFixed(1)},${y(rs[0]).toFixed(1)}`, head = { x: x(0), y: y(rs[0]) };
+      for (let i = 1; i < rs.length; i++) {
+        const p0 = { x: x(i - 1), y: y(rs[i - 1]) }, p1 = { x: x(i), y: y(rs[i]) };
+        if (c >= i) { d += `C${(p0.x + k).toFixed(1)},${p0.y.toFixed(1)} ${(p1.x - k).toFixed(1)},${p1.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`; head = p1; continue; }
+        const t = Math.max(0, c - (i - 1));
+        if (t <= 0) break;
+        const c1 = { x: p0.x + k, y: p0.y }, c2 = { x: p1.x - k, y: p1.y };
+        const a = lerp(p0, c1, t), b = lerp(c1, c2, t), cc = lerp(c2, p1, t), dd = lerp(a, b, t), e = lerp(b, cc, t), end = lerp(dd, e, t);
+        d += `C${a.x.toFixed(1)},${a.y.toFixed(1)} ${dd.x.toFixed(1)},${dd.y.toFixed(1)} ${end.x.toFixed(1)},${end.y.toFixed(1)}`; head = end; break;
+      }
+      return { d, head };
+    }
+    function layout() {
+      const w = plot.clientWidth, narrow = w < 560;
+      G = { w, narrow, left: narrow ? 24 : 34, top: narrow ? 36 : 42, row: narrow ? 40 : 46, fs: narrow ? 28 : 34, col: 0 };
+      G.col = (w - G.left - (narrow ? 20 : 26)) / Math.max(1, LAST);
+      const h = G.top + (n - 1) * G.row + 22;
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('width', String(w)); svg.setAttribute('height', String(h));
+      plot.style.height = h + 'px';
+      let bg = '';
+      for (let r = 1; r <= n; r++) bg += `<line class="g" x1="${G.left - 10}" x2="${w}" y1="${y(r)}" y2="${y(r)}"/><text class="rk${r <= L.playoff ? ' in' : ''}" x="${G.left - 16}" y="${y(r) + 4.5}" text-anchor="end">${r}</text>`;
+      const every = narrow && W > 8 ? 2 : 1;
+      L.weeks.forEach((wk: any, i: number) => { bg += `<text class="wk" data-i="${i}" x="${x(i)}" y="12" text-anchor="middle"${(LAST - i) % every ? ' visibility="hidden"' : ''}>${narrow ? wk.week : wk.short}</text>`; });
+      bg += `<line class="now" x1="0" x2="0" y1="20" y2="${h - 6}"/>`;
+      svg.innerHTML = `<g class="bg">${bg}</g><g class="lines">${L.teams.map((t: any) => `<g class="ln" data-k="${t.key}"><title>${t.name}</title><path stroke="${t.color}"/>${t.std.map((_: any, i: number) => `<circle data-i="${i}" r="${narrow ? 2.6 : 3.2}" fill="${t.color}"/>`).join('')}</g>`).join('')}</g>`;
+      faces.querySelectorAll<HTMLElement>('.pl-face').forEach((f) => { f.style.width = f.style.height = G.fs + 'px'; });
+      frame(cur);
+    }
+    function frame(c: number) {
+      const i = Math.round(c), any = sel.size > 0;
+      svg.querySelectorAll<SVGTextElement>('.wk').forEach((t) => t.classList.toggle('on', +t.dataset.i! === i));
+      const now = svg.querySelector('.now')!; now.setAttribute('x1', String(x(c))); now.setAttribute('x2', String(x(c)));
+      const heads: { k: string; y: number }[] = [];
+      for (const t of L.teams) {
+        const rs = t[mode] as number[], g = svg.querySelector(`.ln[data-k="${t.key}"]`) as SVGGElement;
+        const { d, head } = path(rs, c);
+        g.querySelector('path')!.setAttribute('d', d);
+        g.querySelectorAll('circle').forEach((ci) => { const j = +ci.dataset.i!; ci.setAttribute('cx', String(x(j))); ci.setAttribute('cy', String(y(rs[j]))); ci.setAttribute('opacity', j <= c + 0.001 ? '1' : '0'); });
+        g.classList.toggle('dim', any && !sel.has(t.key));
+        const f = faces.querySelector(`.pl-face[data-k="${t.key}"]`) as HTMLElement;
+        f.style.transform = `translate(${head.x - G.fs / 2}px,${head.y - G.fs / 2}px)`;
+        f.classList.toggle('dim', any && !sel.has(t.key)); f.classList.toggle('on', sel.has(t.key));
+        heads.push({ k: t.key, y: head.y });
+      }
+      // lowest drawn last, so a climbing face passes in front; a traced team always on top
+      const lines = svg.querySelector('.lines')!;
+      heads.sort((a, b) => (+sel.has(a.k) - +sel.has(b.k)) || a.y - b.y).forEach((h, z) => {
+        lines.appendChild(svg.querySelector(`.ln[data-k="${h.k}"]`)!);
+        (faces.querySelector(`.pl-face[data-k="${h.k}"]`) as HTMLElement).style.zIndex = String(z + 1);
+      });
+      track.style.setProperty('--p', String(LAST ? c / LAST : 0));
+      wkEl.textContent = L.weeks[i].short.replace(/^W/, 'Week ');
+      range.setAttribute('aria-valuetext', wkEl.textContent!);
+      pl.querySelectorAll<HTMLElement>('.pl-chip').forEach((ch) => { ch.setAttribute('aria-pressed', String(sel.has(ch.dataset.k!))); ch.classList.toggle('dim', any && !sel.has(ch.dataset.k!)); });
+      (pl.querySelector('.pl-clear') as HTMLElement).hidden = !any;
+    }
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function goTo(i: number, snap = false) {
+      target = i; range.value = String(i);
+      if (snap || reduced()) { cur = i; frame(cur); return; }
+      if (raf) return;
+      let last = performance.now();
+      const step = (now: number) => {
+        const dt = Math.min(64, now - last); last = now;
+        const gap = target - cur;
+        if (Math.abs(gap) < 0.004) { cur = target; frame(cur); raf = 0; return; }
+        cur += gap * (1 - Math.pow(0.86, dt / 16.667)); frame(cur);
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+    function togglePlay() {
+      playing = !playing;
+      play.innerHTML = playing ? '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>' : '<svg viewBox="0 0 12 12"><path d="M2 1l8 5-8 5z"/></svg>';
+      play.setAttribute('aria-label', playing ? 'Pause' : 'Play the season');
+      clearInterval(timer);
+      if (!playing) return;
+      if (target >= LAST) goTo(0, true);
+      timer = window.setInterval(() => { if (target >= LAST) { togglePlay(); return; } goTo(target + 1); }, 850);
+    }
+    range.addEventListener('input', () => goTo(+range.value));
+    play.addEventListener('click', togglePlay);
+    const thumb2 = pl.querySelector('.pl-seg .thumb') as HTMLElement;
+    const place2 = () => { const on = pl.querySelector('.pl-seg button.on') as HTMLElement; thumb2.style.left = on.offsetLeft + 'px'; thumb2.style.width = on.offsetWidth + 'px'; };
+    pl.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      const m = t.closest('.pl-seg button') as HTMLElement | null;
+      if (m) { mode = m.dataset.mode as any; pl.querySelectorAll('.pl-seg button').forEach((b) => b.classList.toggle('on', b === m)); place2(); layout(); return; }
+      const i = t.closest('.pl-i') as HTMLElement | null;
+      if (i) { const box = pl.querySelector('.pl-info') as HTMLElement; box.hidden = !box.hidden; i.setAttribute('aria-expanded', String(!box.hidden)); return; }
+      if (t.closest('.pl-clear')) { sel.clear(); frame(cur); return; }
+      const k = (t.closest('.pl-face, .pl-chip, .ln') as HTMLElement | null)?.dataset.k;
+      if (k) { sel.has(k) ? sel.delete(k) : sel.add(k); frame(cur); }
+    });
+    thumb2.style.transition = 'none'; place2(); thumb2.offsetWidth; thumb2.style.transition = '';
+    layout(); let lastW = plot.clientWidth;
+    new ResizeObserver(() => { if (plot.clientWidth !== lastW) { lastW = plot.clientWidth; layout(); place2(); } }).observe(plot);
+  }
 </script>
 
 <style is:global>
@@ -352,6 +501,71 @@ const KEYS = ROWS.map((r) => r.key);
   .pk-nums em{display:block;text-align:right;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#a2a0a0}
   .star{display:inline-flex;flex:none;margin:-2px 0}.star svg{width:14px;height:14px}
   .pk-badges .pk-lab{margin-bottom:12px}
+
+  /* Power Lines: light version of the home page's lines */
+  .pl{margin-top:22px;padding-top:18px}
+  .pl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .pl-title{display:flex;align-items:center;gap:10px}
+  .pl-title h2{margin:0;font:400 22px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
+  .pl-i{width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);font:italic 700 13px/1 Georgia,serif;padding:0;display:grid;place-items:center;cursor:pointer}
+  .pl-i[aria-expanded=true]{background:var(--ink);color:#fff}
+  @media (hover:hover){.pl-i:hover{background:var(--mint);color:var(--ink)}}
+  .pl-info{margin:12px 0 0;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45}
+  .pl-info p{margin:0 0 6px}.pl-info p:last-child{margin:0}
+  .pl-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
+  .pl-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+  .pl-seg button{border:0;background:none;border-radius:999px;padding:10px calc(16px - .04em) 10px 16px;font:400 12px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .25s}
+  .pl-seg button.on{color:#fff}
+  .pl-plot{position:relative;margin-top:16px}
+  .pl-svg{display:block;overflow:visible}
+  .pl-svg .g{stroke:var(--panel);stroke-width:1}
+  .pl-svg .cut{stroke:var(--mint);stroke-width:2;stroke-dasharray:4 4}
+  .pl-svg .rk{font:400 13px/1 var(--R);fill:#a2a0a0}.pl-svg .rk.in{fill:var(--ink)}
+  .pl-svg .wk{font:400 11px/1 var(--R);fill:#a2a0a0;letter-spacing:.04em}
+  .pl-svg .ln path{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .pl-svg .ln{cursor:pointer;transition:opacity .25s}
+  .pl-svg .ln.dim{opacity:.12}
+  .pl-faces{position:absolute;inset:0;pointer-events:none}
+  .pl-face{position:absolute;left:0;top:0;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--c),0 0 0 5px #fff;pointer-events:auto;cursor:pointer;transition:opacity .25s;will-change:transform}
+  .pl-face svg,.pl-face .pl-av{width:100%;height:100%;display:block;border-radius:50%}
+  .pl-face.dim{opacity:.2}
+  .pl-svg .now{stroke:var(--panel);stroke-width:2}
+  .pl-svg .wk.on{fill:var(--ink)}
+  .pl-svg .ln circle{stroke:#fff;stroke-width:1.5}
+  /* the scrubber: the profile song bar (gray line, charcoal fill, the football) */
+  .pl-scrub{display:flex;align-items:center;gap:14px;margin-top:14px}
+  .pl-play{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+  .pl-play svg{width:12px;height:12px;fill:currentColor;margin-left:1px}
+  @media (hover:hover){.pl-play:hover{background:var(--mint);color:var(--ink)}}
+  .pl-track{--p:1;position:relative;flex:1;height:30px;margin:0 15px}
+  .pl-rail,.pl-fill{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;pointer-events:none}
+  .pl-rail{right:0;background:#bababa}
+  .pl-fill{width:calc(var(--p) * 100%);background:var(--ink);height:4px;margin-top:-2px}
+  .pl-ballw{position:absolute;top:50%;left:calc(var(--p) * 100%);width:30px;height:19px;transform:translate(-50%,-50%);pointer-events:none}
+  .pl-ball{display:block;width:100%;height:100%}
+  .pl-range{position:absolute;inset:0 -15px;width:calc(100% + 30px);height:100%;margin:0;opacity:0;cursor:grab;touch-action:none}
+  .pl-range:active{cursor:grabbing}
+  .pl-wk{flex:none;min-width:70px;text-align:right;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
+  /* names: 2 even rows of 5 (phones: 4 / 3 / 3), every row filled edge to edge */
+  .pl-chips{--gap:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap);margin-top:14px}
+  .pl-chip{flex:0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));justify-content:center;min-width:0;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;background:var(--soft);padding:9px calc(10px - .04em) 9px 10px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:opacity .2s,background-color .2s}
+  .pl-chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .pl-chip[aria-pressed=true]{background:var(--ink);color:#fff}
+  .pl-chip.dim{opacity:.55}
+  .pl-clear{flex:none;margin:0;border:0;background:none;padding:4px 8px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;text-decoration:underline;color:var(--mute);cursor:pointer}
+  .pl-clear[hidden]{display:none}
+  .pl-br{display:none}
+  @media (hover:hover){.pl-chip:hover{background:var(--mintp)}.pl-chip[aria-pressed=true]:hover{background:var(--ink)}}
+  @media (max-width:600px){
+    .pl-title h2{font-size:18px}.pl-svg .rk{font-size:11px}
+    .pl-chips{--gap:6px}
+    .pl-chip{flex-basis:calc((100% - 2 * var(--gap)) / 3);font-size:11px;padding:9px calc(8px - .04em) 9px 8px;gap:6px}
+    .pl-br{display:block;flex-basis:100%;height:0}
+    /* the week sits above the bar (Clear beside it), so the bar runs the full width */
+    .pl-scrub{flex-wrap:wrap;row-gap:6px}
+    .pl-wk{order:-2;flex:1 0 calc(100% - 90px);text-align:left;font-size:13px}
+    .pl-clear{order:-1}
+  }
   @media (max-width:1100px){.st-grid{grid-template-columns:28px minmax(150px,1.6fr) minmax(46px,.8fr) minmax(44px,.7fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(34px,.6fr) 70px 20px;column-gap:8px}}
   @media (max-width:860px){
     .st-grid{grid-template-columns:26px minmax(180px,1.4fr) minmax(44px,.7fr) minmax(46px,.7fr) minmax(64px,1fr) minmax(64px,1fr) 66px 18px}
