@@ -41,14 +41,16 @@ function strip(cfg: any, live: any) {
     const p = Math.round(winChance(g) * 100);
     const face = (k: string) => `<img src="${DATA}avatars/${k}.svg" alt="" width="40" height="40" loading="lazy">`;
     // the trophy rides the meter: it sits closer to whoever is more likely to win (center = a coin flip)
-    const x = Math.min(94, Math.max(6, 100 - p));
+    // 0 = all the way left (a sure win for the left side), 1 = all the way right. The cup's edge
+    // touches the end of the track at 100% (positions are taken inside the track minus the cup).
+    const x = (100 - p) / 100;
     return `<a class="rvp-row" href="#${r.key}">
       <span class="rvp-nm">${face(a)}<b>${esc(nm(a))}</b></span>
       <span class="rvp-sc"><b class="${g.mine >= g.theirs ? 'up' : ''}">${g.mine.toFixed(2)}</b><i>–</i><b class="${g.theirs >= g.mine ? 'up' : ''}">${g.theirs.toFixed(2)}</b></span>
       <span class="rvp-nm r"><b>${esc(nm(b))}</b>${face(b)}</span>
       <span class="rvp-meter" role="img" aria-label="${esc(r.trophy)}, win chance: ${esc(nm(a))} ${p}%, ${esc(nm(b))} ${100 - p}%">
         <em class="${p >= 50 ? 'up' : ''}">${p}%</em>
-        <span class="rvp-track"><i class="rvp-fill" style="left:${Math.min(x, 50)}%;width:${Math.abs(x - 50)}%"></i><span class="rvp-mark" style="left:${x}%">${icon(r)}</span></span>
+        <span class="rvp-track" style="--x:${x}"><i class="rvp-fill"></i><span class="rvp-mark">${icon(r)}</span></span>
         <em class="${p <= 50 ? 'up' : ''}">${100 - p}%</em>
       </span>
     </a>`;

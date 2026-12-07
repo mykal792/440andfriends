@@ -111,10 +111,10 @@ const BOLT = 'M6.5 0L0 13h5.2L3.6 24 12 9.6H6.8L9.6 0z';
   .rvp-meter{grid-column:1/-1;margin-top:max(calc(4*var(--u)),8px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
   .rvp-meter em{min-width:3.2em;font:400 max(calc(6.4*var(--u)),12px)/1 var(--display);font-style:normal;color:#a2a0a0}
   .rvp-meter em:last-child{text-align:right}.rvp-meter em.up{color:var(--ink)}
-  .rvp-track{position:relative;height:max(calc(4*var(--u)),7px);border-radius:99px;background:#e4e4e4}
+  .rvp-track{--s:max(calc(17*var(--u)),32px);--c:calc(var(--s)/2 + (100% - var(--s))*var(--x,.5));position:relative;height:max(calc(4*var(--u)),7px);border-radius:99px;background:#e4e4e4}
   .rvp-track::after{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:#c9c9c9}
-  .rvp-fill{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:99px;transition:left .8s ease,width .8s ease}
-  .rvp-mark{--s:max(calc(17*var(--u)),32px);position:absolute;z-index:1;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #e4e4e4;transition:left .8s ease}
+  .rvp-fill{position:absolute;top:0;bottom:0;left:min(50%,var(--c));right:calc(100% - max(50%,var(--c)));background:var(--ink);border-radius:99px;transition:left .8s ease,right .8s ease}
+  .rvp-mark{position:absolute;left:var(--c);z-index:1;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #e4e4e4;transition:left .8s ease}
   .rvp-mark img{width:72%;height:72%;object-fit:contain}
   .rvp-mark svg{width:62%;height:62%}
   /* phones: no faces in the strip, so the whole names fit */
