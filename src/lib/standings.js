@@ -265,7 +265,14 @@ export const PAST = seasonsAll.seasons
       key: t.manager, name: names[t.manager] || String(t.manager).toUpperCase(), team: t.team_name,
       w: t.wins, l: t.losses, t: t.ties, pf: t.points_for, pa: t.points_against, fin: t.final_rank,
       bank: pastBank[t.manager]?.[s.season]?.bank ?? null,   // null = no profile (former members)
+      bx: pastBank[t.manager]?.[s.season] || null,          // the pieces + every bonus won
     }));
     [...teams].sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || b.pf - a.pf).forEach((t, i) => { t.reg = i + 1; });
     return { year: s.season, po: s.num_playoff_teams || 4, teams: teams.sort((a, b) => a.fin - b.fin) };
   });
+
+// retired weekly categories' badge art, read from the profile widget (Show Off uses Over Achiever's)
+import profileWidget from '../widgets/profile-stats.html?raw';
+const retiredM = profileWidget.match(/var RETIRED_ICONS = (\{.*\});/);
+const RETIRED = retiredM ? JSON.parse(retiredM[1]) : {};
+export const retiredArt = (key) => { const r = RETIRED[key === 'show-off' ? 'over-achiever' : key]; return r ? `<svg viewBox="${r.vb}">${r.svg}</svg>` : ''; };

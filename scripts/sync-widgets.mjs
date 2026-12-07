@@ -84,7 +84,7 @@ console.log(`Avatar library synced: ${faces} files for ${keys.size} people.`);
 
 // ---- past banks: each season's winnings by source, from 440-data docs/profiles/<key>.json ----
 // (the profiles' own numbers, so the Standings page's Past Standings match the profiles)
-// -> src/data/live/past-bank.json  { key: { year: { bank, category, high, dot, squid, dk, playoff } } }
+// -> src/data/live/past-bank.json  { key: { year: { bank, category, high, dot, squid, dk, playoff, list } } }
 {
   const file = path.join(DATA_DEST, 'past-bank.json');
   let out = {};
@@ -101,7 +101,10 @@ console.log(`Avatar library synced: ${faces} files for ${keys.size} people.`);
         if (s.in_progress) continue;
         const sum = (...t) => (s.bonuses || []).filter((b) => t.includes(b.type)).reduce((a, b) => a + (b.amount || 0), 0);
         by[s.season] = { bank: s.bank || 0, category: sum('category'), high: sum('high'), dot: sum('dot'), squid: sum('squid'),
-          dk: sum('dk', 'thanksgiving', 'turkey'), playoff: sum('playoff') };
+          dk: sum('dk', 'thanksgiving', 'turkey'), playoff: sum('playoff'),
+          // every bonus won (badges in the Past Standings drop-down); a high score carries that week's points
+          list: (s.bonuses || []).map((b) => ({ w: b.week ?? null, t: b.type, l: b.label, k: b.key ?? null, i: b.icon ?? null, a: b.amount || 0,
+            ...(b.type === 'high' ? { p: (s.games || []).find((g) => g.week === b.week)?.points ?? null } : {}) })) };
       }
       out[k] = by; n++;
     } catch (e) { console.log(`  keep  profiles/${k}.json (${e.message})`); }

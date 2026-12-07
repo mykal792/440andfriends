@@ -3,7 +3,7 @@
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
 import Base from '../layouts/Base.astro';
-import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS, PAST } from '../lib/standings.js';
+import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS, PAST, retiredArt } from '../lib/standings.js';
 import { avatarSvg } from '../lib/avatars.js';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
@@ -36,6 +36,10 @@ const badgeList = (r) => [
   ...r.bank.badges.map((b) => ({ week: b.week, kind: 'cat', art: icon(b.week), cap: b.label })),
 ].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'hs' ? -1 : 1) || a.week - b.week).map((b) => ({ ...b, top: 'Wk ' + b.week }))
   .concat(r.bank.awards.map((a, i) => ({ kind: 'aw', top: '$' + a.amount, art: awardArt(a.label, `${r.key}-aw${i}`), amt: '$' + a.amount, cap: a.label })));
+// the bank in its sections: high scores $15, weekly bonuses $25, dots $5, awards (DraftKings, Squid Game, ...)
+const money = (r) => { const g = (k) => r.bank.parts.filter((p) => k.includes(p.k)).reduce((a, p) => a + p.amt, 0);
+  return [{ k: 'high', label: 'High scores', amt: g(['high']) }, { k: 'cat', label: 'Weekly bonuses', amt: g(['cat']) },
+    { k: 'dots', label: 'Dot Pot', amt: g(['dots']) }, { k: 'award', label: 'Awards', amt: g(['squid', 'dk', 'award']) }]; };
 const plFaces = Object.fromEntries(LINES.teams.map((t) => [t.key, face(t.key, 'pl-av')]));
 const PF_ = POWER_FORMULA;
 // the profile song bar's football (the owner's Football_small.svg)
@@ -52,7 +56,12 @@ const rec = (x) => `${x.w}-${x.l}${x.t ? `-${x.t}` : ''}`;
 // Schedule Swap: per team, every schedule best record first (own schedule included, marked)
 const swapList = (a) => KEYS.map((b) => ({ b, ...SWAP[a][b], own: a === b })).sort((x, y) => (y.w - y.l) - (x.w - x.l) || (x.own ? -1 : y.own ? 1 : 0));
 const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const finTag = (t, po) => (t.fin === 1 ? ['Champion', 'f1', 'Champ'] : t.fin === 2 ? ['Runner-up', 'f2', '2nd'] : t.fin <= po ? [ord(t.fin), 'f3', ord(t.fin)] : null);
+// Past Standings: medals by the name (1st-3rd), the bank's pieces, each bonus's art
+const MEDAL = { 1: 'Champion', 2: 'Runner-up', 3: '3rd place' };
+const pastMoney = (x) => [{ k: 'high', label: 'High scores', amt: x.high }, { k: 'cat', label: 'Weekly bonuses', amt: x.category },
+  { k: 'dots', label: 'Dot Pot', amt: x.dot }, { k: 'po', label: 'Playoffs', amt: x.playoff }, { k: 'award', label: 'Awards', amt: x.squid + x.dk }]
+  .filter((p) => p.amt || p.k === 'high' || p.k === 'cat');
+const catArt = (b) => (b.i != null ? icon(b.i) : retiredArt(b.k));
 const realW = Object.fromEntries(ROWS.map((r) => [r.key, r.w]));
 // one (i) button + its drop-down, the site rule for any explanation longer than a line
 // the site's (i): the profile's drawn i (dot + bar), same everywhere
@@ -92,28 +101,43 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
             <div class="st-more" id={`more-${r.key}`}>
               <div class="st-more-in">
                 <div class="st-peek">
-                  <div class="pk-bank">
+                  {(() => { const m = money(r); return <Fragment>
+                  <div class="pk-sec pk-bank">
                     <div class="pk-hd"><h3 class="pk-lab">Bank</h3><a class="st-prof" href={`${base}/profiles/${r.key}/`}>Full profile</a></div>
                     <div class="pk-money">${r.bank.total}</div>
-                    <div class="pk-bar">{r.bank.parts.filter((p) => p.amt).map((p) => <span class={`b-${p.k}`} style={`flex:${p.amt}`}>{inBar(p, r.bank.total)}</span>)}</div>
-                    <ul class="pk-key">{r.bank.parts.filter((p) => p.amt).map((p) => <li><i class={`b-${p.k}`}></i>{p.label}<b>{inKey(p, r.bank.total)}</b></li>)}</ul>
+                    <div class="pk-bar">{m.filter((p) => p.amt).map((p) => <span class={`b-${p.k}`} style={`flex:${p.amt}`}></span>)}{!r.bank.total && <span></span>}</div>
+                    <ul class="pk-key">{m.map((p) => <li class={p.amt ? '' : 'nil'}><i class={`b-${p.k}`}></i>{p.label}<b>${p.amt}</b></li>)}</ul>
                   </div>
-                  <div class="pk-dots">
-                    <span class="pk-logo" role="img" aria-label="Dot Pot" set:html={dotLogo} />
-                    <div class="st-dots">{POS.map((p) => <span class={`pos p-${p.toLowerCase()}`}><b>{p}</b><i>{r.bank.dots[p]}</i></span>)}</div>
-                  </div>
-                  <div class="pk-nums">
-                    <div><small>Pts for</small><b>{f2(r.pf)}</b><em>Rank: #{r.ranks.pf}</em></div>
-                    <div><small>Pts ag</small><b>{f2(r.pa)}</b><em>Rank: #{r.ranks.pa}</em></div>
-                    <div><small><span class="star" set:html={star} />High score</small><b>{f2(r.hi)}</b><em>Rank: #{r.ranks.hi}</em></div>
-                    <div><small>Low score</small><b>{f2(r.lo)}</b><em>Rank: #{r.ranks.lo}</em></div>
-                  </div>
-                  <div class="pk-badges">
-                    <h3 class="pk-lab">Badges</h3>
-                    <div class="st-badges">
-                      {badgeList(r).map((b) => <div class={`bdg bdg-${b.kind}`}><em>{b.top}</em>{b.kind === 'aw' && !b.art ? <span class="ic aw">{b.amt}</span> : <span class="ic" set:html={b.art} />}<small>{b.cap}</small></div>)}
-                      {!badgeList(r).length && <p class="none-yet">No badges yet.</p>}
+                  <div class="pk-sec pk-badges">
+                    <div class="pk-hd"><h3 class="pk-lab"><i class="b-high"></i><i class="b-cat"></i>Badges</h3><span class={`pk-amt${m[0].amt + m[1].amt ? '' : ' nil'}`}>${m[0].amt + m[1].amt}</span></div>
+                    <div class="pk-sub">
+                      <div class="pk-grp"><p class="pk-rule">High scores <span>{r.bank.highs.length} × $15</span></p>
+                        <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'hs').map((b) => <div class="bdg bdg-hs"><em>{b.top}</em><span class="ic" set:html={b.art} /><small>{b.cap}</small></div>)}
+                        {!r.bank.highs.length && <p class="none-yet">None yet</p>}</div></div>
+                      <div class="pk-grp"><p class="pk-rule">Weekly bonuses <span>{r.bank.badges.length} × $25</span></p>
+                        <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'cat').map((b) => <div class="bdg bdg-cat"><em>{b.top}</em><span class="ic" set:html={b.art} /><small>{b.cap}</small></div>)}
+                        {!r.bank.badges.length && <p class="none-yet">None yet</p>}</div></div>
                     </div>
+                  </div>
+                  <div class="pk-sec pk-dots">
+                    <div class="pk-hd"><h3 class="pk-lab pk-logo" role="img" aria-label="Dot Pot" set:html={dotLogo} /><span class={`pk-amt${m[2].amt ? '' : ' nil'}`}>${m[2].amt}</span></div>
+                    <p class="pk-rule">Dots <span>{POS.reduce((a, q) => a + (r.bank.dots[q] || 0), 0)} × $5</span></p>
+                    <div class="st-dots">{POS.map((q) => <span class={`pos p-${q.toLowerCase()}${r.bank.dots[q] ? '' : ' none'}`}><s></s><b>{q}</b><i>{r.bank.dots[q]}</i></span>)}</div>
+                  </div>
+                  {m[3].amt > 0 && <div class="pk-sec pk-aw">
+                    <div class="pk-hd"><h3 class="pk-lab"><i class="b-award"></i>Awards</h3><span class="pk-amt">${m[3].amt}</span></div>
+                    <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'aw').map((b) => <div class="bdg bdg-aw"><em>{b.top}</em>{b.art ? <span class="ic" set:html={b.art} /> : <span class="ic aw">{b.amt}</span>}<small>{b.cap}</small></div>)}</div>
+                  </div>}
+                  <div class="pk-sec pk-stats">
+                    <div class="pk-hd"><h3 class="pk-lab">Stats</h3></div>
+                    <div class="pk-nums">
+                      <div><small>Pts for</small><b>{f2(r.pf)}</b><em>Rank: #{r.ranks.pf}</em></div>
+                      <div><small>Pts ag</small><b>{f2(r.pa)}</b><em>Rank: #{r.ranks.pa}</em></div>
+                      <div><small><span class="star" set:html={star} />High score</small><b>{f2(r.hi)}</b><em>Rank: #{r.ranks.hi}</em></div>
+                      <div><small>Low score</small><b>{f2(r.lo)}</b><em>Rank: #{r.ranks.lo}</em></div>
+                    </div>
+                  </div>
+                  </Fragment>; })()}
                   </div>
                 </div>
               </div>
@@ -161,18 +185,50 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       </div>
       {PAST.map((y, i) => (
         <section class="ar-y" data-y={y.year} hidden={i !== 0}>
-          <div class="ar-head ar-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low><span class="ar-lg">Reg. season</span><span class="ar-sh">Reg.</span></button><button class="on" data-sort="fin" data-low data-up><span class="no-ph">Playoffs</span><span class="ph-only">Final</span></button><button data-sort="bank">Bank</button></div>
+          <div class="ar-head ar-grid xs-head"><button class="on" data-sort="fin" data-low data-up aria-label="Sort by final place">#</button><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low><span class="ar-lg">Reg. season</span><span class="ar-sh">Reg.</span></button><button data-sort="bank">Bank</button><span></span></div>
           {y.teams.map((t, j) => {
-            const f = finTag(t, y.po);
-            return <div class={`ar-grid ar-row xs-row${t.fin === 1 ? ' champ' : ''}`} data-name={t.name} data-w={t.w + t.t / 2 + t.pf / 1e5} data-pf={t.pf} data-pa={t.pa} data-reg={t.reg} data-fin={t.fin} data-bank={t.bank ?? -1}>
-              <span class="c-rk">{j + 1}</span>
-              <span class="c-team"><Fragment set:html={face(t.key)} /><span class="ar-nm"><b>{t.name}</b><small>{t.team}</small></span></span>
-              <span class="num">{rec(t)}</span>
-              <span class="num">{f2(t.pf)}</span>
-              <span class="num">{f2(t.pa)}</span>
-              <span class="num">{ord(t.reg)}</span>
-              <span>{f ? <em class={`ar-p ${f[1]}`}><span class="no-ph">{f[0]}</span><span class="ph-only">{f[2]}</span></em> : <span class="ar-none">—</span>}</span>
-              <span>{t.bank == null ? <span class="ar-none">—</span> : <i class={`ar-bk${t.bank ? '' : ' zero'}`}>{'$' + Math.round(t.bank)}</i>}</span>
+            const open = t.bx && t.bank > 0, id = `ar-${y.year}-${t.key}`;
+            const m = open ? pastMoney(t.bx) : [], L = open ? t.bx.list || [] : [];
+            const highs = L.filter((b) => b.t === 'high'), cats = L.filter((b) => b.t === 'category'), po = L.find((b) => b.t === 'playoff');
+            const aws = L.filter((b) => b.t === 'squid' || b.t === 'dk');
+            return <div class="st-row ar-item xs-row" data-name={t.name} data-w={t.w + t.t / 2 + t.pf / 1e5} data-pf={t.pf} data-pa={t.pa} data-reg={t.reg} data-fin={t.fin} data-bank={t.bank ?? -1}>
+              <button class="ar-grid st-main ar-row" type="button" aria-expanded="false" aria-controls={open ? id : undefined} disabled={!open}>
+                <span class="c-rk">{j + 1}</span>
+                <span class="c-team"><Fragment set:html={face(t.key)} /><span class="ar-nm"><b>{t.name}{t.fin <= 3 && <i class={`ar-md m${t.fin}`} title={MEDAL[t.fin]} aria-label={MEDAL[t.fin]}></i>}</b><small>{t.team}</small></span></span>
+                <span class="num">{rec(t)}</span>
+                <span class="num">{f2(t.pf)}</span>
+                <span class="num">{f2(t.pa)}</span>
+                <span class="num">{ord(t.reg)}</span>
+                <span>{t.bank == null ? <span class="ar-none">—</span> : <i class={`ar-bk${t.bank ? '' : ' zero'}`}>{'$' + Math.round(t.bank)}</i>}</span>
+                <span class="c-chev" aria-hidden="true">{open && <Fragment set:html={DROP} />}</span>
+              </button>
+              {open && <div class="st-more" id={id}><div class="st-more-in"><div class="st-peek">
+                <div class="pk-sec pk-bank">
+                  <div class="pk-hd"><h3 class="pk-lab">{y.year} Bank</h3><a class="st-prof" href={`${base}/profiles/${t.key}/`}>Full profile</a></div>
+                  <div class="pk-money">${Math.round(t.bank)}</div>
+                  <div class="pk-bar">{m.filter((p) => p.amt).map((p) => <span class={`b-${p.k}`} style={`flex:${p.amt}`}></span>)}</div>
+                  <ul class="pk-key">{m.map((p) => <li class={p.amt ? '' : 'nil'}><i class={`b-${p.k}`}></i>{p.label}<b>${Math.round(p.amt)}</b></li>)}</ul>
+                </div>
+                <div class="pk-sec pk-badges">
+                  <div class="pk-hd"><h3 class="pk-lab"><i class="b-high"></i><i class="b-cat"></i>Badges</h3><span class={`pk-amt${t.bx.high + t.bx.category ? '' : ' nil'}`}>${t.bx.high + t.bx.category}</span></div>
+                  <div class="pk-sub">
+                    <div class="pk-grp"><p class="pk-rule">High scores <span>{highs.length} × $15</span></p>
+                      <div class="st-badges">{highs.map((b) => <div class="bdg bdg-hs"><em>Wk {b.w}</em><span class="ic" set:html={star} /><small>{b.p != null ? f2(b.p) : ''}</small></div>)}
+                      {!highs.length && <p class="none-yet">None</p>}</div></div>
+                    <div class="pk-grp"><p class="pk-rule">Weekly bonuses <span>{cats.length} × $25</span></p>
+                      <div class="st-badges">{cats.map((b) => <div class="bdg bdg-cat"><em>Wk {b.w}</em>{catArt(b) ? <span class="ic" set:html={catArt(b)} /> : <span class="ic aw">$25</span>}<small>{b.l}</small></div>)}
+                      {!cats.length && <p class="none-yet">None</p>}</div></div>
+                  </div>
+                </div>
+                {po && <div class="pk-sec pk-po">
+                  <div class="pk-hd"><h3 class="pk-lab"><i class="b-po"></i>Playoffs</h3><span class="pk-amt">${po.a}</span></div>
+                  <div class="ar-place">{t.fin <= 3 && <i class={`ar-md m${t.fin}`}></i>}<b>{t.fin === 1 ? 'Champion' : po.l}</b></div>
+                </div>}
+                {aws.length > 0 && <div class="pk-sec pk-aw">
+                  <div class="pk-hd"><h3 class="pk-lab"><i class="b-award"></i>Awards</h3><span class="pk-amt">${t.bx.squid + t.bx.dk}</span></div>
+                  <div class="st-badges">{aws.map((b, q) => { const art = awardArt(b.t === 'squid' ? 'Squid Game' : 'DraftKings', `${id}-aw${q}`); return <div class="bdg bdg-aw"><em>${b.a}</em>{art ? <span class="ic" set:html={art} /> : <span class="ic aw">${b.a}</span>}<small>{b.l}</small></div>; })}</div>
+                </div>}
+              </div></div></div>}
             </div>;
           })}
         </section>
@@ -599,16 +655,35 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
 
   /* opened row, in the player profile's look: bank bar with the money inside, the Dot Pot logo,
      gray stat boxes with a rule under the label and the league rank, the high score star */
-  .st-peek{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"bank badges" "dots badges" "nums nums";gap:24px 40px;align-items:start}
-  .pk-bank{grid-area:bank}.pk-dots{grid-area:dots}.pk-nums{grid-area:nums}.pk-badges{grid-area:badges}
+  /* four sections, one under the next, a rule between: Bank, Badges, Dot Pot, Stats (Awards only when won).
+     Each money section says what it made; the bar's colors are the dots by each section's title. */
+  .st-peek{display:block}
+  .pk-sec{padding:28px 0;border-top:1px solid #e4e4e2}
+  .pk-sec:first-child{border-top:0;padding-top:8px}
+  .pk-sec:last-child{padding-bottom:6px}
+  .pk-sec .pk-hd{margin-bottom:18px}
+  .pk-lab i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:1px}
+  .pk-lab i+i{margin-left:-4px}
+  .pk-amt{font:400 17px/1 var(--R);letter-spacing:.02em;background:var(--mint);border-radius:999px;padding:8px calc(14px - .02em) 8px 14px}
+  .pk-amt.nil{background:var(--soft);color:var(--mute)}
+  .st-peek .b-high{background:#f2b51f}.st-peek .b-cat{background:#0c9bd7}.st-peek .b-dots{background:#2eb57b}.st-peek .b-award{background:#f4862c}
+  .pk-rule{display:flex;align-items:baseline;gap:10px;margin:0 0 16px;font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase}
+  .pk-rule span{color:#a2a0a0}
+  .pk-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 36px}
+  .pk-dots .pos{background:#efefee;color:var(--ink);padding:5px 6px 5px 11px}
+  .pk-dots .pos s{width:10px;height:10px;border-radius:50%}
+  .pk-dots .p-qb s{background:#ed402e}.pk-dots .p-rb s{background:#0c9bd7}.pk-dots .p-wr s{background:#2eb57b}.pk-dots .p-te s{background:#f4862c}
+  .pk-dots .pos.none{opacity:.5}
+  .pk-dots .pk-lab.pk-logo{margin:0}
   .pk-lab{margin:0;font:400 18px/26px var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
   .pk-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .pk-money{display:flex;align-items:center;gap:8px;margin-top:8px;font:400 46px/1 var(--R);letter-spacing:.01em}
-  .pk-bar{display:flex;height:22px;margin:14px 0 12px;border-radius:999px;overflow:hidden;background:var(--panel)}
+  .pk-bar{display:flex;gap:3px;height:14px;margin:18px 0 16px;border-radius:999px;overflow:hidden;background:var(--panel)}
   .pk-bar span{display:grid;place-items:center;min-width:0;overflow:hidden;color:#fff;font:400 12px/1 var(--R);letter-spacing:.02em}
   .b-cat{background:#ed402e}.b-high{background:#0c9bd7}.b-dots{background:#f6c835}.b-squid{background:#fb287e}.b-dk,.b-award{background:#f4862c}
   .pk-bar .b-dots{color:var(--ink)}
-  .pk-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}
+  .pk-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:14px}
+  .pk-key li.nil{opacity:.4}
   .pk-key li{display:flex;align-items:center;gap:7px}
   .pk-key i{width:12px;height:12px;border-radius:50%}
   .pk-key b{font-weight:700;font-variant-numeric:tabular-nums}
@@ -701,11 +776,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .ar .st-bh h2{font-size:18px;white-space:nowrap}
     .ar .ar-yr{font-size:18px;min-width:50px}
     .ar .ar-go{width:30px;height:30px}
-    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 38px 54px 52px;column-gap:6px}
+    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 40px 56px 14px;column-gap:8px}
+    .ar .ar-head.ar-grid,.ar .ar-row.ar-grid{padding-left:6px;padding-right:6px}
     .ar .ar-bk{min-width:50px;font-size:12px;padding:5px 6px}
     .ar .ar-grid>:nth-child(4),.ar .ar-grid>:nth-child(5),.ar .ar-grid>:nth-child(6){display:none}
     .ar .ar-row{font-size:13px}.ar .c-team b{font-size:14px}.ar .ar-nm small{font-size:11px}
-    .ar .ar-p{width:52px;font-size:9px}
+    .ar .ar-md{width:11px;height:11px;margin-left:6px}
     .sw button.sw-row{padding-right:16px}
     .sw .sw-grid{grid-template-columns:24px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
     .sw .sw-row .c-team b{font-size:13px}
@@ -723,7 +799,6 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .st-grid{grid-template-columns:26px minmax(180px,1.4fr) minmax(44px,.7fr) minmax(46px,.7fr) minmax(64px,1fr) minmax(64px,1fr) 66px 18px}
     .c-diff,.c-gb{display:none}
     .st-mini .ph{display:flex}
-    .st-peek{grid-template-columns:1fr;grid-template-areas:"bank" "dots" "nums" "badges";gap:24px}
     .st-bank{grid-template-columns:1fr}
     .st-res{grid-template-columns:repeat(6,minmax(0,1fr))}
   }
@@ -731,7 +806,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .pk-nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .pk-money{font-size:40px}
     .pk-nums b{font-size:24px}
-    .pk-key{gap:8px 16px;font-size:13px}
+    .pk-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:13px}
+    .pk-sub{grid-template-columns:1fr}
+    .pk-dots .st-dots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .pk-dots .pos{padding:5px 5px 5px 8px;gap:5px;font-size:12px;justify-content:space-between}
+    .pk-dots .pos i{min-width:22px;height:22px;font-size:12px}
+    .pk-sec{padding:24px 0}
     .st-top{align-items:stretch}
     .st-seg{display:flex;width:100%}.st-seg button{flex:1 1 auto;padding:13px calc(10px - .04em) 13px 10px;font-size:11.5px}
     .st-card{padding:4px 12px 14px;border-radius:18px}
@@ -854,25 +934,30 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-go svg path{fill:#6f6f6c}
   .ar-go:disabled{opacity:.35;cursor:default}
   @media (hover:hover){.ar-go:not(:disabled):hover{background:var(--mint)}}
-  .ar-grid{display:grid;grid-template-columns:28px minmax(170px,280px) repeat(6,minmax(0,1fr));align-items:center;column-gap:12px;padding:8px 0}
+  .ar-grid{display:grid;grid-template-columns:28px minmax(170px,300px) repeat(5,minmax(0,1fr)) 16px;align-items:center;column-gap:12px;padding:8px 0}
+  .ar-head.ar-grid,.ar-row.ar-grid{padding-left:10px;padding-right:12px}
+  .ar-head>button:first-child{text-align:left}
+  .ar-head>button:first-child::after{display:none}
+  .ar-row{font-size:15px;text-align:left}
+  .ar-item .st-main:disabled{cursor:default;background:none}
+  .ar-md{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:8px;vertical-align:1px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+  .ar-md.m1{background:#f2b51f}.ar-md.m2{background:#c3c8ce}.ar-md.m3{background:#cd8a4e}
+  .st-peek .b-po{background:#3d3d3d}
+  .ar-place{display:flex;align-items:center;gap:12px;font:400 20px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
+  .ar-place .ar-md{width:28px;height:28px;margin:0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
   .ar-grid>:nth-child(n+3){text-align:center}
   .ar-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
-  .ar-row{border-top:1px solid var(--panel);font-size:15px}
-  .ar-head + .ar-row{border-top:0}
   .ar-nm{display:flex;flex-direction:column;gap:4px;min-width:0}
   .ar-nm small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ar-p{display:inline-block;width:92px;box-sizing:border-box;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:6px calc(0px - .06em) 6px 0;text-align:center;background:var(--soft)}
-  .ar-p.f1{background:var(--mint)}
   .ar-none{color:var(--mute)}
   .ar-bk{display:inline-block;min-width:64px;box-sizing:border-box;text-align:center;font:400 14px/1 var(--R);font-style:normal;background:var(--mint);border-radius:999px;padding:6px calc(10px - .02em) 6px 10px;letter-spacing:.02em}
   .ar-bk.zero{background:var(--soft);color:var(--mute)}
   .ar-sh{display:none}
   /* iPad: short labels, tighter columns so Playoffs and Bank don't touch */
   @media (min-width:601px) and (max-width:1100px){
-    .ar .ar-grid{grid-template-columns:24px minmax(0,1fr) 50px 72px 72px 48px 72px 72px;column-gap:8px}
-    .ar .ar-lg,.ar .ar-p .no-ph{display:none}
-    .ar .ar-sh,.ar .ar-p .ph-only{display:inline}
-    .ar .ar-p{width:66px}
+    .ar .ar-grid{grid-template-columns:24px minmax(0,1fr) 50px 76px 76px 52px 72px 16px;column-gap:8px}
+    .ar .ar-lg{display:none}
+    .ar .ar-sh{display:inline}
     .ar-row{font-size:14px}
   }
   .tag{display:inline-block;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px calc(9px - .06em) 5px 9px;background:var(--soft)}
