@@ -201,12 +201,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   PA, diff, GB; streak plain right after W-L; bank pills all one width) with a playoff line; every header sorts (tap again
   flips; the place numbers on the left stay 1-10 = place in the current sort; the playoff line shows only in rank
   order; open row: no rule above it; arrow = the home scoreboard week arrow, light gray); headers centered over their numbers, team column capped so the
-  stats spread out. A row opens in the PLAYER PROFILE's look: bank total + bar with the amounts inside (profile colors:
-  categories #ed402e, high score #0c9bd7, Dot Pot #f6c835, Squid #fb287e, DK #f4862c), the Dot Pot logo
-  (`src/components/icons/dot-pot-logo.svg`, from the profile) over the position pills, four gray stat boxes (label over
-  a rule, number, RANK: #N), badges with NO boxes (week over the circle, caption under): a star per high score with
-  that week's score, then category badges, then awards (Squid Game / DraftKings art from the profile,
-  `src/components/icons/award-*.svg`, ids made unique per row; the amount over the circle). The high score star (`src/components/icons/high-score-star.svg`,
+  stats spread out. A row opens into (owner-approved Dec 2026): Bank strip (title + total left, the profile's bar with
+  the amounts inside and a small one-line key of the parts won, profile colors: bonuses #ed402e, high score #0c9bd7, Dot Pot
+  #f6c835, Squid #fb287e, DK #f4862c, playoffs #2eb57b; dark Full Profile button, mint text, level with the bar), then money
+  tiles (#f4f4f3, even 12px gaps, equal columns): High scores + Weekly bonuses (4 places: badges then empty rings, 3 where the
+  box is narrow via a container query, more slide sideways with an edge fade; bonus names always on two lines `two()`),
+  Dot Pot, Awards (one award centered + larger). Every tile: title left, $ pill top right, count under it in Madefor
+  ("2 × $15", past years from what was paid, `per()`); inside, dot pills / award art start level with the badge circles.
+  Then four stat boxes (avg for / avg against / high / low, same gray as the tiles). Award art `src/components/icons/award-*.svg`
+  (ids made unique per row). The high score star (`src/components/icons/high-score-star.svg`,
   dark circle + mint star, the profile's) is the site's mark for a high score: use it anywhere one is shown. Owner: no
   results grid, one person's season lives in the profile. Stats (in this order): luck (all-play vs record), Schedule Swap (below), scoring (avg, faced,
   steady/swingy, top/bottom weeks), every header sorts, the left numbers stay 1-10; Schedule Swap
@@ -226,9 +229,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
   Past Standings (Standings tab, under Power Lines; standings.js PAST from seasons.json): every finished season before
   this one, newest first, ◀ year ▶ stepper; final order = Yahoo final_rank; Reg. season place = wins (ties half) then PF;
-  Playoffs pill (Champion mint, Runner-up / 3rd / 4th gray, one width). Bank pill per season from
-  `src/data/live/past-bank.json` (sync-widgets.mjs builds it from 440-data `docs/profiles/<key>.json` seasons[].bank;
-  no profile = "—", e.g. Patrick, Steve). Phones: W-L + Final (Champ/2nd/3rd/4th) + Bank; iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
+  Gold / silver / bronze dot by the name for 1st-3rd (no Playoffs column). Bank pill per season from
+  `src/data/live/past-bank.json` (sync-widgets.mjs builds it from 440-data `docs/profiles/<key>.json` seasons[].bank, plus
+  `list` = every bonus won; no profile = "—", e.g. Patrick, Steve). Tapping a row opens the same drop-down for that year,
+  with a Playoffs tile = the owner's trophy-shelf cup (`src/components/icons/trophy-1/2/3.svg`, year written on the plate)
+  + Champion / Runner-up / 3rd place under it; retired bonus art from the profile widget's RETIRED_ICONS (`retiredArt`).
+  Phones: W-L + Bank; side-by-side Playoffs/Awards tiles drop their titles. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
