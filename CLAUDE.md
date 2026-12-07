@@ -196,7 +196,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`squid_choose`). Migration 023. The page is DARK top to bottom (`<Base theme="squid">` sets html[data-theme], styles in
   `src/styles/squid.css`): page = the board's #191919 (board has no edge, lines up with the pills), pills #262626, pink #FB287E
   for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Board (2026-12 redesign): phases earn (wks 1-3 tokens) -> elim (Chopping Block: hero card LEFT of the list on iPad/desktop, stacks only at container <=700) -> finals (CHAMPIONSHIP) -> done; built for 12 teams (field/list grids even rows, minmax(0,..)); spotlight ring is an INSET box-shadow (an outer one got clipped); ranks by d.projected (same number it shows); missing art shows initials (hasArt); pick panel (#sqActions, squid.js panels) is cut to match: board u units, face cards (avatars/<id>.svg inlined, gray circle -> mint, pink when picked), tap selects + pink 'Challenge X' button sends (no confirm()); Rotundo 440 has ONE weight, never ask for 900 on the page (faux bold); sad face = 440-data docs/avatars-squid-lost/<key>.svg if present, else the jumpsuit avatar. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
-- `src/pages/standings.astro` + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
+- `src/pages/standings/[...view].astro` (one file, two pages: /standings/ and /standings/past/, shared CSS + scripts) + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
   Stats | Playoff Race, all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (PF,
   PA, diff, GB; streak plain right after W-L; bank pills all one width) with a playoff line; every header sorts (tap again
   flips; the place numbers on the left stay 1-10 = place in the current sort; the playoff line shows only in rank
@@ -206,7 +206,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   #f6c835, Squid #fb287e, DK #f4862c, playoffs #2eb57b; dark Full Profile button, mint text, level with the bar), then money
   tiles (#f4f4f3, even 12px gaps, equal columns): High scores + Weekly bonuses (4 places: badges then empty rings, 3 where the
   box is narrow via a container query, more slide sideways with an edge fade; bonus names always on two lines `two()`),
-  Dot Pot, Awards (one award centered + larger). Every tile: title left, $ pill top right, count under it in Madefor
+  Dot Pot (pills: position name, then the count in white in the position's colored circle), Awards (one award centered + larger).
+  iPad: 3 across, 4 across when there are awards (then equal columns lined up with the stat boxes, Weekly bonuses reads
+  Bonuses, smaller badge text). Phones: Dot Pot pills 2x2, award right under its title. Every tile: title left, $ pill top right, count under it in Madefor
   ("2 × $15", past years from what was paid, `per()`); inside, dot pills / award art start level with the badge circles.
   Then four stat boxes (avg for / avg against / high / low, same gray as the tiles). Award art `src/components/icons/award-*.svg`
   (ids made unique per row). The high score star (`src/components/icons/high-score-star.svg`,
@@ -227,14 +229,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
   Phones: week label + play on one row, the bar full width under it. Light pages use TEAM_COLORS_LIGHT where a color
   is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
-  Past Standings (Standings tab, under Power Lines; standings.js PAST from seasons.json): every finished season before
-  this one, newest first, ◀ year ▶ stepper; final order = Yahoo final_rank; Reg. season place = wins (ties half) then PF;
-  Gold / silver / bronze dot by the name for 1st-3rd (no Playoffs column). Bank pill per season from
+  Past Standings (its own page /standings/past/, opened by the Past Standings button under Power Lines; a button at the
+  bottom goes back; standings.js PAST from seasons.json): every finished season before this one, newest first; title
+  "2025 Standings" with the year small + gray (fixed width so the ◀ ▶ arrows right after it never move); rows on the
+  main table's column spacing, no playoff line; final order = Yahoo final_rank; Reg. season place = wins (ties half) then PF;
+  Gold / silver / bronze dot by the name for 1st-3rd, flat (no shadow; no Playoffs column). Bank pill per season from
   `src/data/live/past-bank.json` (sync-widgets.mjs builds it from 440-data `docs/profiles/<key>.json` seasons[].bank, plus
-  `list` = every bonus won; no profile = "—", e.g. Patrick, Steve). Tapping a row opens the same drop-down for that year,
-  with a Playoffs tile = the owner's trophy-shelf cup (`src/components/icons/trophy-1/2/3.svg`, year written on the plate)
-  + Champion / Runner-up / 3rd place under it; retired bonus art from the profile widget's RETIRED_ICONS (`retiredArt`).
-  Phones: W-L + Bank; side-by-side Playoffs/Awards tiles drop their titles. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
+  `list` = every bonus won; no profile = "—", e.g. Patrick, Steve). Tapping a row opens that year: the trophy
+  first in its own skinny box on the left (the owner's trophy-shelf cup `src/components/icons/trophy-1/2/3.svg`, year on the
+  plate, Champion / Runner-up / 3rd place under it; 4th+ = the place), then the bank and ONLY what was earned (no empty
+  high score / bonus tiles; Dot Pot = count only); a lone tile is capped at 400px. Retired bonus art from the profile
+  widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
