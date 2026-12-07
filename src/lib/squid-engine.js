@@ -125,8 +125,10 @@ export function runSquid({ players, scores, duels = [], rulings = [], cfg, seaso
       if (!out) continue;
       const forWeek = out.week + 1;
       const d = duels.find((x) => x.week === forWeek && x.challenger === t.holder && !x.declined);
-      if (d) t.status = 'active';
-      else picks.push({ challenger: t.holder, forWeek, options: [...active] });
+      if (d) { t.status = 'active'; continue; }
+      // picked a team that took someone else's challenge (rule iii): pick again, someone else
+      const turnedDown = new Set(duels.filter((x) => x.week === forWeek && x.challenger === t.holder && x.declined).map((x) => x.challenged));
+      picks.push({ challenger: t.holder, forWeek, turnedDown: [...turnedDown], options: [...active].filter((id) => !turnedDown.has(id)) });
     }
   }
   const upcoming = duels.filter((d) => d.week > lastWeek && !d.declined);

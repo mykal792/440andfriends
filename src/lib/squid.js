@@ -65,7 +65,7 @@ function panels(S, me) {
   for (const p of S.run.picks.filter((x) => x.challenger === me.key)) {
     out.push(`<section class="sq-act" data-pick="${p.forWeek}">
       <div class="sq-head"><h2>Pick your opponent</h2><span class="sq-dash"></span><span class="sq-cnt">Redemption Duel</span></div>
-      <p>You went out holding a Duel Token. Beat the team you pick and you take their spot. <b>Your pick is final.</b></p>
+      <p>${p.turnedDown?.length ? `<b>${p.turnedDown.map((id) => esc(nameOf(S, id))).join(' and ')}</b> took another challenge. Pick someone else.` : 'You went out holding a Duel Token. Beat the team you pick and you take their spot.'} <b>Your pick is final.</b></p>
       <div class="sq-opts">${p.options.map((id) => opt(S, id, 'opp')).join('')}</div>${go('Challenge')}
     </section>`);
   }
