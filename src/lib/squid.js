@@ -41,22 +41,39 @@ export async function loadSquid() {
 
 const nameOf = (S, id) => S.players.find((p) => p.id === id)?.name || String(id).toUpperCase();
 
+// one face card per team you can pick: the same round avatar as everywhere else, drawn inline so
+// its gray circle can be mint (pink once picked); tapping one only selects it, the pink button
+// underneath sends it
+const opt = (S, id, k) => `<button type="button" class="sq-card" data-${k}="${id}" aria-pressed="false"><span class="sq-face" data-face="${id}"></span><span class="sq-nm">${esc(nameOf(S, id))}</span></button>`;
+const faceSvg = {};
+function fillFaces(box) {
+  box.querySelectorAll('[data-face]:empty').forEach(async (el) => {
+    const id = el.dataset.face;
+    faceSvg[id] = faceSvg[id] || fetch(`${DATA_URL}avatars/${id}.svg`).then((r) => (r.ok ? r.text() : ''))
+      .then((t) => t.replace(/<\?xml[^>]*>/, '').replace(/#e4e4e4/gi, 'var(--face)')
+        .replace(/id="([^"]+)"/g, `id="sq-${id}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#sq-${id}-$1)`).replace(/href="#([^"]+)"/g, `href="#sq-${id}-$1"`))
+      .catch(() => '');
+    el.innerHTML = await faceSvg[id];
+  });
+}
+const go = (verb) => `<div class="sq-go"><button type="button" class="sq-send" data-verb="${verb}" disabled>Choose a team</button><span>Final once you lock it in.</span></div>`;
+
 // the panels for whoever has something to do
 function panels(S, me) {
   if (!me) return '';
   const out = [];
   for (const p of S.run.picks.filter((x) => x.challenger === me.key)) {
     out.push(`<section class="sq-act" data-pick="${p.forWeek}">
-      <h2>Pick your opponent</h2>
-      <p>You went out holding a Duel Token, so you get a Redemption Duel in <b>Week ${p.forWeek}</b>. Pick an active team before kickoff. Beat them and you take their spot; lose and you're done. <b>Your pick is final.</b></p>
-      <div class="sq-opts">${p.options.map((id) => `<button type="button" data-opp="${id}"><img src="${DATA_URL}avatars/${id}.svg" alt="" width="44" height="44"><span>${esc(nameOf(S, id))}</span></button>`).join('')}</div>
+      <div class="sq-head"><h2>Pick your opponent</h2><span class="sq-dash"></span><span class="sq-cnt">Redemption Duel</span></div>
+      <p>You went out holding a Duel Token. Beat the team you pick and you take their spot. <b>Your pick is final.</b></p>
+      <div class="sq-opts">${p.options.map((id) => opt(S, id, 'opp')).join('')}</div>${go('Challenge')}
     </section>`);
   }
   for (const c of S.run.choices.filter((x) => x.challenged === me.key)) {
     out.push(`<section class="sq-act" data-choose="${c.week}">
-      <h2>You've been challenged twice</h2>
-      <p>${c.challengers.map((id) => `<b>${esc(nameOf(S, id))}</b>`).join(' and ')} both picked you for Week ${c.week}. You choose which duel to take; the other has to pick someone else.</p>
-      <div class="sq-opts">${c.challengers.map((id) => `<button type="button" data-take="${id}"><img src="${DATA_URL}avatars/${id}.svg" alt="" width="44" height="44"><span>${esc(nameOf(S, id))}</span></button>`).join('')}</div>
+      <div class="sq-head"><h2>Choose your duel</h2><span class="sq-dash"></span><span class="sq-cnt">Redemption Duel</span></div>
+      <p>${c.challengers.map((id) => `<b>${esc(nameOf(S, id))}</b>`).join(' and ')} both picked you. Take one duel; the other picks someone else.</p>
+      <div class="sq-opts">${c.challengers.map((id) => opt(S, id, 'take')).join('')}</div>${go('Take on')}
     </section>`);
   }
   // ties never get a panel: the commish records the Rock Paper Scissors result on his page (rules: How it works)
@@ -65,31 +82,33 @@ function panels(S, me) {
 
 export function startSquidPage() {
   const box = document.getElementById('sqActions');
-  let S = null, ME = null;
+  let S = null, ME = null, lastHtml = null;
   async function refresh() {
     try {
       [S, ME] = await Promise.all([loadSquid(), currentMember().catch(() => null)]);
     } catch (e) { console.warn('squid', e); return; }
     window.S4_SQUID = S.board;
     window.dispatchEvent(new CustomEvent('s4-squid', { detail: S.board }));
-    if (box) box.innerHTML = panels(S, ME);
+    const html = panels(S, ME);
+    if (box && html !== lastHtml) { box.innerHTML = html; lastHtml = html; fillFaces(box); }
   }
   box?.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || !S) return;
-    if (b.dataset.opp) {
-      const wk = +b.closest('[data-pick]').dataset.pick, who = nameOf(S, b.dataset.opp);
-      if (!confirm(`Challenge ${who} in Week ${wk}? This is final.`)) return;
-      const { error } = await sb.rpc('squid_pick', { p_season: S.season, p_week: wk, p_challenged: b.dataset.opp });
-      if (error) return alert("That pick didn't save: " + error.message);
-      refresh();
+    const sec = b.closest('.sq-act'), send = sec.querySelector('.sq-send');
+    if (b.classList.contains('sq-card')) {
+      sec.querySelectorAll('.sq-card').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+      send.disabled = false;
+      send.textContent = `${send.dataset.verb} ${nameOf(S, b.dataset.opp || b.dataset.take)}`;
+      return;
     }
-    if (b.dataset.take) {
-      const wk = +b.closest('[data-choose]').dataset.choose, who = nameOf(S, b.dataset.take);
-      if (!confirm(`Take ${who}'s challenge for Week ${wk}?`)) return;
-      const { error } = await sb.rpc('squid_choose', { p_season: S.season, p_week: wk, p_challenger: b.dataset.take });
-      if (error) return alert("That didn't save: " + error.message);
-      refresh();
-    }
+    if (b !== send) return;
+    const pick = sec.querySelector('.sq-card[aria-pressed="true"]'); if (!pick) return;
+    send.disabled = true; send.textContent = 'Locking in...';
+    const { error } = sec.dataset.pick
+      ? await sb.rpc('squid_pick', { p_season: S.season, p_week: +sec.dataset.pick, p_challenged: pick.dataset.opp })
+      : await sb.rpc('squid_choose', { p_season: S.season, p_week: +sec.dataset.choose, p_challenger: pick.dataset.take });
+    if (error) { alert("That didn't save: " + error.message); send.disabled = false; send.textContent = `${send.dataset.verb} ${nameOf(S, pick.dataset.opp || pick.dataset.take)}`; return; }
+    refresh();
   });
   refresh();
   // a pick or a ruling shows up for everyone right away; scores settle on the minute
