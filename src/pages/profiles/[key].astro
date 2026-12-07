@@ -51,6 +51,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     pop.classList.remove('on'); clearTimeout(closing);
     closing = window.setTimeout(() => { pop.hidden = true; }, 380);
     document.documentElement.style.overflow = ''; (last as HTMLElement)?.focus?.();
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   };
 
   // the trophy shelf: the pieces in shelf.json stacked on one canvas (a GIF can sit
@@ -146,6 +147,14 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     if (dy > 90) close(); else { sh.style.transition = ''; sh.style.transform = ''; }
   };
   top.addEventListener('pointerup', drop); top.addEventListener('pointercancel', drop);
+
+  // /profiles/<key>/#draft (from The Draft page's Results by Team) opens that drawer straight away
+  const openFromHash = () => {
+    const k = location.hash.slice(1);
+    if (['shelf', 'draft', 'rivalry', 'medals'].includes(k) && (window as any).S4_PROFILE)
+      dispatchEvent(new CustomEvent('s4-profile-pop', { detail: { who: (window as any).S4_PROFILE, kind: k } }));
+  };
+  openFromHash(); addEventListener('hashchange', openFromHash);
 </script>
 <style is:global>
   /* the profile sits close under the header (the page's usual top gap is for the home stack) */

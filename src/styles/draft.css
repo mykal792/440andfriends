@@ -1,0 +1,149 @@
+/* The Draft: Draft Home (/draft/) and the year pages (/draft/<year>/). */
+.dr{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;--loss:#ff697b;
+  --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;
+  color:var(--ink);font-family:var(--M);width:100%;margin:0 auto 96px}
+.dr a{color:inherit;text-decoration:none}
+.s4-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.dr-h1{margin:0 0 28px;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
+.dr-h2{margin:0;font:400 clamp(20px,2.4vw,26px)/1.05 var(--R);text-transform:uppercase;letter-spacing:.03em}
+.dr-h2 small{display:block;margin-bottom:6px;font:400 11px/1 var(--R);letter-spacing:.08em;color:var(--mute)}
+.dr-sec{margin-bottom:40px}
+.dr-sec>.dr-h2{padding-bottom:14px;margin-bottom:20px;border-bottom:3px solid var(--panel)}
+
+/* ---- folders ---- */
+.df{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0 4px;
+  mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.df::-webkit-scrollbar{display:none}
+.df.df-l{mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.df.df-end{mask-image:linear-gradient(90deg,transparent,#000 40px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px)}
+.df-f{position:relative;flex:0 0 124px;display:block;aspect-ratio:233.64/172.39;color:var(--ink)}
+.df-f svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--panel);transition:fill .2s}
+.df-f>span{position:absolute;left:0;right:0;top:19%;bottom:0;display:grid;place-items:center;text-align:center;
+  font:400 17px/1.05 var(--R);letter-spacing:.03em;transition:color .2s}
+.df-home>span{font-size:12.5px;letter-spacing:.05em}
+.df-now svg{fill:var(--ink)}.df-now>span{color:var(--mint)}
+@media (hover:hover){a.df-f:hover svg{fill:var(--mint)}}
+a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-radius:12px}
+.df-grid{mask-image:none;-webkit-mask-image:none}
+@media (min-width:601px){
+  .df-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px;overflow:visible}
+  .df-grid .df-f{flex:none}
+}
+
+/* ---- results by team ---- */
+.dr-teams{display:grid;gap:22px 16px}
+.dr-team{display:flex;flex-direction:column;align-items:center;gap:10px}
+.dr-team .dr-face{width:min(84px,100%)}
+.dr-team>span:last-child{font:400 12.5px/1 var(--R);letter-spacing:.05em}
+@media (hover:hover){.dr-team .dr-face svg{transition:transform .2s}.dr-team:hover .dr-face svg{transform:translateY(-3px)}}
+.dr-face{display:block;aspect-ratio:1;flex:none}
+.dr-face svg{display:block;width:100%;height:100%}
+.dr-face-sm{width:32px}
+.dr-face-none{display:grid;place-items:center;border-radius:50%;background:var(--panel);font:400 13px/1 var(--R);color:var(--mute)}
+
+/* ---- cards ---- */
+.dr-card{border:3px solid var(--panel);border-radius:22px;padding:22px 24px 14px;margin-bottom:28px;background:#fff}
+.dr-ch{display:flex;align-items:flex-end;gap:10px;margin-bottom:18px}
+.dr-ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);padding:0;display:grid;place-items:center;cursor:pointer;margin-bottom:1px}
+.dr-ib svg{width:50%;height:50%;display:block}
+.dr-ib[aria-expanded=true]{background:var(--ink);color:#fff}
+@media (hover:hover){.dr-ib:hover{background:var(--mint);color:var(--ink)}}
+.dr-ib:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.dr-tip{margin:-4px 0 18px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45;max-width:720px}
+.dr-tip p{margin:0 0 6px}.dr-tip p:last-child{margin:0}
+
+.dr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.dr-panel[hidden]{display:none}
+.dr-colh{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:400 12px/1 var(--R);letter-spacing:.07em;text-transform:uppercase}
+.dr-colh i{width:9px;height:9px;border-radius:50%;flex:none}
+.dr-colh i.up{background:#2eb57b}.dr-colh i.dn{background:var(--loss)}
+.dr-list{list-style:none;margin:0 0 10px;padding:0}
+.dr-list li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+.dr-list li+li{border-top:1px solid var(--panel)}
+.dr-list li:has(.dr-face-sm){grid-template-columns:20px 32px minmax(0,1fr) auto}
+.dr-haspos li{grid-template-columns:20px 40px minmax(0,1fr) auto}
+.dr-rk{font:400 12px/1 var(--R);color:var(--mute);text-align:center}
+.dr-who{min-width:0;display:flex;flex-direction:column;gap:4px}
+.dr-who b{font:600 15px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-who b i{font-style:normal;font-weight:400;color:var(--mute);font-size:.86em}
+.dr-who small{font:400 12px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-who small .s4-pln{color:var(--ink);font-weight:600}
+.dr-who-1{flex-direction:row;align-items:baseline;gap:10px}
+.dr-yr{font:400 13px/1 var(--M);color:var(--mute)!important}
+@media (hover:hover){.dr-yr:hover{background:var(--mintp);color:var(--ink)!important;border-radius:4px}}
+.dr-pos{display:inline-grid;place-items:center;width:40px;height:22px;border-radius:999px;color:#fff;font:400 10.5px/1 var(--R);letter-spacing:.06em;padding-left:.06em;box-sizing:border-box}
+.dr-grade{display:grid;place-items:center;min-width:46px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:999px;font:400 13px/1 var(--R);font-style:normal;letter-spacing:.04em;padding-left:calc(8px + .04em);color:var(--ink)}
+.dr-grade.up{background:var(--mint)}.dr-grade.dn{background:var(--loss)}
+
+/* the position switch: one charcoal pill slides behind the labels */
+.dr-seg{position:relative;isolation:isolate;display:flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
+.dr-seg::-webkit-scrollbar{display:none}
+.dr-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dr-seg button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:12px calc(14px - .05em) 12px 14px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
+.dr-seg button.on{color:#fff}
+.dr-seg .full{display:none}
+@media (min-width:1100px) and (hover:hover) and (pointer:fine){.dr-seg .full{display:inline}.dr-seg .abbr{display:none}}
+.dr-tally{margin-top:8px;padding-top:22px;border-top:2px solid var(--panel)}
+
+/* ---- a year's board ---- */
+.dr-yearpg .df{margin-bottom:26px}
+.dr-cards{margin:0}
+.dr-board{background:var(--panel);border-radius:clamp(20px,3vw,38px);padding:clamp(12px,2.4vw,28px)}
+.dr-bt{margin:0;background:#fff;border-radius:clamp(14px,2vw,23px);padding:clamp(22px,3.4vw,44px) 16px;text-align:center;
+  font:400 clamp(24px,4.2vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.03em}
+.dr-rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}
+.dr-round{background:var(--panel);border-radius:34px;padding:14px}
+.dr-rin{background:#fff;border-radius:22px;padding:14px 18px 10px}
+.dr-rin ol{list-style:none;margin:0;padding:0}
+.dr-rrow{display:grid;grid-template-columns:22px 76px minmax(0,1fr) 56px 40px;align-items:center;column-gap:12px}
+.dr-rhead{padding:4px 0 10px;border-bottom:2px solid var(--panel)}
+.dr-rhead h2{grid-column:1/3;margin:0;font:400 18px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.dr-rrow.dr-rhead span{font:400 9.5px/1 var(--R);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.dr-rhead .c-pos,.dr-rhead .c-tm{text-align:center}
+.dr-rhead .c-pos .abbr{display:none}
+.dr-rin li{padding:8px 0;min-height:22px}
+.dr-rin li+li{border-top:1px solid var(--panel)}
+.dr-rrow .c-n{font:400 11px/1 var(--R);text-align:center}
+.dr-chip{display:block;background:var(--panel);border-radius:999px;padding:6px calc(4px - .05em) 6px 4px;text-align:center;font:400 9px/1 var(--R);letter-spacing:.05em;white-space:nowrap;overflow:hidden}
+.dr-rrow .c-pl{display:flex;align-items:center;gap:6px;min-width:0}
+.dr-rrow .c-pl .nm{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase}
+.dr-star{width:14px;height:14px;flex:none;display:block}
+.dr-rrow .c-pos{display:grid;place-items:center}
+.dr-rrow .c-tm{font:400 12px/1 var(--R);letter-spacing:.04em;text-align:center}
+.dr-key{display:flex;align-items:center;gap:8px;margin:20px 0 0;font-size:13px;color:var(--mute)}
+
+/* iPad: the round boxes a touch tighter */
+@media (max-width:1099px){
+  .dr-rounds{gap:20px}
+  .dr-round{padding:10px;border-radius:28px}
+  .dr-rin{padding:12px 14px 8px;border-radius:20px}
+  .dr-rrow{grid-template-columns:18px 64px minmax(0,1fr) 40px 32px;column-gap:8px}
+  .dr-rrow .dr-pos{width:36px;height:20px;font-size:9.5px}
+  .dr-rhead .c-pos .full{display:none}.dr-rhead .c-pos .abbr{display:inline}
+  .dr-rhead h2{font-size:16px}
+  .dr-two{gap:0 32px}
+}
+
+/* phones */
+@media (max-width:600px){
+  .dr-h1{margin-bottom:22px}
+  .dr-sec{margin-bottom:32px}
+  .df-f{flex-basis:96px}.df-f>span{font-size:14px}.df-home>span{font-size:10px}
+  .dr-teams{gap:18px 10px}
+  .dr-card{padding:18px 16px 8px;border-radius:20px}
+  .dr-two{grid-template-columns:minmax(0,1fr)}
+  .dr-two>div+div{margin-top:14px}
+  .dr-who b{font-size:14px}
+  .dr-rounds{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}
+  .dr-round{padding:8px;border-radius:24px}
+  .dr-rin{padding:10px 12px 6px;border-radius:17px}
+  .dr-rrow{grid-template-columns:16px 66px minmax(0,1fr) 38px 30px;column-gap:8px}
+  .dr-rrow .c-pl .nm{font-size:12px}
+  .dr-rhead h2{font-size:15px}
+  .dr-seg button{flex:1 1 auto;padding:12px 0}
+  .dr-rrow .dr-pos{width:36px;height:20px;font-size:9.5px}
+  .dr-rrow .c-tm{font-size:11px}
+  .dr-yearpg .df{margin-bottom:18px}
+  .dr-bt{font-size:21px;padding:24px 10px}
+}

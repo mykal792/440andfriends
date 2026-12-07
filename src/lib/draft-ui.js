@@ -1,0 +1,39 @@
+// The Draft page's two controls: the (i) buttons (open/close their note) and the position switch
+// (one charcoal pill slides behind the labels; the panel for that position shows).
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.dr-ib');
+  if (!b) return;
+  const box = document.getElementById(b.getAttribute('aria-controls'));
+  const open = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', String(open)); box.hidden = !open;
+});
+
+document.querySelectorAll('.dr-seg').forEach((seg) => {
+  const card = seg.closest('.dr-card');
+  const thumb = seg.querySelector('.dr-thumb');
+  const btns = [...seg.querySelectorAll('button')];
+  const place = (b, slide) => {
+    if (!slide) thumb.style.transition = 'none';
+    thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+    if (!slide) { void thumb.offsetWidth; thumb.style.transition = ''; }
+    // on a phone the strip scrolls: keep the chosen pill in view
+    if (seg.scrollWidth > seg.clientWidth) seg.scrollTo({ left: Math.max(0, b.offsetLeft - seg.clientWidth / 2 + b.offsetWidth / 2), behavior: slide ? 'smooth' : 'auto' });
+  };
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+    card.querySelectorAll('.dr-panel').forEach((p) => { p.hidden = p.dataset.pos !== b.dataset.pos; });
+    place(b, true);
+  }));
+  const now = () => place(btns.find((x) => x.classList.contains('on')) || btns[0], false);
+  now(); addEventListener('resize', now); document.fonts?.ready.then(now);
+});
+
+// a player's name that doesn't fit drops to "C. McCaffrey" (the profile drawer does the same)
+const fit = () => document.querySelectorAll('.dr-fit[data-full]').forEach((b) => {
+  const nm = b.querySelector('.nm');
+  nm.textContent = b.dataset.full;
+  if (b.offsetParent && b.scrollWidth > b.clientWidth) nm.textContent = b.dataset.abbr;
+});
+fit(); document.fonts?.ready.then(fit);
+document.addEventListener('click', (e) => { if (e.target.closest('.dr-seg')) requestAnimationFrame(fit); });
+let ft = 0; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(fit, 120); });

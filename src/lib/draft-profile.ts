@@ -13,6 +13,7 @@ type Pick = { pick: number; round: number; manager: string | null; player: strin
   g?: number; vorp?: number; exp?: number; dvs?: number; adj?: number };
 type DSeason = { season: number; picks: Pick[] };
 
+import { pickGrade } from './draft-value.js';
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
 // the season's top scorer at QB/RB/WR/TE (the whole-season Dot Pot): its name, in one place
@@ -111,12 +112,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   }
   // the score as a 0-100 grade: 50 = exactly what that slot usually brings, 100 = the best pick in
   // league history (DVS), 0 = the worst (injury-adjusted DVS, 4+ games)
-  let hi = 1, lo = -1;
-  for (const s of drafts.seasons || []) if (finished[s.season]) for (const p of s.picks) {
-    if (p.dvs != null) hi = Math.max(hi, p.dvs);
-    if ((p.g ?? 0) >= 4 && (p.adj ?? p.dvs) != null) lo = Math.min(lo, (p.adj ?? p.dvs)!);
-  }
-  const grade = (v: number) => Math.round(Math.max(0, Math.min(100, v >= 0 ? 50 + (50 * v) / hi : 50 - (50 * v) / lo)));
+  // (src/lib/draft-value.js, shared with The Draft page)
+  const grade: (v: number) => number = pickGrade(drafts, (y: number) => !!finished[y]);
   const best = vals.slice().sort((a, b) => b.best - a.best).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.dvs!) }));
   const worst = vals.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.adj ?? v.p.dvs!) }));
 

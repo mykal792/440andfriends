@@ -28,7 +28,7 @@ const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const DATA_DEST = path.resolve('src/data/live');
 const DATA_FILES = { 'bank-ledger.json': 'bank-ledger.json', 'bonus-categories.json': 'bonus-categories.json', 'docs/season.json': 'season.json',
   'docs/history/seasons.json': 'seasons.json', 'docs/history/matchups.json': 'matchups.json',
-  'docs/scoreboard.json': 'scoreboard.json' };
+  'docs/scoreboard.json': 'scoreboard.json', 'docs/history/drafts.json': 'drafts.json' };
 
 let updated = 0;
 for (const file of FILES) {
@@ -46,6 +46,27 @@ for (const file of FILES) {
   }
 }
 console.log(`Widgets synced from 440-data: ${updated} updated.`);
+
+// ---- The Draft: each year's first-round flip cards (the owner's art), 440-data docs/Draft/<year>-first-round-picks.html.
+// Every year the draft history has is tried; a year without a file gets its first round as a plain table.
+// -> src/widgets/draft-<year>-first-round.html (years list: src/widgets/draft-years.json)
+{
+  let years = [];
+  try { years = (await (await fetch(RAW + 'docs/history/drafts.json?t=' + Date.now(), { signal: AbortSignal.timeout(15000) })).json()).seasons.map((s) => s.season); } catch {}
+  const have = [];
+  for (const y of years) {
+    const dest = path.join(DEST, `draft-${y}-first-round.html`);
+    try {
+      const r = await fetch(SOURCE + `Draft/${y}-first-round-picks.html?t=` + Date.now(), { signal: AbortSignal.timeout(20000) });
+      if (r.status === 404) { if (fs.existsSync(dest)) fs.rmSync(dest); continue; }
+      if (!r.ok) throw new Error(r.status);
+      const html = await r.text();
+      if (/<html|<body/i.test(html)) { fs.writeFileSync(dest, html); have.push(y); }
+    } catch (e) { if (fs.existsSync(dest)) have.push(y); console.log(`  keep  draft-${y}-first-round.html (${e.message})`); }
+  }
+  if (years.length) fs.writeFileSync(path.join(DEST, 'draft-years.json'), JSON.stringify(have));
+  console.log(`Draft first-round cards: ${have.join(', ') || 'none'}.`);
+}
 
 // ---- data files + avatar faces ----
 fs.mkdirSync(path.join(DATA_DEST, 'avatars'), { recursive: true });

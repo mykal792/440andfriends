@@ -1,0 +1,120 @@
+---
+// The Draft (Draft Home): the owner's Wix draft landing page, rebuilt from data.
+//   Results by year   folders to each year's board (/draft/<year>/)
+//   Results by team   every member's face, opening his profile's DRAFT drawer
+//   Overall drafts    top 5 / bottom 5 season drafts of all time
+//   Draft selections  best / worst picks, all or one position (sliding switch), then who has the
+//                     most top-5 / bottom-5 picks over the six position lists
+// Everything is worked out at build time in src/lib/draft-page.js from 440-data
+// history/drafts.json, so each finished season joins on its own.
+import Base from '../../layouts/Base.astro';
+import DraftFolders from '../../components/DraftFolders.astro';
+import { draftHome, POS_ORDER, POS_NAME, POS_COLOR, posLabel } from '../../lib/draft-page.js';
+import { avatarSvg } from '../../lib/avatars.js';
+import { allMembers } from '../../data/members.js';
+import season from '../../data/live/season.json';
+import '../../styles/draft.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));   // A-Z, as on the Wix page
+const HAS_PROFILE = new Set(members.map((m) => m.key));
+const NAMES = Object.fromEntries(members.map((m) => [m.key, m.name]));
+const nameOf = (k) => NAMES[k] || String(k).toUpperCase();
+const H = draftHome(5);
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const face = (k, cls = 'dr-face') => {
+  const svg = avatarSvg(k, 'avatars');
+  return svg ? `<span class="${cls}">${svg}</span>` : `<span class="${cls} dr-face-none">${esc(nameOf(k).charAt(0))}</span>`;
+};
+// a name links to the member's profile with his DRAFT drawer open (no link for an old member without a profile)
+const who = (k) => (HAS_PROFILE.has(k) ? `<a class="s4-pln" href="${base}/profiles/${k}/#draft">${esc(nameOf(k))}</a>` : esc(nameOf(k)));
+const short = (n) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
+const pill = (pos) => `<span class="dr-pos" style="background:${POS_COLOR[pos] || '#989898'}">${posLabel(pos)}</span>`;
+const grade = (g) => `<em class="dr-grade ${g >= 50 ? 'up' : 'dn'}">${g}</em>`;
+
+const pickRow = (x, i, showPos) => `<li>
+  <span class="dr-rk">${i + 1}</span>
+  ${showPos ? pill(x.pos) : ''}
+  <div class="dr-who"><b class="dr-fit" data-full="${esc(x.player)}" data-abbr="${esc(short(x.player))}"><span class="nm">${esc(x.player)}</span>${x.nfl ? ` <i>${esc(x.nfl)}</i>` : ''}</b><small>${who(x.who)} &middot; <a href="${base}/draft/${x.year}/">${x.year}</a> &middot; PICK ${x.slot}</small></div>
+  ${grade(x.grade)}
+</li>`;
+const overallRow = (x, i) => `<li>
+  <span class="dr-rk">${i + 1}</span>
+  ${face(x.who, 'dr-face dr-face-sm')}
+  <div class="dr-who dr-who-1"><b>${who(x.who)}</b> <a class="dr-yr" href="${base}/draft/${x.year}/">${x.year}</a></div>
+  ${grade(x.grade)}
+</li>`;
+const tallyRow = (good) => (x, i) => `<li>
+  <span class="dr-rk">${i + 1}</span>
+  ${face(x.who, 'dr-face dr-face-sm')}
+  <div class="dr-who dr-who-1"><b>${who(x.who)}</b></div>
+  <em class="dr-grade dr-count ${good ? 'up' : 'dn'}">${x.n}</em>
+</li>`;
+
+const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+const info = (id, label) => `<button class="dr-ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${I_MARK}</button>`;
+const TABS = ['ALL', ...POS_ORDER];
+const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 'dn'}"></i>${text}</h3>`;
+---
+<Base title="The Draft">
+  <div class="dr">
+    <h1 class="dr-h1">The Draft</h1>
+
+    <section class="dr-sec">
+      <h2 class="dr-h2">Results by year</h2>
+      <DraftFolders grid />
+    </section>
+
+    <section class="dr-sec">
+      <h2 class="dr-h2">Results by team</h2>
+      <div class="dr-teams" data-even="96">
+        {members.map((m) => (
+          <a class="dr-team" href={`${base}/profiles/${m.key}/#draft`} aria-label={`${m.name}'s draft history`}>
+            <Fragment set:html={face(m.key)} /><span>{m.name}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="dr-card">
+      <div class="dr-ch"><h2 class="dr-h2"><small>Top 5 all time</small>Overall drafts</h2><Fragment set:html={info('dr-i-overall', 'How drafts are graded')} /></div>
+      <div class="dr-tip" id="dr-i-overall" hidden>
+        <p><b>How a draft is graded</b></p>
+        <p>Every pick's value added up for the season: how much each player outscored a replacement player at his position, compared with what that draft slot usually brings. Games missed hurt don't count against him.</p>
+        <p><b>50</b> = an average draft. <b>100</b> = the best draft in league history, <b>0</b> = the worst. Finished seasons only.</p>
+      </div>
+      <div class="dr-two">
+        <div>{<Fragment set:html={colTitle(true, 'Best overall drafts')} />}<ol class="dr-list"><Fragment set:html={H.overall.best.map(overallRow).join('')} /></ol></div>
+        <div>{<Fragment set:html={colTitle(false, 'Worst overall drafts')} />}<ol class="dr-list"><Fragment set:html={H.overall.worst.map(overallRow).join('')} /></ol></div>
+      </div>
+    </section>
+
+    <section class="dr-card">
+      <div class="dr-ch"><h2 class="dr-h2"><small>Top 5 all time</small>Draft selections</h2><Fragment set:html={info('dr-i-picks', 'How picks are graded')} /></div>
+      <div class="dr-tip" id="dr-i-picks" hidden>
+        <p><b>How picks are graded</b></p>
+        <p>How much the player outscored a replacement player at his position, compared with what that draft slot usually brings in this league.</p>
+        <p><b>50</b> = what the slot usually brings. <b>100</b> = the best pick in league history, <b>0</b> = the worst. Worst picks: games missed hurt don't count against him, and only players with 4+ games. The same grade as the DRAFT drawer on each profile.</p>
+        <p>Most top-5 / bottom-5 picks counts every spot in the six position lists.</p>
+      </div>
+      <div class="dr-seg" role="tablist" aria-label="Position">
+        <i class="dr-thumb" aria-hidden="true"></i>
+        {TABS.map((p, i) => <button type="button" role="tab" data-pos={p} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{POS_NAME[p]}</span><span class="abbr">{p === 'DEF' ? 'DST' : p}</span></button>)}
+      </div>
+      {TABS.map((p, i) => (
+        <div class="dr-two dr-panel" data-pos={p} hidden={i !== 0}>
+          <div><Fragment set:html={colTitle(true, p === 'ALL' ? 'Best picks' : `Best ${POS_NAME[p].toLowerCase()} picks`)} /><ol class:list={['dr-list', { 'dr-haspos': p === 'ALL' }]}><Fragment set:html={H.lists[p].best.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
+          <div><Fragment set:html={colTitle(false, p === 'ALL' ? 'Worst picks' : `Worst ${POS_NAME[p].toLowerCase()} picks`)} /><ol class:list={['dr-list', { 'dr-haspos': p === 'ALL' }]}><Fragment set:html={H.lists[p].worst.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
+        </div>
+      ))}
+      <div class="dr-two dr-tally">
+        <div><Fragment set:html={colTitle(true, 'Most top-5 picks')} /><ol class="dr-list"><Fragment set:html={H.tally.best.map(tallyRow(true)).join('')} /></ol></div>
+        <div><Fragment set:html={colTitle(false, 'Most bottom-5 picks')} /><ol class="dr-list"><Fragment set:html={H.tally.worst.map(tallyRow(false)).join('')} /></ol></div>
+      </div>
+    </section>
+  </div>
+</Base>
+<script>
+  import '../../lib/draft-ui.js';
+</script>
