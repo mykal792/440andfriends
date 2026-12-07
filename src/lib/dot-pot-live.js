@@ -1,0 +1,98 @@
+// Dot Pot page, live part (top of /dot-pot/): this week's leader at each position (who holds the
+// dot right now) and the top 10 at each position. Drawn in the browser from 440-data
+// docs/top-players.json (the same feed as the home Dot Pot box), refreshed every 5 minutes.
+import { pFace, pName } from './profile-link.js';
+import { keepPlace, noteTap } from './keep-place.js';
+
+const root = document.getElementById('dpl');
+const DATA = root.dataset.data;
+const POS = JSON.parse(root.dataset.pos);
+const TOP = +root.dataset.top || 10;
+const NAMES = JSON.parse(root.dataset.names || '{}');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const face = (k, cls) => (k ? pFace(k, `<img class="${cls}" src="${DATA}avatars/${encodeURIComponent(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`) : `<span class="${cls} blank"></span>`);
+const who = (p) => (p.manager ? pName(p.manager, esc(NAMES[p.manager] || p.manager_display || p.manager.toUpperCase())) : '—');
+const pts = (p) => (p && p.points != null ? Number(p.points).toFixed(2) : '—');
+const stat = (p) => (p.stats || []).map((s) => `${Number.isInteger(s.value) ? s.value : Number(s.value).toFixed(1)} ${esc(s.stat)}`).join(' · ');
+const team = (p) => (p.team ? `<span class="tm">${esc(String(p.team).toUpperCase())}</span>` : '');
+
+let feed = null, tab = POS[0];
+
+function render() {
+  // every starter at the position, best first (a starter who hasn't played yet shows 0.00)
+  const players = feed?.players || [];
+  const by = Object.fromEntries(POS.map((q) => [q, players.filter((p) => p.position === q).sort((a, b) => b.points - a.points)]));
+  const status = feed?.status || 'pregame';
+  root.querySelector('.dpl-wk').textContent = feed?.week ? `Week ${feed.week}` : 'This week';
+  const st = root.querySelector('.dpl-st');
+  st.className = `dpl-st ${status}`;
+  st.textContent = status === 'live' ? 'Live' : status === 'final' ? 'Final' : 'Not started';
+
+  // who holds each dot right now (a tie: everyone on the top score)
+  root.querySelector('.dpl-lead').innerHTML = POS.map((q) => {
+    const list = by[q].filter((p) => p.points > 0), top = list[0];
+    const tied = top ? list.filter((p) => p.points === top.points) : [];
+    return `<div class="dpl-tile" data-pos="${q}">
+      <span class="dpl-pos">${q}</span>
+      ${top ? `<div class="dpl-who">${tied.map((p) => face(p.manager, 'dpl-av')).join('')}<b>${tied.map(who).join(' / ')}</b></div>
+        <div class="dpl-pl"><span class="nm">${esc(top.name)}</span>${team(top)}</div>
+        <div class="dpl-stat">${stat(top)}</div>
+        <div class="dpl-pts">${pts(top)}</div>` : '<div class="dpl-none">No points yet</div>'}
+    </div>`;
+  }).join('');
+
+  // top 10 at the chosen position
+  root.querySelectorAll('.dpl-seg button').forEach((b) => b.classList.toggle('on', b.dataset.pos === tab));
+  place();
+  const list = by[tab].slice(0, TOP);
+  const rows = list.map((p, i) => `<li class="${p.points > 0 && p.points === list[0].points ? 'lead' : ''}">
+      <span class="rk">${i + 1}</span>
+      <span class="pl"><span class="nm">${esc(p.name)}</span>${team(p)}<small>${stat(p)}</small></span>
+      <span class="mg">${face(p.manager, 'dpl-mav')}<b>${who(p)}</b></span>
+      <span class="pt">${pts(p)}</span>
+    </li>`);
+  for (let i = list.length; i < TOP; i++) rows.push(`<li class="empty"><span class="rk">${i + 1}</span><span class="pl"><span class="nm">—</span></span><span class="mg"></span><span class="pt">—</span></li>`);
+  const box = root.querySelector('.dpl-list');
+  box.dataset.pos = tab;
+  box.innerHTML = rows.join('');
+  fit();
+  const t = feed?.updated ? new Date(feed.updated) : null;
+  root.querySelector('.dpl-upd').textContent = t ? `Updated ${t.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+}
+
+// a player name that doesn't fit drops to "C. McCaffrey"
+function fit() {
+  root.querySelectorAll('.nm').forEach((el) => {
+    el.textContent = el.dataset.full ??= el.textContent;
+    const w = el.dataset.full.split(' ');
+    if (el.scrollWidth > el.clientWidth + 1 && w.length > 1) el.textContent = `${w[0][0]}. ${w.slice(1).join(' ')}`;
+  });
+}
+
+// the switch's dark thumb slides to the chosen position
+function place() {
+  const on = root.querySelector('.dpl-seg button.on'), th = root.querySelector('.dpl-seg .thumb');
+  if (on && th) { th.style.left = `${on.offsetLeft}px`; th.style.width = `${on.offsetWidth}px`; th.style.setProperty('--c', getComputedStyle(on).getPropertyValue('--c')); }
+}
+
+root.addEventListener('click', noteTap, true);
+root.addEventListener('click', (e) => {
+  const b = e.target.closest('.dpl-seg button');
+  if (!b || b.dataset.pos === tab) return;
+  tab = b.dataset.pos;
+  keepPlace(render);
+});
+let rw = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; place(); fit(); } });
+
+async function load() {
+  try {
+    const r = await fetch(`${DATA}top-players.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    feed = await r.json();
+  } catch { if (!feed) feed = { players: [] }; }
+  render();
+}
+load();
+document.fonts?.ready.then(() => { place(); fit(); });
+setInterval(load, 5 * 60000);
