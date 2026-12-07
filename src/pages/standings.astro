@@ -58,19 +58,24 @@ const swapList = (a) => KEYS.map((b) => ({ b, ...SWAP[a][b], own: a === b })).so
 const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // Past Standings: medals by the name (1st-3rd), the bank's pieces, each bonus's art
 const MEDAL = { 1: 'Champion', 2: 'Runner-up', 3: '3rd place' };
+const slotCls = (n) => `pk-tile pk-slots${n > 3 ? ' pk-m3' : ''}${n > 4 ? ' pk-m4' : ''}`;
 const pastMoney = (x) => [{ k: 'high', label: 'High scores', amt: x.high }, { k: 'cat', label: 'Weekly bonuses', amt: x.category },
   { k: 'dots', label: 'Dot Pot', amt: x.dot }, { k: 'po', label: 'Playoffs', amt: x.playoff }, { k: 'award', label: 'Awards', amt: x.squid + x.dk }]
   .filter((p) => p.amt || p.k === 'high' || p.k === 'cat');
 // badge rows hold three places: what was won, then empty rings (like the profile); more than four slide sideways
 // past years paid different amounts: "2 × $10" from what was actually paid ("3 won" if it varied)
 const per = (l, std) => { const a = [...new Set(l.map((b) => b.a))]; return !l.length ? `0 × $${std}` : a.length === 1 ? `${l.length} × $${a[0]}` : `${l.length} won`; };
-const SLOTS = 3;
+const SLOTS = 4; // places drawn; CSS shows 3 where the box is narrow (4 across on desktop) and 4 where it fits
+// bonus names always on two lines, split where the two lines come out most even
+const two = (t) => { const w = String(t || '').split(/\s+/).filter(Boolean); if (w.length < 2) return t;
+  let best = 1, bd = 1e9; for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
+  return w.slice(0, best).join(' ') + '\n' + w.slice(best).join(' '); };
 const empties = (n) => Array.from({ length: Math.max(0, SLOTS - n) });
 // the trophy-shelf cups (1st / 2nd / 3rd) with the season on the plate
 const trophy = (fin, year) => (trophies[`../components/icons/trophy-${fin}.svg`] || '').replace('YEAR', year);
 // bank bar + key in the profile's order and colors; the amount shows inside a part with room for it
-const KEYL = { cat: 'Weekly bonuses', high: 'High scores', dots: 'Dot Pot', squid: 'Squid Game', dk: 'DraftKings', award: 'Awards', po: 'Playoffs' };
-const keyParts = (parts) => parts.filter((p) => p.amt || ['cat', 'high', 'dots'].includes(p.k));
+const KEYL = { cat: 'Bonuses', high: 'High scores', dots: 'Dot Pot', squid: 'Squid Game', dk: 'DraftKings', award: 'Awards', po: 'Playoffs' };
+const keyParts = (parts) => parts.filter((p) => p.amt);
 const inBar = (p, t) => (t && p.amt / t >= 0.12 ? '$' + Math.round(p.amt) : '');
 const pastParts = (x) => [{ k: 'cat', amt: x.category }, { k: 'high', amt: x.high }, { k: 'dots', amt: x.dot }, { k: 'squid', amt: x.squid }, { k: 'dk', amt: x.dk }, { k: 'po', amt: x.playoff }];
 const catArt = (b) => (b.i != null ? icon(b.i) : retiredArt(b.k));
@@ -123,14 +128,14 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
                     <a class="st-prof" href={`${base}/profiles/${r.key}/`}>Full profile</a>
                   </div>
                   <div class={`pk-tiles n${m[3].amt > 0 ? 4 : 3}`} style={`--n:${m[3].amt > 0 ? 4 : 3}`}>
-                    <div class={`pk-tile pk-slots${r.bank.highs.length > SLOTS ? ' pk-more' : ''}`}>
+                    <div class={slotCls(r.bank.highs.length)}>
                       <div class="pk-th"><span class="pk-tt"><i class="b-high"></i>High scores</span><span class={`pk-amt${m[0].amt ? '' : ' nil'}`}>${m[0].amt}</span></div><em class="pk-x">{r.bank.highs.length} × $15</em>
                                             <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'hs').map((b) => <div class="bdg bdg-hs"><em>{b.top}</em><span class="ic" set:html={b.art} /><small>{b.cap}</small></div>)}
                       {empties(r.bank.highs.length).map(() => <div class="bdg bdg-empty" aria-hidden="true"><em>Wk</em><span class="ic"></span><small><i></i><i></i></small></div>)}</div>
                     </div>
-                    <div class={`pk-tile pk-slots${r.bank.badges.length > SLOTS ? ' pk-more' : ''}`}>
+                    <div class={slotCls(r.bank.badges.length)}>
                       <div class="pk-th"><span class="pk-tt"><i class="b-cat"></i>Weekly bonuses</span><span class={`pk-amt${m[1].amt ? '' : ' nil'}`}>${m[1].amt}</span></div><em class="pk-x">{r.bank.badges.length} × $25</em>
-                                            <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'cat').map((b) => <div class="bdg bdg-cat"><em>{b.top}</em><span class="ic" set:html={b.art} /><small>{b.cap}</small></div>)}
+                                            <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'cat').map((b) => <div class="bdg bdg-cat"><em>{b.top}</em><span class="ic" set:html={b.art} /><small>{two(b.cap)}</small></div>)}
                       {empties(r.bank.badges.length).map(() => <div class="bdg bdg-empty" aria-hidden="true"><em>Wk</em><span class="ic"></span><small><i></i><i></i></small></div>)}</div>
                     </div>
                     <div class="pk-tile pk-dots">
@@ -138,8 +143,8 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
                                             <div class="st-dots">{POS.map((q) => <span class={`pos p-${q.toLowerCase()}${r.bank.dots[q] ? '' : ' none'}`}><s></s><b>{q}</b><i>{r.bank.dots[q]}</i></span>)}</div>
                     </div>
                     {m[3].amt > 0 && <div class="pk-tile">
-                      <div class="pk-th"><span class="pk-tt">{r.bank.parts.filter((p) => ['squid', 'dk', 'award'].includes(p.k) && p.amt).map((p) => <i class={`b-${p.k}`}></i>)}Awards</span><span class="pk-amt">${m[3].amt}</span></div>
-                      <div class="st-badges">{badgeList(r).filter((b) => b.kind === 'aw').map((b) => <div class="bdg bdg-aw">{b.art ? <span class="ic" set:html={b.art} /> : <span class="ic aw">{b.amt}</span>}<small>{b.cap}</small></div>)}</div>
+                      <div class="pk-th"><span class="pk-tt">{r.bank.parts.filter((p) => ['squid', 'dk', 'award'].includes(p.k) && p.amt).map((p) => <i class={`b-${p.k}`}></i>)}Awards</span><span class="pk-amt">${m[3].amt}</span></div><em class="pk-x">{r.bank.awards.length === 1 ? '1 award' : r.bank.awards.length + ' awards'}</em>
+                      <div class={`st-badges pk-aws${r.bank.awards.length === 1 ? ' one' : ''}`}>{badgeList(r).filter((b) => b.kind === 'aw').map((b) => <div class="bdg bdg-aw">{b.art ? <span class="ic" set:html={b.art} /> : <span class="ic aw">{b.amt}</span>}<small>{b.cap}</small></div>)}</div>
                     </div>}
                   </div>
                   <div class="pk-nums">
@@ -223,23 +228,23 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
                   <a class="st-prof" href={`${base}/profiles/${t.key}/`}>Full profile</a>
                 </div>
                 <div class={`pk-tiles n${2 + (po ? 1 : 0) + (aws.length ? 1 : 0)}`} style={`--n:${2 + (po ? 1 : 0) + (aws.length ? 1 : 0)}`}>
-                  <div class={`pk-tile pk-slots${highs.length > SLOTS ? ' pk-more' : ''}`}>
+                  <div class={slotCls(highs.length)}>
                     <div class="pk-th"><span class="pk-tt"><i class="b-high"></i>High scores</span><span class={`pk-amt${t.bx.high ? '' : ' nil'}`}>${t.bx.high}</span></div><em class="pk-x">{per(highs, 15)}</em>
                                         <div class="st-badges">{highs.map((b) => <div class="bdg bdg-hs"><em>Wk {b.w}</em><span class="ic" set:html={star} /><small>{b.p != null ? f2(b.p) : ''}</small></div>)}
                     {empties(highs.length).map(() => <div class="bdg bdg-empty" aria-hidden="true"><em>Wk</em><span class="ic"></span><small><i></i><i></i></small></div>)}</div>
                   </div>
-                  <div class={`pk-tile pk-slots${cats.length > SLOTS ? ' pk-more' : ''}`}>
+                  <div class={slotCls(cats.length)}>
                     <div class="pk-th"><span class="pk-tt"><i class="b-cat"></i>Weekly bonuses</span><span class={`pk-amt${t.bx.category ? '' : ' nil'}`}>${t.bx.category}</span></div><em class="pk-x">{per(cats, 25)}</em>
-                                        <div class="st-badges">{cats.map((b) => <div class="bdg bdg-cat"><em>Wk {b.w}</em>{catArt(b) ? <span class="ic" set:html={catArt(b)} /> : <span class="ic aw">$25</span>}<small>{b.l}</small></div>)}
+                                        <div class="st-badges">{cats.map((b) => <div class="bdg bdg-cat"><em>Wk {b.w}</em>{catArt(b) ? <span class="ic" set:html={catArt(b)} /> : <span class="ic aw">$25</span>}<small>{two(b.l)}</small></div>)}
                     {empties(cats.length).map(() => <div class="bdg bdg-empty" aria-hidden="true"><em>Wk</em><span class="ic"></span><small><i></i><i></i></small></div>)}</div>
                   </div>
                   {po && <div class="pk-tile pk-half pk-po">
                     <div class="pk-th"><span class="pk-tt">{t.fin > 3 && <Fragment><i class="b-po"></i>Playoffs</Fragment>}</span><span class="pk-amt">${po.a}</span></div>
-                    {t.fin <= 3 ? <div class="pk-trophy" role="img" aria-label={`${y.year} ${MEDAL[t.fin]}`} set:html={trophy(t.fin, y.year)} /> : <div class="ar-place"><b>{po.l}</b></div>}
+                    {t.fin <= 3 ? <div class="pk-trophy" role="img" aria-label={`${y.year} ${MEDAL[t.fin]}`} set:html={trophy(t.fin, y.year)} /> : <div class="ar-place"><b>{po.l}</b></div>}{t.fin <= 3 && <b class="pk-trcap">{MEDAL[t.fin]}</b>}
                   </div>}
                   {aws.length > 0 && <div class="pk-tile pk-half">
-                    <div class="pk-th"><span class="pk-tt">{[...new Set(aws.map((b) => b.t))].map((k) => <i class={`b-${k}`}></i>)}Awards</span><span class="pk-amt">${t.bx.squid + t.bx.dk}</span></div>
-                    <div class="st-badges">{aws.map((b, q) => { const art = awardArt(b.t === 'squid' ? 'Squid Game' : 'DraftKings', `${id}-aw${q}`); return <div class="bdg bdg-aw">{art ? <span class="ic" set:html={art} /> : <span class="ic aw">${b.a}</span>}<small>{b.l}</small></div>; })}</div>
+                    <div class="pk-th"><span class="pk-tt">{[...new Set(aws.map((b) => b.t))].map((k) => <i class={`b-${k}`}></i>)}Awards</span><span class="pk-amt">${t.bx.squid + t.bx.dk}</span></div><em class="pk-x">{aws.length === 1 ? '1 award' : aws.length + ' awards'}</em>
+                    <div class={`st-badges pk-aws${aws.length === 1 ? ' one' : ''}`}>{aws.map((b, q) => { const art = awardArt(b.t === 'squid' ? 'Squid Game' : 'DraftKings', `${id}-aw${q}`); return <div class="bdg bdg-aw">{art ? <span class="ic" set:html={art} /> : <span class="ic aw">${b.a}</span>}<small>{b.l}</small></div>; })}</div>
                   </div>}
                 </div>
               </div></div></div>}
@@ -615,8 +620,8 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .st-peek{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px}
   .st-bankhd{display:flex;align-items:center;justify-content:space-between}
   .st-bankhd .st-sub{margin:0}
-  .st-prof{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--panel);border-radius:999px;padding:7px calc(11px - .06em) 7px 11px;text-decoration:none}
-  @media (hover:hover){.st-prof:hover{background:var(--mint)}}
+  .st-prof{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:var(--ink);border-radius:999px;padding:7px calc(11px - .06em) 7px 11px;text-decoration:none}
+  @media (hover:hover){.st-prof:hover{background:var(--mint);color:var(--ink)}}
   .st-money{margin-top:10px}
   .st-mini{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 0;padding-top:14px;border-top:2px solid var(--panel)}
   .st-mini div{display:flex;align-items:baseline;gap:6px}
@@ -676,18 +681,26 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
      they made (High scores, Weekly bonuses, Dot Pot, Awards; past years: Playoffs). Tiles grow with what's in them. */
   .st-peek>*+*{margin-top:12px}
   .st-peek>.pk-bank{padding:14px 0 18px}
-  .pk-bank{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:28px}
+  .pk-bank{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:28px}
   .pk-bl .pk-money{margin-top:4px}
-  .pk-br .pk-bar{margin:0 0 12px}
-  .pk-bank .st-prof{align-self:start}
+  .pk-br .pk-bar{margin:2px 0 10px}
+  .pk-bank .st-prof{align-self:start;margin-top:0}
   .pk-tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
   @media (max-width:1100px){.pk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.pk-tiles>:last-child:nth-child(odd){grid-column:1/-1}}
   /* four places in a row; more than four slide sideways (the edge fades to say so) */
   .pk-slots .st-badges{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
   .pk-slots .st-badges::-webkit-scrollbar{display:none}
+  .pk-slots{container-type:inline-size}
   .pk-slots .bdg{flex:0 0 calc((100% - 16px) / 3);width:auto;scroll-snap-align:start}
-  .pk-slots .bdg small{min-height:2.3em}
-  .pk-more .st-badges{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .pk-slots .bdg small{min-height:2.3em;white-space:pre-line}
+  /* 3 places in a narrow box, 4 where they fit; the edge fades only when more are waiting off to the side */
+  .pk-slots .bdg-empty:nth-child(4){display:none}
+  .pk-m3 .st-badges{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  @container (min-width:290px){
+    .pk-slots .bdg{flex-basis:calc((100% - 24px) / 4)}
+    .pk-slots .bdg-empty:nth-child(4){display:flex}
+    .pk-m3:not(.pk-m4) .st-badges{-webkit-mask-image:none;mask-image:none}
+  }
   .bdg-empty em{visibility:hidden}
   .bdg-empty .ic{box-sizing:border-box;border:3px solid #dcdcda;border-radius:50%}
   .bdg-empty small{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:3px}
@@ -697,7 +710,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pk-tt{display:flex;align-items:center;gap:8px;min-width:0;font:400 13px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
   .pk-tt i{width:10px;height:10px;border-radius:50%;flex:none}
   .pk-tt .pk-logo{margin:0}.pk-tt .pk-logo svg{height:17px}
-  .pk-x{font:400 11px/1 var(--R);font-style:normal;letter-spacing:.06em;color:#a2a0a0}
+  .pk-x{font:500 12px/1 var(--M);font-style:normal;letter-spacing:.01em;color:#8f8d8d}
   .pk-th{min-height:28px;margin:-6px -8px 4px 0}
   .pk-th+.pk-x{display:block;margin-bottom:12px}
   .pk-th+:not(.pk-x){margin-top:8px}
@@ -705,7 +718,16 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pk-po .pk-th{margin-bottom:0}
   .pk-trophy{display:flex;justify-content:center;margin:-14px 0 2px}
   .pk-trophy svg{display:block;height:104px;width:auto}
-  .pk-trophy .tr-yr{font-family:var(--R);letter-spacing:.04em}
+  .pk-trophy .tr-yr{font-family:var(--R);letter-spacing:.02em}
+  .pk-trcap{display:block;margin-top:8px;text-align:center;font:400 14px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
+  /* inside the boxes everything lines up across: the dot pills and award art start level with the badge circles */
+  .pk-dots .st-dots{margin-top:17px}
+  .pk-aws{margin-top:17px}
+  .pk-tile .pk-aws.one{display:flex;justify-content:center}
+  .pk-tile .pk-aws.one .bdg{width:100%}
+  .pk-tile .pk-aws.one .bdg small{white-space:nowrap}
+  .pk-tile .pk-aws.one .bdg .ic{width:64px;height:64px}
+  .pk-tile .pk-aws.one .bdg small{font-size:11px}
   .pk-tile .st-badges{gap:12px 8px}
   .pk-tile .bdg{width:74px;gap:6px}
   .pk-tile .bdg .ic{width:46px;height:46px}
@@ -732,15 +754,15 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pk-bar span{display:grid;place-items:center;min-width:0;overflow:hidden;color:#fff;font:400 12px/1 var(--R);letter-spacing:.02em}
   .b-cat{background:#ed402e}.b-high{background:#0c9bd7}.b-dots{background:#f6c835}.b-squid{background:#fb287e}.b-dk,.b-award{background:#f4862c}
   .pk-bar .b-dots{color:var(--ink)}
-  .pk-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:14px}
+  .pk-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px}
   .pk-key li.nil{opacity:.4}
-  .pk-key li{display:flex;align-items:center;gap:7px}
-  .pk-key i{width:12px;height:12px;border-radius:50%}
+  .pk-key li{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .pk-key i{width:9px;height:9px;border-radius:50%}
   .pk-key b{font-weight:700;font-variant-numeric:tabular-nums}
   .pk-logo{display:block;margin-bottom:12px}
   .pk-logo svg{display:block;height:22px;width:auto}
   .pk-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .pk-nums>div{background:#ececec;border-radius:18px;padding:13px 14px 11px}
+  .pk-nums>div{background:#f4f4f3;border-radius:18px;padding:13px 14px 11px}
   .pk-nums small{display:flex;align-items:center;justify-content:center;gap:5px;padding-bottom:8px;margin:0 4px;border-bottom:2.5px solid #a2a0a0;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
   .pk-nums b{display:block;margin:16px 0 12px;text-align:center;font:400 27px/1 var(--R);letter-spacing:.02em;font-variant-numeric:tabular-nums}
   .pk-nums em{display:block;text-align:right;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#a2a0a0}
@@ -858,8 +880,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .st-peek>.pk-bank{padding:10px 0 16px}
     .pk-money{font-size:40px}
     .pk-nums b{font-size:24px}
-    .pk-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:13px}
-    .pk-key li{white-space:nowrap}
+    .pk-key{gap:6px 14px}
     .pk-dots .pos{padding:5px 5px 5px 8px;gap:5px;font-size:12px;justify-content:space-between}
     .pk-dots .pos i{min-width:22px;height:22px;font-size:12px}
     .pk-bank{grid-template-columns:minmax(0,1fr) auto;row-gap:14px}
@@ -872,7 +893,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .pk-dots .st-dots{grid-template-columns:repeat(4,minmax(0,1fr))}
     .pk-trophy svg{height:92px}
     /* side-by-side halves are narrow: the art says what they are, the pill keeps the corner */
-    .pk-half:has(+.pk-half) .pk-tt,.pk-half+.pk-half .pk-tt{display:none}
+    .pk-half:has(+.pk-half) .pk-tt,.pk-half+.pk-half .pk-tt,.pk-half:has(+.pk-half) .pk-x,.pk-half+.pk-half .pk-x{display:none}
     .pk-half:has(+.pk-half) .pk-th,.pk-half+.pk-half .pk-th{justify-content:flex-end}
     .pk-tile .bdg{width:70px}
     .st-top{align-items:stretch}
