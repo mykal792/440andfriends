@@ -81,3 +81,31 @@ await Promise.all(STYLES.map(async (style) => {
   }
 }));
 console.log(`Avatar library synced: ${faces} files for ${keys.size} people.`);
+
+// ---- past banks: each season's winnings by source, from 440-data docs/profiles/<key>.json ----
+// (the profiles' own numbers, so the Standings page's Past Standings match the profiles)
+// -> src/data/live/past-bank.json  { key: { year: { bank, category, high, dot, squid, dk, playoff } } }
+{
+  const file = path.join(DATA_DEST, 'past-bank.json');
+  let out = {};
+  try { out = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  let n = 0;
+  for (const k of keys) {
+    if (!/^[a-z0-9-]+$/.test(k)) continue;
+    try {
+      const r = await fetch(RAW + `docs/profiles/${k}.json?t=${Date.now()}`, { signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) continue;
+      if (!r.ok) throw new Error(r.status);
+      const p = await r.json(), by = {};
+      for (const s of p.seasons || []) {
+        if (s.in_progress) continue;
+        const sum = (...t) => (s.bonuses || []).filter((b) => t.includes(b.type)).reduce((a, b) => a + (b.amount || 0), 0);
+        by[s.season] = { bank: s.bank || 0, category: sum('category'), high: sum('high'), dot: sum('dot'), squid: sum('squid'),
+          dk: sum('dk', 'thanksgiving', 'turkey'), playoff: sum('playoff') };
+      }
+      out[k] = by; n++;
+    } catch (e) { console.log(`  keep  profiles/${k}.json (${e.message})`); }
+  }
+  fs.writeFileSync(file, JSON.stringify(out));
+  console.log(`Past banks synced for ${n} people.`);
+}

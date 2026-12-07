@@ -52,7 +52,7 @@ const rec = (x) => `${x.w}-${x.l}${x.t ? `-${x.t}` : ''}`;
 // Schedule Swap: per team, every schedule best record first (own schedule included, marked)
 const swapList = (a) => KEYS.map((b) => ({ b, ...SWAP[a][b], own: a === b })).sort((x, y) => (y.w - y.l) - (x.w - x.l) || (x.own ? -1 : y.own ? 1 : 0));
 const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const finTag = (t, po) => (t.fin === 1 ? ['Champion', 'f1'] : t.fin === 2 ? ['Runner-up', 'f2'] : t.fin <= po ? [ord(t.fin), 'f3'] : null);
+const finTag = (t, po) => (t.fin === 1 ? ['Champion', 'f1', 'Champ'] : t.fin === 2 ? ['Runner-up', 'f2', '2nd'] : t.fin <= po ? [ord(t.fin), 'f3', ord(t.fin)] : null);
 const realW = Object.fromEntries(ROWS.map((r) => [r.key, r.w]));
 // one (i) button + its drop-down, the site rule for any explanation longer than a line
 // the site's (i): the profile's drawn i (dot + bar), same everywhere
@@ -161,17 +161,18 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       </div>
       {PAST.map((y, i) => (
         <section class="ar-y" data-y={y.year} hidden={i !== 0}>
-          <div class="ar-head ar-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low>Reg. season</button><button class="on" data-sort="fin" data-low data-up>Playoffs</button></div>
+          <div class="ar-head ar-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low><span class="ar-lg">Reg. season</span><span class="ar-sh">Reg.</span></button><button class="on" data-sort="fin" data-low data-up><span class="no-ph">Playoffs</span><span class="ph-only">Final</span></button><button data-sort="bank">Bank</button></div>
           {y.teams.map((t, j) => {
             const f = finTag(t, y.po);
-            return <div class={`ar-grid ar-row xs-row${t.fin === 1 ? ' champ' : ''}`} data-name={t.name} data-w={t.w + t.t / 2 + t.pf / 1e5} data-pf={t.pf} data-pa={t.pa} data-reg={t.reg} data-fin={t.fin}>
+            return <div class={`ar-grid ar-row xs-row${t.fin === 1 ? ' champ' : ''}`} data-name={t.name} data-w={t.w + t.t / 2 + t.pf / 1e5} data-pf={t.pf} data-pa={t.pa} data-reg={t.reg} data-fin={t.fin} data-bank={t.bank ?? -1}>
               <span class="c-rk">{j + 1}</span>
               <span class="c-team"><Fragment set:html={face(t.key)} /><span class="ar-nm"><b>{t.name}</b><small>{t.team}</small></span></span>
               <span class="num">{rec(t)}</span>
               <span class="num">{f2(t.pf)}</span>
               <span class="num">{f2(t.pa)}</span>
               <span class="num">{ord(t.reg)}</span>
-              <span>{f ? <em class={`ar-p ${f[1]}`}>{f[0]}</em> : <span class="ar-none">—</span>}</span>
+              <span>{f ? <em class={`ar-p ${f[1]}`}><span class="no-ph">{f[0]}</span><span class="ph-only">{f[2]}</span></em> : <span class="ar-none">—</span>}</span>
+              <span>{t.bank == null ? <span class="ar-none">—</span> : <i class={`ar-bk${t.bank ? '' : ' zero'}`}>{'$' + Math.round(t.bank)}</i>}</span>
             </div>;
           })}
         </section>
@@ -700,10 +701,11 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .ar .st-bh h2{font-size:18px;white-space:nowrap}
     .ar .ar-yr{font-size:18px;min-width:50px}
     .ar .ar-go{width:30px;height:30px}
-    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 44px 78px;column-gap:8px}
+    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 38px 54px 52px;column-gap:6px}
+    .ar .ar-bk{min-width:50px;font-size:12px;padding:5px 6px}
     .ar .ar-grid>:nth-child(4),.ar .ar-grid>:nth-child(5),.ar .ar-grid>:nth-child(6){display:none}
     .ar .ar-row{font-size:13px}.ar .c-team b{font-size:14px}.ar .ar-nm small{font-size:11px}
-    .ar .ar-p{width:74px;font-size:9px}
+    .ar .ar-p{width:52px;font-size:9px}
     .sw button.sw-row{padding-right:16px}
     .sw .sw-grid{grid-template-columns:24px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
     .sw .sw-row .c-team b{font-size:13px}
@@ -852,7 +854,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-go svg path{fill:#6f6f6c}
   .ar-go:disabled{opacity:.35;cursor:default}
   @media (hover:hover){.ar-go:not(:disabled):hover{background:var(--mint)}}
-  .ar-grid{display:grid;grid-template-columns:28px minmax(170px,300px) repeat(5,minmax(0,1fr));align-items:center;column-gap:12px;padding:8px 0}
+  .ar-grid{display:grid;grid-template-columns:28px minmax(170px,280px) repeat(6,minmax(0,1fr));align-items:center;column-gap:12px;padding:8px 0}
   .ar-grid>:nth-child(n+3){text-align:center}
   .ar-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
   .ar-row{border-top:1px solid var(--panel);font-size:15px}
@@ -862,6 +864,17 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-p{display:inline-block;width:92px;box-sizing:border-box;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:6px calc(0px - .06em) 6px 0;text-align:center;background:var(--soft)}
   .ar-p.f1{background:var(--mint)}
   .ar-none{color:var(--mute)}
+  .ar-bk{display:inline-block;min-width:64px;box-sizing:border-box;text-align:center;font:400 14px/1 var(--R);font-style:normal;background:var(--mint);border-radius:999px;padding:6px calc(10px - .02em) 6px 10px;letter-spacing:.02em}
+  .ar-bk.zero{background:var(--soft);color:var(--mute)}
+  .ar-sh{display:none}
+  /* iPad: short labels, tighter columns so Playoffs and Bank don't touch */
+  @media (min-width:601px) and (max-width:1100px){
+    .ar .ar-grid{grid-template-columns:24px minmax(0,1fr) 50px 72px 72px 48px 72px 72px;column-gap:8px}
+    .ar .ar-lg,.ar .ar-p .no-ph{display:none}
+    .ar .ar-sh,.ar .ar-p .ph-only{display:inline}
+    .ar .ar-p{width:66px}
+    .ar-row{font-size:14px}
+  }
   .tag{display:inline-block;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px calc(9px - .06em) 5px 9px;background:var(--soft)}
   .t-steady{background:var(--mintp);box-shadow:inset 0 0 0 2px var(--mint)}
   .t-swingy{background:#fff0f2;box-shadow:inset 0 0 0 2px #ffc2cb}
