@@ -19,6 +19,10 @@ const CUP = `<svg viewBox="0 0 32 40" aria-hidden="true"><path fill="none" strok
 
 // win chance: the projected margin against how much is still left to play (normal curve).
 // ~120 points to go a side early on gives a spread of ~35; it narrows as games finish.
+// projected final for one side of a live game: the feed's live_projected (points banked +
+// the pregame projection for the starters still to play), else never below the score itself
+// (Yahoo's pregame total stops moving once games start, so a team can be past it).
+export const liveProj = (t: any) => +t.live_projected || Math.max(+t.projected || 0, +t.score || 0);
 export function winChance(n: { mine: number; theirs: number; pm: number; pt: number; status: string }) {
   if (n.status === 'final' || n.status === 'post') return n.mine > n.theirs ? 1 : n.mine < n.theirs ? 0 : 0.5;
   const pm = n.pm || n.mine, pt = n.pt || n.theirs;
@@ -49,7 +53,7 @@ export function rivalryProfile(who: string, cfg: Cfg, games: Game[], live: any, 
   let now: { mine: number; theirs: number; pm: number; pt: number; status: string } | null = null;
   if (live && live.week === cfg.week && !rw.some((g) => g.season === season)) {
     const m = (live.matchups || []).find((x: any) => [x.home?.face, x.away?.face].includes(me) && [x.home?.face, x.away?.face].includes(them));
-    if (m) { const a = m.home.face === me ? m.home : m.away, b = m.home.face === me ? m.away : m.home; now = { mine: +a.score || 0, theirs: +b.score || 0, pm: +a.projected || 0, pt: +b.projected || 0, status: live.status || 'live' }; }
+    if (m) { const a = m.home.face === me ? m.home : m.away, b = m.home.face === me ? m.away : m.home; now = { mine: +a.score || 0, theirs: +b.score || 0, pm: liveProj(a), pt: liveProj(b), status: live.status || 'live' }; }
   }
 
   // stats per side (finished Rivalry Week games)

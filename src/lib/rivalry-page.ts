@@ -5,7 +5,7 @@
 // (Supabase rivalry_bets, migration 020) wins over the one in stories.json.
 // During Rivalry Week a strip at the top shows all five live games with their win chance,
 // and the scores refresh every minute.
-import { rivalryProfile, winChance } from './rivalry-profile';
+import { rivalryProfile, winChance, liveProj } from './rivalry-profile';
 import { sb, currentMember } from './supabase.js';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -25,7 +25,7 @@ function liveGame(cfg: any, live: any, a: string, b: string) {
   const m = (live.matchups || []).find((x: any) => [x.home?.face, x.away?.face].includes(a) && [x.home?.face, x.away?.face].includes(b));
   if (!m) return null;
   const A = m.home.face === a ? m.home : m.away, B = m.home.face === a ? m.away : m.home;
-  return { mine: +A.score || 0, theirs: +B.score || 0, pm: +A.projected || 0, pt: +B.projected || 0, status: live.status || 'live' };
+  return { mine: +A.score || 0, theirs: +B.score || 0, pm: liveProj(A), pt: liveProj(B), status: live.status || 'live' };
 }
 
 // the small trophy on a meter: the cup from the trophy art, in a white circle. The Cyber Trophy
