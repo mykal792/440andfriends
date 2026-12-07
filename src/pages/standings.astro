@@ -62,7 +62,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
 <Base title="Standings">
   <div class="st">
     <div class="st-top">
-      <h1 class="st-h1">{META.year} Standings</h1>
+      <h1 class="st-h1"><span class="st-yr">{META.year}</span> Standings</h1>
       <div class="st-seg" role="tablist"><span class="thumb"></span><button class="on" data-tab="table">Standings</button><button data-tab="stats">Stats</button><button data-tab="race">Playoff Race</button></div>
     </div>
 
@@ -445,6 +445,8 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     width:min(100%,1200px);margin:0 auto 96px}
   .st-top{display:flex;align-items:end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:22px}
   .st-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
+  /* like the home widget's title: the year smaller (about 2/3), light gray here instead of mint */
+  .st-yr{font-size:.66em;color:#b4b4b1;margin-right:-.12em}
   .st-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
   .st-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
   .st-seg button{border:0;background:none;border-radius:999px;padding:13px calc(18px - .04em) 13px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
