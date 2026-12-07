@@ -22,19 +22,10 @@ const left = META.weeks - META.settled;
   <div class="dp" id="dp">
     <div class="dp-top">
       <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} /></h1>
-      <div class="dp-potrow">
-        <span class="dp-pot"><b>${META.left}</b> left of ${META.total}</span>
-        <button class="ib" type="button" aria-expanded="false" aria-controls="dp-how" aria-label="How the Dot Pot works" set:html={I_MARK}></button>
-      </div>
-    </div>
-    <div class="ib-box" id="dp-how" hidden>
-      <p>Every week, ${META.dotValue} goes to whoever started the highest-scoring {POS.slice(0, -1).join(', ')} and {POS.at(-1)} in the league. That's a dot.</p>
-      <p>{META.weeks} weeks × {POS.length} positions × ${META.dotValue} = a ${META.total} pot. A tie gives each of them the dot.</p>
-      <p>Bench points don't count. A week counts once the commish settles it.</p>
+      <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button></div>
     </div>
 
-
-    <section class="dp-card dpl" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)}>
+    <section class="dp-card dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)}>
       <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
       <p class="dpl-cap">Who holds each dot right now</p>
       <div class="dpl-lead">{POS.map((q) => <div class="dpl-tile" data-pos={q}><span class="dpl-pos">{q}</span><div class="dpl-none">Loading…</div></div>)}</div>
@@ -45,8 +36,19 @@ const left = META.weeks - META.settled;
       <ol class="dpl-list"></ol>
     </section>
 
-    <section class="dp-card dp-board">
-      <h2 class="dp-h2">{META.year} Leaderboard</h2>
+    <section class="dp-card dp-board" data-pane="board" hidden>
+      <div class="dp-bhd">
+        <h2 class="dp-h2">{META.year} Leaderboard</h2>
+        <div class="dp-potrow">
+          <span class="dp-pot"><b>${META.left}</b> left of ${META.total}</span>
+          <button class="ib" type="button" aria-expanded="false" aria-controls="dp-how" aria-label="How the Dot Pot works" set:html={I_MARK}></button>
+        </div>
+      </div>
+      <div class="ib-box" id="dp-how" hidden>
+        <p>Every week, ${META.dotValue} goes to whoever started the highest-scoring {POS.slice(0, -1).join(', ')} and {POS.at(-1)} in the league. That's a dot.</p>
+        <p>{META.weeks} weeks × {POS.length} positions × ${META.dotValue} = a ${META.total} pot. A tie gives each of them the dot.</p>
+        <p>Bench points don't count. A week counts once the commish settles it.</p>
+      </div>
       <div class="dp-head dp-grid">
         <button class="c-rk on" data-sort="n" aria-label="Sort by most dots">#</button>
         <button class="c-team" data-sort="name">Team</button>
@@ -83,7 +85,7 @@ const left = META.weeks - META.settled;
       <p class="dp-foot">{META.settled ? `Through Week ${META.settled}` : 'No weeks settled yet'} · ${META.paid} paid out · ${META.dotValue} a dot</p>
     </section>
 
-    <section class="dp-card dp-wk">
+    <section class="dp-card dp-wk" data-pane="weeks" hidden>
       <h2 class="dp-h2">Week by week</h2>
       {WEEKS.length === 0 && <p class="dp-none">The first dots land after Week 1.</p>}
       {WEEKS.map((w) => (
@@ -148,7 +150,21 @@ const left = META.weeks - META.settled;
     const w = el.dataset.full.split(' ');
     if (el.scrollWidth > el.clientWidth + 1 && w.length > 1) el.textContent = w[0][0] + '. ' + w.slice(1).join(' ');
   });
-  fit(); document.fonts?.ready.then(fit); let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; fit(); } });
+  fit(); document.fonts?.ready.then(fit); addEventListener('dp-tab', fit); let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; fit(); } });
+  // the switch: Live | Leaderboard | Week by week (the thumb slides; the view is kept in the URL)
+  const seg = root.querySelector('.dp-seg')!, thumb = seg.querySelector('.thumb') as HTMLElement;
+  const slide = () => { const on = seg.querySelector('button.on') as HTMLElement; thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; };
+  const show = (t: string, push = true) => {
+    if (!seg.querySelector(`[data-tab="${t}"]`)) t = 'live';
+    seg.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+    root.querySelectorAll('[data-pane]').forEach((p) => { (p as HTMLElement).hidden = (p as HTMLElement).dataset.pane !== t; });
+    slide();
+    if (push) history.replaceState(null, '', t === 'live' ? location.pathname : '#' + t);
+    dispatchEvent(new Event('dp-tab'));
+  };
+  seg.addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b) show(b.dataset.tab!); });
+  thumb.style.transition = 'none'; show(location.hash.slice(1) || 'live', false); thumb.offsetWidth; thumb.style.transition = '';
+  addEventListener('resize', slide); document.fonts?.ready.then(slide);
   // (i): how it works
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.ib') as HTMLElement | null;
@@ -165,15 +181,23 @@ const left = META.weeks - META.settled;
   .dp-h1{margin:0;line-height:0}
   /* the Dot Pot logo (the home Dot Pot box's title art) is the page title */
   .dp-logo svg{display:block;height:clamp(52px,6vw,68px);width:auto}
-  [data-pos=QB]{--c:#ed402e}[data-pos=RB]{--c:#0c9bd7}[data-pos=WR]{--c:#2eb57b}[data-pos=TE]{--c:#f4862c}
+  [data-pos=QB]{--c:#ed402e;--rgb:237,64,46}[data-pos=RB]{--c:#0c9bd7;--rgb:12,155,215}[data-pos=WR]{--c:#2eb57b;--rgb:46,181,123}[data-pos=TE]{--c:#f4862c;--rgb:244,134,44}
   .dp-potrow{display:flex;align-items:center;gap:10px}
+  .dp-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
+  .dp-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+  .dp-seg button{border:0;background:none;border-radius:999px;padding:13px calc(18px - .04em) 13px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);white-space:nowrap;transition:color .25s}
+  .dp-seg button.on{color:#fff}
+  .ph-only{display:none}
+  .dp-bhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+  .dp-bhd .dp-h2{margin:0 12px}
+  .dp-board .ib-box{margin:12px 12px 4px auto}
   .dp-pot{font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--panel);border-radius:999px;padding:14px calc(20px - .04em) 14px 20px}
   .dp-pot b{font-weight:400;color:var(--ink);font-size:16px}
   .ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);padding:0;display:grid;place-items:center;cursor:pointer}
   .ib svg{width:50%;height:50%;display:block}
   .ib[aria-expanded=true]{background:var(--ink);color:#fff}
   @media (hover:hover){.ib:hover{background:var(--mint);color:var(--ink)}}
-  .ib-box{margin:-8px 0 18px auto;max-width:560px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45}
+  .ib-box{margin:0 0 18px auto;max-width:560px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45}
   .ib-box p{margin:0 0 6px}.ib-box p:last-child{margin:0}
 
   /* position circles: the Dot Pot / position-pill colors */
@@ -182,7 +206,7 @@ const left = META.weeks - META.settled;
   .p-qb{background:#ed402e}.p-rb{background:#0c9bd7}.p-wr{background:#2eb57b}.p-te{background:#f4862c}
 
   .dp-card{border:3px solid var(--panel);border-radius:22px;padding:10px 24px 18px;background:#fff}
-  .dp-card + .dp-card{margin-top:24px}
+  .dp-card[hidden]{display:none}
   .dp-grid{display:grid;grid-template-columns:34px minmax(170px,1.6fr) repeat(4,minmax(44px,1fr)) minmax(52px,1fr) 76px 28px;align-items:center;column-gap:12px}
   .dp-grid>*{text-align:center}
   .dp-head{padding:12px 12px 10px}
@@ -238,7 +262,6 @@ const left = META.weeks - META.settled;
   .dp-wk{padding:22px 24px 18px}
   .dp-h2{margin:0 12px 8px;font:400 20px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
   .dp-board{padding-top:22px}
-  .dp-board .dp-h2{margin-bottom:4px}
 
   /* this week, live */
   .dpl{padding:22px 24px 20px}
@@ -252,14 +275,20 @@ const left = META.weeks - META.settled;
   .dpl-upd{margin-left:auto;font-size:12px;color:var(--mute)}
   .dpl-cap{margin:18px 12px 10px;font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .dpl-lead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .dpl-tile{position:relative;background:#f4f4f3;border-radius:16px;padding:14px 16px 14px 19px;min-width:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'pos pts' 'who who' 'pl pl' 'st st';row-gap:6px;align-items:center}
-  .dpl-tile::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
-  .dpl-pos{grid-area:pos;font:400 13px/1 var(--R);letter-spacing:.06em;color:var(--c)}
+  .dpl-tile{position:relative;background:#f4f4f3;border-radius:16px;padding:14px 16px;min-width:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'pos pts' 'who who' 'pl pl' 'st st';row-gap:6px;align-items:center}
+  .dpl-pos{grid-area:pos;justify-self:start;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;font:400 11px/1 var(--R);letter-spacing:.04em}
+  /* the home Dot Pot box's dot: on the leader's face, in the position's color, pulsing until the week is final */
+  .dpl-face{position:relative;flex:none;display:inline-flex}
+  .dpl-dot{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:var(--c);border:2.5px solid #f4f4f3}
+  .dpl-list .dpl-dot{width:13px;height:13px;border-width:2px;border-color:var(--mintp)}
+  .dpl-dot.live{animation:dpl-win 1.8s ease-out infinite}
+  @keyframes dpl-win{0%{box-shadow:0 0 0 0 rgba(var(--rgb),.55)}70%{box-shadow:0 0 0 8px rgba(var(--rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--rgb),0)}}
+  @media (prefers-reduced-motion:reduce){.dpl-dot.live{animation:none}}
   .dpl-pts{grid-area:pts;font:400 22px/1 var(--R);font-variant-numeric:tabular-nums}
   .dpl-who{grid-area:who;display:flex;align-items:center;gap:8px;min-width:0;margin-top:4px}
   .dpl-who b{font:400 15px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dpl-av{width:34px;height:34px;border-radius:50%;flex:none;background:var(--panel)}
-  .dpl-who .s4-plf + .s4-plf .dpl-av,.dpl-av + .dpl-av{margin-left:-14px}
+  .dpl-who .dpl-face + .dpl-face{margin-left:-14px}
   .dpl-pl{grid-area:pl;display:flex;align-items:center;gap:6px;min-width:0}
   .dpl-pl .nm,.dpl-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .tm{flex:none;font:400 9px/1 var(--R);letter-spacing:.04em;background:#fff;color:var(--mute);border-radius:999px;padding:4px calc(6px - .04em) 4px 6px}
@@ -273,7 +302,7 @@ const left = META.weeks - META.settled;
   .dpl-seg button::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
   .dpl-seg button.on{color:#fff}
   .dpl-list{list-style:none;margin:0;padding:0}
-  .dpl-list li{display:grid;grid-template-columns:34px minmax(0,1.4fr) minmax(0,1fr) 70px;align-items:center;column-gap:12px;padding:9px 12px;border-top:1px solid var(--panel)}
+  .dpl-list li{display:grid;grid-template-columns:34px minmax(0,1.4fr) minmax(0,1fr) 70px;align-items:center;column-gap:12px;padding:9px 12px;border-top:2px solid rgba(var(--rgb),.35)}
   .dpl-list li:first-child{border-top:0}
   .dpl-list li.lead{background:var(--mintp);border-top-color:transparent;border-radius:12px}
   .dpl-list li.lead + li{border-top-color:transparent}
@@ -315,6 +344,13 @@ const left = META.weeks - META.settled;
   /* phones */
   @media (max-width:600px){
     .dp-logo svg{height:46px}
+    .dp-top{gap:14px}
+    .dp-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%}
+    .dp-seg button{padding:12px 0;font-size:12px}
+    .ph-only{display:inline}.no-ph{display:none}
+    .dp-bhd{flex-wrap:wrap;row-gap:10px}
+    .dp-bhd .dp-h2{margin:0 6px}
+    .dp-board .ib-box{margin:10px 6px 4px}
     .dp-pot{padding:11px calc(16px - .04em) 11px 16px;font-size:11px}
     .dp-pot b{font-size:14px}
     .dp-card{padding:6px 8px 14px;border-radius:18px}
@@ -340,13 +376,14 @@ const left = META.weeks - META.settled;
     .dp-foot{margin:12px 6px 0;font-size:11px}
     .dp-wk{padding:16px 12px 12px}
     .dp-board{padding-top:16px}
-    .dp-board .dp-h2{margin:0 6px 2px}
     .dpl{padding:16px 12px 12px}
     .dpl-hd{margin:0;flex-wrap:wrap;row-gap:6px}
     .dpl-upd{flex-basis:100%;margin:0}
     .dpl-cap{margin:16px 0 8px;font-size:11px}
     .dpl-lead{gap:8px}
-    .dpl-tile{padding:10px 10px 10px 13px;border-radius:12px;row-gap:5px}
+    .dpl-tile{padding:10px;border-radius:12px;row-gap:5px}
+    .dpl-pos{width:28px;height:28px;font-size:9px}
+    .dpl-dot{width:12px;height:12px;border-width:2px}
     .dpl-pts{font-size:16px}
     .dpl-pos{font-size:11px}
     .dpl-av{width:26px;height:26px}

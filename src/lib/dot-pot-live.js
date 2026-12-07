@@ -28,13 +28,15 @@ function render() {
   st.className = `dpl-st ${status}`;
   st.textContent = status === 'live' ? 'Live' : status === 'final' ? 'Final' : 'Not started';
 
+  // the home box's dot on the leader's face: pulsing while the week is live, still once final
+  const dot = status === 'pregame' ? '' : `<i class="dpl-dot${status === 'live' ? ' live' : ''}" title="${status === 'live' ? 'Leading, not final yet' : 'Dot won'}"></i>`;
   // who holds each dot right now (a tie: everyone on the top score)
   root.querySelector('.dpl-lead').innerHTML = POS.map((q) => {
     const list = by[q].filter((p) => p.points > 0), top = list[0];
     const tied = top ? list.filter((p) => p.points === top.points) : [];
     return `<div class="dpl-tile" data-pos="${q}">
       <span class="dpl-pos">${q}</span>
-      ${top ? `<div class="dpl-who">${tied.map((p) => face(p.manager, 'dpl-av')).join('')}<b>${tied.map(who).join(' / ')}</b></div>
+      ${top ? `<div class="dpl-who">${tied.map((p) => `<span class="dpl-face">${face(p.manager, 'dpl-av')}${dot}</span>`).join('')}<b>${tied.map(who).join(' / ')}</b></div>
         <div class="dpl-pl"><span class="nm">${esc(top.name)}</span>${team(top)}</div>
         <div class="dpl-stat">${stat(top)}</div>
         <div class="dpl-pts">${pts(top)}</div>` : '<div class="dpl-none">No points yet</div>'}
@@ -45,12 +47,12 @@ function render() {
   root.querySelectorAll('.dpl-seg button').forEach((b) => b.classList.toggle('on', b.dataset.pos === tab));
   place();
   const list = by[tab].slice(0, TOP);
-  const rows = list.map((p, i) => `<li class="${p.points > 0 && p.points === list[0].points ? 'lead' : ''}">
+  const rows = list.map((p, i) => { const lead = p.points > 0 && p.points === list[0].points; return `<li class="${lead ? 'lead' : ''}">
       <span class="rk">${i + 1}</span>
       <span class="pl"><span class="nm">${esc(p.name)}</span>${team(p)}<small>${stat(p)}</small></span>
-      <span class="mg">${face(p.manager, 'dpl-mav')}<b>${who(p)}</b></span>
+      <span class="mg"><span class="dpl-face">${face(p.manager, 'dpl-mav')}${lead ? dot : ''}</span><b>${who(p)}</b></span>
       <span class="pt">${pts(p)}</span>
-    </li>`);
+    </li>`; });
   for (let i = list.length; i < TOP; i++) rows.push(`<li class="empty"><span class="rk">${i + 1}</span><span class="pl"><span class="nm">—</span></span><span class="mg"></span><span class="pt">—</span></li>`);
   const box = root.querySelector('.dpl-list');
   box.dataset.pos = tab;
@@ -82,6 +84,7 @@ root.addEventListener('click', (e) => {
   tab = b.dataset.pos;
   keepPlace(render);
 });
+addEventListener('dp-tab', () => { place(); fit(); });
 let rw = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; place(); fit(); } });
 
