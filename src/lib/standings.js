@@ -252,3 +252,18 @@ export const SWAP_WEEKS = (() => {
   for (const g of games) { if (opp[g.a.manager]) opp[g.a.manager][g.week] = g.b.manager; if (opp[g.b.manager]) opp[g.b.manager][g.week] = g.a.manager; }
   return { weeks: weeksPlayed, opp, sc: weekScores };
 })();
+
+// ---------- Past Standings (every finished season before this one, newest first) ----------
+// Final order = Yahoo's final_rank (playoffs included); regular season place = wins (ties half), then points for.
+import seasonsAll from '../data/live/seasons.json';
+export const PAST = seasonsAll.seasons
+  .filter((s) => s.finished && s.season < YEAR)
+  .sort((a, b) => b.season - a.season)
+  .map((s) => {
+    const teams = s.teams.map((t) => ({
+      key: t.manager, name: names[t.manager] || String(t.manager).toUpperCase(), team: t.team_name,
+      w: t.wins, l: t.losses, t: t.ties, pf: t.points_for, pa: t.points_against, fin: t.final_rank,
+    }));
+    [...teams].sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || b.pf - a.pf).forEach((t, i) => { t.reg = i + 1; });
+    return { year: s.season, po: s.num_playoff_teams || 4, teams: teams.sort((a, b) => a.fin - b.fin) };
+  });

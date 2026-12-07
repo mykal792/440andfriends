@@ -39,6 +39,13 @@ import WhatsNew from '../components/WhatsNew.astro';
     </script>
     <Widget file="site-player-profiles.html" id="profiles" label="Player profiles" width={980} />
     <Widget file="standings-and-power-lines.html" id="standings" label="Standings and power lines" width={944} />
+    <script is:inline define:vars={{ fullStandings: import.meta.env.BASE_URL.replace(/\/$/, '') + '/standings/' }}>
+      // the widget's corner button (Wix's "Archive" link) leads to the full Standings page here
+      { const a = document.querySelector('[data-widget="standings"] .archive');
+        if (a) { a.href = fullStandings; a.removeAttribute('target'); a.removeAttribute('rel');
+          const l = a.querySelector('.arch-label'); if (l) l.textContent = 'Full Standings';
+          const i = a.querySelector('svg'); if (i) i.innerHTML = '<path d="M5 20V11M12 20V5M19 20v-6M3 20h18"/>'; } }
+    </script>
     <BonusSection />
     <Widget file="dk-block.html" id="draftkings" label="DraftKings challenge and high scores" width={902} />
   </div>

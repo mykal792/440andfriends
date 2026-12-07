@@ -3,7 +3,7 @@
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
 import Base from '../layouts/Base.astro';
-import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS } from '../lib/standings.js';
+import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS, PAST } from '../lib/standings.js';
 import { avatarSvg } from '../lib/avatars.js';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
@@ -51,6 +51,8 @@ const KEYS = ROWS.map((r) => r.key);
 const rec = (x) => `${x.w}-${x.l}${x.t ? `-${x.t}` : ''}`;
 // Schedule Swap: per team, every schedule best record first (own schedule included, marked)
 const swapList = (a) => KEYS.map((b) => ({ b, ...SWAP[a][b], own: a === b })).sort((x, y) => (y.w - y.l) - (x.w - x.l) || (x.own ? -1 : y.own ? 1 : 0));
+const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const finTag = (t, po) => (t.fin === 1 ? ['Champion', 'f1'] : t.fin === 2 ? ['Runner-up', 'f2'] : t.fin <= po ? [ord(t.fin), 'f3'] : null);
 const realW = Object.fromEntries(ROWS.map((r) => [r.key, r.w]));
 // one (i) button + its drop-down, the site rule for any explanation longer than a line
 // the site's (i): the profile's drawn i (dot + bar), same everywhere
@@ -146,6 +148,34 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         <div class="pl-track"><input class="pl-range" type="range" min="0" max={LINES.weeks.length - 1} step="1" value={LINES.weeks.length - 1} aria-label="Week" /><i class="pl-rail"></i><i class="pl-fill"></i><span class="pl-ballw" set:html={BALL} /></div>
       </div>
       <div class="pl-chips" style={`--per:${Math.ceil(LINES.teams.length / 2)}`}>{LINES.teams.map((t, i) => <Fragment><button class="pl-chip" data-k={t.key} style={`--c:${t.color}`} aria-pressed="false"><i></i>{t.name}</button></Fragment>)}</div>
+    </section>
+
+    <section class="st-card st-box ar" data-pane="table" id="past">
+      <div class="st-bh">
+        <div class="st-bt"><h2>Past Standings</h2></div>
+        <div class="ar-step">
+          <button type="button" class="ar-go" data-d="1" aria-label="Older season" set:html={DROP}></button>
+          <span class="ar-yr" aria-live="polite">{PAST[0]?.year}</span>
+          <button type="button" class="ar-go ar-nx" data-d="-1" aria-label="Newer season" disabled set:html={DROP}></button>
+        </div>
+      </div>
+      {PAST.map((y, i) => (
+        <section class="ar-y" data-y={y.year} hidden={i !== 0}>
+          <div class="ar-head ar-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low>Reg. season</button><button class="on" data-sort="fin" data-low data-up>Playoffs</button></div>
+          {y.teams.map((t, j) => {
+            const f = finTag(t, y.po);
+            return <div class={`ar-grid ar-row xs-row${t.fin === 1 ? ' champ' : ''}`} data-name={t.name} data-w={t.w + t.t / 2 + t.pf / 1e5} data-pf={t.pf} data-pa={t.pa} data-reg={t.reg} data-fin={t.fin}>
+              <span class="c-rk">{j + 1}</span>
+              <span class="c-team"><Fragment set:html={face(t.key)} /><span class="ar-nm"><b>{t.name}</b><small>{t.team}</small></span></span>
+              <span class="num">{rec(t)}</span>
+              <span class="num">{f2(t.pf)}</span>
+              <span class="num">{f2(t.pa)}</span>
+              <span class="num">{ord(t.reg)}</span>
+              <span>{f ? <em class={`ar-p ${f[1]}`}>{f[0]}</em> : <span class="ar-none">—</span>}</span>
+            </div>;
+          })}
+        </section>
+      ))}
     </section>
 
     <div data-pane="stats" hidden>
@@ -314,6 +344,21 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     row.setAttribute('aria-expanded', 'true');
     row.insertAdjacentHTML('afterend', swWeeks(row.dataset.a!, row.dataset.b!));
   });
+  // Past Standings: step through the seasons (newest first)
+  {
+    const ar = document.getElementById('past');
+    const years = ar ? [...ar.querySelectorAll<HTMLElement>('.ar-y')] : [];
+    let at = 0;
+    ar?.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest('.ar-go') as HTMLButtonElement | null;
+      if (!b) return;
+      at = Math.max(0, Math.min(years.length - 1, at + +b.dataset.d!));
+      years.forEach((y, i) => (y.hidden = i !== at));
+      ar.querySelector('.ar-yr')!.textContent = years[at].dataset.y!;
+      (ar.querySelector('.ar-go[data-d="1"]') as HTMLButtonElement).disabled = at === years.length - 1;
+      (ar.querySelector('.ar-go[data-d="-1"]') as HTMLButtonElement).disabled = at === 0;
+    });
+  }
   // Schedule Swap: pick whose team
   document.querySelector('.sw-pick')?.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.sw-who') as HTMLElement | null;
@@ -446,7 +491,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .st-top{display:flex;align-items:end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:22px}
   .st-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
   /* like the home widget's title: the year smaller (about 2/3), light gray here instead of mint */
-  .st-yr{font-size:.66em;color:#b4b4b1;margin-right:-.12em}
+  .st-yr{font-size:.66em;color:#b4b4b1;margin-right:-.2em}
   .st-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
   .st-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
   .st-seg button{border:0;background:none;border-radius:999px;padding:13px calc(18px - .04em) 13px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
@@ -651,6 +696,14 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .sw .sw-pick{column-gap:2px}
     .sw .sw-who{font-size:9px;letter-spacing:.02em;padding:6px 0}
     .sw .sw-fa{display:none}
+    .ar .st-bh{flex-wrap:nowrap}
+    .ar .st-bh h2{font-size:18px;white-space:nowrap}
+    .ar .ar-yr{font-size:18px;min-width:50px}
+    .ar .ar-go{width:30px;height:30px}
+    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 44px 78px;column-gap:8px}
+    .ar .ar-grid>:nth-child(4),.ar .ar-grid>:nth-child(5),.ar .ar-grid>:nth-child(6){display:none}
+    .ar .ar-row{font-size:13px}.ar .c-team b{font-size:14px}.ar .ar-nm small{font-size:11px}
+    .ar .ar-p{width:74px;font-size:9px}
     .sw button.sw-row{padding-right:16px}
     .sw .sw-grid{grid-template-columns:24px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
     .sw .sw-row .c-team b{font-size:13px}
@@ -791,6 +844,24 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .sw-wk>:nth-child(5){display:grid;place-items:center}
   .sw-r{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;width:58px;box-sizing:border-box;padding:6px calc(0px - .06em) 6px 0;border-radius:999px;display:block;text-align:center}
   .r-W{background:var(--mint)}.r-L{background:#ffd5db}.r-T{background:var(--panel)}
+  .ar-step{display:flex;align-items:center;gap:10px}
+  .ar-yr{font:400 22px/1 var(--R);min-width:64px;text-align:center;letter-spacing:.02em}
+  .ar-go{width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;cursor:pointer;padding:0;transition:background-color .2s,opacity .2s}
+  .ar-go svg{width:9px;height:15px;display:block;margin-left:-2px}
+  .ar-go.ar-nx svg{transform:rotate(180deg);margin:0 -2px 0 0}
+  .ar-go svg path{fill:#6f6f6c}
+  .ar-go:disabled{opacity:.35;cursor:default}
+  @media (hover:hover){.ar-go:not(:disabled):hover{background:var(--mint)}}
+  .ar-grid{display:grid;grid-template-columns:28px minmax(170px,300px) repeat(5,minmax(0,1fr));align-items:center;column-gap:12px;padding:8px 0}
+  .ar-grid>:nth-child(n+3){text-align:center}
+  .ar-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
+  .ar-row{border-top:1px solid var(--panel);font-size:15px}
+  .ar-head + .ar-row{border-top:0}
+  .ar-nm{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .ar-nm small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ar-p{display:inline-block;width:92px;box-sizing:border-box;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:6px calc(0px - .06em) 6px 0;text-align:center;background:var(--soft)}
+  .ar-p.f1{background:var(--mint)}
+  .ar-none{color:var(--mute)}
   .tag{display:inline-block;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px calc(9px - .06em) 5px 9px;background:var(--soft)}
   .t-steady{background:var(--mintp);box-shadow:inset 0 0 0 2px var(--mint)}
   .t-swingy{background:#fff0f2;box-shadow:inset 0 0 0 2px #ffc2cb}

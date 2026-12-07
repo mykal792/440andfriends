@@ -224,6 +224,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
   Phones: week label + play on one row, the bar full width under it. Light pages use TEAM_COLORS_LIGHT where a color
   is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
+  Past Standings (Standings tab, under Power Lines; standings.js PAST from seasons.json): every finished season before
+  this one, newest first, ◀ year ▶ stepper; final order = Yahoo final_rank; Reg. season place = wins (ties half) then PF;
+  Playoffs pill (Champion mint, Runner-up / 3rd / 4th gray, one width). Phones: W-L + Playoffs only. No bank for past
+  years (no data yet). The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
+  here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.
