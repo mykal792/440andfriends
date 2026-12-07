@@ -6,15 +6,16 @@ import Chat from '../components/Chat.astro';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 
-interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean }
-const { title, description = '440 & Friends Fantasy Football League', noindex = true, home = false } = Astro.props;
+// theme: a page's own look for the whole page, header included (e.g. 'squid' = dark, Squid Game page)
+interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean; theme?: string }
+const { title, description = '440 & Friends Fantasy Football League', noindex = true, home = false, theme } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // who has a profile page: faces and names anywhere on the site link there (src/lib/profile-link.js)
 const profileKeys = allMembers(season).map((m) => m.key);
 const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme={theme}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />

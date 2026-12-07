@@ -1,0 +1,47 @@
+/* Squid Game: the whole page goes dark, header and menu included (Base.astro theme="squid").
+   The page is the board's own black (#191919, the widget's --bg), so the board has no edge:
+   it IS the page. Squid pink #FB287E is the button color here (DESIGN.md: Squid Game only).
+   Surfaces step up the way the board's do: #191919 page, #262626 section, #333333 card. */
+html[data-theme=squid]{
+  color-scheme:dark;
+  --sq-bg:#191919; --sq-board:#262626; --sq-card:#333333; --sq-pink:#FB287E; --sq-g:#A5A7AA;
+  --paper:var(--sq-bg);
+  background:var(--sq-bg);
+}
+html[data-theme=squid] body{background:var(--sq-bg);color:#fff}
+html[data-theme=squid] body::before{background:var(--sq-bg)}
+
+/* header bar */
+html[data-theme=squid] .s4-hdr-bg{background:var(--sq-bg)}
+html[data-theme=squid] .s4-hdr-sh{background:linear-gradient(rgb(0 0 0/.5),rgb(0 0 0/0))}
+/* the flag stays black, with a thin white edge so it reads on the black bar */
+html[data-theme=squid] .s4-logo #lg-e path{stroke:#fff;stroke-width:3.2;stroke-linejoin:round;paint-order:stroke}
+html[data-theme=squid] .s4-hdr .s4-login{color:#fff}
+html[data-theme=squid] .s4-hdr .s4-login .s4-tri{border-left-color:var(--sq-pink)}
+html[data-theme=squid] .s4-meBtn{color:#fff}
+html[data-theme=squid] .s4-meBtn:hover,html[data-theme=squid] .s4-meBtn[aria-expanded=true]{background:var(--sq-board)}
+html[data-theme=squid] .s4-bell{background:var(--sq-board);color:#fff}
+html[data-theme=squid] .s4-bell:hover,html[data-theme=squid] .s4-bell[aria-expanded=true]{background:var(--sq-pink);color:#fff}
+html[data-theme=squid] .s4-bell b{background:var(--sq-pink);color:#fff;box-shadow:0 0 0 2px var(--sq-bg)}
+/* MENU: mint (Squid Game is green + pink), black squares + word; hover = a white edge slides in */
+html[data-theme=squid] .s4-hdr .s4-menuBtn svg>rect:first-child{fill:var(--mint)}
+html[data-theme=squid] .s4-hdr .s4-menuBtn svg [style*="2d2d2d"]{fill:var(--sq-bg)!important}
+@media (hover:hover){ html[data-theme=squid] .s4-hdr .s4-menuBtn:hover{box-shadow:inset 0 0 0 5px #fff} }
+
+/* pills: board-gray, white words; hover pink; this page's pill keeps a pink ring */
+html[data-theme=squid] .s4-pills-stick{background:var(--sq-bg)}
+html[data-theme=squid] .s4-pills-stick::after{background:linear-gradient(rgb(0 0 0/.5),rgb(0 0 0/0))}
+html[data-theme=squid] .s4-pill{background:var(--sq-board);color:#fff;transition:background-color .2s ease-out,color .2s ease-out,box-shadow .2s ease-out}
+html[data-theme=squid] .s4-pill[href$="/squid-game/"]{box-shadow:inset 0 0 0 3px var(--sq-pink)}
+@media (hover:hover){ html[data-theme=squid] .s4-pill:hover{background:var(--sq-pink);color:#fff} }
+html[data-theme=squid] .s4-pills-dash{opacity:.22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E")}
+
+/* the menu panel drops in dark too: white tiles on board gray, a pink edge on hover/press */
+html[data-theme=squid] .s4-drop{background:var(--sq-board);box-shadow:0 12px 24px #0008}
+html[data-theme=squid] .s4-tile{color:#fff}
+html[data-theme=squid] .s4-tile .s4-box{box-shadow:inset 0 0 0 0 var(--sq-pink),6px 6px 16px #0006}
+@media (hover:hover){ html[data-theme=squid] .s4-tile:hover .s4-box{box-shadow:inset 0 0 0 6px var(--sq-pink),6px 6px 16px #0006} }
+html[data-theme=squid] .s4-tile.s4-down .s4-box{box-shadow:inset 0 0 0 var(--press,6px) var(--sq-pink),6px 6px 16px #0006}
+html[data-theme=squid] .s4-tile .s4-tn{box-shadow:0 0 0 3px var(--sq-board)}
+html[data-theme=squid] .s4-handle::after{background:#6D6E71}
+html[data-theme=squid] .s4-handle:hover::after{background:var(--sq-pink)}

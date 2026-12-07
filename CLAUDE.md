@@ -193,7 +193,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (Rock Paper Scissors best of 7, recorded by the commish). Board = 440-data `site-squid-game.html` (copy of the Wix board, fed by
   the 's4-squid' event; never edit squid-game.html), home box = `site-squid-duel-widget.html`. A token holder who goes out picks
   his opponent on the page (`squid_pick`; final once made; everyone gets a bell notice kind 'squid'); a team picked twice chooses
-  (`squid_choose`). Migration 023. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
+  (`squid_choose`). Migration 023. The page is DARK top to bottom (`<Base theme="squid">` sets html[data-theme], styles in
+  `src/styles/squid.css`): page = the board's #191919 (board has no edge, lines up with the pills), pills #262626, pink #FB287E
+  for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.

@@ -6,8 +6,9 @@
 // person who has something to do: a token holder picking an opponent, a team picked twice, a tie.
 import Base from '../layouts/Base.astro';
 import Widget from '../components/Widget.astro';
+import '../styles/squid.css';
 ---
-<Base title="Squid Game">
+<Base title="Squid Game" theme="squid">
   <div class="s4-squid">
     <div id="sqActions" aria-live="polite"></div>
     <Widget file="site-squid-game.html" id="squid-game" label="Squid Game" />
@@ -18,16 +19,24 @@ import Widget from '../components/Widget.astro';
   startSquidPage();
 </script>
 <style is:global>
-  .s4-squid{padding:0 0 72px}
+  /* dark page (src/styles/squid.css); the panels are cut from the board's cloth: #262626 section,
+     #333333 cards, a pink ring = "this one is yours" (the board's spotlight), pink = the button */
+  /* the board has no edge on the black page, so its sections line up with the header and pills
+     (--hdrW) instead of sitting inside its own side padding */
+  .s4-squid{--sqW:min(calc(100vw - 2*var(--gut)),max(var(--rowW),1040px));padding:0 0 72px;width:var(--sqW);margin-left:calc((100% - var(--sqW))/2)}
+  html[data-theme=squid] [data-widget] .sg{padding-left:0;padding-right:0}
   #sqActions:empty{display:none}
-  .sq-act{background:var(--panel);border-radius:20px;padding:22px 22px 24px;margin:0 auto 28px;max-width:860px}
+  .sq-act{background:#262626;color:#fff;border-radius:24px;padding:22px 22px 24px;margin:3px 3px 28px;box-shadow:0 0 0 3px #FB287E}
   .sq-act h2{margin:0 0 8px;font:400 26px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
-  .sq-act p{margin:0 0 16px;line-height:1.45}
-  .sq-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .sq-opts button{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:400 15px/1 var(--display);letter-spacing:.04em;cursor:pointer;box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .2s}
-  .sq-opts img{width:44px;height:44px;border-radius:50%;flex:none}
-  .sq-opts button{min-width:0}.sq-opts span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  @media (hover:hover){.sq-opts button:hover{box-shadow:inset 0 0 0 3px var(--ink)}}
-  .sq-go{display:inline-block;padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;font:400 15px/1 var(--display);letter-spacing:.04em;text-decoration:none}
-  @media (max-width:600px){.sq-act{padding:18px 16px 20px}.sq-act h2{font-size:22px}.sq-opts{grid-template-columns:1fr 1fr;gap:8px}.sq-opts button{font-size:13px;gap:8px;padding:6px 8px 6px 6px}.sq-opts img{width:36px;height:36px}}
+  .sq-act p{margin:0 0 18px;line-height:1.5;color:#A5A7AA;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif}
+  .sq-act p b{color:#fff}
+  .sq-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .sq-opts button{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 12px 8px 8px;border:0;border-radius:16px;background:#333333;color:#fff;font:400 15px/1 var(--display);letter-spacing:.04em;cursor:pointer;box-shadow:inset 0 0 0 0 #FB287E;transition:box-shadow .2s,background-color .2s}
+  .sq-opts img{width:44px;height:44px;border-radius:50%;flex:none;background:#8aebc1}
+  .sq-opts span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (hover:hover){.sq-opts button:hover{box-shadow:inset 0 0 0 3px #FB287E}}
+  .sq-opts button:active{background:#FB287E}
+  .sq-go{display:inline-block;padding:14px 20px 13px;border-radius:999px;background:#FB287E;color:#fff;font:400 16px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;transition:box-shadow .2s}
+  @media (hover:hover){.sq-go:hover{box-shadow:inset 0 0 0 3px #fff}}
+  @media (max-width:600px){.sq-act{padding:18px 16px 20px;border-radius:20px}.sq-act h2{font-size:22px}.sq-opts{grid-template-columns:1fr 1fr;gap:8px}.sq-opts button{font-size:13px;gap:8px;padding:6px 8px 6px 6px}.sq-opts img{width:36px;height:36px}}
 </style>
