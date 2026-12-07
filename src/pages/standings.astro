@@ -46,8 +46,8 @@ const KEYS = ROWS.map((r) => r.key);
 
     <section class="st-card" data-pane="table" data-po={META.playoff}>
       <div class="st-head st-grid">
-        <button class="c-rk on" data-sort="rank" aria-label="Sort by rank">#</button><button class="c-team" data-sort="name">Team</button><button class="c-rec" data-sort="rank">W-L</button><button class="c-pf" data-sort="pf">PF</button>
-        <button class="c-pa" data-sort="pa">PA</button><button class="c-diff" data-sort="diff">Diff</button><button class="c-gb" data-sort="gb">GB</button><button class="c-stk" data-sort="stk">Strk</button><button class="c-bank" data-sort="bank">Bank</button><span></span>
+        <button class="c-rk on" data-sort="rank" aria-label="Sort by rank">#</button><button class="c-team" data-sort="name">Team</button><button class="c-rec" data-sort="rank">W-L</button><button class="c-stk" data-sort="stk">Strk</button><button class="c-pf" data-sort="pf">PF</button>
+        <button class="c-pa" data-sort="pa">PA</button><button class="c-diff" data-sort="diff">Diff</button><button class="c-gb" data-sort="gb">GB</button><button class="c-bank" data-sort="bank">Bank</button><span></span>
       </div>
       {ROWS.map((r, i) => (
         <Fragment>
@@ -57,13 +57,13 @@ const KEYS = ROWS.map((r) => r.key);
               <span class="c-rk">{r.rank}</span>
               <span class="c-team"><Fragment set:html={face(r.key)} /><b>{r.name}</b></span>
               <span class="c-rec">{r.w}-{r.l}{r.t ? `-${r.t}` : ''}</span>
+              <span class="c-stk">{r.streak}</span>
               <span class="c-pf">{f2(r.pf)}</span>
               <span class="c-pa">{f2(r.pa)}</span>
               <span class={`c-diff ${r.diff >= 0 ? 'up' : 'dn'}`}>{signed(r.diff)}</span>
               <span class="c-gb">{gb(r.gb)}</span>
-              <span class="c-stk"><i class={r.streak[0] === 'W' ? 'w' : 'l'}>{r.streak}</i></span>
               <span class="c-bank"><i>${r.bank.total}</i></span>
-              <span class="c-chev" aria-hidden="true"></span>
+              <span class="c-chev" aria-hidden="true"><svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg></span>
             </button>
             <div class="st-more" id={`more-${r.key}`}>
               <div class="st-more-in">
@@ -196,8 +196,9 @@ const KEYS = ROWS.map((r) => r.key);
     const v = (r: HTMLElement) => (k === 'name' ? r.dataset.name! : +r.dataset[k]!);
     rows.sort((a, b) => { const x = v(a), y = v(b); const c = typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number); return (c || (+a.dataset.rank! - +b.dataset.rank!) * dir) * dir; });
     const foot = table.querySelector('.st-foot');
-    rows.forEach((r) => table.insertBefore(r, foot));
     const plain = k === 'rank' && dir === 1;
+    // the numbers down the left stay 1-10: they show the place in whatever is sorted
+    rows.forEach((r, i) => { table.insertBefore(r, foot); r.querySelector('.st-main .c-rk')!.textContent = String(i + 1); r.classList.toggle('in', plain && i < +table.dataset.po!); });
     if (line) { line.hidden = !plain; if (plain) table.insertBefore(line, rows[+table.dataset.po!] || foot); }
     table.querySelectorAll('.st-head button').forEach((x) => { x.classList.toggle('on', x === h); x.toggleAttribute('data-up', dir === 1); });
     table.classList.toggle('sorted', !plain);
@@ -220,7 +221,7 @@ const KEYS = ROWS.map((r) => r.key);
   .st-seg button.on{color:#fff}
 
   .st-card{border:3px solid var(--panel);border-radius:22px;padding:10px 24px 18px;background:#fff}
-  .st-grid{display:grid;grid-template-columns:34px minmax(170px,250px) minmax(52px,1fr) minmax(76px,1.3fr) minmax(76px,1.3fr) minmax(76px,1.3fr) minmax(40px,.8fr) minmax(48px,.9fr) 76px 28px;align-items:center;column-gap:12px}
+  .st-grid{display:grid;grid-template-columns:34px minmax(170px,250px) minmax(52px,1fr) minmax(48px,.9fr) minmax(76px,1.3fr) minmax(76px,1.3fr) minmax(76px,1.3fr) minmax(40px,.8fr) 76px 28px;align-items:center;column-gap:12px}
   .st-grid>*{text-align:center}
   .st-grid>.c-team{text-align:left}
   .st-head{padding:12px 12px 10px}
@@ -237,6 +238,7 @@ const KEYS = ROWS.map((r) => r.key);
   .st-main{width:100%;border:0;background:none;padding:10px 12px;border-radius:14px;font:inherit;color:inherit;cursor:pointer;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;transition:background-color .2s}
   @media (hover:hover){.st-main:hover{background:var(--mintp)}}
   .st-row.open .st-main{background:var(--soft)}
+  .st-row.open{border-top-color:transparent}
   .c-rk{font:400 18px/1 var(--R);text-align:center!important}
   .st-row.in .c-rk{color:var(--ink)}
   .c-team{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
@@ -247,12 +249,11 @@ const KEYS = ROWS.map((r) => r.key);
   .c-diff.dn{color:var(--ink)}
   .c-diff.dn::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--loss);margin-right:6px;vertical-align:2px}
   .c-diff.up::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#2eb57b;margin-right:6px;vertical-align:2px}
-  .c-stk i{display:inline-block;min-width:34px;font:400 13px/1 var(--R);font-style:normal;letter-spacing:.04em;border-radius:999px;padding:6px calc(8px - .04em) 6px 8px}
-  .c-stk i.w{background:var(--mint)}
-  .c-stk i.l{background:var(--loss);color:#fff}
+  .c-stk{font-weight:700}
   .c-bank i{display:block;text-align:center;font:400 15px/1 var(--R);font-style:normal;background:var(--mint);border-radius:999px;padding:7px calc(11px - .02em) 7px 11px;letter-spacing:.02em}
-  .c-chev{justify-self:end;width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:translateY(-3px) rotate(45deg);transition:transform .25s}
-  .st-row.open .c-chev{transform:translateY(2px) rotate(-135deg)}
+  .c-chev{justify-self:end;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
+  .c-chev svg{width:9px;height:15px;display:block}
+  .st-row.open .c-chev{transform:rotate(90deg)}
   .st-line{display:flex;align-items:center;gap:10px;margin:6px 0;font:400 10px/1 var(--R);letter-spacing:.08em;text-transform:uppercase;color:#2eb57b}
   .st-line::before,.st-line::after{content:'';flex:1;height:2px;background:var(--mint)}
   .st-line + .st-row{border-top:0}
@@ -342,9 +343,9 @@ const KEYS = ROWS.map((r) => r.key);
   .pk-nums em{display:block;text-align:right;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#a2a0a0}
   .star{display:inline-flex;flex:none;margin:-2px 0}.star svg{width:14px;height:14px}
   .pk-badges .pk-lab{margin-bottom:12px}
-  @media (max-width:1100px){.st-grid{grid-template-columns:28px minmax(150px,1.6fr) minmax(46px,.8fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(34px,.6fr) minmax(44px,.7fr) 70px 20px;column-gap:8px}}
+  @media (max-width:1100px){.st-grid{grid-template-columns:28px minmax(150px,1.6fr) minmax(46px,.8fr) minmax(44px,.7fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(34px,.6fr) 70px 20px;column-gap:8px}}
   @media (max-width:860px){
-    .st-grid{grid-template-columns:26px minmax(180px,1.4fr) minmax(44px,.7fr) minmax(64px,1fr) minmax(64px,1fr) minmax(46px,.7fr) 66px 18px}
+    .st-grid{grid-template-columns:26px minmax(180px,1.4fr) minmax(44px,.7fr) minmax(46px,.7fr) minmax(64px,1fr) minmax(64px,1fr) 66px 18px}
     .c-diff,.c-gb{display:none}
     .st-mini .ph{display:flex}
     .st-peek{grid-template-columns:1fr;grid-template-areas:"bank" "dots" "nums" "badges";gap:24px}

@@ -198,8 +198,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Board (2026-12 redesign): phases earn (wks 1-3 tokens) -> elim (Chopping Block: hero card LEFT of the list on iPad/desktop, stacks only at container <=700) -> finals (CHAMPIONSHIP) -> done; built for 12 teams (field/list grids even rows, minmax(0,..)); spotlight ring is an INSET box-shadow (an outer one got clipped); ranks by d.projected (same number it shows); missing art shows initials (hasArt); pick panel (#sqActions, squid.js panels) is cut to match: board u units, face cards (avatars/<id>.svg inlined, gray circle -> mint, pink when picked), tap selects + pink 'Challenge X' button sends (no confirm()); Rotundo 440 has ONE weight, never ask for 900 on the page (faux bold); sad face = 440-data docs/avatars-squid-lost/<key>.svg if present, else the jumpsuit avatar. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
 - `src/pages/standings.astro` + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
   Stats | Playoff Race, all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (PF,
-  PA, diff, GB, streak pills mint W / red L, bank pills all one width) with a playoff line; every header sorts (tap again
-  flips; the playoff line shows only in rank order); headers centered over their numbers, team column capped so the
+  PA, diff, GB; streak plain right after W-L; bank pills all one width) with a playoff line; every header sorts (tap again
+  flips; the place numbers on the left stay 1-10 = place in the current sort; the playoff line shows only in rank
+  order; open row: no rule above it; arrow = the home scoreboard week arrow, light gray); headers centered over their numbers, team column capped so the
   stats spread out. A row opens in the PLAYER PROFILE's look: bank total + bar with the amounts inside (profile colors:
   categories #ed402e, high score #0c9bd7, Dot Pot #f6c835, Squid #fb287e, DK #f4862c), the Dot Pot logo
   (`src/components/icons/dot-pot-logo.svg`, from the profile) over the position pills, four gray stat boxes (label over
