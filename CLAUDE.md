@@ -208,7 +208,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that week's score, then category badges, then awards (Squid Game / DraftKings art from the profile,
   `src/components/icons/award-*.svg`, ids made unique per row; the amount over the circle). The high score star (`src/components/icons/high-score-star.svg`,
   dark circle + mint star, the profile's) is the site's mark for a high score: use it anywhere one is shown. Owner: no
-  results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced,
+  results grid, one person's season lives in the profile. Stats (in this order): luck (all-play vs record), Schedule Swap (below), scoring (avg, faced,
   steady/swingy, top/bottom weeks), every header sorts, the left numbers stay 1-10; Schedule Swap
   (standings.js SWAP/SWAP_WEEKS: your scores vs another team's opponents, theirs = you -> you play them; a row opens into
   the weeks, on the same columns as the rows: week in a small circle, opponent, your score over theirs under W-L, W/L under Change). Playoff Race: 20k sims (live week from scoreboard.json, later

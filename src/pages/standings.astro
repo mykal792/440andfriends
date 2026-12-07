@@ -164,23 +164,6 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         ))}
       </section>
 
-      <section class="st-card st-box">
-        <div class="st-bh"><div class="st-bt"><h2>Scoring</h2><Fragment set:html={info('sc-info', 'About Scoring')} /></div></div>
-        <div class="ib-box" id="sc-info" hidden><p>Ranked by average points per week. Tap any header to sort by it.</p><p><b>Faced</b> = average points scored against you (sort it to see the toughest schedules). <b>Steady?</b> = how much your score changes from week to week:</p><ul><li><b>Steady</b>: one of the 4 teams whose scores change the least</li><li><b>Middle</b>: in between</li><li><b>Swingy</b>: one of the 4 teams whose scores jump around the most</li></ul><p><b>Top 3</b> = weeks your score was one of the 3 highest in the league. <b>Bottom 3</b> = weeks it was one of the 3 lowest.</p></div>
-        <div class="sc-head sc-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button class="on" data-sort="avg">Avg</button><button data-sort="pa">Faced</button><button data-sort="sd" data-low>Steady?</button><button data-sort="top">Top 3</button><button data-sort="bottom">Bottom 3</button></div>
-        {byAvg.map((x, i) => (
-          <div class="sc-grid sc-row xs-row" data-name={x.name} data-avg={x.avg} data-pa={x.paAvg} data-sd={x.sd} data-top={x.top || 0} data-bottom={x.bottom || 0}>
-            <span class="c-rk">{i + 1}</span>
-            <span class="c-team"><Fragment set:html={face(x.key)} /><b>{x.name}</b></span>
-            <span class="num">{f2(x.avg)}</span>
-            <span class="num">{f2(x.paAvg)}</span>
-            <span><em class={`tag t-${steady(x.sd).toLowerCase()}`}>{steady(x.sd)}</em></span>
-            <span class="num">{x.top || '—'}</span>
-            <span class="num">{x.bottom || '—'}</span>
-          </div>
-        ))}
-      </section>
-
       <section class="st-card st-box sw">
         <div class="st-bh"><div class="st-bt"><h2>Schedule Swap</h2><Fragment set:html={info('sw-info', 'About Schedule Swap')} /></div></div>
         <script type="application/json" id="sw-data" set:html={JSON.stringify({ ...SWAP_WEEKS, names: NAMES })} />
@@ -203,6 +186,24 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
           </div>
         ))}
       </section>
+
+      <section class="st-card st-box">
+        <div class="st-bh"><div class="st-bt"><h2>Scoring</h2><Fragment set:html={info('sc-info', 'About Scoring')} /></div></div>
+        <div class="ib-box" id="sc-info" hidden><p>Ranked by average points per week. Tap any header to sort by it.</p><p><b>Faced</b> = average points scored against you (sort it to see the toughest schedules). <b>Steady?</b> = how much your score changes from week to week:</p><ul><li><b>Steady</b>: one of the 4 teams whose scores change the least</li><li><b>Middle</b>: in between</li><li><b>Swingy</b>: one of the 4 teams whose scores jump around the most</li></ul><p><b>Top 3</b> = weeks your score was one of the 3 highest in the league. <b>Bottom 3</b> = weeks it was one of the 3 lowest.</p></div>
+        <div class="sc-head sc-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button class="on" data-sort="avg">Avg</button><button data-sort="pa">Faced</button><button data-sort="sd" data-low>Steady?</button><button data-sort="top">Top 3</button><button data-sort="bottom">Bottom 3</button></div>
+        {byAvg.map((x, i) => (
+          <div class="sc-grid sc-row xs-row" data-name={x.name} data-avg={x.avg} data-pa={x.paAvg} data-sd={x.sd} data-top={x.top || 0} data-bottom={x.bottom || 0}>
+            <span class="c-rk">{i + 1}</span>
+            <span class="c-team"><Fragment set:html={face(x.key)} /><b>{x.name}</b></span>
+            <span class="num">{f2(x.avg)}</span>
+            <span class="num">{f2(x.paAvg)}</span>
+            <span><em class={`tag t-${steady(x.sd).toLowerCase()}`}>{steady(x.sd)}</em></span>
+            <span class="num">{x.top || '—'}</span>
+            <span class="num">{x.bottom || '—'}</span>
+          </div>
+        ))}
+      </section>
+
     </div>
 
     <section class="st-card st-box" data-pane="race" hidden>
