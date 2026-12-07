@@ -698,7 +698,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pk-br .pk-bar{margin:2px 0 10px}
   .pk-bank .st-prof{align-self:start;margin-top:0}
   .pk-tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
-  @media (max-width:1100px){.pk-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.pk-tiles.n4{grid-template-columns:1.1fr 1.1fr 1fr 1fr}}
+  @media (max-width:1100px){.pk-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.pk-tiles.n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
   /* four places in a row; more than four slide sideways (the edge fades to say so) */
   .pk-slots .st-badges{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
   .pk-slots .st-badges::-webkit-scrollbar{display:none}
@@ -1112,7 +1112,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-top{align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:18px}
   .ar-top .ar-step{gap:8px}
   .ar-top .st-h1{white-space:nowrap}
-  @media (max-width:600px){.ar-top{gap:12px}.ar-top .st-h1{font-size:min(30px,7vw)}.ar-top .ar-step{gap:6px}.ar-top .ar-go{width:30px;height:30px}}
+  @media (max-width:600px){.ar-top{gap:12px;margin-bottom:10px}.ar-top .st-h1{font-size:min(30px,7vw)}.ar-top .ar-step{gap:6px}.ar-top .ar-go{width:30px;height:30px}}
   /* the Past Standings button under Power Lines (and back again on the past page) */
   .st-pastgo{display:flex;justify-content:center;margin:26px 0 6px}
   .st-pill{font:400 13px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:var(--ink);border-radius:999px;padding:13px calc(24px - .06em) 13px 24px;text-decoration:none;transition:background-color .2s,color .2s}
@@ -1152,7 +1152,9 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .pk-tiles.n4 .pk-th{gap:6px;margin-right:-6px}
     .pk-tiles.n4 .pk-amt{font-size:12px;padding:5px calc(8px - .02em) 5px 8px}
     .pk-tiles.n4 .pk-slots .bdg .ic{width:38px;height:38px}
-    .pk-tiles.n4 .pk-slots .bdg small{font-size:9px}
+    .pk-tiles.n4 .pk-slots .bdg small{font-size:8.5px;letter-spacing:0}
+    .pk-tiles.n4 .pk-slots .bdg em{font-size:9px;letter-spacing:.04em}
+    .pk-tiles.n4 .pk-tt{font-size:10.5px}
     .pk-tiles.n4 .pk-slots .st-badges{gap:5px}
     .pk-tiles.n4 .pk-slots .bdg{flex-basis:calc((100% - 10px) / 3)}
     .pk-tiles.n4 .pk-tt .pk-logo svg{height:13px}
