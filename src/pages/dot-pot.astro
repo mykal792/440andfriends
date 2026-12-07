@@ -28,7 +28,7 @@ const left = META.weeks - META.settled;
     <section class="dp-card dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)}>
       <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
       <p class="dpl-cap">Who holds each dot right now</p>
-      <div class="dpl-lead">{POS.map((q) => <div class="dpl-tile" data-pos={q}><span class="dpl-pos">{q}</span><div class="dpl-none">Loading…</div></div>)}</div>
+      <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><b class="dpl-mg"></b><span class="dpl-pts">—</span></div>)}</div>
       <div class="dpl-tophd">
         <p class="dpl-cap">Top 10</p>
         <div class="dpl-seg" role="tablist" aria-label="Position"><span class="thumb"></span>{POS.map((q, i) => <button type="button" class={i ? '' : 'on'} data-pos={q}>{q}</button>)}</div>
@@ -274,26 +274,32 @@ const left = META.weeks - META.settled;
   @media (prefers-reduced-motion:reduce){.dpl-st.live::before{animation:none}}
   .dpl-upd{margin-left:auto;font-size:12px;color:var(--mute)}
   .dpl-cap{margin:18px 12px 10px;font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-  .dpl-lead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .dpl-tile{position:relative;background:#f4f4f3;border-radius:16px;padding:14px 16px;min-width:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'pos pts' 'who who' 'pl pl' 'st st';row-gap:6px;align-items:center}
-  .dpl-pos{grid-area:pos;justify-self:start;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;font:400 11px/1 var(--R);letter-spacing:.04em}
+  /* who holds each dot: one row per position, like the home Dot Pot box */
+  .dpl-lead{display:grid}
+  .dpl-row{display:grid;grid-template-columns:40px 44px minmax(0,1.4fr) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:12px;border-top:1px solid var(--panel)}
+  .dpl-row:first-child{border-top:0}
+  .dpl-row.empty{opacity:.45}
+  .dpl-pos{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font:400 12px/1 var(--R);letter-spacing:.04em}
+  .dpl-faces{display:flex;min-width:0}
+  .dpl-faces .dpl-face + .dpl-face{margin-left:-18px}
+  .dpl-av{width:44px;height:44px;border-radius:50%;flex:none;background:var(--panel)}
+  .dpl-pl{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .dpl-nl{display:flex;align-items:center;gap:6px;min-width:0}
+  .dpl-lead .nm{font-size:15px}
+  .dpl-pl small{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-mg{font:400 16px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-pts{font:400 24px/1 var(--R);text-align:right;font-variant-numeric:tabular-nums}
+  .dpl-row .tm{background:var(--soft)}
   /* the home Dot Pot box's dot: on the leader's face, in the position's color, pulsing until the week is final */
   .dpl-face{position:relative;flex:none;display:inline-flex}
-  .dpl-dot{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:var(--c);border:2.5px solid #f4f4f3}
+  .dpl-dot{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:var(--c);border:2.5px solid #fff}
   .dpl-list .dpl-dot{width:13px;height:13px;border-width:2px;border-color:var(--mintp)}
   .dpl-dot.live{animation:dpl-win 1.8s ease-out infinite}
   @keyframes dpl-win{0%{box-shadow:0 0 0 0 rgba(var(--rgb),.55)}70%{box-shadow:0 0 0 8px rgba(var(--rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--rgb),0)}}
   @media (prefers-reduced-motion:reduce){.dpl-dot.live{animation:none}}
-  .dpl-pts{grid-area:pts;font:400 22px/1 var(--R);font-variant-numeric:tabular-nums}
-  .dpl-who{grid-area:who;display:flex;align-items:center;gap:8px;min-width:0;margin-top:4px}
-  .dpl-who b{font:400 15px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dpl-av{width:34px;height:34px;border-radius:50%;flex:none;background:var(--panel)}
-  .dpl-who .dpl-face + .dpl-face{margin-left:-14px}
-  .dpl-pl{grid-area:pl;display:flex;align-items:center;gap:6px;min-width:0}
-  .dpl-pl .nm,.dpl-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .dpl-lead .nm,.dpl-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .tm{flex:none;font:400 9px/1 var(--R);letter-spacing:.04em;background:#fff;color:var(--mute);border-radius:999px;padding:4px calc(6px - .04em) 4px 6px}
-  .dpl-stat{grid-area:st;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dpl-none{grid-area:who;font-size:13px;color:var(--mute);margin-top:6px}
   .dpl-tophd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 8px}
   .dpl-tophd .dpl-cap{margin:0 12px}
   .dpl-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
@@ -339,7 +345,6 @@ const left = META.weeks - META.settled;
   /* narrow tablets: weeks two by two */
   @media (max-width:860px){
     .dp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
-    .dpl-lead{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   /* phones */
   @media (max-width:600px){
@@ -380,17 +385,15 @@ const left = META.weeks - META.settled;
     .dpl-hd{margin:0;flex-wrap:wrap;row-gap:6px}
     .dpl-upd{flex-basis:100%;margin:0}
     .dpl-cap{margin:16px 0 8px;font-size:11px}
-    .dpl-lead{gap:8px}
-    .dpl-tile{padding:10px;border-radius:12px;row-gap:5px}
+    .dpl-row{grid-template-columns:28px 32px minmax(0,1fr) 54px;column-gap:9px;padding:10px 4px}
+    .dpl-mg{display:none}
     .dpl-pos{width:28px;height:28px;font-size:9px}
-    .dpl-dot{width:12px;height:12px;border-width:2px}
+    .dpl-av{width:32px;height:32px}
+    .dpl-faces .dpl-face + .dpl-face{margin-left:-14px}
+    .dpl-lead .nm{font-size:12px}
+    .dpl-pl small{font-size:11px;white-space:normal}
     .dpl-pts{font-size:16px}
-    .dpl-pos{font-size:11px}
-    .dpl-av{width:26px;height:26px}
-    .dpl-who{gap:6px;margin-top:2px}
-    .dpl-who b{font-size:12px}
-    .dpl-pl .nm{font-size:11px}
-    .dpl-stat{font-size:10.5px;white-space:normal}
+    .dpl-dot{width:13px;height:13px;border-width:2px}
     .dpl-tophd{margin:20px 0 6px;flex-direction:column;align-items:stretch;gap:10px}
     .dpl-tophd .dpl-cap{margin:0}
     .dpl-seg{display:grid;grid-template-columns:repeat(4,1fr)}

@@ -34,12 +34,12 @@ function render() {
   root.querySelector('.dpl-lead').innerHTML = POS.map((q) => {
     const list = by[q].filter((p) => p.points > 0), top = list[0];
     const tied = top ? list.filter((p) => p.points === top.points) : [];
-    return `<div class="dpl-tile" data-pos="${q}">
+    return `<div class="dpl-row${top ? '' : ' empty'}" data-pos="${q}">
       <span class="dpl-pos">${q}</span>
-      ${top ? `<div class="dpl-who">${tied.map((p) => `<span class="dpl-face">${face(p.manager, 'dpl-av')}${dot}</span>`).join('')}<b>${tied.map(who).join(' / ')}</b></div>
-        <div class="dpl-pl"><span class="nm">${esc(top.name)}</span>${team(top)}</div>
-        <div class="dpl-stat">${stat(top)}</div>
-        <div class="dpl-pts">${pts(top)}</div>` : '<div class="dpl-none">No points yet</div>'}
+      <span class="dpl-faces">${top ? tied.map((p) => `<span class="dpl-face">${face(p.manager, 'dpl-av')}${dot}</span>`).join('') : '<span class="dpl-face"><span class="dpl-av blank"></span></span>'}</span>
+      <span class="dpl-pl">${top ? `<span class="dpl-nl"><span class="nm">${esc(top.name)}</span>${team(top)}</span><small>${stat(top)}</small>` : '<span class="dpl-nl"><span class="nm">No points yet</span></span>'}</span>
+      <b class="dpl-mg">${top ? tied.map(who).join(' / ') : ''}</b>
+      <span class="dpl-pts">${top ? pts(top) : '—'}</span>
     </div>`;
   }).join('');
 
