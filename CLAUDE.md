@@ -205,7 +205,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   categories #ed402e, high score #0c9bd7, Dot Pot #f6c835, Squid #fb287e, DK #f4862c), the Dot Pot logo
   (`src/components/icons/dot-pot-logo.svg`, from the profile) over the position pills, four gray stat boxes (label over
   a rule, number, RANK: #N), badges with NO boxes (week over the circle, caption under): a star per high score with
-  that week's score, then category badges, then awards. The high score star (`src/components/icons/high-score-star.svg`,
+  that week's score, then category badges, then awards (Squid Game / DraftKings art from the profile,
+  `src/components/icons/award-*.svg`, ids made unique per row; the amount over the circle). The high score star (`src/components/icons/high-score-star.svg`,
   dark circle + mint star, the profile's) is the site's mark for a high score: use it anywhere one is shown. Owner: no
   results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced,
   steady/swingy, top/bottom weeks), head-to-head grid. Playoff Race: 20k sims (live week from scoreboard.json, later
@@ -257,6 +258,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
   games (Touchdown Syndicate, Rock Paper Scissors) or the standings/Weekly Winners flip cards; Wix-shared widgets left alone.
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
+- Rules / explanations / formulas longer than a line go behind a small (i) info button (pop-up or drop-down),
+  never as a block of text on the page (DESIGN.md > Rules and explanations go behind an (i)).
 
 ## Future: a multi-league platform (owner's goal)
 The owner plans to turn this into ONE hosted platform any Yahoo league can join: connect their

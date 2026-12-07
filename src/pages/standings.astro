@@ -7,8 +7,17 @@ import { ROWS, META, NAMES, STATS, H2H, RACE } from '../lib/standings.js';
 import { avatarSvg } from '../lib/avatars.js';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
+const awardIcons = import.meta.glob('../components/icons/award-*.svg', { query: '?raw', import: 'default', eager: true });
 
 const icons = import.meta.glob('../components/bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
+// the profile's Squid Game / DraftKings badge art for awards; ids made unique per row
+const awardKey = (label = '') => (/squid/i.test(label) ? 'squid' : /turkey.*1/i.test(label) ? 'turkey1' : /turkey.*2/i.test(label) ? 'turkey2' : /dk|draftkings/i.test(label) ? 'dk' : '');
+const awardArt = (label, who) => {
+  const k = awardKey(label), raw = k && awardIcons[`../components/icons/award-${k}.svg`];
+  if (!raw) return '';
+  const ids = [...raw.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  return ids.reduce((t, id) => t.split(`id="${id}"`).join(`id="${who}-${id}"`).split(`#${id})`).join(`#${who}-${id})`).split(`"#${id}"`).join(`"#${who}-${id}"`), raw);
+};
 const icon = (w) => icons[`../components/bonus-art/week-${w}-icon.svg`] ?? '';
 const f2 = (n) => n.toFixed(2);
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
@@ -26,7 +35,7 @@ const badgeList = (r) => [
   ...r.bank.highs.map((w) => ({ week: w, kind: 'hs', art: star, cap: f2(r.res.find((g) => g.week === w)?.pf ?? 0) })),
   ...r.bank.badges.map((b) => ({ week: b.week, kind: 'cat', art: icon(b.week), cap: b.label })),
 ].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'hs' ? -1 : 1) || a.week - b.week).map((b) => ({ ...b, top: 'Wk ' + b.week }))
-  .concat(r.bank.awards.map((a) => ({ kind: 'aw', top: 'Award', amt: '$' + a.amount, cap: a.label })));
+  .concat(r.bank.awards.map((a, i) => ({ kind: 'aw', top: '$' + a.amount, art: awardArt(a.label, `${r.key}-aw${i}`), amt: '$' + a.amount, cap: a.label })));
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const byLuck = [...STATS].sort((a, b) => b.luck - a.luck);
 const maxLuck = Math.max(...STATS.map((x) => Math.abs(x.luck)), 1);
@@ -87,7 +96,7 @@ const KEYS = ROWS.map((r) => r.key);
                   <div class="pk-badges">
                     <h3 class="pk-lab">Badges</h3>
                     <div class="st-badges">
-                      {badgeList(r).map((b) => <div class={`bdg bdg-${b.kind}`}><em>{b.top}</em>{b.kind === 'aw' ? <span class="ic aw">{b.amt}</span> : <span class="ic" set:html={b.art} />}<small>{b.cap}</small></div>)}
+                      {badgeList(r).map((b) => <div class={`bdg bdg-${b.kind}`}><em>{b.top}</em>{b.kind === 'aw' && !b.art ? <span class="ic aw">{b.amt}</span> : <span class="ic" set:html={b.art} />}<small>{b.cap}</small></div>)}
                       {!badgeList(r).length && <p class="none-yet">No badges yet.</p>}
                     </div>
                   </div>

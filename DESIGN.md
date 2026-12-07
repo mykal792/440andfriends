@@ -146,3 +146,9 @@ mint on charcoal. Two- or three-way switches (League | DMs, Posts | Polls, Right
 one dark pill moves behind the labels; the labels just change color. The same goes for a
 list of choices (the draft drawer's YEARS column: the charcoal pill slides up and down). If the switch is redrawn on a
 change, play the slide as an animation from the old side. Under reduce-motion it just moves.
+
+## Rules and explanations go behind an (i) (owner, Dec 2026)
+Any block of text that explains rules, a formula or how a section works (more than a short line)
+goes behind a small (i) info button next to that section's title: tap it and a small pop-up or
+drop-down shows the text; tap again (or the X / outside) to close. Pages never show big blocks of
+explanation text up front. A short one-line caption under a chart or table is fine.
