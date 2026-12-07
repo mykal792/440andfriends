@@ -33,6 +33,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
 - `src/components/Footer.astro` — footer.
+- Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
+  dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
+  `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.
 - `src/components/Widget.astro` + `src/lib/widget.js` — puts a stand-alone widget
   HTML file from `src/widgets/` directly on a page (no iframe): its CSS is scoped
   to its own section, SVG ids are prefixed, scripts run in their own block, and
