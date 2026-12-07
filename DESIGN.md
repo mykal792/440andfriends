@@ -147,6 +147,18 @@ one dark pill moves behind the labels; the labels just change color. The same go
 list of choices (the draft drawer's YEARS column: the charcoal pill slides up and down). If the switch is redrawn on a
 change, play the slide as an animation from the old side. Under reduce-motion it just moves.
 
+## Drop-down arrows (owner, Dec 2026)
+Anything that opens or folds (a row, a list, a menu) uses ONE arrow: the solid rounded triangle from the
+Standings rows (light gray #c4c4c4; points down when closed, up when open, turns smoothly). Never a thin
+stroke chevron or a text arrow. The path: `M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90
+Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z` (viewBox 0 0 9.3 15.6, rotated -90deg closed /
+90deg open). Sort arrows in table headers are the small solid triangle next to the header.
+
+## Info buttons (owner, Dec 2026)
+Every (i) is the same button: a 24px circle (#e4e4e4, gray #6f6f6c mark; charcoal with white mark when open;
+mint on hover) holding the player profile's drawn i (dot + rounded bar, viewBox 0 0 10 10), never a typed
+letter. Sits right of the section title.
+
 ## Rules and explanations go behind an (i) (owner, Dec 2026)
 Any block of text that explains rules, a formula or how a section works (more than a short line)
 goes behind a small (i) info button next to that section's title: tap it and a small pop-up or

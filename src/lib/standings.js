@@ -231,15 +231,16 @@ export const SWAP = (() => {
   for (const a of ROWS) {
     out[a.key] = {};
     for (const b of ROWS) {
-      let w = 0, l = 0, t = 0;
+      let w = 0, l = 0, t = 0, pa = 0, n = 0;
       for (const wk of weeksPlayed) {
         let o = opp[b.key][wk]; if (!o) continue;
         if (o === a.key) o = b.key;
         const me = weekScores[wk][a.key], them = weekScores[wk][o];
         if (me == null || them == null) continue;
         if (me > them) w++; else if (me < them) l++; else t++;
+        pa += them; n++;
       }
-      out[a.key][b.key] = { w, l, t };
+      out[a.key][b.key] = { w, l, t, pa: n ? pa / n : 0 };
     }
   }
   return out;

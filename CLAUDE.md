@@ -208,10 +208,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that week's score, then category badges, then awards (Squid Game / DraftKings art from the profile,
   `src/components/icons/award-*.svg`, ids made unique per row; the amount over the circle). The high score star (`src/components/icons/high-score-star.svg`,
   dark circle + mint star, the profile's) is the site's mark for a high score: use it anywhere one is shown. Owner: no
-  results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced with its rank
-  in a small gray circle, steady/swingy, top/bottom weeks), every header sorts, the left numbers stay 1-10; Schedule Swap
+  results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced,
+  steady/swingy, top/bottom weeks), every header sorts, the left numbers stay 1-10; Schedule Swap
   (standings.js SWAP/SWAP_WEEKS: your scores vs another team's opponents, theirs = you -> you play them; a row opens into
-  the 12 weeks: opponent, score, W/L). Playoff Race: 20k sims (live week from scoreboard.json, later
+  the weeks, on the same columns as the rows: week in a small circle, opponent, your score over theirs under W-L, W/L under Change). Playoff Race: 20k sims (live week from scoreboard.json, later
   weeks from season.json "schedule", written by 440-data pull_standings.py), ties by points for; with the schedule,
   every outcome of the games left gives In/Out and "Clinches with N wins". Phones: no bars, just the %.
   The live projected order is NOT here: it's a small box on The Action (live page, to come).
@@ -269,6 +269,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
   games (Touchdown Syndicate, Rock Paper Scissors) or the standings/Weekly Winners flip cards; Wix-shared widgets left alone.
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
+- Drop-downs use ONE arrow everywhere: the solid rounded triangle from the Standings rows (DESIGN.md > Drop-down arrows).
+  Every (i) is the same button with the profile's drawn i (DESIGN.md > Info buttons).
 - Rules / explanations / formulas longer than a line go behind a small (i) info button (pop-up or drop-down),
   never as a block of text on the page (DESIGN.md > Rules and explanations go behind an (i)).
 
