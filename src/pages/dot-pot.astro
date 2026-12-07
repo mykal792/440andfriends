@@ -28,7 +28,7 @@ const left = META.weeks - META.settled;
     <section class="dp-card dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)}>
       <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
       <p class="dpl-cap">Who holds each dot right now</p>
-      <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><b class="dpl-mg"></b><span class="dpl-pts">—</span></div>)}</div>
+      <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><b class="dpl-mg"></b><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><span class="dpl-pts">—</span></div>)}</div>
       <div class="dpl-tophd">
         <p class="dpl-cap">Top 10</p>
         <div class="dpl-seg" role="tablist" aria-label="Position"><span class="thumb"></span>{POS.map((q, i) => <button type="button" class={i ? '' : 'on'} data-pos={q}>{q}</button>)}</div>
@@ -276,7 +276,7 @@ const left = META.weeks - META.settled;
   .dpl-cap{margin:18px 12px 10px;font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   /* who holds each dot: one row per position, like the home Dot Pot box */
   .dpl-lead{display:grid}
-  .dpl-row{display:grid;grid-template-columns:40px 44px minmax(0,1.4fr) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:12px;border-top:1px solid var(--panel)}
+  .dpl-row{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:12px;border-top:1px solid var(--panel)}
   .dpl-row:first-child{border-top:0}
   .dpl-row.empty{opacity:.45}
   .dpl-pos{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font:400 12px/1 var(--R);letter-spacing:.04em}
