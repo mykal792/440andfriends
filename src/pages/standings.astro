@@ -290,7 +290,6 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   });
   // Schedule Swap: a row opens into the weeks (one open at a time)
   const SW = JSON.parse(document.getElementById('sw-data')?.textContent || '{}');
-  const swFace = (k: string) => document.querySelector(`.sw-who[data-k="${k}"] .sw-av`)?.outerHTML.replace('sw-av', 'sw-fc') || '';
   const f2c = (n: number) => n.toFixed(2);
   function swWeeks(a: string, b: string) {
     const rows = SW.weeks.map((wk: number) => {
@@ -299,10 +298,10 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       const me = SW.sc[wk][a], them = SW.sc[wk][o];
       if (me == null || them == null) return '';
       const r = me > them ? 'W' : me < them ? 'L' : 'T', word = r === 'W' ? 'Win' : r === 'L' ? 'Loss' : 'Tie';
-      return `<div class="sw-grid sw-wk"><span class="sw-wn" title="Week ${wk}">${wk}</span><span class="c-team">${swFace(o)}<b>${SW.names[o]}</b></span><span class="num sw-sc"><b>${f2c(me)}</b><i class="ph-only">${f2c(them)}</i></span><span class="num sw-fa">${f2c(them)}</span><span><span class="sw-r r-${r}">${word}</span></span><span></span></div>`;
+      return `<div class="sw-grid sw-wk"><span class="sw-wn">${wk}</span><span class="sw-on">${SW.names[o]}</span><span class="num sw-me">${f2c(me)}</span><span class="num sw-them">${f2c(them)}</span><span><span class="sw-r r-${r}">${word}</span></span><span></span></div>`;
     }).join('');
     // labels so it's clear whose score is whose (phones stack the two scores: you on top)
-    const head = `<div class="sw-grid sw-wk sw-wh"><span>Wk</span><span>Opponent</span><span><span class="no-ph">${SW.names[a]}</span><span class="ph-only">You<br>Them</span></span><span class="sw-fa">Opponent</span><span>Result</span><span></span></div>`;
+    const head = `<div class="sw-grid sw-wk sw-wh"><span>Wk</span><span class="sw-on">Opponent</span><span><span class="no-ph">${SW.names[a].charAt(0) + SW.names[a].slice(1).toLowerCase()}</span><span class="ph-only">You</span></span><span><span class="no-ph">Opponent</span><span class="ph-only">Them</span></span><span>Result</span><span></span></div>`;
     return `<div class="sw-open">${head}${rows}</div>`;
   }
   root?.addEventListener('click', (e) => {
@@ -647,15 +646,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .sw .sw-fa{display:none}
     .sw .sw-grid{grid-template-columns:24px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
     .sw .sw-row .c-team b{font-size:13px}
-    .sw .sw-open{padding:4px 0}
-    .sw .sw-wh>:nth-child(3) .ph-only{display:block;line-height:1.3}
-    .sw .sw-wk{font-size:12px}
-    .sw .sw-wk .c-team{gap:7px}
-    .sw .sw-wk .c-team b{font-size:12px}
-    .sw .sw-wn{font-size:11px}
-    .sw .sw-wh{font-size:9px;letter-spacing:.04em}
-    .sw .sw-fc{width:22px;height:22px}
-    .sw .sw-r{width:50px;font-size:10px}
+    /* the weeks get their own columns on phones: no faces, you / them side by side */
+    .sw .sw-wk{grid-template-columns:22px minmax(0,1fr) 56px 56px 56px;column-gap:8px;padding:11px 14px;font-size:13px}
+    .sw .sw-wh{padding:12px 14px 6px;font-size:11px}
+    .sw .sw-wk>:nth-child(6){display:none}
+    .sw .sw-on{padding-left:0;font-size:12px}
+    .sw .sw-r{width:52px;font-size:10px}
     .sw-row{font-size:13px}.sw-row .c-team b{font-size:14px}
     .sw-d{font-size:12px}
   }
@@ -753,24 +749,23 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .lk-head .lk-c{justify-self:center}
   button.sw-row{width:100%;padding-right:10px;border:0;border-top:1px solid var(--panel);background:none;font:inherit;font-size:15px;color:inherit;text-align:left;cursor:pointer;position:relative}
   .sw-grid{grid-template-columns:28px minmax(150px,300px) repeat(3,minmax(0,1fr)) 16px}
-  .sw-wk .sw-fa{color:var(--mute)}
   .sw-arw{justify-self:center;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
   .sw-arw svg{width:9px;height:15px;display:block}
   .sw-row[aria-expanded=true] .sw-arw{transform:rotate(90deg)}
   @media (hover:hover){button.sw-row:hover{background:var(--mintp);border-radius:14px}}
   .sw-open{margin:2px 0 10px;padding:4px 0;border-radius:14px;background:var(--soft)}
-  .sw-wk{position:relative;padding:7px 0;font-size:14px}
+  .sw-wk{position:relative;padding:9px 0;font-size:14px}
   /* rules between weeks: medium gray, inset the same on both sides */
   .sw-wk + .sw-wk::before{content:'';position:absolute;left:14px;right:14px;top:0;height:1px;background:#d2d2d2}
-  .sw-wh{padding:8px 0 6px;font:400 10px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-  .sw-wh>*{text-align:center}.sw-wh>:nth-child(2){text-align:left}
+  .sw-wh{padding:10px 0 6px;font:600 11px/1 var(--M);color:var(--mute)}
+  .sw-wh>*{text-align:center}.sw-wh>.sw-on{text-align:left}
   .sw-wh + .sw-wk::before{display:none}
   .sw-wn{justify-self:center;font:400 12px/1 var(--R);color:var(--mute)}
-  .sw-sc{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1}
-  .sw-sc b{font-weight:700}.sw-sc i{font-style:normal;color:var(--mute);font-size:.9em}
+  .sw-wk>*{text-align:center;min-width:0}
+  .sw-on{text-align:left;padding-left:var(--nm,52px);font:400 13px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw-me{font-weight:700}.sw-them{color:var(--mute)}
+  .sw-wh .sw-on{font:inherit;letter-spacing:0;text-transform:none}
   .sw-wk>:nth-child(5){display:grid;place-items:center}
-  .sw-wk .c-team b{font:400 13px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
-  .sw-fc{width:28px;height:28px;flex:none}
   .sw-r{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;width:58px;box-sizing:border-box;padding:6px calc(0px - .06em) 6px 0;border-radius:999px;display:block;text-align:center}
   .r-W{background:var(--mint)}.r-L{background:#ffd5db}.r-T{background:var(--panel)}
   .tag{display:inline-block;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px calc(9px - .06em) 5px 9px;background:var(--soft)}
