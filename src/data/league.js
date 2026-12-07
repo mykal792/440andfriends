@@ -16,5 +16,8 @@ export const SQUID = {
 export const TEAM_COLORS = {
   greg: '#FF8A2A', graham: '#22D3EE', anthony: '#FFC200', scotty: '#0E97C1', gangus: '#8AEBC1',
   hayden: '#E094FF', garrett: '#3CAF94', coyne: '#FF4858', scarpitti: '#D0ECF2', schilling: '#93A8C9',
+  cam: '#A6D93B', chipper: '#7E6BF2', // joining 2027
 };
+// On LIGHT pages a few colors are too pale to see on white: those members get a deeper shade there.
+export const TEAM_COLORS_LIGHT = { scarpitti: '#8CC4D8' };
 export const SPARE_COLORS = ['#F4862C', '#7E57C2', '#FB287E', '#D9A400'];

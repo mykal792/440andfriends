@@ -185,12 +185,12 @@ export const RACE = (() => {
 // last 3 weeks (who's hot) + 25% real win % (results still count); ties by points for.
 // Team colors: the home page's (src/data/league.js TEAM_COLORS), so each member wears one color
 // site-wide; each line also ends in the team's face, so color is never the only way to tell them apart.
-import { TEAM_COLORS, SPARE_COLORS } from '../data/league.js';
+import { TEAM_COLORS, TEAM_COLORS_LIGHT, SPARE_COLORS } from '../data/league.js';
 export const POWER_FORMULA = { season: 0.5, recent: 0.25, recentWeeks: 3, record: 0.25 };
 export const LINES = (() => {
   const keys = season.managers.map((m) => m.key);
   let spare = 0;
-  const color = Object.fromEntries(keys.map((k) => [k, TEAM_COLORS[k] || SPARE_COLORS[spare++ % SPARE_COLORS.length]]));
+  const color = Object.fromEntries(keys.map((k) => [k, TEAM_COLORS_LIGHT[k] || TEAM_COLORS[k] || SPARE_COLORS[spare++ % SPARE_COLORS.length]]));
   const weeks = season.weeks.filter((w) => w.week >= 1 && w.week <= last.week);
   const std = Object.fromEntries(keys.map((k) => [k, []]));
   const pow = Object.fromEntries(keys.map((k) => [k, []]));
@@ -219,4 +219,34 @@ export const LINES = (() => {
     playoff: PLAYOFF,
     teams: keys.map((k) => ({ key: k, name: names[k] || k.toUpperCase(), color: color[k], std: std[k], pow: pow[k], score: score[k] })),
   };
+})();
+
+// ---------- Schedule Swap: each team's record had it played another team's schedule ----------
+// Team A with B's schedule: each week A's score against B's opponent that week; when that
+// opponent is A itself, A plays B instead. SWAP[a][b] = { w, l, t }; SWAP[a][a] = A's real record.
+export const SWAP = (() => {
+  const opp = Object.fromEntries(ROWS.map((r) => [r.key, {}]));
+  for (const g of games) { if (opp[g.a.manager]) opp[g.a.manager][g.week] = g.b.manager; if (opp[g.b.manager]) opp[g.b.manager][g.week] = g.a.manager; }
+  const out = {};
+  for (const a of ROWS) {
+    out[a.key] = {};
+    for (const b of ROWS) {
+      let w = 0, l = 0, t = 0;
+      for (const wk of weeksPlayed) {
+        let o = opp[b.key][wk]; if (!o) continue;
+        if (o === a.key) o = b.key;
+        const me = weekScores[wk][a.key], them = weekScores[wk][o];
+        if (me == null || them == null) continue;
+        if (me > them) w++; else if (me < them) l++; else t++;
+      }
+      out[a.key][b.key] = { w, l, t };
+    }
+  }
+  return out;
+})();
+// what the Schedule Swap rows open into, drawn in the browser: each team's opponent per week + every score
+export const SWAP_WEEKS = (() => {
+  const opp = Object.fromEntries(ROWS.map((r) => [r.key, {}]));
+  for (const g of games) { if (opp[g.a.manager]) opp[g.a.manager][g.week] = g.b.manager; if (opp[g.b.manager]) opp[g.b.manager][g.week] = g.a.manager; }
+  return { weeks: weeksPlayed, opp, sc: weekScores };
 })();

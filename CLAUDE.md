@@ -208,8 +208,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that week's score, then category badges, then awards (Squid Game / DraftKings art from the profile,
   `src/components/icons/award-*.svg`, ids made unique per row; the amount over the circle). The high score star (`src/components/icons/high-score-star.svg`,
   dark circle + mint star, the profile's) is the site's mark for a high score: use it anywhere one is shown. Owner: no
-  results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced,
-  steady/swingy, top/bottom weeks), head-to-head grid. Playoff Race: 20k sims (live week from scoreboard.json, later
+  results grid, one person's season lives in the profile. Stats: luck (all-play vs record), scoring (avg, faced with its rank
+  in a small gray circle, steady/swingy, top/bottom weeks), every header sorts, the left numbers stay 1-10; Schedule Swap
+  (standings.js SWAP/SWAP_WEEKS: your scores vs another team's opponents, theirs = you -> you play them; a row opens into
+  the 12 weeks: opponent, score, W/L). Playoff Race: 20k sims (live week from scoreboard.json, later
   weeks from season.json "schedule", written by 440-data pull_standings.py), ties by points for; with the schedule,
   every outcome of the games left gives In/Out and "Clinches with N wins". Phones: no bars, just the %.
   The live projected order is NOT here: it's a small box on The Action (live page, to come).
@@ -218,9 +220,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   top), no playoff line (places 1-4 just in black), the profile song bar's football scrubs weeks (exponential chase) +
   play button. Power rank (standings.js LINES, POWER_FORMULA) = 50% season all-play + 25% last-3-weeks all-play + 25%
   real win %, ties by PF. Team colors = the home widget's, kept in src/data/league.js TEAM_COLORS (new members get
-  SPARE_COLORS until the owner picks; Cam/Chipper pending, and the home widget's PALETTE needs the same two). Name buttons
-  all one width: desktop/iPad 2 rows (half the teams each), phones rows of 3 (a lone leftover becomes 2 + 2). Phones:
-  the week label sits above the bar so the bar runs full width. All explanation is behind the (i).
+  SPARE_COLORS until given one; the home widget's PALETTE needs Cam/Chipper's two in 2027). Name buttons
+  all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
+  Phones: week label + play on one row, the bar full width under it. Light pages use TEAM_COLORS_LIGHT where a color
+  is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.

@@ -3,7 +3,7 @@
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
 import Base from '../layouts/Base.astro';
-import { ROWS, META, NAMES, STATS, H2H, RACE, LINES, POWER_FORMULA } from '../lib/standings.js';
+import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS } from '../lib/standings.js';
 import { avatarSvg } from '../lib/avatars.js';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
@@ -38,9 +38,6 @@ const badgeList = (r) => [
   .concat(r.bank.awards.map((a, i) => ({ kind: 'aw', top: '$' + a.amount, art: awardArt(a.label, `${r.key}-aw${i}`), amt: '$' + a.amount, cap: a.label })));
 const plFaces = Object.fromEntries(LINES.teams.map((t) => [t.key, face(t.key, 'pl-av')]));
 const PF_ = POWER_FORMULA;
-// phone rows of 3 names; a lone one left over becomes two rows of 2 (10 teams = 3 / 3 / 2 / 2)
-const phoneRows = (() => { const n = LINES.teams.length, rows = Array(Math.floor(n / 3)).fill(3); if (n % 3 === 2) rows.push(2); if (n % 3 === 1) { rows.pop(); rows.push(2, 2); } return rows; })();
-const phoneBreaks = new Set(phoneRows.slice(0, -1).map((_, i) => phoneRows.slice(0, i + 1).reduce((a, b) => a + b, 0)));
 // the profile song bar's football (the owner's Football_small.svg)
 const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true"><path d="M204.91,62.75c0-.09,0-.17,0-.26C204.91,39.92,158.07-.01,100.63,0,43.18.01,0,45.15,0,62.53c0,.09,0,.17,0,.26h0c0,.09,0,.17,0,.26,0,22.57,46.84,62.5,104.28,62.49,57.44-.01,100.63-45.15,100.63-62.53,0-.09,0-.17,0-.26h0Z" fill="#754c29"/><g stroke="#fff" stroke-width="9.03"><line x1="47.19" y1="62.38" x2="157.73" y2="62.38"/><line x1="66.1" y1="49.49" x2="66.1" y2="76.05"/><line x1="90.34" y1="49.49" x2="90.34" y2="76.05"/><line x1="114.57" y1="49.49" x2="114.57" y2="76.05"/><line x1="138.81" y1="49.49" x2="138.81" y2="76.05"/></g></svg>';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -52,6 +49,12 @@ const steady = (sd) => (sd <= sdSorted[3] ? 'Steady' : sd >= sdSorted[sdSorted.l
 const paRank = Object.fromEntries([...STATS].sort((a, b) => b.paAvg - a.paAvg).map((x, i) => [x.key, i + 1]));
 const pct = (x) => (x >= 0.995 ? '>99%' : x > 0 && x < 0.005 ? '<1%' : Math.round(x * 100) + '%');
 const KEYS = ROWS.map((r) => r.key);
+const rec = (x) => `${x.w}-${x.l}${x.t ? `-${x.t}` : ''}`;
+// Schedule Swap: per team, every schedule best record first (own schedule included, marked)
+const swapList = (a) => KEYS.map((b) => ({ b, ...SWAP[a][b], own: a === b })).sort((x, y) => (y.w - y.l) - (x.w - x.l) || (x.own ? -1 : y.own ? 1 : 0));
+const realW = Object.fromEntries(ROWS.map((r) => [r.key, r.w]));
+// one (i) button + its drop-down, the site rule for any explanation longer than a line
+const info = (id, label) => `<button class="ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">i</button>`;
 ---
 <Base title="Standings">
   <div class="st">
@@ -134,62 +137,73 @@ const KEYS = ROWS.map((r) => r.key);
         <div class="pl-faces">{LINES.teams.map((t) => <button class="pl-face" data-k={t.key} style={`--c:${t.color}`} aria-label={`Trace ${t.name}`} set:html={plFaces[t.key]} />)}</div>
       </div>
       <div class="pl-scrub">
-        <button class="pl-play" type="button" aria-label="Play the season"><svg viewBox="0 0 12 12"><path d="M2 1l8 5-8 5z"/></svg></button>
-        <div class="pl-track"><input class="pl-range" type="range" min="0" max={LINES.weeks.length - 1} step="1" value={LINES.weeks.length - 1} aria-label="Week" /><i class="pl-rail"></i><i class="pl-fill"></i><span class="pl-ballw" set:html={BALL} /></div>
         <span class="pl-wk"></span>
         <button class="pl-clear" hidden>Clear</button>
+        <button class="pl-play" type="button" aria-label="Play the season"><svg viewBox="0 0 12 12"><path d="M2 1l8 5-8 5z"/></svg></button>
+        <div class="pl-track"><input class="pl-range" type="range" min="0" max={LINES.weeks.length - 1} step="1" value={LINES.weeks.length - 1} aria-label="Week" /><i class="pl-rail"></i><i class="pl-fill"></i><span class="pl-ballw" set:html={BALL} /></div>
       </div>
-      <div class="pl-chips" style={`--per:${Math.ceil(LINES.teams.length / 2)}`}>{LINES.teams.map((t, i) => <Fragment>{phoneBreaks.has(i) && <i class="pl-br" aria-hidden="true" />}<button class="pl-chip" data-k={t.key} style={`--c:${t.color}`} aria-pressed="false"><i></i>{t.name}</button></Fragment>)}</div>
+      <div class="pl-chips" style={`--per:${Math.ceil(LINES.teams.length / 2)}`}>{LINES.teams.map((t, i) => <Fragment><button class="pl-chip" data-k={t.key} style={`--c:${t.color}`} aria-pressed="false"><i></i>{t.name}</button></Fragment>)}</div>
     </section>
 
     <div data-pane="stats" hidden>
       <section class="st-card st-box">
-        <div class="st-bh"><h2>Luck</h2><p>Your record if you'd played everyone every week, against the record you got.</p></div>
-        <div class="lk-head lk-grid"><span>Team</span><span>Record</span><span>All-play</span><span class="lk-c">Lucky or not</span><span></span></div>
-        {byLuck.map((x) => (
-          <div class="lk-grid lk-row">
+        <div class="st-bh"><div class="st-bt"><h2>Luck</h2><Fragment set:html={info('lk-info', 'About Luck')} /></div></div>
+        <div class="ib-box" id="lk-info" hidden><p>Your record if you'd played everyone every week (all-play), against the record you actually got.</p><p>+1.3 wins = about one more win than your scores earned. Negative = your scores deserved better. #1 = luckiest.</p></div>
+        <div class="lk-head lk-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">Record</button><button data-sort="ap">All-play</button><button class="lk-c on" data-sort="luck">Lucky or not</button><span></span></div>
+        {byLuck.map((x, i) => (
+          <div class="lk-grid lk-row xs-row" data-name={x.name} data-w={x.w - x.l / 100} data-ap={x.apPct} data-luck={x.luck}>
+            <span class="c-rk">{i + 1}</span>
             <span class="c-team"><Fragment set:html={face(x.key)} /><b>{x.name}</b></span>
             <span class="num">{x.w}-{x.l}</span>
             <span class="num">{x.apW}-{x.apL} <small>{Math.round(x.apPct * 100)}%</small></span>
             <span class="lk-bar"><i class={x.luck >= 0 ? 'up' : 'dn'} style={`--w:${(Math.abs(x.luck) / maxLuck * 50).toFixed(1)}%`}></i></span><span class={`lk-n ${x.luck >= 0 ? 'up' : 'dn'}`}><b>{x.luck >= 0 ? '+' : '−'}{Math.abs(x.luck).toFixed(1)} {Math.abs(x.luck) >= 0.95 && Math.abs(x.luck) < 1.05 ? 'win' : 'wins'}</b></span>
           </div>
         ))}
-        <p class="st-foot">+1.3 wins = about one more win than your scores earned. Negative = your scores deserved better.</p>
       </section>
 
       <section class="st-card st-box">
-        <div class="st-bh"><h2>Scoring</h2><p>How each team puts up points, and what it ran into.</p></div>
-        <div class="sc-head sc-grid"><span>Team</span><span>Avg</span><span>Faced</span><span>Steady?</span><span>Top</span><span>Bottom</span></div>
-        {byAvg.map((x) => (
-          <div class="sc-grid sc-row">
+        <div class="st-bh"><div class="st-bt"><h2>Scoring</h2><Fragment set:html={info('sc-info', 'About Scoring')} /></div></div>
+        <div class="ib-box" id="sc-info" hidden><p>Ranked by average points per week.</p><p><b>Faced</b> = average points scored against you; #1 = the toughest schedule. <b>Steady?</b> = how much your score swings week to week. <b>Top / Bottom</b> = weeks you had the league's highest / lowest score.</p></div>
+        <div class="sc-head sc-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button class="on" data-sort="avg">Avg</button><button data-sort="pa">Faced</button><button data-sort="sd" data-low>Steady?</button><button data-sort="top">Top</button><button data-sort="bottom">Bottom</button></div>
+        {byAvg.map((x, i) => (
+          <div class="sc-grid sc-row xs-row" data-name={x.name} data-avg={x.avg} data-pa={x.paAvg} data-sd={x.sd} data-top={x.top || 0} data-bottom={x.bottom || 0}>
+            <span class="c-rk">{i + 1}</span>
             <span class="c-team"><Fragment set:html={face(x.key)} /><b>{x.name}</b></span>
             <span class="num">{f2(x.avg)}</span>
-            <span class="num">{f2(x.paAvg)} <small>#{paRank[x.key]}</small></span>
+            <span class="num sc-pa">{f2(x.paAvg)}<em class="rk-dot" title="Faced rank">{paRank[x.key]}</em></span>
             <span><em class={`tag t-${steady(x.sd).toLowerCase()}`}>{steady(x.sd)}</em></span>
             <span class="num">{x.top || '—'}</span>
             <span class="num">{x.bottom || '—'}</span>
           </div>
         ))}
-        <p class="st-foot">Faced = average points scored against you (#1 = toughest schedule). Top / Bottom = weeks with the league's highest / lowest score.</p>
       </section>
 
-      <section class="st-card st-box">
-        <div class="st-bh"><h2>Head to head</h2><p>This season. Read across: the row's team against the column's.</p></div>
-        <div class="h2h-wrap"><table class="h2h">
-          <thead><tr><th></th>{KEYS.map((k) => <th set:html={face(k, 'h2h-av')} />)}</tr></thead>
-          <tbody>{KEYS.map((a) => (
-            <tr><th><Fragment set:html={face(a, 'h2h-av')} /><span>{NAMES[a]}</span></th>{KEYS.map((b) => {
-              if (a === b) return <td class="self"></td>;
-              const [w, l] = H2H[a][b];
-              return <td class={!w && !l ? '' : w > l ? 'w' : l > w ? 'l' : 'sp'}>{!w && !l ? '' : `${w}-${l}`}</td>;
-            })}</tr>
-          ))}</tbody>
-        </table></div>
+      <section class="st-card st-box sw">
+        <div class="st-bh"><div class="st-bt"><h2>Schedule Swap</h2><Fragment set:html={info('sw-info', 'About Schedule Swap')} /></div></div>
+        <script type="application/json" id="sw-data" set:html={JSON.stringify({ ...SWAP_WEEKS, names: NAMES })} />
+        <div class="ib-box" id="sw-info" hidden><p>Your scores, someone else's schedule. Each week your score goes up against whoever that team played that week (and if that was you, you play them instead).</p><p>Pick a team to see its record with every schedule in the league, best first. The difference is against the record it really has. Tap a row to see every week: who you'd have played and the score.</p></div>
+        <div class="sw-pick" role="tablist" aria-label="Whose team" style={`--n:${KEYS.length};--nh:${Math.ceil(KEYS.length / 2)}`}>{KEYS.map((k, i) => <button class={`sw-who${i === 0 ? ' on' : ''}`} data-k={k} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={NAMES[k]}><Fragment set:html={face(k, 'sw-av')} /><span>{NAMES[k]}</span></button>)}</div>
+        {KEYS.map((a, i) => (
+          <div class="sw-list" data-k={a} hidden={i !== 0}>
+            <div class="sw-head sw-grid"><span></span><span>{NAMES[a]} with…</span><span>W-L</span><span>Change</span><span></span></div>
+            {swapList(a).map((x, j) => {
+              const d = x.w - realW[a];
+              return <button type="button" class={`sw-grid sw-row${x.own ? ' own' : ''}`} data-a={a} data-b={x.b} aria-expanded="false">
+                <span class="c-rk">{j + 1}</span>
+                <span class="c-team"><Fragment set:html={face(x.b)} /><b>{x.own ? 'Own' : `${NAMES[x.b]}'s`}</b></span>
+                <span class="num sw-rec">{rec(x)}</span>
+                <span class={`num sw-d ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}`}>{x.own ? '—' : d === 0 ? 'Same' : `${d > 0 ? '+' : '−'}${Math.abs(d)} ${Math.abs(d) === 1 ? 'win' : 'wins'}`}</span>
+                <span class="sw-arw" aria-hidden="true"></span>
+              </button>;
+            })}
+          </div>
+        ))}
       </section>
     </div>
 
     <section class="st-card st-box" data-pane="race" hidden>
-      <div class="st-bh"><h2>Playoff race</h2><p>Top {META.playoff} get in. {RACE.left} {RACE.left === 1 ? 'week' : 'weeks'} left{RACE.live ? `, Week ${RACE.week} live now` : ''}.</p></div>
+      <div class="st-bh"><div class="st-bt"><h2>Playoff race</h2><Fragment set:html={info('rc-info', 'About the playoff race')} /></div><p>Top {META.playoff} get in. {RACE.left} {RACE.left === 1 ? 'week' : 'weeks'} left{RACE.live ? `, Week ${RACE.week} live now` : ''}.</p></div>
+      <div class="ib-box" id="rc-info" hidden><p>Chances come from playing out the rest of the season {RACE.sims.toLocaleString()} times: this week from the live scores and what each team has left, later weeks from how each team has scored all year. Ties go to points for.</p><p>In / Out = locked no matter what. {RACE.known ? 'Clinches with = wins from your own games left that put you in, whatever everyone else does.' : 'The rest of the schedule isn\'t in yet, so later opponents are drawn at random for now.'}</p></div>
       <div class="rc-head rc-grid"><span></span><span>Team</span><span>W-L</span><span class="rc-now">Week {RACE.week}</span><span>Chance <span class="no-ph">to make it</span></span><span class="rc-one">#1 seed</span></div>
       {RACE.rows.map((x, i) => (
         <Fragment>
@@ -204,7 +218,6 @@ const KEYS = ROWS.map((r) => r.key);
           </div>
         </Fragment>
       ))}
-      <p class="st-foot">Chances come from playing out the rest of the season {RACE.sims.toLocaleString()} times: this week from the live scores and what each team has left, later weeks from how each team has scored all year. Ties go to points for. In / Out = locked no matter what. {RACE.known ? 'Clinches with = wins from your own games left that put you in, whatever everyone else does.' : 'The rest of the schedule isn\'t in yet, so later opponents are drawn at random for now.'}</p>
     </section>
   </div>
 </Base>
@@ -250,6 +263,58 @@ const KEYS = ROWS.map((r) => r.key);
   if (thumb) { thumb.style.transition = 'none'; place(); thumb.offsetWidth; thumb.style.transition = ''; }
   addEventListener('resize', place);
 
+  // (i) buttons: open / close their drop-down
+  root?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.ib') as HTMLElement | null;
+    if (!b) return;
+    const box = document.getElementById(b.getAttribute('aria-controls')!)!;
+    box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
+  });
+  // Luck + Scoring: every header sorts (tap again to flips); numbers down the left stay 1-10
+  root?.addEventListener('click', (e) => {
+    const h = (e.target as Element).closest('.xs-head button') as HTMLElement | null;
+    if (!h) return;
+    const box = h.closest('section')!, k = h.dataset.sort!;
+    const was = h.classList.contains('on'), low = k === 'name' || h.hasAttribute('data-low');
+    const dir = was ? (h.hasAttribute('data-up') ? -1 : 1) : (low ? 1 : -1);
+    const rows = [...box.querySelectorAll('.xs-row')] as HTMLElement[];
+    const after = rows[rows.length - 1].nextSibling;
+    const v = (r: HTMLElement) => (k === 'name' ? r.dataset.name! : +r.dataset[k]!);
+    rows.sort((a, b) => { const x = v(a), y = v(b); return (typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number)) * dir; });
+    rows.forEach((r, i) => { box.insertBefore(r, after); r.querySelector('.c-rk')!.textContent = String(i + 1); });
+    box.querySelectorAll('.xs-head button').forEach((x) => { x.classList.toggle('on', x === h); x.toggleAttribute('data-up', x === h && dir === 1); });
+  });
+  // Schedule Swap: a row opens into the weeks (one open at a time)
+  const SW = JSON.parse(document.getElementById('sw-data')?.textContent || '{}');
+  const swFace = (k: string) => document.querySelector(`.sw-who[data-k="${k}"] .sw-av`)?.outerHTML.replace('sw-av', 'sw-fc') || '';
+  const f2c = (n: number) => n.toFixed(2);
+  function swWeeks(a: string, b: string) {
+    const rows = SW.weeks.map((wk: number) => {
+      let o = SW.opp[b][wk]; if (!o) return '';
+      if (o === a) o = b;
+      const me = SW.sc[wk][a], them = SW.sc[wk][o];
+      if (me == null || them == null) return '';
+      const r = me > them ? 'W' : me < them ? 'L' : 'T';
+      return `<div class="sw-wk"><span class="sw-wn">Wk ${wk}</span><span class="c-team">${swFace(o)}<b>${SW.names[o]}</b></span><span class="num">${f2c(me)} – ${f2c(them)}</span><span class="sw-r r-${r}">${r}</span></div>`;
+    }).join('');
+    return `<div class="sw-open">${rows}</div>`;
+  }
+  root?.addEventListener('click', (e) => {
+    const row = (e.target as Element).closest('.sw-row') as HTMLElement | null;
+    if (!row) return;
+    const open = row.getAttribute('aria-expanded') === 'true';
+    row.closest('.sw-list')!.querySelectorAll('.sw-row[aria-expanded=true]').forEach((x) => { x.setAttribute('aria-expanded', 'false'); if (x.nextElementSibling?.classList.contains('sw-open')) x.nextElementSibling.remove(); });
+    if (open) return;
+    row.setAttribute('aria-expanded', 'true');
+    row.insertAdjacentHTML('afterend', swWeeks(row.dataset.a!, row.dataset.b!));
+  });
+  // Schedule Swap: pick whose team
+  document.querySelector('.sw-pick')?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.sw-who') as HTMLElement | null;
+    if (!b) return;
+    document.querySelectorAll('.sw-who').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    document.querySelectorAll<HTMLElement>('.sw-list').forEach((l) => (l.hidden = l.dataset.k !== b.dataset.k));
+  });
   // ---------- Power Lines ----------
   // Same feel as the home page's lines: smooth curves (cubic, handles 0.42 of a column), the face
   // rides the head of each line, and the football scrubs time (exponential chase, like home).
@@ -534,37 +599,56 @@ const KEYS = ROWS.map((r) => r.key);
   .pl-svg .ln circle{stroke:#fff;stroke-width:1.5}
   /* the scrubber: the profile song bar (gray line, charcoal fill, the football) */
   .pl-scrub{display:flex;align-items:center;gap:14px;margin-top:14px}
-  .pl-play{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+  .pl-play{order:1;flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
   .pl-play svg{width:12px;height:12px;fill:currentColor;margin-left:1px}
   @media (hover:hover){.pl-play:hover{background:var(--mint);color:var(--ink)}}
-  .pl-track{--p:1;position:relative;flex:1;height:30px;margin:0 15px}
+  .pl-track{--p:1;order:2;position:relative;flex:1;height:30px}
   .pl-rail,.pl-fill{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;pointer-events:none}
   .pl-rail{right:0;background:#bababa}
-  .pl-fill{width:calc(var(--p) * 100%);background:var(--ink);height:4px;margin-top:-2px}
-  .pl-ballw{position:absolute;top:50%;left:calc(var(--p) * 100%);width:30px;height:19px;transform:translate(-50%,-50%);pointer-events:none}
+  .pl-fill{width:calc(15px + var(--p) * (100% - 30px));background:var(--ink);height:4px;margin-top:-2px}
+  .pl-ballw{position:absolute;top:50%;left:calc(15px + var(--p) * (100% - 30px));width:30px;height:19px;transform:translate(-50%,-50%);pointer-events:none}
   .pl-ball{display:block;width:100%;height:100%}
-  .pl-range{position:absolute;inset:0 -15px;width:calc(100% + 30px);height:100%;margin:0;opacity:0;cursor:grab;touch-action:none}
+  .pl-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;touch-action:none}
   .pl-range:active{cursor:grabbing}
-  .pl-wk{flex:none;min-width:70px;text-align:right;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
+  .pl-wk{order:3;flex:none;min-width:70px;text-align:right;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
   /* names: 2 even rows of 5 (phones: 4 / 3 / 3), every row filled edge to edge */
   .pl-chips{--gap:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap);margin-top:14px}
-  .pl-chip{flex:0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));justify-content:center;min-width:0;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;background:var(--soft);padding:9px calc(10px - .04em) 9px 10px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:opacity .2s,background-color .2s}
-  .pl-chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .pl-chip{position:relative;flex:0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));justify-content:center;min-width:0;display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;background:var(--soft);padding:9px calc(10px - .04em) 9px 10px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:opacity .2s,background-color .2s}
+  .pl-chip i{position:absolute;left:14px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .pl-chip{padding-left:28px!important;padding-right:calc(28px - .04em)!important}
   .pl-chip[aria-pressed=true]{background:var(--ink);color:#fff}
   .pl-chip.dim{opacity:.55}
-  .pl-clear{flex:none;margin:0;border:0;background:none;padding:4px 8px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;text-decoration:underline;color:var(--mute);cursor:pointer}
+  .pl-clear{order:4;flex:none;margin:0;border:0;background:none;padding:4px 8px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;text-decoration:underline;color:var(--mute);cursor:pointer}
   .pl-clear[hidden]{display:none}
   .pl-br{display:none}
   @media (hover:hover){.pl-chip:hover{background:var(--mintp)}.pl-chip[aria-pressed=true]:hover{background:var(--ink)}}
   @media (max-width:600px){
     .pl-title h2{font-size:18px}.pl-svg .rk{font-size:11px}
     .pl-chips{--gap:6px}
-    .pl-chip{flex-basis:calc((100% - 2 * var(--gap)) / 3);font-size:11px;padding:9px calc(8px - .04em) 9px 8px;gap:6px}
-    .pl-br{display:block;flex-basis:100%;height:0}
-    /* the week sits above the bar (Clear beside it), so the bar runs the full width */
-    .pl-scrub{flex-wrap:wrap;row-gap:6px}
-    .pl-wk{order:-2;flex:1 0 calc(100% - 90px);text-align:left;font-size:13px}
-    .pl-clear{order:-1}
+    .st-card.pl{padding:20px 16px 18px}
+    .pl-top{gap:16px}
+    .pl-chip{flex-basis:calc((100% - var(--gap)) / 2);font-size:12px;padding:10px calc(10px - .04em) 10px 10px;gap:7px}
+    /* week + Clear + play on one row, the bar under them, starting where the week label starts */
+    .pl-scrub{flex-wrap:wrap;row-gap:8px;column-gap:12px}
+    .pl-wk{order:1;flex:1 1 auto;text-align:left;font-size:14px;min-width:0}
+    .pl-clear{order:2}
+    .pl-play{order:3;width:32px;height:32px}
+    .pl-track{order:4;flex:0 0 100%;margin:0}
+    .sw .sw-pick{grid-template-columns:repeat(var(--nh,5),minmax(0,1fr));row-gap:10px}
+    .sw .sw-av{width:44px;height:44px}
+    .sw .sw-pick{column-gap:2px}
+    .sw .sw-who{font-size:9px;letter-spacing:.02em;padding:6px 0}
+    .sw .sw-grid{grid-template-columns:18px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
+    .sw .sw-row .c-team b{font-size:13px}
+    .sw .sw-open{padding:4px 10px}
+    .sw .sw-wk{grid-template-columns:36px minmax(0,1fr) auto 22px;column-gap:6px;font-size:12px}
+    .sw .sw-wk .c-team{gap:6px}
+    .sw .sw-wk .c-team b{font-size:11px;letter-spacing:.02em}
+    .sw .sw-wn{font-size:10px;white-space:nowrap}
+    .sw .sw-fc{width:22px;height:22px}
+    .sw .sw-r{width:22px;height:22px;font-size:11px}
+    .sw-row{font-size:13px}.sw-row .c-team b{font-size:14px}
+    .sw-d{font-size:12px}
   }
   @media (max-width:1100px){.st-grid{grid-template-columns:28px minmax(150px,1.6fr) minmax(46px,.8fr) minmax(44px,.7fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(70px,1.1fr) minmax(34px,.6fr) 70px 20px;column-gap:8px}}
   @media (max-width:860px){
@@ -604,13 +688,14 @@ const KEYS = ROWS.map((r) => r.key);
   }
 
   .st-box{margin-bottom:22px;padding:22px 24px 18px}
-  .st-bh{display:flex;align-items:baseline;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;margin:0 0 10px}
+  .st-bh{display:flex;align-items:center;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;margin:0 0 10px}
   .st-bh h2{margin:0;font:400 22px/1 var(--R);text-transform:uppercase;letter-spacing:.03em}
   .st-bh p{margin:0;font-size:13px;color:var(--mute)}
   .num{font-variant-numeric:tabular-nums}
   .num small,.rc-now small{font-size:11px;color:var(--mute);margin-left:4px}
-  .lk-grid{display:grid;grid-template-columns:minmax(150px,1.2fr) 70px 110px minmax(0,2fr) 86px;align-items:center;column-gap:16px;padding:8px 0}
-  .sc-grid{display:grid;grid-template-columns:minmax(150px,1.4fr) 80px 110px 90px 56px 64px;align-items:center;column-gap:16px;padding:8px 0}
+  .lk-grid{display:grid;grid-template-columns:28px minmax(150px,1.2fr) 70px 110px minmax(0,2fr) 86px;align-items:center;column-gap:16px;padding:8px 0}
+  .sc-grid{display:grid;grid-template-columns:28px minmax(150px,240px) repeat(5,minmax(0,1fr));align-items:center;column-gap:12px;padding:8px 0}
+  .sc-grid>:nth-child(n+3){text-align:center}
   .rc-grid{display:grid;grid-template-columns:28px minmax(150px,1.2fr) 52px 190px minmax(0,1.6fr) 70px;align-items:center;column-gap:16px;padding:8px 0}
   .lk-head,.sc-head,.rc-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
   .lk-row,.sc-row,.rc-row{border-top:1px solid var(--panel);font-size:15px}
@@ -624,6 +709,53 @@ const KEYS = ROWS.map((r) => r.key);
   .lk-n b{font-weight:700}
   .ph-only{display:none}
   @media (max-width:600px){.ph-only{display:inline}.no-ph{display:none}}
+  .st-bt{display:flex;align-items:center;gap:10px}
+  .ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);font:italic 700 13px/1 Georgia,serif;padding:0;display:grid;place-items:center;cursor:pointer}
+  .ib[aria-expanded=true]{background:var(--ink);color:#fff}
+  @media (hover:hover){.ib:hover{background:var(--mint);color:var(--ink)}}
+  .ib-box{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45}
+  .ib-box p{margin:0 0 6px}.ib-box p:last-child{margin:0}
+  .sw-pick{display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));gap:6px;margin:4px 0 14px}
+  .sw-who{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:6px 2px;border-radius:14px;cursor:pointer;font:400 10px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);min-width:0}
+  .sw-who span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sw-av{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 3px transparent;transition:box-shadow .2s}
+  .sw-who.on{color:var(--ink)}
+  .sw-who.on .sw-av{box-shadow:0 0 0 3px var(--mint)}
+  @media (hover:hover){.sw-who:hover{background:var(--mintp)}}
+  .sw-grid{display:grid;grid-template-columns:28px minmax(150px,1.4fr) minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:12px;padding:8px 0}
+  .sw-grid>:nth-child(n+3){text-align:center}
+  .sw-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
+  .sw-row{border-top:1px solid var(--panel);font-size:15px}
+  .sw-head + .sw-row{border-top:0}
+  .sw-row.own{background:var(--soft);border-radius:14px;border-top-color:transparent}
+  .sw-row.own + .sw-row{border-top-color:transparent}
+  .sw-rec{font-weight:700}
+  .sw-d{font-size:13px;white-space:nowrap}
+  .sw-d.up::before,.sw-d.dn::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .sw-d.up::before{background:#2eb57b}.sw-d.dn::before{background:var(--loss)}
+  .xs-head button{position:relative;border:0;background:none;padding:6px 0;margin:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;white-space:nowrap;justify-self:center;transition:color .2s}
+  .xs-head .c-team{justify-self:start}
+  .xs-head button.on{color:var(--ink)}
+  .xs-head button.on::after{content:'';position:absolute;left:calc(100% + 4px);top:50%;margin-top:-2px;border:4px solid transparent;border-top:5px solid currentColor;border-bottom:0}
+  .xs-head button.on[data-up]::after{border-top:0;border-bottom:5px solid currentColor}
+  @media (hover:hover){.xs-head button:hover{color:var(--ink)}}
+  .lk-head .lk-c{justify-self:center}
+  .sc-pa{white-space:nowrap}
+  .rk-dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;margin-left:6px;border-radius:999px;background:var(--panel);color:var(--mute);font:400 10px/1 var(--R);font-style:normal;letter-spacing:0;vertical-align:1px}
+  button.sw-row{width:100%;padding-right:10px;border:0;border-top:1px solid var(--panel);background:none;font:inherit;font-size:15px;color:inherit;text-align:left;cursor:pointer;position:relative}
+  .sw-grid{grid-template-columns:28px minmax(150px,1.4fr) minmax(0,1fr) minmax(0,1fr) 16px}
+  .sw-head{grid-template-columns:28px minmax(150px,1.4fr) minmax(0,1fr) minmax(0,1fr) 16px}
+  .sw-arw{width:9px;height:9px;border-right:1.5px solid #b9b9b6;border-bottom:1.5px solid #b9b9b6;transform:rotate(45deg) translateY(-3px);justify-self:center;transition:transform .2s}
+  .sw-row[aria-expanded=true] .sw-arw{transform:rotate(225deg) translate(-2px,-1px)}
+  @media (hover:hover){button.sw-row:hover{background:var(--mintp);border-radius:14px}}
+  .sw-open{margin:2px 0 10px;padding:6px 14px;border-radius:14px;background:var(--soft)}
+  .sw-wk{display:grid;grid-template-columns:52px minmax(0,1fr) auto 26px;align-items:center;column-gap:12px;padding:6px 0;border-top:1px solid #fff;font-size:14px}
+  .sw-wk:first-child{border-top:0}
+  .sw-wn{white-space:nowrap;font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .sw-wk .c-team b{font:400 13px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
+  .sw-fc{width:28px;height:28px;flex:none}
+  .sw-r{justify-self:center;font:400 12px/1 var(--R);width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+  .r-W{background:var(--mint)}.r-L{background:#ffd5db}.r-T{background:var(--panel)}
   .tag{display:inline-block;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px calc(9px - .06em) 5px 9px;background:var(--soft)}
   .t-steady{background:var(--mintp);box-shadow:inset 0 0 0 2px var(--mint)}
   .t-swingy{background:#fff0f2;box-shadow:inset 0 0 0 2px #ffc2cb}
@@ -654,16 +786,17 @@ const KEYS = ROWS.map((r) => r.key);
   .rc-bar i{position:absolute;left:0;top:50%;transform:translateY(-50%);height:14px;width:calc((100% - 58px) * var(--w) / 100%);border-radius:999px;background:var(--mint)}
   .rc-bar b{width:46px;text-align:right;font:400 15px/1 var(--R)}
   @media (max-width:860px){
-    .lk-grid{grid-template-columns:minmax(0,1.2fr) 46px minmax(0,1.4fr) 70px}.lk-grid>:nth-child(3){display:none}
-    .sc-grid{grid-template-columns:minmax(0,1.4fr) 64px 92px 74px}.sc-grid>:nth-child(5),.sc-grid>:nth-child(6){display:none}
+    .lk-grid{grid-template-columns:26px minmax(0,1.2fr) 46px minmax(0,1.4fr) 70px}.lk-grid>:nth-child(4){display:none}
+    .sc-grid{grid-template-columns:26px minmax(0,1.3fr) repeat(3,minmax(0,1fr))}.sc-grid>:nth-child(6),.sc-grid>:nth-child(7){display:none}
     .rc-grid{grid-template-columns:24px minmax(0,1.2fr) 44px minmax(0,1.3fr)}.rc-now,.rc-one{display:none}
   }
   @media (max-width:600px){
     .st-box{padding:16px 12px 12px}
     .lk-row,.sc-row,.rc-row{font-size:13px}
-    .sc-grid{grid-template-columns:minmax(0,1fr) 56px 66px;column-gap:8px}.sc-grid>:nth-child(4){display:none}
+    .sc-grid{grid-template-columns:20px minmax(0,1fr) 64px 64px;column-gap:8px}.sc-grid>:nth-child(5){display:none}
+    .sc-grid{grid-template-columns:20px minmax(0,1fr) 56px 82px;column-gap:6px}
     .lk-grid,.rc-grid{column-gap:8px}
-    .lk-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 62px}.lk-grid>:nth-child(2){display:none}
+    .lk-grid{grid-template-columns:20px minmax(0,1.5fr) minmax(0,1fr) 62px}.lk-grid>:nth-child(3),.lk-grid>:nth-child(4){display:none}
     .lk-head .lk-c{visibility:hidden}
     .rc-grid{grid-template-columns:20px minmax(0,1fr) 64px}.rc-grid>:nth-child(3){display:none}
     .rc-head>:nth-child(5){text-align:center}
