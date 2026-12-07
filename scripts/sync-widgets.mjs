@@ -16,6 +16,8 @@ const FILES = [
   'player-profiles.html',
   'site-player-profiles.html',
   'site-record-book.html',   // the new site's copies (player-profiles.html, record-book.html stay as the Wix site shows them)
+  'site-squid-game.html',    // new-site copy of squid-game.html: fed by src/lib/squid.js, not the Wix collection
+  'site-squid-duel-widget.html', // new-site copy of the home Squid box, same
   'standings-and-power-lines.html',
   'dk-block.html',
   'profile-stats.html',

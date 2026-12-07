@@ -29,7 +29,14 @@ import WhatsNew from '../components/WhatsNew.astro';
       { const wn = document.getElementById('wn'), t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap'); if (wn && t) t.after(wn); }
     </script>
     <Widget file="top-players.html" id="dot-pot" label="The Dot Pot" width={905} />
-    <Widget file="squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />
+    <Widget file="site-squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />
+    <script>
+      // the home Squid box: the real season (scores + duel picks + rulings), not the widget's sample
+      import { loadSquid } from '../lib/squid.js';
+      (window as any).S4_SQUID_HQ = import.meta.env.BASE_URL.replace(/\/$/, '') + '/squid-game/';
+      const go = () => loadSquid().then((S) => { (window as any).S4_SQUID = S.board; dispatchEvent(new CustomEvent('s4-squid', { detail: S.board })); }).catch(() => {});
+      go(); setInterval(go, 5 * 60000);
+    </script>
     <Widget file="site-player-profiles.html" id="profiles" label="Player profiles" width={980} />
     <Widget file="standings-and-power-lines.html" id="standings" label="Standings and power lines" width={944} />
     <BonusSection />

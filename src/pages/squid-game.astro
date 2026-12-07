@@ -1,0 +1,33 @@
+---
+// Squid Game: the board is 440-data docs/site-squid-game.html (the new site's copy of the Wix
+// board; the Wix one stays as it is). The season itself is worked out here from the weekly scores,
+// the duel picks and the commish's rulings (src/lib/squid.js + squid-engine.js; rules in the
+// Constitution; weeks from src/data/league.js SQUID). Panels above the board appear only for the
+// person who has something to do: a token holder picking an opponent, a team picked twice, a tie.
+import Base from '../layouts/Base.astro';
+import Widget from '../components/Widget.astro';
+---
+<Base title="Squid Game">
+  <div class="s4-squid">
+    <div id="sqActions" aria-live="polite"></div>
+    <Widget file="site-squid-game.html" id="squid-game" label="Squid Game" />
+  </div>
+</Base>
+<script>
+  import { startSquidPage } from '../lib/squid.js';
+  startSquidPage();
+</script>
+<style is:global>
+  .s4-squid{padding:0 0 72px}
+  #sqActions:empty{display:none}
+  .sq-act{background:var(--panel);border-radius:20px;padding:22px 22px 24px;margin:0 auto 28px;max-width:860px}
+  .sq-act h2{margin:0 0 8px;font:400 26px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+  .sq-act p{margin:0 0 16px;line-height:1.45}
+  .sq-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .sq-opts button{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:400 15px/1 var(--display);letter-spacing:.04em;cursor:pointer;box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .2s}
+  .sq-opts img{width:44px;height:44px;border-radius:50%;flex:none}
+  .sq-opts button{min-width:0}.sq-opts span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (hover:hover){.sq-opts button:hover{box-shadow:inset 0 0 0 3px var(--ink)}}
+  .sq-go{display:inline-block;padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;font:400 15px/1 var(--display);letter-spacing:.04em;text-decoration:none}
+  @media (max-width:600px){.sq-act{padding:18px 16px 20px}.sq-act h2{font-size:22px}.sq-opts{grid-template-columns:1fr 1fr;gap:8px}.sq-opts button{font-size:13px;gap:8px;padding:6px 8px 6px 6px}.sq-opts img{width:36px;height:36px}}
+</style>

@@ -185,6 +185,19 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `records.json` + `boxscores/<id>.json`. With a mouse and 1100px+ of room it draws a wide layout (drawWide: 1 unit =
   2px; standings | spotlight, menu | record | box score) and the page runs to 1200px. Phone/iPad keep the old layout.
   widget.js also points code-built folder paths ("avatars-profile/" + who + ".svg") at 440-data.
+- `src/pages/squid-game.astro` + `src/lib/squid.js` + `src/lib/squid-engine.js` — Squid Game. The season is WORKED OUT from
+  the weekly scores (history/matchups.json + squid-scores.json) + duel picks (Supabase `squid_duels`) + rulings (`squid_rulings`),
+  following the Constitution's rules (tokens weeks 1-3 skipping past holders; low score out from week 4; Redemption Duels incl.
+  two challengers on one team, token passing to a challenged team that never had one; tokens die at the final three; final week =
+  elimStartWeek + teams - 2, so 14 with 12 teams). Settings in `src/data/league.js` (SQUID). Exact ties wait for a ruling
+  (Rock Paper Scissors best of 7, recorded by the commish). Board = 440-data `site-squid-game.html` (copy of the Wix board, fed by
+  the 's4-squid' event; never edit squid-game.html), home box = `site-squid-duel-widget.html`. A token holder who goes out picks
+  his opponent on the page (`squid_pick`; final once made; everyone gets a bell notice kind 'squid'); a team picked twice chooses
+  (`squid_choose`). Migration 023. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
+- `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
+  the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
+  the season log. Add other hand jobs here as sections.
+- `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
