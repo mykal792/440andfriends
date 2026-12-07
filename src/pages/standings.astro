@@ -188,12 +188,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         <div class="sw-pick" role="tablist" aria-label="Whose team" style={`--n:${KEYS.length};--nh:${Math.ceil(KEYS.length / 2)}`}>{KEYS.map((k, i) => <button class={`sw-who${i === 0 ? ' on' : ''}`} data-k={k} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={NAMES[k]}><Fragment set:html={face(k, 'sw-av')} /><span>{NAMES[k]}</span></button>)}</div>
         {KEYS.map((a, i) => (
           <div class="sw-list" data-k={a} hidden={i !== 0}>
-            <div class="sw-head sw-grid"><span></span><span>{NAMES[a]} with…</span><span>W-L</span><span class="sw-fa">Faced</span><span>Change</span><span></span></div>
+            <div class="sw-head sw-grid"><span></span><span class="sw-hl"><span class="no-ph">If {NAMES[a]} swapped schedules with…</span><span class="ph-only">{NAMES[a]} with…</span></span><span>W-L</span><span class="sw-fa">Faced</span><span>Change</span><span></span></div>
             {swapList(a).map((x, j) => {
               const d = x.w - realW[a];
               return <button type="button" class={`sw-grid sw-row${x.own ? ' own' : ''}`} data-a={a} data-b={x.b} aria-expanded="false">
                 <span class="c-rk">{j + 1}</span>
-                <span class="c-team"><Fragment set:html={face(x.b)} /><b>{x.own ? 'Own' : `${NAMES[x.b]}'s`}</b></span>
+                <span class="c-team"><Fragment set:html={face(x.b)} /><b>{x.own ? 'Own' : <Fragment><span class="no-ph">{NAMES[x.b]}</span><span class="ph-only">{NAMES[x.b]}'s</span></Fragment>}</b></span>
                 <span class="num sw-rec">{rec(x)}</span>
                 <span class="num sw-fa">{f2(x.pa)}</span>
                 <span class={`num sw-d ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}`}>{x.own ? '—' : d === 0 ? 'Same' : `${d > 0 ? '+' : '−'}${Math.abs(d)} ${Math.abs(d) === 1 ? 'win' : 'wins'}`}</span>
@@ -732,6 +732,8 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   @media (hover:hover){.sw-who:hover{background:var(--mintp)}}
   .sw-grid{display:grid;grid-template-columns:28px minmax(150px,1.4fr) minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:12px;padding:8px 0}
   .sw-grid>:nth-child(n+3){text-align:center}
+  .sw-hl{white-space:nowrap}
+  .rc-grid>.rc-one{text-align:center}
   .sw-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
   .sw-row{border-top:1px solid var(--panel);font-size:15px}
   .sw-head + .sw-row{border-top:0}
