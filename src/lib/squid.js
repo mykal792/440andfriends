@@ -1,14 +1,13 @@
 // Squid Game: works out the season from the weekly scores + duel picks + rulings
 // (squid-engine.js) and hands it to the board (440-data site-squid-game.html, window
 // event 's4-squid'). Also the panels only one person sees: a token holder who owes a pick,
-// a team that two challengers picked, and the two teams in a tie.
+// and a team that two challengers picked.
 import { sb, currentMember } from './supabase.js';
 import { DATA_URL } from '../data/pages.js';
 import { SQUID } from '../data/league.js';
 import { runSquid, boardState, scoresFromHistory } from './squid-engine.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const BASE_URL = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const KNOWN_DUELS = { 2026: [{ week: 7, challenger: 'garrett', challenged: 'scarpitti' }, { week: 10, challenger: 'scarpitti', challenged: 'schilling' }] };
 
@@ -60,14 +59,7 @@ function panels(S, me) {
       <div class="sq-opts">${c.challengers.map((id) => `<button type="button" data-take="${id}"><img src="${DATA_URL}avatars/${id}.svg" alt="" width="44" height="44"><span>${esc(nameOf(S, id))}</span></button>`).join('')}</div>
     </section>`);
   }
-  for (const t of S.run.ties.filter((x) => x.ids.includes(me.key))) {
-    const opp = t.ids.filter((id) => id !== me.key).map((id) => esc(nameOf(S, id))).join(' and ');
-    out.push(`<section class="sq-act">
-      <h2>It's a tie</h2>
-      <p>${esc(t.context)}: you and ${opp} finished on exactly the same score. It's settled by Rock Paper Scissors, <b>best of ${SQUID.tieBreak.bestOf}</b>. Play it, and the commish records the winner.</p>
-      <a class="sq-go" href="${BASE_URL}/rps/">Play Rock Paper Scissors</a>
-    </section>`);
-  }
+  // ties never get a panel: the commish records the Rock Paper Scissors result on his page (rules: How it works)
   return out.join('');
 }
 
