@@ -165,3 +165,11 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-1tm{margin:0;font:400 11px/1 var(--R);letter-spacing:.05em;color:var(--mute)}
 .dr-1mgr{width:100%;display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:10px;border-top:2px solid var(--panel);font:600 12.5px/1 var(--M);letter-spacing:.03em;text-transform:uppercase}
 @media (max-width:600px){.dr-1{flex-basis:150px}.dr-1row{gap:10px}}
+
+/* ---- Draft Home header: the owner's lockup (title + laptop), centered, no rule under it ---- */
+.dr-hero{display:flex;justify-content:center;align-items:flex-end;gap:.26em;margin:0 0 36px;font-size:clamp(27px,4.4vw,51px)}
+.dr-hero h1{margin:0;font:400 1em/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+@supports (text-box:trim-both cap alphabetic){.dr-hero h1{text-box:trim-both cap alphabetic}}
+.dr-hero-art{flex:none;width:3.41em;height:1.385em;display:block}
+.dr-hero-art svg{display:block;width:100%;height:100%}
+@media (max-width:600px){.dr-hero{margin-bottom:26px}}
