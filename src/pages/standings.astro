@@ -765,6 +765,17 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .sw-on{text-align:left;padding-left:var(--nm,52px);font:400 13px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sw-me{font-weight:700}.sw-them{color:var(--mute)}
   .sw-wh .sw-on{font:inherit;letter-spacing:0;text-transform:none}
+  /* iPad / desktop: the opened schedule is its own narrower block, centered, week + opponent as a pair */
+  @media (min-width:601px){
+    .sw-open{max-width:600px;margin:4px auto 14px;padding:6px 0}
+    .sw-open .sw-wk{grid-template-columns:36px minmax(0,1fr) 92px 92px 84px;column-gap:14px;padding:10px 22px}
+    .sw-open .sw-wh{padding:12px 22px 6px}
+    .sw-open .sw-wk>:nth-child(6){display:none}
+    .sw-open .sw-wn{justify-self:end}
+    .sw-open .sw-wh>:first-child{text-align:right}
+    .sw-open .sw-on{padding-left:0}
+    .sw-open .sw-wk + .sw-wk::before{left:22px;right:22px}
+  }
   .sw-wk>:nth-child(5){display:grid;place-items:center}
   .sw-r{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;width:58px;box-sizing:border-box;padding:6px calc(0px - .06em) 6px 0;border-radius:999px;display:block;text-align:center}
   .r-W{background:var(--mint)}.r-L{background:#ffd5db}.r-T{background:var(--panel)}
