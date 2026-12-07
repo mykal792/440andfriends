@@ -65,6 +65,20 @@ console.log(`Widgets synced from 440-data: ${updated} updated.`);
     } catch (e) { if (fs.existsSync(dest)) have.push(y); console.log(`  keep  draft-${y}-first-round.html (${e.message})`); }
   }
   if (years.length) fs.writeFileSync(path.join(DEST, 'draft-years.json'), JSON.stringify(have));
+  // each year's 1st overall pick drawing (440-data docs/Draft/first-overall/<year>.svg) -> src/data/live/draft-no1/
+  const no1 = path.join(DATA_DEST, 'draft-no1'); fs.mkdirSync(no1, { recursive: true });
+  let n1 = 0;
+  for (const y of years) {
+    const dest = path.join(no1, `${y}.svg`);
+    try {
+      const r = await fetch(SOURCE + `Draft/first-overall/${y}.svg?t=` + Date.now(), { signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) { if (fs.existsSync(dest)) fs.rmSync(dest); continue; }
+      if (!r.ok) throw new Error(r.status);
+      const svg = await r.text();
+      if (svg.includes('<svg')) { fs.writeFileSync(dest, svg); n1++; }
+    } catch (e) { console.log(`  keep  draft-no1/${y}.svg (${e.message})`); }
+  }
+  console.log(`No. 1 pick drawings: ${n1}.`);
   console.log(`Draft first-round cards: ${have.join(', ') || 'none'}.`);
 }
 

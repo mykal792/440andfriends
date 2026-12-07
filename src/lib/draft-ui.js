@@ -37,3 +37,15 @@ const fit = () => document.querySelectorAll('.dr-fit[data-full]').forEach((b) =>
 fit(); document.fonts?.ready.then(fit);
 document.addEventListener('click', (e) => { if (e.target.closest('.dr-seg')) requestAnimationFrame(fit); });
 let ft = 0; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(fit, 120); });
+
+// No. 1 picks: Show all / Show fewer
+document.querySelectorAll('.dr-more').forEach((b) => {
+  const rows = [...b.closest('.dr-card').querySelectorAll('.dr-1')];
+  const label = b.querySelector('span'), all = label.textContent;
+  b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open)); label.textContent = open ? 'Show fewer' : all;
+    rows.forEach((r, i) => { if (i >= 5) r.hidden = !open; });
+    fit();
+  });
+});
