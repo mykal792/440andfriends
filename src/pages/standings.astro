@@ -152,7 +152,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       <section class="st-card st-box">
         <div class="st-bh"><div class="st-bt"><h2>Luck</h2><Fragment set:html={info('lk-info', 'About Luck')} /></div></div>
         <div class="ib-box" id="lk-info" hidden><p>Your record if you'd played everyone every week (all-play), against the record you actually got.</p><p>+1.3 wins = about one more win than your scores earned. Negative = your scores deserved better. #1 = luckiest.</p></div>
-        <div class="lk-head lk-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">Record</button><button data-sort="ap">All-play</button><button class="lk-c on" data-sort="luck">Lucky or not</button><span></span></div>
+        <div class="lk-head lk-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button data-sort="w">Record</button><button data-sort="ap">All-play</button><span class="lk-c">Lucky or not</span><button class="lk-nh on" data-sort="luck">+/−</button></div>
         {byLuck.map((x, i) => (
           <div class="lk-grid lk-row xs-row" data-name={x.name} data-w={x.w - x.l / 100} data-ap={x.apPct} data-luck={x.luck}>
             <span class="c-rk">{i + 1}</span>
@@ -166,8 +166,8 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
 
       <section class="st-card st-box">
         <div class="st-bh"><div class="st-bt"><h2>Scoring</h2><Fragment set:html={info('sc-info', 'About Scoring')} /></div></div>
-        <div class="ib-box" id="sc-info" hidden><p>Ranked by average points per week. Tap any header to sort by it.</p><p><b>Faced</b> = average points scored against you (sort it to see the toughest schedules). <b>Steady?</b> = how much your score swings week to week. <b>Top / Bottom</b> = weeks you had the league's highest / lowest score.</p></div>
-        <div class="sc-head sc-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button class="on" data-sort="avg">Avg</button><button data-sort="pa">Faced</button><button data-sort="sd" data-low>Steady?</button><button data-sort="top">Top</button><button data-sort="bottom">Bottom</button></div>
+        <div class="ib-box" id="sc-info" hidden><p>Ranked by average points per week. Tap any header to sort by it.</p><p><b>Faced</b> = average points scored against you (sort it to see the toughest schedules). <b>Steady?</b> = how much your score changes from week to week:</p><ul><li><b>Steady</b>: one of the 4 teams whose scores change the least</li><li><b>Middle</b>: in between</li><li><b>Swingy</b>: one of the 4 teams whose scores jump around the most</li></ul><p><b>Top 3</b> = weeks your score was one of the 3 highest in the league. <b>Bottom 3</b> = weeks it was one of the 3 lowest.</p></div>
+        <div class="sc-head sc-grid xs-head"><span></span><button class="c-team" data-sort="name">Team</button><button class="on" data-sort="avg">Avg</button><button data-sort="pa">Faced</button><button data-sort="sd" data-low>Steady?</button><button data-sort="top">Top 3</button><button data-sort="bottom">Bottom 3</button></div>
         {byAvg.map((x, i) => (
           <div class="sc-grid sc-row xs-row" data-name={x.name} data-avg={x.avg} data-pa={x.paAvg} data-sd={x.sd} data-top={x.top || 0} data-bottom={x.bottom || 0}>
             <span class="c-rk">{i + 1}</span>
@@ -644,6 +644,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .sw .sw-pick{column-gap:2px}
     .sw .sw-who{font-size:9px;letter-spacing:.02em;padding:6px 0}
     .sw .sw-fa{display:none}
+    .sw button.sw-row{padding-right:16px}
     .sw .sw-grid{grid-template-columns:24px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
     .sw .sw-row .c-team b{font-size:13px}
     /* the weeks get their own columns on phones: no faces, you / them side by side */
@@ -698,7 +699,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .st-bh p{margin:0;font-size:13px;color:var(--mute)}
   .num{font-variant-numeric:tabular-nums}
   .num small,.rc-now small{font-size:11px;color:var(--mute);margin-left:4px}
-  .lk-grid{display:grid;grid-template-columns:28px minmax(150px,1.2fr) 70px 110px minmax(0,2fr) 86px;align-items:center;column-gap:16px;padding:8px 0}
+  .lk-grid{display:grid;grid-template-columns:28px minmax(150px,1.2fr) 70px 110px minmax(0,2fr) 96px;align-items:center;column-gap:16px;padding:8px 0}
   .sc-grid{display:grid;grid-template-columns:28px minmax(150px,240px) repeat(5,minmax(0,1fr));align-items:center;column-gap:12px;padding:8px 0}
   .sc-grid>:nth-child(n+3){text-align:center}
   .rc-grid{display:grid;grid-template-columns:28px minmax(150px,1.2fr) 52px 190px minmax(0,1.6fr) 70px;align-items:center;column-gap:16px;padding:8px 0}
@@ -710,7 +711,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .lk-bar i{position:absolute;top:6px;height:14px;width:var(--w);border-radius:999px}
   .lk-bar i.up{left:50%;background:var(--mint)}
   .lk-bar i.dn{right:50%;background:var(--loss)}
-  .lk-n{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lk-n{text-align:center;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .lk-n b{font-weight:700}
   .ph-only{display:none}
   @media (max-width:600px){.ph-only{display:inline}.no-ph{display:none}}
@@ -746,8 +747,10 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .xs-head button.on::after{content:'';position:absolute;left:calc(100% + 4px);top:50%;margin-top:-2px;border:4px solid transparent;border-top:5px solid currentColor;border-bottom:0}
   .xs-head button.on[data-up]::after{border-top:0;border-bottom:5px solid currentColor}
   @media (hover:hover){.xs-head button:hover{color:var(--ink)}}
-  .lk-head .lk-c{justify-self:center}
-  button.sw-row{width:100%;padding-right:10px;border:0;border-top:1px solid var(--panel);background:none;font:inherit;font-size:15px;color:inherit;text-align:left;cursor:pointer;position:relative}
+  .lk-head .lk-c{justify-self:center;padding:6px 0}
+  .lk-grid>:nth-child(3),.lk-grid>:nth-child(4){text-align:center}
+  .ib-box ul{margin:0 0 6px;padding-left:18px}.ib-box li{margin:0 0 2px}
+  button.sw-row{box-sizing:border-box;width:calc(100% + 20px);margin:0 -10px;padding-left:10px;padding-right:20px;border:0;border-top:1px solid var(--panel);background:none;font:inherit;font-size:15px;color:inherit;text-align:left;cursor:pointer;position:relative}
   .sw-grid{grid-template-columns:28px minmax(150px,300px) repeat(3,minmax(0,1fr)) 16px}
   .sw-arw{justify-self:center;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
   .sw-arw svg{width:9px;height:15px;display:block}

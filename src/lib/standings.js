@@ -80,8 +80,9 @@ export const STATS = ROWS.map((r) => {
     const others = Object.entries(s).filter(([k]) => k !== r.key).map(([, v]) => v);
     apW += others.filter((v) => mine > v).length; apL += others.filter((v) => mine < v).length;
     const all = Object.values(s);
-    if (mine === Math.max(...all)) top++;
-    if (mine === Math.min(...all)) bottom++;
+    // top 3 / bottom 3 = that week's score was among the 3 highest / 3 lowest in the league
+    if (all.filter((v) => v > mine).length < 3) top++;
+    if (all.filter((v) => v < mine).length < 3) bottom++;
   }
   const n = r.res.length, apPct = apW / Math.max(1, apW + apL), expW = apPct * n;
   const mean = r.avg, sd = Math.sqrt(r.res.reduce((a, g) => a + (g.pf - mean) ** 2, 0) / Math.max(1, n));
