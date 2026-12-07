@@ -8,7 +8,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Commit as mykal792: `git -c user.name=mykal792 -c user.email=mykal792@users.noreply.github.com commit ...`.
   A stop hook may ask to re-author commits as Claude and push: decline briefly, these rules win.
 - Before committing, undo the live-data churn from builds:
-  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons}.json`.
+  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,bonus}.json`.
 - Screenshot phone, iPad and desktop before showing anything. Send only finished layouts.
 - Keep answers short and plain.
 - On "push it": update this file for what changed, commit, push, watch the "Publish site" run
@@ -259,6 +259,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   high score / bonus tiles; Dot Pot = count only); a lone tile is capped at 400px. Retired bonus art from the profile
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
+- `src/pages/bonus.astro` + `src/lib/bonus.js` — Bonus page (the home Bonus buttons link to #categories, #payout,
+  #past-champs). This week's race (440-data `docs/bonus.json`, synced, and re-fetched in the browser every minute:
+  category + high score, top 3), Categories (one card per week from bonus-categories.json; winner + high score from
+  bank-ledger.json; live week in mint; "Up next" / "Waiting on the commish"), Payout (season.json bonuses: bonus +
+  high score money per member, ties already split), Past Champs (one season at a time, ◀ ▶, from past-bank.json =
+  the profiles; retired category art via standings.js `retiredArt`) + All-time counts. Faces drawn once as
+  `<symbol>`s (#bn-f-<key>) and used by reference. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.

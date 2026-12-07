@@ -28,7 +28,7 @@ const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const DATA_DEST = path.resolve('src/data/live');
 const DATA_FILES = { 'bank-ledger.json': 'bank-ledger.json', 'bonus-categories.json': 'bonus-categories.json', 'docs/season.json': 'season.json',
   'docs/history/seasons.json': 'seasons.json', 'docs/history/matchups.json': 'matchups.json',
-  'docs/scoreboard.json': 'scoreboard.json' };
+  'docs/scoreboard.json': 'scoreboard.json', 'docs/bonus.json': 'bonus.json' };
 
 let updated = 0;
 for (const file of FILES) {

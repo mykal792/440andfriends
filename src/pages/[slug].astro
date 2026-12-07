@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import { PAGES } from '../data/pages.js';
 
 export function getStaticPaths() {
-  return PAGES.filter((p) => !['updates', 'td-syndicate', 'rps', 'profiles', 'champions', 'rivalry', 'records', 'standings'].includes(p.slug)).map((p) => ({ params: { slug: p.slug }, props: { page: p } }));
+  return PAGES.filter((p) => !['updates', 'td-syndicate', 'rps', 'profiles', 'champions', 'rivalry', 'records', 'standings', 'bonus'].includes(p.slug)).map((p) => ({ params: { slug: p.slug }, props: { page: p } }));
 }
 const { page } = Astro.props;
 ---
