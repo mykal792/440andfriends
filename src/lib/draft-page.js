@@ -83,3 +83,15 @@ export function draftYear(year) {
   }
   return { year, teams, finished: isFinished(year), rounds: rounds.filter(Boolean) };
 }
+
+// every year's 1st overall pick, newest first, with its grade once the season is finished
+export function firstPicks() {
+  const grade = pickGrade(drafts, isFinished);
+  return SEASONS.map((s) => {
+    const p = s.picks.find((x) => x.pick === 1);
+    if (!p) return null;
+    const done = isFinished(s.season) && p.dvs != null;
+    return { year: s.season, who: p.manager || '', player: p.player, pos: posKey(p.pos), nfl: p.nfl || '', star: !!p.star,
+      grade: done ? grade(p.dvs) : null };
+  }).filter(Boolean);
+}

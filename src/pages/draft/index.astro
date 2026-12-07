@@ -3,13 +3,14 @@
 //   Results by year   one row of folders, scrolling sideways, to each year's board (/draft/<year>/)
 //   Results by team   every member's face, opening his profile's DRAFT drawer
 //   Overall drafts    top 5 / bottom 5 season drafts of all time
+//   No. 1 picks       every year's 1st overall pick as a card, one sideways-scrolling row
 //   Draft selections  best / worst picks, all or one position (sliding switch), then who has the
 //                     most top-5 / bottom-5 picks over the six position lists
 // Everything is worked out at build time in src/lib/draft-page.js from 440-data
 // history/drafts.json, so each finished season joins on its own.
 import Base from '../../layouts/Base.astro';
 import DraftFolders from '../../components/DraftFolders.astro';
-import { draftHome, POS_ORDER, POS_NAME, POS_COLOR, posLabel } from '../../lib/draft-page.js';
+import { draftHome, firstPicks, POS_ORDER, POS_NAME, POS_COLOR, posLabel } from '../../lib/draft-page.js';
 import { avatarSvg } from '../../lib/avatars.js';
 import { allMembers } from '../../data/members.js';
 import season from '../../data/live/season.json';
@@ -21,6 +22,7 @@ const HAS_PROFILE = new Set(members.map((m) => m.key));
 const NAMES = Object.fromEntries(members.map((m) => [m.key, m.name]));
 const nameOf = (k) => NAMES[k] || String(k).toUpperCase();
 const H = draftHome(5);
+const FIRST = firstPicks();
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const face = (k, cls = 'dr-face') => {
@@ -87,6 +89,24 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       <div class="dr-two">
         <div>{<Fragment set:html={colTitle(true, 'Best overall drafts')} />}<ol class="dr-list"><Fragment set:html={H.overall.best.map(overallRow).join('')} /></ol></div>
         <div>{<Fragment set:html={colTitle(false, 'Worst overall drafts')} />}<ol class="dr-list"><Fragment set:html={H.overall.worst.map(overallRow).join('')} /></ol></div>
+      </div>
+    </section>
+
+    <section class="dr-sec dr-ones">
+      <h2 class="dr-h2"><small>Every year's 1st overall pick</small>No. 1 picks</h2>
+      <div class="dr-1row df">
+        {FIRST.map((x) => {
+          const w = x.player.trim().split(/\s+/);
+          return (
+            <article class="dr-1">
+              <div class="dr-1top"><a class="dr-1yr" href={`${base}/draft/${x.year}/`}>{x.year}</a><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1live">TBD</em>' : grade(x.grade)} /></div>
+              <Fragment set:html={pill(x.pos)} />
+              <p class="dr-1nm"><span>{w.length > 1 ? w[0] : ''}</span><b>{w.length > 1 ? w.slice(1).join(' ') : w[0]}</b></p>
+              <p class="dr-1tm">{x.nfl}</p>
+              <div class="dr-1mgr"><Fragment set:html={face(x.who, 'dr-face dr-face-sm')} /><span set:html={who(x.who)} /></div>
+            </article>
+          );
+        })}
       </div>
     </section>
 
