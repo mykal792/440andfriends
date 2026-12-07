@@ -60,7 +60,6 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
   <div class="s4-dropClip">
     <div class="s4-catch" id="menuCatch"></div>
     <nav class="s4-drop" id="menuPanel" aria-label="All pages">
-      <div class="s4-mhead"><h2>MENU</h2></div>
       <div class="s4-grid">
         {PAGES.map((p) => (
           <a class="s4-tile" href={href(p.slug)} data-slug={p.slug}>
@@ -144,24 +143,18 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-dropClip{position:absolute;left:0;right:0;top:var(--C);height:calc(100dvh - var(--C));overflow:hidden;pointer-events:none}
 .s4-catch{position:absolute;inset:0}
 .s4-hdr.s4-open .s4-catch{pointer-events:auto}
-.s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:30px max(5vw,16px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0);visibility:hidden;touch-action:pan-y}
+.s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:40px max(5vw,16px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0);visibility:hidden;touch-action:pan-y}
 .s4-hdr.s4-open .s4-drop{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.25,1)}
 .s4-hdr.s4-closing .s4-drop{visibility:visible}
 .s4-drop.s4-dragging{transition:none!important}
-.s4-mhead{display:flex;align-items:center;gap:14px;margin:0 auto 24px;max-width:860px}
-.s4-mhead::before,.s4-mhead::after{content:"";flex:1;height:4px;border-radius:2px;background:var(--ink)}
-.s4-mhead h2{margin:0;font:400 clamp(34px,4vw,48px)/1 var(--display);letter-spacing:.02em}
 .s4-drop{--g:clamp(16px,3vw,44px)}
 .s4-drop .s4-grid{display:grid;grid-template-columns:repeat(4,min(160px,calc((100% - 3*var(--g))/4)));justify-content:center;gap:26px var(--g)}
 /* desktop (mouse, wide): 6 across x 3 rows, tiles as big as the screen height allows */
 @media (min-width:1101px) and (hover:hover) and (pointer:fine){
-  .s4-drop{--g:clamp(36px,3.8vw,64px);--t:clamp(108px,calc((100dvh - 410px)/3),168px)}
+  .s4-drop{--g:clamp(36px,3.8vw,64px);--t:clamp(108px,calc((100dvh - 350px)/3),176px)}
   .s4-drop .s4-grid{grid-template-columns:repeat(6,var(--t));gap:28px var(--g)}
-  .s4-drop .s4-tile:nth-child(4n+1):nth-last-child(2){grid-column:auto}
-  .s4-mhead{max-width:calc(6*var(--t) + 5*var(--g))}
 }
 .s4-tile{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--ink);text-decoration:none}
-.s4-tile:nth-child(4n+1):nth-last-child(2){grid-column:2}
 .s4-tile .s4-box{position:relative;width:100%;aspect-ratio:1;background:#fff;border-radius:14.4%;box-shadow:inset 0 0 0 0 var(--ink),6px 6px 16px #00000026;transition:box-shadow .22s ease-out}
 .s4-tile .s4-box svg{position:absolute;left:18%;top:18%;width:64%;height:64%}
 .s4-tile .s4-box svg.s4-full{left:0;top:0;width:100%;height:100%}
@@ -179,8 +172,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
   .s4-drop .s4-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px clamp(14px,5vw,22px)}
-  .s4-drop{padding:20px clamp(18px,6vw,26px) 0;border-radius:0 0 24px 24px;--press:4px}
-  .s4-mhead{margin-bottom:18px}
+  .s4-drop{padding:26px clamp(18px,6vw,26px) 0;border-radius:0 0 24px 24px;--press:4px}
   .s4-tile{gap:8px}
   .s4-tile .s4-box{box-shadow:inset 0 0 0 0 var(--ink),4px 4px 12px #00000026}
   .s4-tile .s4-label{font-size:9.5px;letter-spacing:.01em;white-space:normal;text-align:center;line-height:1.2;min-height:2.4em}
