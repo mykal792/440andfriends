@@ -37,7 +37,7 @@ function render() {
     return `<div class="dpl-row${top ? '' : ' empty'}" data-pos="${q}">
       <span class="dpl-pos">${q}</span>
       <span class="dpl-faces">${top ? tied.map((p) => `<span class="dpl-face">${face(p.manager, 'dpl-av')}${dot}</span>`).join('') : '<span class="dpl-face"><span class="dpl-av blank"></span></span>'}</span>
-      <span class="dpl-pl">${top ? `<span class="dpl-nl"><span class="nm">${esc(top.name)}</span>${team(top)}</span><small>${stat(top)}</small>` : '<span class="dpl-nl"><span class="nm">No points yet</span></span>'}</span>
+      <span class="dpl-pl">${top ? `<span class="dpl-nl"><span class="nm">${esc(top.name)}</span>${team(top)}</span><small class="tk"><span>${stat(top)}</span></small>` : '<span class="dpl-nl"><span class="nm">No points yet</span></span>'}</span>
       <b class="dpl-mg">${top ? tied.map(who).join(' / ') : ''}</b>
       <span class="dpl-pts">${top ? pts(top) : '—'}</span>
     </div>`;
@@ -49,7 +49,7 @@ function render() {
   const list = by[tab].slice(0, TOP);
   const rows = list.map((p, i) => { const lead = p.points > 0 && p.points === list[0].points; return `<li class="${lead ? 'lead' : ''}">
       <span class="rk">${i + 1}</span>
-      <span class="pl"><span class="nm">${esc(p.name)}</span>${team(p)}<small>${stat(p)}</small></span>
+      <span class="pl"><span class="nm">${esc(p.name)}</span>${team(p)}<small class="tk"><span>${stat(p)}</span></small></span>
       <span class="mg"><span class="dpl-face">${face(p.manager, 'dpl-mav')}${lead ? dot : ''}</span><b>${who(p)}</b></span>
       <span class="pt">${pts(p)}</span>
     </li>`; });
@@ -57,7 +57,7 @@ function render() {
   const box = root.querySelector('.dpl-list');
   box.dataset.pos = tab;
   box.innerHTML = rows.join('');
-  fit();
+  fit(); ticker();
   const t = feed?.updated ? new Date(feed.updated) : null;
   root.querySelector('.dpl-upd').textContent = t ? `Updated ${t.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
 }
@@ -68,6 +68,19 @@ function fit() {
     el.textContent = el.dataset.full ??= el.textContent;
     const w = el.dataset.full.split(' ');
     if (el.scrollWidth > el.clientWidth + 1 && w.length > 1) el.textContent = `${w[0][0]}. ${w.slice(1).join(' ')}`;
+  });
+}
+
+// a stat line too long for its row scrolls sideways (a loop, like the home Dot Pot box) instead of wrapping
+function ticker() {
+  root.querySelectorAll('.tk').forEach((el) => {
+    const t = el.firstElementChild;
+    el.classList.remove('run'); t.querySelector('.cp')?.remove();
+    if (!el.clientWidth || t.scrollWidth <= el.clientWidth + 1) return;
+    const w = t.scrollWidth;
+    t.insertAdjacentHTML('beforeend', `<span class="cp" aria-hidden="true">${t.innerHTML}</span>`);
+    t.style.setProperty('--d', `${Math.max(6, (w + 40) / 30)}s`);
+    el.classList.add('run');
   });
 }
 
@@ -84,9 +97,9 @@ root.addEventListener('click', (e) => {
   tab = b.dataset.pos;
   keepPlace(render);
 });
-addEventListener('dp-tab', () => { place(); fit(); });
+addEventListener('dp-tab', () => { place(); fit(); ticker(); });
 let rw = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; place(); fit(); } });
+addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; place(); fit(); ticker(); } });
 
 async function load() {
   try {
@@ -97,5 +110,5 @@ async function load() {
   render();
 }
 load();
-document.fonts?.ready.then(() => { place(); fit(); });
+document.fonts?.ready.then(() => { place(); fit(); ticker(); });
 setInterval(load, 5 * 60000);

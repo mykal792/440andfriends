@@ -300,7 +300,7 @@ const left = META.weeks - META.settled;
   .dpl-av{width:34px;height:34px;border-radius:50%;flex:none;background:var(--panel)}
   .dpl-lead .nm,.dpl-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .tm{flex:none;font:400 9px/1 var(--R);letter-spacing:.04em;background:#fff;color:var(--mute);border-radius:999px;padding:4px calc(6px - .04em) 4px 6px}
-  .dpl-tophd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 8px}
+  .dpl-tophd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 14px}
   .dpl-tophd .dpl-cap{margin:0 12px}
   .dpl-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
   .dpl-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
@@ -317,7 +317,15 @@ const left = META.weeks - META.settled;
   .dpl-list .pl .nm{max-width:calc(100% - 40px)}
   .dpl-list li .tm{background:var(--soft)}
   .dpl-list li.lead .tm{background:#fff}
-  .dpl-list small{flex-basis:100%;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-list small{flex-basis:100%;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
+  /* stat lines stay on one line; a long one loops sideways (ticker() in dot-pot-live.js) */
+  .tk{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip!important}
+  .tk>span{display:inline-block}
+  .tk .cp{padding-left:40px}
+  .tk.run>span{animation:dpl-tick var(--d,10s) linear infinite}
+  .tk.run{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  @keyframes dpl-tick{0%,12%{transform:translateX(0)}100%{transform:translateX(calc(-50% - 20px))}}
+  @media (prefers-reduced-motion:reduce){.tk.run>span{animation:none}}
   .dpl-list .mg{display:flex;align-items:center;gap:8px;min-width:0}
   .dpl-list .mg b{font:400 14px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dpl-mav{width:30px;height:30px;border-radius:50%;flex:none;background:var(--panel)}
@@ -391,10 +399,10 @@ const left = META.weeks - META.settled;
     .dpl-av{width:32px;height:32px}
     .dpl-faces .dpl-face + .dpl-face{margin-left:-14px}
     .dpl-lead .nm{font-size:12px}
-    .dpl-pl small{font-size:11px;white-space:normal}
+    .dpl-pl small{font-size:11px}
     .dpl-pts{font-size:16px}
     .dpl-dot{width:13px;height:13px;border-width:2px}
-    .dpl-tophd{margin:20px 0 6px;flex-direction:column;align-items:stretch;gap:10px}
+    .dpl-tophd{margin:20px 0 14px;flex-direction:column;align-items:stretch;gap:10px}
     .dpl-tophd .dpl-cap{margin:0}
     .dpl-seg{display:grid;grid-template-columns:repeat(4,1fr)}
     .dpl-seg button{justify-content:center;padding:10px 0}
