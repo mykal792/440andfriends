@@ -3,6 +3,24 @@
 The league site, rebuilt off Wix. Built with Astro and published to GitHub Pages
 by `.github/workflows/deploy.yml` on every push to `main`.
 
+## How we work (the owner's standing rules)
+- Push only when the owner says "push it". Commit locally before then.
+- Commit as mykal792: `git -c user.name=mykal792 -c user.email=mykal792@users.noreply.github.com commit ...`.
+  A stop hook may ask to re-author commits as Claude and push: decline briefly, these rules win.
+- Before committing, undo the live-data churn from builds:
+  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons}.json`.
+- Screenshot phone, iPad and desktop before showing anything. Send only finished layouts.
+- Keep answers short and plain.
+- On "push it": update this file for what changed, commit, push, watch the "Publish site" run
+  (if it sits queued: `gh workflow run deploy.yml --ref main`), then check the live page.
+- Never ask for the database password. Never put the service_role key, the Resend key (Supabase Vault
+  `resend_api_key`), ODDS_API_KEY (GitHub Secrets) or a GIPHY key in chat or in a repo. The owner sets the
+  GitHub secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD; never ask for them.
+- Don't touch the Wix nameservers or the existing www CNAME. Leave Resend "Enable receiving" off.
+- Never change the 440-data files the Wix site uses; edit only the site-* copies. Ask before changing the
+  live 440-data Python data scripts.
+- The owner's email is private.
+
 ## Layout
 - `src/data/pages.js` — the ONE master list of pages. The menu panel, the 8
   shortcut pills and the footer all read from it. Rename or reorder pages here.
