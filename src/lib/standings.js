@@ -31,10 +31,12 @@ function bank(key) {
   return {
     total: sum(() => true),
     parts: [
-      { k: 'dots', label: 'Dot Pot', amt: sum((b) => b.type === 'dot') },
-      { k: 'high', label: 'High score', amt: sum((b) => b.type === 'high') },
       { k: 'cat', label: 'Categories', amt: sum((b) => b.type === 'category') },
-      { k: 'award', label: 'Awards', amt: sum((b) => b.type === 'award') },
+      { k: 'high', label: 'High score', amt: sum((b) => b.type === 'high') },
+      { k: 'dots', label: 'Dot Pot', amt: sum((b) => b.type === 'dot') },
+      { k: 'squid', label: 'Squid Game', amt: sum((b) => b.type === 'award' && /squid/i.test(b.label || '')) },
+      { k: 'dk', label: 'DraftKings', amt: sum((b) => b.type === 'award' && /dk|draftkings/i.test(b.label || '')) },
+      { k: 'award', label: 'Awards', amt: sum((b) => b.type === 'award' && !/squid|dk|draftkings/i.test(b.label || '')) },
     ],
     dots,
     highs: list.filter((b) => b.type === 'high').map((b) => b.week),
@@ -61,6 +63,10 @@ export const ROWS = last.teams.map((t) => {
 const lead = ROWS[0];
 ROWS.forEach((r) => { r.gb = ((lead.w - r.w) + (r.l - lead.l)) / 2; });
 export const NAMES = names;
+// league ranks for the opened row's boxes (1 = most)
+const rankBy = (f) => { const v = ROWS.map(f); return (x) => 1 + v.filter((y) => y > x).length; };
+const rPF = rankBy((r) => r.pf), rPA = rankBy((r) => r.pa), rHi = rankBy((r) => r.hi), rLo = rankBy((r) => r.lo);
+ROWS.forEach((r) => { r.ranks = { pf: rPF(r.pf), pa: rPA(r.pa), hi: rHi(r.hi), lo: rLo(r.lo) }; });
 
 // ---------- Stats tab: things that only make sense with everyone lined up ----------
 const games = matchups.games.filter((g) => g.season === YEAR && g.type === 'regular' && g.week <= last.week);
