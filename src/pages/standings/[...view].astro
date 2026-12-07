@@ -2,24 +2,27 @@
 // Standings: the season page. Tabs Standings | Stats | Playoff Race (the live projected order
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
-import Base from '../layouts/Base.astro';
-import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS, PAST, retiredArt } from '../lib/standings.js';
-import { avatarSvg } from '../lib/avatars.js';
-import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
-import starRaw from '../components/icons/high-score-star.svg?raw';
-const trophies = import.meta.glob('../components/icons/trophy-*.svg', { query: '?raw', import: 'default', eager: true });
-const awardIcons = import.meta.glob('../components/icons/award-*.svg', { query: '?raw', import: 'default', eager: true });
+import Base from '../../layouts/Base.astro';
+// one file, two pages: /standings/ (tabs) and /standings/past/ (Past Standings, one season at a time)
+export function getStaticPaths() { return [{ params: { view: undefined } }, { params: { view: 'past' } }]; }
+const PASTPAGE = Astro.params.view === 'past';
+import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS, PAST, retiredArt } from '../../lib/standings.js';
+import { avatarSvg } from '../../lib/avatars.js';
+import dotLogo from '../../components/icons/dot-pot-logo.svg?raw';
+import starRaw from '../../components/icons/high-score-star.svg?raw';
+const trophies = import.meta.glob('../../components/icons/trophy-*.svg', { query: '?raw', import: 'default', eager: true });
+const awardIcons = import.meta.glob('../../components/icons/award-*.svg', { query: '?raw', import: 'default', eager: true });
 
-const icons = import.meta.glob('../components/bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
+const icons = import.meta.glob('../../components/bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
 // the profile's Squid Game / DraftKings badge art for awards; ids made unique per row
 const awardKey = (label = '') => (/squid/i.test(label) ? 'squid' : /turkey.*1/i.test(label) ? 'turkey1' : /turkey.*2/i.test(label) ? 'turkey2' : /dk|draftkings/i.test(label) ? 'dk' : '');
 const awardArt = (label, who) => {
-  const k = awardKey(label), raw = k && awardIcons[`../components/icons/award-${k}.svg`];
+  const k = awardKey(label), raw = k && awardIcons[`../../components/icons/award-${k}.svg`];
   if (!raw) return '';
   const ids = [...raw.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   return ids.reduce((t, id) => t.split(`id="${id}"`).join(`id="${who}-${id}"`).split(`#${id})`).join(`#${who}-${id})`).split(`"#${id}"`).join(`"#${who}-${id}"`), raw);
 };
-const icon = (w) => icons[`../components/bonus-art/week-${w}-icon.svg`] ?? '';
+const icon = (w) => icons[`../../components/bonus-art/week-${w}-icon.svg`] ?? '';
 const f2 = (n) => n.toFixed(2);
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
 const gb = (n) => (n === 0 ? '—' : (n % 1 ? n.toFixed(1) : String(n)));
@@ -72,7 +75,7 @@ const two = (t) => { const w = String(t || '').split(/\s+/).filter(Boolean); if 
   return w.slice(0, best).join(' ') + '\n' + w.slice(best).join(' '); };
 const empties = (n) => Array.from({ length: Math.max(0, SLOTS - n) });
 // the trophy-shelf cups (1st / 2nd / 3rd) with the season on the plate
-const trophy = (fin, year) => (trophies[`../components/icons/trophy-${fin}.svg`] || '').replace('YEAR', year);
+const trophy = (fin, year) => (trophies[`../../components/icons/trophy-${fin}.svg`] || '').replace('YEAR', year);
 // bank bar + key in the profile's order and colors; the amount shows inside a part with room for it
 const KEYL = { cat: 'Bonuses', high: 'High scores', dots: 'Dot Pot', squid: 'Squid Game', dk: 'DraftKings', award: 'Awards', po: 'Playoffs' };
 const keyParts = (parts) => parts.filter((p) => p.amt);
@@ -87,12 +90,19 @@ const info = (id, label) => `<button class="ib" type="button" aria-expanded="fal
 // the site's drop-down arrow: solid rounded triangle (the standings row arrow)
 const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
 ---
-<Base title="Standings">
-  <div class="st">
-    <div class="st-top">
+<Base title={PASTPAGE ? 'Past Standings' : 'Standings'}>
+  <div class={`st${PASTPAGE ? ' ar' : ''}`} id={PASTPAGE ? 'past' : undefined}>
+    {PASTPAGE ? <div class="st-top ar-top">
+      <h1 class="st-h1"><span class="ar-yr" aria-live="polite">{PAST[0]?.year}</span> Standings</h1>
+      <div class="ar-step">
+        <button type="button" class="ar-go" data-d="1" aria-label="Older season" set:html={DROP}></button>
+        <button type="button" class="ar-go ar-nx" data-d="-1" aria-label="Newer season" disabled set:html={DROP}></button>
+      </div>
+    </div> : <div class="st-top">
       <h1 class="st-h1"><span class="st-yr">{META.year}</span> Standings</h1>
       <div class="st-seg" role="tablist"><span class="thumb"></span><button class="on" data-tab="table">Standings</button><button data-tab="stats">Stats</button><button data-tab="race">Playoff Race</button></div>
-    </div>
+    </div>}
+    {!PASTPAGE && <Fragment>
 
     <section class="st-card" data-pane="table" data-po={META.playoff}>
       <div class="st-head st-grid">
@@ -140,7 +150,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
                     </div>
                     <div class="pk-tile pk-dots">
                       <div class="pk-th"><span class="pk-tt"><span class="pk-logo" role="img" aria-label="Dot Pot" set:html={dotLogo} /></span><span class={`pk-amt${m[2].amt ? '' : ' nil'}`}>${m[2].amt}</span></div><em class="pk-x">{POS.reduce((a, q) => a + (r.bank.dots[q] || 0), 0)} × $5</em>
-                                            <div class="st-dots">{POS.map((q) => <span class={`pos p-${q.toLowerCase()}${r.bank.dots[q] ? '' : ' none'}`}><s></s><b>{q}</b><i>{r.bank.dots[q]}</i></span>)}</div>
+                                            <div class="st-dots">{POS.map((q) => <span class={`pos p-${q.toLowerCase()}${r.bank.dots[q] ? '' : ' none'}`}><b>{q}</b><i>{r.bank.dots[q]}</i></span>)}</div>
                     </div>
                     {m[3].amt > 0 && <div class="pk-tile">
                       <div class="pk-th"><span class="pk-tt">{r.bank.parts.filter((p) => ['squid', 'dk', 'award'].includes(p.k) && p.amt).map((p) => <i class={`b-${p.k}`}></i>)}Awards</span><span class="pk-amt">${m[3].amt}</span></div><em class="pk-x">{r.bank.awards.length === 1 ? '1 award' : r.bank.awards.length + ' awards'}</em>
@@ -190,15 +200,10 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       <div class="pl-chips" style={`--per:${Math.ceil(LINES.teams.length / 2)}`}>{LINES.teams.map((t, i) => <Fragment><button class="pl-chip" data-k={t.key} style={`--c:${t.color}`} aria-pressed="false"><i></i>{t.name}</button></Fragment>)}</div>
     </section>
 
-    <section class="st-card st-box ar" data-pane="table" id="past">
-      <div class="st-bh">
-        <div class="st-bt"><h2>Past Standings</h2></div>
-        <div class="ar-step">
-          <button type="button" class="ar-go" data-d="1" aria-label="Older season" set:html={DROP}></button>
-          <span class="ar-yr" aria-live="polite">{PAST[0]?.year}</span>
-          <button type="button" class="ar-go ar-nx" data-d="-1" aria-label="Newer season" disabled set:html={DROP}></button>
-        </div>
-      </div>
+    <div class="st-pastgo" data-pane="table"><a class="st-pill" href={`${base}/standings/past/`}>Past Standings</a></div>
+    </Fragment>}
+
+    {PASTPAGE && <section class="st-card ar-card">
       {PAST.map((y, i) => (
         <section class="ar-y" data-y={y.year} hidden={i !== 0}>
           <div class="ar-head ar-grid xs-head"><button class="on" data-sort="fin" data-low data-up aria-label="Sort by final place">#</button><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low><span class="ar-lg">Reg. season</span><span class="ar-sh">Reg.</span></button><button data-sort="bank">Bank</button><span></span></div>
@@ -218,33 +223,37 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
                 <span>{t.bank == null ? <span class="ar-none">—</span> : <i class={`ar-bk${t.bank ? '' : ' zero'}`}>{'$' + Math.round(t.bank)}</i>}</span>
                 <span class="c-chev" aria-hidden="true">{open && <Fragment set:html={DROP} />}</span>
               </button>
-              {open && <div class="st-more" id={id}><div class="st-more-in"><div class="st-peek">
-                <div class="pk-bank">
-                  <div class="pk-bl"><h3 class="pk-lab">{y.year} Bank</h3><div class="pk-money">${Math.round(t.bank)}</div></div>
-                  <div class="pk-br">
-                    <div class="pk-bar">{pastParts(t.bx).filter((p) => p.amt).map((p) => <span class={`b-${p.k}`} style={`flex:${p.amt}`}>{inBar(p, t.bank)}</span>)}</div>
-                    <ul class="pk-key">{keyParts(pastParts(t.bx)).map((p) => <li class={p.amt ? '' : 'nil'}><i class={`b-${p.k}`}></i>{KEYL[p.k]}<b>${Math.round(p.amt)}</b></li>)}</ul>
+              {open && <div class="st-more" id={id}><div class="st-more-in"><div class={`st-peek pk-past${po ? ' has-po' : ''}`}>
+                {po && <div class="pk-tile pk-po">
+                  <span class="pk-amt">${po.a}</span>
+                  {t.fin <= 3 ? <div class="pk-trophy" role="img" aria-label={`${y.year} ${MEDAL[t.fin]}`} set:html={trophy(t.fin, y.year)} /> : null}
+                  <b class="pk-trcap">{t.fin <= 3 ? MEDAL[t.fin] : po.l}</b>
+                </div>}
+                <div class="pk-main">
+                  <div class="pk-bank">
+                    <div class="pk-bl"><h3 class="pk-lab">{y.year} Bank</h3><div class="pk-money">${Math.round(t.bank)}</div></div>
+                    <div class="pk-br">
+                      <div class="pk-bar">{pastParts(t.bx).filter((p) => p.amt).map((p) => <span class={`b-${p.k}`} style={`flex:${p.amt}`}>{inBar(p, t.bank)}</span>)}</div>
+                      <ul class="pk-key">{keyParts(pastParts(t.bx)).map((p) => <li><i class={`b-${p.k}`}></i>{KEYL[p.k]}<b>${Math.round(p.amt)}</b></li>)}</ul>
+                    </div>
+                    <a class="st-prof" href={`${base}/profiles/${t.key}/`}>Full profile</a>
                   </div>
-                  <a class="st-prof" href={`${base}/profiles/${t.key}/`}>Full profile</a>
-                </div>
-                <div class={`pk-tiles n${2 + (po ? 1 : 0) + (aws.length ? 1 : 0)}`} style={`--n:${2 + (po ? 1 : 0) + (aws.length ? 1 : 0)}`}>
-                  <div class={slotCls(highs.length)}>
-                    <div class="pk-th"><span class="pk-tt"><i class="b-high"></i>High scores</span><span class={`pk-amt${t.bx.high ? '' : ' nil'}`}>${t.bx.high}</span></div><em class="pk-x">{per(highs, 15)}</em>
-                                        <div class="st-badges">{highs.map((b) => <div class="bdg bdg-hs"><em>Wk {b.w}</em><span class="ic" set:html={star} /><small>{b.p != null ? f2(b.p) : ''}</small></div>)}
-                    {empties(highs.length).map(() => <div class="bdg bdg-empty" aria-hidden="true"><em>Wk</em><span class="ic"></span><small><i></i><i></i></small></div>)}</div>
-                  </div>
-                  <div class={slotCls(cats.length)}>
-                    <div class="pk-th"><span class="pk-tt"><i class="b-cat"></i>Weekly bonuses</span><span class={`pk-amt${t.bx.category ? '' : ' nil'}`}>${t.bx.category}</span></div><em class="pk-x">{per(cats, 25)}</em>
-                                        <div class="st-badges">{cats.map((b) => <div class="bdg bdg-cat"><em>Wk {b.w}</em>{catArt(b) ? <span class="ic" set:html={catArt(b)} /> : <span class="ic aw">$25</span>}<small>{two(b.l)}</small></div>)}
-                    {empties(cats.length).map(() => <div class="bdg bdg-empty" aria-hidden="true"><em>Wk</em><span class="ic"></span><small><i></i><i></i></small></div>)}</div>
-                  </div>
-                  {po && <div class="pk-tile pk-half pk-po">
-                    <div class="pk-th"><span class="pk-tt">{t.fin > 3 && <Fragment><i class="b-po"></i>Playoffs</Fragment>}</span><span class="pk-amt">${po.a}</span></div>
-                    {t.fin <= 3 ? <div class="pk-trophy" role="img" aria-label={`${y.year} ${MEDAL[t.fin]}`} set:html={trophy(t.fin, y.year)} /> : <div class="ar-place"><b>{po.l}</b></div>}{t.fin <= 3 && <b class="pk-trcap">{MEDAL[t.fin]}</b>}
-                  </div>}
-                  {aws.length > 0 && <div class="pk-tile pk-half">
-                    <div class="pk-th"><span class="pk-tt">{[...new Set(aws.map((b) => b.t))].map((k) => <i class={`b-${k}`}></i>)}Awards</span><span class="pk-amt">${t.bx.squid + t.bx.dk}</span></div><em class="pk-x">{aws.length === 1 ? '1 award' : aws.length + ' awards'}</em>
-                    <div class={`st-badges pk-aws${aws.length === 1 ? ' one' : ''}`}>{aws.map((b, q) => { const art = awardArt(b.t === 'squid' ? 'Squid Game' : 'DraftKings', `${id}-aw${q}`); return <div class="bdg bdg-aw">{art ? <span class="ic" set:html={art} /> : <span class="ic aw">${b.a}</span>}<small>{b.l}</small></div>; })}</div>
+                  {(highs.length > 0 || cats.length > 0 || t.bx.dot > 0 || aws.length > 0) && <div class="pk-stack">
+                    {highs.length > 0 && <div class="pk-tile">
+                      <div class="pk-th"><span class="pk-tt"><i class="b-high"></i>High scores</span><span class="pk-amt">${t.bx.high}</span></div><em class="pk-x">{per(highs, 15)}</em>
+                      <div class="st-badges">{highs.map((b) => <div class="bdg bdg-hs"><em>Wk {b.w}</em><span class="ic" set:html={star} /><small>{b.p != null ? f2(b.p) : ''}</small></div>)}</div>
+                    </div>}
+                    {cats.length > 0 && <div class="pk-tile">
+                      <div class="pk-th"><span class="pk-tt"><i class="b-cat"></i>Weekly bonuses</span><span class="pk-amt">${t.bx.category}</span></div><em class="pk-x">{per(cats, 25)}</em>
+                      <div class="st-badges">{cats.map((b) => <div class="bdg bdg-cat"><em>Wk {b.w}</em>{catArt(b) ? <span class="ic" set:html={catArt(b)} /> : <span class="ic aw">$25</span>}<small>{two(b.l)}</small></div>)}</div>
+                    </div>}
+                    {t.bx.dot > 0 && <div class="pk-tile">
+                      <div class="pk-th"><span class="pk-tt"><span class="pk-logo" role="img" aria-label="Dot Pot" set:html={dotLogo} /></span><span class="pk-amt">${t.bx.dot}</span></div><em class="pk-x">{Math.round(t.bx.dot / 5)} × $5</em>
+                    </div>}
+                    {aws.length > 0 && <div class="pk-tile">
+                      <div class="pk-th"><span class="pk-tt">{[...new Set(aws.map((b) => b.t))].map((k) => <i class={`b-${k}`}></i>)}Awards</span><span class="pk-amt">${t.bx.squid + t.bx.dk}</span></div><em class="pk-x">{aws.length === 1 ? '1 award' : aws.length + ' awards'}</em>
+                      <div class={`st-badges pk-aws${aws.length === 1 ? ' one' : ''}`}>{aws.map((b, q) => { const art = awardArt(b.t === 'squid' ? 'Squid Game' : 'DraftKings', `${id}-aw${q}`); return <div class="bdg bdg-aw">{art ? <span class="ic" set:html={art} /> : <span class="ic aw">${b.a}</span>}<small>{b.l}</small></div>; })}</div>
+                    </div>}
                   </div>}
                 </div>
               </div></div></div>}
@@ -252,8 +261,10 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
           })}
         </section>
       ))}
-    </section>
-
+      <p class="st-foot">Final order = how the playoffs finished · Reg. = regular-season place · tap a row for that season's bank</p>
+    </section>}
+    {PASTPAGE && <div class="st-pastgo"><a class="st-pill" href={`${base}/standings/`}>{META.year} Standings</a></div>}
+    {!PASTPAGE && <Fragment>
     <div data-pane="stats" hidden>
       <section class="st-card st-box">
         <div class="st-bh"><div class="st-bt"><h2>Luck</h2><Fragment set:html={info('lk-info', 'About Luck')} /></div></div>
@@ -330,6 +341,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         </Fragment>
       ))}
     </section>
+    </Fragment>}
   </div>
 </Base>
 
@@ -686,7 +698,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pk-br .pk-bar{margin:2px 0 10px}
   .pk-bank .st-prof{align-self:start;margin-top:0}
   .pk-tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
-  @media (max-width:1100px){.pk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.pk-tiles>:last-child:nth-child(odd){grid-column:1/-1}}
+  @media (max-width:1100px){.pk-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.pk-tiles>:nth-child(4){grid-column:1/-1}}
   /* four places in a row; more than four slide sideways (the edge fades to say so) */
   .pk-slots .st-badges{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
   .pk-slots .st-badges::-webkit-scrollbar{display:none}
@@ -743,8 +755,9 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pk-dots .pos i{background:#f0f0ef}
   .pk-dots .pos s{flex:none;width:10px;height:10px;border-radius:50%}
   .pk-dots .st-dots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .pk-dots .pos{justify-content:space-between;gap:6px;padding:5px 5px 5px 9px;min-width:0}
-  .pk-dots .p-qb s{background:#ed402e}.pk-dots .p-rb s{background:#0c9bd7}.pk-dots .p-wr s{background:#2eb57b}.pk-dots .p-te s{background:#f4862c}
+  .pk-dots .pos{justify-content:space-between;gap:6px;padding:5px 5px 5px 13px;min-width:0}
+  .pk-dots .pos i{color:#fff}
+  .pk-dots .p-qb i{background:#ed402e}.pk-dots .p-rb i{background:#0c9bd7}.pk-dots .p-wr i{background:#2eb57b}.pk-dots .p-te i{background:#f4862c}
   .pk-dots .pos.none{opacity:.5}
   .pk-dots .pk-lab.pk-logo{margin:0}
   .pk-lab{margin:0;font:400 18px/26px var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
@@ -844,15 +857,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .sw .sw-pick{column-gap:2px}
     .sw .sw-who{font-size:9px;letter-spacing:.02em;padding:6px 0}
     .sw .sw-fa{display:none}
-    .ar .st-bh{flex-wrap:nowrap}
-    .ar .st-bh h2{font-size:18px;white-space:nowrap}
-    .ar .ar-yr{font-size:18px;min-width:50px}
     .ar .ar-go{width:30px;height:30px}
-    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 40px 56px 14px;column-gap:8px}
-    .ar .ar-head.ar-grid,.ar .ar-row.ar-grid{padding-left:6px;padding-right:6px}
+    .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 42px 58px 14px;column-gap:8px}
+    .ar .ar-head.ar-grid{padding:12px 6px 8px}
     .ar .ar-bk{min-width:50px;font-size:12px;padding:5px 6px}
     .ar .ar-grid>:nth-child(4),.ar .ar-grid>:nth-child(5),.ar .ar-grid>:nth-child(6){display:none}
-    .ar .ar-row{font-size:13px}.ar .c-team b{font-size:14px}.ar .ar-nm small{font-size:11px}
+    .ar .ar-row{font-size:14px}.ar .ar-nm small{font-size:11px}
     .ar .ar-md{width:11px;height:11px;margin-left:6px}
     .sw button.sw-row{padding-right:16px}
     .sw .sw-grid{grid-template-columns:24px minmax(0,1fr) 46px 70px 10px;column-gap:6px;padding-right:6px}
@@ -881,7 +891,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .pk-money{font-size:40px}
     .pk-nums b{font-size:24px}
     .pk-key{gap:6px 14px}
-    .pk-dots .pos{padding:5px 5px 5px 8px;gap:5px;font-size:12px;justify-content:space-between}
+    .pk-dots .pos{padding:5px 5px 5px 11px;gap:5px;font-size:12px;justify-content:space-between}
     .pk-dots .pos i{min-width:22px;height:22px;font-size:12px}
     .pk-bank{grid-template-columns:minmax(0,1fr) auto;row-gap:14px}
     .pk-bank .pk-br{grid-column:1/-1;grid-row:2}
@@ -1018,19 +1028,19 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-go svg path{fill:#6f6f6c}
   .ar-go:disabled{opacity:.35;cursor:default}
   @media (hover:hover){.ar-go:not(:disabled):hover{background:var(--mint)}}
-  .ar-grid{display:grid;grid-template-columns:28px minmax(170px,300px) repeat(5,minmax(0,1fr)) 16px;align-items:center;column-gap:12px;padding:8px 0}
-  .ar-head.ar-grid,.ar-row.ar-grid{padding-left:10px;padding-right:12px}
+  .ar-grid{display:grid;grid-template-columns:34px minmax(170px,250px) repeat(4,minmax(76px,1.3fr)) 76px 28px;align-items:center;column-gap:12px}
+  .ar-head.ar-grid{padding:12px 12px 10px}
   .ar-head>button:first-child{text-align:left}
   .ar-head>button:first-child::after{display:none}
-  .ar-row{font-size:15px;text-align:left}
+  .ar-row{font-size:16px;text-align:left}
   .ar-item .st-main:disabled{cursor:default;background:none}
-  .ar-md{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:8px;vertical-align:1px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+  .ar-md{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:8px;vertical-align:1px}
   .ar-md.m1{background:#f2b51f}.ar-md.m2{background:#c3c8ce}.ar-md.m3{background:#cd8a4e}
   .st-peek .b-po{background:#2eb57b}
   .ar-place{display:flex;align-items:center;gap:12px;font:400 20px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
-  .ar-place .ar-md{width:28px;height:28px;margin:0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+  .ar-place .ar-md{width:28px;height:28px;margin:0}
   .ar-grid>:nth-child(n+3){text-align:center}
-  .ar-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 0 6px}
+  .ar-head{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .ar-nm{display:flex;flex-direction:column;gap:4px;min-width:0}
   .ar-nm small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ar-none{color:var(--mute)}
@@ -1039,7 +1049,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-sh{display:none}
   /* iPad: short labels, tighter columns so Playoffs and Bank don't touch */
   @media (min-width:601px) and (max-width:1100px){
-    .ar .ar-grid{grid-template-columns:24px minmax(0,1fr) 50px 76px 76px 52px 72px 16px;column-gap:8px}
+    .ar .ar-grid{grid-template-columns:28px minmax(150px,1.6fr) repeat(4,minmax(60px,1.1fr)) 70px 20px;column-gap:8px}
     .ar .ar-lg{display:none}
     .ar .ar-sh{display:inline}
     .ar-row{font-size:14px}
@@ -1096,4 +1106,46 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .tag{padding:4px calc(7px - .06em) 4px 7px}
   }
   @media (max-width:380px){.st-seg button{font-size:10.5px;padding:12px calc(7px - .04em) 12px 7px;letter-spacing:.03em}}
+  /* Past Standings page: the season in the title, arrows beside it */
+  .st-h1 .ar-yr{font:inherit;min-width:0;letter-spacing:inherit;text-align:left}
+  .ar-top{align-items:center}
+  /* the Past Standings button under Power Lines (and back again on the past page) */
+  .st-pastgo{display:flex;justify-content:center;margin:26px 0 6px}
+  .st-pill{font:400 13px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:var(--ink);border-radius:999px;padding:13px calc(24px - .06em) 13px 24px;text-decoration:none;transition:background-color .2s,color .2s}
+  @media (hover:hover){.st-pill:hover{background:var(--mint);color:var(--ink)}}
+  /* a past season opened: the trophy first in its own box, then the bank and only what was earned */
+  .st-peek.pk-past{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .st-peek.pk-past.has-po{grid-template-columns:190px minmax(0,1fr)}
+  .st-peek.pk-past>*+*{margin-top:0}
+  .pk-main{min-width:0;display:grid;gap:12px;align-content:start}
+  .pk-main>.pk-bank{padding:14px 0 8px}
+  .pk-stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .pk-stack .st-badges{display:flex;flex-wrap:wrap;gap:12px 8px}
+  .pk-stack>.pk-tile:only-child{max-width:400px}
+  .pk-tile .pk-stack .bdg,.pk-stack .pk-tile .bdg{flex:1 1 0;min-width:62px;max-width:96px;width:auto}
+  .pk-stack .bdg small{white-space:pre-line;min-height:2.3em}
+  .pk-stack .pk-aws.one .bdg{max-width:none}
+  .pk-stack .pk-tile>.pk-x:last-child{margin-bottom:0}
+  .pk-tile.pk-po{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 14px 22px}
+  .pk-po>.pk-amt{position:absolute;top:8px;right:8px}
+  .pk-po .pk-trophy{margin:0}
+  .pk-po .pk-trophy svg{height:124px}
+  .pk-po .pk-trcap{margin-top:12px;font-size:16px}
+  @media (min-width:601px) and (max-width:1100px){
+    /* three boxes in a row: smaller titles + pills so WEEKLY BONUSES fits beside its pill */
+    .pk-tiles .pk-tt{font-size:11.5px;letter-spacing:.03em;gap:6px}
+    .pk-tiles .pk-amt{font-size:13px;padding:5px calc(9px - .02em) 5px 9px}
+    /* past: the bank's title and button on one row, the bar + key full width under them */
+    .pk-main .pk-bank{grid-template-columns:minmax(0,1fr) auto;row-gap:12px}
+    .pk-main .pk-bank .pk-br{grid-column:1/-1;grid-row:2}
+    .pk-main .pk-bank .st-prof{grid-column:2;grid-row:1}
+  }
+  @media (max-width:600px){
+    .st-peek.pk-past.has-po{grid-template-columns:minmax(0,1fr)}
+    .pk-tile.pk-po{flex-direction:row;justify-content:flex-start;gap:18px;padding:14px 16px}
+    .pk-po .pk-trophy svg{height:86px}
+    .pk-po .pk-trcap{margin:0;font-size:18px;text-align:left}
+    .pk-main>.pk-bank{padding:10px 0 6px}
+    .st-pastgo{margin:20px 0 4px}
+  }
 </style>
