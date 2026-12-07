@@ -1,6 +1,6 @@
 ---
 // The Draft (Draft Home): the owner's Wix draft landing page, rebuilt from data.
-//   Results by year   folders to each year's board (/draft/<year>/)
+//   Results by year   one row of folders, scrolling sideways, to each year's board (/draft/<year>/)
 //   Results by team   every member's face, opening his profile's DRAFT drawer
 //   Overall drafts    top 5 / bottom 5 season drafts of all time
 //   Draft selections  best / worst picks, all or one position (sliding switch), then who has the
@@ -63,7 +63,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
 
     <section class="dr-sec">
       <h2 class="dr-h2">Results by year</h2>
-      <DraftFolders grid />
+      <DraftFolders />
     </section>
 
     <section class="dr-sec">
