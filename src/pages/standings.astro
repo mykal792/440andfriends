@@ -135,7 +135,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         <p><b>Power</b> ranks how good a team is playing, not just its record: {PF_.season * 100}% all-play win % for the season (your record if you played everyone every week), {PF_.recent * 100}% all-play win % over the last {PF_.recentWeeks} weeks (who's hot), {PF_.record * 100}% real win %. Ties go to points for.</p>
         <p>Tap a face or a name to trace that team. Drag the football (or press play) to watch the season move week by week.</p>
       </div>
-      <div class="pl-plot">
+      <div class="pl-plot" style={`--n:${LINES.teams.length}`}>
         <svg class="pl-svg" aria-label="Place by week for every team"></svg>
         <div class="pl-faces">{LINES.teams.map((t) => <button class="pl-face" data-k={t.key} style={`--c:${t.color}`} aria-label={`Trace ${t.name}`} set:html={plFaces[t.key]} />)}</div>
       </div>
@@ -364,6 +364,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       bg += `<line class="now" x1="0" x2="0" y1="20" y2="${h - 6}"/>`;
       svg.innerHTML = `<g class="bg">${bg}</g><g class="lines">${L.teams.map((t: any) => `<g class="ln" data-k="${t.key}"><title>${t.name}</title><path stroke="${t.color}"/>${t.std.map((_: any, i: number) => `<circle data-i="${i}" r="${narrow ? 2.6 : 3.2}" fill="${t.color}"/>`).join('')}</g>`).join('')}</g>`;
       faces.querySelectorAll<HTMLElement>('.pl-face').forEach((f) => { f.style.width = f.style.height = G.fs + 'px'; });
+      faces.classList.add('ready');
       frame(cur);
     }
     function frame(c: number) {
@@ -587,7 +588,10 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pl-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
   .pl-seg button{border:0;background:none;border-radius:999px;padding:10px calc(16px - .04em) 10px 16px;font:400 12px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .25s}
   .pl-seg button.on{color:#fff}
-  .pl-plot{position:relative;margin-top:16px}
+  /* sized before the script runs, so the first frame doesn't flash huge faces or jump the page */
+  .pl-plot{position:relative;margin-top:16px;min-height:calc(64px + (var(--n) - 1) * 46px)}
+  .pl-faces:not(.ready){visibility:hidden}
+  @media (max-width:600px){.pl-plot{min-height:calc(58px + (var(--n) - 1) * 40px)}}
   .pl-svg{display:block;overflow:visible}
   .pl-svg .g{stroke:var(--panel);stroke-width:1}
   .pl-svg .cut{stroke:var(--mint);stroke-width:2;stroke-dasharray:4 4}
@@ -597,7 +601,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .pl-svg .ln{cursor:pointer;transition:opacity .25s}
   .pl-svg .ln.dim{opacity:.12}
   .pl-faces{position:absolute;inset:0;pointer-events:none}
-  .pl-face{position:absolute;left:0;top:0;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--c),0 0 0 5px #fff;pointer-events:auto;cursor:pointer;transition:opacity .25s;will-change:transform}
+  .pl-face{position:absolute;left:0;top:0;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--c),0 0 0 5px #fff;pointer-events:auto;cursor:pointer;transition:opacity .25s;will-change:transform}
   .pl-face svg,.pl-face .pl-av{width:100%;height:100%;display:block;border-radius:50%}
   .pl-face.dim{opacity:.2}
   .pl-svg .now{stroke:var(--panel);stroke-width:2}
