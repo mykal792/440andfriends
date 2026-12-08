@@ -275,7 +275,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   columns as the rows above; rules in the position's color. Stat lines stay on one line; a long one loops sideways (`ticker()`).
   The feed only has starters. Live is two boxes: the week (dot holders) and Top 10 (own box, small gap; its border is gray
   until a position is tapped, then that position's color). Signed in (`currentMember()`), your name sits in a pill tinted with
-  the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there). Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
+  the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there).
+  Dots toy (`src/lib/dot-shaker.js`, owner's try-out, may be removed): the round button after the logo pours red/blue/green/orange
+  dots into the Week box (canvas over it, pointer-events none); they roll with tilt (deviceorientation, iOS asks on the tap),
+  jump on a shake (devicemotion), pop up where you tap / get pushed by the mouse; tap the button again to pop them away.
+  Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
   `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
   row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
   thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
