@@ -74,16 +74,16 @@ const per = (a, b, d = 1) => (b ? num(a / b, d) : '—');
 function backCols(x) {
   const s = x.st;
   if (!s) return null;
-  const L = posLabel(x.pos);
   const bio = [['Ht / Wt', s.ht && s.wt ? `${s.ht}, ${s.wt} lbs` : s.ht || (s.wt ? `${s.wt} lbs` : '\u2014')], ['Age', s.age ?? '\u2014'], ['College', s.college || '\u2014']];
-  const fan = [['Points', num(s.pts, 1)], ['Per game', per(s.pts, s.g)], [x.done ? 'Finish' : 'So far', x.fr ? L + x.fr : '\u2014']];
-  const rush = [['Carries', num(s.rush_att)], ['Rush yards', num(s.rush_yds)], ['Rush TD', num(s.rush_td)], ['Yards / carry', per(s.rush_yds, s.rush_att)]];
+  const fan = [['Points', num(s.pts, 1)], ['Per game', per(s.pts, s.g)]];   // the finish is in the top row
   const rec = [['Receptions', num(s.rec)], ['Rec yards', num(s.rec_yds)], ['Rec TD', num(s.rec_td)]];
+  // only the big ones (owner: the back was too crowded)
   let stats;
-  if (x.pos === 'QB') stats = [['Comp / Att', `${num(s.pass_cmp)}/${num(s.pass_att)}`], ['Pass yards', num(s.pass_yds)], ['Pass TD', num(s.pass_td)], ['Interceptions', num(s.int)], ['Rush yards', num(s.rush_yds)], ['Rush TD', num(s.rush_td)]];
-  else if (x.pos === 'RB') stats = [...rush, ...rec];
-  else stats = [['Targets', num(s.tgt)], ...rec, ['Yards / catch', per(s.rec_yds, s.rec)], ['Catch rate', s.tgt ? num((100 * s.rec) / s.tgt) + '%' : '\u2014'], ...(s.rush_att >= 10 ? [['Rush yards', num(s.rush_yds)]] : [])];
-  return [[['Player bio', bio], ['Fantasy', fan]], [[`${x.year} stats`, [['Games', num(s.g)], ...stats]]]];
+  if (x.pos === 'QB') stats = [['Pass yards', num(s.pass_yds)], ['Pass TD', num(s.pass_td)], ['Interceptions', num(s.int)], ['Rush yards', num(s.rush_yds)], ['Rush TD', num(s.rush_td)]];
+  else if (x.pos === 'RB') stats = [['Rush yards', num(s.rush_yds)], ['Rush TD', num(s.rush_td)], ...rec];
+  else stats = [['Targets', num(s.tgt)], ...rec];
+  const title = x.done ? `${x.year} stats` : `Through week ${s.weeks}`;   // a season still going says how far it has got
+  return [[['Player bio', bio], ['Fantasy', fan]], [[title, [['Games', num(s.g)], ...stats]]]];
 }
 const FLIP = '<svg viewBox="0 0 16 16"><path d="M3.2 6.4A5 5 0 0 1 12.6 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M13.3 2.2v3.6H9.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 9.6A5 5 0 0 1 3.4 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.7 13.8v-3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -178,7 +178,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
                     <span class="dr-1flip" aria-hidden="true"><Fragment set:html={FLIP} /></span>
                   </span>
                   <span class="dr-1f dr-1back" aria-hidden="true">
-                    <span class="dr-1top"><span class="dr-1yr">{x.year}</span><span class="dr-1wk">{x.st ? (x.done ? `Weeks 1–${x.st.end_week}` : `Through week ${x.st.weeks}`) : ''}</span></span>
+                    <span class="dr-1top"><span class="dr-1yr">{x.year}</span><span class="dr-1gw">{x.fr && <span class="dr-1mv">{L}1 <i aria-hidden="true">&rarr;</i> {L}{x.fr}</span>}<small>Pick grade</small><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1g dr-1live">TBD</em>' : grade(x.grade).replace('dr-grade', 'dr-grade dr-1g')} /></span></span>
                     {cols ? (
                       <span class="dr-1bk">{cols.map((col) => (
                         <span class="dr-1col">{col.map(([t, rows]) => (
