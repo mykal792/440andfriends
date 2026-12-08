@@ -189,8 +189,8 @@ const head = (m, a = m.my, b = m.their) => `<div class="vs"><div>${av(ME.key)}<d
 function picker(label, note, chat = '') {
   return `<div class="picks">${['r', 'p', 's'].map((t) => `<button class="pk ${PICK === t ? 'on' : ''}" data-pick="${t}" aria-label="${T[t]}">${hand(t)}<span class="lb d">${T[t]}</span></button>`).join('')}</div>
     ${note ? `<div class="ch-in" style="margin-top:40px"><input id="chTxt" maxlength="280" autocomplete="off" placeholder="Add a message with it (optional)"></div>` : ''}
-    ${chat ? `<div style="margin-top:40px">${chat}</div>` : ''}
-    <div class="go-row"${note || chat ? ' style="margin-top:20px"' : ''}><button class="btn d" data-throw ${PICK ? '' : 'disabled'}>${label}</button></div>`;
+    <div class="go-row"${note ? ' style="margin-top:20px"' : ''}><button class="btn d" data-throw ${PICK ? '' : 'disabled'}>${label}</button></div>
+    ${chat ? `<div style="margin-top:28px">${chat}</div>` : ''}`;
 }
 function matchSheet(m) {
   CUR = m; PICK = null;
@@ -271,21 +271,27 @@ function reveal(m, r) {
     next = `<p class="prompt d" style="margin-top:22px">Round ${rn + 1}: you throw first</p><p class="hint">Send it now, or close and come back later.</p>${picker('Send', false, chatBlock(m.id, m.opp, true))}`;
   }
   CUR = { ...m, my, their, status: over ? 'done' : 'live', due: over ? null : ME.key, rounds: [...m.rounds.filter((x) => x.n !== rn), { n: rn, first: 'opp', me: r.mine, opp: r.theirs }] };
-  openSheet(head(m) + roundsList(m) + `<div class="stage"><div class="left"><div class="hb pump" id="hbMe">${hand('r')}</div><div class="cap" id="cpMe">You</div></div><div class="mid">VS</div><div><div class="hb pump" id="hbOp">${hand('r')}</div><div class="cap" id="cpOp">${o}</div></div></div>
+  openSheet(head(m) + roundsList(m) + `<div class="stage"><div class="left"><div class="hb" id="hbMe">${hand('r')}</div><div class="cap" id="cpMe">You</div></div><div class="mid">VS</div><div><div class="hb" id="hbOp">${hand('r')}</div><div class="cap" id="cpOp">${o}</div></div></div>
     <p class="verdict d" id="cnt">Rock…</p><div class="after" id="after">${vtxt}${next}</div>${over ? `<div style="margin-top:22px">${chatBlock(m.id, m.opp, false)}</div>` : ''}`);
   openChat(m.id);
-  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  ['Rock…', 'Paper…', 'Scissors…'].forEach((t, i) => setTimeout(() => { const c = sh.querySelector('#cnt'); if (c) c.textContent = t; }, quick ? 0 : i * 300));
+  // Rock… Paper… Scissors… : both hands bounce and change to that hand on each beat; Shoot! : the real throws show
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches, BEAT = quick ? 0 : 420;
+  const bounce = (el, cls) => { el.classList.remove('bnc', 'pop'); void el.offsetWidth; el.classList.add(cls); };
+  ['r', 'p', 's'].forEach((t, i) => setTimeout(() => {
+    const c = sh.querySelector('#cnt'), a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'); if (!c || !a || !b) return;
+    c.textContent = T[t] + '…'; a.innerHTML = b.innerHTML = hand(t); if (!quick) { bounce(a, 'bnc'); bounce(b, 'bnc'); }
+  }, i * BEAT));
   setTimeout(() => {
-    const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'); if (!a || !b) return;
+    const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'), c = sh.querySelector('#cnt'); if (!a || !b) return;
     a.className = 'hb' + (k === 'w' ? ' w' : ''); a.innerHTML = hand(r.mine);
     b.className = 'hb' + (k === 'l' ? ' w' : ''); b.innerHTML = hand(r.theirs);
+    if (!quick) { bounce(a, 'pop'); bounce(b, 'pop'); }
+    c.textContent = 'Shoot!';
     sh.querySelector('#cpMe').textContent = 'You · ' + T[r.mine];
     sh.querySelector('#cpOp').textContent = nm(m.opp) + ' · ' + T[r.theirs];
-    sh.querySelector('#cnt').classList.add('gone');
-    sh.querySelector('#after').classList.add('on');
     sh.querySelector('#sc').textContent = `${my}–${their}`;
-  }, quick ? 50 : 950);
+    setTimeout(() => { c.classList.add('gone'); sh.querySelector('#after')?.classList.add('on'); }, quick ? 0 : 650);
+  }, 3 * BEAT + (quick ? 50 : 0));
 }
 
 // ---- match chat (migration 025): only the two players see it ----
@@ -301,7 +307,7 @@ const chatMark = (m) => (m.chat?.n ? `<span class="cm ${unread(m) ? 'new' : ''}"
 function chatBlock(mid, opp, withThrow) {
   return `<div class="chat" id="chat" data-mid="${mid}"><div class="ch-h d"><span>Match chat</span></div><div class="ch-list" id="chList" aria-live="polite"></div>
     <div class="ch-in"><input id="chTxt" maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Message" placeholder="${withThrow ? 'Say something with your throw' : `Say something to ${esc(nm(opp))}`}"><button data-say aria-label="Send message" disabled>${SEND}</button></div>
-    ${withThrow ? '<p class="ch-tip">It goes with your throw. Or tap the arrow to send it now.</p>' : ''}</div>`;
+    ${withThrow ? '<p class="ch-tip">Type it before you throw and it goes with the throw. Or tap the arrow to send it now.</p>' : ''}</div>`;
 }
 const msgRow = (x) => `<div class="ch-m ${x.author === ME.key ? 'me' : ''}"><p>${esc(x.body)}</p><small>${x.round ? `with ${x.author === ME.key ? 'your' : 'his'} Rd ${x.round} throw · ` : ''}${ago(x.created_at)}</small></div>`;
 function drawChat() {

@@ -97,10 +97,12 @@ html.rps-lock{overflow:hidden}
 .rps .stage .hb.q{display:grid;place-items:center;font-size:40px;color:var(--mute)}
 .rps .stage .mid{text-align:center;font-family:var(--R);font-size:16px;color:var(--mute)}
 .rps .stage .cap{text-align:center;font-size:12px;color:var(--mute);margin-top:6px}
-.rps .pump{animation:rps-pump .3s ease-in-out 3}
-.rps .stage .left .hb.pump{transform-origin:50% 100%}
-@keyframes rps-pump{50%{transform:translateY(-14px) rotate(-8deg)}}
-@media (prefers-reduced-motion:reduce){.rps .pump{animation:none}}
+/* each beat: a hop with a little squash on landing; Shoot!: a bigger pop */
+.rps .stage .hb.bnc{animation:rps-bnc .4s cubic-bezier(.3,0,.4,1)}
+.rps .stage .hb.pop{animation:rps-pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rps-bnc{0%{transform:translateY(0)}40%{transform:translateY(-18px) scale(1.02,.98)}80%{transform:translateY(0) scale(1.06,.93)}100%{transform:none}}
+@keyframes rps-pop{0%{transform:scale(.82)}60%{transform:scale(1.1)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.rps .stage .hb.bnc,.rps .stage .hb.pop{animation:none}}
 .rps .verdict{text-align:center;font-size:22px;margin:12px 0 0;height:30px;transition:opacity .15s}
 .rps .verdict.gone{opacity:0}
 .rps .after{visibility:hidden;opacity:0;margin-top:-30px;transition:opacity .25s}
@@ -176,10 +178,12 @@ html.rps-lock{overflow:hidden}
 .rps .gc .pl{display:flex;gap:clamp(18px,6vw,40px);align-items:center}
 .rps .gc .p{display:flex;align-items:center;gap:10px}
 .rps .gc .p .av{width:clamp(48px,14vw,60px);height:clamp(48px,14vw,60px)}
-.rps .gc .num{display:block;font-family:var(--R);font-size:28px;line-height:1}
+.rps .gc .num{display:inline-grid;place-items:center;box-sizing:border-box;min-width:42px;height:42px;padding:3px 11px 0;margin:-7px 0 -5px;border-radius:999px;font-family:var(--R);font-size:28px;line-height:1}
+@supports (text-box:trim-both cap alphabetic){.rps .gc .num{padding-top:0;text-box:trim-both cap alphabetic}}
 .rps .gc .num.lead{color:var(--mint)}
-/* the leader's number on a light card: mint on a charcoal pill */
-.rps .gc.their .num.lead,.rps .gc.go .num.lead{display:inline-block;background:var(--char);color:var(--mint);border-radius:999px;padding:4px 10px;margin:-4px 0}
+/* the leader's number on a light card: mint on a charcoal circle, the number sized to sit inside it */
+.rps .gc.their .num.lead,.rps .gc.go .num.lead{background:var(--char);color:var(--mint)}
+.rps .gc .p>span{display:flex;flex-direction:column;align-items:center}
 .rps .gc .nm2{display:block;font-size:16px;font-weight:700;margin-top:2px}
 .rps .gc .what{display:block;font-size:13px;color:#e4e4e4;margin:10px 0 0}
 .rps .gc.their .what{color:var(--mute)}
