@@ -23,54 +23,67 @@ if (btn && box) {
     const dpr = devicePixelRatio || 1;
     cv.style.top = `${-off}px`; cv.style.width = `${W}px`; cv.style.height = `${H}px`;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    R = W < 600 ? 7 : 9;
+    R = W < 600 ? 8 : W < 1100 ? 10 : 11;
     return { L: b.left - p.left + 3, T: b.top - p.top + off + 3, Rt: b.right - p.left - 3, B: b.bottom - p.top + off - 3, bx: t.left - p.left + t.width / 2, by: t.top - p.top + off + t.height / 2 };
   }
   let wall = null;
 
+  // enough dots for about a row and a half across the box, so they pile up and roll over each other
   function pour() {
     wall = size();
-    const n = COLORS.length * (W < 600 ? 4 : 7);   // fewer on phones, so they have room to roll
+    const n = Math.round(((wall.Rt - wall.L) / (2 * R)) * 1.6 / 4) * 4;
     for (let i = 0; i < n; i++) {
-      const tx = wall.L + 30 + Math.random() * (wall.Rt - wall.L - 60);
-      dots.push({ x: wall.bx, y: wall.by, vx: (tx - wall.bx) * (1.2 + Math.random() * 0.6), vy: -500 - Math.random() * 400, c: COLORS[i % COLORS.length], delay: i * 0.035, inside: false });
+      // straight down out of the button, a little spray so they don't fall in one file
+      dots.push({ x: wall.bx + (Math.random() - 0.5) * 6, y: wall.by, vx: (Math.random() - 0.5) * 260, vy: 350 + Math.random() * 250, c: COLORS[i % COLORS.length], r: R * (0.82 + Math.random() * 0.36), delay: i * 0.025, inside: false });   // sizes vary a little, so piles fold over instead of lining up
     }
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
   }
 
+  const E_WALL = 0.4, E_DOT = 0.4;   // how much bounce is kept (0 = dead stop, 1 = forever)
+  function walls(d) {
+    const R = d.r;
+    if (d.x < wall.L + R) { d.x = wall.L + R; if (d.vx < 0) d.vx = -d.vx * E_WALL; d.vy *= 0.995; }
+    if (d.x > wall.Rt - R) { d.x = wall.Rt - R; if (d.vx > 0) d.vx = -d.vx * E_WALL; d.vy *= 0.995; }
+    if (d.y < wall.T + R) { d.y = wall.T + R; if (d.vy < 0) d.vy = -d.vy * E_WALL; d.vx *= 0.995; }
+    if (d.y > wall.B - R) { d.y = wall.B - R; if (d.vy > 0) d.vy = -d.vy * E_WALL; d.vx *= 0.995; }
+  }
+  function bump() {
+    for (let i = 0; i < dots.length; i++) {
+      const a = dots[i]; if (!a.inside) continue;
+      for (let j = i + 1; j < dots.length; j++) {
+        const b = dots[j]; if (!b.inside) continue;
+        const m = a.r + b.r, dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 >= m * m || d2 === 0) continue;
+        // heavier (bigger) dots get pushed less
+        const ma = a.r * a.r, mb = b.r * b.r, wa = mb / (ma + mb), wb = ma / (ma + mb);
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, o = m - d;
+        a.x -= nx * o * wa; a.y -= ny * o * wa; b.x += nx * o * wb; b.y += ny * o * wb;
+        const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rv < 0) {
+          const imp = -rv * (1 + E_DOT);
+          a.vx -= imp * wa * nx; a.vy -= imp * wa * ny; b.vx += imp * wb * nx; b.vy += imp * wb * ny;
+          // a touch of friction along the contact, so a pile rolls instead of sliding like ice
+          const tx = -ny, ty = nx, tv = ((b.vx - a.vx) * tx + (b.vy - a.vy) * ty) * 0.04;
+          a.vx += tv * tx; a.vy += tv * ty; b.vx -= tv * tx; b.vy -= tv * ty;
+        }
+      }
+    }
+  }
 
   function tick(now) {
     const dt = Math.min(0.033, (now - last) / 1000); last = now;
-    const steps = 3, h = dt / steps;
+    const steps = 4, h = dt / steps;
     for (let s = 0; s < steps; s++) {
       for (const d of dots) {
         if (d.delay > 0) { d.delay -= h; continue; }
         // in flight from the button: plain gravity down until it drops inside the box
         const ax = d.inside ? gx * G : 0, ay = d.inside ? gy * G : G;
         d.vx += ax * h; d.vy += ay * h;
-        d.vx *= 0.999; d.vy *= 0.999;
+        d.vx *= 0.9995; d.vy *= 0.9995;
         d.x += d.vx * h; d.y += d.vy * h;
-        if (!d.inside && d.y > wall.T + R && d.vy > 0) d.inside = true;
-        if (d.inside) {
-          if (d.x < wall.L + R) { d.x = wall.L + R; d.vx = -d.vx * 0.55; }
-          if (d.x > wall.Rt - R) { d.x = wall.Rt - R; d.vx = -d.vx * 0.55; }
-          if (d.y < wall.T + R) { d.y = wall.T + R; d.vy = -d.vy * 0.55; }
-          if (d.y > wall.B - R) { d.y = wall.B - R; d.vy = -d.vy * 0.55; d.vx *= 0.995; }
-        }
+        if (!d.inside && d.y > wall.T + d.r) d.inside = true;
       }
-      // dots bump each other
-      for (let i = 0; i < dots.length; i++) {
-        const a = dots[i]; if (!a.inside) continue;
-        for (let j = i + 1; j < dots.length; j++) {
-          const b = dots[j]; if (!b.inside) continue;
-          const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, m = 2 * R;
-          if (d2 >= m * m || d2 === 0) continue;
-          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, o = (m - d) / 2;
-          a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o;
-          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-          if (rv < 0) { const imp = -rv * 0.8; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; }
-        }
-      }
+      for (let k = 0; k < 2; k++) { bump(); dots.forEach((d) => d.inside && walls(d)); }
     }
     ctx.clearRect(0, 0, W, H);
     if (clearing) {
@@ -80,23 +93,34 @@ if (btn && box) {
     }
     for (const d of dots) {
       if (d.delay > 0) continue;
-      const r = d.pop != null && d.pop < 1 ? R * (d.pop < 0.5 ? d.pop * 2 : 1 + (1 - d.pop) * 0.6) : R;
+      const r = d.pop != null && d.pop < 1 ? d.r * (d.pop < 0.5 ? d.pop * 2 : 1 + (1 - d.pop) * 0.6) : d.r;
       ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fillStyle = d.c; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     }
     raf = requestAnimationFrame(tick);
   }
 
-  // tilt: gravity follows the device; the screen's turn (iPad sideways) is taken out
+  // tilt: gravity follows the device. Device axes are turned into screen axes by the screen's angle; an iPad
+  // (desktop-mode Safari) can report 0 while sideways, so when the angle doesn't match the screen's shape we
+  // take whichever of the two angles that fit has the dots falling toward the bottom of the screen
   function onTilt(e) {
     if (e.beta == null) return;
     tilt = true;
     const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180;
-    [gx, gy] = turn(Math.sin(g) * Math.cos(b), Math.sin(b));
+    const x = Math.sin(g) * Math.cos(b), y = Math.sin(b);
+    const wide = innerWidth > innerHeight;
+    let a = screen.orientation?.angle ?? window.orientation ?? 0;
+    a = ((a % 360) + 360) % 360;
+    if ((a === 90 || a === 270) !== wide) {
+      const [c1, c2] = wide ? [90, 270] : [0, 180];
+      a = turn(x, y, c1)[1] >= turn(x, y, c2)[1] ? c1 : c2;
+    }
+    [gx, gy] = turn(x, y, a);
   }
-  // device axes -> screen axes (an iPad held sideways turns the screen 90°)
-  function turn(x, y) {
-    const a = ((screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI) / 180;
+  let lastA = 0;
+  function turn(x, y, deg = lastA) {
+    lastA = deg;
+    const a = (deg * Math.PI) / 180;
     return [x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a) + y * Math.cos(a)];
   }
   function onMotion(e) {
