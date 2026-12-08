@@ -19,3 +19,15 @@ export function pickGrade(drafts, isFinished) {
   }
   return scale(hi, lo);
 }
+
+// where each pick was drafted and where he finished at his position that season ("RB4 -> RB1"):
+// dr = his place among that position's picks in draft order, fr = his place by season points.
+// One helper for the profile's DRAFT drawer and The Draft page, so the note reads the same on both.
+export function posRanks(season) {
+  const byPos = {}, out = new Map();
+  for (const p of season.picks) (byPos[posKey(p.pos)] = byPos[posKey(p.pos)] || []).push(p);
+  for (const list of Object.values(byPos)) list.forEach((p, i) => {
+    out.set(p, { dr: i + 1, fr: list.filter((q) => (q.pts ?? -1e9) > (p.pts ?? -1e9)).length + 1 });
+  });
+  return out;
+}

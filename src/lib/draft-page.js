@@ -10,7 +10,7 @@
 // same number on both. A season counts once it is finished.
 import drafts from '../data/live/drafts.json';
 import seasonsJson from '../data/live/seasons.json';
-import { posKey, pickGrade, scale } from './draft-value.js';
+import { posKey, pickGrade, scale, posRanks } from './draft-value.js';
 
 export const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const POS_NAME = { ALL: 'All', QB: 'Quarterback', RB: 'Running Back', WR: 'Wide Receiver', TE: 'Tight End', K: 'Kicker', DEF: 'Defense' };
@@ -33,10 +33,10 @@ export function draftHome(topN = 5) {
   // best = highest DVS; worst = lowest injury-adjusted DVS, 4+ games (as on the profile)
   const all = [];
   for (const s of done) {
-    const teams = teamsIn(s);
+    const teams = teamsIn(s), rk = posRanks(s);
     for (const p of s.picks) {
       if (p.dvs == null || !p.manager) continue;
-      all.push({ who: p.manager, player: p.player, pos: posKey(p.pos), nfl: p.nfl || '', year: s.season, slot: slot(p, teams),
+      all.push({ who: p.manager, player: p.player, pos: posKey(p.pos), nfl: p.nfl || '', year: s.season, slot: slot(p, teams), ...rk.get(p),
         best: p.dvs, worst: p.adj ?? p.dvs, ok: (p.g ?? 0) >= 4 });
     }
   }

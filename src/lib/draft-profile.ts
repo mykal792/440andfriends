@@ -13,7 +13,7 @@ type Pick = { pick: number; round: number; manager: string | null; player: strin
   g?: number; vorp?: number; exp?: number; dvs?: number; adj?: number };
 type DSeason = { season: number; picks: Pick[] };
 
-import { pickGrade } from './draft-value.js';
+import { pickGrade, posRanks } from './draft-value.js';
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
 // the season's top scorer at QB/RB/WR/TE (the whole-season Dot Pot): its name, in one place
@@ -98,14 +98,11 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const vals: V[] = [];
   for (const s of years) {
     if (!finished[s.season]) continue;
-    const byPos: Record<string, Pick[]> = {};
-    for (const p of s.picks) (byPos[posKey(p.pos)] = byPos[posKey(p.pos)] || []).push(p);
+    const rk = posRanks(s);
     const teams = new Set(s.picks.filter((p) => p.round === 1).map((p) => p.manager)).size || 10;
     for (const p of s.mine) {
       if (p.dvs == null) continue;
-      const list = byPos[posKey(p.pos)];
-      const dr = list.indexOf(p) + 1;
-      const fr = list.filter((q) => (q.pts ?? -1e9) > (p.pts ?? -1e9)).length + 1;
+      const { dr, fr } = rk.get(p)!;
       vals.push({ p, year: s.season, dr, fr, best: Math.round(p.dvs), worst: Math.round(p.adj ?? p.dvs), ok: (p.g ?? 0) >= 4,
         slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
     }

@@ -41,10 +41,13 @@ const short = (n) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[
 const pill = (pos) => `<span class="dr-pos" style="background:${POS_COLOR[pos] || '#989898'}">${posLabel(pos)}</span>`;
 const grade = (g) => `<em class="dr-grade ${g >= 50 ? 'up' : 'dn'}">${g}</em>`;
 
-const pickRow = (x, i, showPos) => `<li>
+// the profile DRAFT drawer's row: position pill, name (drops to "C. McCaffrey" when tight), manager ·
+// year · pick · NFL team under it, the "RB4 -> RB1" note (drafted -> finished at his position), the grade
+const pickRow = (x, i) => `<li>
   <span class="dr-rk">${i + 1}</span>
-  ${showPos ? pill(x.pos) : ''}
-  <div class="dr-who"><b class="dr-fit" data-full="${esc(x.player)}" data-abbr="${esc(short(x.player))}"><span class="nm">${esc(x.player)}</span>${x.nfl ? ` <i>${esc(x.nfl)}</i>` : ''}</b><small>${who(x.who)} &middot; <a href="${base}/draft/${x.year}/">${x.year}</a> &middot; PICK ${x.slot}</small></div>
+  ${pill(x.pos)}
+  <div class="dr-who"><b class="dr-fit" data-full="${esc(x.player)}" data-abbr="${esc(short(x.player))}"><span class="nm">${esc(x.player)}</span></b><small>${who(x.who)} &middot; <a href="${base}/draft/${x.year}/">${x.year}</a> &middot; PICK ${x.slot}${x.nfl ? ` &middot; <span class="dr-tag">${esc(x.nfl)}</span>` : ''}</small></div>
+  <span class="dr-mv">${posLabel(x.pos)}${x.dr} <i aria-hidden="true">&rarr;</i> ${posLabel(x.pos)}${x.fr}</span>
   ${grade(x.grade)}
 </li>`;
 const overallRow = (x, i) => `<li>
@@ -101,8 +104,8 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       </div>
       {TABS.map((p, i) => (
         <div class="dr-two dr-panel" data-pos={p} hidden={i !== 0} style={p === 'ALL' ? undefined : `--rule:${POS_COLOR[p]}`}>
-          <div><Fragment set:html={colTitle(true, p === 'ALL' ? 'Best picks' : `Best ${POS_NAME[p].toLowerCase()} picks`)} /><ol class:list={['dr-list', { 'dr-haspos': p === 'ALL' }]}><Fragment set:html={H.lists[p].best.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
-          <div><Fragment set:html={colTitle(false, p === 'ALL' ? 'Worst picks' : `Worst ${POS_NAME[p].toLowerCase()} picks`)} /><ol class:list={['dr-list', { 'dr-haspos': p === 'ALL' }]}><Fragment set:html={H.lists[p].worst.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
+          <div><Fragment set:html={colTitle(true, p === 'ALL' ? 'Best picks' : `Best ${POS_NAME[p].toLowerCase()} picks`)} /><ol class="dr-list dr-picks"><Fragment set:html={H.lists[p].best.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
+          <div><Fragment set:html={colTitle(false, p === 'ALL' ? 'Worst picks' : `Worst ${POS_NAME[p].toLowerCase()} picks`)} /><ol class="dr-list dr-picks"><Fragment set:html={H.lists[p].worst.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
         </div>
       ))}
       <div class="dr-two dr-tally">
