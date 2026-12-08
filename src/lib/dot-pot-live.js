@@ -1,7 +1,7 @@
 // Dot Pot page, live part (top of /dot-pot/): this week's leader at each position (who holds the
 // dot right now) and the top 10 at each position. Drawn in the browser from 440-data
 // docs/top-players.json (the same feed as the home Dot Pot box), refreshed every 5 minutes.
-import { pFace, pName } from './profile-link.js';
+import { pName } from './profile-link.js';
 import { keepPlace, noteTap } from './keep-place.js';
 import { currentMember } from './supabase.js';
 
@@ -13,7 +13,8 @@ const NAMES = JSON.parse(root.dataset.names || '{}');
 // the commish's settled winners per week (dots.json): a settled week shows those, ties and rulings included
 const SETTLED = JSON.parse(root.dataset.settled || '{}');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const face = (k, cls) => (k ? pFace(k, `<img class="${cls}" src="${DATA}avatars/${encodeURIComponent(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`) : `<span class="${cls} blank"></span>`);
+// faces don't link here: the dots toy plays over them, and a tap on a face kept opening the profile
+const face = (k, cls) => (k ? (`<img class="${cls}" src="${DATA}avatars/${encodeURIComponent(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`) : `<span class="${cls} blank"></span>`);
 const who = (p) => (p.manager ? pName(p.manager, esc(NAMES[p.manager] || p.manager_display || p.manager.toUpperCase())) : '—');
 const pts = (p) => (p && p.points != null ? Number(p.points).toFixed(2) : '—');
 const stat = (p) => (p.stats || []).map((s) => `${Number.isInteger(s.value) ? s.value : Number(s.value).toFixed(1)} ${esc(s.stat)}`).join(' · ');

@@ -24,7 +24,8 @@ if (btn && box) {
     cv.style.top = `${-off}px`; cv.style.width = `${W}px`; cv.style.height = `${H}px`;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = W < 600 ? 8 : W < 1100 ? 10 : 11;
-    return { L: b.left - p.left + 3, T: b.top - p.top + off + 3, Rt: b.right - p.left - 3, B: b.bottom - p.top + off - 3, bx: t.left - p.left + t.width / 2, by: t.top - p.top + off + t.height / 2 };
+    const cr = Math.max(0, (parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0) - 3);
+    return { cr, L: b.left - p.left + 3, T: b.top - p.top + off + 3, Rt: b.right - p.left - 3, B: b.bottom - p.top + off - 3, bx: t.left - p.left + t.width / 2, by: t.top - p.top + off + t.height / 2 };
   }
   let wall = null;
 
@@ -51,6 +52,21 @@ if (btn && box) {
     if (d.x > wall.Rt - R) { d.x = wall.Rt - R; if (d.vx > 0) d.vx = -d.vx * e; d.vx -= hop(d.vy); d.vy *= d.f; }
     if (d.y < wall.T + R) { d.y = wall.T + R; if (d.vy < 0) d.vy = -d.vy * e; d.vy += hop(d.vx); d.vx *= d.f; }
     if (d.y > wall.B - R) { d.y = wall.B - R; if (d.vy > 0) d.vy = -d.vy * e; d.vy -= hop(d.vx); d.vx *= d.f; }
+    // the box's rounded corners: keep the dot inside the curve, so it sits on the line there too
+    const c = wall.cr;
+    if (c > R) {
+      const cx = d.x < wall.L + c ? wall.L + c : d.x > wall.Rt - c ? wall.Rt - c : null;
+      const cy = d.y < wall.T + c ? wall.T + c : d.y > wall.B - c ? wall.B - c : null;
+      if (cx !== null && cy !== null) {
+        const dx = d.x - cx, dy = d.y - cy, dist = Math.hypot(dx, dy), max = c - R;
+        if (dist > max) {
+          const nx = dx / dist, ny = dy / dist;
+          d.x = cx + nx * max; d.y = cy + ny * max;
+          const vn = d.vx * nx + d.vy * ny;
+          if (vn > 0) { d.vx -= (1 + e) * vn * nx; d.vy -= (1 + e) * vn * ny; }
+        }
+      }
+    }
   }
   function bump() {
     for (let i = 0; i < dots.length; i++) {
@@ -101,7 +117,6 @@ if (btn && box) {
       if (d.delay > 0) continue;
       const r = d.pop != null && d.pop < 1 ? d.r * (d.pop < 0.5 ? d.pop * 2 : 1 + (1 - d.pop) * 0.6) : d.r;
       ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fillStyle = d.c; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     }
     raf = requestAnimationFrame(tick);
   }
@@ -109,6 +124,7 @@ if (btn && box) {
   // tilt: gravity follows the device. Device axes are turned into screen axes by the screen's angle; an iPad
   // (desktop-mode Safari) can report 0 while sideways, so when the angle doesn't match the screen's shape we
   // take whichever of the two angles that fit has the dots falling toward the bottom of the screen
+  let latch = { wide: null, a: null };
   function onTilt(e) {
     if (e.beta == null) return;
     tilt = true;
@@ -118,8 +134,15 @@ if (btn && box) {
     let a = screen.orientation?.angle ?? window.orientation ?? 0;
     a = ((a % 360) + 360) % 360;
     if ((a === 90 || a === 270) !== wide) {
-      const [c1, c2] = wide ? [90, 270] : [0, 180];
-      a = turn(x, y, c1)[1] >= turn(x, y, c2)[1] ? c1 : c2;
+      // decide once (while the device is clearly upright-ish) and keep it, so tilting past flat sends the
+      // dots to the top instead of flipping the guess; decide again only when the screen turns
+      if (latch.wide !== wide) latch = { wide, a: null };
+      if (latch.a === null) {
+        const [c1, c2] = wide ? [90, 270] : [0, 180];
+        const y1 = turn(x, y, c1)[1], y2 = turn(x, y, c2)[1];
+        if (Math.abs(y1 - y2) > 0.5) latch.a = y1 > y2 ? c1 : c2;
+      }
+      a = latch.a ?? (wide ? 90 : 0);
     }
     [gx, gy] = turn(x, y, a);
   }

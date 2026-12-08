@@ -281,7 +281,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   jump on a shake (devicemotion), pop up where you tap / get pushed by the mouse; tap the button again to pop them away.
   They drop straight down, bounce for ~1.5 s, then settle; ~1.6 rows' worth of mixed-size dots, each with its own friction and
   tilt response, plus small random hops on the walls, so they pile in corners instead of moving as one line. iPad Safari can
-  report screen angle 0 while sideways: when the angle doesn't fit the screen's shape, the one that makes "down" point down wins.
+  report screen angle 0 while sideways: when the angle doesn't fit the screen's shape, the one that makes "down" point down is
+  picked once and kept (re-picked only when the screen turns), so tilting forward still sends them up. No white edge on the
+  dots; they sit on the box's inner edge and follow its rounded corners. Faces in the Week box don't link to profiles
+  (the toy plays over them); names still do.
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
   `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
   row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
