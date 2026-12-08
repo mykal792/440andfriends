@@ -25,9 +25,9 @@ const left = META.weeks - META.settled;
       <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button></div>
     </div>
 
-    <section class="dp-card dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)}>
-      <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
-      <p class="dpl-cap">Who holds each dot right now</p>
+    <section class="dp-card dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)} data-settled={JSON.stringify(Object.fromEntries(WEEKS.map((w) => [w.week, Object.fromEntries(w.cells.map((c) => [c.pos, c.keys]))])))}>
+      <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-step"><button type="button" class="dpl-go" data-d="-1" aria-label="Earlier week" disabled set:html={DROP}></button><button type="button" class="dpl-go nx" data-d="1" aria-label="Later week" disabled set:html={DROP}></button></span><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
+      <p class="dpl-cap dpl-lcap">Who holds each dot right now</p>
       <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><b class="dpl-mg"></b><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><span class="dpl-pts">—</span></div>)}</div>
       <div class="dpl-tophd">
         <h2 class="dp-h2 dpl-t10">Top 10</h2>
@@ -269,6 +269,16 @@ const left = META.weeks - META.settled;
   .dpl{padding:22px 24px 20px}
   .dpl-hd{display:flex;align-items:center;gap:12px;margin:0 12px}
   .dpl-hd .dp-h2{margin:0}
+  /* back / forward through the weeks (the Past Standings arrows); the title keeps one width so they never move */
+  .dpl-wk{display:inline-block;min-width:4.6em}
+  .dpl-step{display:flex;gap:6px}
+  .dpl-go{width:30px;height:30px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;padding:0;transition:background-color .2s,opacity .2s}
+  .dpl-go svg{width:8px;height:13px;display:block;margin-left:-2px}
+  .dpl-go.nx svg{transform:rotate(180deg);margin:0 -2px 0 0}
+  .dpl-go svg path{fill:#6f6f6c}
+  .dpl-go:disabled{opacity:.35;cursor:default}
+  @media (hover:hover){.dpl-go:not(:disabled):hover{background:var(--mint)}}
+  .dpl-upd .t{display:none}
   .dpl-st{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:6px calc(10px - .06em) 6px 10px;background:var(--soft);color:var(--mute);display:inline-flex;align-items:center;gap:6px}
   .dpl-st.live{background:var(--mintp);color:var(--ink)}
   .dpl-st.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#2eb57b;animation:dpl-pulse 1.6s ease-in-out infinite}
@@ -398,6 +408,10 @@ const left = META.weeks - META.settled;
     .dpl{padding:16px 12px 12px}
     .dpl-hd{margin:0;gap:8px}
     .dpl-upd{font-size:10.5px;white-space:nowrap;align-self:flex-start;margin-top:2px}
+    .dpl-hd{gap:6px}.dpl-hd .dp-h2{font-size:17px}
+    .dpl-go{width:26px;height:26px}.dpl-go svg{width:7px;height:11px}
+    .dpl-st{padding:5px calc(8px - .06em) 5px 8px;font-size:10px}
+    .dpl-upd .w{display:none}
     .dpl-cap{margin:16px 0 8px;font-size:11px}
     .dpl-row{grid-template-columns:28px 32px minmax(0,1fr) 54px;column-gap:9px;padding:10px 4px}
     .dpl-mg{display:none}
