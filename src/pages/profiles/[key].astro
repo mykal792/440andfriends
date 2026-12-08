@@ -10,6 +10,7 @@ import { DATA_URL } from '../../data/pages.js';
 import { allMembers } from '../../data/members.js';
 import '../../styles/rivalry.css';
 import '../../styles/draft-profile.css';
+import '../../styles/medals.css';
 
 export function getStaticPaths() {
   return allMembers(season).map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
@@ -43,6 +44,8 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { DATA_URL } from '../../data/pages.js';
   import { draftProfile } from '../../lib/draft-profile';
   import { rivalryProfile } from '../../lib/rivalry-profile';
+  import { medalsProfile } from '../../lib/medals.js';
+  import { MEDALS } from '../../data/league.js';
   const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
   const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
   let last: Element | null = null, closing = 0;
@@ -89,6 +92,10 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
       return rivalryProfile(who, cfg, m.games || [], live, names, DATA_URL);
     });
+  // the medals: 440-data history/medals.json (pull_medal_stats.py), the same data as the Medals page
+  let medalData: Promise<any> | null = null;
+  const medalsFor = (who: string, nice: string) => (MEDALS.on ? (medalData = medalData || fetch(DATA_URL + 'history/medals.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)) : Promise.resolve(null))
+    .then((d) => (d ? medalsProfile(who, d, nice) as HTMLElement : null));
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
 
   const tabs = Array.from(pop.querySelectorAll<HTMLElement>('.s4-pop-tabs button'));
@@ -109,6 +116,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     if (k === 'shelf') shelf(who, nice).then(fill);
     else if (k === 'draft') draftFor(who).then(fill);
     else if (k === 'rivalry') rivalryFor(who).then(fill);
+    else if (k === 'medals') medalsFor(who, nice).then(fill);
     else fill(null);
   }
   tabs.forEach((b) => b.addEventListener('click', () => { if (pop.dataset.kind !== b.dataset.k) openKind(b.dataset.k!); }));

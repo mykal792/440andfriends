@@ -37,3 +37,11 @@ export const DOT_POT = {
   dotValue: 5,
   weeks: 15,
 };
+
+// Season Medals: a medal to the team with each position's top scorer over the fantasy weeks
+// (440-data history/medals.json, pull_medal_stats.py; the commish's calls in medal-teams.json).
+// on:false hides the Medals page and the profile's MEDALS drawer content.
+export const MEDALS = {
+  on: true,
+  positions: ['QB', 'RB', 'WR', 'TE'],
+};
