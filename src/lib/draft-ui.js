@@ -14,6 +14,7 @@ document.querySelectorAll('.dr-seg').forEach((seg) => {
   const btns = [...seg.querySelectorAll('button')];
   const place = (b, slide) => {
     if (!slide) thumb.style.transition = 'none';
+    thumb.style.background = getComputedStyle(b).getPropertyValue('--pc') || '';
     thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft - 4}px)`;
     if (!slide) { void thumb.offsetWidth; thumb.style.transition = ''; }
     // on a phone the strip scrolls: keep the chosen pill in view

@@ -58,10 +58,10 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-panel[hidden]{display:none}
 .dr-colh{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:400 12px/1 var(--R);letter-spacing:.07em;text-transform:uppercase}
 .dr-colh i{width:9px;height:9px;border-radius:50%;flex:none}
-.dr-colh i.up{background:#2eb57b}.dr-colh i.dn{background:var(--loss)}
+.dr-colh i.up{background:var(--mint)}.dr-colh i.dn{background:var(--loss)}
 .dr-list{list-style:none;margin:0 0 10px;padding:0}
 .dr-list li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:8px 0}
-.dr-list li+li{border-top:1px solid var(--panel)}
+.dr-list li+li{border-top:1px solid var(--rule,var(--panel))}
 .dr-list li:has(.dr-face-sm){grid-template-columns:20px 32px minmax(0,1fr) auto}
 .dr-haspos li{grid-template-columns:20px 40px minmax(0,1fr) auto}
 .dr-rk{font:400 12px/1 var(--R);color:var(--mute);text-align:center}
@@ -81,9 +81,9 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* the position switch: one charcoal pill slides behind the labels */
 .dr-seg{position:relative;isolation:isolate;display:flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
 .dr-seg::-webkit-scrollbar{display:none}
-.dr-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dr-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1),background-color .32s}
 .dr-seg button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:12px calc(14px - .05em) 12px 14px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
-.dr-seg button.on{color:#fff}
+.dr-seg button.on{color:var(--pt,#fff)}   /* the sliding pill takes the position's color (white letters, charcoal on WR green / TE orange) */
 .dr-seg .full{display:none}
 @media (min-width:1100px) and (hover:hover) and (pointer:fine){.dr-seg .full{display:inline}.dr-seg .abbr{display:none}}
 .dr-tally{margin-top:8px;padding-top:22px;border-top:2px solid var(--panel)}

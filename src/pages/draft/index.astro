@@ -97,10 +97,10 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       </div>
       <div class="dr-seg" role="tablist" aria-label="Position">
         <i class="dr-thumb" aria-hidden="true"></i>
-        {TABS.map((p, i) => <button type="button" role="tab" data-pos={p} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{POS_NAME[p]}</span><span class="abbr">{p === 'DEF' ? 'DST' : p}</span></button>)}
+        {TABS.map((p, i) => <button type="button" role="tab" style={`--pc:${POS_COLOR[p] || '#333'};--pt:${p === 'WR' || p === 'TE' ? '#333' : '#fff'}`} data-pos={p} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{POS_NAME[p]}</span><span class="abbr">{p === 'DEF' ? 'DST' : p}</span></button>)}
       </div>
       {TABS.map((p, i) => (
-        <div class="dr-two dr-panel" data-pos={p} hidden={i !== 0}>
+        <div class="dr-two dr-panel" data-pos={p} hidden={i !== 0} style={p === 'ALL' ? undefined : `--rule:${POS_COLOR[p]}`}>
           <div><Fragment set:html={colTitle(true, p === 'ALL' ? 'Best picks' : `Best ${POS_NAME[p].toLowerCase()} picks`)} /><ol class:list={['dr-list', { 'dr-haspos': p === 'ALL' }]}><Fragment set:html={H.lists[p].best.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
           <div><Fragment set:html={colTitle(false, p === 'ALL' ? 'Worst picks' : `Worst ${POS_NAME[p].toLowerCase()} picks`)} /><ol class:list={['dr-list', { 'dr-haspos': p === 'ALL' }]}><Fragment set:html={H.lists[p].worst.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
         </div>

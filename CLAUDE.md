@@ -300,7 +300,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   and cans, `src/components/draft-art/laptop.svg`, centered, no rule), small gray labels for Results by Year (folders,
   `src/components/DraftFolders.astro`, one sideways-scrolling row, edges fade) and Results by Team (12 faces A-Z, each opens
   /profiles/<key>/#draft = the profile with its DRAFT drawer open), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
-  switch; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
+  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
   injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (tiles, two across, gray-50 #fafaf9 with a 3px #e4e4e4
   edge, #bababa rule under the year, PICK GRADE pill top right, the owner's drawing standing on the tile's bottom edge, last name
   in Rotundo + NFL team, position spelled out in a long pill, MANAGER name; newest 6, Show all; drawings = 440-data
