@@ -260,13 +260,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/bonus.astro` + `src/lib/bonus.js` — Bonus page = what's happening now (owner, Dec 2026: no payout here,
-  that's Standings). This week's two races, every team: the category (440-data `docs/bonus.json` live.category.all when
-  pull_live.py sends it, else its top 3) and High Score (scoreboard.json, every team); side by side, phones get a sliding
-  switch; both re-fetched every minute. Last settled week's two winners (bank-ledger.json). The Weekly Winners flip cards
-  (#categories). Past Champs (#past-champs): one season at a time (◀ ▶), week rows = category winner (past-bank.json, the
-  profiles; retired art via standings.js `retiredArt`) + that week's high score (matchups.json, every season since 2013).
-  High Scores table: every week's top score since 2013, Paid = weeks the $15 was paid (first paid year worked out from
-  the profiles: 2023), best score. Faces drawn once as `<symbol>`s (#bn-f-<key>). Switch: `BONUS.on` in src/data/league.js.
+  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`): the category (440-data
+  `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
+  side, phones get a sliding switch; re-fetched every minute. Last settled week's winners: one card each (badge + name on
+  top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
+  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Weekly Bonus | High Score switch, rows in
+  two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
+  matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
+  week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
+  in the league (Patrick, Steve left out). Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.
