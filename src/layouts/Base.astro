@@ -12,6 +12,7 @@ const { title, description = '440 & Friends Fantasy Football League', noindex = 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // who has a profile page: faces and names anywhere on the site link there (src/lib/profile-link.js)
 const profileKeys = allMembers(season).map((m) => m.key);
+const profileNames = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
 const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
 ---
 <!doctype html>
@@ -74,7 +75,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     .s4-soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
   </style>
   <slot name="head" />
-  <script is:inline define:vars={{ profileKeys }}>window.S4_PROFILE_KEYS = profileKeys;</script>
+  <script is:inline define:vars={{ profileKeys, profileNames }}>window.S4_PROFILE_KEYS = profileKeys; window.S4_PROFILE_NAMES = profileNames;</script>
   <style is:global>
     /* links to a member's profile (src/lib/profile-link.js): no underline or link color. A face's
        link takes no room of its own (display:contents), so layouts don't change; on a mouse the face
@@ -86,6 +87,23 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
       a.s4-plf:hover img,a.s4-plf:hover svg{transform:translateY(-2px)}
       a.s4-pln:hover{background:#8aebc166;box-shadow:0 0 0 3px #8aebc166}
     }
+    /* touch screens: a tap on a face or name opens this bubble first (src/lib/profile-pop.js) */
+    .s4-pp{position:absolute;z-index:1000;width:max-content;min-width:216px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:12px;background:#fff;border:3px solid #e4e4e4;border-radius:20px;
+      box-shadow:0 10px 28px rgba(0,0,0,.14);opacity:0;transform:translateY(6px) scale(.96);transform-origin:var(--tip) 100%;transition:opacity .15s,transform .15s}
+    .s4-pp.below{transform:translateY(-6px) scale(.96);transform-origin:var(--tip) 0}
+    .s4-pp.on{opacity:1;transform:none}
+    .s4-pp-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .s4-pp-av{width:40px;height:40px;border-radius:50%;background:#e4e4e4;flex:none}
+    .s4-pp-nm{flex:1;min-width:0;font:400 16px/1.1 var(--display);letter-spacing:.03em;text-transform:uppercase;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .s4-pp-x{flex:none;width:28px;height:28px;border-radius:50%;border:0;padding:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer}
+    .s4-pp-x svg{width:11px;height:11px}
+    .s4-pp-go{display:block;text-align:center;padding:11px 10.5px 11px 12px;border-radius:999px;background:#333;color:#8aebc1;text-decoration:none;
+      font:400 14px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+    /* the little point toward the face / name (border-colored, white inside) */
+    .s4-pp-tip{position:absolute;left:calc(var(--tip) - 9px);bottom:-12px;width:0;height:0;border:9px solid transparent;border-top:10px solid #e4e4e4;border-bottom:0}
+    .s4-pp-tip::after{content:'';position:absolute;left:-6px;top:-13px;border:6px solid transparent;border-top:7px solid #fff;border-bottom:0}
+    .s4-pp.below .s4-pp-tip{bottom:auto;top:-12px;border-top:0;border-bottom:10px solid #e4e4e4}
+    .s4-pp.below .s4-pp-tip::after{top:4px;border-top:0;border-bottom:7px solid #fff}
   </style>
 </head>
 <body>
@@ -96,6 +114,6 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   </main>
   <Footer />
   <Chat />
-  <script>import '../lib/even-rows.js';</script>
+  <script>import '../lib/even-rows.js'; import '../lib/profile-pop.js';</script>
 </body>
 </html>
