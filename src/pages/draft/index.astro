@@ -104,8 +104,8 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       </div>
       {TABS.map((p, i) => (
         <div class="dr-two dr-panel" data-pos={p} hidden={i !== 0} style={p === 'ALL' ? undefined : `--rule:${POS_COLOR[p]}`}>
-          <div><Fragment set:html={colTitle(true, p === 'ALL' ? 'Best picks' : `Best ${POS_NAME[p].toLowerCase()} picks`)} /><ol class="dr-list dr-picks"><Fragment set:html={H.lists[p].best.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
-          <div><Fragment set:html={colTitle(false, p === 'ALL' ? 'Worst picks' : `Worst ${POS_NAME[p].toLowerCase()} picks`)} /><ol class="dr-list dr-picks"><Fragment set:html={H.lists[p].worst.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
+          <div><Fragment set:html={colTitle(true, 'Best picks')} /><ol class="dr-list dr-picks"><Fragment set:html={H.lists[p].best.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
+          <div><Fragment set:html={colTitle(false, 'Worst picks')} /><ol class="dr-list dr-picks"><Fragment set:html={H.lists[p].worst.map((x, j) => pickRow(x, j, p === 'ALL')).join('')} /></ol></div>
         </div>
       ))}
       <div class="dr-two dr-tally">

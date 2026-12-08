@@ -160,7 +160,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   replacement vs. what that pick usually brings; "WR17 -> WR1" as the caption; the method is 440-data docs/history/DRAFT-VALUE.md), and Draft Selections (the owner's Wix layout: years card down the left,
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
-  numbers and the Best/Worst tiles; Made for Text (caps) for the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
+  numbers; Made for Text (caps) for the Best/Worst rows, the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
   member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
@@ -311,7 +311,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   /draft/team/<key>/ = `src/pages/draft/team/[key].astro`: the drawer's draft profile on its own page, on a gray panel, with a face
   strip (DRAFT HOME first) + ◀ ▶ arrows that swap managers in place, no reload, the address follows; never sends you to the profile;
   draft-profile CSS lives in `src/styles/draft-profile.css`, shared with the drawer; Draft Selections names link there too), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
-  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; rows = the drawer's Best/Worst rows: pill, name in Rotundo ("C. McCaffrey" when tight), manager · year · pick · team, "RB4 -> RB1" note (posRanks in draft-value.js, shared), grade; iPad/phones tuck the note under the grade and drop the place numbers; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
+  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; titles just "Best picks" / "Worst picks" (drawer too); rows = the drawer's Best/Worst rows, both in Madefor caps (owner: less Rotundo): pill, name ("C. McCaffrey" when tight), manager (darker gray #4f4f4d) · year · pick · team, "RB4 -> RB1" note (posRanks in draft-value.js, shared), grade; iPad/phones tuck the note under the grade and drop the place numbers; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
   injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (tiles, two across, gray-50 #fafaf9 with a 3px #e4e4e4
   edge, #bababa rule under the year, PICK GRADE pill top right, the owner's drawing standing on the tile's bottom edge, last name
   in Rotundo + NFL team, position spelled out in a long pill, MANAGER name; newest 6, Show all; drawings = 440-data

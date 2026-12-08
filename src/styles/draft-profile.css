@@ -36,9 +36,10 @@
 @container (max-width:499.9px){.dp-list li{min-height:calc(42*var(--u));padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u));box-sizing:border-box}.dp-who{gap:calc(3*var(--u))}}
 .dp-list .dp-pill{--h:max(calc(13*var(--u)),22px);width:max(calc(24*var(--u)),40px);font-size:max(calc(6.2*var(--u)),10px)}
 .dp-who{flex:1;min-width:0;display:grid;gap:calc(2.4*var(--u))}
-.dp-who b{font:400 max(calc(7.4*var(--u)),11px)/1.1 var(--display);letter-spacing:calc(.22*var(--u));text-transform:uppercase;white-space:nowrap;overflow:hidden}
-.dp-who small,.dp-mv{font:500 max(calc(5.4*var(--u)),10.5px)/1.1 var(--txt);color:#6f6f6c;white-space:nowrap}
-.dp-tag{font:400 .95em/1 var(--display);letter-spacing:.06em}
+/* Best/Worst rows: Madefor caps, the same as The Draft page's Draft Selections (less Rotundo) */
+.dp-who b{font:600 max(calc(6.9*var(--u)),13px)/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.dp-who small,.dp-mv{font:400 max(calc(5.4*var(--u)),10.5px)/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase;color:#6f6f6c;white-space:nowrap}
+.dp-tag{font-weight:400}
 .dp-mv{flex:none}
 .dp-mv i{font-style:normal}
 .dp-grade{flex:none;display:grid;place-items:center;width:max(calc(25*var(--u)),46px);height:max(calc(11.5*var(--u)),22px);box-sizing:border-box;padding-left:calc(.2*var(--u));font:400 max(calc(6.6*var(--u)),11px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));border-radius:999px;color:var(--ink)}

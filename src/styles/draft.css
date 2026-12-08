@@ -64,13 +64,13 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-list li+li{border-top:1px solid var(--rule,var(--panel))}
 .dr-list li:has(.dr-face-sm){grid-template-columns:20px 32px minmax(0,1fr) auto}
 .dr-haspos li{grid-template-columns:20px 40px minmax(0,1fr) auto}
-/* Draft Selections rows = the profile DRAFT drawer's Best/Worst rows: pill, name in Rotundo, the pick line,
+/* Draft Selections rows = the profile DRAFT drawer's Best/Worst rows (both in Madefor caps): pill, name, the pick line,
    the "RB4 -> RB1" note (drafted -> finished at his position), the grade */
 .dr-picks li{grid-template-columns:20px 40px minmax(0,1fr) auto auto}
-.dr-picks .dr-who b{font:400 15px/1.1 var(--R);letter-spacing:.05em}
-.dr-picks .dr-who small{font:500 12px/1.1 var(--M);letter-spacing:.02em;text-transform:none}
-.dr-tag{font:400 .95em/1 var(--R);letter-spacing:.06em;color:var(--mute)}
-.dr-mv{font:500 12px/1.1 var(--M);color:var(--mute);white-space:nowrap}
+.dr-tag{color:var(--mute)}
+/* the manager in the pick line: a darker gray than the year / pick / team, lighter than the player */
+.dr-picks .dr-who small .s4-pln{color:#4f4f4d;font-weight:600}
+.dr-mv{font:400 12px/1.2 var(--M);letter-spacing:.03em;color:var(--mute);white-space:nowrap}
 .dr-mv i{font-style:normal}
 .dr-rk{font:400 12px/1 var(--R);color:var(--mute);text-align:center}
 .dr-who{min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -165,7 +165,6 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-who b{font-size:14px}
   .dr-picks li{grid-template-columns:36px minmax(0,1fr) auto}
   .dr-picks .dr-pos{width:36px;height:20px;font-size:9.5px}
-  .dr-picks .dr-who b{font-size:13.5px}
   .dr-mv,.dr-picks .dr-who small{font-size:11px}
   .dr-picks .dr-mv{font-size:10.5px}
   .dr-picks .dr-grade{min-width:40px}
