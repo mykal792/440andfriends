@@ -21,13 +21,16 @@ export function pickGrade(drafts, isFinished) {
 }
 
 // where each pick was drafted and where he finished at his position that season ("RB4 -> RB1"):
-// dr = his place among that position's picks in draft order, fr = his place by season points.
+// dr = his place among that position's picks in draft order, fr = his place by points over the fantasy weeks (never week 18).
 // One helper for the profile's DRAFT drawer and The Draft page, so the note reads the same on both.
+// his league points over the fantasy weeks only (never week 18): ppg x games from draft_value.py (440-data weekly/),
+// else the season total (a season still going, before its weekly pull)
+export const fantasyPts = (p) => (p.ppg != null && p.g != null ? p.ppg * p.g : (p.pts ?? -1e9));
 export function posRanks(season) {
   const byPos = {}, out = new Map();
   for (const p of season.picks) (byPos[posKey(p.pos)] = byPos[posKey(p.pos)] || []).push(p);
   for (const list of Object.values(byPos)) list.forEach((p, i) => {
-    out.set(p, { dr: i + 1, fr: list.filter((q) => (q.pts ?? -1e9) > (p.pts ?? -1e9)).length + 1 });
+    out.set(p, { dr: i + 1, fr: list.filter((q) => fantasyPts(q) > fantasyPts(p)).length + 1 });
   });
   return out;
 }

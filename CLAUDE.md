@@ -336,11 +336,19 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   /draft/team/<key>/ = `src/pages/draft/team/[key].astro`: the drawer's draft profile on its own page, on a gray panel, with a face
   strip (DRAFT HOME first) + ◀ ▶ arrows that swap managers in place, no reload, the address follows; never sends you to the profile;
   draft-profile CSS lives in `src/styles/draft-profile.css`, shared with the drawer; Draft Selections names link there too), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
-  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; titles just "Best picks" / "Worst picks" (drawer too); rows = the drawer's Best/Worst rows, both in Madefor caps (owner: less Rotundo): pill, name ("C. McCaffrey" when tight), manager (darker gray #4f4f4d) · year · pick · team, "RB4 -> RB1" note (posRanks in draft-value.js, shared), grade; iPad/phones tuck the note under the grade and drop the place numbers (the drawer does the same under a 1000px box); phones: smaller row type (name 12.5px, lines 10px, pill 34x19, grade 38x22) on both; a name too long even as "C. McCaffrey" wraps to two lines (tiny phones), never cut; the pick line wraps; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
-  injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (tiles, two across, gray-50 #fafaf9 with a 3px #e4e4e4
-  edge, #bababa rule under the year, PICK GRADE pill top right, the owner's drawing standing on the tile's bottom edge, last name
-  in Rotundo + NFL team, position spelled out in a long pill, MANAGER name; newest 6, Show all; drawings = 440-data
-  `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no drawing = empty spot). Pick grades = the profile
+  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; titles just "Best picks" / "Worst picks" (drawer too); rows = the drawer's Best/Worst rows, both in Madefor caps (owner: less Rotundo): pill, name ("C. McCaffrey" when tight), manager (charcoal, semibold) · year · pick · team (lighter gray #8a8a87), "RB4 -> RB1" note (posRanks in draft-value.js, shared; finish = points over the fantasy weeks only, ppg x g from draft_value.py, never week 18), grade; iPad/phones tuck the note under the grade and drop the place numbers (the drawer does the same under a 1000px box); phones: smaller row type (name 12.5px, lines 10px, pill 34x19, grade 38x22) on both; a name too long even as "C. McCaffrey" wraps to two lines (tiny phones), never cut; the pick line wraps; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
+  injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (title just "No. 1 picks", the (i) centered on it; tiles two across, gray-50 #fafaf9 with a 3px #e4e4e4
+  edge, #bababa rule under the year, "RB1 -> RB18" note (posRanks, same as Draft Selections) + PICK GRADE pill top right; the drawing's gray square (measured from the SVG's
+  clip path by `src/lib/svg-box.js`, head may rise above it, jersey cut at its rounded bottom) centered on one tight text block: first
+  name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button that
+  flips (3D, slides) to his season (laid out like the owner's first-round flip cards, all Madefor rows, no big Rotundo
+  numbers; the back keeps the front's top row: year, RB1 -> RBx, pick grade): two columns, gray section pills PLAYER BIO
+  (ht/wt, age, college) + FANTASY (points, per game) | <YEAR> STATS or THROUGH WEEK N for a season still going (games + only
+  the big stats: rush yds/TD + rec/yds/TD for RBs, targets/rec/yds/TD for WRs/TEs, pass yds/TD/INT + rush for QBs; owner: roomy,
+  not crowded), from
+  440-data `history/no1-stats.json` (`pull_no1_stats.py`, fantasy weeks only, never week 18; synced to src/data/live). No links in
+  the card. Newest 6, Show all; drawings = 440-data `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no
+  drawing = empty gray square). Pick grades = the profile
   drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
   in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
@@ -379,7 +387,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
   `src/lib/even-rows.js` (DESIGN.md > Avatar rows).
 - Rotundo text is centered in every pill, tag, button and circle (even top/bottom padding,
   right padding minus the letter spacing; the font's ascent/descent overrides do the rest).
-  DESIGN.md > Text in pills and circles. Check with `scripts/pill-check.cjs`.
+  DESIGN.md > Text in pills and circles. Check with `scripts/pill-check.cjs` (owner: EVERY pill, no exceptions; at DPR 2-3,
+  scrolled into view). Where caps sat high, a small padding-top nudges them (draft.css: .dr-pos-long, desktop .dr-picks .dr-pos).
 - Faces and names link to the member's profile site-wide via `src/lib/profile-link.js` (`pFace`, `pName`; keys from
   `window.S4_PROFILE_KEYS` in Base.astro): no underline, mint tint on a name / small lift on a face on hover, no link to
   the page you're on, never inside buttons, other links or tap controls (chat, poll answers, pickers, flip cards).

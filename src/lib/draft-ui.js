@@ -51,3 +51,11 @@ document.querySelectorAll('.dr-more').forEach((b) => {
     fit();
   });
 });
+
+// No. 1 picks: tap a card to flip it to his season stats, tap again to flip back
+document.querySelectorAll('.dr-1card').forEach((c) => c.addEventListener('click', () => {
+  const on = c.getAttribute('aria-pressed') !== 'true';
+  c.setAttribute('aria-pressed', String(on));
+  c.querySelector('.dr-1front').setAttribute('aria-hidden', String(on));
+  c.querySelector('.dr-1back').setAttribute('aria-hidden', String(!on));
+}));
