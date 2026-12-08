@@ -144,7 +144,7 @@ const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
       </div>
       <div class="ib-box" id="cat-i" hidden>
         <p>Every week has its own bonus category. Whoever wins it takes ${CAT_AMT}. The week's high score is worth ${HS.amount} on top, every week. A tie splits the money.</p>
-        <p>The commish settles each week after Monday night; the full rules are in the <a href={`${base}/constitution/`}>Constitution</a>.</p>
+        <p>{BONUS.settleNote}{BONUS.rulesPage && <Fragment> The full rules are in the <a href={`${base}/${BONUS.rulesPage}/`}>Constitution</a>.</Fragment>}</p>
       </div>
       <div class="bn-cats">
         {CATS.map((c) => (
@@ -186,7 +186,7 @@ const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
         <span class="bn-pills"><i class="bn-amt">{money(paidOut)}</i><span>paid so far</span></span>
       </div>
       <div class="ib-box" id="pay-i" hidden>
-        <p>Weekly bonus ${CAT_AMT} and high score ${HS.amount}, every week of the regular season ({CATS.length} weeks): {money(fullPot)} in all. {weeksLeft > 0 ? `${weeksLeft} week${weeksLeft === 1 ? '' : 's'} still to be paid.` : 'Every week is paid.'} Ties split the money. Dot Pot, Squid Game and the rest of the bank are on the Standings page.</p>
+        <p>Weekly bonus ${CAT_AMT} and high score ${HS.amount}, every week of the regular season ({CATS.length} weeks): {money(fullPot)} in all. {weeksLeft > 0 ? `${weeksLeft} week${weeksLeft === 1 ? '' : 's'} still to be paid.` : 'Every week is paid.'} Ties split the money. {BONUS.otherMoney}</p>
       </div>
       <div class="bn-card bn-pay">
         <div class="bn-pg bn-phd"><span>#</span><span class="l">Team</span><span>Bonus<i class="wd">es</i></span><span><i class="wd">High scores</i><i class="ph">High</i></span><span>Total</span></div>
