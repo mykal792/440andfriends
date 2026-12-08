@@ -54,7 +54,7 @@
 .rps .ic{display:inline-block;width:30px;height:30px;border-radius:50%;background:var(--panel);vertical-align:middle;overflow:hidden}
 .rps .ic.w{background:var(--mint)}
 .rps .ic.q,.rps .ic.in{display:inline-grid;place-items:center;font:400 13px/1 var(--R);color:var(--mute)}
-.rps .ic.in{background:var(--char);color:var(--mint);font-family:system-ui}
+.rps .ic.in{background:none}.rps .ic.in svg,.rps .rd .res i svg,.rps .vd i svg{display:block;width:100%;height:100%}
 .rps .picks{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);margin:14px 0 6px}
 .rps .pk{border:0;background:var(--panel);border-radius:50%;width:clamp(84px,24vw,112px);aspect-ratio:1;padding:0;cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s,background .12s}
 .rps .pk .hand{width:76%;height:76%;margin:12%}           /* room inside the circle for the ring */
@@ -82,9 +82,9 @@ html.rps-lock{overflow:hidden}
 @media (max-width:359px){.rps .rd .r .rw{display:none}}
 .rps .rd .me,.rps .rd .them{justify-self:center;line-height:0}
 .rps .rd .res{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:var(--mute);text-align:center;min-width:0;white-space:nowrap;overflow:hidden}
-.rps .rd .res i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#fff;color:var(--ink)}   /* white: one step off the gray box */
-.rps .rd .res.w{color:var(--ink)}.rps .rd .res.w i{background:var(--mint);color:var(--ink)}
-.rps .rd .res.l{color:var(--ink)}.rps .rd .res.l i{background:var(--char);color:#fff}
+.rps .rd .res i{display:block;width:24px;height:24px;flex:none}   /* tie circle is white: one step off the gray box */
+.rps .rd .res.w{color:var(--ink)}
+.rps .rd .res.l{color:var(--ink)}
 .rps .rd.now .res{color:var(--ink);font-weight:400}
 .rps .prompt{text-align:center;font-size:20px;margin:10px 0 2px}
 .rps .hint{text-align:center;color:var(--mute);font-size:13px;margin:0 0 4px}
@@ -92,25 +92,22 @@ html.rps-lock{overflow:hidden}
 .rps .go-row .btn{padding:15px 36px 14px;font-size:15px}
 /* the reveal: hand boxes are one fixed size the whole time */
 .rps .stage{display:grid;grid-template-columns:minmax(0,var(--side)) var(--mid) minmax(0,var(--side));justify-content:center;align-items:center;gap:0;margin:18px 0 6px}
-.rps .stage .hb{width:min(100%,clamp(96px,28vw,130px));aspect-ratio:1;border-radius:50%;background:var(--panel);margin:0 auto;overflow:hidden;transition:background .2s}
+.rps .stage .hb{width:min(100%,clamp(96px,28vw,130px));aspect-ratio:1;border-radius:50%;background:var(--panel);margin:0 auto;overflow:hidden;transition:background .3s}
 .rps .stage .hb.w{background:var(--mint)}
 .rps .stage .hb.q{display:grid;place-items:center;font-size:40px;color:var(--mute)}
 .rps .stage .mid{text-align:center;font-family:var(--R);font-size:16px;color:var(--mute)}
 .rps .stage .cap{text-align:center;font-size:12px;color:var(--mute);margin-top:6px}
-/* each beat: a hop with a little squash on landing; Shoot!: a bigger pop */
-.rps .stage .hb.bnc{animation:rps-bnc .4s cubic-bezier(.3,0,.4,1)}
-.rps .stage .hb.pop{animation:rps-pop .45s cubic-bezier(.2,1.4,.4,1)}
-@keyframes rps-bnc{0%{transform:translateY(0)}40%{transform:translateY(-18px) scale(1.02,.98)}80%{transform:translateY(0) scale(1.06,.93)}100%{transform:none}}
-@keyframes rps-pop{0%{transform:scale(.82)}60%{transform:scale(1.1)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.rps .stage .hb.bnc,.rps .stage .hb.pop{animation:none}}
+/* each word (rock, paper, scissors, shoot): one small hop, no squash */
+.rps .stage .hb.bnc{animation:rps-bnc .44s ease-in-out}
+@keyframes rps-bnc{0%,100%{transform:none}45%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.rps .stage .hb.bnc{animation:none}}
 .rps .verdict{text-align:center;font-size:22px;margin:12px 0 0;height:30px;transition:opacity .15s}
 .rps .verdict.gone{opacity:0}
 .rps .after{visibility:hidden;opacity:0;margin-top:-30px;transition:opacity .25s}
 .rps .after.on{visibility:visible;opacity:1}
 .rps .vd{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 0;font-size:24px;min-height:36px}
-.rps .vd i{font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--panel);font-family:system-ui}
-.rps .vd.w{color:var(--ink)}.rps .vd.w i{background:var(--mint);color:var(--ink)}
-.rps .vd.l i{background:var(--char);color:#fff}
+.rps .vd i{display:block;width:36px;height:36px;flex:none}
+.rps .vd.w{color:var(--ink)}
 .rps .vd.big{margin-top:20px;font-size:24px;background:var(--soft);border-radius:18px;padding:14px;text-align:center}
 .rps .vd.big.w{background:var(--mint);color:var(--ink)}
 .rps .why{text-align:center;font-size:13px;color:var(--mute);margin:4px 0 0}
@@ -178,7 +175,7 @@ html.rps-lock{overflow:hidden}
 .rps .gc .pl{display:flex;gap:clamp(18px,6vw,40px);align-items:center}
 .rps .gc .p{display:flex;align-items:center;gap:10px}
 .rps .gc .p .av{width:clamp(48px,14vw,60px);height:clamp(48px,14vw,60px)}
-.rps .gc .num{display:inline-grid;place-items:center;box-sizing:border-box;min-width:42px;height:42px;padding:3px 11px 0;margin:-7px 0 -5px;border-radius:999px;font-family:var(--R);font-size:28px;line-height:1}
+.rps .gc .num{display:inline-grid;place-items:center;box-sizing:border-box;min-width:32px;height:32px;padding:2px 9px 0;margin:-3px 0 -2px;border-radius:999px;font-family:var(--R);font-size:20px;line-height:1}
 @supports (text-box:trim-both cap alphabetic){.rps .gc .num{padding-top:0;text-box:trim-both cap alphabetic}}
 .rps .gc .num.lead{color:var(--mint)}
 /* the leader's number on a light card: mint on a charcoal circle, the number sized to sit inside it */

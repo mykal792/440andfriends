@@ -29,7 +29,7 @@ const win = (x, y) => BEATS[x] === y;
 const clean = (s) => s.replace(/<\?xml[^>]*>/, '').replace(/<circle[^>]*\/>/, '').replace(/\sid="[^"]*"/g, '').replace('<svg ', '<svg class="hand" aria-hidden="true" ');
 const HAND = { r: clean(rockSvg), p: clean(paperSvg), s: clean(scissorsSvg) };
 const hand = (t) => HAND[t] || '';
-const ic = (t, w) => t && t !== 'x' ? `<span class="ic ${w ? 'w' : ''}" title="${T[t]}">${hand(t)}</span>` : t === 'x' ? '<span class="ic in" title="Thrown, hidden until it\'s answered">✓</span>' : '<span class="ic q">?</span>';
+const ic = (t, w) => t && t !== 'x' ? `<span class="ic ${w ? 'w' : ''}" title="${T[t]}">${hand(t)}</span>` : t === 'x' ? `<span class="ic in" title="Thrown, hidden until it's answered">${MARK.in}</span>` : '<span class="ic q">?</span>';
 
 let ME = null, NAMES = {}, KEYS = [], ALL = [];
 let VIEW = 'play', H2H = null;
@@ -176,7 +176,14 @@ let CUR = null, PICK = null, BEST = 3, BUSY = false;
 const close = () => { ov.classList.remove('open'); document.documentElement.classList.remove('rps-lock'); CUR = null; CHAT = null; render(); };
 function openSheet(html) { sh.innerHTML = `<button class="x" data-x aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` + html; ov.classList.add('open'); document.documentElement.classList.add('rps-lock'); }
 
-const BADGE = { w: ['✓', 'You win'], l: ['✕', 'You lose'], t: ['=', 'Tie'] };
+// the owner's check and X (src/lib/updates/icons.js: mcheck, xc, dcheck), recolored per result; the tie's = drawn to match
+const MARK = {
+  w: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#8aebc1"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#333333" stroke-linecap="round" stroke-width="2"/></svg>',
+  l: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M10.76 6.04 6.04 10.76M10.76 10.76 6.04 6.04" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2"/></svg>',
+  t: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#fff"/><path d="M5.9 7.2h5M5.9 9.8h5" fill="none" stroke="#6f6f6c" stroke-linecap="round" stroke-width="2"/></svg>',
+  in: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#8aebc1" stroke-linecap="round" stroke-width="2"/></svg>',
+};
+const BADGE = { w: [MARK.w, 'You win'], l: [MARK.l, 'You lose'], t: [MARK.t, 'Tie'] };
 const res = (r) => (win(r.me, r.opp) ? 'w' : win(r.opp, r.me) ? 'l' : 't');
 function roundsList(m) {
   const done = m.rounds.filter((r) => T[r.me] && T[r.opp]);
@@ -213,7 +220,7 @@ function watchSheet(p) {
   const done = p.status !== 'live';
   const rows = p.rounds.filter((r) => T[r.ta] && T[r.tb]).map((r) => { const k = win(r.ta, r.tb) ? 'a' : win(r.tb, r.ta) ? 'b' : 't';
     return `<div class="rd"><span class="r d"><span class="rw">Rd </span>${r.n}</span><span class="me">${ic(r.ta, k === 'a')}</span>
-      <span class="res ${k === 't' ? 't' : 'w'}"><i>${k === 't' ? '=' : '✓'}</i>${k === 't' ? 'Tie' : esc(nm(k === 'a' ? p.a : p.b))}</span><span class="them">${ic(r.tb, k === 'b')}</span></div>`; }).join('');
+      <span class="res ${k === 't' ? 't' : 'w'}"><i>${k === 't' ? MARK.t : MARK.w}</i>${k === 't' ? 'Tie' : esc(nm(k === 'a' ? p.a : p.b))}</span><span class="them">${ic(r.tb, k === 'b')}</span></div>`; }).join('');
   const cur = p.rounds[p.rounds.length - 1], open = cur && (!cur.ta || !cur.tb);
   const pending = open && !done ? `<div class="rd now"><span class="r d"><span class="rw">Rd </span>${cur.n}</span><span class="me">${ic(cur.ta)}</span>
       <span class="res">${cur.ta ? esc(nm(p.a)) + ' threw' : esc(nm(p.b)) + ' threw'}</span><span class="them">${ic(cur.tb)}</span></div>` : '';
@@ -260,7 +267,7 @@ function thumb(seg, snap) {
 function reveal(m, r) {
   const k = r.res, rn = r.round, over = r.over, o = esc(nm(m.opp));
   const my = m.side === 'a' ? r.sa : r.sb, their = m.side === 'a' ? r.sb : r.sa;
-  const vtxt = `<div class="vd ${k}"><i>${BADGE[k][0]}</i><span class="d">${k === 'w' ? `You win round ${rn}!` : k === 'l' ? `You lose round ${rn}` : 'Tie. Go again.'}</span></div>
+  const vtxt = `<div class="vd ${k}"><i>${k === 't' ? MARK.t.replace('fill="#fff"', 'fill="#e4e4e4"') : BADGE[k][0]}</i><span class="d">${k === 'w' ? `You win round ${rn}!` : k === 'l' ? `You lose round ${rn}` : 'Tie. Go again.'}</span></div>
     <p class="why">${k === 'w' ? VERB[r.mine] : k === 'l' ? VERB[r.theirs] : 'Both threw ' + T[r.mine].toLowerCase()}</p>`;
   let next;
   if (over) {
@@ -275,23 +282,29 @@ function reveal(m, r) {
     <p class="verdict d" id="cnt">Rock…</p><div class="after" id="after">${vtxt}${next}</div>${over ? `<div style="margin-top:22px">${chatBlock(m.id, m.opp, false)}</div>` : ''}`);
   openChat(m.id);
   // Rock… Paper… Scissors… : both hands bounce and change to that hand on each beat; Shoot! : the real throws show
-  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches, BEAT = quick ? 0 : 420;
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches, BEAT = quick ? 0 : 600;   // said out loud: Rock, paper, scissors, shoot
   const bounce = (el, cls) => { el.classList.remove('bnc', 'pop'); void el.offsetWidth; el.classList.add(cls); };
   ['r', 'p', 's'].forEach((t, i) => setTimeout(() => {
     const c = sh.querySelector('#cnt'), a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'); if (!c || !a || !b) return;
     c.textContent = T[t] + '…'; a.innerHTML = b.innerHTML = hand(t); if (!quick) { bounce(a, 'bnc'); bounce(b, 'bnc'); }
   }, i * BEAT));
+  // Shoot!: one more hop, and the real throws show as the hands land
   setTimeout(() => {
     const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'), c = sh.querySelector('#cnt'); if (!a || !b) return;
-    a.className = 'hb' + (k === 'w' ? ' w' : ''); a.innerHTML = hand(r.mine);
-    b.className = 'hb' + (k === 'l' ? ' w' : ''); b.innerHTML = hand(r.theirs);
-    if (!quick) { bounce(a, 'pop'); bounce(b, 'pop'); }
-    c.textContent = 'Shoot!';
-    sh.querySelector('#cpMe').textContent = 'You · ' + T[r.mine];
-    sh.querySelector('#cpOp').textContent = nm(m.opp) + ' · ' + T[r.theirs];
+    c.textContent = 'Shoot!'; if (!quick) { bounce(a, 'bnc'); bounce(b, 'bnc'); }
+    setTimeout(() => {
+      a.innerHTML = hand(r.mine); b.innerHTML = hand(r.theirs);
+      sh.querySelector('#cpMe').textContent = 'You · ' + T[r.mine];
+      sh.querySelector('#cpOp').textContent = nm(m.opp) + ' · ' + T[r.theirs];
+    }, quick ? 0 : 220);
+  }, 3 * BEAT);
+  // an extra beat to take it in, then who won the round
+  setTimeout(() => {
+    const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'), c = sh.querySelector('#cnt'); if (!a || !b) return;
+    a.className = 'hb' + (k === 'w' ? ' w' : ''); b.className = 'hb' + (k === 'l' ? ' w' : '');
     sh.querySelector('#sc').textContent = `${my}–${their}`;
-    setTimeout(() => { c.classList.add('gone'); sh.querySelector('#after')?.classList.add('on'); }, quick ? 0 : 650);
-  }, 3 * BEAT + (quick ? 50 : 0));
+    c.classList.add('gone'); sh.querySelector('#after')?.classList.add('on');
+  }, quick ? 50 : 5 * BEAT);
 }
 
 // ---- match chat (migration 025): only the two players see it ----
