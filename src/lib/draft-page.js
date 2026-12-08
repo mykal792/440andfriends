@@ -93,8 +93,8 @@ export function firstPicks() {
     if (!p) return null;
     const done = isFinished(s.season) && p.dvs != null;
     const st = (no1Stats.seasons || {})[s.season] || null;
-    // finish = his place at his position over the fantasy weeks (never week 18); no stats file yet = among that year's picks
-    const fr = st?.finish ?? posRanks(s).get(p)?.fr;
+    // finish = posRanks (fantasy weeks only, among that year's picks at his position), the same number as Draft Selections + the drawer
+    const fr = posRanks(s).get(p)?.fr;
     return { year: s.season, who: p.manager || '', player: p.player, pos: posKey(p.pos), nfl: p.nfl || '', star: !!p.star,
       grade: done ? grade(p.dvs) : null, done: isFinished(s.season), fr, st };
   }).filter(Boolean);
