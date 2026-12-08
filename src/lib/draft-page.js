@@ -10,6 +10,7 @@
 // same number on both. A season counts once it is finished.
 import drafts from '../data/live/drafts.json';
 import seasonsJson from '../data/live/seasons.json';
+import no1Stats from '../data/live/no1-stats.json';   // 440-data pull_no1_stats.py: each No. 1 pick's season, fantasy weeks only
 import { posKey, pickGrade, scale, posRanks } from './draft-value.js';
 
 export const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
@@ -91,7 +92,10 @@ export function firstPicks() {
     const p = s.picks.find((x) => x.pick === 1);
     if (!p) return null;
     const done = isFinished(s.season) && p.dvs != null;
+    const st = (no1Stats.seasons || {})[s.season] || null;
+    // finish = his place at his position over the fantasy weeks (never week 18); no stats file yet = among that year's picks
+    const fr = st?.finish ?? posRanks(s).get(p)?.fr;
     return { year: s.season, who: p.manager || '', player: p.player, pos: posKey(p.pos), nfl: p.nfl || '', star: !!p.star,
-      grade: done ? grade(p.dvs) : null };
+      grade: done ? grade(p.dvs) : null, done: isFinished(s.season), fr, st };
   }).filter(Boolean);
 }
