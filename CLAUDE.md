@@ -316,7 +316,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   edge, #bababa rule under the year, "RB1 -> RB18" note (posRanks, same as Draft Selections) + PICK GRADE pill top right; the drawing's gray square (measured from the SVG's
   clip path by `src/lib/svg-box.js`, head may rise above it, jersey cut at its rounded bottom) centered on one tight text block: first
   name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button that
-  flips (3D, slides) to his season stats: Fantasy (points, per game, finish, games) + Rushing/Receiving/Passing by position, from
+  flips (3D, slides) to his season (laid out like the owner's first-round flip cards, all Madefor rows, no big Rotundo
+  numbers): two columns, gray section pills PLAYER BIO (ht/wt, age, college) + FANTASY (points, per game, finish) | <YEAR> STATS
+  (games + rushing/receiving/passing rows by position), from
   440-data `history/no1-stats.json` (`pull_no1_stats.py`, fantasy weeks only, never week 18; synced to src/data/live). No links in
   the card. Newest 6, Show all; drawings = 440-data `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no
   drawing = empty gray square). Pick grades = the profile
@@ -358,7 +360,8 @@ Live data comes from the `440-data` repo's GitHub Pages site
   `src/lib/even-rows.js` (DESIGN.md > Avatar rows).
 - Rotundo text is centered in every pill, tag, button and circle (even top/bottom padding,
   right padding minus the letter spacing; the font's ascent/descent overrides do the rest).
-  DESIGN.md > Text in pills and circles. Check with `scripts/pill-check.cjs`.
+  DESIGN.md > Text in pills and circles. Check with `scripts/pill-check.cjs` (owner: EVERY pill, no exceptions; at DPR 2-3,
+  scrolled into view). Where caps sat high, a small padding-top nudges them (draft.css: .dr-pos-long, desktop .dr-picks .dr-pos).
 - Faces and names link to the member's profile site-wide via `src/lib/profile-link.js` (`pFace`, `pName`; keys from
   `window.S4_PROFILE_KEYS` in Base.astro): no underline, mint tint on a name / small lift on a face on hover, no link to
   the page you're on, never inside buttons, other links or tap controls (chat, poll answers, pickers, flip cards).
