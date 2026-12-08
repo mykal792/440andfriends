@@ -183,7 +183,7 @@ function roundsList(m) {
   if (!done.length) return '';
   return `<div class="rounds">${done.map((r) => { const k = res(r);
     return `<div class="rd"><span class="r d"><span class="rw">Rd </span>${r.n}</span><span class="me">${ic(r.me, k === 'w')}</span>
-      <span class="res ${k}"><i>${BADGE[k][0]}</i>${BADGE[k][1]}</span><span class="them">${ic(r.opp, k === 'l')}</span></div>`; }).join('')}</div>`;
+      <span class="res ${k}"><i role="img" aria-label="${BADGE[k][1]}">${BADGE[k][0]}</i></span><span class="them">${ic(r.opp, k === 'l')}</span></div>`; }).join('')}</div>`;
 }
 const head = (m, a = m.my, b = m.their) => `<div class="vs"><div>${av(ME.key)}<div class="nm d">You</div></div><div class="big"><span id="sc">${a}–${b}</span><small>BEST OF ${m.best}</small></div><div>${av(m.opp)}<div class="nm d">${esc(nm(m.opp))}</div></div></div>`;
 function picker(label, note, chat = '') {

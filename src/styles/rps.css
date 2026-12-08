@@ -82,7 +82,7 @@ html.rps-lock{overflow:hidden}
 @media (max-width:359px){.rps .rd .r .rw{display:none}}
 .rps .rd .me,.rps .rd .them{justify-self:center;line-height:0}
 .rps .rd .res{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:var(--mute);text-align:center;min-width:0;white-space:nowrap;overflow:hidden}
-.rps .rd .res i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--panel);color:var(--ink)}
+.rps .rd .res i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#fff;color:var(--ink)}   /* white: one step off the gray box */
 .rps .rd .res.w{color:var(--ink)}.rps .rd .res.w i{background:var(--mint);color:var(--ink)}
 .rps .rd .res.l{color:var(--ink)}.rps .rd .res.l i{background:var(--char);color:#fff}
 .rps .rd.now .res{color:var(--ink);font-weight:400}
