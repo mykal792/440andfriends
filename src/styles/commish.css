@@ -145,3 +145,15 @@
   .cmd-row .cm-tag{display:none}
   .cmd-row.fixed .cm-posc{box-shadow:0 0 0 3px #fff,0 0 0 6px #8aebc1}
 }
+
+/* Scoring: one box per table, a row = what + value + Remove */
+.cm-form.cm-score{display:block}
+.cm-st{margin:0 0 14px;padding:14px 16px 16px;border:3px solid #e4e4e4;border-radius:16px;background:#fff;min-width:0}
+.cm-st legend{float:left;width:100%;padding:0;margin:0 0 10px}
+.cm-st legend+*{clear:both}
+.cm-sr{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:8px;align-items:center;margin-bottom:8px}
+.cm-sr input{width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;font:500 16px/1.2 'Madefor 440',system-ui,sans-serif;color:var(--ink)}
+.cm-sr input:focus{outline:none;border-color:var(--mint)}
+.cm-score .cm-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.cm-score .cm-btn{min-height:0}
+@media (max-width:600px){.cm-sr{grid-template-columns:minmax(0,1fr) 110px;}.cm-sr .cm-btn{grid-column:1/-1;justify-self:end}}

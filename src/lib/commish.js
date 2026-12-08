@@ -6,11 +6,15 @@
 //               Undo = delete the fix; the bot's pick (still in the ledger) comes back.
 //   Squid Game  what the scores can't decide (Constitution > Squid Game (vii) Commissioner Authority):
 //               tie-breaks and double picks ("Needs you"), set a duel for any week, send a team out.
+//   Scoring     the Constitution's scoring tables (Article 3, Section 4): change a value, add or take
+//               away a row; saved in league_settings 'scoring' (migration 027), shown on /constitution/.
+//               "Go back to the agreed tables" deletes it.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
 import { DATA_URL } from '../data/pages.js';
 import { DOT_POT } from '../data/league.js';
 import ledgerBuilt from '../data/live/bank-ledger.json';
+import { SCORING, loadScoring } from './scoring.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const POS = DOT_POT.positions;
@@ -50,7 +54,8 @@ export async function startCommish() {
   const me = await currentMember().catch(() => null);
   if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This part is for the commissioner.</p>'; started = false; return; }
   root.innerHTML = `<section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
-    <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>`;
+    <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
+    <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>`;
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     root.addEventListener('click', onClick);
@@ -59,6 +64,7 @@ export async function startCommish() {
   }
   loadDots();
   loadSq();
+  loadScore();
 }
 
 /* ------------------------------------------------------------------ Dot Pot */
@@ -270,6 +276,43 @@ function drawSq() {
       <button type="button" class="cm-btn sm" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}</ul>` : ''}`);
 }
 
+/* ------------------------------------------------------------------ Scoring */
+const SC = { tables: null, saved: false, dirty: false, at: null };
+const clone = (x) => JSON.parse(JSON.stringify(x));
+async function loadScore() {
+  const saved = await loadScoring(sb);
+  SC.tables = clone(saved || SCORING); SC.saved = !!saved; SC.dirty = false;
+  drawScore();
+}
+function drawScore() {
+  const box = document.getElementById('cmScore'); if (!box) return;
+  box.innerHTML = fold('score', 'Scoring', SC.saved ? '<span class="cm-nfix">Changed</span>' : 'As agreed in August') + body('score', `
+    <p class="cm-sub">The tables in the Constitution (Article 3, Section 4). Values read like "6 points", "-2 points" or "25 yards per point". Changes show on the Constitution page right away; Yahoo's own scoring is still set on Yahoo.</p>
+    <form class="cm-form cm-score" id="cmScoreF">
+      ${SC.tables.map((t, ti) => `<fieldset class="cm-st">
+        <legend class="cm-h3">${esc(t.title)}</legend>
+        ${t.rows.map(([what, v], ri) => `<div class="cm-sr">
+          <input name="w" data-t="${ti}" data-r="${ri}" data-c="0" value="${esc(what)}" aria-label="${esc(t.title)} row ${ri + 1}" maxlength="60">
+          <input name="v" data-t="${ti}" data-r="${ri}" data-c="1" value="${esc(v)}" aria-label="Value" maxlength="30" class="cm-sv">
+          <button type="button" class="cm-btn sm" data-sdel="${ti}:${ri}" aria-label="Take away this row">Remove</button></div>`).join('')}
+        <button type="button" class="cm-btn sm" data-sadd="${ti}">Add a row</button>
+      </fieldset>`).join('')}
+      <div class="cm-btns">
+        <button class="cm-btn dark"${SC.dirty ? '' : ' disabled'}>Save scoring</button>
+        ${SC.saved ? '<button type="button" class="cm-btn" data-sreset>Go back to the agreed tables</button>' : ''}
+        <span class="cm-msg" aria-live="polite"></span>
+      </div>
+    </form>
+    `);
+}
+async function saveScore(msg) {
+  const tables = SC.tables.map((t) => ({ ...t, rows: t.rows.map(([a, b]) => [a.trim(), b.trim()]).filter(([a, b]) => a && b) }));
+  const { error } = await sb.rpc('set_league_setting', { k: 'scoring', val: tables });
+  if (error) return say(msg, "Didn't save: " + error.message, true);
+  SC.tables = tables; SC.saved = true; SC.dirty = false; drawScore();
+  say(document.querySelector('#cmScoreF .cm-msg'), 'Saved. The Constitution shows the new values.');
+}
+
 /* ------------------------------------------------------------------ events */
 async function onClick(e) {
   const ib = e.target.closest('.ib');
@@ -291,6 +334,14 @@ async function onClick(e) {
     drawDots(); return;
   }
   if (b.dataset.undo) return undoDot(b.dataset.undo);
+  // Scoring
+  if (b.dataset.sadd) { SC.tables[+b.dataset.sadd].rows.push(['', '']); SC.dirty = true; drawScore(); [...document.querySelectorAll(`#cmScoreF input[data-t="${b.dataset.sadd}"][data-c="0"]`)].at(-1)?.focus(); return; }
+  if (b.dataset.sdel) { const [t, r] = b.dataset.sdel.split(':').map(Number); SC.tables[t].rows.splice(r, 1); SC.dirty = true; drawScore(); return; }
+  if (b.hasAttribute('data-sreset')) {
+    const { error } = await sb.rpc('set_league_setting', { k: 'scoring', val: null });
+    if (error) { b.textContent = "Didn't save"; return; }
+    return loadScore();
+  }
   // Squid Game
   let error = null;
   if (b.dataset.tie) ({ error } = await sb.from('squid_rulings').upsert({ season: S.season, key: b.dataset.tie, winner: b.dataset.who, note: 'Rock Paper Scissors, best of 7' }));
@@ -302,6 +353,12 @@ async function onClick(e) {
   loadSq();
 }
 function onInput(e) {
+  const si = e.target.closest('#cmScoreF input');
+  if (si) {
+    SC.tables[+si.dataset.t].rows[+si.dataset.r][+si.dataset.c] = si.value;
+    if (!SC.dirty) { SC.dirty = true; document.querySelector('#cmScoreF .cm-btn.dark').disabled = false; }
+    return;
+  }
   const f = e.target.closest('.cmd-edit'); if (!f || !D.sel) return;
   if (e.target.name === 'player') D.sel.player = e.target.value;
   if (e.target.name === 'points') D.sel.points = e.target.value;
@@ -312,6 +369,7 @@ async function onSubmit(e) {
   e.preventDefault();
   const form = e.target, msg = form.querySelector('.cm-msg');
   if (form.classList.contains('cmd-edit')) return saveDot(form);
+  if (form.id === 'cmScoreF') return saveScore(msg);
   const f = new FormData(form);
   let error = null;
   if (form.id === 'cmDuel') {

@@ -23,4 +23,6 @@ export const FULL_NAMES = {
   hayden: 'Mark Hayden',
   anthony: 'Anthony Cameron',
   scotty: 'Scott Reagan',
+  coyne: 'James Coyne',
+  graham: 'Graham Spiller',
 };

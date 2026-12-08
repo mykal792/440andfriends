@@ -1,0 +1,213 @@
+---
+// The Constitution: the words (src/data/constitution.js) in the site's type, with league art beside
+// the parts it's about, then a signature line for every member. Members sign once a season with a
+// finger/mouse drawing (Supabase constitution_signatures, migration 027; src/lib/constitution.js).
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import seasons from '../data/live/seasons.json';
+import cats from '../data/live/bonus-categories.json';
+import { CONSTITUTION as C } from '../data/constitution.js';
+import { allMembers, FULL_NAMES } from '../data/members.js';
+import { COMMISH, DOT_POT } from '../data/league.js';
+import { DATA_URL } from '../data/pages.js';
+import { avatarSvg } from '../lib/avatars.js';
+import { scoringHtml } from '../lib/scoring.js';
+import icon from '../components/icons/constitution.svg?raw';
+import dkRaw from '../components/icons/award-dk.svg?raw';
+import starRaw from '../components/icons/high-score-star.svg?raw';
+import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
+import laptop from '../components/draft-art/laptop.svg?raw';
+import t1 from '../components/icons/trophy-1.svg?raw';
+import t2 from '../components/icons/trophy-2.svg?raw';
+import t3 from '../components/icons/trophy-3.svg?raw';
+import '../styles/constitution.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const uid = (s, p) => String(s).replace(/<[?]xml[^>]*>/, '').replace(/id="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
+const G = `${DATA_URL}graphics/`;
+
+// who signs: everyone with a profile, the commish first
+const members = allMembers(season);
+const signers = [...members.filter((m) => m.key === COMMISH), ...members.filter((m) => m.key !== COMMISH).sort((a, b) => a.name.localeCompare(b.name))]
+  .map((m) => ({ ...m, full: FULL_NAMES[m.key] || '', face: avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' }) }));
+// this season's league: names + Yahoo team names
+const teams = Object.fromEntries((seasons.seasons.find((s) => s.season === C.season)?.teams || seasons.seasons.at(-1)?.teams || []).map((t) => [t.manager, t.team_name]));
+const league = season.managers.map((m) => ({ key: m.key, name: FULL_NAMES[m.key] || m.name, team: teams[m.key] || '',
+  face: avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' }) })).sort((a, b) => a.name.localeCompare(b.name));
+const commish = members.find((m) => m.key === COMMISH);
+
+// the weekly bonus categories with their art
+const catIcons = import.meta.glob('../components/bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
+const weekArt = (wk) => uid(catIcons[`../components/bonus-art/week-${wk}-icon.svg`] || '', `cn-w${wk}-`);
+
+const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
+const DUES = [
+  { k: 'Playoffs', amt: 1000, c: '#f6c835' }, { k: 'Weekly Bonus', amt: 375, c: '#8aebc1' }, { k: 'Dot Pot', amt: 300, c: '#0c9bd7' },
+  { k: 'High Score', amt: 225, c: '#333333' }, { k: 'Squid Game', amt: 100, c: '#fb287e' }, { k: 'Thanksgiving', amt: 100, c: '#f4862c' },
+];
+const duesTotal = DUES.reduce((a, d) => a + d.amt, 0);
+const money = (n) => `$${n.toLocaleString('en-US')}`;
+const CUPS = [t1, t2, t3]; const CUP_H = [116.3, 98.9, 76.5];
+const places = cats.playoffs?.places || [];
+
+// a section's art: 'side' art sits left of the words in a card; 'wide' art sits under them
+const SIDE = { dk: 1, high: 1, thanksgiving: 1, dotpot: 1, draft: 1, trophy: 1, plate: 1, squid: 1, weekly: 1 };
+// these cards put their art in a banner across the top instead (long rules read better full width)
+const TOP = { squid: 1 };
+// group an article's sections: a section with side art starts a card; the sections after it that are
+// its sub-rules (headings starting "(i)" .. or "Redemption") stay in that card
+const sub = (h = '') => /^\((i|ii|iii|iv|v|vi|vii|viii|ix|x)\)/i.test(h) || /^(redemption|general rules)$/i.test(h);
+const groups = (secs) => {
+  const out = [];
+  for (const s of secs) {
+    if (SIDE[s.art]) out.push({ card: s.art, list: [s] });
+    else if (out.length && out.at(-1).card && sub(s.h)) out.at(-1).list.push(s);
+    else out.push({ card: null, list: [s] });
+  }
+  return out;
+};
+const toc = [{ id: 'preamble', label: 'Preamble' }, ...C.articles.map((a) => ({ id: a.id, n: a.n, label: a.title })), { id: 'sign', label: 'Signatures' }];
+---
+<Base title="Constitution">
+  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
+  <div class="cn" id="cn" data-season={C.season} data-base={base} data-commish={COMMISH} data-data={DATA_URL}
+       data-signers={JSON.stringify(signers.map((s) => s.key))}>
+    <header class="cn-hd">
+      <span class="cn-icon" set:html={icon}></span>
+      <h1>The Constitution</h1>
+      <p class="cn-sub">440 &amp; Friends Fantasy Football League</p>
+      <a class="cn-count" href="#sign"><span class="cn-yr">{C.season}</span><span data-cn-count>{signers.length} to sign</span></a>
+    </header>
+
+    <nav class="cn-toc" aria-label="Articles">
+      <ul>
+        {toc.map((t) => <li><a href={`#${t.id}`} data-toc={t.id}>{t.n && <b>{t.n}</b>}<span>{t.label}</span></a></li>)}
+      </ul>
+    </nav>
+
+    <article class="cn-doc">
+      <section class="cn-pre" id="preamble">
+        <h2 class="cn-lbl">Preamble</h2>
+        <div class="cn-pretext" set:html={C.preamble}></div>
+      </section>
+
+      {C.articles.map((a) => (
+        <section class="cn-art" id={a.id} data-spy={a.id}>
+          <header class="cn-ah">
+            <span class="cn-num" aria-hidden="true">{a.n}</span>
+            <div><small>Article {a.n}</small><h2>{a.title}</h2></div>
+          </header>
+          {groups(a.sections).map((g) => g.card ? (
+            <div class={`cn-card cn-${g.card}${TOP[g.card] ? ' cn-top' : ''}`} id={g.list[0].id}>
+              {TOP[g.card] ? (
+                <div class="cn-banner" aria-hidden="true">
+                  <img class="cn-sqlogo" src={`${G}squid-game/squid-game-logo.svg`} alt="" />
+                  <img class="cn-belt" src={`${G}squid-game/champion-belt.svg`} alt="" />
+                </div>
+              ) : <div class="cn-cart" aria-hidden="true">
+                {g.card === 'dk' && <span set:html={uid(dkRaw, 'cn-dk-')}></span>}
+                {g.card === 'high' && <span set:html={uid(starRaw, 'cn-hs-')}></span>}
+                {g.card === 'thanksgiving' && <span class="cn-tg"><img src={`${G}draftkings/thanksgiving-1st.svg`} alt="" /><img src={`${G}draftkings/thanksgiving-2nd.svg`} alt="" /></span>}
+                {g.card === 'dotpot' && <span class="cn-dots">{DOT_POT.positions.map((p) => <i style={`--c:${POS[p] || '#bababa'}`}><b>{p}</b></i>)}</span>}
+                {g.card === 'draft' && <span set:html={uid(laptop, 'cn-lp-')}></span>}
+                {g.card === 'trophy' && <img src={`${DATA_URL}champions/trophy.svg`} alt="" />}
+                {g.card === 'plate' && <img src={`${G}plate/the-plate.svg`} alt="" />}
+                {g.card === 'weekly' && <span set:html={uid(catIcons['../components/bonus-art/week-1-icon.svg'] || '', 'cn-wk-')}></span>}
+              </div>}
+              {g.list.map((s, i) => (
+                <div class={`cn-sec${i ? ' cn-sub' : ''}`}>
+                  {i === 0 && g.card === 'dotpot' && <span class="cn-dotlogo" set:html={uid(dotLogo, 'cn-dl-')} aria-hidden="true"></span>}
+                  {s.h && <h3>{s.h}</h3>}
+                  {s.html && <div class="cn-txt" set:html={s.html}></div>}
+                </div>
+              ))}
+              {g.card === 'weekly' && g.list[0].weeks && (
+                <ol class="cn-weeks">
+                  {g.list[0].weeks.map(([wk, name, what]) => <li><span class="cn-wi" set:html={weekArt(wk)}></span><span><small>Week {wk}</small><b>{name}</b><em>{what}</em></span></li>)}
+                </ol>
+              )}
+            </div>
+          ) : g.list.map((s) => (
+            <div class="cn-sec" id={s.id}>
+              {s.art === 'commish' && commish && (
+                <div class="cn-commish">
+                  <span class="cn-cface" set:html={avatarSvg(COMMISH, 'avatars', { attrs: 'aria-hidden="true"' })}></span>
+                  <span><b>{FULL_NAMES[COMMISH] || commish.name}</b><em>Commissioner</em></span>
+                </div>
+              )}
+              {s.h && <h3>{s.h}</h3>}
+              {s.html && <div class="cn-txt" set:html={s.html}></div>}
+              {s.art === 'scoring' && <div class="cn-score" data-scoring set:html={scoringHtml()}></div>}
+              {s.art === 'members' && (
+                <ul class="cn-mem" data-even="104">
+                  {league.map((m) => <li><span class="cn-mface" set:html={m.face}></span><b>{m.name}</b><small>{m.team}</small></li>)}
+                </ul>
+              )}
+              {s.art === 'dues' && (
+                <figure class="cn-dues">
+                  <div class="cn-bar" role="img" aria-label="Where the dues go">
+                    {DUES.map((d) => <i style={`flex:${d.amt};background:${d.c}`}></i>)}
+                  </div>
+                  <ul>
+                    {DUES.map((d) => <li><i style={`background:${d.c}`}></i><span>{d.k}</span><b>{money(d.amt)}</b></li>)}
+                  </ul>
+                  <figcaption>{money(duesTotal)} a season</figcaption>
+                </figure>
+              )}
+              {s.art === 'cups' && places.length > 0 && (
+                <div class="cn-cups" aria-hidden="true">
+                  {places.slice(0, 3).map((p, i) => (
+                    <div><span style={`--h:${CUP_H[i]}`} set:html={uid(CUPS[i], `cn-t${i}-`)}></span><small>{['1st', '2nd', '3rd'][i]}</small><b>{money(p.amount)}</b></div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )))}
+        </section>
+      ))}
+
+      <section class="cn-signs" id="sign" data-spy="sign">
+        <h2 class="cn-agreed">{C.agreedText}.</h2>
+        <p class="cn-sline"><span data-cn-status>Signatures for the {C.season} season</span></p>
+        <div class="cn-me" data-cn-me hidden></div>
+        <ol class="cn-lines">
+          {signers.map((m) => (
+            <li class="cn-line" data-k={m.key}>
+              <span class="cn-face" set:html={m.face}></span>
+              <div class="cn-sig">
+                <span class="cn-ink" data-ink></span>
+                <span class="cn-x" aria-hidden="true">×</span>
+              </div>
+              <div class="cn-who">
+                <b>{m.name}</b>{m.key === COMMISH && <em>Commissioner</em>}
+                <time data-when></time>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </article>
+  </div>
+
+  <dialog class="cn-pad" id="cnPad" aria-labelledby="cnPadH">
+    <div class="cn-padin">
+      <header>
+        <h2 id="cnPadH">Sign the {C.season} Constitution</h2>
+        <button type="button" class="cn-close" aria-label="Close" data-pad-close><svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" /></svg></button>
+      </header>
+      <p class="cn-oath">By signing, I agree to the Constitution of 440 &amp; Friends for the {C.season} season.</p>
+      <div class="cn-canvas">
+        <canvas id="cnCanvas" aria-label="Draw your signature here"></canvas>
+        <span class="cn-hint" aria-hidden="true">Sign here with your finger</span>
+        <span class="cn-base" aria-hidden="true"><i>×</i></span>
+      </div>
+      <p class="cn-err" data-pad-err hidden></p>
+      <div class="cn-btns">
+        <button type="button" class="cn-clear" data-pad-clear>Clear</button>
+        <button type="button" class="cn-submit" data-pad-submit disabled>Sign</button>
+      </div>
+    </div>
+  </dialog>
+</Base>
+
+<script>import '../lib/constitution.js';</script>

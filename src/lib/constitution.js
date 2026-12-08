@@ -1,0 +1,190 @@
+// The Constitution page in the browser (src/pages/constitution.astro):
+//   * the article list follows the scroll (the article you're reading is the dark chip)
+//   * the scoring tables swap to the Commissioner's saved version (src/lib/scoring.js)
+//   * signatures: every member signs once a season with a finger/mouse drawing, kept as SVG path
+//     data in a 600 x 240 box (Supabase constitution_signatures, migration 027). Signed-in members
+//     see the drawings; logged-out visitors only who signed and when.
+import { sb, currentMember } from './supabase.js';
+import { loadScoring, scoringHtml } from './scoring.js';
+
+const root = document.getElementById('cn');
+const SEASON = +root.dataset.season;
+const COMMISH = root.dataset.commish;
+const W = 600, H = 240;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ------------------------------------------------ the header that stays on top */
+function stickH() {
+  let b = 0;
+  for (const el of $$('#s4-hdr, .s4-pills-stick')) { const r = el.getBoundingClientRect(); if (r.height && r.top < 200) b = Math.max(b, r.bottom); }
+  root.style.setProperty('--stick', `${Math.round(b || 80)}px`);
+}
+stickH(); addEventListener('resize', stickH); addEventListener('scroll', () => { if (!stickH.q) { stickH.q = 1; requestAnimationFrame(() => { stickH.q = 0; stickH(); }); } }, { passive: true });
+
+/* ------------------------------------------------ article list follows the scroll */
+const links = Object.fromEntries($$('[data-toc]').map((a) => [a.dataset.toc, a]));
+const spied = $$('#preamble, [data-spy]');
+let current = '';
+function spy() {
+  const line = (parseFloat(getComputedStyle(root).getPropertyValue('--stick')) || 80) + 80;
+  let id = spied[0]?.id;
+  for (const el of spied) if (el.getBoundingClientRect().top <= line) id = el.id;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) id = 'sign';
+  if (id === current) return;
+  links[current]?.classList.remove('on'); current = id;
+  const a = links[id]; if (!a) return;
+  a.classList.add('on'); a.setAttribute('aria-current', 'true');
+  // phones/iPads: keep the chip in view in its sideways row (never scroll the page)
+  const ul = a.closest('ul');
+  if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: a.offsetLeft - ul.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
+}
+let sq = 0;
+addEventListener('scroll', () => { if (!sq) { sq = 1; requestAnimationFrame(() => { sq = 0; spy(); }); } }, { passive: true });
+spy();
+
+/* ------------------------------------------------ scoring */
+loadScoring(sb).then((t) => { if (t) $$('[data-scoring]').forEach((el) => { el.innerHTML = scoringHtml(t); }); });
+
+/* ------------------------------------------------ signatures */
+const lines = Object.fromEntries($$('.cn-line').map((li) => [li.dataset.k, li]));
+const total = Object.keys(lines).length;
+let ME = null, SIGS = {};
+
+const when = (iso) => {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+};
+const sigSvg = (path) => `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="${esc(path)}" stroke-width="5"/></svg>`;
+
+function drawLines(animateKey) {
+  let n = 0;
+  for (const [k, li] of Object.entries(lines)) {
+    const s = SIGS[k];
+    li.classList.toggle('signed', !!s); li.classList.toggle('me', k === ME?.key);
+    if (s) n++;
+    const ink = $('[data-ink]', li), t = $('[data-when]', li);
+    ink.classList.remove('draw');
+    ink.innerHTML = s?.path ? sigSvg(s.path) : '';
+    if (s && !s.path) ink.innerHTML = '<span class="cn-signedtxt">Signed</span>';
+    t.textContent = s ? when(s.signed_at) : '';
+    if (s) t.dateTime = s.signed_at; else t.removeAttribute('datetime');
+    $('.cn-here', li)?.remove(); $('.cn-lnk', li)?.remove();
+    const sig = $('.cn-sig', li), who = $('.cn-who', li);
+    if (!s && k === ME?.key) sig.insertAdjacentHTML('beforeend', '<button type="button" class="cn-go mint cn-here" data-sign>Sign here</button>');
+    else if (!s) t.textContent = 'Not signed yet';
+    if (s && ME && (k === ME.key || ME.is_commish)) who.insertAdjacentHTML('beforeend', `<button type="button" class="cn-lnk${k === ME.key ? '' : ' other'}" data-unsign="${k}">${k === ME.key ? 'Redo' : 'Clear'}</button>`);
+    if (k === animateKey && s?.path) {
+      const p = $('path', ink); const len = Math.ceil(p.getTotalLength?.() || 3000);
+      ink.style.setProperty('--len', len); ink.classList.add('draw');
+    }
+  }
+  $('[data-cn-count]').textContent = `${n} of ${total} signed`;
+  $('[data-cn-status]').textContent = n === total ? `Signed by all ${total} for the ${SEASON} season` : `${n} of ${total} signed for the ${SEASON} season`;
+  const me = $('[data-cn-me]');
+  if (!ME) { me.hidden = false; me.innerHTML = `<span>Members sign once a season.</span><a class="cn-lnk" href="${root.dataset.base || ''}/login/">Log in to sign</a>`; }
+  else if (!lines[ME.key]) me.hidden = true;
+  else if (!SIGS[ME.key]) { me.hidden = false; me.innerHTML = `<button type="button" class="cn-go" data-sign>Sign the ${SEASON} Constitution</button>`; }
+  else { me.hidden = false; me.innerHTML = `<span>You signed on ${esc(when(SIGS[ME.key].signed_at))}.</span>`; }
+}
+
+async function loadSigs() {
+  ME = await currentMember().catch(() => null);
+  SIGS = {};
+  if (ME) {
+    const { data } = await sb.from('constitution_signatures').select('member_key, path, signed_at').eq('season', SEASON);
+    (data || []).forEach((r) => { SIGS[r.member_key] = r; });
+  } else {
+    const { data } = await sb.rpc('constitution_signed', { yr: SEASON });
+    (data || []).forEach((r) => { SIGS[r.member_key] = { ...r, path: '' }; });
+  }
+  drawLines();
+}
+loadSigs();
+
+/* ------------------------------------------------ the signing pad */
+const pad = $('#cnPad'), cv = $('#cnCanvas'), box = $('.cn-canvas'), ctx = cv.getContext('2d');
+const btnSign = $('[data-pad-submit]', pad), err = $('[data-pad-err]', pad);
+let strokes = [], cur = null;
+
+function sizeCanvas() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  redraw();
+}
+const pt = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+function strokePath(c, s) {
+  if (!s.length) return;
+  c.moveTo(...s[0]);
+  if (s.length === 1) { c.lineTo(s[0][0] + 0.1, s[0][1]); return; }
+  for (let i = 1; i < s.length - 1; i++) { const m = mid(s[i], s[i + 1]); c.quadraticCurveTo(s[i][0], s[i][1], m[0], m[1]); }
+  c.lineTo(...s.at(-1));
+}
+function redraw() {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of strokes) { ctx.beginPath(); strokePath(ctx, s); ctx.stroke(); }
+  const inked = strokes.some((s) => s.length);
+  box.classList.toggle('inked', inked); btnSign.disabled = !inked;
+}
+cv.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  cur = [pt(e)]; strokes.push(cur); redraw();
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!cur) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) { const p = pt(ev), l = cur.at(-1); if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.2) cur.push(p); }
+  redraw();
+});
+const end = () => { cur = null; };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+// the drawing as SVG path data (M/L/Q, one decimal), the same curve the canvas drew
+const r1 = (n) => Math.round(Math.min(Math.max(n, 0), W) * 10) / 10;
+function toPath() {
+  const f = (p) => `${r1(p[0])} ${Math.round(Math.min(Math.max(p[1], 0), H) * 10) / 10}`;
+  return strokes.filter((s) => s.length).map((s) => {
+    if (s.length === 1) return `M${f(s[0])}L${f([s[0][0] + 0.2, s[0][1]])}`;
+    let d = `M${f(s[0])}`;
+    for (let i = 1; i < s.length - 1; i++) d += `Q${f(s[i])} ${f(mid(s[i], s[i + 1]))}`;
+    return `${d}L${f(s.at(-1))}`;
+  }).join('');
+}
+
+function openPad() {
+  strokes = []; err.hidden = true;
+  pad.showModal(); requestAnimationFrame(sizeCanvas);
+}
+addEventListener('resize', () => { if (pad.open) sizeCanvas(); });
+pad.addEventListener('click', (e) => { if (e.target === pad) pad.close(); });
+$('[data-pad-close]', pad).addEventListener('click', () => pad.close());
+$('[data-pad-clear]', pad).addEventListener('click', () => { strokes = []; redraw(); });
+btnSign.addEventListener('click', async () => {
+  let path = toPath();
+  if (path.length > 40000) { err.textContent = 'That signature is too long. Clear it and try a shorter one.'; err.hidden = false; return; }
+  btnSign.disabled = true; btnSign.textContent = 'Signing…';
+  const { data, error } = await sb.rpc('sign_constitution', { yr: SEASON, sig: path });
+  btnSign.textContent = 'Sign';
+  if (error) { err.textContent = error.message || 'Could not save. Try again.'; err.hidden = false; btnSign.disabled = false; return; }
+  SIGS[data.member_key] = data; pad.close(); drawLines(data.member_key);
+  lines[data.member_key]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+root.addEventListener('click', async (e) => {
+  const line = e.target.closest('.cn-line');
+  if (line && ME?.is_commish) { $$('.cn-line.pick').forEach((l) => l !== line && l.classList.remove('pick')); line.classList.toggle('pick'); }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-sign')) { if (ME) openPad(); return; }
+  if (b.dataset.unsign) {
+    const k = b.dataset.unsign;
+    if (k === ME?.key) { openPad(); return; }
+    b.disabled = true;
+    const { error } = await sb.rpc('unsign_constitution', { yr: SEASON, who: k });
+    if (!error) { delete SIGS[k]; drawLines(); } else b.disabled = false;
+  }
+});
