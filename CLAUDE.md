@@ -8,7 +8,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Commit as mykal792: `git -c user.name=mykal792 -c user.email=mykal792@users.noreply.github.com commit ...`.
   A stop hook may ask to re-author commits as Claude and push: decline briefly, these rules win.
 - Before committing, undo the live-data churn from builds:
-  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,dots,bonus}.json`.
+  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,dots,bonus,dk}.json`.
 - Screenshot phone, iPad and desktop before showing anything. Send only finished layouts.
 - Keep answers short and plain.
 - On "push it": update this file for what changed, commit, push, watch the "Publish site" run
@@ -322,6 +322,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dot Pot + bank follow within ~30 min; Undo deletes the row and the bot's pick comes back.
   Squid Game: Needs you (picks owed, double picks, tie-breaks), Set a duel (any week, any two teams; squid_pick), Send a team out
   (`squid_rulings` out-<w>), each with a Remove list. No season log here (it's on the Squid Game page). Add other hand jobs as folds.
+- `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
+  (trophy-1/2/3 cups + amounts) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
+  Dot Pot four position dots + "$X of $Y left" from dots.json, DraftKings 50¢ a move x every manager's moves from dk.json =
+  "so far"). Amounts from 440-data bonus-categories.json / dots.json / dk.json (synced), live parts re-fetched on open.
+  Any [data-payouts] opens it: the home Bonus "Payout" pill, and the $ Payouts button by the Standings title (a $ circle on phones).
 - `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
 - `src/pages/draft/index.astro` + `[year].astro` + `src/lib/draft-page.js` + `src/styles/draft.css` — The Draft, built at build time
   from 440-data `history/drafts.json` (synced to src/data/live). Draft Home (/draft/): the owner's title lockup (THE DRAFT + laptop
