@@ -305,7 +305,7 @@ const left = META.weeks - META.settled;
   /* the home Dot Pot box's dot: on the leader's face, in the position's color, pulsing until the week is final */
   .dpl-face{position:relative;flex:none;display:inline-flex}
   .dpl-dot{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:var(--c);border:2.5px solid #fff}
-  .dpl-list .dpl-dot{width:13px;height:13px;border-width:2px;border-color:var(--mintp)}
+  .dpl-list .dpl-dot{width:13px;height:13px;border-width:2px;border-color:#fff}
   .dpl-dot.live{animation:dpl-win 1.8s ease-out infinite}
   @keyframes dpl-win{0%{box-shadow:0 0 0 0 rgba(var(--rgb),.55)}70%{box-shadow:0 0 0 8px rgba(var(--rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--rgb),0)}}
   @media (prefers-reduced-motion:reduce){.dpl-dot.live{animation:none}}
@@ -323,15 +323,12 @@ const left = META.weeks - META.settled;
   /* same columns as the dot holders above: place | name (over face + name) | player + stats | points */
   .dpl-list li{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:10px 12px;border-top:2px solid rgba(var(--rgb),.35)}
   .dpl-list li:first-child{border-top:0}
-  .dpl-list li.lead{background:var(--mintp);border-top-color:transparent;border-radius:12px}
-  .dpl-list li.lead + li{border-top-color:transparent}
   .dpl-list .rk{font:400 16px/1 var(--R);text-align:center}
   .dpl-list .mg{grid-column:2 / 4}
   .dpl-list .pl{grid-column:4}
   .dpl-list .pl{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;min-width:0}
   .dpl-list .pl .nm{max-width:calc(100% - 40px)}
   .dpl-list li .tm{background:var(--soft)}
-  .dpl-list li.lead .tm{background:#fff}
   .dpl-list small{flex-basis:100%;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
   /* stat lines stay on one line; a long one loops sideways (ticker() in dot-pot-live.js) */
   .tk{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip!important}
@@ -434,7 +431,7 @@ const left = META.weeks - META.settled;
     .dpl-list small{font-size:11px}
     .dpl-list .mg{gap:5px}
     .dpl-list .mg b{font-size:11px}
-    .dpl-list .mg .dpl-dot{width:9px;height:9px}
+    .dpl-list .mg .dpl-dot{width:9px;height:9px;transform:translateY(-1px)}
     .dpl-list .pt{font-size:14px}
     .dp-h2{margin:0 0 4px;font-size:17px}
     .dp-week{grid-template-columns:1fr;gap:10px;padding:12px 0}
