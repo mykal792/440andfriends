@@ -264,14 +264,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. Last settled week's winners: one card each (badge + name on
   top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
-  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Weekly Bonus | High Score switch, rows in
+  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
-  in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races): the signed-in member (currentMember),
-  else whoever was picked in its drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
+  in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races; one charcoal-bordered card, face + name
+  drop-down inside it, 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
+  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
   season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
-  rows are tinted mint everywhere on the page (`data-k` + class `me`). Category Champs (#by-category): a row per category
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Past Champs view; year drop-down hidden): a row per category
   (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
   Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in

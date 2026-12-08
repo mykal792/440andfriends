@@ -182,25 +182,28 @@ const f2 = (n) => Number(n).toFixed(2);
     </section>}
 
     <section class="bn-sec" id="mine" aria-labelledby="mine-h">
-      <div class="bn-sh">
-        <h2 class="bn-h2" id="mine-h">Your Bonuses</h2>
-        <div class="bn-who-pick">
-          <button type="button" class="bn-yb bn-mb" aria-expanded="false" aria-controls="bn-ml"><span id="bn-mn">Pick yourself</span><Fragment set:html={DROP} /></button>
-          <div class="bn-yl bn-ml" id="bn-ml" hidden>{MINE.map((m) => <button type="button" data-k={m.key}><Fragment set:html={face(m.key, 'bn-av sm')} /><span>{m.name}</span></button>)}</div>
-        </div>
-      </div>
-      <p class="bn-mine-none" id="bn-mine-none">Log in, or pick yourself above, to see what you've won and what you're still chasing.</p>
-      {MINE.map((m) => (
-        <div class="bn-mine" data-k={m.key} hidden>
-          <div class="bn-mhead">
-            <span class="bn-mface" set:html={face(m.key, 'bn-av lg')}></span>
-            <div class="bn-mstats">
+      <h2 class="bn-h2" id="mine-h">Your Bonuses</h2>
+      <div class="bn-mine-card">
+        <div class="bn-mhead">
+          <span class="bn-mface" id="bn-mface"><span class="bn-av lg bn-av-blank"></span></span>
+          <div class="bn-who-pick">
+            <small>Showing</small>
+            <button type="button" class="bn-mb" aria-expanded="false" aria-controls="bn-ml"><span id="bn-mn">Pick yourself</span><Fragment set:html={DROP} /></button>
+            <div class="bn-yl bn-ml" id="bn-ml" hidden>{MINE.map((m) => <button type="button" data-k={m.key}><Fragment set:html={face(m.key, 'bn-av sm')} /><span>{m.name}</span></button>)}</div>
+          </div>
+          {MINE.map((m) => (
+            <div class="bn-mstats" data-k={m.key} hidden>
               <div><small>{YEAR} bonuses</small><b>{m.season.cats}</b><em>${m.season.catAmt}</em></div>
               <div><small>{YEAR} high scores</small><b>{m.season.highs}</b><em>${m.season.highAmt}</em></div>
               <div><small>All-time bonuses</small><b>{m.allTime.cats}</b><em>since {catYears[0]}</em></div>
               <div><small>All-time high scores</small><b>{m.allTime.highs}</b><em>since {firstYear}</em></div>
             </div>
-          </div>
+          ))}
+        </div>
+        <template id="bn-mfaces">{MINE.map((m) => <span data-k={m.key} set:html={face(m.key, 'bn-av lg')}></span>)}</template>
+        <p class="bn-mine-none" id="bn-mine-none">Log in, or pick yourself, to see what you've won and what you're still chasing.</p>
+      {MINE.map((m) => (
+        <div class="bn-mine" data-k={m.key} hidden>
           <h3 class="bn-h3">{YEAR} categories</h3>
           <div class="bn-badges">
             {catDefs.map((c) => (
@@ -217,6 +220,7 @@ const f2 = (n) => Number(n).toFixed(2);
           </div>
         </div>
       ))}
+      </div>
     </section>
 
     {lastWk && <section class="bn-sec" aria-labelledby="last-h">
@@ -254,7 +258,7 @@ const f2 = (n) => Number(n).toFixed(2);
           <div class="bn-yl" id="bn-yl" hidden>{PAST.map((p, i) => <button type="button" data-i={i} class={i ? '' : 'on'}>{p.year}</button>)}</div>
         </div>
       </div>
-      <div class="bn-seg bn-seg2" role="tablist"><span class="thumb"></span><button class="on" data-pv="cat">Weekly Bonus</button><button data-pv="hs">High Score</button></div>
+      <div class="bn-seg bn-seg2" role="tablist"><span class="thumb"></span><button class="on" data-pv="cat">Bonus</button><button data-pv="hs">High Score</button>{CATROWS.length > 0 && <button data-pv="bc">By Category</button>}</div>
       {PAST.map((p, i) => (
         <div class="bn-past" data-year={p.year} data-cats={p.hasCats ? '1' : ''} data-pv="cat" hidden={i > 0}>
           {p.hasCats && <ol class="bn-pl bn-pl-cat" style={`--rows:${Math.ceil(p.rows.length / 2)}`}>
@@ -281,15 +285,11 @@ const f2 = (n) => Number(n).toFixed(2);
           </ol>
         </div>
       ))}
-    </section>}
-
-    {CATROWS.length > 0 && <section class="bn-sec" id="by-category" aria-labelledby="bc-h">
-      <div class="bn-sh"><h2 class="bn-h2" id="bc-h">Category Champs</h2><span class="bn-cap">Every winner, year by year</span></div>
-      <div class="bn-cc" style={`--yrs:${catYears.length}`}>
+      <div class="bn-cc" hidden style={`--yrs:${catYears.length}`}>
         <div class="bn-ccr bn-cch"><span></span>{catYears.map((y) => <span class="bn-ccy">{String(y).slice(2).padStart(3, "'")}</span>)}</div>
         {CATROWS.map((c) => (
           <div class={`bn-ccr${c.retired ? ' ret' : ''}`}>
-            <span class="bn-ccn"><span class="bn-ic sm" set:html={c.art || STAR}></span><span><b>{c.label}</b>{c.retired && <small>Retired</small>}</span></span>
+            <span class="bn-ccn"><span class="bn-ic sm" set:html={c.art || STAR}></span><span class="bn-ccl"><b>{c.label}</b>{c.retired && <small>Retired</small>}</span></span>
             {catYears.map((y) => { const w = c.years[y]; return w?.length
               ? <span class="bn-ccs" data-k={w.join(' ')} title={`${y}: ${w.map(nameOf).join(' & ')}`}><Fragment set:html={face(w[0], 'bn-av sm')} /><i>{nameOf(w[0])}</i></span>
               : <span class="bn-ccs nil"></span>; })}
@@ -297,6 +297,7 @@ const f2 = (n) => Number(n).toFixed(2);
         ))}
       </div>
     </section>}
+
 
     {ALLTIME.length > 0 && <section class="bn-sec" id="high-scores" aria-labelledby="hs-h">
       <div class="bn-sh">
@@ -355,7 +356,10 @@ if (root) {
   });
   const pick = (k: string) => {
     const card = root.querySelector(`.bn-mine[data-k="${k}"]`) as HTMLElement | null; if (!card) return;
-    me = k; root.querySelectorAll('.bn-mine').forEach((c) => ((c as HTMLElement).hidden = c !== card));
+    me = k; root.querySelectorAll('.bn-mine, .bn-mstats').forEach((c) => ((c as HTMLElement).hidden = (c as HTMLElement).dataset.k !== k));
+    const f = (document.getElementById('bn-mfaces') as HTMLTemplateElement | null)?.content.querySelector(`[data-k="${k}"]`);
+    if (f) document.getElementById('bn-mface')!.innerHTML = f.innerHTML;
+    root.querySelector('.bn-mine-card')?.classList.add('picked');
     document.getElementById('bn-mine-none')!.hidden = true;
     document.getElementById('bn-mn')!.textContent = ml?.querySelector(`[data-k="${k}"] span`)?.textContent || k;
     ml?.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.k === k));
@@ -378,14 +382,18 @@ if (root) {
 
   // Past Champs: a year list (drop-down) and a Weekly Bonus | High Score switch
   const years = [...root.querySelectorAll('.bn-past')] as HTMLElement[];
-  const yb = root.querySelector('.bn-yb') as HTMLElement | null, yl = document.getElementById('bn-yl');
+  const yb = root.querySelector('#past-champs .bn-yb') as HTMLElement | null, yl = document.getElementById('bn-yl');
   const seg2 = root.querySelector('.bn-seg2') as HTMLElement | null, th2 = seg2?.querySelector('.thumb') as HTMLElement | null;
+  const cc = root.querySelector('.bn-cc') as HTMLElement | null, yrs = root.querySelector('.bn-yrs') as HTMLElement | null;
   let pv = 'cat', at = 0;
   const place2 = () => { const on = seg2?.querySelector('button.on') as HTMLElement | null; if (th2 && on) { th2.style.left = on.offsetLeft + 'px'; th2.style.width = on.offsetWidth + 'px'; } };
   const showPast = () => {
-    const cats = !!years[at].dataset.cats;
-    seg2!.hidden = !cats;
-    years.forEach((y, i) => { y.hidden = i !== at; y.dataset.pv = cats ? pv : 'hs'; });
+    const cats = !!years[at].dataset.cats, bc = pv === 'bc';
+    seg2!.querySelectorAll('button').forEach((x) => (x as HTMLElement).hidden = !cats && (x as HTMLElement).dataset.pv === 'cat');
+    if (!cats && pv === 'cat') { pv = 'hs'; seg2!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', (x as HTMLElement).dataset.pv === 'hs')); }
+    years.forEach((y, i) => { y.hidden = bc || i !== at; y.dataset.pv = pv; });
+    if (cc) cc.hidden = !bc;
+    if (yrs) yrs.style.visibility = bc ? 'hidden' : '';
     place2();
   };
   const setYL = (open: boolean) => { if (yl && yb) { yl.hidden = !open; yb.setAttribute('aria-expanded', String(open)); } };
@@ -481,7 +489,9 @@ if (root) {
   .bn-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
   .bn-seg button{flex:1;border:0;background:none;border-radius:999px;padding:12px calc(14px - .04em) 12px 14px;font:400 12px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
   .bn-seg button.on{color:#fff}
-  .bn-seg2{display:inline-flex;min-width:340px}
+  .bn-seg2{display:inline-flex;min-width:400px}
+  .bn-seg2 button{flex:1 1 0}
+  .bn-seg2 button[hidden]{display:none}
   #live .bn-seg{display:none}
 
   /* the two races */
@@ -563,16 +573,24 @@ if (root) {
   .bn-num.m{font-weight:400;color:var(--mute);font-size:14px}
 
   /* your bonuses */
-  .bn-who-pick{position:relative;margin-left:auto}
-  .bn-ml{grid-template-columns:repeat(3,1fr)}
+  .bn-mine-card{border:3px solid var(--ink);border-radius:22px;padding:18px 22px;background:#fff}
+  .bn-who-pick{position:relative;display:grid;gap:4px;justify-items:start;min-width:0}
+  .bn-who-pick small{font:400 10.5px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .bn-mb{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;cursor:pointer;font:400 26px/1 var(--R);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  .bn-mb svg{width:9px;height:14px;color:#c4c4c4;transform:rotate(-90deg);transition:transform .25s;flex:none}
+  .bn-mb[aria-expanded=true] svg{transform:rotate(90deg)}
+  @media (hover:hover){.bn-mb:hover #bn-mn{color:#2a8f63}}
+  .bn-mine-card:not(.picked) .bn-mb{border:3px solid var(--panel);border-radius:999px;padding:7px 14px 7px 18px;font-size:18px}
+  .bn-ml{grid-template-columns:repeat(3,1fr);left:0;right:auto}
+  .bn-av-blank{background:var(--soft)}
+  .bn-mstats[hidden]{display:none}
   .bn-ml button{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;text-align:left}
-  .bn-mine-none{margin:0;padding:16px 20px;border-radius:18px;background:var(--soft2);border:3px dashed var(--panel);color:var(--mute);font-size:14px}
+  .bn-mine-none{margin:14px 0 0;color:var(--mute);font-size:14px}
   .bn-mine-none[hidden]{display:none}
-  .bn-mine{border:3px solid var(--mint);border-radius:22px;padding:18px 22px;background:#fff}
   .bn-mine[hidden]{display:none}
   .bn-mhead{display:flex;align-items:center;gap:20px}
   .bn-mstats{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .bn-mstats>div{background:var(--soft2);border:2px solid var(--panel);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
+  .bn-mstats>div{background:var(--soft2);border:2px solid var(--panel);border-radius:14px;padding:10px 12px;display:grid;gap:4px;grid-row:span 3;grid-template-rows:subgrid;align-items:end}
   .bn-mstats small{font:400 10.5px/1.1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .bn-mstats b{font:400 26px/1 var(--R)}
   .bn-mstats em{font-style:normal;font-size:12px;color:var(--mute)}
@@ -598,13 +616,16 @@ if (root) {
   .bn-ccs.me .bn-av{box-shadow:0 0 0 3px var(--mint)}
 
   /* category champs: one row per category, a column per season */
+  .bn-cc[hidden]{display:none}
   .bn-cc{border:3px solid var(--panel);border-radius:22px;padding:6px 20px 10px;background:#fff;overflow-x:auto}
   .bn-ccr{display:grid;grid-template-columns:200px repeat(var(--yrs),minmax(54px,1fr));align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--panel);min-width:max-content}
   .bn-cch{border-top:0;padding:8px 0 4px}
   .bn-ccy{text-align:center;font:400 11px/1 var(--R);letter-spacing:.04em;color:var(--mute)}
   .bn-ccn{display:flex;align-items:center;gap:10px;min-width:0;position:sticky;left:0;background:#fff;z-index:1}
   .bn-ccn b{display:block;font:400 14px/1.1 var(--R);letter-spacing:.02em;text-transform:uppercase;font-weight:400}
-  .bn-ccn small{font-size:11px;color:var(--mute)}
+  .bn-ccl{display:grid;gap:2px}
+  .bn-ccl b{line-height:1}
+  .bn-ccn small{font-size:10.5px;line-height:1;color:var(--mute)}
   .bn-ccr.ret .bn-ccn b{color:var(--mute)}
   .bn-ccs{display:grid;justify-items:center;gap:3px;border-radius:10px;padding:4px 0}
   .bn-ccs i{font-style:normal;font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -617,20 +638,23 @@ if (root) {
     .bn-ww{--wp:26px;width:auto;padding:22px var(--wp) var(--wp)}
     .bn-ww .s4-wc-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
     .bn-pl{column-gap:28px}
-    .bn-mstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .bn-mhead{flex-wrap:wrap;row-gap:16px}
+    .bn-mstats{flex:1 1 100%}
     .bn-badges{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:12px}
   }
   /* phones */
   @media (max-width:700px){
     .bn-top{margin-bottom:18px}
-    #high-scores .bn-cap,#by-category .bn-cap{display:none}
-    .bn-mine{padding:14px;border-radius:18px}
+    #high-scores .bn-cap{display:none}
+    .bn-mine-card{padding:14px;border-radius:18px}
     #mine .bn-h2{white-space:nowrap;font-size:20px}
-    .bn-mb{font-size:14px;padding:6px 10px 6px 12px}
+    .bn-mb{font-size:22px}
+    .bn-mine-card:not(.picked) .bn-mb{font-size:16px}
     .bn-ccs i{display:none}
     .bn-ccr{padding:5px 0}
-    .bn-mhead{flex-direction:column;gap:12px}
-    .bn-mstats{width:100%;gap:8px}
+    .bn-mhead{gap:14px;row-gap:14px}
+    .bn-mhead .bn-av.lg{width:60px;height:60px}
+    .bn-mstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .bn-mstats b{font-size:22px}
     .bn-badges{grid-template-columns:repeat(5,minmax(0,1fr))}
     .bn-ml{grid-template-columns:repeat(2,1fr)}
