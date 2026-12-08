@@ -180,9 +180,9 @@ const left = META.weeks - META.settled;
   .dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
   .dp-h1{margin:0;line-height:0}
   /* the Dot Pot logo (the home Dot Pot box's title art) is the page title */
-  /* just the DOT POT lettering, as tall as the switch beside it; its left edge lines up with the card titles
+  /* just the DOT POT lettering, a little shorter than the switch beside it; its left edge lines up with the card titles
      (card border 3 + padding 24 + title inset 12) */
-  .dp-logo svg{display:block;height:47px;width:auto;margin-left:39px}
+  .dp-logo svg{display:block;height:36px;width:auto;margin-left:39px}
   [data-pos=QB]{--c:#ed402e;--rgb:237,64,46}[data-pos=RB]{--c:#0c9bd7;--rgb:12,155,215}[data-pos=WR]{--c:#2eb57b;--rgb:46,181,123}[data-pos=TE]{--c:#f4862c;--rgb:244,134,44}
   .dp-potrow{display:flex;align-items:center;gap:10px}
   .dp-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
@@ -361,7 +361,8 @@ const left = META.weeks - META.settled;
   }
   /* phones */
   @media (max-width:600px){
-    .dp-logo svg{height:34px;margin-left:15px}
+    .dp-h1{width:100%;display:flex;justify-content:center}
+    .dp-logo svg{height:30px;margin:4px 0 0}
     .dp-top{gap:14px}
     .dp-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%}
     .dp-seg button{padding:12px 0;font-size:12px}
@@ -411,10 +412,9 @@ const left = META.weeks - META.settled;
     .dpl-tophd .dpl-t10{margin:0}
     .dpl-seg{display:grid;grid-template-columns:repeat(4,1fr)}
     .dpl-seg button{justify-content:center;padding:10px 0}
-    .dpl-list li{grid-template-columns:28px minmax(0,1fr) auto 54px;column-gap:9px;padding:9px 4px}
-    .dpl-list .mg{grid-column:3;order:3}
-    .dpl-list .pl{grid-column:2}
-    .dpl-list .pt{order:4}
+    .dpl-list li{grid-template-columns:20px 74px minmax(0,1fr) 50px;column-gap:8px;padding:9px 4px}
+    .dpl-list .mg{grid-column:2}
+    .dpl-list .pl{grid-column:3}
     .dpl-list .rk{font-size:13px}
     .dpl-list .nm{font-size:12px}
     .dpl-list small{font-size:11px}
