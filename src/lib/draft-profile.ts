@@ -289,10 +289,12 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   show(years[0].season);
   // Best / Worst: a name that would run into the "RB9 -> RB1" note drops to its first initial
   const fitPicks = () => el.querySelectorAll<HTMLElement>('.dp-who b[data-full]').forEach((b) => {
-    b.textContent = b.dataset.full!;
+    b.textContent = b.dataset.full!; b.classList.remove('wrap');
     if (b.scrollWidth > b.clientWidth + 1) b.textContent = b.dataset.short!;
+    if (b.scrollWidth > b.clientWidth + 1) b.classList.add('wrap');      // still too long (tiny screens): two lines, never cut
   });
-  new ResizeObserver(fitPicks).observe(el.querySelector('.dp-two')!);
+  new ResizeObserver(fitPicks).observe(el);
+  document.fonts?.ready.then(fitPicks);
   // the (i) notes: one open at a time; a tap anywhere else or Escape closes it
   const tips = () => el.querySelectorAll<HTMLElement>('.dp-info');
   const shut = () => tips().forEach((b) => { b.setAttribute('aria-expanded', 'false'); (b.nextElementSibling as HTMLElement).hidden = true; });

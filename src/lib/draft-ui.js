@@ -32,8 +32,9 @@ document.querySelectorAll('.dr-seg').forEach((seg) => {
 // a player's name that doesn't fit drops to "C. McCaffrey" (the profile drawer does the same)
 const fit = () => document.querySelectorAll('.dr-fit[data-full]').forEach((b) => {
   const nm = b.querySelector('.nm');
-  nm.textContent = b.dataset.full;
+  nm.textContent = b.dataset.full; b.classList.remove('wrap');
   if (b.offsetParent && b.scrollWidth > b.clientWidth) nm.textContent = b.dataset.abbr;
+  if (b.offsetParent && b.scrollWidth > b.clientWidth) b.classList.add('wrap');   // still too long (tiny screens): two lines, never cut
 });
 fit(); document.fonts?.ready.then(fit);
 document.addEventListener('click', (e) => { if (e.target.closest('.dr-seg')) requestAnimationFrame(fit); });

@@ -68,6 +68,9 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
    the "RB4 -> RB1" note (drafted -> finished at his position), the grade */
 .dr-picks li{grid-template-columns:20px 40px minmax(0,1fr) auto auto}
 .dr-tag{color:var(--mute)}
+.dr-who b.wrap{white-space:normal}
+/* the pick line wraps rather than cut off where the column is narrow */
+.dr-picks .dr-who small{white-space:normal;line-height:1.35}
 /* the manager in the pick line: a darker gray than the year / pick / team, lighter than the player */
 .dr-picks .dr-who small .s4-pln{color:#4f4f4d;font-weight:600}
 .dr-mv{font:400 12px/1.2 var(--M);letter-spacing:.03em;color:var(--mute);white-space:nowrap}
