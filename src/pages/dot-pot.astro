@@ -21,7 +21,7 @@ const left = META.weeks - META.settled;
 <Base title="Dot Pot">
   <div class="dp" id="dp">
     <div class="dp-top">
-      <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} /></h1>
+      <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} /><button type="button" class="dp-shake" aria-label="Pour the dots (tilt or shake your phone)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="3.2" fill="#ed402e"/><circle cx="4.5" cy="10" r="3.2" fill="#0c9bd7"/><circle cx="15.5" cy="10" r="3.2" fill="#2eb57b"/><circle cx="10" cy="15.5" r="3.2" fill="#f4862c"/></svg></button></h1>
       <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button></div>
     </div>
 
@@ -113,7 +113,7 @@ const left = META.weeks - META.settled;
   </div>
 </Base>
 
-<script>import '../lib/dot-pot-live.js';</script>
+<script>import '../lib/dot-pot-live.js'; import '../lib/dot-shaker.js';</script>
 <script>
   const root = document.getElementById('dp')!;
   const rowsBox = root.querySelector('.dp-rows') as HTMLElement;
@@ -182,7 +182,16 @@ const left = META.weeks - META.settled;
   .dp{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;
     --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M);margin:0 auto 96px}
   .dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
-  .dp-h1{margin:0;line-height:0}
+  .dp-h1{margin:0;line-height:0;display:flex;align-items:center;gap:14px;position:relative}
+  /* the dots toy: a gray circle with the four position dots; tapping pours them into the Week box */
+  .dp-shake{flex:none;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:var(--panel);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+  .dp-shake svg{width:22px;height:22px}
+  .dp-shake:active{transform:scale(.92)}
+  .dp-shake.on{background:#333}
+  .dp-shake:focus-visible{outline:none;box-shadow:0 0 0 3px #8aebc1}
+  @media (hover:hover){.dp-shake:hover{background:#d6f7e9}}
+  .dpl{position:relative}
+  .dp-toy{position:absolute;left:0;pointer-events:none;z-index:2}
   /* the Dot Pot logo (the home Dot Pot box's title art) is the page title */
   /* just the DOT POT lettering, a little shorter than the switch beside it; its left edge lines up with the card titles
      (card border 3 + padding 24 + title inset 12) */
@@ -297,7 +306,7 @@ const left = META.weeks - META.settled;
   .dpl-cap{margin:18px 12px 10px;font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   /* who holds each dot: one row per position, like the home Dot Pot box */
   .dpl-lead{display:grid}
-  .dpl-row{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:12px;border-top:1px solid var(--panel)}
+  .dpl-row{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:12px;border-top:2px solid var(--panel)}
   .dpl-row:first-child{border-top:0}
   .dpl-row.empty{opacity:.45}
   .dpl-pos{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font:400 12px/1 var(--R);letter-spacing:.04em}
@@ -382,6 +391,8 @@ const left = META.weeks - META.settled;
   /* phones */
   @media (max-width:600px){
     .dp-h1{width:100%;display:flex;justify-content:center}
+    .dp-shake{position:absolute;right:0;top:50%;margin-top:-17px;width:34px;height:34px}
+    .dp-shake svg{width:19px;height:19px}
     .dp-logo svg{height:30px;margin:4px 0 0}
     .dp-top{gap:14px}
     .dp-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%}
