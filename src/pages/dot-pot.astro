@@ -7,7 +7,7 @@ import Base from '../layouts/Base.astro';
 import { ROWS, WEEKS, META, POS, NAMES, PROFILE_KEYS } from '../lib/dot-pot.js';
 import { avatarSvg } from '../lib/avatars.js';
 import { DATA_URL } from '../data/pages.js';
-import title from '../components/icons/dot-pot-title.svg?raw';
+import title from '../components/icons/dot-pot-logo.svg?raw';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const face = (k, cls = 'dp-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} dp-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
 const href = (k) => `${base}/profiles/${k}/`;
@@ -30,7 +30,7 @@ const left = META.weeks - META.settled;
       <p class="dpl-cap">Who holds each dot right now</p>
       <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><b class="dpl-mg"></b><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><span class="dpl-pts">—</span></div>)}</div>
       <div class="dpl-tophd">
-        <p class="dpl-cap">Top 10</p>
+        <h2 class="dp-h2 dpl-t10">Top 10</h2>
         <div class="dpl-seg" role="tablist" aria-label="Position"><span class="thumb"></span>{POS.map((q, i) => <button type="button" class={i ? '' : 'on'} data-pos={q}>{q}</button>)}</div>
       </div>
       <ol class="dpl-list"></ol>
@@ -180,7 +180,9 @@ const left = META.weeks - META.settled;
   .dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
   .dp-h1{margin:0;line-height:0}
   /* the Dot Pot logo (the home Dot Pot box's title art) is the page title */
-  .dp-logo svg{display:block;height:clamp(52px,6vw,68px);width:auto}
+  /* just the DOT POT lettering, as tall as the switch beside it; its left edge lines up with the card titles
+     (card border 3 + padding 24 + title inset 12) */
+  .dp-logo svg{display:block;height:47px;width:auto;margin-left:39px}
   [data-pos=QB]{--c:#ed402e;--rgb:237,64,46}[data-pos=RB]{--c:#0c9bd7;--rgb:12,155,215}[data-pos=WR]{--c:#2eb57b;--rgb:46,181,123}[data-pos=TE]{--c:#f4862c;--rgb:244,134,44}
   .dp-potrow{display:flex;align-items:center;gap:10px}
   .dp-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
@@ -301,18 +303,21 @@ const left = META.weeks - META.settled;
   .dpl-lead .nm,.dpl-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .tm{flex:none;font:400 9px/1 var(--R);letter-spacing:.04em;background:#fff;color:var(--mute);border-radius:999px;padding:4px calc(6px - .04em) 4px 6px}
   .dpl-tophd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 14px}
-  .dpl-tophd .dpl-cap{margin:0 12px}
+  .dpl-tophd .dpl-t10{margin:0 12px}
   .dpl-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
   .dpl-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
   .dpl-seg button{border:0;background:none;border-radius:999px;padding:11px calc(18px - .04em) 11px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;color:var(--ink);transition:color .25s;display:inline-flex;align-items:center;gap:7px}
   .dpl-seg button::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
   .dpl-seg button.on{color:#fff}
   .dpl-list{list-style:none;margin:0;padding:0}
-  .dpl-list li{display:grid;grid-template-columns:34px minmax(0,1.4fr) minmax(0,1fr) 70px;align-items:center;column-gap:12px;padding:9px 12px;border-top:2px solid rgba(var(--rgb),.35)}
+  /* same columns as the dot holders above: place | name (over face + name) | player + stats | points */
+  .dpl-list li{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:10px 12px;border-top:2px solid rgba(var(--rgb),.35)}
   .dpl-list li:first-child{border-top:0}
   .dpl-list li.lead{background:var(--mintp);border-top-color:transparent;border-radius:12px}
   .dpl-list li.lead + li{border-top-color:transparent}
   .dpl-list .rk{font:400 16px/1 var(--R);text-align:center}
+  .dpl-list .mg{grid-column:2 / 4}
+  .dpl-list .pl{grid-column:4}
   .dpl-list .pl{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;min-width:0}
   .dpl-list .pl .nm{max-width:calc(100% - 40px)}
   .dpl-list li .tm{background:var(--soft)}
@@ -327,9 +332,9 @@ const left = META.weeks - META.settled;
   @keyframes dpl-tick{0%,12%{transform:translateX(0)}100%{transform:translateX(calc(-50% - 20px))}}
   @media (prefers-reduced-motion:reduce){.tk.run>span{animation:none}}
   .dpl-list .mg{display:flex;align-items:center;gap:8px;min-width:0}
-  .dpl-list .mg b{font:400 14px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dpl-mav{width:30px;height:30px;border-radius:50%;flex:none;background:var(--panel)}
-  .dpl-list .pt{font:400 17px/1 var(--R);text-align:right;font-variant-numeric:tabular-nums}
+  .dpl-list .mg .dpl-dot{position:static;flex:none;border:0;width:12px;height:12px}
+  .dpl-list .mg b{font:400 15px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-list .pt{font:400 18px/1 var(--R);text-align:right;font-variant-numeric:tabular-nums}
   .dpl-list li.empty{color:#c4c4c1}
   .blank{visibility:hidden}
   .dp-none{margin:12px;color:var(--mute);font-size:14px}
@@ -356,13 +361,13 @@ const left = META.weeks - META.settled;
   }
   /* phones */
   @media (max-width:600px){
-    .dp-logo svg{height:46px}
+    .dp-logo svg{height:34px;margin-left:15px}
     .dp-top{gap:14px}
     .dp-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%}
     .dp-seg button{padding:12px 0;font-size:12px}
     .ph-only{display:inline}.no-ph{display:none}
     .dp-bhd{flex-wrap:wrap;row-gap:10px}
-    .dp-bhd .dp-h2{margin:0 6px}
+    .dp-bhd .dp-h2{margin:0 4px}
     .dp-board .ib-box{margin:10px 6px 4px}
     .dp-pot{padding:11px calc(16px - .04em) 11px 16px;font-size:11px}
     .dp-pot b{font-size:14px}
@@ -403,15 +408,19 @@ const left = META.weeks - META.settled;
     .dpl-pts{font-size:16px}
     .dpl-dot{width:13px;height:13px;border-width:2px}
     .dpl-tophd{margin:20px 0 14px;flex-direction:column;align-items:stretch;gap:10px}
-    .dpl-tophd .dpl-cap{margin:0}
+    .dpl-tophd .dpl-t10{margin:0}
     .dpl-seg{display:grid;grid-template-columns:repeat(4,1fr)}
     .dpl-seg button{justify-content:center;padding:10px 0}
-    .dpl-list li{grid-template-columns:20px minmax(0,1fr) auto 50px;column-gap:8px;padding:8px 6px}
+    .dpl-list li{grid-template-columns:28px minmax(0,1fr) auto 54px;column-gap:9px;padding:9px 4px}
+    .dpl-list .mg{grid-column:3;order:3}
+    .dpl-list .pl{grid-column:2}
+    .dpl-list .pt{order:4}
     .dpl-list .rk{font-size:13px}
     .dpl-list .nm{font-size:12px}
     .dpl-list small{font-size:11px}
-    .dpl-list .mg b{display:none}
-    .dpl-mav{width:28px;height:28px}
+    .dpl-list .mg{gap:5px}
+    .dpl-list .mg b{font-size:11px}
+    .dpl-list .mg .dpl-dot{width:9px;height:9px}
     .dpl-list .pt{font-size:14px}
     .dp-h2{margin:0 0 4px;font-size:17px}
     .dp-week{grid-template-columns:1fr;gap:10px;padding:12px 0}

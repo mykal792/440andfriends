@@ -49,11 +49,11 @@ function render() {
   const list = by[tab].slice(0, TOP);
   const rows = list.map((p, i) => { const lead = p.points > 0 && p.points === list[0].points; return `<li class="${lead ? 'lead' : ''}">
       <span class="rk">${i + 1}</span>
+      <span class="mg"><b>${who(p)}</b>${lead ? dot : ''}</span>
       <span class="pl"><span class="nm">${esc(p.name)}</span>${team(p)}<small class="tk"><span>${stat(p)}</span></small></span>
-      <span class="mg"><span class="dpl-face">${face(p.manager, 'dpl-mav')}${lead ? dot : ''}</span><b>${who(p)}</b></span>
       <span class="pt">${pts(p)}</span>
     </li>`; });
-  for (let i = list.length; i < TOP; i++) rows.push(`<li class="empty"><span class="rk">${i + 1}</span><span class="pl"><span class="nm">—</span></span><span class="mg"></span><span class="pt">—</span></li>`);
+  for (let i = list.length; i < TOP; i++) rows.push(`<li class="empty"><span class="rk">${i + 1}</span><span class="mg"></span><span class="pl"><span class="nm">—</span></span><span class="pt">—</span></li>`);
   const box = root.querySelector('.dpl-list');
   box.dataset.pos = tab;
   box.innerHTML = rows.join('');
