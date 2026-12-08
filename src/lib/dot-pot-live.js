@@ -43,7 +43,15 @@ function render() {
     </div>`;
   }).join('');
 
-  // top 10 at the chosen position
+  fit(root.querySelector('.dpl-lead')); ticker(root.querySelector('.dpl-lead'));
+  renderTop(by, dot);
+}
+
+// top 10 at the chosen position. A switch tap redraws only this list: the dot holders above stay put
+// (redrawing them reloaded the faces and restarted the pulse, so they flashed)
+let last = null;
+function renderTop(by = last?.by, dot = last?.dot) {
+  last = { by, dot };
   root.querySelectorAll('.dpl-seg button').forEach((b) => b.classList.toggle('on', b.dataset.pos === tab));
   place();
   const list = by[tab].slice(0, TOP);
@@ -57,14 +65,14 @@ function render() {
   const box = root.querySelector('.dpl-list');
   box.dataset.pos = tab;
   box.innerHTML = rows.join('');
-  fit(); ticker();
+  fit(box); ticker(box);
   const t = feed?.updated ? new Date(feed.updated) : null;
   root.querySelector('.dpl-upd').textContent = t ? `Updated ${t.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
 }
 
 // a player name that doesn't fit drops to "C. McCaffrey"
-function fit() {
-  root.querySelectorAll('.nm').forEach((el) => {
+function fit(scope = root) {
+  scope.querySelectorAll('.nm').forEach((el) => {
     el.textContent = el.dataset.full ??= el.textContent;
     const w = el.dataset.full.split(' ');
     if (el.scrollWidth > el.clientWidth + 1 && w.length > 1) el.textContent = `${w[0][0]}. ${w.slice(1).join(' ')}`;
@@ -72,8 +80,8 @@ function fit() {
 }
 
 // a stat line too long for its row scrolls sideways (a loop, like the home Dot Pot box) instead of wrapping
-function ticker() {
-  root.querySelectorAll('.tk').forEach((el) => {
+function ticker(scope = root) {
+  scope.querySelectorAll('.tk').forEach((el) => {
     const t = el.firstElementChild;
     el.classList.remove('run'); t.querySelector('.cp')?.remove();
     if (!el.clientWidth || t.scrollWidth <= el.clientWidth + 1) return;
@@ -95,7 +103,7 @@ root.addEventListener('click', (e) => {
   const b = e.target.closest('.dpl-seg button');
   if (!b || b.dataset.pos === tab) return;
   tab = b.dataset.pos;
-  keepPlace(render);
+  keepPlace(() => renderTop());
 });
 addEventListener('dp-tab', () => { place(); fit(); ticker(); });
 let rw = innerWidth;
@@ -105,8 +113,10 @@ async function load() {
   try {
     const r = await fetch(`${DATA}top-players.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
-    feed = await r.json();
-  } catch { if (!feed) feed = { players: [] }; }
+    const next = await r.json();
+    if (feed && next.updated && next.updated === feed.updated) return;   // nothing new: leave the page alone
+    feed = next;
+  } catch { if (feed) return; feed = { players: [] }; }
   render();
 }
 load();
