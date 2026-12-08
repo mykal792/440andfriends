@@ -44,7 +44,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { DATA_URL } from '../../data/pages.js';
   import { draftProfile } from '../../lib/draft-profile';
   import { rivalryProfile } from '../../lib/rivalry-profile';
-  import { medalsProfile } from '../../lib/medals.js';
+  import { medalsView, wireMedals } from '../../lib/medals.js';
   import { MEDALS } from '../../data/league.js';
   const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
   const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
@@ -92,10 +92,18 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
       return rivalryProfile(who, cfg, m.games || [], live, names, DATA_URL);
     });
-  // the medals: 440-data history/medals.json (pull_medal_stats.py), the same data as the Medals page
-  let medalData: Promise<any> | null = null;
-  const medalsFor = (who: string, nice: string) => (MEDALS.on ? (medalData = medalData || fetch(DATA_URL + 'history/medals.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)) : Promise.resolve(null))
-    .then((d) => (d ? medalsProfile(who, d, nice) as HTMLElement : null));
+  // the medals: 440-data history/medals.json (pull_medal_stats.py) + the owner's season panels
+  // (medals/rows/cards.json says where each card sits); the same view as a team's row on the Medals page
+  let medalData: Promise<[any, any] | null> | null = null;
+  const medalsFor = (who: string, nice: string) => (MEDALS.on ? (medalData = medalData || Promise.all(['history/medals.json', 'medals/rows/cards.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => (a[0] ? (a as [any, any]) : null))) : Promise.resolve(null))
+    .then((a) => {
+      if (!a) return null;
+      const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
+      const box = document.createElement('div');
+      box.innerHTML = medalsView(who, a[0], { geo: a[1], art: DATA_URL + 'medals/rows/', nameOf: (k: string) => (k ? names[k] || k.toUpperCase() : 'No team'), nice });
+      wireMedals(box);
+      return box;
+    });
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
 
   const tabs = Array.from(pop.querySelectorAll<HTMLElement>('.s4-pop-tabs button'));

@@ -29,7 +29,8 @@ const DATA_DEST = path.resolve('src/data/live');
 const DATA_FILES = { 'bank-ledger.json': 'bank-ledger.json', 'bonus-categories.json': 'bonus-categories.json', 'docs/season.json': 'season.json',
   'docs/history/seasons.json': 'seasons.json', 'docs/history/matchups.json': 'matchups.json',
   'docs/scoreboard.json': 'scoreboard.json', 'docs/dots.json': 'dots.json', 'docs/history/drafts.json': 'drafts.json', 'docs/bonus.json': 'bonus.json', 'docs/dk.json': 'dk.json',
-  'docs/history/no1-stats.json': 'no1-stats.json', 'docs/history/medals.json': 'medals.json' };
+  'docs/history/no1-stats.json': 'no1-stats.json', 'docs/history/medals.json': 'medals.json',
+  'docs/medals/rows/cards.json': 'medal-cards.json' };   // the owner's season panels (docs/medals/rows/<year>.svg): where each card sits
 
 let updated = 0;
 for (const file of FILES) {
@@ -82,21 +83,6 @@ console.log(`Widgets synced from 440-data: ${updated} updated.`);
   console.log(`No. 1 pick drawings: ${n1}.`);
   console.log(`Draft first-round cards: ${have.join(', ') || 'none'}.`);
 }
-
-// ---- Medals: the owner's card drawings, 440-data docs/medals/<year>-<POS>.<svg|png|webp|jpg|gif>.
-// Only the list of names is kept (src/data/live/medal-art.json); the page loads the files from 440-data.
-// A card with no drawing shows the plain medal instead.
-try {
-  const r = await fetch('https://api.github.com/repos/mykal792/440-data/contents/docs/medals', { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 's4-site-build' } });
-  if (r.status === 404) { fs.writeFileSync(path.join(DATA_DEST, 'medal-art.json'), '{}'); console.log('Medal drawings: none yet.'); }
-  else if (!r.ok) throw new Error(r.status);
-  else {
-    const art = {};
-    for (const f of await r.json()) { const m = f.name.match(/^(\d{4})-(QB|RB|WR|TE|K|DEF)\.(svg|png|webp|jpe?g|gif)$/i); if (m) art[`${m[1]}-${m[2].toUpperCase()}`] = f.name; }
-    fs.writeFileSync(path.join(DATA_DEST, 'medal-art.json'), JSON.stringify(art));
-    console.log(`Medal drawings: ${Object.keys(art).length}.`);
-  }
-} catch (e) { console.log(`  keep  medal-art.json (${e.message})`); }
 
 // ---- data files + avatar faces ----
 fs.mkdirSync(path.join(DATA_DEST, 'avatars'), { recursive: true });
