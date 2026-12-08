@@ -110,7 +110,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
           <div class={`st-row${i < META.playoff ? ' in' : ''}`} data-rank={r.rank} data-name={r.name} data-pf={r.pf} data-pa={r.pa} data-diff={r.diff} data-gb={r.gb} data-stk={(r.streak[0] === 'W' ? 1 : -1) * (+r.streak.slice(1) || 0)} data-bank={r.bank.total}>
             <button class="st-grid st-main" aria-expanded="false" aria-controls={`more-${r.key}`}>
               <span class="c-rk">{r.rank}</span>
-              <span class="c-team"><Fragment set:html={face(r.key)} /><b>{r.name}</b></span>
+              <span class="c-team"><Fragment set:html={face(r.key)} /><span class="ar-nm"><b>{r.name}</b>{r.team && <small>{r.team}</small>}</span></span>
               <span class="c-rec">{r.w}-{r.l}{r.t ? `-${r.t}` : ''}</span>
               <span class="c-stk">{r.streak}</span>
               <span class="c-pf">{f2(r.pf)}</span>
