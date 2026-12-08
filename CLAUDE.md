@@ -263,16 +263,21 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/dot-pot.astro` + `src/lib/dot-pot.js` (build time) + `src/lib/dot-pot-live.js` (browser) — Dot Pot page. Title = the
-  "the DOT POT" logo (`src/components/icons/dot-pot-title.svg`, the home Dot Pot box's art). Sliding switch Live | Leaderboard |
-  Week by week (phones: "Weeks"; `#board` / `#weeks` open a view). Live = 440-data `top-players.json` (the home box's feed, every
-  5 min): one row per position for who holds the dot right now (position circle, face with the home box's dot in the position's
-  color, pulsing while live / still when final, name right after the face; phones: face only), then Top 10 with a QB|RB|WR|TE
-  switch, row rules in the position's color, the leader tinted mint. Stat lines stay on one line; a long one loops sideways
-  (`ticker()`). The feed only has starters. Leaderboard + Week by week are built from 440-data `docs/dots.json` (synced to
-  src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a row opens to the dots won
-  + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a thin line in the position's
-  color (no big circles). Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard" link is pointed
-  here by a script in index.astro (the widget stays Wix's).
+  DOT POT lettering alone (`src/components/icons/dot-pot-logo.svg`, no "the"), 36px tall, its left edge in line with the card titles
+  (Week 13 / 2026 Leaderboard / Week by week); centered on phones. Sliding switch Live | Leaderboard | Week by week (phones:
+  "Weeks"; `#board` / `#weeks` open a view). Live = 440-data `top-players.json` (the home box's feed, every 5 min; a refresh with no
+  new `updated` changes nothing): ◀ ▶ arrows right after "Week N" step through past weeks (`weeks/index.json` + `weeks/w<N>.json`,
+  the home box's archive; past = FINAL, "Who won each dot"); settled weeks use the commish's winners from dots.json
+  (`data-settled`, ties/rulings). One row per position for who holds the dot (position circle, face with the home box's dot in
+  the position's color, pulsing while live / still when final, name right after the face; phones: face only), then Top 10
+  (title same size as Week N) with a QB|RB|WR|TE switch that redraws ONLY the list (redrawing the rows above made the faces flash).
+  Top 10 rows: place | manager name (+ pulsing dot on the leader; no faces, no mint box) | player + stats | points, on the same
+  columns as the rows above; rules in the position's color. Stat lines stay on one line; a long one loops sideways (`ticker()`).
+  The feed only has starters. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
+  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
+  row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
+  thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
+  link is pointed here by a script in index.astro (the widget stays Wix's).
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.
