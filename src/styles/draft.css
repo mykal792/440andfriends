@@ -9,7 +9,8 @@
 .dr-h2{margin:0;font:400 clamp(20px,2.4vw,26px)/1.05 var(--R);text-transform:uppercase;letter-spacing:.03em}
 .dr-h2 small{display:block;margin-bottom:6px;font:400 11px/1 var(--R);letter-spacing:.08em;color:var(--mute)}
 .dr-sec{margin-bottom:40px}
-.dr-sec>.dr-h2{padding-bottom:14px;margin-bottom:20px;border-bottom:3px solid var(--panel)}
+/* the two small section labels under the page title (a label, not a second headline) */
+.dr-lbl{margin:0 0 16px;padding-bottom:10px;border-bottom:2px solid var(--panel);font:400 13px/1 var(--R);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 
 /* ---- folders ---- */
 .df{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0 4px;
@@ -187,7 +188,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 @media (hover:hover){.dr-more:hover{background:var(--mint)}}
 
 /* ---- Draft Home header: the owner's lockup (title + laptop), centered, no rule under it ---- */
-.dr-hero{display:flex;justify-content:center;align-items:flex-end;gap:.26em;margin:0 0 36px;font-size:clamp(27px,4.4vw,51px)}
+.dr-hero{display:flex;justify-content:center;align-items:flex-end;gap:.26em;margin:0 0 36px;font-size:clamp(30px,4.4vw,51px)}
 .dr-hero h1{margin:0;font:400 1em/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 @supports (text-box:trim-both cap alphabetic){.dr-hero h1{text-box:trim-both cap alphabetic}}
 .dr-hero-art{flex:none;width:3.41em;height:1.385em;display:block}
