@@ -323,8 +323,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Squid Game: Needs you (picks owed, double picks, tie-breaks), Set a duel (any week, any two teams; squid_pick), Send a team out
   (`squid_rulings` out-<w>), each with a Remove list. No season log here (it's on the Squid Game page). Add other hand jobs as folds.
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
-  (1st = the black league trophy `icons/league-trophy.svg`, cut from Greg's 2025 shelf; 2nd/3rd = trophy-2/3; all three stand on one
-  line at their shelf sizes, CUP_H 193/99/76.5 shelf units x --k) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
+  (trophy-1/2/3 cups standing on one line at their shelf sizes, gold > silver > bronze, CUP_H 116.3/98.9/76.5
+  shelf units x --k; owner tried the black league trophy and preferred the cups) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
   Dot Pot four position dots + "$X of $Y left" from dots.json, DraftKings 50¢ a move x every manager's moves from dk.json =
   "so far"). Amounts from 440-data bonus-categories.json / dots.json / dk.json (synced), live parts re-fetched on open.
   Any [data-payouts] opens it: the home Bonus "Payout" pill, and a mint $ circle right after the Standings title (all sizes; the tab switch stays where it was).
