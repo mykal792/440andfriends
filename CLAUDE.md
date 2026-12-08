@@ -138,6 +138,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
   7-day forfeit). Bell notices are kind 'rps'. Home "What's new" shows a "Your turn" reminder
   (key 'r'); `/rps/#m-<id>` opens that match. Hand art: `src/components/rps/`.
+  Match pop-up: the face row, the rounds and the reveal share one column grid (`--side`/`--mid` on .sh), so each hand sits
+  under the face that threw it; round results are symbols only (the owner's check/X from updates/icons.js, `MARK`; tie = on a
+  white circle). Throw buttons: hand at 76% of the circle, hover = mint fill, picked = mint + charcoal ring. Reveal: one beat
+  per word (BEAT 600ms) "Rock… Paper… Scissors…" (small hop, hand changes), "Shoot!" lands the real throws, result an extra
+  beat later. Match chat (migration 025, `rps_messages`, only the two players read it; sent through `rps_say(mid, msg,
+  with_throw)`): under the Answer/Send button; text in the box when you throw goes with the throw ("with his Rd 8 throw"),
+  the arrow/Enter sends it alone (bell notice "said: “…”"; one sent with a throw is added to the throw's notice).
+  rps_load gives `chat` {n, last, by}; cards show a chat count + unread dot (localStorage `rps-chat-seen`). Card scores:
+  20px number, leader in a 32px charcoal circle.
 - `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
   4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
