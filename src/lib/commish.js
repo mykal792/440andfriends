@@ -1,107 +1,319 @@
-// The commissioner's page: behind-the-scenes controls, commish only (the database refuses
-// anyone else's changes too). First section: Squid Game. The season runs itself from the
-// scores; this is for what the scores can't decide: duel picks texted to the commish,
-// tie-breaks, and rulings (Constitution > Squid Game (vii) Commissioner Authority).
+// The Commissioner tab in Settings (commish only; the database refuses anyone else's changes too).
+// Manual overrides for what the site / the bot worked out:
+//   Dot Pot     change a settled week's dot: who got it, the player, the points (table dot_overrides,
+//               migration 024). 440-data pull_overrides.py copies them into dot-overrides.json and the
+//               data scripts lay them over bank-ledger.json, so the Dot Pot and the bank both follow.
+//               Undo = delete the fix; the bot's pick (still in the ledger) comes back.
+//   Squid Game  what the scores can't decide (Constitution > Squid Game (vii) Commissioner Authority):
+//               tie-breaks and double picks ("Needs you"), set a duel for any week, send a team out.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
+import { DATA_URL } from '../data/pages.js';
+import { DOT_POT } from '../data/league.js';
+import ledgerBuilt from '../data/live/bank-ledger.json';
 
-const root = document.getElementById('cm');
+const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
+const POS = DOT_POT.positions;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let S = null, RULINGS = [], DUELS = [];
-const nm = (id) => S.players.find((p) => p.id === id)?.name || String(id || '').toUpperCase();
-const opt = (id, sel) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(nm(id))}</option>`;
+const DROP = '<svg class="cm-drop" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
+const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
 
-async function load() {
-  const me = await currentMember({ fresh: true }).catch(() => null);
-  if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This page is for the commissioner.</p>'; return; }
-  S = await loadSquid();
+let root, started = false;
+
+// faces + names, drawn at build time into <template id="cmFaces"> (settings.astro)
+const FACES = {}, NAMES = {};
+let faceN = 0;
+function readFaces() {
+  document.getElementById('cmFaces')?.content.querySelectorAll('[data-k]').forEach((el) => { FACES[el.dataset.k] = el.innerHTML; NAMES[el.dataset.k] = el.dataset.n; });
+}
+// each copy of a face gets its own ids (a clipPath id shared with a hidden copy breaks it)
+const face = (k, cls = 'cm-av') => {
+  const svg = FACES[k]; const n = ++faceN;
+  if (!svg) return `<span class="${cls} cm-ini">${esc(String(NAMES[k] || k).slice(0, 2))}</span>`;
+  return `<span class="${cls}">${svg.replace(/id="([^"]+)"/g, `id="f${n}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#f${n}-$1)`).replace(/href="#([^"]+)"/g, `href="#f${n}-$1"`)}</span>`;
+};
+const nm = (k) => NAMES[k] || String(k || '').toUpperCase();
+const say = (el, text, bad) => { if (!el) return; el.textContent = text; el.classList.toggle('bad', !!bad); clearTimeout(el._t); if (!bad) el._t = setTimeout(() => { el.textContent = ''; }, 4000); };
+
+export async function startCommish() {
+  root = document.getElementById('cm');
+  if (!root || started) return;
+  started = true;
+  readFaces();
+  root.innerHTML = '<p class="cm-no">Loading…</p>';
+  const me = await currentMember().catch(() => null);
+  if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This part is for the commissioner.</p>'; started = false; return; }
+  root.innerHTML = `<section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
+    <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>`;
+  if (!root.dataset.wired) {
+    root.dataset.wired = '1';
+    root.addEventListener('click', onClick);
+    root.addEventListener('submit', onSubmit);
+    root.addEventListener('input', onInput);
+  }
+  loadDots();
+  loadSq();
+}
+
+/* ------------------------------------------------------------------ Dot Pot */
+const D = { season: 0, weeks: [], orig: {}, fix: {}, cands: {}, week: 0, open: null, dbOk: true, sel: null };
+
+function fromLedger(ledger) {
+  const season = Math.max(...Object.keys(ledger).filter((k) => /^\d{4}$/.test(k)).map(Number));
+  const orig = {};
+  for (const [w, e] of Object.entries(ledger[season] || {})) {
+    if (!/^\d+$/.test(w) || !e?.dots) continue;
+    orig[+w] = Object.fromEntries(POS.map((p) => {
+      const c = e.dots[p]; if (!c) return [p, null];
+      const ms = (Array.isArray(c.managers) ? c.managers : [c.manager ?? c]).filter(Boolean).map((x) => String(x).toLowerCase());
+      return [p, { managers: ms, player: c.detail || '', points: c.value !== undefined && c.value !== '' ? Number(c.value) : null }];
+    }));
+  }
+  return { season, orig };
+}
+
+async function loadDots() {
+  const fresh = await fetch(`${RAW}bank-ledger.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  Object.assign(D, fromLedger(fresh || ledgerBuilt));
+  D.weeks = Object.keys(D.orig).map(Number).sort((a, b) => a - b);
+  const { data, error } = await sb.from('dot_overrides').select('week, pos, managers, player, points').eq('season', D.season);
+  D.dbOk = !error;
+  D.fix = {};
+  for (const o of data || []) (D.fix[o.week] ||= {})[o.pos] = { managers: o.managers, player: o.player, points: o.points == null ? null : Number(o.points) };
+  if (!D.week || !D.weeks.includes(D.week)) D.week = D.weeks.at(-1) || 0;
+  drawDots();
+  loadCands(D.week);
+}
+
+// that week's starters at each position, best first (440-data docs/weeks/w<N>.json)
+async function loadCands(w) {
+  if (!w || D.cands[w]) return;
+  D.cands[w] = 'loading';
+  const j = await fetch(`${DATA_URL}weeks/w${w}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  D.cands[w] = j?.top_players || [];
+  if (D.week === w && D.open) drawDots();
+}
+
+const fmt = (n) => (n == null || Number.isNaN(n) ? '' : Number(n).toFixed(2));
+const winLine = (c) => (c ? `${esc(c.player || '—')}${c.points != null ? ` <span class="cm-pts">${fmt(c.points)}</span>` : ''}` : 'Not settled');
+
+function drawDots() {
+  const box = document.getElementById('cmDots');
+  const w = D.week, i = D.weeks.indexOf(w);
+  const nFix = Object.values(D.fix).reduce((a, f) => a + Object.keys(f).length, 0);
+  box.innerHTML = `
+    <div class="cm-hd">
+      <h2 class="cm-h2">Dot Pot</h2>
+      <button class="ib" type="button" aria-expanded="false" aria-controls="cmDotsHow" aria-label="How Dot Pot fixes work">${I_MARK}</button>
+      <span class="cm-step">
+        <button type="button" class="cm-go" data-dw="-1" aria-label="Earlier week"${i > 0 ? '' : ' disabled'}>${DROP}</button>
+        <b class="cm-wk">Week ${w || '—'}</b>
+        <button type="button" class="cm-go nx" data-dw="1" aria-label="Later week"${i < D.weeks.length - 1 ? '' : ' disabled'}>${DROP}</button>
+      </span>
+    </div>
+    <div class="ib-box" id="cmDotsHow" hidden>
+      <p>Tap Change on a dot to give it to someone else: pick one of that week's top scorers, or choose the team and type the player and points. Pick two teams for a tie (they split the $${DOT_POT.dotValue}).</p>
+      <p>The Dot Pot page and everyone's bank catch up within about 30 minutes. Undo puts back what the bot had.</p>
+      <p>Only settled weeks are here. A week settles itself once its games are final.</p>
+    </div>
+    ${D.dbOk ? '' : '<p class="cm-warn">The database update for this (024) hasn\'t been run yet, so a fix can\'t be saved. Run it from GitHub: Actions, Database update, apply.</p>'}
+    <p class="cm-sub">Who got each dot. Tap Change to give one to someone else.${nFix ? ` <span class="cm-nfix">${nFix} fix${nFix > 1 ? 'es' : ''} this season</span>` : ''}</p>
+    <div class="cmd-list">${POS.map((p) => dotRow(w, p)).join('')}</div>`;
+}
+
+function dotRow(w, p) {
+  const o = D.orig[w]?.[p], f = D.fix[w]?.[p], c = f || o, open = D.open === p;
+  const ms = c?.managers || [];
+  return `<div class="cmd-row${open ? ' open' : ''}${f ? ' fixed' : ''}" data-pos="${p}">
+    <span class="cm-posc">${p}</span>
+    <span class="cmd-faces">${ms.length ? ms.map((k) => face(k)).join('') : '<span class="cm-av cm-blank"></span>'}</span>
+    <span class="cmd-who"><b>${ms.map((k) => esc(nm(k))).join(' + ') || '—'}</b><small>${winLine(c)}</small></span>
+    ${f ? '<span class="cm-tag">Fixed</span>' : ''}
+    <button type="button" class="cm-btn cmd-open" data-open="${p}" aria-expanded="${open}">${open ? 'Close' : 'Change'} ${DROP}</button>
+  </div>${open ? editPanel(w, p, o, f) : ''}`;
+}
+
+function editPanel(w, p, o, f) {
+  const sel = D.sel;
+  const list = Array.isArray(D.cands[w]) ? D.cands[w].filter((x) => x.position === p).sort((a, b) => b.points - a.points).slice(0, 5) : null;
+  const cand = list == null ? '<p class="cm-sub">Loading that week\'s players…</p>'
+    : !list.length ? '<p class="cm-sub">No player list saved for this week. Enter it below.</p>'
+    : `<div class="cmd-cands">${list.map((x) => {
+        const k = String(x.manager || '').toLowerCase();
+        const on = sel.player === x.name && sel.managers.length === 1 && sel.managers[0] === k;
+        return `<button type="button" class="cmd-cand${on ? ' on' : ''}" aria-pressed="${on}" data-cand='${esc(JSON.stringify({ k, n: x.name, p: x.points }))}'>
+          ${face(k, 'cm-av sm')}<b>${esc(nm(k))}</b><span>${esc(x.name)}</span><span class="cm-pts">${fmt(x.points)}</span></button>`;
+      }).join('')}</div>`;
+  return `<form class="cmd-edit" data-pos="${p}">
+    <p class="cm-lbl">Top ${p}s in Week ${w}</p>
+    ${cand}
+    <p class="cm-lbl">Who gets the dot <span>Pick two for a tie</span></p>
+    <div class="cmd-mgrs" data-even="128">${Object.keys(NAMES).map((k) => {
+      const on = sel.managers.includes(k);
+      return `<button type="button" class="cmd-mgr${on ? ' on' : ''}" aria-pressed="${on}" data-mgr="${k}">${face(k, 'cm-av sm')}<span>${esc(nm(k))}</span></button>`;
+    }).join('')}</div>
+    <div class="cmd-fields">
+      <label><span class="cm-lbl">Player</span><input name="player" value="${esc(sel.player)}" autocomplete="off" placeholder="Player's name"></label>
+      <label class="pts"><span class="cm-lbl">Points</span><input name="points" type="number" step="0.01" inputmode="decimal" value="${sel.points == null || sel.points === '' ? '' : esc(typeof sel.points === 'number' ? fmt(sel.points) : sel.points)}" placeholder="0.00"></label>
+    </div>
+    <div class="cm-act">
+      <button class="cm-btn dark" type="submit"${D.dbOk ? '' : ' disabled'}>Save fix</button>
+      ${f ? `<button class="cm-btn" type="button" data-undo="${p}">Undo fix</button>` : ''}
+      <span class="cm-msg" aria-live="polite"></span>
+    </div>
+    ${f && o ? `<p class="cm-was">The bot had ${o.managers.map((k) => esc(nm(k))).join(' + ')}, ${esc(o.player)}${o.points != null ? `, ${fmt(o.points)}` : ''}.</p>` : ''}
+  </form>`;
+}
+
+function openDot(p) {
+  if (D.open === p) { D.open = null; drawDots(); return; }
+  const c = D.fix[D.week]?.[p] || D.orig[D.week]?.[p];
+  D.open = p;
+  D.sel = { managers: [...(c?.managers || [])], player: c?.player || '', points: c?.points ?? null };
+  drawDots();
+  loadCands(D.week);
+}
+
+async function saveDot(form) {
+  const p = form.dataset.pos, msg = form.querySelector('.cm-msg');
+  const player = form.player.value.trim(), pts = form.points.value === '' ? null : Number(form.points.value);
+  if (!D.sel.managers.length) return say(msg, 'Pick who gets the dot.', true);
+  if (!player) return say(msg, "Type the player's name.", true);
+  if (pts != null && Number.isNaN(pts)) return say(msg, 'Points should be a number.', true);
+  const row = { season: D.season, week: D.week, pos: p, managers: D.sel.managers, player, points: pts, updated_at: new Date().toISOString() };
+  const { error } = await sb.from('dot_overrides').upsert(row, { onConflict: 'season,week,pos' });
+  if (error) return say(msg, "Couldn't save: " + error.message, true);
+  (D.fix[D.week] ||= {})[p] = { managers: row.managers, player, points: pts };
+  D.open = null; drawDots();
+  flash(p, 'Saved. The Dot Pot catches up within about 30 minutes.');
+}
+async function undoDot(p) {
+  const { error } = await sb.from('dot_overrides').delete().eq('season', D.season).eq('week', D.week).eq('pos', p);
+  const msg = document.querySelector('#cmDots .cmd-edit .cm-msg');
+  if (error) return say(msg, "Couldn't undo: " + error.message, true);
+  delete D.fix[D.week]?.[p];
+  D.open = null; drawDots();
+  flash(p, "Undone. Back to the bot's pick within about 30 minutes.");
+}
+function flash(p, text) {
+  const row = document.querySelector(`#cmDots .cmd-row[data-pos="${p}"]`); if (!row) return;
+  const n = document.createElement('p'); n.className = 'cm-flash'; n.textContent = text; row.after(n);
+  setTimeout(() => n.remove(), 5000);
+}
+
+/* --------------------------------------------------------------- Squid Game */
+let S = null, RULINGS = [], DUELS = [], sqDbOk = true;
+
+async function loadSq() {
+  try { S = await loadSquid(); } catch (e) { document.getElementById('cmSquid').innerHTML = `<p class="cm-no">Couldn't load the Squid Game (${esc(e.message)}).</p>`; return; }
   const [d, r] = await Promise.all([
     sb.from('squid_duels').select('*').eq('season', S.season).order('week'),
     sb.from('squid_rulings').select('*').eq('season', S.season).order('created_at'),
   ]);
-  DUELS = d.data || []; RULINGS = r.data || [];
-  draw(!d.error);
+  DUELS = d.data || []; RULINGS = r.data || []; sqDbOk = !d.error;
+  drawSq();
 }
+const sqName = (id) => S.players.find((p) => p.id === id)?.name || nm(id);
+const opt = (id, sel) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(sqName(id))}</option>`;
+const weekOpts = (sel, to) => Array.from({ length: to }, (_, i) => i + 1).map((w) => `<option value="${w}"${w === sel ? ' selected' : ''}>Week ${w}</option>`).join('');
 
-function draw(dbOk) {
-  const R = S.run, out = new Set(R.eliminated.map((e) => e.id)), act = R.active;
+function drawSq() {
+  const R = S.run, act = R.active, out = R.eliminated.map((e) => e.id);
+  const all = S.players.map((p) => p.id);
+  const lastWk = Math.max(R.finalWeek || 0, S.week || 0, 14);
   const todo = [];
-  R.picks.forEach((p) => todo.push(`<li><b>${esc(nm(p.challenger))}</b> owes a duel pick for Week ${p.forWeek}. He can pick on the Squid Game page, or enter it below.</li>`));
-  R.choices.forEach((c) => todo.push(`<li><b>${esc(nm(c.challenged))}</b> was picked by ${c.challengers.map((x) => esc(nm(x))).join(' and ')} for Week ${c.week} and has to choose one.
-    ${c.challengers.map((x) => `<button type="button" class="cm-btn" data-take="${x}" data-week="${c.week}">Take ${esc(nm(x))}</button>`).join(' ')}</li>`));
-  R.ties.forEach((t) => todo.push(`<li><b>Tie</b> · ${esc(t.context)}: ${t.ids.map((x) => esc(nm(x))).join(' and ')}. Who won Rock Paper Scissors?
-    ${t.ids.map((x) => `<button type="button" class="cm-btn" data-tie="${t.key}" data-who="${x}">${esc(nm(x))}</button>`).join(' ')}</li>`));
+  R.picks.forEach((p) => todo.push(`<li><p><b>${esc(sqName(p.challenger))}</b> owes a duel pick for Week ${p.forWeek}. He can pick on the Squid Game page, or set it below.</p></li>`));
+  R.choices.forEach((c) => todo.push(`<li><p><b>${esc(sqName(c.challenged))}</b> was picked by ${c.challengers.map((x) => esc(sqName(x))).join(' and ')} for Week ${c.week} and has to choose one.</p>
+    <div class="cm-btns">${c.challengers.map((x) => `<button type="button" class="cm-btn" data-take="${x}" data-week="${c.week}">Take ${esc(sqName(x))}</button>`).join('')}</div></li>`));
+  R.ties.forEach((t) => todo.push(`<li><p><b>Tie</b>, ${esc(t.context)}: ${t.ids.map((x) => esc(sqName(x))).join(' and ')}. Who won Rock Paper Scissors?</p>
+    <div class="cm-btns">${t.ids.map((x) => `<button type="button" class="cm-btn" data-tie="${t.key}" data-who="${x}">${esc(sqName(x))}</button>`).join('')}</div></li>`));
+  const phase = R.champion ? `Champion: ${esc(sqName(R.champion))}` : `Week ${S.week} · ${act.length} left · final in Week ${R.finalWeek}`;
+  const outRulings = RULINGS.filter((r) => r.key.startsWith('out-'));
+  const tieRulings = RULINGS.filter((r) => !r.key.startsWith('out-'));
+  const pickWeek = R.picks[0]?.forWeek || S.week;
 
-  const phase = R.champion ? `Champion: <b>${esc(nm(R.champion))}</b> (beat ${esc(nm(R.runnerUp))} in Week ${R.finalWeek})`
-    : `Week ${S.week} · ${act.length} left · final in Week ${R.finalWeek}`;
-  root.innerHTML = `
-  ${dbOk ? '' : '<p class="cm-warn">The Squid Game database update (023) hasn\'t been run yet, so nothing here can be saved. Run it from GitHub: Actions → Database update → apply.</p>'}
-  <section class="cm-box">
-    <h2>Squid Game ${S.season}</h2>
-    <p class="cm-sub">${phase}</p>
-    <h3>Needs you</h3>
-    ${todo.length ? `<ul class="cm-todo">${todo.join('')}</ul>` : '<p class="cm-ok">Nothing right now. The weekly token and the low score settle themselves from the final scores.</p>'}
+  document.getElementById('cmSquid').innerHTML = `
+    <div class="cm-hd"><h2 class="cm-h2">Squid Game ${S.season}</h2><span class="cm-phase">${phase}</span></div>
+    ${sqDbOk ? '' : '<p class="cm-warn">The Squid Game database update (023) hasn\'t been run yet, so nothing here can be saved. Run it from GitHub: Actions, Database update, apply.</p>'}
 
-    <h3>Enter a duel</h3>
-    <p class="cm-sub">For a pick texted to you. It sends everyone the "selected" notice.</p>
-    <form class="cm-row" id="cmDuel">
-      <label>Challenger <select name="c">${[...out].map((x) => opt(x, R.picks[0]?.challenger)).join('')}</select></label>
-      <label>picks <select name="d">${act.map((x) => opt(x)).join('')}</select></label>
-      <label>Week <input name="w" type="number" min="1" max="30" value="${R.picks[0]?.forWeek || S.week}"></label>
-      <button class="cm-btn dark">Save duel</button>
+    <h3 class="cm-h3">Needs you</h3>
+    ${todo.length ? `<ul class="cm-todo">${todo.join('')}</ul>` : '<p class="cm-sub">Nothing right now. Tokens and the low score settle themselves from the final scores.</p>'}
+
+    <h3 class="cm-h3">Set a duel</h3>
+    <p class="cm-sub">For a pick texted to you, or to fix one. Everyone gets the "selected" notice.</p>
+    <form class="cm-form" id="cmDuel">
+      <label><span class="cm-lbl">Week</span><select name="w">${weekOpts(pickWeek, lastWk)}</select></label>
+      <label><span class="cm-lbl">Challenger</span><select name="c">${(out.length ? [...out, ...act] : all).map((x) => opt(x, R.picks[0]?.challenger)).join('')}</select></label>
+      <label><span class="cm-lbl">Challenges</span><select name="d">${[...act, ...out].map((x) => opt(x)).join('')}</select></label>
+      <button class="cm-btn dark"${sqDbOk ? '' : ' disabled'}>Save duel</button>
+      <span class="cm-msg" aria-live="polite"></span>
     </form>
-    ${DUELS.length ? `<ul class="cm-list">${DUELS.map((d) => `<li>Week ${d.week}: <b>${esc(nm(d.challenger))}</b> → ${esc(nm(d.challenged))}${d.declined ? ' <i>(declined, picking again)</i>' : ''}
-      <button type="button" class="cm-x" data-del-duel="${d.id}" aria-label="Remove">Remove</button></li>`).join('')}</ul>` : ''}
+    ${DUELS.length ? `<ul class="cm-rows">${DUELS.map((d) => `<li><span class="cm-wkc">${d.week}</span><span class="cm-line"><b>${esc(sqName(d.challenger))}</b> challenges <b>${esc(sqName(d.challenged))}</b>${d.declined ? ' <i>(declined, picking again)</i>' : ''}</span>
+      <button type="button" class="cm-btn sm" data-del-duel="${d.id}">Remove</button></li>`).join('')}</ul>` : ''}
 
-    <h3>A ruling</h3>
-    <p class="cm-sub">Commissioner Authority: send a team home in a week instead of the low score.</p>
-    <form class="cm-row" id="cmOut">
-      <label>Week <input name="w" type="number" min="1" max="30" value="${S.week}"></label>
-      <label>Out <select name="who">${act.concat([...out]).map((x) => opt(x)).join('')}</select></label>
-      <label class="cm-grow">Note <input name="note" placeholder="Why (shows here only)"></label>
-      <button class="cm-btn dark">Save ruling</button>
+    <h3 class="cm-h3">Send a team out</h3>
+    <p class="cm-sub">Overrides that week's elimination: this team goes out instead of the low score.</p>
+    <form class="cm-form" id="cmOut">
+      <label><span class="cm-lbl">Week</span><select name="w">${weekOpts(S.week, lastWk)}</select></label>
+      <label><span class="cm-lbl">Out</span><select name="who">${[...act, ...out].map((x) => opt(x)).join('')}</select></label>
+      <label class="wide"><span class="cm-lbl">Note</span><input name="note" placeholder="Why (only you see it)"></label>
+      <button class="cm-btn dark"${sqDbOk ? '' : ' disabled'}>Save</button>
+      <span class="cm-msg" aria-live="polite"></span>
     </form>
-    ${RULINGS.length ? `<ul class="cm-list">${RULINGS.map((r) => `<li>${esc(r.key.startsWith('out-') ? `Week ${r.key.slice(4)}: ${nm(r.winner)} goes out` : `${r.key}: ${nm(r.winner)} won the tie-break`)}${r.note ? ` · <i>${esc(r.note)}</i>` : ''}
-      <button type="button" class="cm-x" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}</ul>` : ''}
-
-    <h3>The season so far</h3>
-    <ol class="cm-log">${R.log.map((l) => `<li><span>Wk ${l.week}</span>${esc(l.text)}</li>`).join('')}</ol>
-  </section>`;
+    ${outRulings.length || tieRulings.length ? `<ul class="cm-rows">${outRulings.map((r) => `<li><span class="cm-wkc">${r.key.slice(4)}</span><span class="cm-line"><b>${esc(sqName(r.winner))}</b> goes out${r.note ? ` <i>${esc(r.note)}</i>` : ''}</span>
+      <button type="button" class="cm-btn sm" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}
+      ${tieRulings.map((r) => `<li><span class="cm-wkc">${esc((r.key.match(/\d+/) || ['·'])[0])}</span><span class="cm-line"><b>${esc(sqName(r.winner))}</b> won the tie-break</span>
+      <button type="button" class="cm-btn sm" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}</ul>` : ''}`;
 }
 
-const fail = (e) => e && (alert("That didn't save: " + e.message), true);
-root.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  if (e.target.id === 'cmDuel') {
-    if (!confirm(`${nm(f.get('c'))} challenges ${nm(f.get('d'))} in Week ${f.get('w')}? Everyone gets a notice.`)) return;
-    const { error } = await sb.rpc('squid_pick', { p_season: S.season, p_week: +f.get('w'), p_challenged: f.get('d'), p_challenger: f.get('c') });
-    if (fail(error)) return;
-  }
-  if (e.target.id === 'cmOut') {
-    if (!confirm(`${nm(f.get('who'))} goes out in Week ${f.get('w')}, instead of the low score?`)) return;
-    const { error } = await sb.from('squid_rulings').upsert({ season: S.season, key: `out-${+f.get('w')}`, winner: f.get('who'), note: f.get('note') || null });
-    if (fail(error)) return;
-  }
-  load();
-});
-root.addEventListener('click', async (e) => {
+/* ------------------------------------------------------------------ events */
+async function onClick(e) {
+  const ib = e.target.closest('.ib');
+  if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const b = e.target.closest('button'); if (!b) return;
+  // Dot Pot
+  if (b.dataset.dw) { const i = D.weeks.indexOf(D.week) + +b.dataset.dw; if (D.weeks[i]) { D.week = D.weeks[i]; D.open = null; drawDots(); loadCands(D.week); } return; }
+  if (b.dataset.open) return openDot(b.dataset.open);
+  if (b.dataset.cand) { const c = JSON.parse(b.dataset.cand); D.sel = { managers: [c.k], player: c.n, points: c.p }; drawDots(); return; }
+  if (b.dataset.mgr) {
+    const f = b.closest('form'); D.sel.player = f.player.value; D.sel.points = f.points.value === '' ? null : f.points.value;
+    const k = b.dataset.mgr, m = D.sel.managers;
+    D.sel.managers = m.includes(k) ? m.filter((x) => x !== k) : [...m, k].slice(-4);
+    drawDots(); return;
+  }
+  if (b.dataset.undo) return undoDot(b.dataset.undo);
+  // Squid Game
   let error = null;
-  if (b.dataset.tie) {
-    if (!confirm(`${nm(b.dataset.who)} won the tie-break?`)) return;
-    ({ error } = await sb.from('squid_rulings').upsert({ season: S.season, key: b.dataset.tie, winner: b.dataset.who, note: 'Rock Paper Scissors, best of 7' }));
-  } else if (b.dataset.take) {
-    ({ error } = await sb.rpc('squid_choose', { p_season: S.season, p_week: +b.dataset.week, p_challenger: b.dataset.take }));
-  } else if (b.dataset.delDuel) {
-    if (!confirm('Remove this duel?')) return;
-    ({ error } = await sb.from('squid_duels').delete().eq('id', +b.dataset.delDuel));
-  } else if (b.dataset.delRule) {
-    if (!confirm('Remove this ruling?')) return;
-    ({ error } = await sb.from('squid_rulings').delete().eq('season', S.season).eq('key', b.dataset.delRule));
+  if (b.dataset.tie) ({ error } = await sb.from('squid_rulings').upsert({ season: S.season, key: b.dataset.tie, winner: b.dataset.who, note: 'Rock Paper Scissors, best of 7' }));
+  else if (b.dataset.take) ({ error } = await sb.rpc('squid_choose', { p_season: S.season, p_week: +b.dataset.week, p_challenger: b.dataset.take }));
+  else if (b.dataset.delDuel) ({ error } = await sb.from('squid_duels').delete().eq('id', +b.dataset.delDuel));
+  else if (b.dataset.delRule) ({ error } = await sb.from('squid_rulings').delete().eq('season', S.season).eq('key', b.dataset.delRule));
+  else return;
+  if (error) { b.textContent = "Didn't save"; return; }
+  loadSq();
+}
+function onInput(e) {
+  const f = e.target.closest('.cmd-edit'); if (!f || !D.sel) return;
+  if (e.target.name === 'player') D.sel.player = e.target.value;
+  if (e.target.name === 'points') D.sel.points = e.target.value;
+  // typing over a candidate's details: it's no longer that candidate
+  f.querySelectorAll('.cmd-cand.on').forEach((c) => { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+}
+async function onSubmit(e) {
+  e.preventDefault();
+  const form = e.target, msg = form.querySelector('.cm-msg');
+  if (form.classList.contains('cmd-edit')) return saveDot(form);
+  const f = new FormData(form);
+  let error = null;
+  if (form.id === 'cmDuel') {
+    if (f.get('c') === f.get('d')) return say(msg, 'Pick two different teams.', true);
+    ({ error } = await sb.rpc('squid_pick', { p_season: S.season, p_week: +f.get('w'), p_challenged: f.get('d'), p_challenger: f.get('c') }));
+  } else if (form.id === 'cmOut') {
+    ({ error } = await sb.from('squid_rulings').upsert({ season: S.season, key: `out-${+f.get('w')}`, winner: f.get('who'), note: f.get('note') || null }));
   } else return;
-  if (!fail(error)) load();
-});
+  if (error) return say(msg, "Didn't save: " + error.message, true);
+  await loadSq();
+  say(document.querySelector(`#${form.id} .cm-msg`), 'Saved.');
+}
 
-load();
-addEventListener('s4-auth', load);
+addEventListener('s4-auth', () => { if (started && root && !root.hidden) { started = false; startCommish(); } });

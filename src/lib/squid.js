@@ -80,6 +80,16 @@ function panels(S, me) {
   return out.join('');
 }
 
+// the season so far, one row per week, newest first (folded under the board)
+function drawLog(S) {
+  const el = document.getElementById('sqLog'); if (!el) return;
+  const by = {};
+  for (const l of S.run.log || []) (by[l.week] ||= []).push(l.text);
+  const weeks = Object.keys(by).map(Number).sort((a, b) => b - a);
+  el.hidden = !weeks.length;
+  el.querySelector('ol').innerHTML = weeks.map((w) => `<li><b>${w}</b><div>${by[w].map((t) => `<span>${esc(t)}</span>`).join('')}</div></li>`).join('');
+}
+
 export function startSquidPage() {
   const box = document.getElementById('sqActions');
   let S = null, ME = null, lastHtml = null;
@@ -91,6 +101,7 @@ export function startSquidPage() {
     window.dispatchEvent(new CustomEvent('s4-squid', { detail: S.board }));
     const html = panels(S, ME);
     if (box && html !== lastHtml) { box.innerHTML = html; lastHtml = html; fillFaces(box); }
+    drawLog(S);
   }
   box?.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || !S) return;

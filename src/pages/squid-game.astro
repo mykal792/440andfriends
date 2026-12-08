@@ -12,6 +12,10 @@ import '../styles/squid.css';
   <div class="s4-squid">
     <div id="sqActions" aria-live="polite"></div>
     <Widget file="site-squid-game.html" id="squid-game" label="Squid Game" />
+    <details class="sq-log" id="sqLog" hidden>
+      <summary><span>Week by week</span><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#6D6E71"/></svg></summary>
+      <ol></ol>
+    </details>
   </div>
 </Base>
 <script>
@@ -26,6 +30,19 @@ import '../styles/squid.css';
   .s4-squid{--sqW:min(calc(100vw - 2*var(--gut)),max(var(--rowW),1040px));padding:0 0 72px;width:var(--sqW);margin-left:calc((100% - var(--sqW))/2)}
   html[data-theme=squid] [data-widget] .sg{padding-left:0;padding-right:0}
   #sqActions:empty{display:none}
+  /* what happened each week (the season log the engine writes), folded under the board */
+  .sq-log{margin-top:28px;background:#262626;border-radius:16px;color:#fff}
+  .sq-log[hidden]{display:none}
+  .sq-log summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;cursor:pointer;font:400 18px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+  .sq-log summary::-webkit-details-marker{display:none}
+  .sq-log summary svg{width:9px;height:15px;transform:rotate(-90deg);transition:transform .25s}
+  .sq-log[open] summary svg{transform:rotate(90deg)}
+  @media (hover:hover){.sq-log summary:hover span{color:#FB287E}}
+  .sq-log ol{list-style:none;margin:0;padding:0 22px 14px}
+  .sq-log li{display:flex;gap:14px;padding:12px 0;border-top:1px solid #3a3a3a;font:15px/1.45 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#d6d6d6}
+  .sq-log li b{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#333;color:#fff;font:400 12px/1 var(--display)}
+  .sq-log li div{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+  @media (max-width:600px){.sq-log summary{padding:16px}.sq-log ol{padding:0 16px 10px}.sq-log li{font-size:14px}}
   /* the panel is cut from the board's cloth: same u unit (container width / the board's --ab), flat
      corners, the spotlight's inset pink ring, the board's section head (title, dash rule, count) */
   #sqActions{container-type:inline-size}

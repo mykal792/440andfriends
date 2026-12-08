@@ -47,7 +47,6 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
           <a class="s4-label" href={href('profiles')}>Profile</a>
           <a class="s4-label" href={href('updates')}>Updates</a>
           <a class="s4-label" href={href('settings')}>Settings</a>
-          <a class="s4-label" href={href('commish')} id="s4Commish" hidden>Commissioner</a>
           <button class="s4-label" type="button" id="s4Out">Log out</button>
         </div>
       </div>
@@ -304,7 +303,6 @@ async function paint() {
   if (!me) return;
   box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
   box.querySelector('.s4-meName').textContent = me.display_name;
-  document.getElementById('s4Commish').hidden = !me.is_commish;   // the commissioner's page, only for him
 }
 async function paintAll() { await paint(); const { data } = await sb.auth.getSession(); loadNotes(data.session ? await currentMember() : null).catch(() => {}); }
 const setMenu = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', open); if (open) setNotes(false); };
