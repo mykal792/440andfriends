@@ -42,7 +42,7 @@ export const DROP = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2
 // one race board: header (art, name, what it's for, what it pays), the first `cut` rows, the rest behind "Show all"
 export function board(race, rows, art, { id = '', have = null, link = (k, h) => h, cut = 5, open = false } = {}) {
   if (!race) return '';
-  const list = rows.map((r, i) => `<li class="bn-lr${r.rank === 1 ? ' first' : ''}${i >= cut ? ' more' : ''}">
+  const list = rows.map((r, i) => `<li class="bn-lr${r.rank === 1 ? ' first' : ''}${i >= cut ? ' more' : ''}" data-k="${esc(r.key)}">
       <span class="bn-rk">${r.rank ?? ''}</span>
       ${faceUse(r.key, 'bn-av', have)}
       <span class="bn-who"><b>${link(r.key, esc(r.name))}</b>${r.detail ? `<small>${esc(r.detail)}</small>` : ''}</span>

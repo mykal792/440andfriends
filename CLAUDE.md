@@ -268,7 +268,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
-  in the league (Patrick, Steve left out). Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
+  in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races): the signed-in member (currentMember),
+  else whoever was picked in its drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
+  season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). Category Champs (#by-category): a row per category
+  (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
+  Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.

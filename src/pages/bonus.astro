@@ -108,6 +108,41 @@ for (const h of Object.values(weekHigh)) {
 const ALLTIME = Object.values(ALL).sort((a, b) => b.n - a.n || b.best - a.best);
 const firstYear = Math.min(...Object.values(weekHigh).map((h) => h.season));
 
+// ---- category champs: every category, who won it each year ----
+const catDefs = (cats.categories || []);
+const BYCAT = {};   // key -> { key, label, icon, retired, years: { year: [who] } }
+for (const [y, weeks] of Object.entries(pastCats)) for (const b of Object.values(weeks)) {
+  const c = (BYCAT[b.k] ??= { key: b.k, label: b.l, art: pastArt(b), years: {} });
+  if (+y >= (c.ly || 0)) { c.label = b.l; c.ly = +y; }
+  (c.years[y] ??= []).push(...b.who);
+}
+for (const c of catDefs) {
+  const e = ledger[String(c.week)];
+  const x = (BYCAT[c.key] ??= { key: c.key, years: {} });
+  x.label = c.label; x.art = icon(c.week); x.week = c.week;
+  if (e?.category?.managers?.length) x.years[YEAR] = e.category.managers.map(keyOf);
+}
+const catYears = [...new Set([...Object.keys(pastCats).map(Number), YEAR])].sort((a, b) => a - b);
+const CATROWS = Object.values(BYCAT).sort((a, b) => (a.week ?? 99) - (b.week ?? 99) || a.label.localeCompare(b.label))
+  .map((c) => ({ ...c, retired: c.week == null }));
+
+// ---- one member's bonuses (the "Your bonuses" card; every member is drawn, the page shows the one picked) ----
+const sum = (l) => l.reduce((a, b) => a + (b.amount || 0), 0);
+const MINE = members.filter((m) => ALL[m.key] || season.managers.some((x) => x.key === m.key)).map((m) => {
+  const k = m.key, list = season.bonuses?.[k] || [];
+  const wonWeeks = new Set(catDefs.filter((c) => ledger[String(c.week)]?.category?.managers?.map(keyOf).includes(k)).map((c) => c.week));
+  const hsWeeks = Object.entries(ledger).filter(([w, e]) => /^\d+$/.test(w) && e?.high?.managers?.map(keyOf).includes(k)).map(([w]) => +w).sort((a, b) => a - b);
+  const catWins = CATROWS.reduce((n, c) => n + Object.values(c.years).filter((w) => w.includes(k)).length, 0);
+  const never = CATROWS.filter((c) => !c.retired && !Object.values(c.years).some((w) => w.includes(k)));
+  const favs = CATROWS.map((c) => ({ c, n: Object.values(c.years).filter((w) => w.includes(k)).length })).filter((x) => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 3);
+  return {
+    key: k, name: m.name,
+    season: { cats: wonWeeks.size, catAmt: sum(list.filter((b) => b.type === 'category')), highs: hsWeeks.length, highAmt: sum(list.filter((b) => b.type === 'high')), wonWeeks, hsWeeks },
+    allTime: { cats: catWins, highs: ALL[k]?.n || 0 },
+    never, favs,
+  };
+});
+
 // faces on the page, drawn once as symbols
 const used = new Set([...members.map((m) => m.key), ...catNow.map((r) => r.key), ...highNow.map((r) => r.key),
   ...PAST.flatMap((p) => p.rows.flatMap((r) => [...(r.cat?.who || []), ...(r.hi?.who || [])])), ...ALLTIME.map((a) => a.key)]);
@@ -145,6 +180,44 @@ const f2 = (n) => Number(n).toFixed(2);
         <div id="bn-high" set:html={highBoard}></div>
       </div>
     </section>}
+
+    <section class="bn-sec" id="mine" aria-labelledby="mine-h">
+      <div class="bn-sh">
+        <h2 class="bn-h2" id="mine-h">Your Bonuses</h2>
+        <div class="bn-who-pick">
+          <button type="button" class="bn-yb bn-mb" aria-expanded="false" aria-controls="bn-ml"><span id="bn-mn">Pick yourself</span><Fragment set:html={DROP} /></button>
+          <div class="bn-yl bn-ml" id="bn-ml" hidden>{MINE.map((m) => <button type="button" data-k={m.key}><Fragment set:html={face(m.key, 'bn-av sm')} /><span>{m.name}</span></button>)}</div>
+        </div>
+      </div>
+      <p class="bn-mine-none" id="bn-mine-none">Log in, or pick yourself above, to see what you've won and what you're still chasing.</p>
+      {MINE.map((m) => (
+        <div class="bn-mine" data-k={m.key} hidden>
+          <div class="bn-mhead">
+            <span class="bn-mface" set:html={face(m.key, 'bn-av lg')}></span>
+            <div class="bn-mstats">
+              <div><small>{YEAR} bonuses</small><b>{m.season.cats}</b><em>${m.season.catAmt}</em></div>
+              <div><small>{YEAR} high scores</small><b>{m.season.highs}</b><em>${m.season.highAmt}</em></div>
+              <div><small>All-time bonuses</small><b>{m.allTime.cats}</b><em>since {catYears[0]}</em></div>
+              <div><small>All-time high scores</small><b>{m.allTime.highs}</b><em>since {firstYear}</em></div>
+            </div>
+          </div>
+          <h3 class="bn-h3">{YEAR} categories</h3>
+          <div class="bn-badges">
+            {catDefs.map((c) => (
+              <span class={`bn-bd${m.season.wonWeeks.has(c.week) ? ' won' : ''}${liveOn && c.week === live.week ? ' now' : ''}`} title={c.label}>
+                <span class="bn-bdi" set:html={icon(c.week)}></span>
+                <small>Wk {c.week}</small>
+              </span>
+            ))}
+          </div>
+          <div class="bn-mfoot">
+            {m.season.hsWeeks.length > 0 && <div class="bn-mline"><span class="bn-star" set:html={STAR}></span><span>High score in week{m.season.hsWeeks.length > 1 ? 's' : ''} {m.season.hsWeeks.join(', ')}</span></div>}
+            {m.favs.length > 0 && <div class="bn-mline"><b>Your best:</b> <span>{m.favs.map((f) => `${f.c.label} ×${f.n}`).join(' · ')}</span></div>}
+            {m.never.length > 0 && <div class="bn-mline bn-chase"><b>Never won:</b> <span class="bn-chips">{m.never.map((c) => <span class="bn-chip"><span class="bn-ic xs" set:html={c.art}></span>{c.label}</span>)}</span></div>}
+          </div>
+        </div>
+      ))}
+    </section>
 
     {lastWk && <section class="bn-sec" aria-labelledby="last-h">
       <h2 class="bn-h2" id="last-h">Week {lastWk} winners</h2>
@@ -186,7 +259,7 @@ const f2 = (n) => Number(n).toFixed(2);
         <div class="bn-past" data-year={p.year} data-cats={p.hasCats ? '1' : ''} data-pv="cat" hidden={i > 0}>
           {p.hasCats && <ol class="bn-pl bn-pl-cat" style={`--rows:${Math.ceil(p.rows.length / 2)}`}>
             {p.rows.map((r, j) => (
-              <li class={`bn-pr${j === 0 || j === Math.ceil(p.rows.length / 2) ? ' top' : ''}`}>
+              <li class={`bn-pr${j === 0 || j === Math.ceil(p.rows.length / 2) ? ' top' : ''}`} data-k={r.cat?.who.join(' ')}>
                 <span class="bn-pn">{r.week}</span>
                 {r.cat ? <Fragment>
                   <span class="bn-ic sm" set:html={pastArt(r.cat)}></span>
@@ -198,7 +271,7 @@ const f2 = (n) => Number(n).toFixed(2);
           </ol>}
           <ol class="bn-pl bn-pl-hs" style={`--rows:${Math.ceil(p.hs.length / 2)}`}>
             {p.hs.map((r, j) => (
-              <li class={`bn-pr${j === 0 || j === Math.ceil(p.hs.length / 2) ? ' top' : ''}`}>
+              <li class={`bn-pr${j === 0 || j === Math.ceil(p.hs.length / 2) ? ' top' : ''}`} data-k={r.hi.who.join(' ')}>
                 <span class="bn-pn">{r.week}</span>
                 <span class="bn-pf" set:html={face(r.hi.who[0], 'bn-av')}></span>
                 <span class="bn-pct"><b set:html={who(r.hi.who)}></b></span>
@@ -208,6 +281,21 @@ const f2 = (n) => Number(n).toFixed(2);
           </ol>
         </div>
       ))}
+    </section>}
+
+    {CATROWS.length > 0 && <section class="bn-sec" id="by-category" aria-labelledby="bc-h">
+      <div class="bn-sh"><h2 class="bn-h2" id="bc-h">Category Champs</h2><span class="bn-cap">Every winner, year by year</span></div>
+      <div class="bn-cc" style={`--yrs:${catYears.length}`}>
+        <div class="bn-ccr bn-cch"><span></span>{catYears.map((y) => <span class="bn-ccy">{String(y).slice(2).padStart(3, "'")}</span>)}</div>
+        {CATROWS.map((c) => (
+          <div class={`bn-ccr${c.retired ? ' ret' : ''}`}>
+            <span class="bn-ccn"><span class="bn-ic sm" set:html={c.art || STAR}></span><span><b>{c.label}</b>{c.retired && <small>Retired</small>}</span></span>
+            {catYears.map((y) => { const w = c.years[y]; return w?.length
+              ? <span class="bn-ccs" data-k={w.join(' ')} title={`${y}: ${w.map(nameOf).join(' & ')}`}><Fragment set:html={face(w[0], 'bn-av sm')} /><i>{nameOf(w[0])}</i></span>
+              : <span class="bn-ccs nil"></span>; })}
+          </div>
+        ))}
+      </div>
     </section>}
 
     {ALLTIME.length > 0 && <section class="bn-sec" id="high-scores" aria-labelledby="hs-h">
@@ -222,7 +310,7 @@ const f2 = (n) => Number(n).toFixed(2);
       <div class="bn-card">
         <div class="bn-ag bn-phd"><span>#</span><span class="l">Team</span><span>High scores</span><span>Paid</span><span>Best</span></div>
         {ALLTIME.map((a, i) => (
-          <div class="bn-ag bn-prow">
+          <div class="bn-ag bn-prow" data-k={a.key}>
             <span class="bn-pn">{i + 1}</span>
             <span class="bn-pt l"><Fragment set:html={face(a.key)} /><b set:html={link(a.key, esc(nameOf(a.key)))}></b></span>
             <span class="bn-num">{a.n}</span>
@@ -257,6 +345,30 @@ if (root) {
   if (thumb) { thumb.style.transition = 'none'; place(); thumb.offsetWidth; thumb.style.transition = ''; }
   addEventListener('resize', place);
   document.fonts?.ready.then(place);
+
+  // Your Bonuses: the signed-in member (or whoever was picked here last); their rows light up mint everywhere
+  const ml = document.getElementById('bn-ml'), mb = root.querySelector('.bn-mb') as HTMLElement | null;
+  let me = '';
+  const mark = () => root.querySelectorAll('[data-k]').forEach((el) => {
+    if (el.closest('.bn-ml')) return;
+    el.classList.toggle('me', !!me && ((el as HTMLElement).dataset.k || '').split(' ').includes(me));
+  });
+  const pick = (k: string) => {
+    const card = root.querySelector(`.bn-mine[data-k="${k}"]`) as HTMLElement | null; if (!card) return;
+    me = k; root.querySelectorAll('.bn-mine').forEach((c) => ((c as HTMLElement).hidden = c !== card));
+    document.getElementById('bn-mine-none')!.hidden = true;
+    document.getElementById('bn-mn')!.textContent = ml?.querySelector(`[data-k="${k}"] span`)?.textContent || k;
+    ml?.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.k === k));
+    mark();
+  };
+  const setML = (open: boolean) => { if (ml && mb) { ml.hidden = !open; mb.setAttribute('aria-expanded', String(open)); } };
+  mb?.addEventListener('click', () => setML(!!ml?.hidden));
+  ml?.addEventListener('click', (e) => { const b = (e.target as Element).closest('button') as HTMLElement | null; if (!b) return; pick(b.dataset.k!); try { localStorage.setItem('bn-me', b.dataset.k!); } catch {} setML(false); });
+  document.addEventListener('click', (e) => { if (ml && !ml.hidden && !(e.target as Element).closest('.bn-who-pick')) setML(false); });
+  const want = new URLSearchParams(location.search).get('me') || (() => { try { return localStorage.getItem('bn-me'); } catch { return null; } })();
+  if (want) pick(want);
+  import('../lib/supabase.js').then(({ currentMember }) => currentMember()).then((m: any) => { if (m?.key && !new URLSearchParams(location.search).get('me')) pick(m.key); }).catch(() => {});
+  (window as any).__bnMark = mark;
 
   // Weekly Winners panel: corner = the card's corner radius + the panel's side margin
   const ww = root.querySelector('.bn-ww') as HTMLElement | null;
@@ -324,6 +436,7 @@ if (root) {
     const art = (el: HTMLElement | null) => el?.querySelector('.bn-ic')?.innerHTML || '';
     if (catEl) catEl.innerHTML = board(lv.category, categoryRows(lv.category), art(catEl), { id: 'cat', have, link, open: opened.has('cat') });
     if (highEl && sb && sb.week === lv.week) highEl.innerHTML = board(lv.high, highRows(sb), art(highEl), { id: 'high', have, link, open: opened.has('high') });
+    (window as any).__bnMark?.();
   }
   if (catEl) { refresh(); setInterval(refresh, 60000); setInterval(ago, 30000); }
 }
@@ -449,17 +562,81 @@ if (root) {
   .bn-num{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
   .bn-num.m{font-weight:400;color:var(--mute);font-size:14px}
 
+  /* your bonuses */
+  .bn-who-pick{position:relative;margin-left:auto}
+  .bn-ml{grid-template-columns:repeat(3,1fr)}
+  .bn-ml button{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;text-align:left}
+  .bn-mine-none{margin:0;padding:16px 20px;border-radius:18px;background:var(--soft2);border:3px dashed var(--panel);color:var(--mute);font-size:14px}
+  .bn-mine-none[hidden]{display:none}
+  .bn-mine{border:3px solid var(--mint);border-radius:22px;padding:18px 22px;background:#fff}
+  .bn-mine[hidden]{display:none}
+  .bn-mhead{display:flex;align-items:center;gap:20px}
+  .bn-mstats{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .bn-mstats>div{background:var(--soft2);border:2px solid var(--panel);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
+  .bn-mstats small{font:400 10.5px/1.1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .bn-mstats b{font:400 26px/1 var(--R)}
+  .bn-mstats em{font-style:normal;font-size:12px;color:var(--mute)}
+  .bn-h3{margin:18px 0 10px;font:400 13px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .bn-badges{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:8px}
+  .bn-bd{display:grid;justify-items:center;gap:5px}
+  .bn-bdi{width:100%;max-width:48px;aspect-ratio:1;border-radius:50%;opacity:.28;filter:grayscale(1)}
+  .bn-bdi svg{width:100%;height:100%;display:block}
+  .bn-bd.won .bn-bdi{opacity:1;filter:none;box-shadow:0 0 0 3px var(--mint)}
+  .bn-bd.now .bn-bdi{opacity:.6;box-shadow:0 0 0 2px var(--ink) inset}
+  .bn-bd small{font:400 10px/1 var(--R);letter-spacing:.04em;color:#b4b4b1}
+  .bn-bd.won small{color:var(--ink)}
+  .bn-mfoot{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:2px solid var(--panel);font-size:13.5px}
+  .bn-mline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .bn-mline b{font-weight:700}
+  .bn-chase{align-items:start}
+  .bn-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .bn-chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:3px 10px 3px 3px;font-size:12.5px}
+  .bn-ic.xs{width:22px;height:22px}
+  /* the picked member, everywhere on the page */
+  .bn-lr.me,.bn-pr.me,.bn-prow.me{background:var(--mintp);box-shadow:-10px 0 0 var(--mintp),10px 0 0 var(--mintp)}
+  .bn-ccs.me{background:var(--mintp)}
+  .bn-ccs.me .bn-av{box-shadow:0 0 0 3px var(--mint)}
+
+  /* category champs: one row per category, a column per season */
+  .bn-cc{border:3px solid var(--panel);border-radius:22px;padding:6px 20px 10px;background:#fff;overflow-x:auto}
+  .bn-ccr{display:grid;grid-template-columns:200px repeat(var(--yrs),minmax(54px,1fr));align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--panel);min-width:max-content}
+  .bn-cch{border-top:0;padding:8px 0 4px}
+  .bn-ccy{text-align:center;font:400 11px/1 var(--R);letter-spacing:.04em;color:var(--mute)}
+  .bn-ccn{display:flex;align-items:center;gap:10px;min-width:0;position:sticky;left:0;background:#fff;z-index:1}
+  .bn-ccn b{display:block;font:400 14px/1.1 var(--R);letter-spacing:.02em;text-transform:uppercase;font-weight:400}
+  .bn-ccn small{font-size:11px;color:var(--mute)}
+  .bn-ccr.ret .bn-ccn b{color:var(--mute)}
+  .bn-ccs{display:grid;justify-items:center;gap:3px;border-radius:10px;padding:4px 0}
+  .bn-ccs i{font-style:normal;font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bn-ccs.me i{color:var(--ink)}
+  .bn-ccs.nil::before{content:'';width:8px;height:2px;border-radius:2px;background:var(--panel);margin:13px 0}
+
   /* iPad: flip cards 5 across, 3 rows, the panel just around them */
   @media (max-width:1000px){
     .bn-boards,.bn-last{gap:14px}
     .bn-ww{--wp:26px;width:auto;padding:22px var(--wp) var(--wp)}
     .bn-ww .s4-wc-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
     .bn-pl{column-gap:28px}
+    .bn-mstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .bn-badges{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:12px}
   }
   /* phones */
   @media (max-width:700px){
     .bn-top{margin-bottom:18px}
-    #high-scores .bn-cap{display:none}
+    #high-scores .bn-cap,#by-category .bn-cap{display:none}
+    .bn-mine{padding:14px;border-radius:18px}
+    #mine .bn-h2{white-space:nowrap;font-size:20px}
+    .bn-mb{font-size:14px;padding:6px 10px 6px 12px}
+    .bn-ccs i{display:none}
+    .bn-ccr{padding:5px 0}
+    .bn-mhead{flex-direction:column;gap:12px}
+    .bn-mstats{width:100%;gap:8px}
+    .bn-mstats b{font-size:22px}
+    .bn-badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .bn-ml{grid-template-columns:repeat(2,1fr)}
+    .bn-cc{padding:4px 10px 8px;border-radius:18px}
+    .bn-ccr{grid-template-columns:118px repeat(var(--yrs),46px)}
+    .bn-ccn{gap:6px}.bn-ccn .bn-ic.sm{width:24px;height:24px}.bn-ccn b{font-size:12px}
     .bn-sec{margin-bottom:40px;scroll-margin-top:90px}
     #live .bn-seg{display:flex}
     .bn-seg button{padding:12px calc(10px - .04em) 12px 10px}
