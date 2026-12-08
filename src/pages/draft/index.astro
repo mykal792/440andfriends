@@ -99,18 +99,22 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
     </section>
 
     <section class="dr-card dr-ones">
-      <div class="dr-ch"><h2 class="dr-h2"><small>Every year's 1st overall pick</small>No. 1 picks</h2></div>
+      <div class="dr-ch"><h2 class="dr-h2"><small>1st overall, every year</small>No. 1 picks</h2><Fragment set:html={info('dr-i-no1', 'What the pick grade means')} /></div>
+      <div class="dr-tip" id="dr-i-no1" hidden>
+        <p><b>Pick grade</b></p>
+        <p>How the No. 1 pick paid off, 0 to 100: how much he outscored a replacement player at his position, compared with what the 1st pick usually brings. <b>50</b> = a normal No. 1 pick, <b>100</b> = the best pick in league history, <b>0</b> = the worst. The same grade as everywhere else on the site. TBD until the season ends.</p>
+      </div>
       <ol class="dr-1list">
         {FIRST.map((x, i) => {
           const w = x.player.trim().split(/\s+/);
           return (
             <li class="dr-1" hidden={i >= SHOW_N}>
-              <div class="dr-1top"><a class="dr-1yr" href={`${base}/draft/${x.year}/`} aria-label={`${x.year} draft results`}>{x.year}</a><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1g dr-1live">TBD</em>' : grade(x.grade).replace('dr-grade', 'dr-grade dr-1g')} /></div>
+              <div class="dr-1top"><a class="dr-1yr" href={`${base}/draft/${x.year}/`} aria-label={`${x.year} draft results`}>{x.year}</a><span class="dr-1gw"><small>Pick grade</small><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1g dr-1live">TBD</em>' : grade(x.grade).replace('dr-grade', 'dr-grade dr-1g')} /></span></div>
               <div class="dr-1body">
                 <span class="dr-1art">{NO1[x.year] ? <img src={NO1[x.year]} alt="" loading="lazy" /> : null}</span>
                 <div class="dr-1txt">
-                  <p class="dr-1nm"><span>{w.length > 1 ? w[0] : ''}</span><b>{w.length > 1 ? w.slice(1).join(' ') : w[0]}</b></p>
-                  <p class="dr-1pt"><Fragment set:html={pill(x.pos)} />{x.nfl && <span>{x.nfl}</span>}</p>
+                  <p class="dr-1nm"><span>{w.length > 1 ? w[0] : ''}</span><span class="dr-1last"><b>{w.length > 1 ? w.slice(1).join(' ') : w[0]}</b>{x.nfl && <i>{x.nfl}</i>}</span></p>
+                  <p class="dr-1pt"><span class="dr-pos dr-pos-long" style={`background:${POS_COLOR[x.pos] || '#989898'}`}>{x.pos === 'DEF' ? 'Defense' : POS_NAME[x.pos]}</span></p>
                   <p class="dr-1mgr"><small>Manager</small> <span set:html={who(x.who)} /></p>
                 </div>
               </div>

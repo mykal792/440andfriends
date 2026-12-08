@@ -152,27 +152,33 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* ---- No. 1 picks: a tile per year (year + grade on top; the drawing beside the stacked name,
    position and manager), two across; newest 6, then Show all ---- */
 .dr-1list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.dr-1{background:var(--soft);border-radius:16px;padding:14px 18px 16px}
+/* tile = light gray #e4e4e4 (the Show all button's gray); rule under the year = gray #bababa */
+.dr-1{background:var(--panel);border-radius:16px;padding:14px 18px 16px}
 .dr-1[hidden]{display:none}
-.dr-1top{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #fff}
+.dr-1top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #bababa}
 .dr-1yr{font:400 22px/1 var(--R);letter-spacing:.03em}
 @media (hover:hover){.dr-1yr:hover{background:var(--mintp);border-radius:4px}}
+.dr-1gw{display:flex;align-items:center;gap:8px}
+.dr-1gw small{font:400 9.5px/1 var(--R);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .dr-1g{min-width:58px;height:30px;font-size:16px}
 .dr-1live{background:#fff;color:var(--mute)}
-.dr-1body{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center}
-.dr-1art{width:76px;height:90px;display:block}
-.dr-1art img{width:100%;height:100%;object-fit:contain;display:block}
-.dr-1txt{min-width:0;display:flex;flex-direction:column;gap:8px}
+.dr-1body{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:stretch}
+.dr-1art{width:96px;min-height:108px;display:flex;align-items:flex-end}
+.dr-1art img{width:100%;height:100%;max-height:116px;object-fit:contain;object-position:center bottom;display:block}
+.dr-1txt{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:9px}
 .dr-1txt p{margin:0}
-.dr-1nm{display:flex;flex-direction:column;gap:2px;text-transform:uppercase;letter-spacing:.03em;min-width:0}
-.dr-1nm span{font:400 12.5px/1.1 var(--M);color:var(--mute)}
-.dr-1nm span:empty{display:none}
-.dr-1nm b{font:600 18px/1.1 var(--M);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dr-1pt{display:flex;align-items:center;gap:8px;font:400 12px/1 var(--R);letter-spacing:.05em;color:var(--mute)}
+.dr-1nm{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dr-1nm>span:first-child{font:400 12.5px/1.1 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
+.dr-1nm>span:first-child:empty{display:none}
+.dr-1last{display:flex;align-items:baseline;gap:8px;min-width:0}
+.dr-1last b{font:400 22px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dr-1last i{flex:none;font:400 12px/1 var(--R);font-style:normal;letter-spacing:.05em;color:var(--mute)}
+.dr-1pt{display:flex}
+.dr-pos-long{width:auto;height:24px;padding:0 calc(11px - .06em) 0 11px;font-size:10.5px;text-transform:uppercase}
 .dr-1mgr{font:400 12.5px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
 .dr-1mgr small{font-size:9.5px;letter-spacing:.08em;color:var(--mute);margin-right:4px}
 @media (max-width:700px){.dr-1list{grid-template-columns:minmax(0,1fr);gap:10px}}
-@media (max-width:600px){.dr-1{padding:12px 14px 14px}.dr-1yr{font-size:19px}.dr-1body{grid-template-columns:64px minmax(0,1fr);gap:14px}.dr-1art{width:64px;height:76px}.dr-1nm b{font-size:16px}}
+@media (max-width:600px){.dr-1{padding:12px 14px 14px}.dr-1yr{font-size:19px}.dr-1body{grid-template-columns:84px minmax(0,1fr);gap:14px}.dr-1art{width:84px;min-height:96px}.dr-1last b{font-size:19px}}
 .dr-more{display:flex;align-items:center;gap:8px;margin:18px auto 8px;border:0;background:var(--panel);border-radius:999px;padding:10px calc(18px - .05em) 10px 18px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer}
 .dr-more svg{width:7px;height:12px;transform:rotate(-90deg);transition:transform .3s}
 .dr-more svg path{fill:var(--mute)}
