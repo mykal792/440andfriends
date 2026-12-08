@@ -326,7 +326,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (trophy-1/2/3 cups + amounts) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
   Dot Pot four position dots + "$X of $Y left" from dots.json, DraftKings 50¢ a move x every manager's moves from dk.json =
   "so far"). Amounts from 440-data bonus-categories.json / dots.json / dk.json (synced), live parts re-fetched on open.
-  Any [data-payouts] opens it: the home Bonus "Payout" pill, and the $ Payouts button by the Standings title (a $ circle on phones).
+  Any [data-payouts] opens it: the home Bonus "Payout" pill, and a mint $ circle right after the Standings title (all sizes; the tab switch stays where it was).
 - `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
 - `src/pages/draft/index.astro` + `[year].astro` + `src/lib/draft-page.js` + `src/styles/draft.css` — The Draft, built at build time
   from 440-data `history/drafts.json` (synced to src/data/live). Draft Home (/draft/): the owner's title lockup (THE DRAFT + laptop
