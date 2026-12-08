@@ -5,9 +5,6 @@
 // from 440-data bonus-categories.json). on:false hides the Bonus page's content.
 export const BONUS = {
   on: true,
-  rulesPage: 'constitution',          // page slug the (i) links to for the full rules ('' = no link)
-  settleNote: 'The commish settles each week after Monday night.',
-  otherMoney: 'Dot Pot, Squid Game and the rest of the bank are on the Standings page.',
 };
 
 export const SQUID = {

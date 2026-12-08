@@ -1,10 +1,10 @@
 // Bonus page helpers, shared by the build (src/pages/bonus.astro) and the browser (live refresh).
 // Faces are drawn once per page as <symbol>s (#bn-f-<key>) and used by reference, so the page
-// doesn't carry the same avatar 50 times.
+// doesn't carry the same avatar dozens of times.
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// face: <use> of the page's symbol, or the initials when there's no art (or no one yet: TBD)
+// face: <use> of the page's symbol, or the initials when there's no art
 export const faceUse = (key, cls = 'bn-av', have = null) => {
   const k = String(key || '').toLowerCase();
   if (!k || (have && !have.has(k))) return `<span class="${cls} bn-ini" aria-hidden="true">${k ? esc(k.slice(0, 2).toUpperCase()) : ''}</span>`;
@@ -18,28 +18,41 @@ export const tidy = (d) => String(d || '').replace(/\b[A-Z]{3,}\b/g, (w) => w[0]
 const MARGIN = new Set(['photo-finish', 'blow-out', 'bad-beat']);
 export const valueText = (key, v) => (v == null || v === '' || v === '--' ? '' : MARGIN.has(key) ? `by ${v}` : `${v} pts`);
 
-// One race box (this week's category or the high score), top 3.
-// race: bonus.json live.category / live.high; art: the category's icon (or the high score star)
-export function raceBox(race, art, { have = null, link = (k, h) => h } = {}) {
+// rank with ties (1, 1, 3 ...)
+const ranked = (rows) => rows.map((r, i, a) => ({ ...r, rank: i && a[i - 1].value === r.value ? null : i + 1 }))
+  .map((r, i, a) => ({ ...r, rank: r.rank ?? a.slice(0, i).reverse().find((x) => x.rank)?.rank }));
+
+// the week's category race: every team when bonus.json carries the full list ("all"), else its top 3
+export const categoryRows = (cat) => ((cat?.all?.length ? cat.all : cat?.leaders) || [])
+  .filter((l) => l.face && l.manager !== 'TBD')
+  .map((l) => ({ rank: l.rank, key: l.face, name: l.manager, detail: tidy(l.detail), value: l.value }));
+
+// the high score race: every team's score from scoreboard.json
+export const highRows = (sb) => {
+  if (!sb?.matchups?.length || sb.status === 'pregame') return [];
+  const teams = sb.matchups.flatMap((m) => [m.home, m.away]).filter(Boolean)
+    .sort((a, b) => b.score - a.score)
+    .map((t) => ({ key: t.face, name: t.name, detail: t.left > 0 ? `${t.left} to play` : sb.status === 'final' ? '' : 'All played', value: Number(t.score).toFixed(2) }));
+  return teams.every((t) => +t.value === 0) ? [] : ranked(teams);
+};
+
+// one race board: header (art, name, what it's for, what it pays), then the rows
+export function board(race, rows, art, { id = '', have = null, link = (k, h) => h, max = 10 } = {}) {
   if (!race) return '';
-  const rows = (race.leaders || []).slice(0, 3).map((l) => {
-    const tbd = !l.face || l.manager === 'TBD';
-    const name = tbd ? 'TBD' : esc(l.manager);
-    return `<li class="bn-lr${l.rank === 1 && !tbd ? ' first' : ''}${tbd ? ' tbd' : ''}">
-      <span class="bn-rk">${tbd ? '' : l.rank}</span>
-      ${faceUse(tbd ? '' : l.face, 'bn-av', have)}
-      <span class="bn-who"><b>${tbd ? name : link(l.face, name)}</b>${l.detail ? `<small>${esc(tidy(l.detail))}</small>` : ''}</span>
-      <span class="bn-val">${tbd ? '–' : esc(l.value)}</span>
-    </li>`;
-  }).join('');
-  return `<article class="bn-race">
-    <header class="bn-rh">
+  const list = rows.slice(0, max).map((r) => `<li class="bn-lr${r.rank === 1 ? ' first' : ''}">
+      <span class="bn-rk">${r.rank ?? ''}</span>
+      ${faceUse(r.key, 'bn-av', have)}
+      <span class="bn-who"><b>${link(r.key, esc(r.name))}</b>${r.detail ? `<small>${esc(r.detail)}</small>` : ''}</span>
+      <span class="bn-val">${esc(r.value)}</span>
+    </li>`).join('');
+  return `<article class="bn-board"${id ? ` data-board="${id}"` : ''}>
+    <header class="bn-bh">
       <span class="bn-ic">${art || ''}</span>
-      <span class="bn-rt"><span class="bn-rl"><b>${esc(race.label)}</b><i class="bn-amt">$${esc(race.amount)}</i></span><small>${esc(race.description)}</small></span>
+      <span class="bn-bt"><b>${esc(race.label)}</b><small>${esc(race.description)}</small></span>
+      <span class="bn-pay">$${esc(race.amount)}</span>
     </header>
-    <ol class="bn-lb">${rows}</ol>
+    ${list ? `<ol class="bn-lb">${list}</ol>` : '<p class="bn-empty">Starts at kickoff.</p>'}
   </article>`;
 }
 
-// the state pill next to "Week 13"
-export const stateText = (s) => (s === 'live' ? 'Live' : s === 'final' ? 'Final' : 'Kicks off soon');
+export const stateText = (s) => (s === 'live' ? 'Live' : s === 'final' ? 'Final' : 'Up next');
