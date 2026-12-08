@@ -228,7 +228,7 @@ html.rps-lock{overflow:hidden}
 
 /* match chat: only the two players see it */
 .rps .chat{margin:0 0 16px}
-.rps .chat .ch-h{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--mute);letter-spacing:.06em;margin:0 4px 6px}
+.rps .chat .ch-h{display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:11px;color:var(--mute);letter-spacing:.06em;margin:0 4px 6px}
 .rps .ch-list{background:var(--soft);border-radius:18px;padding:10px 12px;max-height:200px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 .rps .ch-list:empty{display:none}
 .rps .ch-m{max-width:78%;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start}
@@ -249,3 +249,4 @@ html.rps-lock{overflow:hidden}
 .rps .gc .cm.new::after{content:"";position:absolute;left:11px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 2px var(--char)}
 .rps .gc.their .cm.new::after{box-shadow:0 0 0 2px var(--soft)}
 .rps .gc.go .cm.new::after{background:var(--char);box-shadow:0 0 0 2px var(--tint2)}
+.rps .chat .ch-h.new::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 2px #fff}

@@ -332,6 +332,8 @@ function drawChat() {
   const last = CHAT.msgs[CHAT.msgs.length - 1]; if (last) markSeen(CHAT.mid, last.id);
 }
 async function openChat(mid) {
+  const m0 = ALL.find((x) => x.id === mid), fresh = !!(m0 && ME && unread(m0));     // new message since you last looked
+  sh.querySelector('.chat .ch-h')?.classList.toggle('new', fresh);
   CHAT = { mid, msgs: CHAT?.mid === mid ? CHAT.msgs : [] }; drawChat();
   const { data, error } = await sb.from('rps_messages').select('id, author, body, round, created_at').eq('match_id', mid).order('id');
   if (error) { console.warn('rps chat', error.message); return; }

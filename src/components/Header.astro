@@ -234,11 +234,14 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nlist img{width:36px;height:36px;border-radius:50%;display:block;background:var(--panel)}
 .s4-nface{position:relative;width:36px;height:36px}
 .s4-nlist .s4-rpsb{position:absolute;right:-4px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#333333;color:#8aebc1;box-shadow:0 0 0 2px #fff;display:grid;place-items:center}
-.s4-nlist .s4-rpsb svg{width:13px;height:13px;display:block}
+.s4-nlist .s4-rpsb svg{width:14px;height:14px;display:block;grid-area:1/1}
+.s4-nlist .s4-rh{opacity:0;animation:s4-rh 3.6s infinite}
+.s4-nlist .s4-rh-p{animation-delay:1.2s}.s4-nlist .s4-rh-s{animation-delay:2.4s}
+@keyframes s4-rh{0%{opacity:0;transform:scale(.6)}5%,28%{opacity:1;transform:none}33%,100%{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.s4-nlist .s4-rh{animation:none}.s4-nlist .s4-rh-s{opacity:1}}
 .s4-rpst{display:inline-block;background:#333333;color:#8aebc1;border-radius:999px;font:400 9.5px/1 var(--display);letter-spacing:.06em;padding:4px calc(6px - .06em) 4px 6px;margin-right:6px;vertical-align:1px}
 .s4-nlist i{font-style:normal;font-weight:600}
 .s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
-.s4-nlist .s4-ndet{display:block;color:#6f6f6c;font-size:13px;margin-top:1px}
 /* RPS notice waiting on your throw: a charcoal Throw pill (opens the match in a pop-up here) */
 .s4-nlist a:has(.s4-throw){grid-template-columns:36px minmax(0,1fr) auto;align-items:center}
 .s4-nlist .s4-throw{background:#333333;color:#8aebc1;border-radius:999px;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:9px calc(14px - .06em) 8px 14px;white-space:nowrap}
@@ -306,7 +309,9 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 <script>
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
-import rpsArt from './icons/rps-hand.svg?raw';
+import rockSvg from './rps/rock.svg?raw';
+import paperSvg from './rps/paper.svg?raw';
+import scissorsSvg from './rps/scissors.svg?raw';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
 const btn = document.getElementById('s4MeBtn');
@@ -334,37 +339,31 @@ const bell = document.getElementById('s4Bell'), notes = document.getElementById(
 const nlist = document.getElementById('s4NList'), badge = document.getElementById('s4BellN'), readAll = document.getElementById('s4ReadAll'), clearAll = document.getElementById('s4Clear');
 let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 // the Settings page's "Bell" switches
-const wanted = (n) => PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
+const wanted = (n) => !(n.kind === 'rps' && String(n.body || '').startsWith('said:')) && PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'squid' ? `${base}/squid-game/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 // RPS notices: a quick hit, not the play-by-play. The database writes the long
 // version; the bell boils it down by what kind of notice it is.
-const RPS_IC = rpsArt.replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:13px');
+// the face badge on RPS notices: rock, paper, scissors take turns (scissors only with reduced motion)
+const badgeHand = (svg, k) => svg.replace(/<\?xml[^>]*>/, '').replace(/<circle[^>]*\/>/, '').replace(/\sid="[^"]*"/g, '')
+  .replace('viewBox="0 0 223.67 223.67"', `class="s4-rh s4-rh-${k}" viewBox="34 30 156 156"`)
+  .replace(/fill:#fff;/g, 'fill:none;').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:9px/g, 'stroke-width:15px');
+const RPS_IC = badgeHand(rockSvg, 'r') + badgeHand(paperSvg, 'p') + badgeHand(scissorsSvg, 's');
 function rpsText(n, who) {
-  const full = String(n.body || ''), tag = '<span class="s4-rpst">RPS</span>';
-  const q = (full.match(/ ?“([^”]*)”$/) || [])[1];             // a match-chat message (alone, or sent with a throw)
-  const b = q != null ? full.slice(0, full.lastIndexOf('“')).trim() : full;
-  if (b === 'said:') return `${tag}${who}: “${esc(q)}”`;
+  // short: the spinning hand on the face already says it's RPS (no tag, no quotes)
+  const b = String(n.body || '').replace(/\s*“[^”]*”$/, ''), rd = (b.match(/round (\d+)/i) || [])[1];
   const vsName = (b.match(/ with ([^:.]+)/) || [])[1];
-  const rd = (b.match(/round (\d+)/) || [])[1];
-  let t;
-  const det = (s) => `<span class="s4-ndet">${s}</span>`;
-  if (b.startsWith('your turn in round')) {          // he answered a round and threw first in the next (migration 026)
-    const rd = (b.match(/Round (\d+): ([^,.]+)/) || []), sc = (b.match(/it's (\d+–\d+)/) || [])[1];
-    t = `Your turn against ${who}${rd[1] ? det(`Round ${rd[1]}: ${esc(rd[2])}${sc ? ' · ' + sc : ''}`) : ''}`;
-  }
-  else if (b.startsWith('challenged you')) t = `${who} challenged you`;
-  else if (b.startsWith('threw first') || b.startsWith('is still waiting')) t = `Your turn against ${who}`;
-  else if (b.startsWith('nudged you')) t = `${who} nudged you. Your turn`;
-  else if (b.startsWith('answered round')) t = b.includes('you took it') ? `You won round ${rd} against ${who}` : b.includes('he took it') ? `${who} won round ${rd}` : `Round ${rd} against ${who} was a tie`;
-  else if (b.startsWith('beat you')) t = `${who} beat you`;
-  else if (b.startsWith('lost to you')) t = `You beat ${who}!`;
-  else if (b.startsWith('wins your')) t = `${who} wins by forfeit`;
-  else if (b.startsWith('forfeited')) t = `You win by forfeit against ${who}`;
-  else if (b.startsWith('started a public')) t = `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
-  else t = `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
-  return `${tag}${t}${q == null ? '' : t.includes('s4-ndet') ? det(`“${esc(q)}”`) : `: “${esc(q)}”`}`;
+  if (b.startsWith('challenged you')) return `${who} challenged you`;
+  if (/^(your turn|threw first|is still waiting)/.test(b)) return `Your turn vs ${who}`;
+  if (b.startsWith('nudged you')) return `${who} nudged you`;
+  if (b.startsWith('answered round')) return b.includes('you took it') ? `You won round ${rd} vs ${who}` : b.includes('he took it') ? `${who} won round ${rd}` : `Round ${rd} vs ${who}: tie`;
+  if (b.startsWith('beat you')) return `${who} beat you`;
+  if (b.startsWith('lost to you')) return `You beat ${who}!`;
+  if (b.startsWith('wins your')) return `${who} wins by forfeit`;
+  if (b.startsWith('forfeited')) return `You win by forfeit vs ${who}`;
+  if (b.startsWith('started a public')) return `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
+  return `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
 }
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
