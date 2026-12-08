@@ -21,3 +21,13 @@ export const TEAM_COLORS = {
 // On LIGHT pages a few colors are too pale to see on white: those members get a deeper shade there.
 export const TEAM_COLORS_LIGHT = { scarpitti: '#8CC4D8' };
 export const SPARE_COLORS = ['#F4862C', '#7E57C2', '#FB287E', '#D9A400'];
+
+// Dot Pot: $dotValue to whoever has the week's highest-scoring STARTER at each position.
+// The pot = dotValue x positions x weeks. dots.json (440-data pull_dots.py) carries its own
+// pot numbers; these are the fallback and the page's rules text.
+export const DOT_POT = {
+  on: true,
+  positions: ['QB', 'RB', 'WR', 'TE'],
+  dotValue: 5,
+  weeks: 15,
+};

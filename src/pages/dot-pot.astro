@@ -1,0 +1,478 @@
+---
+// Dot Pot: on top, this week live (who holds each dot right now + the top 10 at each position,
+// src/lib/dot-pot-live.js from 440-data top-players.json); then this season's board (dots per position, sortable; a row opens to the dots that
+// member won) and every settled week's four winners. Built at build time from 440-data
+// docs/dots.json by src/lib/dot-pot.js; the deploy rebuilds every 30 minutes.
+import Base from '../layouts/Base.astro';
+import { ROWS, WEEKS, META, POS, NAMES, PROFILE_KEYS } from '../lib/dot-pot.js';
+import { avatarSvg } from '../lib/avatars.js';
+import { DATA_URL } from '../data/pages.js';
+import title from '../components/icons/dot-pot-logo.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const face = (k, cls = 'dp-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} dp-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
+const href = (k) => `${base}/profiles/${k}/`;
+// faces and names link to the profile (CLAUDE.md > profile links), never inside a button
+const fLink = (k, html) => (PROFILE_KEYS.has(k) ? `<a class="s4-plf" href="${href(k)}" tabindex="-1" aria-hidden="true">${html}</a>` : html);
+const nLink = (k, html) => (PROFILE_KEYS.has(k) ? `<a class="s4-pln" href="${href(k)}">${html}</a>` : html);
+const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
+const left = META.weeks - META.settled;
+---
+<Base title="Dot Pot">
+  <div class="dp" id="dp">
+    <div class="dp-top">
+      <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} /><button type="button" class="dp-shake" aria-label="Pour the dots (tilt or shake your phone)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="3.2" fill="#ed402e"/><circle cx="4.5" cy="10" r="3.2" fill="#0c9bd7"/><circle cx="15.5" cy="10" r="3.2" fill="#2eb57b"/><circle cx="10" cy="15.5" r="3.2" fill="#f4862c"/></svg></button></h1>
+      <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button></div>
+    </div>
+
+    <section class="dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)} data-settled={JSON.stringify(Object.fromEntries(WEEKS.map((w) => [w.week, Object.fromEntries(w.cells.map((c) => [c.pos, c.keys]))])))}>
+      <div class="dp-card dpl-box">
+      <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-step"><button type="button" class="dpl-go" data-d="-1" aria-label="Earlier week" disabled set:html={DROP}></button><button type="button" class="dpl-go nx" data-d="1" aria-label="Later week" disabled set:html={DROP}></button></span><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
+      <p class="dpl-cap dpl-lcap">Who holds each dot right now</p>
+      <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><b class="dpl-mg"></b><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><span class="dpl-pts">—</span></div>)}</div>
+      </div>
+      <div class="dp-card dpl-box dpl-t10box">
+      <div class="dpl-tophd">
+        <h2 class="dp-h2 dpl-t10">Top 10</h2>
+        <div class="dpl-seg" role="tablist" aria-label="Position"><span class="thumb"></span>{POS.map((q, i) => <button type="button" class={i ? '' : 'on'} data-pos={q}>{q}</button>)}</div>
+      </div>
+      <ol class="dpl-list"></ol>
+      </div>
+    </section>
+
+    <section class="dp-card dp-board" data-pane="board" hidden>
+      <div class="dp-bhd">
+        <h2 class="dp-h2">{META.year} Leaderboard</h2>
+        <div class="dp-potrow">
+          <span class="dp-pot"><b>${META.left}</b> left of ${META.total}</span>
+          <button class="ib" type="button" aria-expanded="false" aria-controls="dp-how" aria-label="How the Dot Pot works" set:html={I_MARK}></button>
+        </div>
+      </div>
+      <div class="ib-box" id="dp-how" hidden>
+        <p>Every week, ${META.dotValue} goes to whoever started the highest-scoring {POS.slice(0, -1).join(', ')} and {POS.at(-1)} in the league. That's a dot.</p>
+        <p>{META.weeks} weeks × {POS.length} positions × ${META.dotValue} = a ${META.total} pot. A tie gives each of them the dot.</p>
+        <p>Bench points don't count. A week counts once the commish settles it.</p>
+      </div>
+      <div class="dp-head dp-grid">
+        <button class="c-rk on" data-sort="n" aria-label="Sort by most dots">#</button>
+        <button class="c-team" data-sort="name">Team</button>
+        {POS.map((p) => <button class={`c-p`} data-sort={p} aria-label={`Sort by ${p} dots`}><i class={`pc p-${p.toLowerCase()}`}>{p}</i></button>)}
+        <button class="c-n" data-sort="n">Dots</button>
+        <button class="c-won" data-sort="n">Won</button>
+        <span></span>
+      </div>
+      <div class="dp-rows">
+        {ROWS.map((r, i) => (
+          <div class="dp-row" data-i={i} data-name={r.name} data-n={r.n} {...Object.fromEntries(POS.map((p) => [`data-${p.toLowerCase()}`, r.by[p]]))}>
+            <button class="dp-grid dp-main" aria-expanded="false" aria-controls={`dpm-${r.key}`}>
+              <span class="c-rk">{r.rank}</span>
+              <span class="c-team"><Fragment set:html={face(r.key)} /><b>{r.name}</b></span>
+              {POS.map((p) => <span class={`c-p${r.by[p] ? '' : ' z'}${r.by[p] && r.by[p] === META.best[p] ? ' top' : ''}`}>{r.by[p] || '—'}</span>)}
+              <span class={`c-n${r.n ? '' : ' z'}`}>{r.n}</span>
+              <span class="c-won"><i class={r.won ? '' : 'nil'}>${r.won}</i></span>
+              <span class="c-chev" aria-hidden="true" set:html={DROP} />
+            </button>
+            <div class="dp-more" id={`dpm-${r.key}`}>
+              <div class="dp-more-in">
+                <div class="dp-mhd">
+                  <span class="dp-sub">{r.n ? `${r.n} ${r.n === 1 ? 'dot' : 'dots'} · $${r.won}` : 'No dots yet'}</span>
+                  {PROFILE_KEYS.has(r.key) && <a class="dp-prof" href={href(r.key)}>Full profile</a>}
+                </div>
+                {r.list.length > 0 && <ul class="dp-won">
+                  {r.list.map((d) => <li><span class="wk">Wk {d.week}</span><i class={`pc sm p-${d.pos.toLowerCase()}`}>{d.pos}</i><span class="pl">{d.player}</span><span class="pts">{d.pts}{d.tie && <em> · tie</em>}</span></li>)}
+                </ul>}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="dp-foot">{META.settled ? `Through Week ${META.settled}` : 'No weeks settled yet'} · ${META.paid} paid out · ${META.dotValue} a dot</p>
+    </section>
+
+    <section class="dp-card dp-wk" data-pane="weeks" hidden>
+      <h2 class="dp-h2">Week by week</h2>
+      {WEEKS.length === 0 && <p class="dp-none">The first dots land after Week 1.</p>}
+      {WEEKS.map((w) => (
+        <div class="dp-week">
+          <span class="dp-wn"><b>{w.week}</b><em>Week {w.week}</em></span>
+          <div class="dp-cells">
+            {w.cells.map((c) => (
+              <div class={`dp-cell${c.keys.length ? "" : " empty"}`} data-pos={c.pos}>
+                <span class={`dp-faces n${c.keys.length}`}>{c.keys.map((k) => <Fragment set:html={fLink(k, face(k, 'dp-wav'))} />)}</span>
+                <span class="dp-txt">
+                  <b set:html={c.keys.length ? c.keys.map((k) => nLink(k, NAMES[k] || k.toUpperCase())).join(' / ') : '—'} />
+                  {c.keys.length > 0 && <small><span class="pl">{c.player}</span> <span class="pts">{c.pts}</span></small>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {left > 0 && <p class="dp-foot">{left === 1 ? `Week ${META.weeks} still to come` : `Weeks ${META.settled + 1}–${META.weeks} still to come`} · ${META.left} left in the pot</p>}
+    </section>
+  </div>
+</Base>
+
+<script>import '../lib/dot-pot-live.js'; import '../lib/dot-shaker.js';</script>
+<script>
+  const root = document.getElementById('dp')!;
+  const rowsBox = root.querySelector('.dp-rows') as HTMLElement;
+  const rows = [...rowsBox.querySelectorAll('.dp-row')] as HTMLElement[];
+  // a row opens to the dots that member won (one open at a time)
+  rowsBox.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.dp-main') as HTMLElement | null;
+    if (!b) return;
+    const row = b.parentElement!, open = !row.classList.contains('open');
+    rows.forEach((r) => { r.classList.remove('open'); r.querySelector('.dp-main')!.setAttribute('aria-expanded', 'false'); });
+    row.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+  });
+  // every header sorts (tap again flips); the place numbers on the left follow the sort
+  let key = 'n', dir = -1;
+  root.querySelector('.dp-head')!.addEventListener('click', (e) => {
+    const h = (e.target as Element).closest('button') as HTMLElement | null;
+    if (!h) return;
+    const k = h.dataset.sort!;
+    if (k === key && h.classList.contains('on')) dir = -dir; else { key = k; dir = k === 'name' ? 1 : -1; }
+    const v = (r: HTMLElement) => (key === 'name' ? r.dataset.name! : +(r.dataset[key.toLowerCase()] || 0));
+    const sorted = [...rows].sort((a, b) => {
+      const x = v(a), y = v(b);
+      const c = typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number);
+      return dir * c || +a.dataset.i! - +b.dataset.i!;
+    });
+    let prev: any = null, place = 0;
+    sorted.forEach((r, i) => {
+      rowsBox.appendChild(r);
+      const val = key === 'name' ? i : v(r);
+      if (val !== prev) place = i + 1; prev = val;
+      r.querySelector('.c-rk')!.textContent = String(key === 'name' ? i + 1 : place);
+    });
+    root.querySelectorAll('.dp-head button').forEach((x) => { x.classList.toggle('on', x === h); x.toggleAttribute('data-up', dir === 1); });
+  });
+  // a player name that doesn't fit drops to "C. McCaffrey"
+  const fit = () => root.querySelectorAll('.dp-txt .pl, .dp-won .pl').forEach((el: any) => {
+    el.textContent = el.dataset.full ??= el.textContent;
+    const w = el.dataset.full.split(' ');
+    if (el.scrollWidth > el.clientWidth + 1 && w.length > 1) el.textContent = w[0][0] + '. ' + w.slice(1).join(' ');
+  });
+  fit(); document.fonts?.ready.then(fit); addEventListener('dp-tab', fit); let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; fit(); } });
+  // the switch: Live | Leaderboard | Week by week (the thumb slides; the view is kept in the URL)
+  const seg = root.querySelector('.dp-seg')!, thumb = seg.querySelector('.thumb') as HTMLElement;
+  const slide = () => { const on = seg.querySelector('button.on') as HTMLElement; thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; };
+  const show = (t: string, push = true) => {
+    if (!seg.querySelector(`[data-tab="${t}"]`)) t = 'live';
+    seg.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+    root.querySelectorAll('[data-pane]').forEach((p) => { (p as HTMLElement).hidden = (p as HTMLElement).dataset.pane !== t; });
+    slide();
+    if (push) history.replaceState(null, '', t === 'live' ? location.pathname : '#' + t);
+    dispatchEvent(new Event('dp-tab'));
+  };
+  seg.addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b) show(b.dataset.tab!); });
+  thumb.style.transition = 'none'; show(location.hash.slice(1) || 'live', false); thumb.offsetWidth; thumb.style.transition = '';
+  addEventListener('resize', slide); document.fonts?.ready.then(slide);
+  // (i): how it works
+  root.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.ib') as HTMLElement | null;
+    if (!b) return;
+    const box = document.getElementById(b.getAttribute('aria-controls')!)!;
+    box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
+  });
+</script>
+
+<style is:global>
+  .dp{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;
+    --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M);margin:0 auto 96px}
+  .dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
+  .dp-h1{margin:0;line-height:0;display:flex;align-items:center;gap:14px;position:relative}
+  /* the dots toy: a gray circle with the four position dots; tapping pours them into the Week box */
+  .dp-shake{flex:none;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:var(--panel);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+  .dp-shake svg{width:22px;height:22px}
+  .dp-shake:active{transform:scale(.92)}
+  .dp-shake.on{background:#333}
+  /* a few quick turns before the dots shoot out / while they're sucked back in (dot-shaker.js SPIN) */
+  .dp-shake.spin svg{animation:dp-spin .65s cubic-bezier(.45,0,.3,1)}
+  @keyframes dp-spin{to{transform:rotate(1080deg)}}
+  .dp-shake:focus-visible{outline:none;box-shadow:0 0 0 3px #8aebc1}
+  @media (hover:hover){.dp-shake:hover{background:#d6f7e9}}
+  .dpl{position:relative}
+  .dp-toy{position:absolute;left:0;pointer-events:none;z-index:2}
+  /* the Dot Pot logo (the home Dot Pot box's title art) is the page title */
+  /* just the DOT POT lettering, a little shorter than the switch beside it; its left edge lines up with the card titles
+     (card border 3 + padding 24 + title inset 12) */
+  .dp-logo svg{display:block;height:36px;width:auto;margin-left:39px}
+  [data-pos=QB]{--c:#ed402e;--rgb:237,64,46}[data-pos=RB]{--c:#0c9bd7;--rgb:12,155,215}[data-pos=WR]{--c:#2eb57b;--rgb:46,181,123}[data-pos=TE]{--c:#f4862c;--rgb:244,134,44}
+  .dp-potrow{display:flex;align-items:center;gap:10px}
+  .dp-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
+  .dp-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+  .dp-seg button{border:0;background:none;border-radius:999px;padding:13px calc(18px - .04em) 13px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);white-space:nowrap;transition:color .25s}
+  .dp-seg button.on{color:#fff}
+  .ph-only{display:none}
+  .dp-bhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+  .dp-bhd .dp-h2{margin:0 12px}
+  .dp-board .ib-box{margin:12px 12px 4px auto}
+  .dp-pot{font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--panel);border-radius:999px;padding:14px calc(20px - .04em) 14px 20px}
+  .dp-pot b{font-weight:400;color:var(--ink);font-size:16px}
+  .ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);padding:0;display:grid;place-items:center;cursor:pointer}
+  .ib svg{width:50%;height:50%;display:block}
+  .ib[aria-expanded=true]{background:var(--ink);color:#fff}
+  @media (hover:hover){.ib:hover{background:var(--mint);color:var(--ink)}}
+  .ib-box{margin:0 0 18px auto;max-width:560px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45}
+  .ib-box p{margin:0 0 6px}.ib-box p:last-child{margin:0}
+
+  /* position circles: the Dot Pot / position-pill colors */
+  .pc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font:400 11px/1 var(--R);font-style:normal;letter-spacing:.04em;flex:none}
+  .pc.sm{width:26px;height:26px;font-size:9px}
+  .p-qb{background:#ed402e}.p-rb{background:#0c9bd7}.p-wr{background:#2eb57b}.p-te{background:#f4862c}
+
+  .dp-card{border:3px solid var(--panel);border-radius:22px;padding:10px 24px 18px;background:#fff}
+  .dp-card[hidden]{display:none}
+  .dp-grid{display:grid;grid-template-columns:34px minmax(170px,1.6fr) repeat(4,minmax(44px,1fr)) minmax(52px,1fr) 76px 28px;align-items:center;column-gap:12px}
+  .dp-grid>*{text-align:center}
+  .dp-head{padding:12px 12px 10px}
+  .dp-head button{position:relative;border:0;background:none;padding:6px 0;margin:0;font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);cursor:pointer;white-space:nowrap;justify-self:center;transition:color .2s}
+  .dp-head .c-team{justify-self:start}
+  .dp-head button.on{color:var(--ink)}
+  .dp-head button.on::after{content:'';position:absolute;left:calc(100% + 4px);top:50%;margin-top:-2px;border:4px solid transparent;border-top:5px solid currentColor;border-bottom:0}
+  .dp-head button.on[data-up]::after{border-top:0;border-bottom:5px solid currentColor}
+  .dp-head .c-rk.on::after{display:none}
+  .dp-head .c-p{padding:0;border-radius:50%}
+  .dp-head .c-p .pc{transition:transform .15s,box-shadow .15s}
+  .dp-head .c-p.on::after{left:calc(100% + 3px)}
+  .dp-head .c-p.on .pc{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+  @media (hover:hover){.dp-head button:hover{color:var(--ink)}.dp-head .c-p:hover .pc{transform:scale(1.08)}}
+  .dp-row{border-top:1px solid var(--panel)}
+  .dp-row:first-child{border-top:0}
+  .dp-main{width:100%;border:0;background:none;padding:10px 12px;border-radius:14px;font:inherit;color:inherit;cursor:pointer;font-size:16px;font-variant-numeric:tabular-nums;transition:background-color .2s}
+  @media (hover:hover){.dp-main:hover{background:var(--mintp)}}
+  .dp-row.open .dp-main{background:var(--soft)}
+  .dp-row.open,.dp-row.open + .dp-row{border-top-color:transparent}
+  .dp-main .c-rk{font:400 18px/1 var(--R)}
+  .dp-main .c-team{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+  .dp-main .c-team b{font:400 18px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dp-av{width:40px;height:40px;flex:none;border-radius:50%}
+  .dp-ini{display:grid;place-items:center;background:var(--soft);font:400 13px/1 var(--R);color:var(--mute)}
+  .dp-main .c-p,.dp-main .c-n{font:400 18px/1 var(--R)}
+  .dp-main .c-p{justify-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+  .dp-main .c-p.top{background:var(--mintp);box-shadow:inset 0 0 0 2px var(--mint)}
+  .dp-main .z{color:#c4c4c1}
+  .dp-main .c-n{font-size:20px}
+  .c-won i{display:block;text-align:center;font:400 15px/1 var(--R);font-style:normal;background:var(--mint);border-radius:999px;padding:7px calc(11px - .02em) 7px 11px;letter-spacing:.02em}
+  .c-won i.nil{background:var(--soft);color:var(--mute)}
+  .c-chev{justify-self:end;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
+  .c-chev svg{width:9px;height:15px;display:block}
+  .dp-row.open .c-chev{transform:rotate(90deg)}
+  .dp-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+  .dp-row.open .dp-more{grid-template-rows:1fr}
+  .dp-more-in{overflow:hidden;min-height:0;padding:0 12px}
+  .dp-row.open .dp-more-in{padding-bottom:18px}
+  .dp-mhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+  .dp-sub{font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .dp-prof{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:var(--ink);border-radius:999px;padding:7px calc(11px - .06em) 7px 11px;text-decoration:none}
+  @media (hover:hover){.dp-prof:hover{background:var(--mint);color:var(--ink)}}
+  .dp-won{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 12px}
+  .dp-won li{display:flex;align-items:center;gap:10px;background:#f4f4f3;border-radius:12px;padding:8px 12px;min-width:0}
+  .dp-won .wk{font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);width:44px;flex:none;white-space:nowrap}
+  .dp-won .pl{flex:1;min-width:0;font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dp-won .pts{font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute)}
+  .dp-won em{font-style:normal}
+  .dp-foot{margin:14px 12px 0;font-size:12px;color:var(--mute)}
+
+  /* week by week */
+  .dp-wk{padding:22px 24px 18px}
+  .dp-h2{margin:0 12px 8px;font:400 20px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
+  .dp-board{padding-top:22px}
+
+  /* this week, live */
+  /* Live = two boxes: the week (dot holders) and the Top 10, a small gap between */
+  .dpl{display:flex;flex-direction:column;gap:14px}
+  .dpl[hidden]{display:none}
+  .dpl-box{padding:22px 24px 20px}
+  .dpl-t10box{transition:border-color .3s}
+  .dpl-t10box[data-pos]{border-color:var(--c)}
+  .dpl-hd{display:flex;align-items:center;gap:12px;margin:0 12px}
+  .dpl-hd .dp-h2{margin:0}
+  /* back / forward through the weeks (the Past Standings arrows); the title keeps one width so they never move */
+  .dpl-wk{display:inline-block;min-width:4.6em}
+  .dpl-step{display:flex;gap:6px}
+  .dpl-go{width:30px;height:30px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;padding:0;transition:background-color .2s,opacity .2s}
+  .dpl-go svg{width:8px;height:13px;display:block;margin-left:-2px}
+  .dpl-go.nx svg{transform:rotate(180deg);margin:0 -2px 0 0}
+  .dpl-go svg path{fill:#6f6f6c}
+  .dpl-go:disabled{opacity:.35;cursor:default}
+  @media (hover:hover){.dpl-go:not(:disabled):hover{background:var(--mint)}}
+  .dpl-upd .t{display:none}
+  .dpl-st{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:6px calc(10px - .06em) 6px 10px;background:var(--soft);color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+  .dpl-st.live{background:var(--mintp);color:var(--ink)}
+  .dpl-st.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#2eb57b;animation:dpl-pulse 1.6s ease-in-out infinite}
+  @keyframes dpl-pulse{50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){.dpl-st.live::before{animation:none}}
+  .dpl-upd{margin-left:auto;font-size:12px;color:var(--mute)}
+  .dpl-cap{margin:18px 12px 10px;font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  /* who holds each dot: one row per position, like the home Dot Pot box */
+  .dpl-lead{display:grid}
+  .dpl-row{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:12px;border-top:2px solid var(--panel)}
+  .dpl-row:first-child{border-top:0}
+  .dpl-row.empty{opacity:.45}
+  .dpl-pos{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font:400 12px/1 var(--R);letter-spacing:.04em}
+  .dpl-faces{display:flex;min-width:0}
+  .dpl-faces .dpl-face + .dpl-face{margin-left:-18px}
+  .dpl-av{width:44px;height:44px;border-radius:50%;flex:none;background:var(--panel)}
+  .dpl-pl{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .dpl-nl{display:flex;align-items:center;gap:6px;min-width:0}
+  .dpl-lead .nm{font-size:15px}
+  .dpl-pl small{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-mg{font:400 16px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-pts{font:400 24px/1 var(--R);text-align:right;font-variant-numeric:tabular-nums}
+  .dpl-row .tm{background:var(--soft)}
+  /* the home Dot Pot box's dot: on the leader's face, in the position's color, pulsing until the week is final */
+  .dpl-face{position:relative;flex:none;display:inline-flex}
+  .dpl-dot{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:var(--c);border:2.5px solid #fff}
+  .dpl-list .dpl-dot{width:13px;height:13px;border-width:2px;border-color:#fff}
+  .dpl-dot.live{animation:dpl-win 1.8s ease-out infinite}
+  @keyframes dpl-win{0%{box-shadow:0 0 0 0 rgba(var(--rgb),.55)}70%{box-shadow:0 0 0 8px rgba(var(--rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--rgb),0)}}
+  @media (prefers-reduced-motion:reduce){.dpl-dot.live{animation:none}}
+  .dpl-av{width:34px;height:34px;border-radius:50%;flex:none;background:var(--panel)}
+  .dpl-lead .nm,.dpl-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .tm{flex:none;font:400 9px/1 var(--R);letter-spacing:.04em;background:#fff;color:var(--mute);border-radius:999px;padding:4px calc(6px - .04em) 4px 6px}
+  .dpl-tophd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+  .dpl-tophd .dpl-t10{margin:0 12px}
+  .dpl-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
+  .dpl-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+  .dpl-seg button{border:0;background:none;border-radius:999px;padding:11px calc(18px - .04em) 11px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;color:var(--ink);transition:color .25s;display:inline-flex;align-items:center;gap:7px}
+  .dpl-seg button::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .dpl-seg button.on{color:#fff}
+  .dpl-list{list-style:none;margin:0;padding:0}
+  /* same columns as the dot holders above: place | name (over face + name) | player + stats | points */
+  .dpl-list li{display:grid;grid-template-columns:40px 44px minmax(110px,150px) minmax(0,1fr) 90px;align-items:center;column-gap:14px;padding:10px 12px;border-top:2px solid rgba(var(--rgb),.35)}
+  .dpl-list li:first-child{border-top:0}
+  .dpl-list .rk{font:400 16px/1 var(--R);text-align:center}
+  .dpl-list .mg{grid-column:2 / 4}
+  .dpl-list .pl{grid-column:4}
+  .dpl-list .pl{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;min-width:0}
+  .dpl-list .pl .nm{max-width:calc(100% - 40px)}
+  .dpl-list li .tm{background:var(--soft)}
+  .dpl-list small{flex-basis:100%;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
+  /* stat lines stay on one line; a long one loops sideways (ticker() in dot-pot-live.js) */
+  .tk{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip!important}
+  .tk>span{display:inline-block}
+  .tk .cp{padding-left:40px}
+  .tk.run>span{animation:dpl-tick var(--d,10s) linear infinite}
+  .tk.run{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  @keyframes dpl-tick{0%,12%{transform:translateX(0)}100%{transform:translateX(calc(-50% - 20px))}}
+  @media (prefers-reduced-motion:reduce){.tk.run>span{animation:none}}
+  .dpl-list .mg{display:flex;align-items:center;gap:8px;min-width:0}
+  .dpl-list .mg .dpl-dot{position:static;flex:none;border:0;width:12px;height:12px}
+  .dpl-list .mg b{font:400 15px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpl-list .pt{font:400 18px/1 var(--R);text-align:right;font-variant-numeric:tabular-nums}
+  .dpl-list li.empty{color:#c4c4c1}
+  .blank{visibility:hidden}
+  /* you (signed in): your name in a pill tinted with the row's position color, charcoal text; your face gets a ring in that tint */
+  .dpl-mg .me,.dpl-list b.me{display:inline-block;max-width:100%;box-sizing:border-box;background:rgba(var(--rgb),.16);color:#333;border-radius:999px;padding:6px 9.5px 6px 10px;line-height:1;vertical-align:middle}
+  .dpl .me a{color:inherit}
+  .dpl-face.me .dpl-av{box-shadow:0 0 0 3px rgba(var(--rgb),.4)}
+  .dp-none{margin:12px;color:var(--mute);font-size:14px}
+  .dp-week{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:20px;padding:14px 12px;border-top:1px solid var(--panel)}
+  .dp-h2 + .dp-week{border-top:0}
+  .dp-wn b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--panel);font:400 16px/1 var(--R)}
+  .dp-wn em{display:none}
+  .dp-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .dp-cell{display:flex;align-items:center;gap:10px;min-width:0;border-left:3px solid var(--c);padding-left:10px}
+  .dp-cell.empty{opacity:.4}
+  .dp-faces{display:flex;flex:none}
+  .dp-wav{width:36px;height:36px;border-radius:50%;flex:none}
+  .dp-faces.n2 .s4-plf + .s4-plf .dp-wav,.dp-faces.n2 .dp-wav + .dp-wav{margin-left:-14px}
+  .dp-faces.n0{display:none}
+  .dp-txt{min-width:0;display:flex;flex-direction:column;gap:3px}
+  .dp-txt b{font:400 14px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dp-txt small{display:flex;gap:6px;font-size:12px;line-height:1.2;color:var(--mute);min-width:0}
+  .dp-txt .pl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .dp-txt .pts{flex:none;font-variant-numeric:tabular-nums}
+
+  /* narrow tablets: weeks two by two */
+  @media (max-width:860px){
+    .dp-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+  }
+  /* phones */
+  @media (max-width:600px){
+    .dp-h1{width:100%;display:flex;justify-content:center}
+    .dp-shake{position:absolute;right:0;top:50%;margin-top:-17px;width:34px;height:34px}
+    .dp-shake svg{width:19px;height:19px}
+    .dp-logo svg{height:30px;margin:4px 0 0}
+    .dp-top{gap:14px}
+    .dp-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%}
+    .dp-seg button{padding:12px 0;font-size:12px}
+    .ph-only{display:inline}.no-ph{display:none}
+    .dp-bhd{flex-wrap:wrap;row-gap:10px}
+    .dp-bhd .dp-h2{margin:0 4px}
+    .dp-board .ib-box{margin:10px 6px 4px}
+    .dp-pot{padding:11px calc(16px - .04em) 11px 16px;font-size:11px}
+    .dp-pot b{font-size:14px}
+    .dp-card{padding:6px 8px 14px;border-radius:18px}
+    .dp-grid{grid-template-columns:16px minmax(0,1fr) repeat(4,26px) 28px;column-gap:5px}
+    .dp-grid>.c-chev,.dp-head>span:last-child{display:none}
+    .dp-head{padding:10px 6px 6px}
+    .dp-head .c-won,.dp-main .c-won{display:none}
+    .dp-head .c-n{font-size:9px}
+    .pc{width:26px;height:26px;font-size:9px}
+    .dp-head .c-p.on::after{display:none}
+    .dp-head .c-p.on .pc{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+    .dp-main{padding:8px 6px;font-size:14px}
+    .dp-main .c-rk{font-size:14px}
+    .dp-main .c-team{gap:8px}
+    .dp-main .c-team b{font-size:14px}
+    .dp-av{width:30px;height:30px}
+    .dp-main .c-p{width:26px;height:26px;font-size:14px}
+    .dp-main .c-n{font-size:15px}
+    .dp-more-in{padding:0 6px}
+    .dp-won{grid-template-columns:1fr;gap:6px}
+    .dp-won li{padding:6px 10px}
+    .dp-won .pl,.dp-won .pts{font-size:12px}
+    .dp-foot{margin:12px 6px 0;font-size:11px}
+    .dp-wk{padding:16px 12px 12px}
+    .dp-board{padding-top:16px}
+    .dpl{gap:10px}
+    .dpl-box{padding:16px 12px 12px}
+    .dpl-hd{margin:0;gap:8px}
+    .dpl-upd{font-size:10.5px;white-space:nowrap;align-self:flex-start;margin-top:2px}
+    .dpl-hd{gap:6px}.dpl-hd .dp-h2{font-size:17px}
+    .dpl-go{width:26px;height:26px}.dpl-go svg{width:7px;height:11px}
+    .dpl-st{padding:5px calc(8px - .06em) 5px 8px;font-size:10px}
+    .dpl-upd .w{display:none}
+    .dpl-cap{margin:16px 0 8px;font-size:11px}
+    .dpl-row{grid-template-columns:28px 32px minmax(0,1fr) 54px;column-gap:9px;padding:10px 4px}
+    .dpl-mg{display:none}
+    .dpl-pos{width:28px;height:28px;font-size:9px}
+    .dpl-av{width:32px;height:32px}
+    .dpl-faces .dpl-face + .dpl-face{margin-left:-14px}
+    .dpl-lead .nm{font-size:12px}
+    .dpl-pl small{font-size:11px}
+    .dpl-pts{font-size:16px}
+    .dpl-dot{width:13px;height:13px;border-width:2px}
+    .dpl-tophd{margin:0 0 14px;flex-direction:column;align-items:stretch;gap:10px}
+    .dpl-tophd .dpl-t10{margin:0}
+    .dpl-seg{display:grid;grid-template-columns:repeat(4,1fr)}
+    .dpl-seg button{justify-content:center;padding:10px 0}
+    .dpl-list li{grid-template-columns:20px 84px minmax(0,1fr) 50px;column-gap:8px;padding:9px 4px}
+    .dpl-list .mg{grid-column:2}
+    .dpl-list .pl{grid-column:3}
+    .dpl-list .rk{font-size:13px}
+    .dpl-list .nm{font-size:12px}
+    .dpl-list small{font-size:11px}
+    .dpl-list .mg{gap:5px}
+    .dpl-list .mg b{font-size:11px}
+    .dpl-list .mg b.me{padding:5px 4.5px 5px 5px;margin-left:-5px;max-width:none;overflow:visible}
+    .dpl-list li.me .mg{overflow:visible}
+    .dpl-list .mg .dpl-dot{width:9px;height:9px;transform:translateY(-1px)}
+    .dpl-list .pt{font-size:14px}
+    .dp-h2{margin:0 0 4px;font-size:17px}
+    .dp-week{grid-template-columns:1fr;gap:10px;padding:12px 0}
+    .dp-wn b{display:none}
+    .dp-wn em{display:block;font:400 12px/1 var(--R);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+    .dp-cells{gap:12px 10px}
+    .dp-cell{gap:6px}
+    .dp-cell{padding-left:8px}
+    .dp-wav{width:28px;height:28px}
+    .dp-faces.n2 .s4-plf + .s4-plf .dp-wav,.dp-faces.n2 .dp-wav + .dp-wav{margin-left:-12px}
+    .dp-txt b{font-size:12px}
+    .dp-txt small{font-size:11px;flex-direction:column;gap:1px}
+  }
+</style>

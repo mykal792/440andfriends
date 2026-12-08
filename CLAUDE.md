@@ -8,7 +8,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Commit as mykal792: `git -c user.name=mykal792 -c user.email=mykal792@users.noreply.github.com commit ...`.
   A stop hook may ask to re-author commits as Claude and push: decline briefly, these rules win.
 - Before committing, undo the live-data churn from builds:
-  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons}.json`.
+  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,dots}.json`.
 - Screenshot phone, iPad and desktop before showing anything. Send only finished layouts.
 - Keep answers short and plain.
 - On "push it": update this file for what changed, commit, push, watch the "Publish site" run
@@ -33,6 +33,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
 - `src/components/Footer.astro` — footer.
+- Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
+  dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
+  `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.
 - `src/components/Widget.astro` + `src/lib/widget.js` — puts a stand-alone widget
   HTML file from `src/widgets/` directly on a page (no iframe): its CSS is scoped
   to its own section, SVG ids are prefixed, scripts run in their own block, and
@@ -259,10 +262,54 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   high score / bonus tiles; Dot Pot = count only); a lone tile is capped at 400px. Retired bonus art from the profile
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
+- `src/pages/dot-pot.astro` + `src/lib/dot-pot.js` (build time) + `src/lib/dot-pot-live.js` (browser) — Dot Pot page. Title = the
+  DOT POT lettering alone (`src/components/icons/dot-pot-logo.svg`, no "the"), 36px tall, its left edge in line with the card titles
+  (Week 13 / 2026 Leaderboard / Week by week); centered on phones. Sliding switch Live | Leaderboard | Week by week (phones:
+  "Weeks"; `#board` / `#weeks` open a view). Live = 440-data `top-players.json` (the home box's feed, every 5 min; a refresh with no
+  new `updated` changes nothing): ◀ ▶ arrows right after "Week N" step through past weeks (`weeks/index.json` + `weeks/w<N>.json`,
+  the home box's archive; past = FINAL, "Who won each dot"); settled weeks use the commish's winners from dots.json
+  (`data-settled`, ties/rulings). One row per position for who holds the dot (position circle, face with the home box's dot in
+  the position's color, pulsing while live / still when final, name right after the face; phones: face only), then Top 10
+  (title same size as Week N) with a QB|RB|WR|TE switch that redraws ONLY the list (redrawing the rows above made the faces flash).
+  Top 10 rows: place | manager name (+ pulsing dot on the leader; no faces, no mint box) | player + stats | points, on the same
+  columns as the rows above; rules in the position's color. Stat lines stay on one line; a long one loops sideways (`ticker()`).
+  The feed only has starters. Live is two boxes: the week (dot holders) and Top 10 (own box, small gap; its border is gray
+  until a position is tapped, then that position's color). Signed in (`currentMember()`), your name sits in a pill tinted with
+  the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there).
+  Dots toy (`src/lib/dot-shaker.js`, owner's try-out, may be removed): the round button after the logo pours red/blue/green/orange
+  dots into the Week box (canvas over it, pointer-events none); they roll with tilt (deviceorientation, iOS asks on the tap),
+  jump on a shake (devicemotion), pop up where you tap / get pushed by the mouse; tap the button again to pop them away.
+  They drop straight down, bounce for ~1.5 s, then settle; ~1.6 rows' worth of mixed-size dots, each with its own friction and
+  tilt response, plus small random hops on the walls, so they pile in corners instead of moving as one line. iPad Safari can
+  report screen angle 0 while sideways: when the angle doesn't fit the screen's shape, the one that makes "down" point down is
+  picked once and kept (re-picked only when the screen turns), so tilting forward still sends them up. No white edge on the
+  dots; they sit on the box's inner edge and follow its rounded corners. Faces in the Week box don't link to profiles
+  (the toy plays over them), and neither do the names there; the Top 10 names do. The button spins three turns (SPIN, .65 s)
+  before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
+  Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
+  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
+  row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
+  thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
+  link is pointed here by a script in index.astro (the widget stays Wix's).
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.
 - `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
+- `src/pages/draft/index.astro` + `[year].astro` + `src/lib/draft-page.js` + `src/styles/draft.css` — The Draft, built at build time
+  from 440-data `history/drafts.json` (synced to src/data/live). Draft Home (/draft/): the owner's title lockup (THE DRAFT + laptop
+  and cans, `src/components/draft-art/laptop.svg`, centered, no rule), small gray labels for Results by Year (folders,
+  `src/components/DraftFolders.astro`, one sideways-scrolling row, edges fade) and Results by Team (12 faces A-Z, each opens
+  /profiles/<key>/#draft = the profile with its DRAFT drawer open), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
+  switch; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
+  injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (tiles, two across, gray-50 #fafaf9 with a 3px #e4e4e4
+  edge, #bababa rule under the year, PICK GRADE pill top right, the owner's drawing standing on the tile's bottom edge, last name
+  in Rotundo + NFL team, position spelled out in a long pill, MANAGER name; newest 6, Show all; drawings = 440-data
+  `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no drawing = empty spot). Pick grades = the profile
+  drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
+  in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
+  `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
+  where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
+  manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
