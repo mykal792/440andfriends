@@ -5,19 +5,21 @@ import { loadWidget } from '../lib/widget.js';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 
-interface Props { file: string; id: string; label?: string; width?: number }
-const { file, id, label, width } = Astro.props;
+// replace: [from, to] pairs applied to the widget's HTML for this page (e.g. fill in text its script would set late)
+interface Props { file: string; id: string; label?: string; width?: number; replace?: [string, string][] }
+const { file, id, label, width, replace = [] } = Astro.props;
 const w = loadWidget(file, id);
 // Widgets still link to the old Wix pages (www.440andfriends.com/<key>): point
 // a manager's link at their profile here, anything else at that page here.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const KEYS = new Set(allMembers(season).map((m) => m.key));
 const html = w.html.replace(/href="https?:\/\/(?:www\.)?440andfriends\.com\/([\w-]*)\/?"/g, (m, k) =>
-  `href="${base}/${KEYS.has(k.toLowerCase()) ? 'profiles/' + k.toLowerCase() + '/' : k ? k + '/' : ''}"`);
+  `href="${base}/${KEYS.has(k.toLowerCase()) ? 'profiles/' + k.toLowerCase() + '/' : k ? k + '/' : ''}"`)
+const html2 = replace.reduce((h, [a, b]) => h.split(a).join(b), html);
 ---
 <Fragment set:html={w.fontLinks.join('')} />
 <style is:global set:html={w.css}></style>
 <section class="s4-widget" data-widget={id} id={id} aria-label={label} style={width ? `--w:${width}px` : undefined}>
-  <Fragment set:html={html} />
+  <Fragment set:html={html2} />
 </section>
 {w.js && <script is:inline set:html={w.js}></script>}

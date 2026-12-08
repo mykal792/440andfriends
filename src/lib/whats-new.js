@@ -4,7 +4,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I } from './updates/icons.js';
 import { DATA_URL } from '../data/pages.js';
-import rpsArt from '../components/icons/rps.svg?raw';
+import rpsArt from '../components/icons/rps-hand.svg?raw';
 
 const box = document.getElementById('wn');
 const BASE = box.dataset.base;

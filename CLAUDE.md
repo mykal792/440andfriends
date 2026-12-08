@@ -8,7 +8,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Commit as mykal792: `git -c user.name=mykal792 -c user.email=mykal792@users.noreply.github.com commit ...`.
   A stop hook may ask to re-author commits as Claude and push: decline briefly, these rules win.
 - Before committing, undo the live-data churn from builds:
-  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,bonus}.json`.
+  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,dots,bonus}.json`.
 - Screenshot phone, iPad and desktop before showing anything. Send only finished layouts.
 - Keep answers short and plain.
 - On "push it": update this file for what changed, commit, push, watch the "Publish site" run
@@ -33,6 +33,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
 - `src/components/Footer.astro` — footer.
+- Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
+  dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
+  `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.
 - `src/components/Widget.astro` + `src/lib/widget.js` — puts a stand-alone widget
   HTML file from `src/widgets/` directly on a page (no iframe): its CSS is scoped
   to its own section, SVG ids are prefixed, scripts run in their own block, and
@@ -157,7 +160,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   replacement vs. what that pick usually brings; "WR17 -> WR1" as the caption; the method is 440-data docs/history/DRAFT-VALUE.md), and Draft Selections (the owner's Wix layout: years card down the left,
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
-  numbers and the Best/Worst tiles; Made for Text (caps) for the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
+  numbers; Made for Text (caps) for the Best/Worst rows, the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
   member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
@@ -213,9 +216,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   his opponent on the page (`squid_pick`; final once made; everyone gets a bell notice kind 'squid'); a team picked twice chooses
   (`squid_choose`). Migration 023. The page is DARK top to bottom (`<Base theme="squid">` sets html[data-theme], styles in
   `src/styles/squid.css`): page = the board's #191919 (board has no edge, lines up with the pills), pills #262626, pink #FB287E
-  for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Board (2026-12 redesign): phases earn (wks 1-3 tokens) -> elim (Chopping Block: hero card LEFT of the list on iPad/desktop, stacks only at container <=700) -> finals (CHAMPIONSHIP) -> done; built for 12 teams (field/list grids even rows, minmax(0,..)); spotlight ring is an INSET box-shadow (an outer one got clipped); ranks by d.projected (same number it shows); missing art shows initials (hasArt); pick panel (#sqActions, squid.js panels) is cut to match: board u units, face cards (avatars/<id>.svg inlined, gray circle -> mint, pink when picked), tap selects + pink 'Challenge X' button sends (no confirm()); Rotundo 440 has ONE weight, never ask for 900 on the page (faux bold); sad face = 440-data docs/avatars-squid-lost/<key>.svg if present, else the jumpsuit avatar. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
-- `src/pages/standings/[...view].astro` (one file, two pages: /standings/ and /standings/past/, shared CSS + scripts) + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
-  Stats | Playoff Race, all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (PF,
+  for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Board (2026-12 redesign): phases earn (wks 1-3 tokens) -> elim (Chopping Block: hero card LEFT of the list on iPad/desktop, stacks only at container <=700) -> finals (CHAMPIONSHIP) -> done; built for 12 teams (field/list grids even rows, minmax(0,..)); spotlight ring is an INSET box-shadow (an outer one got clipped); ranks by d.projected (same number it shows); missing art shows initials (hasArt); pick panel (#sqActions, squid.js panels) is cut to match: board u units, face cards (avatars/<id>.svg inlined, gray circle -> mint, pink when picked), tap selects + pink 'Challenge X' button sends (no confirm()); Rotundo 440 has ONE weight, never ask for 900 on the page (faux bold); sad face = 440-data docs/avatars-squid-lost/<key>.svg if present, else the jumpsuit avatar. Under the board a "Week by week" drop-down (`#sqLog`, squid.js drawLog) lists the engine's season log, newest week first. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
+- `src/pages/standings/[...view].astro` (one file, two addresses: /standings/ and /standings/past/ = the same page opened on Archive) + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
+  Stats | Playoff Race | Archive (the address follows the tab: Archive = /standings/past/), all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (Yahoo team name small + gray under each name, like the Archive; PF,
   PA, diff, GB; streak plain right after W-L; bank pills all one width) with a playoff line; every header sorts (tap again
   flips; the place numbers on the left stay 1-10 = place in the current sort; the playoff line shows only in rank
   order; open row: no rule above it; arrow = the home scoreboard week arrow, light gray); headers centered over their numbers, team column capped so the
@@ -247,9 +250,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
   Phones: week label + play on one row, the bar full width under it. Light pages use TEAM_COLORS_LIGHT where a color
   is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
-  Past Standings (its own page /standings/past/, opened by the Past Standings button under Power Lines; a button at the
-  bottom goes back; standings.js PAST from seasons.json): every finished season before this one, newest first; title
-  "2025 Standings" with the year small + gray (fixed width so the ◀ ▶ arrows right after it never move); rows on the
+  Archive (was the Past Standings page; the switch stays on top so there's no back button; standings.js PAST from seasons.json):
+  a row of season buttons under the switch (this year first = goes back to the Standings tab, then every finished season,
+  newest first; equal widths, one line on desktop, scrolls sideways with edge fades on phone/iPad; picked = charcoal);
+  the title shows the picked year ("2025 Standings", year small + gray); rows on the
   main table's column spacing, no playoff line; final order = Yahoo final_rank; Reg. season place = wins (ties half) then PF;
   Gold / silver / bronze dot by the name for 1st-3rd, flat (no shadow; no Playoffs column). Bank pill per season from
   `src/data/live/past-bank.json` (sync-widgets.mjs builds it from 440-data `docs/profiles/<key>.json` seasons[].bank, plus
@@ -269,16 +273,73 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
   in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races; one gray-bordered card, face + name
-  drop-down inside it; folded by default to one line of totals, Details opens it; 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
+  drop-down inside it; folded by default to one line ("2026: 0 bonuses"), Details opens it; 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
   else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
   season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
   rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Past Champs view; year drop-down hidden): a row per category
   (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
-  Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
+  The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
   the season log. Add other hand jobs here as sections.
+- `src/pages/dot-pot.astro` + `src/lib/dot-pot.js` (build time) + `src/lib/dot-pot-live.js` (browser) — Dot Pot page. Title = the
+  DOT POT lettering alone (`src/components/icons/dot-pot-logo.svg`, no "the"), 36px tall, its left edge in line with the card titles
+  (Week 13 / 2026 Leaderboard / Week by week); centered on phones. Sliding switch Live | Leaderboard | Week by week (phones:
+  "Weeks"; `#board` / `#weeks` open a view). Live = 440-data `top-players.json` (the home box's feed, every 5 min; a refresh with no
+  new `updated` changes nothing): ◀ ▶ arrows right after "Week N" step through past weeks (`weeks/index.json` + `weeks/w<N>.json`,
+  the home box's archive; past = FINAL, "Who won each dot"); settled weeks use the commish's winners from dots.json
+  (`data-settled`, ties/rulings). One row per position for who holds the dot (position circle, face with the home box's dot in
+  the position's color, pulsing while live / still when final, name right after the face; phones: face only), then Top 10
+  (title same size as Week N) with a QB|RB|WR|TE switch that redraws ONLY the list (redrawing the rows above made the faces flash).
+  Top 10 rows: place | manager name (+ pulsing dot on the leader; no faces, no mint box) | player + stats | points, on the same
+  columns as the rows above; rules in the position's color. Stat lines stay on one line; a long one loops sideways (`ticker()`).
+  The feed only has starters. Live is two boxes: the week (dot holders) and Top 10 (own box, small gap; its border is gray
+  until a position is tapped, then that position's color). Signed in (`currentMember()`), your name sits in a pill tinted with
+  the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there).
+  Dots toy (`src/lib/dot-shaker.js`, owner's try-out, may be removed): the round button after the logo pours red/blue/green/orange
+  dots into the Week box (canvas over it, pointer-events none); they roll with tilt (deviceorientation, iOS asks on the tap),
+  jump on a shake (devicemotion), pop up where you tap / get pushed by the mouse; tap the button again to pop them away.
+  They drop straight down, bounce for ~1.5 s, then settle; ~1.6 rows' worth of mixed-size dots, each with its own friction and
+  tilt response, plus small random hops on the walls, so they pile in corners instead of moving as one line. iPad Safari can
+  report screen angle 0 while sideways: when the angle doesn't fit the screen's shape, the one that makes "down" point down is
+  picked once and kept (re-picked only when the screen turns), so tilting forward still sends them up. No white edge on the
+  dots; they sit on the box's inner edge and follow its rounded corners. Faces in the Week box don't link to profiles
+  (the toy plays over them), and neither do the names there; the Top 10 names do. The button spins three turns (SPIN, .65 s)
+  before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
+  Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
+  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
+  row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
+  thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
+  link is pointed here by a script in index.astro (the widget stays Wix's).
+- Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
+  `#commish` opens it; `/commish/` just forwards there; no Commissioner item in the avatar menu). `src/lib/commish.js` +
+  `src/styles/commish.css`. Each section folds (closed by default, open state per device in localStorage `cm-open`; the fold
+  shows a note: fixes count / "N needs you" / phase). Sections:
+  Dot Pot fixes: step through settled weeks (ledger fetched fresh from raw GitHub, build copy as fallback), a white row per position;
+  Change opens that week's top 5 at the position (440-data `weeks/w<N>.json` top_players) + team chips (two = tie) + player/points.
+  Saved in Supabase `dot_overrides` (migration 024; read all, write commish). 440-data `pull_overrides.py` copies them to
+  `dot-overrides.json` and `yahoo_common.load_ledger()` lays them over bank-ledger.json (only weeks the ledger has), so the
+  Dot Pot + bank follow within ~30 min; Undo deletes the row and the bot's pick comes back.
+  Squid Game: Needs you (picks owed, double picks, tie-breaks), Set a duel (any week, any two teams; squid_pick), Send a team out
+  (`squid_rulings` out-<w>), each with a Remove list. No season log here (it's on the Squid Game page). Add other hand jobs as folds.
 - `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
+- `src/pages/draft/index.astro` + `[year].astro` + `src/lib/draft-page.js` + `src/styles/draft.css` — The Draft, built at build time
+  from 440-data `history/drafts.json` (synced to src/data/live). Draft Home (/draft/): the owner's title lockup (THE DRAFT + laptop
+  and cans, `src/components/draft-art/laptop.svg`, centered, no rule), small gray labels for Results by Year (folders,
+  `src/components/DraftFolders.astro`, one sideways-scrolling row, edges fade) and Results by Team (12 faces A-Z, each opens
+  /draft/team/<key>/ = `src/pages/draft/team/[key].astro`: the drawer's draft profile on its own page, on a gray panel, with a face
+  strip (DRAFT HOME first) + ◀ ▶ arrows that swap managers in place, no reload, the address follows; never sends you to the profile;
+  draft-profile CSS lives in `src/styles/draft-profile.css`, shared with the drawer; Draft Selections names link there too), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
+  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; titles just "Best picks" / "Worst picks" (drawer too); rows = the drawer's Best/Worst rows, both in Madefor caps (owner: less Rotundo): pill, name ("C. McCaffrey" when tight), manager (darker gray #4f4f4d) · year · pick · team, "RB4 -> RB1" note (posRanks in draft-value.js, shared), grade; iPad/phones tuck the note under the grade and drop the place numbers (the drawer does the same under a 1000px box); phones: smaller row type (name 12.5px, lines 10px, pill 34x19, grade 38x22) on both; a name too long even as "C. McCaffrey" wraps to two lines (tiny phones), never cut; the pick line wraps; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
+  injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (tiles, two across, gray-50 #fafaf9 with a 3px #e4e4e4
+  edge, #bababa rule under the year, PICK GRADE pill top right, the owner's drawing standing on the tile's bottom edge, last name
+  in Rotundo + NFL team, position spelled out in a long pill, MANAGER name; newest 6, Show all; drawings = 440-data
+  `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no drawing = empty spot). Pick grades = the profile
+  drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
+  in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
+  `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
+  where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
+  manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

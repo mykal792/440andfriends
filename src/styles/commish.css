@@ -1,0 +1,147 @@
+/* Settings > Commissioner (src/lib/commish.js). Gray panels like the alert cards; white rows inside. */
+#cm{display:flex;flex-direction:column;gap:18px}
+#cm[hidden]{display:none}
+.cm-card{background:var(--panel);border-radius:22px;padding:22px clamp(16px,4vw,28px);container-type:inline-size}
+.cm-no{margin:0;padding:16px 18px;border-radius:16px;background:var(--panel);color:#6f6f6c}
+.cm-card .cm-no{padding:0;background:none}
+.cm-warn{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 3px #ff697b;font-size:14px;line-height:1.45}
+.cm-fold{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:0;margin:0;color:var(--ink);cursor:pointer;text-align:left;font:inherit;min-height:34px}
+.cm-fold .cm-note{margin-left:auto;font-size:13px;color:#6f6f6c;text-align:right}
+.cm-fold > .cm-drop{flex:none;width:9px;height:15px;transform:rotate(-90deg);transition:transform .25s}
+.cm-fold[aria-expanded=true] > .cm-drop{transform:rotate(90deg)}
+@media (hover:hover){.cm-fold:hover .cm-h2{color:#000}.cm-fold:hover > .cm-drop path{fill:var(--ink)}}
+.cm-body{margin-top:16px}
+.cm-body[hidden]{display:none}
+.cm-body > .cm-h3:first-child{margin-top:4px}
+.cm-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:32px}
+.cm-h2{margin:0;font:400 22px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.cm-h3{margin:26px 0 10px;padding-bottom:9px;border-bottom:2px solid #d4d4d2;font:400 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.cm-sub{margin:8px 0 0;font-size:14px;line-height:1.45;color:#6f6f6c}
+.cm-h3 + .cm-sub{margin-top:0}
+.cm-lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:#6f6f6c;margin:0 0 6px}
+.cm-lbl span{font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
+.cm-phase{margin-left:auto;font-size:13px;color:#6f6f6c}
+.cm-nfix{display:inline-block;margin-left:6px;padding:3px 9px;border-radius:999px;background:#8aebc1;color:var(--ink);font-size:12px;font-weight:600}
+
+/* (i) button, DESIGN.md > Info buttons (white here: it sits on the gray panel) */
+.cm-card .ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:#fff;color:#6f6f6c;padding:0;display:grid;place-items:center;cursor:pointer}
+.cm-card .ib svg{width:10px;height:10px}
+.cm-card .ib[aria-expanded=true]{background:var(--ink);color:#fff}
+@media (hover:hover){.cm-card .ib:hover{background:#8aebc1;color:var(--ink)}}
+.cm-card .ib-box{margin:12px 0 0;padding:12px 16px;border-radius:14px;background:#fff;font-size:14px;line-height:1.5}
+.cm-card .ib-box p{margin:0}.cm-card .ib-box p + p{margin-top:8px}
+
+/* buttons: white with a 3px edge; dark = the one that saves */
+.cm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font:400 13px/1 var(--display);letter-spacing:.05em;padding:11px calc(16px - .05em) 11px 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 3px #e4e4e4;text-transform:uppercase}
+.cm-btn.dark{background:var(--ink);color:#fff;box-shadow:none}
+.cm-btn.sm{padding:8px calc(12px - .05em) 8px 12px;font-size:11px}
+.cm-btn:disabled{opacity:.4;cursor:default}
+@media (hover:hover){.cm-btn:not(:disabled):hover{box-shadow:inset 0 0 0 3px var(--ink)}.cm-btn.dark:not(:disabled):hover{background:#333;color:#8aebc1;box-shadow:none}}
+.cm-btn .cm-drop{width:7px;height:12px;transform:rotate(-90deg);transition:transform .25s}
+.cm-btn[aria-expanded=true] .cm-drop{transform:rotate(90deg)}
+.cm-msg{font-size:13px;color:#333}
+.cm-msg.bad{color:#d43a4e}
+.cm-flash{margin:6px 0 0;padding:9px 14px;border-radius:12px;background:#8aebc155;font-size:13px}
+
+/* faces */
+.cm-av{flex:none;display:block;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#e4e4e4}
+.cm-av svg{display:block;width:100%;height:100%}
+.cm-av.sm{width:32px;height:32px}
+.cm-ini{display:grid;place-items:center;font:400 13px/1 var(--display);color:#6f6f6c}
+.cm-blank{background:#e4e4e4}
+
+/* Dot Pot: week stepper (the Dot Pot page's arrows) */
+.cm-step{margin-left:auto;display:flex;align-items:center;gap:4px}
+.cm-wk{min-width:84px;text-align:center;font:400 17px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.cm-go{width:32px;height:32px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.cm-go svg{width:8px;height:13px}
+.cm-go.nx svg{transform:rotate(180deg)}
+.cm-go:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.cm-go:not(:disabled):hover{background:#8aebc1}.cm-go:not(:disabled):hover path{fill:var(--ink)}}
+
+/* one white row per position */
+[data-pos=QB]{--c:#ed402e}[data-pos=RB]{--c:#0c9bd7}[data-pos=WR]{--c:#2eb57b}[data-pos=TE]{--c:#f4862c}
+.cmd-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.cmd-row{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 12px 10px 12px;min-height:64px}
+.cmd-row.open{border-radius:16px 16px 0 0}
+.cm-posc{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;font:400 12px/1 var(--display);letter-spacing:.03em}
+[data-pos=WR] .cm-posc,[data-pos=TE] .cm-posc{color:var(--ink)}
+@supports (text-box:trim-both cap alphabetic){.cm-posc,.cm-wkc{text-box:trim-both cap alphabetic}}
+.cmd-faces{display:flex}
+.cmd-faces .cm-av + .cm-av{margin-left:-10px;box-shadow:0 0 0 2px #fff}
+.cmd-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cmd-who b{font-weight:600;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
+.cmd-who small{font-size:14px;color:#6f6f6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-pts{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.cm-tag{flex:none;padding:5px calc(9px - .06em) 5px 9px;border-radius:999px;background:#8aebc1;color:var(--ink);font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+
+/* the edit panel, under its row */
+.cmd-edit{background:#fff;border-radius:0 0 16px 16px;margin-top:-8px;padding:4px 16px 18px;border-top:0}
+.cmd-edit::before{content:"";display:block;height:2px;background:#e4e4e4;margin:0 0 14px}
+.cmd-edit > .cm-lbl{margin-top:16px}
+.cmd-edit > .cm-lbl:first-of-type{margin-top:0}
+.cmd-cands{display:flex;flex-direction:column}
+.cmd-cand{display:grid;grid-template-columns:32px minmax(70px,.8fr) minmax(0,1.6fr) auto;align-items:center;gap:12px;width:100%;border:0;background:none;padding:7px 10px;border-radius:12px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.cmd-cand{position:relative}
+.cmd-cand + .cmd-cand::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:#e4e4e4}
+.cmd-cand.on::before,.cmd-cand.on + .cmd-cand::before{display:none}
+.cmd-cand b{font-weight:600;letter-spacing:.03em;font-size:13px}
+.cmd-cand span:not(.cm-av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-cand.on{background:#8aebc166;box-shadow:inset 0 0 0 3px #8aebc1}
+@media (hover:hover){.cmd-cand:not(.on):hover{background:#8aebc133}}
+.cmd-mgrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cmd-mgr{display:flex;align-items:center;gap:9px;border:0;background:none;padding:6px 10px 6px 6px;border-radius:999px;box-shadow:inset 0 0 0 3px #e4e4e4;font:inherit;font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--ink);cursor:pointer;min-width:0;text-align:left}
+.cmd-mgr span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-mgr.on{background:#8aebc166;box-shadow:inset 0 0 0 3px #8aebc1}
+.cmd-mgr .cm-av.sm{width:28px;height:28px}
+@media (hover:hover){.cmd-mgr:not(.on):hover{background:#8aebc133}}
+.cmd-fields{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;margin-top:16px}
+.cmd-fields label,.cm-form label{display:block;min-width:0}
+.cm-card input,.cm-card select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);padding:10px 14px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;min-height:46px}
+.cm-card select{appearance:none;-webkit-appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9.3 15.6'%3E%3Cpath transform='rotate(-90 4.65 7.8)' d='M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z' fill='%23c4c4c4'/%3E%3C/svg%3E") no-repeat right 14px center/8px 13px;cursor:pointer}
+.cm-card input:focus,.cm-card select:focus{outline:none;border-color:#8aebc1}
+.cm-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.cm-was{margin:12px 0 0;font-size:13px;color:#6f6f6c}
+
+/* Squid Game */
+.cm-todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cm-todo li{background:#fff;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.45}
+.cm-todo p{margin:0}
+.cm-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cm-form{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px}
+#cmOut{grid-template-columns:130px minmax(0,1fr) minmax(0,1.4fr) auto}
+.cm-form .cm-btn{min-height:46px}
+.cm-form .cm-msg{grid-column:1/-1}
+.cm-form .cm-msg:empty{display:none}
+.cm-rows{list-style:none;margin:14px 0 0;padding:4px 16px;background:#fff;border-radius:16px}
+.cm-rows li{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:15px}
+.cm-rows li + li{border-top:1px solid #e4e4e4}
+.cm-wkc{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e4e4e4;font:400 12px/1 var(--display)}
+.cm-line{flex:1;min-width:0}
+.cm-line b{font-weight:600;letter-spacing:.02em}
+.cm-line i{color:#6f6f6c;font-style:normal;font-size:13px;margin-left:4px}
+
+/* narrow card: forms stack, the save button runs full width */
+@container (max-width:520px){
+  .cm-form,#cmOut{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .cm-form label:first-child{grid-column:1/-1}
+  .cm-form label.wide{grid-column:1/-1}
+  #cmOut label:first-child{grid-column:auto}
+  .cm-form .cm-btn{grid-column:1/-1}
+  .cmd-cand{grid-template-columns:32px minmax(0,1fr) auto;gap:4px 10px}
+  .cmd-cand b{grid-column:2}
+  .cmd-cand span:not(.cm-av):not(.cm-pts){grid-column:2;grid-row:2;font-size:13px;color:#6f6f6c}
+  .cmd-cand .cm-av{grid-row:1/3}
+  .cmd-cand .cm-pts{grid-column:3;grid-row:1/3}
+  .cmd-fields{grid-template-columns:minmax(0,1fr) 100px}
+  .cm-step{margin-left:0;flex:1;justify-content:space-between}
+  .cm-fold .cm-h2{font-size:19px;white-space:nowrap}
+  .cm-fold .cm-note{font-size:12px}
+  .cm-wk{flex:1}
+  .cm-hd .cm-phase{margin-left:0;width:100%}
+  .cmd-row{gap:10px;padding:10px}
+  .cmd-row .cmd-faces{display:none}
+  .cmd-row .cmd-open{padding:8px calc(11px - .05em) 8px 11px;font-size:11px;gap:6px}
+  .cmd-row .cm-tag{display:none}
+  .cmd-row.fixed .cm-posc{box-shadow:0 0 0 3px #fff,0 0 0 6px #8aebc1}
+}
