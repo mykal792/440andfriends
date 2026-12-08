@@ -190,6 +190,8 @@ const f2 = (n) => Number(n).toFixed(2);
             <small>Showing</small>
             <button type="button" class="bn-mb" aria-expanded="false" aria-controls="bn-ml"><span id="bn-mn">Pick yourself</span><Fragment set:html={DROP} /></button>
             <div class="bn-yl bn-ml" id="bn-ml" hidden>{MINE.map((m) => <button type="button" data-k={m.key}><Fragment set:html={face(m.key, 'bn-av sm')} /><span>{m.name}</span></button>)}</div>
+            {MINE.map((m) => { const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, amt = m.season.catAmt + m.season.highAmt;
+              return <span class="bn-msum" data-k={m.key} hidden>{YEAR}: {pl(m.season.cats, 'bonus').replace('bonuss', 'bonuses')}, {pl(m.season.highs, 'high score')}{amt ? ` ($${amt})` : ''} · {m.allTime.cats + m.allTime.highs} all-time</span>; })}
           </div>
           {MINE.map((m) => (
             <div class="bn-mstats" data-k={m.key} hidden>
@@ -199,6 +201,7 @@ const f2 = (n) => Number(n).toFixed(2);
               <div><small>All-time high scores</small><b>{m.allTime.highs}</b><em>since {firstYear}</em></div>
             </div>
           ))}
+          <button type="button" class="bn-mtog" aria-expanded="false" hidden><span>Details</span><Fragment set:html={DROP} /></button>
         </div>
         <template id="bn-mfaces">{MINE.map((m) => <span data-k={m.key} set:html={face(m.key, 'bn-av lg')}></span>)}</template>
         <p class="bn-mine-none" id="bn-mine-none">Log in, or pick yourself, to see what you've won and what you're still chasing.</p>
@@ -356,10 +359,11 @@ if (root) {
   });
   const pick = (k: string) => {
     const card = root.querySelector(`.bn-mine[data-k="${k}"]`) as HTMLElement | null; if (!card) return;
-    me = k; root.querySelectorAll('.bn-mine, .bn-mstats').forEach((c) => ((c as HTMLElement).hidden = (c as HTMLElement).dataset.k !== k));
+    me = k; root.querySelectorAll('.bn-mine, .bn-mstats, .bn-msum').forEach((c) => ((c as HTMLElement).hidden = (c as HTMLElement).dataset.k !== k));
     const f = (document.getElementById('bn-mfaces') as HTMLTemplateElement | null)?.content.querySelector(`[data-k="${k}"]`);
     if (f) document.getElementById('bn-mface')!.innerHTML = f.innerHTML;
     root.querySelector('.bn-mine-card')?.classList.add('picked');
+    (root.querySelector('.bn-mtog') as HTMLElement).hidden = false;
     document.getElementById('bn-mine-none')!.hidden = true;
     document.getElementById('bn-mn')!.textContent = ml?.querySelector(`[data-k="${k}"] span`)?.textContent || k;
     ml?.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.k === k));
@@ -373,6 +377,9 @@ if (root) {
   if (want) pick(want);
   import('../lib/supabase.js').then(({ currentMember }) => currentMember()).then((m: any) => { if (m?.key && !new URLSearchParams(location.search).get('me')) pick(m.key); }).catch(() => {});
   (window as any).__bnMark = mark;
+  // folded by default: one line of totals; Details opens the rest
+  const mtog = root.querySelector('.bn-mtog') as HTMLElement | null, mcard = root.querySelector('.bn-mine-card') as HTMLElement | null;
+  mtog?.addEventListener('click', () => { const o = !mcard!.classList.contains('open'); mcard!.classList.toggle('open', o); mtog.setAttribute('aria-expanded', String(o)); mtog.querySelector('span')!.textContent = o ? 'Hide' : 'Details'; });
 
   // Weekly Winners panel: corner = the card's corner radius + the panel's side margin
   const ww = root.querySelector('.bn-ww') as HTMLElement | null;
@@ -573,7 +580,15 @@ if (root) {
   .bn-num.m{font-weight:400;color:var(--mute);font-size:14px}
 
   /* your bonuses */
-  .bn-mine-card{border:3px solid var(--ink);border-radius:22px;padding:18px 22px;background:#fff}
+  .bn-mine-card:not(.open) .bn-mine,.bn-mine-card:not(.open) .bn-mstats,.bn-mine-card.open .bn-msum{display:none !important}
+  .bn-msum{font-size:13.5px;color:var(--mute);margin-top:4px}
+  .bn-msum[hidden]{display:none}
+  .bn-mtog{margin-left:auto;align-self:center;flex:none;display:flex;align-items:center;gap:8px;border:3px solid var(--panel);background:#fff;border-radius:999px;padding:8px 12px 8px calc(16px - .04em);cursor:pointer;font:400 14px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+  .bn-mtog[hidden]{display:none}
+  .bn-mtog svg{width:8px;height:12px;color:#c4c4c4;transform:rotate(-90deg);transition:transform .25s}
+  .bn-mtog[aria-expanded=true] svg{transform:rotate(90deg)}
+  @media (hover:hover){.bn-mtog:hover{border-color:var(--mint)}}
+  .bn-mine-card{border:3px solid var(--panel);border-radius:22px;padding:18px 22px;background:#fff}
   .bn-who-pick{position:relative;display:grid;gap:4px;justify-items:start;min-width:0}
   .bn-who-pick small{font:400 10.5px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .bn-mb{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;cursor:pointer;font:400 26px/1 var(--R);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
@@ -639,7 +654,7 @@ if (root) {
     .bn-ww .s4-wc-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
     .bn-pl{column-gap:28px}
     .bn-mhead{flex-wrap:wrap;row-gap:16px}
-    .bn-mstats{flex:1 1 100%}
+    .bn-mstats{flex:1 1 100%;order:5}
     .bn-badges{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:12px}
   }
   /* phones */
@@ -652,7 +667,10 @@ if (root) {
     .bn-mine-card:not(.picked) .bn-mb{font-size:16px}
     .bn-ccs i{display:none}
     .bn-ccr{padding:5px 0}
-    .bn-mhead{gap:14px;row-gap:14px}
+    .bn-mhead{gap:14px;row-gap:14px;flex-wrap:wrap}
+    .bn-who-pick{flex:1 1 0}
+    .bn-mtog{padding:0;width:40px;height:40px;justify-content:center;align-self:flex-start;margin-top:10px}
+    .bn-mtog span{display:none}
     .bn-mhead .bn-av.lg{width:60px;height:60px}
     .bn-mstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .bn-mstats b{font-size:22px}
