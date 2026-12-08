@@ -20,6 +20,12 @@ const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2
 
 let root, started = false;
 
+// each section folds (closed by default; what's open is kept on this device)
+const OPEN = (() => { try { return JSON.parse(localStorage.getItem('cm-open') || '{}'); } catch { return {}; } })();
+const fold = (key, title, note) => `<button type="button" class="cm-fold" data-fold="${key}" aria-expanded="${!!OPEN[key]}" aria-controls="cmb-${key}">
+  <h2 class="cm-h2">${title}</h2><span class="cm-note">${note}</span>${DROP}</button>`;
+const body = (key, html) => `<div class="cm-body" id="cmb-${key}"${OPEN[key] ? '' : ' hidden'}>${html}</div>`;
+
 // faces + names, drawn at build time into <template id="cmFaces"> (settings.astro)
 const FACES = {}, NAMES = {};
 let faceN = 0;
@@ -101,9 +107,8 @@ function drawDots() {
   const box = document.getElementById('cmDots');
   const w = D.week, i = D.weeks.indexOf(w);
   const nFix = Object.values(D.fix).reduce((a, f) => a + Object.keys(f).length, 0);
-  box.innerHTML = `
+  box.innerHTML = fold('dots', 'Dot Pot', nFix ? `<span class="cm-nfix">${nFix} fix${nFix > 1 ? 'es' : ''}</span>` : `Through Week ${D.weeks.at(-1) || '—'}`) + body('dots', `
     <div class="cm-hd">
-      <h2 class="cm-h2">Dot Pot</h2>
       <button class="ib" type="button" aria-expanded="false" aria-controls="cmDotsHow" aria-label="How Dot Pot fixes work">${I_MARK}</button>
       <span class="cm-step">
         <button type="button" class="cm-go" data-dw="-1" aria-label="Earlier week"${i > 0 ? '' : ' disabled'}>${DROP}</button>
@@ -117,8 +122,8 @@ function drawDots() {
       <p>Only settled weeks are here. A week settles itself once its games are final.</p>
     </div>
     ${D.dbOk ? '' : '<p class="cm-warn">The database update for this (024) hasn\'t been run yet, so a fix can\'t be saved. Run it from GitHub: Actions, Database update, apply.</p>'}
-    <p class="cm-sub">Who got each dot. Tap Change to give one to someone else.${nFix ? ` <span class="cm-nfix">${nFix} fix${nFix > 1 ? 'es' : ''} this season</span>` : ''}</p>
-    <div class="cmd-list">${POS.map((p) => dotRow(w, p)).join('')}</div>`;
+    <p class="cm-sub">Who got each dot. Tap Change to give one to someone else.</p>
+    <div class="cmd-list">${POS.map((p) => dotRow(w, p)).join('')}</div>`);
 }
 
 function dotRow(w, p) {
@@ -232,8 +237,7 @@ function drawSq() {
   const tieRulings = RULINGS.filter((r) => !r.key.startsWith('out-'));
   const pickWeek = R.picks[0]?.forWeek || S.week;
 
-  document.getElementById('cmSquid').innerHTML = `
-    <div class="cm-hd"><h2 class="cm-h2">Squid Game ${S.season}</h2><span class="cm-phase">${phase}</span></div>
+  document.getElementById('cmSquid').innerHTML = fold('squid', `Squid Game ${S.season}`, todo.length ? `<span class="cm-nfix">${todo.length} need${todo.length > 1 ? '' : 's'} you</span>` : phase) + body('squid', `
     ${sqDbOk ? '' : '<p class="cm-warn">The Squid Game database update (023) hasn\'t been run yet, so nothing here can be saved. Run it from GitHub: Actions, Database update, apply.</p>'}
 
     <h3 class="cm-h3">Needs you</h3>
@@ -263,7 +267,7 @@ function drawSq() {
     ${outRulings.length || tieRulings.length ? `<ul class="cm-rows">${outRulings.map((r) => `<li><span class="cm-wkc">${r.key.slice(4)}</span><span class="cm-line"><b>${esc(sqName(r.winner))}</b> goes out${r.note ? ` <i>${esc(r.note)}</i>` : ''}</span>
       <button type="button" class="cm-btn sm" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}
       ${tieRulings.map((r) => `<li><span class="cm-wkc">${esc((r.key.match(/\d+/) || ['·'])[0])}</span><span class="cm-line"><b>${esc(sqName(r.winner))}</b> won the tie-break</span>
-      <button type="button" class="cm-btn sm" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}</ul>` : ''}`;
+      <button type="button" class="cm-btn sm" data-del-rule="${esc(r.key)}">Remove</button></li>`).join('')}</ul>` : ''}`);
 }
 
 /* ------------------------------------------------------------------ events */
@@ -271,6 +275,11 @@ async function onClick(e) {
   const ib = e.target.closest('.ib');
   if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fold) {
+    const k = b.dataset.fold, o = !OPEN[k]; OPEN[k] = o;
+    try { localStorage.setItem('cm-open', JSON.stringify(OPEN)); } catch {}
+    b.setAttribute('aria-expanded', o); document.getElementById(`cmb-${k}`).hidden = !o; return;
+  }
   // Dot Pot
   if (b.dataset.dw) { const i = D.weeks.indexOf(D.week) + +b.dataset.dw; if (D.weeks[i]) { D.week = D.weeks[i]; D.open = null; drawDots(); loadCands(D.week); } return; }
   if (b.dataset.open) return openDot(b.dataset.open);
