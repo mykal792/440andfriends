@@ -353,10 +353,10 @@ const left = META.weeks - META.settled;
   .dpl-list .pt{font:400 18px/1 var(--R);text-align:right;font-variant-numeric:tabular-nums}
   .dpl-list li.empty{color:#c4c4c1}
   .blank{visibility:hidden}
-  /* you (signed in): your name in a mint pill, charcoal text; your face gets a mint ring */
-  .dpl-mg .me,.dpl-list b.me{display:inline-block;max-width:100%;box-sizing:border-box;background:var(--mint,#8aebc1);color:#333;border-radius:999px;padding:4px 9.5px 4px 10px;line-height:1;vertical-align:middle}
+  /* you (signed in): your name in a pill tinted with the row's position color, charcoal text; your face gets a ring in that tint */
+  .dpl-mg .me,.dpl-list b.me{display:inline-block;max-width:100%;box-sizing:border-box;background:rgba(var(--rgb),.16);color:#333;border-radius:999px;padding:4px 9.5px 4px 10px;line-height:1;vertical-align:middle}
   .dpl .me a{color:inherit}
-  .dpl-face.me .dpl-av{box-shadow:0 0 0 3px #8aebc1}
+  .dpl-face.me .dpl-av{box-shadow:0 0 0 3px rgba(var(--rgb),.4)}
   .dp-none{margin:12px;color:var(--mute);font-size:14px}
   .dp-week{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:20px;padding:14px 12px;border-top:1px solid var(--panel)}
   .dp-h2 + .dp-week{border-top:0}
