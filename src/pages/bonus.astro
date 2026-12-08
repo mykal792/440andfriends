@@ -190,8 +190,8 @@ const f2 = (n) => Number(n).toFixed(2);
             <small>Showing</small>
             <button type="button" class="bn-mb" aria-expanded="false" aria-controls="bn-ml"><span id="bn-mn">Pick yourself</span><Fragment set:html={DROP} /></button>
             <div class="bn-yl bn-ml" id="bn-ml" hidden>{MINE.map((m) => <button type="button" data-k={m.key}><Fragment set:html={face(m.key, 'bn-av sm')} /><span>{m.name}</span></button>)}</div>
-            {MINE.map((m) => { const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, amt = m.season.catAmt + m.season.highAmt;
-              return <span class="bn-msum" data-k={m.key} hidden>{YEAR}: {pl(m.season.cats, 'bonus').replace('bonuss', 'bonuses')}, {pl(m.season.highs, 'high score')}{amt ? ` ($${amt})` : ''} · {m.allTime.cats + m.allTime.highs} all-time</span>; })}
+            {MINE.map((m) => (
+              <span class="bn-msum" data-k={m.key} hidden>{YEAR}: {m.season.cats} {m.season.cats === 1 ? 'bonus' : 'bonuses'}</span>))}
           </div>
           {MINE.map((m) => (
             <div class="bn-mstats" data-k={m.key} hidden>
@@ -626,7 +626,9 @@ if (root) {
   .bn-chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:3px 10px 3px 3px;font-size:12.5px}
   .bn-ic.xs{width:22px;height:22px}
   /* the picked member, everywhere on the page */
-  .bn-lr.me,.bn-pr.me,.bn-prow.me{background:var(--mintp);box-shadow:-10px 0 0 var(--mintp),10px 0 0 var(--mintp)}
+  /* a rounded mint bar; it takes the place of the rules above and below it */
+  .bn-lr.me,.bn-pr.me,.bn-prow.me{background:var(--mintp);border-radius:12px;margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px;border-top:0 !important;margin-top:1px}
+  .bn-lr.me+.bn-lr,.bn-pr.me+.bn-pr,.bn-prow.me+.bn-prow{border-top:0 !important;margin-top:1px}
   .bn-ccs.me{background:var(--mintp)}
   .bn-ccs.me .bn-av{box-shadow:0 0 0 3px var(--mint)}
 
