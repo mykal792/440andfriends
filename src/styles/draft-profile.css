@@ -41,6 +41,13 @@
   .dp-list .dp-grade{grid-area:grade;justify-self:end;align-self:end}
   .dp-list .dp-mv{grid-area:mv;justify-self:end;align-self:start}
 }
+/* phones: smaller type in the Best / Worst rows (matches The Draft page on phones) */
+@container (max-width:499.9px){
+  .dp-list .dp-who b{font-size:12.5px}
+  .dp-list .dp-who small,.dp-list .dp-mv{font-size:10px}
+  .dp-list .dp-pill{--h:19px;width:34px;font-size:9px}
+  .dp-list .dp-grade{width:38px;height:22px;font-size:11.5px}
+}
 @container (max-width:499.9px){.dp-list li{min-height:calc(42*var(--u));padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u));box-sizing:border-box}.dp-who{gap:calc(3*var(--u))}}
 .dp-list .dp-pill{--h:max(calc(13*var(--u)),22px);width:max(calc(24*var(--u)),40px);font-size:max(calc(6.2*var(--u)),10px)}
 .dp-who{flex:1;min-width:0;display:grid;gap:calc(2.4*var(--u))}
