@@ -34,18 +34,23 @@ if (btn && box) {
     const n = Math.round(((wall.Rt - wall.L) / (2 * R)) * 1.6 / 4) * 4;
     for (let i = 0; i < n; i++) {
       // straight down out of the button, a little spray so they don't fall in one file
-      dots.push({ x: wall.bx + (Math.random() - 0.5) * 6, y: wall.by, vx: (Math.random() - 0.5) * 260, vy: 350 + Math.random() * 250, c: COLORS[i % COLORS.length], r: R * (0.82 + Math.random() * 0.36), delay: i * 0.025, inside: false });   // sizes vary a little, so piles fold over instead of lining up
+      dots.push({ x: wall.bx + (Math.random() - 0.5) * 6, y: wall.by, vx: (Math.random() - 0.5) * 320, vy: 900 + Math.random() * 500, c: COLORS[i % COLORS.length], r: R * (0.82 + Math.random() * 0.36),
+        // sizes vary a little and each dot rolls a little differently, so piles fold over instead of lining up
+        f: 0.988 + Math.random() * 0.011, k: 0.85 + Math.random() * 0.3, age: 0, delay: i * 0.025, inside: false });
     }
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
   }
 
-  const E_WALL = 0.4, E_DOT = 0.4;   // how much bounce is kept (0 = dead stop, 1 = forever)
+  const E_DOT = 0.45;   // how much bounce is kept between dots (0 = dead stop, 1 = forever)
+  // walls: lively for the first second and a half (the pour bounces around), then calmer. The floor is a bit
+  // bumpy: a dot rolling fast gets small random hops, so a line of dots breaks up instead of sliding as one
   function walls(d) {
-    const R = d.r;
-    if (d.x < wall.L + R) { d.x = wall.L + R; if (d.vx < 0) d.vx = -d.vx * E_WALL; d.vy *= 0.995; }
-    if (d.x > wall.Rt - R) { d.x = wall.Rt - R; if (d.vx > 0) d.vx = -d.vx * E_WALL; d.vy *= 0.995; }
-    if (d.y < wall.T + R) { d.y = wall.T + R; if (d.vy < 0) d.vy = -d.vy * E_WALL; d.vx *= 0.995; }
-    if (d.y > wall.B - R) { d.y = wall.B - R; if (d.vy > 0) d.vy = -d.vy * E_WALL; d.vx *= 0.995; }
+    const R = d.r, e = d.age < 1.5 ? 0.72 : 0.45;
+    const hop = (v) => (Math.abs(v) > 40 ? Math.random() * Math.abs(v) * 0.14 : 0);
+    if (d.x < wall.L + R) { d.x = wall.L + R; if (d.vx < 0) d.vx = -d.vx * e; d.vx += hop(d.vy); d.vy *= d.f; }
+    if (d.x > wall.Rt - R) { d.x = wall.Rt - R; if (d.vx > 0) d.vx = -d.vx * e; d.vx -= hop(d.vy); d.vy *= d.f; }
+    if (d.y < wall.T + R) { d.y = wall.T + R; if (d.vy < 0) d.vy = -d.vy * e; d.vy += hop(d.vx); d.vx *= d.f; }
+    if (d.y > wall.B - R) { d.y = wall.B - R; if (d.vy > 0) d.vy = -d.vy * e; d.vy -= hop(d.vx); d.vx *= d.f; }
   }
   function bump() {
     for (let i = 0; i < dots.length; i++) {
@@ -77,7 +82,8 @@ if (btn && box) {
       for (const d of dots) {
         if (d.delay > 0) { d.delay -= h; continue; }
         // in flight from the button: plain gravity down until it drops inside the box
-        const ax = d.inside ? gx * G : 0, ay = d.inside ? gy * G : G;
+        d.age += h;
+        const ax = d.inside ? gx * G * d.k : 0, ay = d.inside ? gy * G * d.k : G;
         d.vx += ax * h; d.vy += ay * h;
         d.vx *= 0.9995; d.vy *= 0.9995;
         d.x += d.vx * h; d.y += d.vy * h;
