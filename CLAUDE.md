@@ -144,9 +144,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   per word (BEAT 600ms) "Rock… Paper… Scissors…" (small hop, hand changes), "Shoot!" lands the real throws, result an extra
   beat later. Match chat (migration 025, `rps_messages`, only the two players read it; sent through `rps_say(mid, msg,
   with_throw)`): under the Answer/Send button; text in the box when you throw goes with the throw ("with his Rd 8 throw"),
-  the arrow/Enter sends it alone (bell notice "said: “…”"; one sent with a throw is added to the throw's notice).
+  the arrow/Enter sends it alone. Chat sends NO bell notices (owner): the card's chat icon dot and a dot on "Match chat" show new ones.
   rps_load gives `chat` {n, last, by}; cards show a chat count + unread dot (localStorage `rps-chat-seen`). Card scores:
   20px number, leader in a 32px charcoal circle.
+  Bell (Header.astro): RPS notices = RPS pill + one short line (`rpsLine`: "Your turn vs X", "X challenged you", ...), no
+  badge on the face. Migration 026: `notifications.rps_match` (trigger fills it) and the "answered round" notice folds into
+  the next "threw first" one ("your turn in round N"). A notice for a match waiting on you gets a Throw pill; tapping an
+  RPS notice opens that match's pop-up on the page you're on (`src/lib/rps-quick.js` loads rps.js in pop-up-only mode,
+  data-quick; `window.S4Rps.open(id)`). Other notices save the read before leaving the page. The header remembers the
+  signed-in member per device (localStorage `s4-me`, inline script after the header) so LOG IN doesn't flash.
 - `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
   4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
