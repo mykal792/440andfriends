@@ -3,6 +3,7 @@
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
 import Base from '../../layouts/Base.astro';
+import Payouts from '../../components/Payouts.astro';
 // one file, two pages: /standings/ (tabs) and /standings/past/ (Past Standings, one season at a time)
 export function getStaticPaths() { return [{ params: { view: undefined } }, { params: { view: 'past' } }]; }
 const PASTPAGE = Astro.params.view === 'past';
@@ -96,7 +97,10 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
 <Base title={PASTPAGE ? 'Past Standings' : 'Standings'}>
   <div class="st ar" data-year={META.year}>
     <div class="st-top">
-      <h1 class="st-h1"><span class="st-yr" aria-live="polite">{PASTPAGE ? PAST[0]?.year : META.year}</span> Standings</h1>
+      <div class="st-ttl">
+        <h1 class="st-h1"><span class="st-yr" aria-live="polite">{PASTPAGE ? PAST[0]?.year : META.year}</span> Standings</h1>
+        <button type="button" class="st-pay" data-payouts aria-label="Payouts"><i>$</i><span>Payouts</span></button>
+      </div>
       <div class="st-seg" role="tablist"><span class="thumb"></span>{TABS.map(([k, l]) => <button class={k === TAB0 ? 'on' : undefined} data-tab={k}>{l}</button>)}</div>
     </div>
     <section class="st-card" data-pane="table" hidden={TAB0 !== 'table'} data-po={META.playoff}>
@@ -338,6 +342,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       ))}
     </section>
   </div>
+  <Payouts />
 </Base>
 
 <script>
@@ -589,6 +594,11 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .st{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--soft2:#fafaf9;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;--loss:#ff697b;--gold:#f6c835;
     --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M);
     width:min(100%,1200px);margin:0 auto 96px}
+  .st-ttl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .st-pay{display:inline-flex;align-items:center;gap:7px;border:3px solid #e4e4e4;background:#fff;border-radius:999px;padding:4px calc(12px - .05em) 4px 4px;cursor:pointer;font:400 13px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#333}
+  .st-pay i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#8aebc1;display:grid;place-items:center;font:400 13px/1 var(--R)}
+  @media (hover:hover){.st-pay:hover{border-color:#8aebc1}}
+  .st-ttl{flex-wrap:nowrap;gap:10px}.st-pay{padding:3px}.st-pay span{display:none}.st-pay i{width:26px;height:26px;font-size:15px}
   .st-top{display:flex;align-items:end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:22px}
   .st-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
   /* like the home widget's title: the year smaller (about 2/3), light gray here instead of mint */
