@@ -299,7 +299,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   from 440-data `history/drafts.json` (synced to src/data/live). Draft Home (/draft/): the owner's title lockup (THE DRAFT + laptop
   and cans, `src/components/draft-art/laptop.svg`, centered, no rule), small gray labels for Results by Year (folders,
   `src/components/DraftFolders.astro`, one sideways-scrolling row, edges fade) and Results by Team (12 faces A-Z, each opens
-  /profiles/<key>/#draft = the profile with its DRAFT drawer open), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
+  /draft/team/<key>/ = `src/pages/draft/team/[key].astro`: the drawer's draft profile on its own page, on a gray panel, with a face
+  strip (DRAFT HOME first) + ◀ ▶ arrows that swap managers in place, no reload, the address follows; never sends you to the profile;
+  draft-profile CSS lives in `src/styles/draft-profile.css`, shared with the drawer; Draft Selections names link there too), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
   switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
   injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (tiles, two across, gray-50 #fafaf9 with a 3px #e4e4e4
   edge, #bababa rule under the year, PICK GRADE pill top right, the owner's drawing standing on the tile's bottom edge, last name

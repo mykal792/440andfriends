@@ -12,6 +12,8 @@ import { YEARS, draftYear, POS_COLOR, posLabel } from '../../lib/draft-page.js';
 import { allMembers } from '../../data/members.js';
 import season from '../../data/live/season.json';
 import '../../styles/draft.css';
+// the owner's laptop + cans, the same lockup as his flip-card board's header (years without flip cards)
+import laptop from '../../components/draft-art/laptop.svg?raw';
 
 export function getStaticPaths() {
   let cards = [];
@@ -34,8 +36,8 @@ const anyStar = D.rounds.some((r) => r.some((p) => p.star));
     <DraftFolders current={year} />
 
     {cards
-      ? <div class="dr-cards"><Widget file={`draft-${year}-first-round.html`} id="dr-first" label={`${year} first round`} /></div>
-      : <div class="dr-board"><h1 class="dr-bt">{year} Draft Results</h1></div>}
+      ? <div class="dr-cards"><Widget file={`draft-${year}-first-round.html`} id="dr-first" label={`${year} first round`} replace={[['>YEAR DRAFT RESULTS<', `>${year} DRAFT RESULTS<`]]} /></div>
+      : <div class="dr-board"><div class="dr-bt"><div class="dr-lock"><h1>{year} Draft Results</h1><span class="dr-lock-art" aria-hidden="true" set:html={laptop} /><i class="dr-lock-rule" aria-hidden="true"></i></div></div></div>}
     {cards && <h1 class="s4-vh">{year} Draft Results</h1>}
 
     <div class="dr-rounds">

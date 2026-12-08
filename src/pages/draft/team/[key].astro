@@ -1,0 +1,189 @@
+---
+// One manager's draft history inside The Draft (/draft/team/<key>/), opened from Draft Home's
+// Results by Team. The same draft profile as the profile's DRAFT drawer (src/lib/draft-profile.ts,
+// built in the browser from 440-data history/drafts.json + seasons.json), on its own page: a strip of
+// every manager's face (DRAFT HOME first) and the ◀ ▶ arrows swap to the next manager in place
+// (no reload; the address changes so Back works and a link opens the same manager).
+import Base from '../../../layouts/Base.astro';
+import { avatarSvg } from '../../../lib/avatars.js';
+import { allMembers } from '../../../data/members.js';
+import season from '../../../data/live/season.json';
+import { DATA_URL } from '../../../data/pages.js';
+import '../../../styles/draft.css';
+import '../../../styles/rivalry.css';
+import '../../../styles/draft-profile.css';
+
+export function getStaticPaths() {
+  return allMembers(season).map((m) => ({ params: { key: m.key } }));
+}
+const { key } = Astro.params;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));   // A-Z, as Results by Team
+const me = members.find((m) => m.key === key);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const face = (k, name) => {
+  const svg = avatarSvg(k, 'avatars');
+  return svg ? `<span class="dr-face">${svg}</span>` : `<span class="dr-face dr-face-none">${esc(name.charAt(0))}</span>`;
+};
+// the header face sits on a white circle (the drawer's look) instead of the gray one
+const white = (h) => h.replace(/(<circle[^>]*?)#e4e4e4/i, '$1#ffffff');
+const list = members.map((m) => ({ k: m.key, n: m.name }));
+const arrow = (d) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d < 0 ? 'M8 2 3.5 6 8 10' : 'M4 2 8.5 6 4 10'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+---
+<Base title={`${me.name.charAt(0) + me.name.slice(1).toLowerCase()}'s Drafts`}>
+  <script is:inline define:vars={{ list, DATA_URL, base }}>window.S4_MEMBERS = list; window.S4_DATA = DATA_URL; window.S4_BASE = base;</script>
+  <div class="dr drt" data-who={key}>
+    <nav class="drt-strip" aria-label="Managers">
+      <a class="drt-home" href={`${base}/draft/`}><span>DRAFT<br />HOME</span></a>
+      {members.map((m) => (
+        <a class="drt-m" href={`${base}/draft/team/${m.key}/`} data-k={m.key} aria-current={m.key === key ? 'page' : undefined} aria-label={`${m.name}'s drafts`}>
+          <Fragment set:html={face(m.key, m.name)} /><span>{m.name}</span>
+        </a>
+      ))}
+    </nav>
+
+    <section class="drt-panel">
+      <div class="drt-hd">
+        <span class="drt-av" set:html={white(face(key, me.name))} />
+        <h1><small>Draft history</small><b id="drtName">{me.name}</b></h1>
+        <div class="drt-arr">
+          <button type="button" class="drt-go" data-d="-1" aria-label="Previous manager" set:html={arrow(-1)} />
+          <button type="button" class="drt-go" data-d="1" aria-label="Next manager" set:html={arrow(1)} />
+        </div>
+      </div>
+      <div class="drt-body" id="drtBody" aria-live="polite"></div>
+    </section>
+  </div>
+  <script is:inline>
+    // runs before the first paint: the strip opens with this manager's face in view (no jump)
+    (function () {
+      var s = document.querySelector('.drt-strip'), on = s && s.querySelector('[aria-current]');
+      if (on && on.offsetLeft + on.offsetWidth > s.clientWidth - 40) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2;
+    })();
+  </script>
+</Base>
+
+<script>
+  import { draftProfile } from '../../../lib/draft-profile';
+  const W = window as any;
+  const root = document.querySelector('.drt') as HTMLElement;
+  const body = document.getElementById('drtBody')!;
+  const nameEl = document.getElementById('drtName')!;
+  const av = root.querySelector('.drt-av') as HTMLElement;
+  const strip = root.querySelector('.drt-strip') as HTMLElement;
+  const list: { k: string; n: string }[] = W.S4_MEMBERS || [];
+  const keys = list.map((m) => m.k);
+  const nice = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
+
+  // drafts.json + seasons.json, fetched once for every manager
+  let data: Promise<[any, any] | null> | null = null;
+  const load = () => (data = data || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(W.S4_DATA + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any, any]) : null)).catch(() => null));
+
+  // the strip: fade the edge that has more faces, and slide the picked face into view
+  const edges = () => {
+    const more = strip.scrollWidth - strip.clientWidth;
+    strip.classList.toggle('df-l', strip.scrollLeft > 2 && strip.scrollLeft < more - 2);
+    strip.classList.toggle('df-end', more > 2 && strip.scrollLeft >= more - 2);
+  };
+  edges(); strip.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges);
+  const reveal = (a: HTMLElement) => {
+    const l = a.offsetLeft, r = l + a.offsetWidth;
+    if (l < strip.scrollLeft + 40 || r > strip.scrollLeft + strip.clientWidth - 40) strip.scrollTo({ left: l - (strip.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+  };
+
+  let cur = root.dataset.who!, ticket = 0;
+  function show(k: string, push: boolean) {
+    const m = list.find((x) => x.k === k); if (!m) return;
+    const t = ++ticket;
+    cur = k; root.dataset.who = k;
+    nameEl.textContent = m.n;
+    document.title = document.title.replace(/^[^']*'s Drafts/, nice(m.n) + "'s Drafts");
+    strip.querySelectorAll<HTMLElement>('.drt-m').forEach((a) => {
+      if (a.dataset.k === k) { a.setAttribute('aria-current', 'page'); reveal(a); } else a.removeAttribute('aria-current');
+    });
+    const f = strip.querySelector(`.drt-m[data-k="${k}"] .dr-face`);
+    if (f) av.innerHTML = f.outerHTML.replace(/(<circle[^>]*?)#e4e4e4/i, '$1#ffffff');
+    if (push) history.pushState({ k }, '', `${W.S4_BASE}/draft/team/${k}/`);
+    const h = body.offsetHeight;
+    if (h) body.style.minHeight = h + 'px';               // hold the page's height while the next one is built
+    body.classList.add('out');
+    load().then((a) => {
+      if (t !== ticket) return;
+      const el = a ? draftProfile(k, a[0], a[1], keys) : null;
+      body.innerHTML = '';
+      body.appendChild(el || Object.assign(document.createElement('p'), { className: 's4-pop-soon', textContent: nice(m.n) + ' has no drafts yet.' }));
+      requestAnimationFrame(() => { body.classList.remove('out'); body.style.minHeight = ''; });
+    });
+  }
+  // the panel's top in view after a switch from far down the page (arrows sit at the panel's top)
+  const toPanel = () => {
+    const p = root.querySelector('.drt-panel') as HTMLElement, y = p.getBoundingClientRect().top;
+    if (y < 0) scrollBy({ top: y - 90, behavior: 'smooth' });
+  };
+
+  strip.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLElement>('.drt-m');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    if (a.dataset.k !== cur) show(a.dataset.k!, true);
+  });
+  root.querySelectorAll<HTMLElement>('.drt-go').forEach((b) => b.addEventListener('click', () => {
+    const i = keys.indexOf(cur), n = keys.length;
+    show(keys[(i + Number(b.dataset.d) + n) % n], true); toPanel();
+  }));
+  addEventListener('popstate', () => {
+    const k = location.pathname.replace(/\/$/, '').split('/').pop()!;
+    if (keys.includes(k) && k !== cur) show(k, false);
+  });
+  history.replaceState({ k: cur }, '');
+  show(cur, false);
+</script>
+
+<style is:global>
+  /* the manager strip: DRAFT HOME, then every face A-Z in one sideways row (this manager ringed) */
+  .drt-strip{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:8px 8px 6px;margin:0 -8px 18px;
+    mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  .drt-strip::-webkit-scrollbar{display:none}
+  .drt-strip.df-l{mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+  .drt-strip.df-end{mask-image:linear-gradient(90deg,transparent,#000 40px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px)}
+  @media (min-width:1100px){.drt-strip{justify-content:space-between;mask-image:none;-webkit-mask-image:none}}
+  .drt-home{flex:none;width:64px;height:64px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;font:400 10.5px/1.05 var(--R);letter-spacing:.05em;transition:background .2s}
+  .drt-home>span{padding-left:.05em}
+  .drt-m{flex:none;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:8px;-webkit-tap-highlight-color:transparent}
+  .drt-m .dr-face{width:64px;border-radius:50%;transition:box-shadow .25s}
+  .drt-m>span:last-child{font:400 10.5px/1 var(--R);letter-spacing:.05em;color:var(--mute);transition:color .2s}
+  .drt-m[aria-current] .dr-face{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+  .drt-m[aria-current]>span:last-child{color:var(--ink)}
+  @media (hover:hover){
+    .drt-home:hover{background:var(--mint)}
+    .drt-m .dr-face svg{transition:transform .2s}.drt-m:not([aria-current]):hover .dr-face svg{transform:translateY(-3px)}
+    .drt-m:not([aria-current]):hover>span:last-child{color:var(--ink)}
+  }
+  .drt-strip a:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-radius:12px}
+
+  /* the gray panel the draft profile sits on (the drawer's ground) */
+  .drt-panel{background:var(--panel);border-radius:clamp(20px,3vw,32px);padding:clamp(14px,2.6vw,30px) clamp(12px,2.6vw,30px) clamp(16px,3vw,34px);container-type:inline-size}
+  .drt-hd{display:flex;align-items:center;gap:14px;width:min(100%,1200px);margin:0 auto 18px}
+  .drt-av .dr-face{width:58px;border-radius:50%;background:#fff}
+  .drt-hd h1{margin:0;display:grid;gap:6px;min-width:0}
+  .drt-hd h1 small{font:400 11px/1 var(--R);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+  .drt-hd h1 b{font:400 clamp(24px,3.2vw,34px)/1 var(--R);letter-spacing:.04em;text-transform:uppercase;font-weight:400;white-space:nowrap}
+  .drt-arr{margin-left:auto;display:flex;gap:8px}
+  .drt-go{width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .drt-go svg{width:14px;height:14px}
+  @media (hover:hover){.drt-go:hover{background:var(--mint)}}
+  .drt-go:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+  .drt-body{transition:opacity .18s}
+  .drt-body.out{opacity:.25}
+  /* the year chips stay put here (in the drawer they stick to its top) */
+  .drt .dp-years{position:static}
+  @media (max-width:600px){
+    .drt-strip{gap:10px;margin-bottom:16px}
+    .drt-home,.drt-m .dr-face{width:54px}.drt-m{min-width:54px}.drt-home{height:54px;font-size:9.5px}
+    .drt-m>span:last-child{font-size:9.5px}
+    .drt-av .dr-face{width:46px}
+    .drt-hd{gap:10px;margin-bottom:14px}
+    .drt-go{width:36px;height:36px}
+  }
+  @media (prefers-reduced-motion:reduce){.drt-body,.drt-m .dr-face{transition:none}}
+</style>

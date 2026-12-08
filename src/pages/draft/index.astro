@@ -1,7 +1,7 @@
 ---
 // The Draft (Draft Home): the owner's Wix draft landing page, rebuilt from data.
 //   Results by year   one row of folders, scrolling sideways, to each year's board (/draft/<year>/)
-//   Results by team   every member's face, opening his profile's DRAFT drawer
+//   Results by team   every member's face, opening his draft page (/draft/team/<key>/)
 //   Draft selections  best / worst picks, all or one position (sliding switch), then who has the
 //                     most top-5 / bottom-5 picks over the six position lists
 //   Overall drafts    top 5 / bottom 5 season drafts of all time
@@ -35,8 +35,8 @@ const face = (k, cls = 'dr-face') => {
   const svg = avatarSvg(k, 'avatars');
   return svg ? `<span class="${cls}">${svg}</span>` : `<span class="${cls} dr-face-none">${esc(nameOf(k).charAt(0))}</span>`;
 };
-// a name links to the member's profile with his DRAFT drawer open (no link for an old member without a profile)
-const who = (k) => (HAS_PROFILE.has(k) ? `<a class="s4-pln" href="${base}/profiles/${k}/#draft">${esc(nameOf(k))}</a>` : esc(nameOf(k)));
+// a name links to his draft page (/draft/team/<key>/) (no link for an old member without a profile)
+const who = (k) => (HAS_PROFILE.has(k) ? `<a class="s4-pln" href="${base}/draft/team/${k}/">${esc(nameOf(k))}</a>` : esc(nameOf(k)));
 const short = (n) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
 const pill = (pos) => `<span class="dr-pos" style="background:${POS_COLOR[pos] || '#989898'}">${posLabel(pos)}</span>`;
 const grade = (g) => `<em class="dr-grade ${g >= 50 ? 'up' : 'dn'}">${g}</em>`;
@@ -78,7 +78,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       <h2 class="dr-lbl">Results by team</h2>
       <div class="dr-teams" data-even="96">
         {members.map((m) => (
-          <a class="dr-team" href={`${base}/profiles/${m.key}/#draft`} aria-label={`${m.name}'s draft history`}>
+          <a class="dr-team" href={`${base}/draft/team/${m.key}/`} aria-label={`${m.name}'s drafts`}>
             <Fragment set:html={face(m.key)} /><span>{m.name}</span>
           </a>
         ))}
@@ -97,7 +97,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       </div>
       <div class="dr-seg" role="tablist" aria-label="Position">
         <i class="dr-thumb" aria-hidden="true"></i>
-        {TABS.map((p, i) => <button type="button" role="tab" style={`--pc:${POS_COLOR[p] || '#333'};--pt:${p === 'WR' || p === 'TE' ? '#333' : '#fff'}`} data-pos={p} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{POS_NAME[p]}</span><span class="abbr">{p === 'DEF' ? 'DST' : p}</span></button>)}
+        {TABS.map((p, i) => <button type="button" role="tab" style={`--pc:${POS_COLOR[p] || '#333'}`} data-pos={p} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{POS_NAME[p]}</span><span class="abbr">{p === 'DEF' ? 'DST' : p}</span></button>)}
       </div>
       {TABS.map((p, i) => (
         <div class="dr-two dr-panel" data-pos={p} hidden={i !== 0} style={p === 'ALL' ? undefined : `--rule:${POS_COLOR[p]}`}>

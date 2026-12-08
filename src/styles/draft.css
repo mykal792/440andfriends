@@ -83,7 +83,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-seg::-webkit-scrollbar{display:none}
 .dr-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1),background-color .32s}
 .dr-seg button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:12px calc(14px - .05em) 12px 14px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
-.dr-seg button.on{color:var(--pt,#fff)}   /* the sliding pill takes the position's color (white letters, charcoal on WR green / TE orange) */
+.dr-seg button.on{color:#fff}   /* the sliding pill takes the position's color, white letters on every one (owner's call) */
 .dr-seg .full{display:none}
 @media (min-width:1100px) and (hover:hover) and (pointer:fine){.dr-seg .full{display:inline}.dr-seg .abbr{display:none}}
 .dr-tally{margin-top:8px;padding-top:22px;border-top:2px solid var(--panel)}
@@ -92,8 +92,17 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-yearpg .df{margin-bottom:26px}
 .dr-cards{margin:0}
 .dr-board{background:var(--panel);border-radius:clamp(20px,3vw,38px);padding:clamp(12px,2.4vw,28px)}
-.dr-bt{margin:0;background:#fff;border-radius:clamp(14px,2vw,23px);padding:clamp(22px,3.4vw,44px) 16px;text-align:center;
-  font:400 clamp(24px,4.2vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.03em}
+/* a year without flip cards: the flip-card board's header (title + laptop + gray rule), same sizes, in its units */
+.dr-board{container-type:inline-size}
+.dr-bt{--u:calc(100cqw / 1162.65);background:#fff;border-radius:calc(23 * var(--u));height:calc(147.79 * var(--u));display:grid;place-items:center}
+.dr-lock{display:grid;grid-template-columns:auto auto;column-gap:calc(13 * var(--u));align-items:end}
+.dr-lock h1{margin:0;font:400 calc(50.95 * var(--u))/1 var(--R);letter-spacing:.028em;text-transform:uppercase;white-space:nowrap}
+@supports (text-box:trim-both cap alphabetic){.dr-lock h1{text-box:trim-both cap alphabetic}}
+.dr-lock-art{display:block;width:calc(173.6 * var(--u));height:calc(70.5 * var(--u))}
+.dr-lock-art svg{display:block;width:100%;height:100%}
+.dr-lock-rule{grid-column:1/-1;height:calc(3.73 * var(--u));margin:0 calc(-10 * var(--u));border-radius:9px;background:#bababa}
+@container (max-width:719px){.dr-bt{--u:calc(100cqw / 695.67 * .77);height:calc(110 * 100cqw / 695.67)}}
+@container (max-width:479px){.dr-bt{--u:calc(100cqw / 455.67 * .6);height:calc(60 * 100cqw / 455.67)}.dr-lock-art,.dr-lock-rule{display:none}}
 .dr-rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}
 .dr-round{background:var(--panel);border-radius:34px;padding:14px}
 .dr-rin{background:#fff;border-radius:22px;padding:14px 18px 10px}
@@ -147,7 +156,6 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-rrow .dr-pos{width:36px;height:20px;font-size:9.5px}
   .dr-rrow .c-tm{font-size:11px}
   .dr-yearpg .df{margin-bottom:18px}
-  .dr-bt{font-size:21px;padding:24px 10px}
 }
 
 /* ---- No. 1 picks: a tile per year (year + grade on top; the drawing beside the stacked name,

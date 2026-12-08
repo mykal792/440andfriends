@@ -16,17 +16,20 @@ const shape = `<svg viewBox="0 0 233.64 172.39" aria-hidden="true"><path d="${FO
     ? <span class="df-f df-now" aria-current="page"><Fragment set:html={shape} /><span>{y}</span></span>
     : <a class="df-f" href={`${base}/draft/${y}/`} aria-label={`${y} draft results`}><Fragment set:html={shape} /><span>{y}</span></a>)}
 </nav>
-<script>
-  // a year page opens with its own folder in view (the strip scrolls sideways on smaller screens)
-  document.querySelectorAll<HTMLElement>('.df:not(.df-grid)').forEach((strip) => {
-    const now = strip.querySelector<HTMLElement>('.df-now');
+<script is:inline>
+  // runs as the page is read, before it is drawn: a year page opens with its own folder already in view
+  // (scrolling it after the first paint made the strip jump), and the edge that has more folders fades
+  (function () {
+    var strip = document.currentScript.previousElementSibling;
+    if (!strip || !strip.classList.contains('df')) return;
+    var now = strip.querySelector('.df-now');
     if (now && now.offsetLeft + now.offsetWidth > strip.clientWidth) strip.scrollLeft = now.offsetLeft - now.offsetWidth;
-    // fade whichever edge has more folders behind it
-    const edges = () => {
-      const more = strip.scrollWidth - strip.clientWidth;
+    function edges() {
+      var more = strip.scrollWidth - strip.clientWidth;
       strip.classList.toggle('df-l', strip.scrollLeft > 2 && strip.scrollLeft < more - 2);
       strip.classList.toggle('df-end', more > 2 && strip.scrollLeft >= more - 2);
-    };
+    }
     edges(); strip.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges);
-  });
+    if (document.fonts) document.fonts.ready.then(edges);
+  })();
 </script>
