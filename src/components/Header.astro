@@ -233,12 +233,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nlist a.s4-unread:hover{background:#e9fbf3}
 .s4-nlist img{width:36px;height:36px;border-radius:50%;display:block;background:var(--panel)}
 .s4-nface{position:relative;width:36px;height:36px}
-.s4-nlist .s4-rpsb{position:absolute;right:-4px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#333333;color:#8aebc1;box-shadow:0 0 0 2px #fff;display:grid;place-items:center}
-.s4-nlist .s4-rpsb svg{width:14px;height:14px;display:block;grid-area:1/1}
-.s4-nlist .s4-rh{opacity:0;animation:s4-rh 3.6s infinite}
-.s4-nlist .s4-rh-p{animation-delay:1.2s}.s4-nlist .s4-rh-s{animation-delay:2.4s}
-@keyframes s4-rh{0%{opacity:0;transform:scale(.6)}5%,28%{opacity:1;transform:none}33%,100%{opacity:0;transform:scale(.6)}}
-@media (prefers-reduced-motion:reduce){.s4-nlist .s4-rh{animation:none}.s4-nlist .s4-rh-s{opacity:1}}
+
 .s4-rpst{display:inline-block;background:#333333;color:#8aebc1;border-radius:999px;font:400 9.5px/1 var(--display);letter-spacing:.06em;padding:4px calc(6px - .06em) 4px 6px;margin-right:6px;vertical-align:1px}
 .s4-nlist i{font-style:normal;font-weight:600}
 .s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
@@ -309,9 +304,6 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 <script>
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
-import rockSvg from './rps/rock.svg?raw';
-import paperSvg from './rps/paper.svg?raw';
-import scissorsSvg from './rps/scissors.svg?raw';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
 const btn = document.getElementById('s4MeBtn');
@@ -345,13 +337,10 @@ const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60)
 const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'squid' ? `${base}/squid-game/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 // RPS notices: a quick hit, not the play-by-play. The database writes the long
 // version; the bell boils it down by what kind of notice it is.
-// the face badge on RPS notices: rock, paper, scissors take turns (scissors only with reduced motion)
-const badgeHand = (svg, k) => svg.replace(/<\?xml[^>]*>/, '').replace(/<circle[^>]*\/>/, '').replace(/\sid="[^"]*"/g, '')
-  .replace('viewBox="0 0 223.67 223.67"', `class="s4-rh s4-rh-${k}" viewBox="34 30 156 156"`)
-  .replace(/fill:#fff;/g, 'fill:none;').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:9px/g, 'stroke-width:15px');
-const RPS_IC = badgeHand(rockSvg, 'r') + badgeHand(paperSvg, 'p') + badgeHand(scissorsSvg, 's');
-function rpsText(n, who) {
-  // short: the spinning hand on the face already says it's RPS (no tag, no quotes)
+
+const rpsText = (n, who) => `<span class="s4-rpst">RPS</span>${rpsLine(n, who)}`;
+function rpsLine(n, who) {
+  // one short line after the RPS pill (no quotes, no round details)
   const b = String(n.body || '').replace(/\s*“[^”]*”$/, ''), rd = (b.match(/round (\d+)/i) || [])[1];
   const vsName = (b.match(/ with ([^:.]+)/) || [])[1];
   if (b.startsWith('challenged you')) return `${who} challenged you`;
@@ -390,7 +379,7 @@ function drawNotes() {
   badge.hidden = !unread; badge.textContent = unread > 99 ? '99+' : unread;
   bell.setAttribute('aria-label', unread ? `Notifications, ${unread} unread` : 'Notifications');
   readAll.hidden = !unread; clearAll.hidden = !NOTES.length;
-  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}"${n.kind === 'rps' && n.rps_match ? ` data-rps="${n.rps_match}"` : ''} class="${n.read_at ? '' : 's4-unread'}"><span class="s4-nface"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'">${n.kind === 'rps' ? `<i class="s4-rpsb" aria-hidden="true">${RPS_IC}</i>` : ''}</span><span>${text(n)}<small>${when(n.created_at)}</small></span>${throwOn(n) ? '<span class="s4-throw">Throw</span>' : ''}</a>`).join('')
+  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}"${n.kind === 'rps' && n.rps_match ? ` data-rps="${n.rps_match}"` : ''} class="${n.read_at ? '' : 's4-unread'}"><span class="s4-nface"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'"></span><span>${text(n)}<small>${when(n.created_at)}</small></span>${throwOn(n) ? '<span class="s4-throw">Throw</span>' : ''}</a>`).join('')
     : '<p class="s4-nempty">All caught up. When someone posts, starts a poll or comments on yours, it shows up here.</p>';
 }
 const setNotes = (open) => { notes.hidden = !open; bell.setAttribute('aria-expanded', open); if (open) { menu.hidden = true; btn.setAttribute('aria-expanded', false); drawNotes(); } };
