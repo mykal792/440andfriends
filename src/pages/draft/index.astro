@@ -3,7 +3,7 @@
 //   Results by year   one row of folders, scrolling sideways, to each year's board (/draft/<year>/)
 //   Results by team   every member's face, opening his profile's DRAFT drawer
 //   Overall drafts    top 5 / bottom 5 season drafts of all time
-//   No. 1 picks       every year's 1st overall pick with the owner's drawing, newest 5, then Show all
+//   No. 1 picks       every year's 1st overall pick with the owner's drawing, newest 6, then Show all
 //   Draft selections  best / worst picks, all or one position (sliding switch), then who has the
 //                     most top-5 / bottom-5 picks over the six position lists
 // Everything is worked out at build time in src/lib/draft-page.js from 440-data
@@ -25,7 +25,7 @@ const NAMES = Object.fromEntries(members.map((m) => [m.key, m.name]));
 const nameOf = (k) => NAMES[k] || String(k).toUpperCase();
 const H = draftHome(5);
 const FIRST = firstPicks();
-const SHOW_N = 5;   // newest five, "Show all" opens the rest
+const SHOW_N = 6;   // newest six (three rows of two), "Show all" opens the rest
 // each year's 1st overall pick drawing (440-data docs/Draft/first-overall/<year>.svg, synced to src/data/live/draft-no1/)
 const no1Files = import.meta.glob('../../data/live/draft-no1/*.svg', { query: '?raw', import: 'default', eager: true });
 const NO1 = Object.fromEntries(Object.entries(no1Files).map(([f, svg]) => [f.match(/(\d{4})\.svg$/)[1], 'data:image/svg+xml;base64,' + Buffer.from(String(svg)).toString('base64')]));
@@ -101,15 +101,22 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
     <section class="dr-card dr-ones">
       <div class="dr-ch"><h2 class="dr-h2"><small>Every year's 1st overall pick</small>No. 1 picks</h2></div>
       <ol class="dr-1list">
-        {FIRST.map((x, i) => (
-          <li class="dr-1" hidden={i >= SHOW_N}>
-            <span class="dr-1art">{NO1[x.year] ? <img src={NO1[x.year]} alt="" loading="lazy" /> : <Fragment set:html={pill(x.pos)} />}</span>
-            <a class="dr-1yr" href={`${base}/draft/${x.year}/`} aria-label={`${x.year} draft results`}>{x.year}</a>
-            <div class="dr-1who"><b class="dr-fit" data-full={x.player} data-abbr={short(x.player)}><span class="nm">{x.player}</span>{x.nfl && <i> {x.nfl}</i>}</b><span class="dr-1pos"><Fragment set:html={pill(x.pos)} /></span></div>
-            <div class="dr-1mgr"><Fragment set:html={face(x.who, 'dr-face dr-face-sm')} /><span set:html={who(x.who)} /></div>
-            <Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1live">TBD</em>' : grade(x.grade)} />
-          </li>
-        ))}
+        {FIRST.map((x, i) => {
+          const w = x.player.trim().split(/\s+/);
+          return (
+            <li class="dr-1" hidden={i >= SHOW_N}>
+              <div class="dr-1top"><a class="dr-1yr" href={`${base}/draft/${x.year}/`} aria-label={`${x.year} draft results`}>{x.year}</a><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1g dr-1live">TBD</em>' : grade(x.grade).replace('dr-grade', 'dr-grade dr-1g')} /></div>
+              <div class="dr-1body">
+                <span class="dr-1art">{NO1[x.year] ? <img src={NO1[x.year]} alt="" loading="lazy" /> : null}</span>
+                <div class="dr-1txt">
+                  <p class="dr-1nm"><span>{w.length > 1 ? w[0] : ''}</span><b>{w.length > 1 ? w.slice(1).join(' ') : w[0]}</b></p>
+                  <p class="dr-1pt"><Fragment set:html={pill(x.pos)} />{x.nfl && <span>{x.nfl}</span>}</p>
+                  <p class="dr-1mgr"><small>Manager</small> <span set:html={who(x.who)} /></p>
+                </div>
+              </div>
+            </li>
+          );
+        })}
       </ol>
       {FIRST.length > SHOW_N && <button type="button" class="dr-more" aria-expanded="false"><span>Show all {FIRST.length}</span><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg></button>}
     </section>

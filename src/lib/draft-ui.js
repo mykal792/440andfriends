@@ -45,7 +45,7 @@ document.querySelectorAll('.dr-more').forEach((b) => {
   b.addEventListener('click', () => {
     const open = b.getAttribute('aria-expanded') !== 'true';
     b.setAttribute('aria-expanded', String(open)); label.textContent = open ? 'Show fewer' : all;
-    rows.forEach((r, i) => { if (i >= 5) r.hidden = !open; });
+    rows.forEach((r, i) => { if (i >= 6) r.hidden = !open; });
     fit();
   });
 });
