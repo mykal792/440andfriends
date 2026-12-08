@@ -3,6 +3,7 @@
 // docs/top-players.json (the same feed as the home Dot Pot box), refreshed every 5 minutes.
 import { pFace, pName } from './profile-link.js';
 import { keepPlace, noteTap } from './keep-place.js';
+import { currentMember } from './supabase.js';
 
 const root = document.getElementById('dpl');
 const DATA = root.dataset.data;
@@ -19,6 +20,10 @@ const stat = (p) => (p.stats || []).map((s) => `${Number.isInteger(s.value) ? s.
 const team = (p) => (p.team ? `<span class="tm">${esc(String(p.team).toUpperCase())}</span>` : '');
 
 let feed = null, tab = POS[0];
+// the signed-in member: his name gets a mint pill (and his face a mint ring) on the Live tab
+let ME = null;
+const mine = (p) => !!ME && p?.manager === ME;
+const whoMe = (p) => (mine(p) ? `<span class="me">${who(p)}</span>` : who(p));
 // back / forward through past weeks: 440-data weeks/index.json + weeks/w<N>.json (the home box's archive)
 let weeks = [], current = null, view = null, liveFeed = null;
 
@@ -44,8 +49,8 @@ function render() {
     const top = tied[0];
     return `<div class="dpl-row${top ? '' : ' empty'}" data-pos="${q}">
       <span class="dpl-pos">${q}</span>
-      <span class="dpl-faces">${top ? tied.map((p) => `<span class="dpl-face">${face(p.manager, 'dpl-av')}${dot}</span>`).join('') : '<span class="dpl-face"><span class="dpl-av blank"></span></span>'}</span>
-      <b class="dpl-mg">${top ? tied.map(who).join(' / ') : ''}</b>
+      <span class="dpl-faces">${top ? tied.map((p) => `<span class="dpl-face${mine(p) ? ' me' : ''}">${face(p.manager, 'dpl-av')}${dot}</span>`).join('') : '<span class="dpl-face"><span class="dpl-av blank"></span></span>'}</span>
+      <b class="dpl-mg">${top ? tied.map(whoMe).join(' / ') : ''}</b>
       <span class="dpl-pl">${top ? `<span class="dpl-nl"><span class="nm">${esc(top.name)}</span>${team(top)}</span><small class="tk"><span>${stat(top)}</span></small>` : '<span class="dpl-nl"><span class="nm">No points yet</span></span>'}</span>
       <span class="dpl-pts">${top ? pts(top) : '—'}</span>
     </div>`;
@@ -64,9 +69,9 @@ function renderTop(by = last?.by, dot = last?.dot) {
   place();
   const list = by[tab].slice(0, TOP);
   const won = SETTLED[feed?.week]?.[tab];
-  const rows = list.map((p, i) => { const lead = p.points > 0 && (won?.length ? won.includes(p.manager) : p.points === list[0].points); return `<li class="${lead ? 'lead' : ''}">
+  const rows = list.map((p, i) => { const lead = p.points > 0 && (won?.length ? won.includes(p.manager) : p.points === list[0].points); return `<li class="${lead ? 'lead' : ''}${mine(p) ? ' me' : ''}">
       <span class="rk">${i + 1}</span>
-      <span class="mg"><b>${who(p)}</b>${lead ? dot : ''}</span>
+      <span class="mg"><b${mine(p) ? ' class="me"' : ''}>${who(p)}</b>${lead ? dot : ''}</span>
       <span class="pl"><span class="nm">${esc(p.name)}</span>${team(p)}<small class="tk"><span>${stat(p)}</span></small></span>
       <span class="pt">${pts(p)}</span>
     </li>`; });
@@ -157,5 +162,6 @@ async function load() {
   render();
 }
 load();
+currentMember().then((m) => { if (m?.key) { ME = m.key; if (feed) render(); } }).catch(() => {});
 document.fonts?.ready.then(() => { place(); fit(); ticker(); });
 setInterval(load, 5 * 60000);
