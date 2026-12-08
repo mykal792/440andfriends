@@ -258,6 +258,12 @@ if (root) {
   addEventListener('resize', place);
   document.fonts?.ready.then(place);
 
+  // Weekly Winners panel: corner = the card's corner radius + the panel's side margin
+  const ww = root.querySelector('.bn-ww') as HTMLElement | null;
+  const wwr = () => { const c = ww?.querySelector('.s4-wc') as HTMLElement | null; if (!ww || !c) return;
+    const pad = parseFloat(getComputedStyle(ww).paddingLeft) || 0; ww.style.setProperty('--wwr', (c.offsetWidth * 0.1769 + pad).toFixed(1) + 'px'); };
+  wwr(); addEventListener('resize', wwr);
+
   // Past Champs: a year list (drop-down) and a Weekly Bonus | High Score switch
   const years = [...root.querySelectorAll('.bn-past')] as HTMLElement[];
   const yb = root.querySelector('.bn-yb') as HTMLElement | null, yl = document.getElementById('bn-yl');
@@ -401,7 +407,8 @@ if (root) {
   .bn-win em{font-style:normal;font-size:13px;color:var(--mute);line-height:1.3}
 
   /* weekly winners: the gray panel hugs the cards */
-  .bn-ww{background:var(--panel);border-radius:28px;padding:24px 20px 20px;width:fit-content;max-width:100%;margin:0 auto;box-sizing:border-box}
+  /* the panel's corners are the cards' corners pushed out by the side margin (set by script: --wwr) */
+  .bn-ww{--wp:34px;background:var(--panel);border-radius:var(--wwr,60px);padding:26px var(--wp) var(--wp);width:fit-content;max-width:100%;margin:0 auto;box-sizing:border-box}
   .bn-ww .bn-h2{text-align:center;margin-bottom:20px}
 
   /* past champs */
@@ -445,7 +452,7 @@ if (root) {
   /* iPad: flip cards 5 across, 3 rows, the panel just around them */
   @media (max-width:1000px){
     .bn-boards,.bn-last{gap:14px}
-    .bn-ww{width:auto;padding:20px 14px 14px;border-radius:24px}
+    .bn-ww{--wp:26px;width:auto;padding:22px var(--wp) var(--wp)}
     .bn-ww .s4-wc-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
     .bn-pl{column-gap:28px}
   }
@@ -473,7 +480,7 @@ if (root) {
     .bn-wh small{font-size:11px}
     .bn-av.lg{width:60px;height:60px}
     .bn-win b{font-size:17px}.bn-wv{font-size:15px}.bn-win em{font-size:12px}
-    .bn-ww{padding:18px 12px 14px;border-radius:18px}
+    .bn-ww{--wp:16px;padding:18px var(--wp) var(--wp)}
     .bn-ww .s4-wc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
     .bn-yb{font-size:17px;padding:6px 12px 6px 14px}
     .bn-past,.bn-card{padding:2px 14px 6px;border-radius:18px}
