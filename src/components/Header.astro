@@ -323,7 +323,10 @@ const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'squid' ? `${
 // version; the bell boils it down by what kind of notice it is.
 const RPS_IC = rpsArt.replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:13px');
 function rpsText(n, who) {
-  const b = String(n.body || ''), tag = '<span class="s4-rpst">RPS</span>';
+  const full = String(n.body || ''), tag = '<span class="s4-rpst">RPS</span>';
+  const q = (full.match(/ ?“([^”]*)”$/) || [])[1];             // a match-chat message (alone, or sent with a throw)
+  const b = q != null ? full.slice(0, full.lastIndexOf('“')).trim() : full;
+  if (b === 'said:') return `${tag}${who}: “${esc(q)}”`;
   const vsName = (b.match(/ with ([^:.]+)/) || [])[1];
   const rd = (b.match(/round (\d+)/) || [])[1];
   let t;
@@ -337,7 +340,7 @@ function rpsText(n, who) {
   else if (b.startsWith('forfeited')) t = `You win by forfeit against ${who}`;
   else if (b.startsWith('started a public')) t = `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
   else t = `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
-  return `${tag}${t}`;
+  return `${tag}${t}${q != null ? `: “${esc(q)}”` : ''}`;
 }
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
