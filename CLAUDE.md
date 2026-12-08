@@ -217,8 +217,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`squid_choose`). Migration 023. The page is DARK top to bottom (`<Base theme="squid">` sets html[data-theme], styles in
   `src/styles/squid.css`): page = the board's #191919 (board has no edge, lines up with the pills), pills #262626, pink #FB287E
   for hovers/buttons/this page's pill, MENU button mint with black squares, black flag with a white edge, menu panel dark. Board (2026-12 redesign): phases earn (wks 1-3 tokens) -> elim (Chopping Block: hero card LEFT of the list on iPad/desktop, stacks only at container <=700) -> finals (CHAMPIONSHIP) -> done; built for 12 teams (field/list grids even rows, minmax(0,..)); spotlight ring is an INSET box-shadow (an outer one got clipped); ranks by d.projected (same number it shows); missing art shows initials (hasArt); pick panel (#sqActions, squid.js panels) is cut to match: board u units, face cards (avatars/<id>.svg inlined, gray circle -> mint, pink when picked), tap selects + pink 'Challenge X' button sends (no confirm()); Rotundo 440 has ONE weight, never ask for 900 on the page (faux bold); sad face = 440-data docs/avatars-squid-lost/<key>.svg if present, else the jumpsuit avatar. Under the board a "Week by week" drop-down (`#sqLog`, squid.js drawLog) lists the engine's season log, newest week first. Test: node against scoresFromHistory(2026) + the two 2026 duels = Hayden beats Scarpitti.
-- `src/pages/standings/[...view].astro` (one file, two pages: /standings/ and /standings/past/, shared CSS + scripts) + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
-  Stats | Playoff Race, all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (PF,
+- `src/pages/standings/[...view].astro` (one file, two addresses: /standings/ and /standings/past/ = the same page opened on Archive) + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
+  Stats | Playoff Race | Archive (the address follows the tab: Archive = /standings/past/), all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (PF,
   PA, diff, GB; streak plain right after W-L; bank pills all one width) with a playoff line; every header sorts (tap again
   flips; the place numbers on the left stay 1-10 = place in the current sort; the playoff line shows only in rank
   order; open row: no rule above it; arrow = the home scoreboard week arrow, light gray); headers centered over their numbers, team column capped so the
@@ -250,9 +250,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
   Phones: week label + play on one row, the bar full width under it. Light pages use TEAM_COLORS_LIGHT where a color
   is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
-  Past Standings (its own page /standings/past/, opened by the Past Standings button under Power Lines; a button at the
-  bottom goes back; standings.js PAST from seasons.json): every finished season before this one, newest first; title
-  "2025 Standings" with the year small + gray (fixed width so the ◀ ▶ arrows right after it never move); rows on the
+  Archive (was the Past Standings page; the switch stays on top so there's no back button; standings.js PAST from seasons.json):
+  a row of season buttons under the switch (this year first = goes back to the Standings tab, then every finished season,
+  newest first; equal widths, one line on desktop, scrolls sideways with edge fades on phone/iPad; picked = charcoal);
+  the title shows the picked year ("2025 Standings", year small + gray); rows on the
   main table's column spacing, no playoff line; final order = Yahoo final_rank; Reg. season place = wins (ties half) then PF;
   Gold / silver / bronze dot by the name for 1st-3rd, flat (no shadow; no Playoffs column). Bank pill per season from
   `src/data/live/past-bank.json` (sync-widgets.mjs builds it from 440-data `docs/profiles/<key>.json` seasons[].bank, plus
