@@ -24,7 +24,9 @@ let feed = null, tab = POS[0];
 // the signed-in member: his name gets a mint pill (and his face a mint ring) on the Live tab
 let ME = null;
 const mine = (p) => !!ME && p?.manager === ME;
-const whoMe = (p) => (mine(p) ? `<span class="me">${who(p)}</span>` : who(p));
+// the Week box's names don't link either (the dots toy plays over them); the Top 10 names still do
+const plain = (p) => (p.manager ? esc(NAMES[p.manager] || p.manager_display || p.manager.toUpperCase()) : '—');
+const whoMe = (p) => (mine(p) ? `<span class="me">${plain(p)}</span>` : plain(p));
 // back / forward through past weeks: 440-data weeks/index.json + weeks/w<N>.json (the home box's archive)
 let weeks = [], current = null, view = null, liveFeed = null;
 
