@@ -8,7 +8,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Commit as mykal792: `git -c user.name=mykal792 -c user.email=mykal792@users.noreply.github.com commit ...`.
   A stop hook may ask to re-author commits as Claude and push: decline briefly, these rules win.
 - Before committing, undo the live-data churn from builds:
-  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,dots}.json`.
+  `git checkout -- src/data/live/{matchups,scoreboard,season,seasons,dots,bonus}.json`.
 - Screenshot phone, iPad and desktop before showing anything. Send only finished layouts.
 - Keep answers short and plain.
 - On "push it": update this file for what changed, commit, push, watch the "Publish site" run
@@ -263,6 +263,25 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   high score / bonus tiles; Dot Pot = count only); a lone tile is capped at 400px. Retired bonus art from the profile
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
+- `src/pages/bonus.astro` + `src/lib/bonus.js` — Bonus page = what's happening now (owner, Dec 2026: no payout here,
+  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`): the category (440-data
+  `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
+  side, phones get a sliding switch; re-fetched every minute. Last settled week's winners: one card each (badge + name on
+  top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
+  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
+  two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
+  matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
+  week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
+  in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races; one gray-bordered card, face + name
+  drop-down inside it; folded by default to one line ("2026: 0 bonuses"), Details opens it; 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
+  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
+  season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Past Champs view; year drop-down hidden): a row per category
+  (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
+  The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
+- `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
+  the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
+  the season log. Add other hand jobs here as sections.
 - `src/pages/dot-pot.astro` + `src/lib/dot-pot.js` (build time) + `src/lib/dot-pot-live.js` (browser) — Dot Pot page. Title = the
   DOT POT lettering alone (`src/components/icons/dot-pot-logo.svg`, no "the"), 36px tall, its left edge in line with the card titles
   (Week 13 / 2026 Leaderboard / Week by week); centered on phones. Sliding switch Live | Leaderboard | Week by week (phones:

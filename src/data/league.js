@@ -1,6 +1,12 @@
 // League settings: the facts about how THIS league runs, in one place, so a feature
 // reads them here instead of hard-coding them (see CLAUDE.md > Future: multi-league).
 
+// Weekly bonuses: one category per week + the week's high score (names, weeks and amounts come
+// from 440-data bonus-categories.json). on:false hides the Bonus page's content.
+export const BONUS = {
+  on: true,
+};
+
 export const SQUID = {
   on: true,
   prize: '$100.00',

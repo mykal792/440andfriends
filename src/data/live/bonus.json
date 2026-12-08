@@ -1,0 +1,69 @@
+{
+  "league": {
+    "season": 2026
+  },
+  "live": {
+    "state": "live",
+    "week": 13,
+    "updated": "2026-12-07T22:00:43Z",
+    "category": {
+      "week": 13,
+      "key": "pick-six",
+      "label": "Pick Six",
+      "description": "Most points by an active Defense.",
+      "amount": 25,
+      "leaders": [
+        {
+          "rank": 1,
+          "manager": "COYNE",
+          "face": "coyne",
+          "value": "13.00",
+          "detail": "Packers"
+        },
+        {
+          "rank": 1,
+          "manager": "SCOTTY",
+          "face": "scotty",
+          "value": "13.00",
+          "detail": "Eagles"
+        },
+        {
+          "rank": 2,
+          "manager": "HAYDEN",
+          "face": "hayden",
+          "value": "11.00",
+          "detail": "Buccaneers"
+        }
+      ]
+    },
+    "high": {
+      "key": "high-score",
+      "label": "High Score",
+      "description": "Most fantasy points scored that week.",
+      "amount": 15,
+      "leaders": [
+        {
+          "rank": 1,
+          "manager": "GANGUS",
+          "face": "gangus",
+          "value": "139.06",
+          "detail": "1 to play"
+        },
+        {
+          "rank": 2,
+          "manager": "COYNE",
+          "face": "coyne",
+          "value": "120.92",
+          "detail": "1 to play"
+        },
+        {
+          "rank": 3,
+          "manager": "ANTHONY",
+          "face": "anthony",
+          "value": "114.60",
+          "detail": "All played"
+        }
+      ]
+    }
+  }
+}
