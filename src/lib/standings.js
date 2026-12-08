@@ -45,6 +45,8 @@ function bank(key) {
   };
 }
 
+// each manager's Yahoo team name this season (shown under the name, like the Archive)
+const teamNames = Object.fromEntries((seasonsAll.seasons.find((x) => x.season === YEAR)?.teams || []).map((x) => [x.manager, x.team_name]));
 export const ROWS = last.teams.map((t) => {
   const res = results(t.key);
   const pf = res.reduce((a, g) => a + g.pf, 0), pa = res.reduce((a, g) => a + g.pa, 0);
@@ -52,7 +54,7 @@ export const ROWS = last.teams.map((t) => {
   if (res.length) { const r = res[res.length - 1].r; let n = 0; for (let i = res.length - 1; i >= 0 && res[i].r === r; i--) n++; streak = r + n; }
   const scores = res.map((g) => g.pf);
   return {
-    key: t.key, name: names[t.key] || t.key.toUpperCase(), rank: t.rank, w: t.wins, l: t.losses, t: t.ties,
+    key: t.key, name: names[t.key] || t.key.toUpperCase(), team: teamNames[t.key] || '', rank: t.rank, w: t.wins, l: t.losses, t: t.ties,
     pf, pa, diff: pf - pa, avg: res.length ? pf / res.length : 0, streak, res,
     hi: scores.length ? Math.max(...scores) : 0, lo: scores.length ? Math.min(...scores) : 0,
     last3: res.slice(-3).map((g) => g.r).join(''),
