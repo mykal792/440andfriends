@@ -72,6 +72,19 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
     </nav>
   </div>
 </header>
+<script is:inline>
+// Signed in last time on this device: show your name right away instead of flashing LOG IN
+// while the session loads (paint() below checks it and fixes it if it changed).
+try {
+  var s4m = JSON.parse(localStorage.getItem('s4-me') || 'null');
+  if (s4m && s4m.key && localStorage.getItem('440-auth')) {
+    var s4b = document.getElementById('s4Me');
+    document.getElementById('s4-hdr').classList.add('s4-in'); s4b.hidden = false;
+    s4b.querySelector('.s4-meAv').src = s4b.dataset.base + '/avatars/' + s4m.key + '.svg';
+    s4b.querySelector('.s4-meName').textContent = s4m.name || '';
+  }
+} catch (e) {}
+</script>
 <div class="s4-hdr-space" aria-hidden="true"></div>
 {isHome && <div class="s4-word" set:html={word} />}
 
@@ -225,6 +238,11 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-rpst{display:inline-block;background:#333333;color:#8aebc1;border-radius:999px;font:400 9.5px/1 var(--display);letter-spacing:.06em;padding:4px calc(6px - .06em) 4px 6px;margin-right:6px;vertical-align:1px}
 .s4-nlist i{font-style:normal;font-weight:600}
 .s4-nlist small{display:block;color:#6f6f6c;font-size:12px;margin-top:2px}
+.s4-nlist .s4-ndet{display:block;color:#6f6f6c;font-size:13px;margin-top:1px}
+/* RPS notice waiting on your throw: a charcoal Throw pill (opens the match in a pop-up here) */
+.s4-nlist a:has(.s4-throw){grid-template-columns:36px minmax(0,1fr) auto;align-items:center}
+.s4-nlist .s4-throw{background:#333333;color:#8aebc1;border-radius:999px;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:9px calc(14px - .06em) 8px 14px;white-space:nowrap}
+@media (hover:hover){.s4-nlist a:hover .s4-throw{background:#8aebc1;color:#333333}}
 .s4-nempty{margin:0;padding:18px 10px;text-align:center;color:#6f6f6c}
 .s4-nf{display:block;font-size:13px;color:var(--ink);margin:6px 10px 4px;text-decoration:underline;text-underline-offset:3px}
 .s4-nf:hover{color:#333333}
@@ -300,6 +318,7 @@ async function paint() {
   const me = data.session ? await currentMember({ fresh: true }) : null;
   hdr.classList.toggle('s4-in', !!me);
   box.hidden = !me;
+  try { if (me) localStorage.setItem('s4-me', JSON.stringify({ key: me.key, name: me.display_name })); else localStorage.removeItem('s4-me'); } catch (e) {}
   if (!me) return;
   box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
   box.querySelector('.s4-meName').textContent = me.display_name;
@@ -330,7 +349,12 @@ function rpsText(n, who) {
   const vsName = (b.match(/ with ([^:.]+)/) || [])[1];
   const rd = (b.match(/round (\d+)/) || [])[1];
   let t;
-  if (b.startsWith('challenged you')) t = `${who} challenged you`;
+  const det = (s) => `<span class="s4-ndet">${s}</span>`;
+  if (b.startsWith('your turn in round')) {          // he answered a round and threw first in the next (migration 026)
+    const rd = (b.match(/Round (\d+): ([^,.]+)/) || []), sc = (b.match(/it's (\d+–\d+)/) || [])[1];
+    t = `Your turn against ${who}${rd[1] ? det(`Round ${rd[1]}: ${esc(rd[2])}${sc ? ' · ' + sc : ''}`) : ''}`;
+  }
+  else if (b.startsWith('challenged you')) t = `${who} challenged you`;
   else if (b.startsWith('threw first') || b.startsWith('is still waiting')) t = `Your turn against ${who}`;
   else if (b.startsWith('nudged you')) t = `${who} nudged you. Your turn`;
   else if (b.startsWith('answered round')) t = b.includes('you took it') ? `You won round ${rd} against ${who}` : b.includes('he took it') ? `${who} won round ${rd}` : `Round ${rd} against ${who} was a tie`;
@@ -340,7 +364,7 @@ function rpsText(n, who) {
   else if (b.startsWith('forfeited')) t = `You win by forfeit against ${who}`;
   else if (b.startsWith('started a public')) t = `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
   else t = `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
-  return `${tag}${t}${q != null ? `: “${esc(q)}”` : ''}`;
+  return `${tag}${t}${q == null ? '' : t.includes('s4-ndet') ? det(`“${esc(q)}”`) : `: “${esc(q)}”`}`;
 }
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
@@ -352,12 +376,22 @@ const text = (n) => {
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   return `${who}: ${esc(n.body)}`;
 };
+// RPS matches waiting on MY throw (from rps_load): their notices get a Throw button
+let RPS_DUE = new Set();
+async function loadRpsLive() {
+  if (!myKey || !NOTES.some((n) => n.kind === 'rps' && n.rps_match)) { if (RPS_DUE.size) { RPS_DUE = new Set(); drawNotes(); } return; }
+  const { data } = await sb.rpc('rps_load');
+  RPS_DUE = new Set((data || []).filter((m) => m.status === 'live' && m.due === myKey).map((m) => m.id));
+  drawNotes();
+}
+// only the newest notice of a match gets the button
+const throwOn = (n) => n.kind === 'rps' && RPS_DUE.has(n.rps_match) && NOTES.find((y) => y.kind === 'rps' && y.rps_match === n.rps_match) === n;
 function drawNotes() {
   const unread = NOTES.filter((n) => !n.read_at).length;
   badge.hidden = !unread; badge.textContent = unread > 99 ? '99+' : unread;
   bell.setAttribute('aria-label', unread ? `Notifications, ${unread} unread` : 'Notifications');
   readAll.hidden = !unread; clearAll.hidden = !NOTES.length;
-  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}" class="${n.read_at ? '' : 's4-unread'}"><span class="s4-nface"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'">${n.kind === 'rps' ? `<i class="s4-rpsb" aria-hidden="true">${RPS_IC}</i>` : ''}</span><span>${text(n)}<small>${when(n.created_at)}</small></span></a>`).join('')
+  nlist.innerHTML = NOTES.length ? NOTES.map((n) => `<a href="${link(n)}" data-nid="${n.id}"${n.kind === 'rps' && n.rps_match ? ` data-rps="${n.rps_match}"` : ''} class="${n.read_at ? '' : 's4-unread'}"><span class="s4-nface"><img src="${base}/avatars/${esc(n.actor)}.svg" alt="" onerror="this.style.visibility='hidden'">${n.kind === 'rps' ? `<i class="s4-rpsb" aria-hidden="true">${RPS_IC}</i>` : ''}</span><span>${text(n)}<small>${when(n.created_at)}</small></span>${throwOn(n) ? '<span class="s4-throw">Throw</span>' : ''}</a>`).join('')
     : '<p class="s4-nempty">All caught up. When someone posts, starts a poll or comments on yours, it shows up here.</p>';
 }
 const setNotes = (open) => { notes.hidden = !open; bell.setAttribute('aria-expanded', open); if (open) { menu.hidden = true; btn.setAttribute('aria-expanded', false); drawNotes(); } };
@@ -369,7 +403,19 @@ async function markRead(filter) {
   const ids = NOTES.filter((n) => n.read_at === now).map((n) => n.id);
   await sb.from('notifications').update({ read_at: now }).in('id', ids);
 }
-nlist.addEventListener('click', (e) => { const a = e.target.closest('a[data-nid]'); if (!a) return; markRead((n) => n.id === +a.dataset.nid); setNotes(false); });
+// A tap marks the notice read BEFORE the page changes (leaving at once cut the save off,
+// so it came back unread). An RPS notice opens its match in a pop-up right here instead.
+nlist.addEventListener('click', async (e) => {
+  const a = e.target.closest('a[data-nid]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault(); setNotes(false);
+  const done = markRead((n) => n.id === +a.dataset.nid).catch(() => {});
+  if (a.dataset.rps) {
+    try { const { openRps } = await import('../lib/rps-quick.js'); if (await openRps(+a.dataset.rps, base)) return; } catch (er) { console.warn('rps pop-up', er); }
+  }
+  await Promise.race([done, new Promise((r) => setTimeout(r, 1200))]);
+  location.href = a.href;
+});
+addEventListener('s4-rps-closed', () => { loadRpsLive().catch(() => {}); refreshBadges(); });
 readAll.addEventListener('click', (e) => { e.stopPropagation(); markRead(() => true); });
 // Clear all: the rows slide away and they're deleted (your own only). If the
 // database says no, they come back.
@@ -394,26 +440,32 @@ function readFromHash() {
   markRead((n) => (m[1] === 'post' ? n.post_id : n.poll_id) === m[2]);
 }
 addEventListener('hashchange', readFromHash);
+const NCOLS = 'id, kind, actor, post_id, poll_id, body, created_at, read_at';
+async function notesQuery() {
+  const q = (cols) => sb.from('notifications').select(cols).order('created_at', { ascending: false }).limit(30);
+  const r = await q(NCOLS + ', rps_match');
+  return r.error ? q(NCOLS) : r;                // before migration 026: no match on the notice
+}
 async function loadNotes(me) {
   if (chan) { sb.removeChannel(chan); chan = null; }
   myKey = me?.key || null; NOTES = [];
   if (!me) return;
   const [nt, mem] = await Promise.all([
-    sb.from('notifications').select('id, kind, actor, post_id, poll_id, body, created_at, read_at').order('created_at', { ascending: false }).limit(30),
+    notesQuery(),
     sb.from('members').select('key, display_name'),
     sb.from('member_settings').select('notify').eq('member_key', me.key).maybeSingle(),
   ]).then(([a, b, c]) => { PREF = c.data?.notify || {}; return [a, b]; });
   NOTES = (nt.data || []).filter(wanted); NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
-  drawNotes(); readFromHash();
+  drawNotes(); readFromHash(); loadRpsLive();
   chan = sb.channel('s4-bell-' + me.key).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
     if (NOTES.some((x) => x.id === n.id) || !wanted(n)) return;
-    NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash();
+    NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash(); if (n.kind === 'rps') loadRpsLive();
     bell.classList.remove('s4-ring'); bell.offsetWidth; bell.classList.add('s4-ring');
     refreshBadges();
   })
   // read or cleared on another device: follow along here
   .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
-    const x = NOTES.find((y) => y.id === n.id); if (x && x.read_at !== n.read_at) { x.read_at = n.read_at; drawNotes(); }
+    const x = NOTES.find((y) => y.id === n.id); if (x && (x.read_at !== n.read_at || x.body !== n.body)) { x.read_at = n.read_at; x.body = n.body; drawNotes(); }
   })
   .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'notifications' }, ({ old: o }) => {
     if (o?.id != null && NOTES.some((y) => y.id === o.id)) { NOTES = NOTES.filter((y) => y.id !== o.id); drawNotes(); }
@@ -423,9 +475,9 @@ async function loadNotes(me) {
 let notesAt = 0;
 async function refreshNotes() {
   if (!myKey || Date.now() - notesAt < 5000) return; notesAt = Date.now();
-  const { data, error } = await sb.from('notifications').select('id, kind, actor, post_id, poll_id, body, created_at, read_at').order('created_at', { ascending: false }).limit(30);
+  const { data, error } = await notesQuery();
   if (error || !data) return;
-  NOTES = data.filter(wanted); drawNotes();
+  NOTES = data.filter(wanted); drawNotes(); loadRpsLive();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNotes().catch(() => {}); });
 addEventListener('focus', () => refreshNotes().catch(() => {}));

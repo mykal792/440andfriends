@@ -12,6 +12,8 @@ import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
 
 const root = document.getElementById('rps');
+// QUICK = loaded on another page by rps-quick.js (the bell's Throw): only the pop-up, no page
+const QUICK = root.dataset.quick === '1';
 let howOpen = false;                                   // the How it works box stays as you left it across redraws
 root.addEventListener('toggle', (e) => { if (e.target.matches?.('details.how')) howOpen = e.target.open; }, true);
 const BASE = root.dataset.base;
@@ -173,7 +175,7 @@ function records() {
 // ---- sheets ----
 const ov = $('#ov'), sh = $('#sh');
 let CUR = null, PICK = null, BEST = 3, BUSY = false;
-const close = () => { ov.classList.remove('open'); document.documentElement.classList.remove('rps-lock'); CUR = null; CHAT = null; render(); };
+const close = () => { ov.classList.remove('open'); document.documentElement.classList.remove('rps-lock'); CUR = null; CHAT = null; render(); dispatchEvent(new CustomEvent('s4-rps-closed')); };
 function openSheet(html) { sh.innerHTML = `<button class="x" data-x aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` + html; ov.classList.add('open'); document.documentElement.classList.add('rps-lock'); }
 
 // the owner's check and X (src/lib/updates/icons.js: mcheck, xc, dcheck), recolored per result; the tie's = drawn to match
@@ -358,7 +360,7 @@ async function load() {
   ALL = data || [];
 }
 function render() {
-  if (ov.classList.contains('open')) return;           // don't redraw under an open sheet
+  if (QUICK || ov.classList.contains('open')) return;           // don't redraw under an open sheet
   root.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === VIEW));
   thumb($('#tabs'));
   if (!ME) { $('#view').innerHTML = `<div class="empty">Log in to play. <a href="${BASE}/login/">Log in</a> with your league email; Rock Paper Scissors is members only.</div>`; return; }
@@ -431,7 +433,7 @@ addEventListener('resize', () => thumb($('#tabs'), true));
 async function boot() {
   try {
     ME = await currentMember();
-    $('#chal').hidden = !playing();
+    if ($('#chal')) $('#chal').hidden = !playing();
     if (ME) {
       const { data: mem } = await sb.from('members').select('key, display_name, active');
       const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
@@ -444,7 +446,15 @@ async function boot() {
   } catch (e) { console.warn('rps boot', e); }
   render(); thumb($('#tabs'), true);
   const want = location.hash.match(/^#m-(\d+)$/);
-  if (want && ME) { const m = ALL.find((x) => x.id === +want[1] && x.status === 'live' && (x.a === ME.key || x.b === ME.key)); try { history.replaceState(null, '', location.pathname); } catch (e) {} if (m) matchSheet(mine(m)); }
+  if (want && ME) { try { history.replaceState(null, '', location.pathname); } catch (e) {} openMatch(+want[1]); }
 }
+// a match in its pop-up: mine and live = throw / wait; anything else = the results
+function openMatch(id) {
+  const m = ALL.find((x) => x.id === id); if (!m || !ME) return false;
+  if (m.status === 'live' && (m.a === ME.key || m.b === ME.key)) matchSheet(mine(m)); else watchSheet(m);
+  return true;
+}
+const booted = boot();
+// the bell opens a match here, on whatever page you're on (src/lib/rps-quick.js)
+window.S4Rps = { open: async (id) => { await booted; await load(); return openMatch(+id); } };
 addEventListener('s4-auth', () => location.reload());
-boot();
