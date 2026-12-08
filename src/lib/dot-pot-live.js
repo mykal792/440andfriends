@@ -117,6 +117,8 @@ root.addEventListener('click', (e) => {
   const b = e.target.closest('.dpl-seg button');
   if (!b || b.dataset.pos === tab) return;
   tab = b.dataset.pos;
+  // the Top 10 box stays gray until a position is picked, then takes that position's color
+  root.querySelector('.dpl-t10box').dataset.pos = tab;
   keepPlace(() => renderTop());
 });
 addEventListener('dp-tab', () => { place(); fit(); ticker(); });

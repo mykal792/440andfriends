@@ -274,6 +274,8 @@ const left = META.weeks - META.settled;
   .dpl{display:flex;flex-direction:column;gap:14px}
   .dpl[hidden]{display:none}
   .dpl-box{padding:22px 24px 20px}
+  .dpl-t10box{transition:border-color .3s}
+  .dpl-t10box[data-pos]{border-color:var(--c)}
   .dpl-hd{display:flex;align-items:center;gap:12px;margin:0 12px}
   .dpl-hd .dp-h2{margin:0}
   /* back / forward through the weeks (the Past Standings arrows); the title keeps one width so they never move */
