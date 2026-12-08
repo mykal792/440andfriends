@@ -188,6 +188,9 @@ const left = META.weeks - META.settled;
   .dp-shake svg{width:22px;height:22px}
   .dp-shake:active{transform:scale(.92)}
   .dp-shake.on{background:#333}
+  /* a few quick turns before the dots shoot out / while they're sucked back in (dot-shaker.js SPIN) */
+  .dp-shake.spin svg{animation:dp-spin .65s cubic-bezier(.45,0,.3,1)}
+  @keyframes dp-spin{to{transform:rotate(1080deg)}}
   .dp-shake:focus-visible{outline:none;box-shadow:0 0 0 3px #8aebc1}
   @media (hover:hover){.dp-shake:hover{background:#d6f7e9}}
   .dpl{position:relative}

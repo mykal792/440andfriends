@@ -284,7 +284,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   report screen angle 0 while sideways: when the angle doesn't fit the screen's shape, the one that makes "down" point down is
   picked once and kept (re-picked only when the screen turns), so tilting forward still sends them up. No white edge on the
   dots; they sit on the box's inner edge and follow its rounded corners. Faces in the Week box don't link to profiles
-  (the toy plays over them); names still do.
+  (the toy plays over them), and neither do the names there; the Top 10 names do. The button spins three turns (SPIN, .65 s)
+  before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
   `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
   row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a

@@ -96,6 +96,7 @@ if (btn && box) {
     const steps = 4, h = dt / steps;
     for (let s = 0; s < steps; s++) {
       for (const d of dots) {
+        if (d.suck) continue;
         if (d.delay > 0) { d.delay -= h; continue; }
         // in flight from the button: plain gravity down until it drops inside the box
         d.age += h;
@@ -109,13 +110,22 @@ if (btn && box) {
     }
     ctx.clearRect(0, 0, W, H);
     if (clearing) {
-      dots.forEach((d) => { if (d.pop != null) d.pop -= dt * 4; });
-      dots = dots.filter((d) => d.pop == null || d.pop > 0);
-      if (!dots.length) { clearing = false; cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, W, H); return; }
+      // sucked back into the button: each dot speeds up toward it along a slight curve and shrinks at the end
+      for (const d of dots) {
+        const k = d.suck; if (!k) continue;
+        if (k.wait > 0) { k.wait -= dt; continue; }
+        k.t = Math.min(1, k.t + dt / k.dur);
+        const e = k.t * k.t * k.t;                       // slow start, fast finish
+        const bend = Math.sin(k.t * Math.PI) * k.bend;   // a little swirl on the way
+        d.x = k.x0 + (wall.bx - k.x0) * e - (wall.by - k.y0) * bend;
+        d.y = k.y0 + (wall.by - k.y0) * e + (wall.bx - k.x0) * bend;
+      }
+      dots = dots.filter((d) => !d.suck || d.suck.t < 1);
+      if (!dots.length) { clearing = false; btn.classList.remove('spin'); cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, W, H); return; }
     }
     for (const d of dots) {
       if (d.delay > 0) continue;
-      const r = d.pop != null && d.pop < 1 ? d.r * (d.pop < 0.5 ? d.pop * 2 : 1 + (1 - d.pop) * 0.6) : d.r;
+      const r = d.suck && d.suck.t > 0.7 ? d.r * Math.max(0.15, 1 - (d.suck.t - 0.7) / 0.3) : d.r;
       ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fillStyle = d.c; ctx.fill();
     }
     raf = requestAnimationFrame(tick);
@@ -167,14 +177,23 @@ if (btn && box) {
     addEventListener('devicemotion', onMotion);
   }
 
-  // first tap pours, the next clears (each dot pops away), then it pours again
-  let clearing = false;
+  // first tap: the button spins, then spits the dots out. Next tap: it spins again and sucks them all back in
+  let clearing = false, busy = false;
+  const SPIN = 650;   // ms, matches .dp-shake.spin in dot-pot.astro
+  function spin() { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
   btn.addEventListener('click', () => {
     sensors();
-    if (clearing) return;
-    if (!dots.length) { pour(); btn.classList.add('on'); return; }
-    clearing = true; btn.classList.remove('on');
-    dots.forEach((d, i) => { d.pop = 1 + i * 0.02; });
+    if (clearing || busy) return;
+    if (!dots.length) {
+      busy = true; spin(); btn.classList.add('on');
+      setTimeout(() => { busy = false; btn.classList.remove('spin'); pour(); }, SPIN);
+      return;
+    }
+    clearing = true; btn.classList.remove('on'); spin();
+    // the button may have moved (scroll, resize): aim at where it is now
+    const p = pane.getBoundingClientRect(), t = btn.getBoundingClientRect();
+    wall.bx = t.left - p.left + t.width / 2; wall.by = t.top - p.top + off + t.height / 2;
+    dots.forEach((d, i) => { d.suck = { x0: d.x, y0: d.y, t: 0, wait: Math.random() * 0.25 + i * 0.004, dur: 0.45 + Math.random() * 0.2, bend: (Math.random() - 0.5) * 0.5 }; d.inside = false; });
   });
 
   // poke them: a tap in the box pops nearby dots up like popcorn; a mouse sweeping through pushes them
