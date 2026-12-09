@@ -163,6 +163,7 @@ const left = META.weeks - META.settled;
     seg.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
     root.querySelectorAll('[data-pane]').forEach((p) => { (p as HTMLElement).hidden = (p as HTMLElement).dataset.pane !== t; });
     slide();
+    (root as HTMLElement).dataset.tab = t;   // the dots button only shows on Live
     if (push) history.replaceState(null, '', t === 'live' ? location.pathname : '#' + t);
     dispatchEvent(new Event('dp-tab'));
   };
@@ -187,6 +188,9 @@ const left = META.weeks - META.settled;
   .dp-shake{flex:none;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:var(--panel);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
   .dp-shake svg{width:22px;height:22px}
   .dp-shake:active{transform:scale(.92)}
+  /* the dots only play in the Live box, so the button goes away on Leaderboard / Week by week (its spot is kept) */
+  .dp-shake{transition:transform .15s,opacity .2s,visibility .2s}
+  .dp:not([data-tab=live]) .dp-shake{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.6)}
   .dp-shake.on{background:#333}
   /* a few quick turns before the dots shoot out / while they're sucked back in (dot-shaker.js SPIN) */
   .dp-shake.spin svg{animation:dp-spin .65s cubic-bezier(.45,0,.3,1)}

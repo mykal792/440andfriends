@@ -287,7 +287,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (the toy plays over them), and neither do the names there; the Top 10 names do. The button spins three turns (SPIN, .65 s)
   before the dots shoot out; tapping it again keeps it spinning while it vacuums the dots back in, nearest first, at full size
   (the canvas is cut away inside the button's circle, so they vanish into it). On page load the button bounces twice (.hint,
-  once, skipped for reduced motion) so people see it's a button.
+  once, skipped for reduced motion) so people see it's a button. The button only shows on Live (fades out on Leaderboard / Week by week, `#dp[data-tab]`).
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
   `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
   row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
