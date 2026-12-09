@@ -35,9 +35,8 @@ function setOpen(art, on) {
   const body = $('.cn-body', art); if (body) body.inert = !on;
   if (allBtn) allBtn.textContent = arts.every((x) => x.classList.contains('open')) ? 'Collapse all' : 'Open all';
 }
-// desktops start with every article open; phones + iPads start folded
-const wide = matchMedia('(min-width:1100px)').matches;
-arts.forEach((art) => setOpen(art, wide));
+// every article starts open on every device; Collapse all folds them
+arts.forEach((art) => setOpen(art, true));
 // open whatever holds this element, without the slide, so it can be scrolled to at once
 function reveal(el) {
   const art = el?.closest?.('.cn-art');

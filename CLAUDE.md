@@ -376,7 +376,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   he says otherwise; `season` = the year being signed) + `src/lib/constitution.js` + `src/styles/constitution.css` —
   Constitution: the owner's scripted title (`src/components/constitution-art/title.svg`), "N of 12 signed" pill, search box,
   a sticky "Jump to" drop-down (phones/iPad; desktop = sticky list on the left) + Open all, the Preamble, then every article
-  FOLDED (tap the title; a jump, a search hit or a #link opens it). Article = mint "Article N" pill over the title; clauses
+  (open at start; tap the title to fold; a jump, a search hit or a #link opens it). Article = mint "Article N" pill over the title; clauses
   = gray "Section N" pill over the words (no number column, words run full width). Cards: Weekly Bonus (categories, one per
   row on phones, 3 across iPad/desktop), Squid Game (pink edge, logo only, left), DraftKings (the home DK block's
   "DraftKings Challenge" words only, view box cut; Week 18 + Thanksgiving in one card), High Score (star before the title),
@@ -386,7 +386,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Commissioner > Scoring; `league_settings` 'scoring'); on iPad/desktop the two columns share row heights (subgrid).
   Page header: the year pill above the title art (art shifted right ~7.8% so the WORDS center, feather hangs off; viewBox padded so the C
   isn't clipped), big search right under it. Desktop (1100+): reading column dead center, the article list sticky in the left gutter
-  (Madefor caps; "N of 12 signed" tag on its Signatures row), every article OPEN at start with "Collapse all"; phones/iPad start folded.
+  (Madefor caps; "N of 12 signed" tag on its Signatures row), every article OPEN at start with "Collapse all" (phones + iPad too, owner Dec 2026).
   Editable words: the commish edits any part's text (and section headings) in Settings > Commissioner > Constitution text, a plain
   format (`[Section N]`, `(a)`/`i.`/`1.` items, 4-space indent = sub-list, `- ` bullet, `* Term: words`, blank line = paragraph) turned into
   the page's HTML by `src/lib/constitution-text.js` (all escaped). Saved one row per part in league_settings `constitution:<article id>.<section

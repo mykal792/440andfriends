@@ -105,7 +105,7 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
     <nav class="cn-toc" aria-label="Articles">
       <div class="cn-jbar">
         <button type="button" class="cn-jbtn" aria-expanded="false" aria-controls="cnJump"><small>Jump to</small><span data-jcur>An article</span><Fragment set:html={ARROW} /></button>
-        <button type="button" class="cn-all" data-all>Open all</button>
+        <button type="button" class="cn-all" data-all>Collapse all</button>
       </div>
       <ul id="cnJump">
         {toc.map((t) => <li><a href={`#${t.id}`} data-toc={t.id}>{t.n && <b>{t.n}</b>}<span>{t.label}</span>{t.id === 'sign' && <em class="cn-sgn" data-cn-count>{signers.length} to sign</em>}</a></li>)}
@@ -119,9 +119,9 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
       </section>
 
       {C.articles.map((a) => (
-        <section class="cn-art" id={a.id} data-spy={a.id}>
+        <section class="cn-art open" id={a.id} data-spy={a.id}>
           <h2 class="cn-ah">
-            <button type="button" class="cn-fold" aria-expanded="false" aria-controls={`b-${a.id}`}>
+            <button type="button" class="cn-fold" aria-expanded="true" aria-controls={`b-${a.id}`}>
               <span class="cn-ahw"><span class="cn-apill">Article <span class="cn-num">{a.n}</span></span><span class="cn-at">{a.title}</span></span>
               <Fragment set:html={ARROW} />
             </button>
