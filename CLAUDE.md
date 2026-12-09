@@ -385,15 +385,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (title just "No. 1 picks", the (i) centered on it; tiles two across, gray-50 #fafaf9 with a 3px #e4e4e4
   edge, #bababa rule under the year, "RB1 -> RB18" note (posRanks, same as Draft Selections) + PICK GRADE pill top right; the drawing's gray square (measured from the SVG's
   clip path by `src/lib/svg-box.js`, head may rise above it, jersey cut at its rounded bottom) centered on one tight text block: first
-  name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button that
-  flips (3D, slides) to his season (laid out like the owner's first-round flip cards, all Madefor rows, no big Rotundo
+  name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button with a
+  Stats pill bottom right (the Medals page's gray Stats button; Back on the stats side): a tap swaps (quick fade, no flip) to his season (laid out like the owner's first-round flip cards, all Madefor rows, no big Rotundo
   numbers; the back keeps the front's top row: year, RB1 -> RBx, pick grade): two columns, gray section pills PLAYER BIO
   (ht/wt, age, college) + FANTASY (points, per game) | <YEAR> STATS or THROUGH WEEK N for a season still going (games + only
   the big stats: rush yds/TD + rec/yds/TD for RBs, targets/rec/yds/TD for WRs/TEs, pass yds/TD/INT + rush for QBs; owner: roomy,
   not crowded), from
   440-data `history/no1-stats.json` (`pull_no1_stats.py`, fantasy weeks only, never week 18; synced to src/data/live). No links in
   the card. Newest 6, Show all; drawings = 440-data `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no
-  drawing = empty gray square). Pick grades = the profile
+  drawing = empty gray square). Art is cut by a .dr-1clip box (overflow + rounded bottom, no clip-path: iOS drew a line);
+  under a 460px card the art + text are sized in cqw so they fill the card. Results by Team faces have CSS column defaults
+  (6 / 4 / 3 / 2, the same as even-rows.js picks) so phones don't flash one column. Tally + Overall Drafts names in Rotundo, years Madefor. Pick grades = the profile
   drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
   in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)

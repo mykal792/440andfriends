@@ -33,7 +33,10 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 }
 
 /* ---- results by team ---- */
-.dr-teams{display:grid;gap:22px 16px}
+.dr-teams{display:grid;gap:22px 16px;grid-template-columns:repeat(6,minmax(0,1fr))}   /* even-rows.js fine-tunes this; the CSS guess stops the one-column flash before it runs */
+@media (max-width:767px){.dr-teams{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:445px){.dr-teams{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:339px){.dr-teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dr-team{display:flex;flex-direction:column;align-items:center;gap:10px}
 .dr-team .dr-face{width:min(84px,100%)}
 .dr-team>span:last-child{font:400 12.5px/1 var(--R);letter-spacing:.05em}
@@ -83,6 +86,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-who small{font:400 12px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dr-who small .s4-pln{color:var(--ink);font-weight:600}
 .dr-who-1{flex-direction:row;align-items:baseline;gap:10px}
+.dr-who-1 b{font:400 15px/1.2 var(--R);letter-spacing:.04em}   /* owner: manager names in Rotundo here (Most top-5 / bottom-5, Overall drafts); the year stays Madefor */
 .dr-yr{font:400 13px/1 var(--M);color:var(--mute)!important}
 @media (hover:hover){.dr-yr:hover{background:var(--mintp);color:var(--ink)!important;border-radius:4px}}
 .dr-pos{display:inline-grid;place-items:center;width:40px;height:22px;border-radius:999px;color:#fff;font:400 10.5px/1 var(--R);letter-spacing:.06em;padding-left:.06em;box-sizing:border-box}
@@ -192,14 +196,15 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-1list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 /* tile = gray-50 tint #fafaf9 (light, so the drawing's own gray square shows); rule under the year = gray #bababa. */
 /* each card is a button that flips to the back (his season stats); front and back share one grid cell, so the card is as tall as the taller side */
-.dr-1{perspective:1600px;container-type:inline-size}
+.dr-1{container-type:inline-size}
 .dr-1[hidden]{display:none}
 .dr-1card{all:unset;box-sizing:border-box;display:block;width:100%;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit;color:var(--ink)}
 .dr-1card:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-radius:18px}
-.dr-1in{display:grid;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1)}
-.dr-1card[aria-pressed=true] .dr-1in{transform:rotateY(180deg)}
-.dr-1f{grid-area:1/1;position:relative;display:flex;flex-direction:column;min-width:0;background:#fafaf9;border:3px solid var(--panel);border-radius:18px;padding:14px 18px 16px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.dr-1back{transform:rotateY(180deg)}
+/* no flip (owner: a flip suits tall cards, not this wide one): Stats swaps the sides with a quick fade */
+.dr-1in{display:grid;height:100%}
+.dr-1card[aria-pressed=true] .dr-1front,.dr-1card:not([aria-pressed=true]) .dr-1back{opacity:0;visibility:hidden}
+.dr-1f{grid-area:1/1;position:relative;display:flex;flex-direction:column;min-width:0;background:#fafaf9;border:3px solid var(--panel);border-radius:18px;padding:14px 18px 16px;transition:opacity .18s,visibility .18s}
+.dr-1f.dr-1back{padding-bottom:52px}   /* room for the Back button */
 .dr-1top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px solid #bababa}
 .dr-1yr{font:400 22px/1 var(--R);letter-spacing:.03em}
 .dr-1gw{display:flex;align-items:center;gap:8px;min-width:0}
@@ -211,8 +216,11 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* the drawing's gray square (not the whole drawing) is centered on the text block; the head may rise above it,
    the jersey is cut off at the square's rounded bottom (svg-box.js measures the square) */
 .dr-1body{--aw:96px;flex:1;display:grid;grid-template-columns:var(--aw) minmax(0,1fr);gap:18px;align-items:center;padding:20px 0 8px}
-.dr-1art{position:relative;width:var(--aw);height:calc(var(--aw) * var(--r,1));clip-path:inset(-80% 0 0 0 round 0 0 calc(var(--aw) * .134) calc(var(--aw) * .134))}
-.dr-1art img{position:absolute;left:calc(var(--l) * var(--aw));top:calc(var(--t) * var(--aw));width:calc(var(--w) * var(--aw));max-width:none;height:auto;display:block}
+/* the clip box reaches above the square (the head rises out of it) and ends at the square's rounded bottom;
+   plain overflow, not clip-path, which iPhone Safari drew with a stray line */
+.dr-1art{position:relative;width:var(--aw);height:calc(var(--aw) * var(--r,1))}
+.dr-1clip{position:absolute;left:0;right:0;bottom:0;top:calc(var(--aw) * -.5);overflow:hidden;border-radius:0 0 calc(var(--aw) * .134) calc(var(--aw) * .134)}
+.dr-1clip img{position:absolute;left:calc(var(--l) * var(--aw));top:calc((var(--t) + .5) * var(--aw));width:calc(var(--w) * var(--aw));max-width:none;height:auto;display:block}
 .dr-1none{background:#e5e6e7;border-radius:calc(var(--aw) * .134)}
 .dr-1txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .dr-1first{font:400 12.5px/1.1 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
@@ -223,9 +231,9 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-pos-long{width:auto;height:24px;padding:0 calc(11px - .06em) 0 11px;font-size:10.5px;text-transform:uppercase}
 .dr-1mgr{margin-top:9px;display:flex;align-items:baseline;gap:6px;font:400 12.5px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
 .dr-1mgr small{font-size:9.5px;letter-spacing:.08em;color:var(--mute)}
-.dr-1flip{position:absolute;right:14px;bottom:14px;width:26px;height:26px;border-radius:50%;background:var(--panel);color:#6f6f6c;display:grid;place-items:center;transition:background .2s,color .2s}
-.dr-1flip svg{width:13px;height:13px;display:block}
-@media (hover:hover){.dr-1card:hover .dr-1flip{background:var(--mint);color:var(--ink)}}
+/* Stats / Back: the Medals cards' button (the site's gray pill, like Show all), bottom right */
+.dr-1btn{position:absolute;right:14px;bottom:14px;display:inline-flex;align-items:center;border-radius:99px;background:var(--panel);color:var(--ink);padding:7px calc(13px - .05em) 7px 13px;font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;transition:background .2s}
+@media (hover:hover){.dr-1card:hover .dr-1btn{background:var(--mint)}}
 /* back (like the owner's first-round flip cards): two columns, each section a gray pill, then Madefor rows,
    label gray on the left, value charcoal semibold on the right */
 .dr-1bk{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;align-items:start;padding-top:10px}
@@ -237,7 +245,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-1r b{font:600 11.5px/1.25 var(--M);letter-spacing:.02em;text-transform:uppercase;text-align:right;min-width:0}
 .dr-1nost{display:flex;align-items:center;justify-content:center;font:400 13px/1.4 var(--M);color:var(--mute)}
 @media (max-width:700px){.dr-1list{grid-template-columns:minmax(0,1fr);gap:12px}}
-@media (max-width:600px){.dr-1f{padding:12px 14px 14px}.dr-1yr{font-size:19px}.dr-1body{--aw:84px;gap:14px;padding:18px 0 6px}.dr-1last b{font-size:19px}}
+@media (max-width:600px){.dr-1f{padding:12px 14px 14px}.dr-1yr{font-size:19px}.dr-1body{gap:14px;padding:18px 0 6px}}
 .dr-more{display:flex;align-items:center;gap:8px;margin:18px auto 8px;border:0;background:var(--panel);border-radius:999px;padding:10px calc(18px - .05em) 10px 18px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer}
 .dr-more svg{width:7px;height:12px;transform:rotate(-90deg);transition:transform .3s}
 .dr-more svg path{fill:var(--mute)}
@@ -264,4 +272,24 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* Rotundo caps sat a touch high in these pills (measured with scripts/pill-check.cjs): nudge the letters down */
 .dr-pos-long{padding-top:2px}
 @media (min-width:601px){.dr-picks .dr-pos{padding-top:2px}}
-@container (min-width:460px){.dr-1body{--aw:108px}}   /* a wide card (desktop) has room for a bigger drawing */
+/* the front's contents grow with the card (owner: more focus on the drawing, use the room on the right); the card itself
+   is as tall as the stats side, so this fills it instead of stretching it */
+@container (max-width:459.9px){
+  .dr-1body{--aw:min(33cqw,124px);gap:4.4cqw}
+  .dr-1first{font-size:min(3.9cqw,15px)}
+  .dr-1last b{font-size:min(6.6cqw,26px)}
+  .dr-1last i{font-size:min(2.8cqw,11px)}
+  .dr-1pt{margin-top:2.8cqw}
+  .dr-1pt .dr-pos-long{height:min(7.2cqw,28px);font-size:min(3.2cqw,12px);padding:2px calc(3.4cqw - .06em) 0 3.4cqw}
+  .dr-1mgr{margin-top:2.6cqw;font-size:min(3.9cqw,15px)}
+  .dr-1mgr small{font-size:min(2.8cqw,11px)}
+}
+@container (min-width:460px){
+  .dr-1body{--aw:124px;gap:22px}
+  .dr-1first{font-size:14px}
+  .dr-1last b{font-size:26px}
+  .dr-1last i{font-size:10.5px}
+  .dr-1pt .dr-pos-long{height:27px;font-size:11.5px;padding:2px calc(13px - .06em) 0 13px}
+  .dr-1mgr{font-size:14px}
+  .dr-1mgr small{font-size:10.5px}
+}
