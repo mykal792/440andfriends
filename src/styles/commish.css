@@ -177,10 +177,10 @@
 .dc{display:flex;flex-direction:column;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif}
 .dc input,.dc button:not(.cm-btn):not(.cm-go){font-family:inherit}
 .dc-top{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
-.dc-due{flex:1 1 200px;background:#fff;border-radius:16px;padding:14px 18px 16px;display:flex;flex-direction:column}
+.dc-due{flex:1 1 200px;background:#fff;border-radius:16px;padding:14px 18px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .dc-big{display:flex;align-items:baseline;gap:2px;font:400 54px/1 var(--display);color:var(--ink);cursor:text}
 .dc-big span{font-size:34px}
-.dc-big input{width:5.2ch;min-width:0;border:0;padding:0;margin:0;background:none;font:inherit;color:inherit;letter-spacing:.01em;border-radius:8px}
+.dc-big input{width:4ch;text-align:center;min-width:0;border:0;padding:0;margin:0;background:none;font:inherit;color:inherit;letter-spacing:.01em;border-radius:8px}
 .dc-big input:focus{outline:none;box-shadow:0 3px 0 #8aebc1}
 .dc-per{font-size:14px;color:#6f6f6c;margin-top:4px}
 .dc-side{flex:1 1 230px;display:flex;flex-direction:column;gap:12px}
