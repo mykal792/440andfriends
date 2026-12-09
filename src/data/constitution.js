@@ -23,6 +23,7 @@ const dash = (...xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 // 2027 Constitution starts. (The dues calculator in Settings is to publish these to Supabase league_settings 'payouts';
 // once it does, the page should read that instead.)
 export const MONEY_2026 = {
+  season: 2026,
   dues: 210, teams: 10,
   playoffs: [500, 300, 200],
   bonus: { amt: 25, n: 15 },
@@ -32,6 +33,7 @@ export const MONEY_2026 = {
   tg: [75, 25],                       // Thanksgiving DraftKings 1st / 2nd
 };
 export const MONEY_2027 = {
+  season: 2027,
   dues: 210, teams: 12,
   playoffs: [675, 375, 250],
   bonus: { amt: 25, n: 15 },          // 14 weekly categories + Points Against (paid in Week 14)
