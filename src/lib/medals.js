@@ -118,7 +118,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   const mine = medalList(data).filter((m) => m.who === who);
   if (!mine.length) return `<div class="mdv mdv-none">${base ? medalImg('QB', base, 'mdv-empty') : ''}<p>${esc(nice || 'He')} hasn't won a medal yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
-  const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><span>${mine.length === 1 ? 'medal' : 'medals'}</span></span>${POS.filter((p) => by[p]).map((p) => `<span class="mdv-pc"><i style="--pc:${POS_COLOR[p]}">${p}</i>${by[p]}</span>`).join('')}</div>`;
+  const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><span>${mine.length === 1 ? 'medal' : 'medals'}</span></span>${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}</div>`;
   // even rows: up to 6 across on a wide screen (10 = 5 + 5, 8 = 4 + 4), 3 on a phone (a short last row is centered)
   const rows = Math.ceil(mine.length / 6), cols = Math.ceil(mine.length / rows);
   const tiles = `<ol class="mdv-tiles" style="--cols:${cols}">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${tileArt(m, base)}</button></li>`).join('')}</ol>`;
