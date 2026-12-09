@@ -1,8 +1,9 @@
 ---
 // Medals: every season's medalists, the top-scoring QB / RB / WR / TE over the fantasy weeks.
-//   Medal tracker  the owner's Wix tracker: place, name, a dot per medal in the position's color, the
-//                  count in a gold circle. Tap a team = his medals (the profile's MEDALS drawer view:
-//                  tap a medal for that season) open under the tracker.
+// Shown as "Super Dots" (MEDALS.name in league.js): a season-long Dot Pot.
+//   Leaderboard    built like the Dot Pot board: place, face + name, a count per position, total, latest season;
+//                  every header sorts. A row opens to his squares (the profile's MEDALS drawer view: tap one
+//                  for that season's player profile).
 //   Seasons        the owner's season panels (his drawings), newest first, 3 then Show all. Each card
 //                  is cropped out of his panel art; STATS flips it to the season. A position switch
 //                  shows that card for every season instead.
@@ -14,6 +15,7 @@ import { MEDALS } from '../data/league.js';
 import { allMembers } from '../data/members.js';
 import { medalList, medalTable, medalsView, cardArt, ribbonArt, plainCard, seasonStats, howLine, esc, POS, POS_NAME, POS_COLOR, POS_INK } from '../lib/medals.js';
 import { I_MARK } from '../lib/info-mark.js';
+import { avatarSvg } from '../lib/avatars.js';
 import season from '../data/live/season.json';
 import data from '../data/live/medals.json';
 import geo from '../data/live/medal-cards.json';
@@ -31,7 +33,12 @@ const LIST = medalList(data);
 const TABLE = medalTable(LIST, PROFILE);
 const ZERO = members.filter((m) => !TABLE.some((r) => r.who === m.key)).sort((a, b) => a.name.localeCompare(b.name));
 ZERO.forEach((m) => TABLE.push({ who: m.key, n: 0, list: [], rank: 0 }));
-const MAXN = Math.max(1, ...TABLE.map((r) => r.n));
+TABLE.forEach((r) => { r.by ||= Object.fromEntries(POS.map((p) => [p, 0])); r.last = r.list.length ? Math.max(...r.list.map((m) => m.year)) : 0; });
+const BEST = Object.fromEntries(POS.map((p) => [p, Math.max(0, ...TABLE.map((r) => r.by[p]))]));
+const NAME = MEDALS.name || 'Medals', ONE = MEDALS.one || 'Medal';
+const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+const face = (k) => avatarSvg(k, 'avatars', { className: 'sd-av' }) || `<span class="sd-av sd-ini">${esc(nameOf(k).slice(0, 2))}</span>`;
+const seasonsOf = (r) => new Set(r.list.map((m) => m.year)).size;
 const YEARS = [...new Set(LIST.map((m) => m.year))];
 const SHOW_Y = 3;
 const TABS = ['ALL', ...POS];
@@ -65,40 +72,59 @@ function card(m) {
 </li>`;
 }
 ---
-<Base title="Medals">
-  {!MEDALS.on || !LIST.length ? <><h1 class="s4-page-title">Medals</h1><p class="s4-soon">No season medals yet.</p></> :
+<Base title={NAME}>
+  {!MEDALS.on || !LIST.length ? <><h1 class="s4-page-title">{NAME}</h1><p class="s4-soon">No {NAME} yet.</p></> :
   <div class="md" id="md">
-    <div class="md-hd">
-      <h1 class="md-title"><img src={DATA_URL + 'medals/tracker-title.svg'} alt="Medal Tracker" width="510" height="67"></h1>
-      <button class="md-ib" type="button" aria-expanded="false" aria-controls="md-i-count" aria-label="How medals work" set:html={I_MARK} />
-    </div>
-    <div class="md-tip" id="md-i-count" hidden>
-      <p>Each season the team with the top-scoring <b>QB</b>, <b>RB</b>, <b>WR</b> and <b>TE</b> (league points over the fantasy weeks: 1&ndash;16 through 2020, 1&ndash;17 since, never week 18) gets a medal.</p>
-      <p>The medal goes to the team that drafted him. Where a team picked him up and had him most of the season, the commish gives it to that team (2013: Josh Gordon to Graham; 2023: Sam LaPorta to Hayden).</p>
-    </div>
-    <div class="md-key" aria-label="Medal colors">{POS.map((p) => <span style={`--pc:${POS_COLOR[p]}`}>{p}</span>)}</div>
+    <h1 class="sd-h1"><img src={DATA_URL + 'medals/super-dots-title.svg'} alt={NAME} width="410" height="42"></h1>
 
-    <section class="md-box" aria-label="Medal tracker">
-      <ol class="md-trk" style={`--rows:${Math.ceil(TABLE.length / 2)};--max:${MAXN}`}>
+    <section class="sd-panel sd-board" aria-labelledby="sd-board-h">
+      <div class="sd-bhd">
+        <h2 class="md-h2" id="sd-board-h">All-time leaderboard</h2>
+        <div class="sd-potrow">
+          <span class="sd-pot">{!MEDALS.approved && <em>Proposed</em>}<b>${MEDALS.value}</b> a dot</span>
+          <button class="md-ib" type="button" aria-expanded="false" aria-controls="md-how" aria-label={`How ${NAME} work`} set:html={I_MARK} />
+        </div>
+      </div>
+      <div class="md-tip" id="md-how" hidden>
+        <p>A season-long Dot Pot. Each season the team with the top-scoring <b>QB</b>, <b>RB</b>, <b>WR</b> and <b>TE</b> (league points over the fantasy weeks: 1&ndash;16 through 2020, 1&ndash;17 since, never week 18) gets a {ONE}.</p>
+        <p>It goes to the team that drafted him. Where a team picked him up and had him most of the season, the commish gives it to that team (2013: Josh Gordon to Graham; 2023: Sam LaPorta to Hayden).</p>
+        <p>{MEDALS.approved ? `$${MEDALS.value} a ${ONE}, paid from ${MEDALS.firstSeason}.` : `$${MEDALS.value} a ${ONE} from ${MEDALS.firstSeason} is proposed and waiting on the league's vote. Nothing is paid yet.`}</p>
+      </div>
+      <div class="sd-head sd-grid">
+        <button type="button" class="c-rk on" data-sort="n" aria-label={`Sort by most ${NAME}`}>#</button>
+        <button type="button" class="c-team" data-sort="name">Team</button>
+        {POS.map((p) => <button type="button" class="c-p" data-sort={p} aria-label={`Sort by ${p}`}><i class="pc" style={`background:${POS_COLOR[p]}`}>{p}</i></button>)}
+        <button type="button" class="c-n" data-sort="n">Total</button>
+        <button type="button" class="c-last" data-sort="last">Latest</button>
+        <span></span>
+      </div>
+      <div class="sd-rows">
         {TABLE.map((r, i) => (
-          <li data-place={r.n ? r.rank : undefined} class={i === Math.ceil(TABLE.length / 2) - 1 ? 'end' : undefined}>
-            <button type="button" class="md-tr" data-k={r.who} aria-expanded="false" aria-controls="md-who" disabled={!r.n}>
-              <span class="md-rk">{r.n ? r.rank : '–'}</span>
-              <span class="md-tm"><b>{nameOf(r.who)}</b><span class="md-dots">{r.list.slice().sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || a.year - b.year).map((m) => <i style={`background:${POS_COLOR[m.pos]}`}></i>)}</span></span>
-              <span class:list={['md-gold', { zero: !r.n }]}>{r.n}</span>
-              {r.n ? <span class="md-open">Medals</span> : <span class="md-open md-open-none" aria-hidden="true"></span>}
+          <div class="sd-row" data-k={r.who} data-i={i} data-name={nameOf(r.who)} data-n={r.n} data-last={r.last || 0} {...Object.fromEntries(POS.map((p) => [`data-${p.toLowerCase()}`, r.by[p]]))}>
+            <button type="button" class="sd-grid sd-main" aria-expanded="false" aria-controls={`mdm-${r.who}`}>
+              <span class="c-rk">{r.n ? r.rank : '–'}</span>
+              <span class="c-team"><Fragment set:html={face(r.who)} /><b>{nameOf(r.who)}</b></span>
+              {POS.map((p) => <span class={`c-p${r.by[p] ? '' : ' z'}${r.by[p] && r.by[p] === BEST[p] ? ' top' : ''}`}>{r.by[p] || '—'}</span>)}
+              <span class={`c-n${r.n ? '' : ' z'}`}>{r.n}</span>
+              <span class={`c-last${r.last ? '' : ' z'}`}>{r.last || '—'}</span>
+              <span class="c-chev" aria-hidden="true" set:html={ARROW} />
             </button>
-          </li>
+            <div class="sd-more" id={`mdm-${r.who}`}>
+              <div class="sd-more-in">
+                <div class="sd-mhd">
+                  <span class="sd-sub">{r.n ? `${r.n} ${r.n === 1 ? ONE : NAME} in ${seasonsOf(r)} ${seasonsOf(r) === 1 ? 'season' : 'seasons'}` : `No ${NAME} yet`}</span>
+                  {PROFILE.has(r.who) && <a class="md-prof" href={`${BASE}/profiles/${r.who}/`}>Full profile</a>}
+                </div>
+                {r.n > 0 && <Fragment set:html={medalsView(r.who, data, { base: DATA_URL, nameOf, nice: nameOf(r.who) })} />}
+              </div>
+            </div>
+          </div>
         ))}
-      </ol>
-      <div class="md-who" id="md-who" hidden>
-        <div class="md-who-hd"><h3></h3><a class="md-prof" href="#">Full profile</a><button type="button" class="md-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-        {TABLE.filter((r) => r.n).map((r) => <div class="md-who-v" data-k={r.who} hidden set:html={medalsView(r.who, data, { base: DATA_URL, nameOf, nice: r.who })} />)}
       </div>
     </section>
 
     <section class="md-seasons" data-pos="ALL" aria-labelledby="md-cards-h">
-      <div class="md-ch"><h2 class="md-h2" id="md-cards-h">Season medalists</h2></div>
+      <div class="md-ch"><h2 class="md-h2" id="md-cards-h">By season</h2></div>
       <div class="md-seg" role="tablist" aria-label="Position">
         <i class="md-thumb" aria-hidden="true"></i>
         {TABS.map((p, i) => <button type="button" role="tab" data-pos={p} style={`--pc:${POS_COLOR[p] || '#333'};--pi:${POS_INK[p] || '#fff'}`} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{p === 'ALL' ? 'All' : POS_NAME[p]}</span><span class="abbr">{p === 'ALL' ? 'All' : p}</span></button>)}
@@ -117,8 +143,6 @@ function card(m) {
 </Base>
 <script>
   import { wireMedals } from '../lib/medals.js';
-  // ?look=bars: the leaderboard idea (a bar of medals per team instead of dots) to compare with the Wix look
-  if (new URLSearchParams(location.search).get('look') === 'bars') document.getElementById('md')?.setAttribute('data-look', 'bars');
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.md-ib');
     if (!b) return;
@@ -126,24 +150,42 @@ function card(m) {
     const open = b.getAttribute('aria-expanded') !== 'true';
     b.setAttribute('aria-expanded', String(open)); box.hidden = !open;
   });
-  // tracker: a team opens his medals under the tracker (one at a time; tap again or X to close)
-  const who = document.getElementById('md-who');
-  if (who) {
-    wireMedals(who);
-    const rows = [...document.querySelectorAll<HTMLButtonElement>('.md-tr')];
-    const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-    const show = (k: string | null) => {
-      rows.forEach((r) => { const on = r.dataset.k === k; r.setAttribute('aria-expanded', String(on)); r.classList.toggle('on', on); });
-      who.hidden = !k;
-      who.querySelectorAll<HTMLElement>('.md-who-v').forEach((v) => { v.hidden = v.dataset.k !== k; });
-      if (!k) return;
-      const r = rows.find((x) => x.dataset.k === k)!;
-      who.querySelector('h3')!.textContent = r.querySelector('b')!.textContent!;
-      (who.querySelector('.md-prof') as HTMLAnchorElement).href = `${base}/profiles/${k}/#medals`;
-      requestAnimationFrame(() => who.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-    };
-    rows.forEach((r) => r.addEventListener('click', () => show(r.getAttribute('aria-expanded') === 'true' ? null : r.dataset.k!)));
-    who.querySelector('.md-x')!.addEventListener('click', () => { const k = rows.find((r) => r.classList.contains('on')); show(null); k?.focus(); });
+  // the board (like the Dot Pot leaderboard): a row opens to his squares, one row at a time
+  const board = document.querySelector<HTMLElement>('.sd-board');
+  if (board) {
+    const rowsBox = board.querySelector<HTMLElement>('.sd-rows')!;
+    const rows = [...rowsBox.querySelectorAll<HTMLElement>('.sd-row')];
+    rows.forEach((r) => wireMedals(r.querySelector('.sd-more-in')));
+    rowsBox.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest('.sd-main') as HTMLElement | null;
+      if (!b) return;
+      const row = b.parentElement!, open = !row.classList.contains('open');
+      rows.forEach((r) => { r.classList.remove('open'); r.querySelector('.sd-main')!.setAttribute('aria-expanded', 'false'); });
+      row.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+      if (open) setTimeout(() => { const t = row.getBoundingClientRect(); if (t.bottom > innerHeight - 20) row.scrollIntoView({ behavior: 'smooth', block: t.height > innerHeight * 0.8 ? 'start' : 'nearest' }); }, 320);
+    });
+    // every header sorts (tap again flips); the place numbers on the left follow the sort
+    let key = 'n', dir = -1;
+    board.querySelector('.sd-head')!.addEventListener('click', (e) => {
+      const h = (e.target as Element).closest('button') as HTMLElement | null;
+      if (!h) return;
+      const k = h.dataset.sort!;
+      if (k === key && h.classList.contains('on')) dir = -dir; else { key = k; dir = k === 'name' ? 1 : -1; }
+      const v = (r: HTMLElement) => (key === 'name' ? r.dataset.name! : +(r.dataset[key.toLowerCase()] || 0));
+      const sorted = [...rows].sort((a, b) => {
+        const x = v(a), y = v(b);
+        const c = typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number);
+        return dir * c || +a.dataset.i! - +b.dataset.i!;
+      });
+      let prev: any = null, place = 0;
+      sorted.forEach((r, i) => {
+        rowsBox.appendChild(r);
+        const val = key === 'name' ? i : v(r);
+        if (val !== prev) place = i + 1; prev = val;
+        r.querySelector('.c-rk')!.textContent = key === 'name' ? String(i + 1) : val ? String(place) : '–';
+      });
+      board.querySelectorAll('.sd-head button').forEach((x) => { x.classList.toggle('on', x === h); x.toggleAttribute('data-up', dir === 1); });
+    });
   }
   // cards: STATS flips to the season, BACK flips back
   document.querySelectorAll<HTMLElement>('.md-card').forEach((c) => c.addEventListener('click', (e) => {

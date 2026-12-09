@@ -116,9 +116,9 @@ export const howLine = (m, nameOf) => m.how === 'draft' ? `Drafted round ${m.rou
 const BIO = (m) => [m.ht && m.wt ? `${m.ht}, ${m.wt} lb` : m.ht || '', m.age ? `Age ${m.age}` : '', m.college || ''].filter(Boolean);
 export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
   const mine = medalList(data).filter((m) => m.who === who);
-  if (!mine.length) return `<div class="mdv mdv-none">${base ? medalImg('QB', base, 'mdv-empty') : ''}<p>${esc(nice || 'He')} hasn't won a medal yet.</p></div>`;
+  if (!mine.length) return `<div class="mdv mdv-none">${base ? medalImg('QB', base, 'mdv-empty') : ''}<p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
-  const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><span>${mine.length === 1 ? 'medal' : 'medals'}</span></span>${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}</div>`;
+  const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><span>${mine.length === 1 ? (MEDALS.one || 'medal') : (MEDALS.name || 'medals')}</span></span>${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}</div>`;
   // even rows: up to 6 across on a wide screen (10 = 5 + 5, 8 = 4 + 4), 3 on a phone (a short last row is centered)
   const rows = Math.ceil(mine.length / 6), cols = Math.ceil(mine.length / rows);
   const tiles = `<ol class="mdv-tiles" style="--cols:${cols}">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${tileArt(m, base)}</button></li>`).join('')}</ol>`;
@@ -129,7 +129,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       <div class="mdv-top">
         ${face}
         <div class="mdv-id">
-          <p class="mdv-yr">${m.year} ${esc(POS_NAME[m.pos])} medal</p>
+          <p class="mdv-yr">${m.year} ${esc(POS_NAME[m.pos])} ${esc(MEDALS.one || 'medal')}</p>
           <h4 class="mdv-nm">${esc(m.player)}</h4>
           <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${m.team ? `<b>${esc(m.team)}</b>` : ''}</p>
           ${BIO(m).length ? `<p class="mdv-bio">${BIO(m).map((b) => `<span>${esc(b)}</span>`).join('')}</p>` : ''}

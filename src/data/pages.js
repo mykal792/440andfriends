@@ -22,7 +22,7 @@ export const PAGES = [
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5, footer: [1, 2] },
   { slug: 'records',       name: 'Records',       icon: 'records',       pill: 7, footer: [2, 2] },
-  { slug: 'medals',        name: 'Medals',        icon: 'medals',        footer: [3, 2] },
+  { slug: 'medals',        name: 'Super Dots',    icon: 'medals',        footer: [3, 2] },
   { slug: 'trophy-room',   name: 'Trophy Room',   icon: 'trophy-room',   footer: [4, 2] },
   // The league
   { slug: 'constitution',  name: 'Constitution',  icon: 'constitution',  footer: [3, 3] },

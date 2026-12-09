@@ -6,12 +6,6 @@
 .md{width:100%;margin:0 auto 96px}
 .md a{color:inherit;text-decoration:none}
 
-.md-hd{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 16px}
-.md-title{margin:0;flex:0 1 auto;width:min(100%,430px);line-height:0}
-.md-title img{display:block;width:100%;height:auto}
-/* the (i) sits right of the banner but the banner stays centered on the page: a matching spacer on the left */
-.md-hd::before{content:'';flex:none;width:24px}
-.md-box{border:3px solid var(--panel);border-radius:22px;padding:22px 24px 20px;margin-bottom:40px;background:#fff}
 .md-ch{display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .md-h2{margin:0;font:400 clamp(20px,2.4vw,26px)/1.05 var(--R);text-transform:uppercase;letter-spacing:.03em}
 .md-ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);padding:0;display:grid;place-items:center;cursor:pointer}
@@ -22,54 +16,72 @@
 .md-tip{margin:0 auto 16px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45;max-width:720px}
 .md-tip p{margin:0 0 6px}.md-tip p:last-child{margin:0}
 
-/* ---- medal tracker (the owner's Wix tracker) ---- */
-.md-key{display:flex;justify-content:center;gap:12px;margin:0 0 22px}
-.md-key span{min-width:64px;height:26px;display:grid;place-items:center;border-radius:99px;background:var(--pc);color:#fff;padding:0 calc(14px - .06em) 0 14px;box-sizing:border-box;font:400 13px/1 var(--R);letter-spacing:.06em}
-.md-box{padding:10px 24px 12px}
-.md-trk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows,5),auto);column-gap:40px}
-.md-trk li{position:relative}
-/* a divider between rows only: none under the last row of a column */
-.md-trk li::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:2px;border-radius:1px;background:var(--panel)}
-.md-trk li.end::after,.md-trk li:last-child::after{display:none}
-@media (max-width:700px){.md-trk li.end::after{display:block}.md-trk li:last-child::after{display:none}}
-.md-tr{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) 44px auto;align-items:center;column-gap:12px;padding:13px 8px 14px;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.md-tr:disabled{cursor:default}
-.md-tr:focus-visible{outline:3px solid var(--mint);outline-offset:-3px}
-.md-tr.on{background:#e9fbf3}
-.md-rk{width:32px;height:32px;border-radius:9px;background:var(--panel);display:grid;place-items:center;font:400 16px/1 var(--R)}
-.md-tm{display:flex;flex-direction:column;gap:6px;min-width:0}
-.md-tm b{font:400 19px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.md-dots{display:flex;flex-wrap:wrap;gap:4px;min-height:10px}
-.md-dots i{width:10px;height:10px;border-radius:50%}
-.md-gold{width:44px;height:44px;box-sizing:border-box;border-radius:50%;background:#f6c835;border:3.5px solid var(--ink);display:grid;place-items:center;font:400 18px/1 var(--R)}
-.md-gold.zero{background:#fff;border-color:var(--panel);color:#a7a8aa}
-.md-tr:disabled .md-tm b{color:#8a8a87}
-/* the opener: the site's gray pill button (mint on hover, charcoal when open) */
-.md-open{display:inline-flex;align-items:center;height:30px;padding:0 calc(14px - .05em) 0 14px;border-radius:99px;background:var(--panel);font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;transition:background .2s,color .2s}
-.md-open-none{visibility:hidden}
-@media (hover:hover){.md-tr:not(:disabled):hover .md-open{background:var(--mint)}}
-.md-tr.on .md-open{background:var(--ink);color:#fff}
 
-/* the leaderboard idea (?look=bars): a bar of medals per team on one scale, places 1-3 in gold / silver / bronze */
-.md[data-look=bars] .md-dots{display:grid;grid-template-columns:repeat(var(--max),minmax(0,1fr));gap:3px;max-width:100%}
-.md[data-look=bars] .md-dots i{width:auto;height:9px;border-radius:3px}
-.md[data-look=bars] li[data-place="1"] .md-rk{background:#f6c835}
-.md[data-look=bars] li[data-place="2"] .md-rk{background:#e2e2e2;box-shadow:inset 0 0 0 2px #cfcfcf}
-.md[data-look=bars] li[data-place="3"] .md-rk{background:#cd905e}
-.md[data-look=bars] .md-gold{border:0;background:none;width:auto;font-size:22px}
-.md[data-look=bars] .md-gold.zero{color:#a7a8aa}
 
-.md-who{margin-top:22px;background:var(--soft);border-radius:20px;padding:16px 18px 20px}
-.md-who[hidden]{display:none}
-.md-who-hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.md-who-hd h3{margin:0 auto 0 2px;font:400 20px/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
 .md-prof{display:inline-flex;align-items:center;height:36px;padding:0 calc(16px - .05em) 0 16px;border-radius:99px;background:var(--ink);color:var(--mint)!important;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
 @media (hover:hover){.md-prof:hover{background:var(--mint);color:var(--ink)!important}}
-.md-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
-.md-x svg{width:13px;height:13px}
-.md-x:focus{outline:none}.md-x:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
-@media (hover:hover){.md-x:hover{background:var(--mint)}}
-.md-who-v[hidden]{display:none}
+
+/* ---- Super Dots board: built like the Dot Pot leaderboard (src/pages/dot-pot.astro) ---- */
+/* the owner's SUPER DOTS lettering (440-data medals/super-dots-title.svg), left edge in line with the board title, like the Dot Pot page */
+.sd-h1{margin:6px 0 22px;line-height:0}
+.sd-h1 img{display:block;height:36px;width:auto;max-width:calc(100% - 39px);margin-left:39px}
+.sd-panel{border:3px solid var(--panel);border-radius:22px;padding:14px 24px 14px;margin-bottom:48px;background:#fff}
+.sd-bhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+.sd-bhd .md-h2{margin:0 12px;font-size:20px}
+.sd-potrow{display:flex;align-items:center;gap:10px}
+.sd-pot{display:inline-flex;align-items:center;gap:8px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--panel);border-radius:999px;padding:12px calc(18px - .04em) 12px 18px}
+.sd-pot b{font-weight:400;color:var(--ink);font-size:16px;margin-right:-4px}
+.sd-pot em{font-style:normal;font-size:10px;background:#fff;color:var(--mute);border-radius:999px;padding:5px calc(8px - .04em) 5px 8px;margin:-4px 2px -4px -8px}
+.sd-board .md-tip{margin:12px 12px 4px auto;max-width:560px}
+.pc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font:400 11px/1 var(--R);font-style:normal;letter-spacing:.04em;flex:none}
+.sd-grid{display:grid;grid-template-columns:34px minmax(170px,1.6fr) repeat(4,minmax(44px,1fr)) minmax(52px,1fr) minmax(64px,1fr) 28px;align-items:center;column-gap:12px}
+.sd-grid>*{text-align:center}
+.sd-head{padding:12px 12px 10px}
+.sd-head button{position:relative;border:0;background:none;padding:6px 0;margin:0;font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);cursor:pointer;white-space:nowrap;justify-self:center;transition:color .2s}
+.sd-head .c-team{justify-self:start}
+.sd-head button.on{color:var(--ink)}
+.sd-head button.on::after{content:'';position:absolute;left:calc(100% + 4px);top:50%;margin-top:-2px;border:4px solid transparent;border-top:5px solid currentColor;border-bottom:0}
+.sd-head button.on[data-up]::after{border-top:0;border-bottom:5px solid currentColor}
+.sd-head .c-rk.on::after{display:none}
+.sd-head .c-p{padding:0;border-radius:50%}
+.sd-head .c-p .pc{transition:transform .15s,box-shadow .15s}
+.sd-head .c-p.on::after{left:calc(100% + 3px)}
+.sd-head .c-p.on .pc{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+@media (hover:hover){.sd-head button:hover{color:var(--ink)}.sd-head .c-p:hover .pc{transform:scale(1.08)}}
+.sd-head button:focus-visible,.sd-main:focus-visible{outline:3px solid var(--mint);outline-offset:-3px}
+.sd-row{position:relative}
+/* thin inset rules between rows (none above the first, none around an open row) */
+.sd-row+.sd-row::before{content:'';position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--panel)}
+.sd-row.open::before,.sd-row.open+.sd-row::before{display:none}
+.sd-main{width:100%;border:0;background:none;padding:10px 12px;border-radius:14px;font:inherit;color:inherit;cursor:pointer;font-size:16px;font-variant-numeric:tabular-nums;transition:background-color .2s;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){.sd-main:hover{background:#e9fbf3}}
+.sd-row.open .sd-main{background:var(--soft);border-radius:14px 14px 0 0}
+.sd-main .c-rk{font:400 18px/1 var(--R)}
+.sd-main .c-team{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+.sd-main .c-team b{font:400 18px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-av{width:40px;height:40px;flex:none;border-radius:50%;display:block}
+.sd-ini{display:grid;place-items:center;background:var(--panel);font:400 13px/1 var(--R);text-transform:uppercase}
+.sd-main .c-p,.sd-main .c-n,.sd-main .c-last{font:400 18px/1 var(--R)}
+.sd-main .c-p{justify-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.sd-main .c-p.top{background:#e9fbf3;box-shadow:inset 0 0 0 2px var(--mint)}
+.sd-main .z{color:#c4c4c1}
+.sd-main .c-n{justify-self:center;display:grid;place-items:center;min-width:36px;height:36px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--ink);color:#fff;font-size:18px}
+.sd-main .c-n.z{background:var(--soft);color:#a7a8aa}
+.sd-main .c-last{font:500 15px/1 var(--M);color:var(--mute)}
+.c-chev{justify-self:end;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
+.c-chev svg{width:9px;height:15px;display:block}
+.sd-row.open .c-chev{transform:rotate(90deg)}
+.sd-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.sd-row.open .sd-more{grid-template-rows:1fr}
+.sd-more-in{overflow:hidden;min-height:0;padding:0 16px;background:var(--soft);border-radius:0 0 14px 14px}
+.sd-row:not(.open) .sd-more-in{visibility:hidden;transition:visibility 0s .3s}
+.sd-row.open .sd-more-in{padding-bottom:18px}
+.sd-mhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px}
+.sd-sub{font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sd-more-in .md-prof{height:30px;font-size:11px;padding:0 calc(12px - .05em) 0 12px}
+/* the board already shows the counts: the view's summary row is left out here */
+.sd-more-in .mdv-sum{display:none}
+.sd-more-in .mdv-tiles{justify-content:flex-start}
 
 /* ---- position switch ---- */
 .md-seg{position:relative;isolation:isolate;display:flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px;margin:0 0 24px}
@@ -143,26 +155,11 @@
 @media (hover:hover){.md-more:hover{background:var(--mint)}}
 
 @media (max-width:899.9px){
-  .md-trk{column-gap:20px}
-  .md-tm b{font-size:16px}
 }
 @media (max-width:700px){
-  .md-trk{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:none}
 }
 @media (max-width:600px){
-  .md-hd{gap:8px;margin-bottom:14px}.md-hd::before{width:24px}
-  .md-box{padding:4px 12px 6px;border-radius:20px}
-  .md-key{gap:8px;margin-bottom:16px}.md-key span{min-width:52px;height:24px;font-size:12px}
-  .md-tr{grid-template-columns:28px minmax(0,1fr) 38px auto;column-gap:10px;padding:11px 4px 12px}
-  .md-open{height:28px;font-size:10px;padding:0 calc(11px - .05em) 0 11px}
-  .md-rk{width:28px;height:28px;font-size:14px;border-radius:8px}
-  .md-gold{width:38px;height:38px;font-size:15px;border-width:3px}
-  .md-dots i{width:9px;height:9px}
-  .md-who{padding:12px 10px 14px;margin-top:16px}
-  .md-who-hd{gap:8px}
-  .md-who-hd h3{font-size:15px}
   .md-prof{height:32px;font-size:10.5px;white-space:nowrap;padding:0 calc(12px - .05em) 0 12px}
-  .md-x{width:32px;height:32px}
   .md-year{padding:10px 10px 12px;border-radius:20px}
   .md-yh{width:62%;margin-bottom:10px}
   .md-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -243,3 +240,37 @@
   .mdv-boxes span{padding:9px 6px 10px;gap:6px}.mdv-boxes b{font-size:15px}.mdv-boxes small{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){.md-in,.mdv-d{transition:none;animation:none}}
+
+/* Super Dots board on iPad and phones (the Dot Pot board's sizes) */
+@media (max-width:899.9px){
+  .sd-grid{grid-template-columns:30px minmax(0,3fr) repeat(4,minmax(34px,1fr)) minmax(44px,1fr) minmax(50px,1fr) 18px;column-gap:8px}
+  .sd-main .c-team b{font-size:16px}
+  .sd-panel{padding:12px 16px 12px}
+  .sd-h1 img{margin-left:31px}
+}
+@media (max-width:600px){
+  .sd-h1{margin-bottom:16px}.sd-h1 img{height:auto;width:min(100%,300px);max-width:none;margin:0 auto}
+  .sd-panel{padding:8px 8px 8px;border-radius:18px;margin-bottom:36px}
+  .sd-bhd{flex-wrap:wrap;row-gap:10px}
+  .sd-bhd .md-h2{margin:4px 4px 0;font-size:17px}
+  .sd-pot{padding:9px calc(14px - .04em) 9px 14px;font-size:11px}
+  .sd-pot b{font-size:14px}
+  .sd-board .md-tip{margin:10px 4px 4px}
+  .sd-grid{grid-template-columns:16px minmax(0,1fr) repeat(4,26px) 30px;column-gap:6px}
+  .sd-grid>.c-chev,.sd-head>span:last-child,.sd-grid>.c-last{display:none}
+  .sd-head{padding:10px 6px 6px}
+  .sd-head .c-n{font-size:9px}
+  .pc{width:26px;height:26px;font-size:9px}
+  .sd-head .c-p.on::after,.sd-head .c-n.on::after{display:none}
+  .sd-head .c-p.on .pc{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+  .sd-main{padding:8px 6px;font-size:14px}
+  .sd-main .c-rk{font-size:14px}
+  .sd-main .c-team{gap:8px}
+  .sd-main .c-team b{font-size:14px}
+  .sd-av{width:30px;height:30px}
+  .sd-main .c-p{width:26px;height:26px;font-size:14px}
+  .sd-main .c-n{min-width:30px;height:30px;font-size:15px}
+  .sd-row+.sd-row::before{left:6px;right:6px}
+  .sd-more-in{padding:0 8px}
+  .sd-row.open .sd-more-in{padding-bottom:12px}
+}
