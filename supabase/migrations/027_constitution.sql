@@ -1,8 +1,9 @@
 -- 027: signing the Constitution. Each member signs once per season with a finger/mouse
 -- signature drawn on the site (/constitution/). A new season = a fresh set of lines.
 --
---   * The drawing is stored as SVG path data in a 600 x 240 box (path), small and safe:
---     only M/L/Q commands and numbers, at most 40,000 characters.
+--   * A drawn signature is stored as SVG path data in a 600 x 240 box (path), small and safe:
+--     only M/L/Q commands and numbers, at most 40,000 characters. Or a member types his name
+--     (typed) in one of the site's script fonts (font: delafield, allura, greatvibes, homemade).
 --   * Everyone signed in sees the signatures. Logged-out visitors only get who signed
 --     and when (constitution_signed()), never the drawings.
 --   * Sign only as yourself, through sign_constitution(). Signing again the same season
@@ -20,9 +21,12 @@
 create table if not exists public.constitution_signatures (
   season     int  not null,
   member_key text not null references public.members(key),
-  path       text not null check (char_length(path) between 10 and 40000 and path ~ '^[MLQ0-9 .,-]+$'),
+  path       text check (char_length(path) between 10 and 40000 and path ~ '^[MLQ0-9 .,-]+$'),
+  typed      text check (char_length(btrim(typed)) between 1 and 40),
+  font       text check (font in ('delafield', 'allura', 'greatvibes', 'homemade')),
   signed_at  timestamptz not null default now(),
-  primary key (season, member_key)
+  primary key (season, member_key),
+  check (path is not null or (typed is not null and font is not null))
 );
 
 alter table public.constitution_signatures enable row level security;
@@ -41,7 +45,8 @@ $$;
 revoke all on function public.constitution_signed(int) from public;
 grant execute on function public.constitution_signed(int) to anon, authenticated;
 
-create or replace function public.sign_constitution(yr int, sig text)
+-- sig = a drawing; or typed + font = a typed name (sig null)
+create or replace function public.sign_constitution(yr int, sig text default null, typed text default null, font text default null)
 returns public.constitution_signatures
 language plpgsql security definer set search_path = public as $$
 declare me text := public.my_key(); r public.constitution_signatures;
@@ -49,14 +54,15 @@ begin
   if me is null then raise exception 'Log in to sign'; end if;
   if yr < 2026 or yr > extract(year from now())::int + 1 then raise exception 'Not a season you can sign'; end if;
   if public.constitution_locked(yr) and not public.is_commish() then raise exception 'Signing is locked by the Commissioner'; end if;
-  insert into public.constitution_signatures (season, member_key, path, signed_at)
-  values (yr, me, sig, now())
-  on conflict (season, member_key) do update set path = excluded.path, signed_at = now()
+  if sig is null and (nullif(btrim(typed), '') is null or font is null) then raise exception 'Draw or type a signature'; end if;
+  insert into public.constitution_signatures (season, member_key, path, typed, font, signed_at)
+  values (yr, me, sig, case when sig is null then btrim(typed) end, case when sig is null then font end, now())
+  on conflict (season, member_key) do update set path = excluded.path, typed = excluded.typed, font = excluded.font, signed_at = now()
   returning * into r;
   return r;
 end $$;
-revoke all on function public.sign_constitution(int, text) from public, anon;
-grant execute on function public.sign_constitution(int, text) to authenticated;
+revoke all on function public.sign_constitution(int, text, text, text) from public, anon;
+grant execute on function public.sign_constitution(int, text, text, text) to authenticated;
 
 create or replace function public.unsign_constitution(yr int, who text)
 returns void

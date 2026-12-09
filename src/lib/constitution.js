@@ -62,6 +62,16 @@ const when = (iso) => {
   const d = new Date(iso);
   return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 };
+const FONTS = JSON.parse(root.dataset.fonts || '[]');
+const FULL = JSON.parse(root.dataset.full || '{}');
+const fontOf = (k) => FONTS.find((x) => x.key === k) || FONTS[0];
+const fam = (k) => `'Sig ${k}'`;
+// shrink a typed name until it fits its box
+function fitText(el, max) {
+  let size = max; el.style.fontSize = `${size}px`;
+  while (size > 12 && el.scrollWidth > el.clientWidth + 1) { size -= 2; el.style.fontSize = `${size}px`; }
+}
+const sigTyped = (s) => `<span class="cn-tsig" style="font-family:${fam(s.font)}">${esc(s.typed)}</span>`;
 const sigSvg = (path) => `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="${esc(path)}" stroke-width="5"/></svg>`;
 
 function drawLines(animateKey) {
@@ -72,8 +82,9 @@ function drawLines(animateKey) {
     if (s) n++;
     const ink = $('[data-ink]', li), t = $('[data-when]', li);
     ink.classList.remove('draw');
-    ink.innerHTML = s?.path ? sigSvg(s.path) : '';
-    if (s && !s.path) ink.innerHTML = '<span class="cn-signedtxt">Signed</span>';
+    ink.innerHTML = s?.path ? sigSvg(s.path) : s?.typed ? sigTyped(s) : '';
+    if (s && !s.path && !s.typed) ink.innerHTML = '<span class="cn-signedtxt">Signed</span>';
+    const ts = $('.cn-tsig', ink); if (ts) { const f = fontOf(s.font); fitText(ts, Math.round(ink.clientHeight * 0.62 * (f?.size || 1))); }
     t.textContent = s ? when(s.signed_at) : '';
     if (s) t.dateTime = s.signed_at; else t.removeAttribute('datetime');
     $('.cn-here', li)?.remove(); $('.cn-lnk', li)?.remove();
@@ -107,7 +118,7 @@ async function loadSigs() {
   let lk = null; try { lk = await sb.from('league_settings').select('value').eq('key', LOCK_KEY).maybeSingle(); } catch {}
   LOCKED = lk?.data?.value === true;
   if (ME) {
-    const { data } = await sb.from('constitution_signatures').select('member_key, path, signed_at').eq('season', SEASON);
+    const { data } = await sb.from('constitution_signatures').select('member_key, path, typed, font, signed_at').eq('season', SEASON);
     (data || []).forEach((r) => { SIGS[r.member_key] = r; });
   } else {
     const { data } = await sb.rpc('constitution_signed', { yr: SEASON });
@@ -143,7 +154,7 @@ function redraw() {
   ctx.strokeStyle = '#333'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const s of strokes) { ctx.beginPath(); strokePath(ctx, s); ctx.stroke(); }
   const inked = strokes.some((s) => s.length);
-  box.classList.toggle('inked', inked); btnSign.disabled = !inked;
+  box.classList.toggle('inked', inked); if (MODE === 'draw') btnSign.disabled = !inked;
 }
 cv.addEventListener('pointerdown', (e) => {
   e.preventDefault(); cv.setPointerCapture(e.pointerId);
@@ -170,19 +181,57 @@ function toPath() {
   }).join('');
 }
 
+// Draw | Type
+const modeBox = $('.cn-mode', pad), typedIn = $('#cnTyped'), tprev = $('[data-tprev]', pad);
+let MODE = 'draw', FONT = FONTS[0]?.key;
+const typedOk = () => typedIn.value.trim().length > 0;
+function setMode(m) {
+  MODE = m; modeBox.classList.toggle('type', m === 'type');
+  $$('[data-mode]', pad).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+  $$('[data-panel]', pad).forEach((p) => { p.hidden = p.dataset.panel !== m; });
+  $('[data-pad-clear]', pad).hidden = m === 'type';
+  if (m === 'draw') requestAnimationFrame(sizeCanvas); else drawTyped();
+  btnSign.disabled = m === 'draw' ? !strokes.some((x) => x.length) : !typedOk();
+}
+function drawTyped() {
+  const name = typedIn.value.trim() || 'Your Name';
+  tprev.textContent = name; tprev.style.fontFamily = fam(FONT); tprev.style.opacity = typedOk() ? 1 : 0.3;
+  $$('[data-fname]', pad).forEach((x) => { x.textContent = name; });
+  $$('[data-font]', pad).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.font === FONT)));
+  const box = tprev.parentElement;
+  requestAnimationFrame(() => fitText(tprev, Math.round(box.clientHeight * 0.42 * (fontOf(FONT)?.size || 1))));
+  if (MODE === 'type') btnSign.disabled = !typedOk();
+}
+$$('[data-mode]', pad).forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+$$('[data-font]', pad).forEach((b) => b.addEventListener('click', () => { FONT = b.dataset.font; drawTyped(); }));
+typedIn.addEventListener('input', drawTyped);
+typedIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && typedOk()) btnSign.click(); });
+
 function openPad() {
   strokes = []; err.hidden = true;
-  pad.showModal(); requestAnimationFrame(sizeCanvas);
+  const mine = ME && SIGS[ME.key];
+  if (!typedIn.value) typedIn.value = mine?.typed || FULL[ME?.key] || [ME?.first_name, ME?.last_name].filter(Boolean).join(' ') || '';
+  if (mine?.font) FONT = mine.font;
+  pad.showModal();
+  setMode(mine?.typed ? 'type' : MODE);
+  document.fonts?.ready.then(() => { if (MODE === 'type') drawTyped(); });
 }
 addEventListener('resize', () => { if (pad.open) sizeCanvas(); });
 pad.addEventListener('click', (e) => { if (e.target === pad) pad.close(); });
 $('[data-pad-close]', pad).addEventListener('click', () => pad.close());
 $('[data-pad-clear]', pad).addEventListener('click', () => { strokes = []; redraw(); });
 btnSign.addEventListener('click', async () => {
-  let path = toPath();
-  if (path.length > 40000) { err.textContent = 'That signature is too long. Clear it and try a shorter one.'; err.hidden = false; return; }
+  let args;
+  if (MODE === 'type') {
+    if (!typedOk()) return;
+    args = { yr: SEASON, sig: null, typed: typedIn.value.trim().slice(0, 40), font: FONT };
+  } else {
+    const path = toPath();
+    if (path.length > 40000) { err.textContent = 'That signature is too long. Clear it and try a shorter one.'; err.hidden = false; return; }
+    args = { yr: SEASON, sig: path, typed: null, font: null };
+  }
   btnSign.disabled = true; btnSign.textContent = 'Signing…';
-  const { data, error } = await sb.rpc('sign_constitution', { yr: SEASON, sig: path });
+  const { data, error } = await sb.rpc('sign_constitution', args);
   btnSign.textContent = 'Sign';
   if (error) { err.textContent = error.message || 'Could not save. Try again.'; err.hidden = false; btnSign.disabled = false; return; }
   SIGS[data.member_key] = data; pad.close(); drawLines(data.member_key);

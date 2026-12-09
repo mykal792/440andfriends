@@ -302,3 +302,24 @@
   .cn-padin{padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
   .cn-btns button{flex:1}
 }
+
+/* Draw | Type switch: one dark pill slides behind the two labels */
+.cn-mode{position:relative;display:grid;grid-template-columns:1fr 1fr;width:220px;margin:0 0 14px;padding:4px;border-radius:999px;background:#e4e4e4}
+.cn-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--ink);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+.cn-mode.type .cn-thumb{transform:translateX(100%)}
+.cn-mode button{position:relative;z-index:1;padding:10px 0;border:0;background:none;font:400 12.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .2s}
+.cn-mode button[aria-selected=true]{color:#fff}
+@media (prefers-reduced-motion:reduce){.cn-thumb{transition:none}}
+[data-panel][hidden]{display:none!important}
+/* typed signature: a preview on the same line, the name box, then the four styles */
+.cn-tname{position:absolute;left:10%;right:5%;bottom:21%;font-size:var(--tsz,52px);line-height:1;white-space:nowrap;color:var(--ink)}
+.cn-tlbl{display:block;margin-top:14px}
+.cn-tlbl span{display:block;margin-bottom:6px;font:400 11.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c}
+.cn-tlbl input{width:100%;box-sizing:border-box;height:48px;padding:0 18px;border:3px solid #e4e4e4;border-radius:999px;font:500 16px/1 'MadeforV','Madefor 440',system-ui,sans-serif;color:var(--ink)}
+.cn-tlbl input:focus{outline:none;border-color:var(--mint)}
+.cn-fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.cn-fonts button{height:58px;padding:0 12px;border:0;border-radius:16px;background:#fafaf9;box-shadow:inset 0 0 0 3px #e4e4e4;color:var(--ink);font-size:calc(26px*var(--fs));line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cn-fonts button[aria-checked=true]{background:#e9fbf3;box-shadow:inset 0 0 0 3px var(--mint)}
+@media (hover:hover){.cn-fonts button:hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+/* a typed signature on its line */
+.cn-ink .cn-tsig{position:absolute;left:6%;right:0;bottom:12px;line-height:1;white-space:nowrap;color:var(--ink)}

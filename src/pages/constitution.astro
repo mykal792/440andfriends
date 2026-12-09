@@ -12,6 +12,7 @@ import { COMMISH, DOT_POT } from '../data/league.js';
 import { DATA_URL } from '../data/pages.js';
 import { avatarSvg } from '../lib/avatars.js';
 import { scoringHtml } from '../lib/scoring.js';
+import { SIGN_FONTS, signFamily } from '../data/signature-fonts.js';
 import titleArt from '../components/constitution-art/title.svg?raw';
 import dkRaw from '../components/icons/award-dk.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
@@ -69,9 +70,11 @@ const groups = (secs) => {
 const toc = [{ id: 'preamble', label: 'Preamble' }, ...C.articles.map((a) => ({ id: a.id, n: a.n, label: a.title })), { id: 'sign', label: 'Signatures' }];
 ---
 <Base title="Constitution">
-  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
+  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}` +
+    SIGN_FONTS.map((x) => `@font-face{font-family:${signFamily(x.key)};src:url(${base}/fonts/signatures/${x.file}) format('woff2');font-display:swap}`).join('')}></style>
   <div class="cn" id="cn" data-season={C.season} data-base={base} data-commish={COMMISH} data-data={DATA_URL}
-       data-signers={JSON.stringify(signers.map((s) => s.key))}>
+       data-signers={JSON.stringify(signers.map((s) => s.key))} data-fonts={JSON.stringify(SIGN_FONTS.map(({ key, size }) => ({ key, size })))}
+       data-full={JSON.stringify(Object.fromEntries(signers.map((s) => [s.key, s.full])))}>
     <header class="cn-hd">
       <h1 class="cn-title"><span class="cn-vh">440 &amp; Friends Constitution</span><span class="cn-titleart" aria-hidden="true" set:html={titleArt}></span></h1>
       <a class="cn-count" href="#sign"><span class="cn-yr">{C.season}</span><span data-cn-count>{signers.length} to sign</span></a>
@@ -200,10 +203,27 @@ const toc = [{ id: 'preamble', label: 'Preamble' }, ...C.articles.map((a) => ({ 
         <button type="button" class="cn-close" aria-label="Close" data-pad-close><svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" /></svg></button>
       </header>
       <p class="cn-oath">By signing, I agree to the Constitution of 440 &amp; Friends for the {C.season} season.</p>
-      <div class="cn-canvas">
+      <div class="cn-mode" role="tablist" aria-label="How to sign">
+        <span class="cn-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" aria-selected="true" data-mode="draw">Draw</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="type">Type</button>
+      </div>
+      <div class="cn-canvas" data-panel="draw">
         <canvas id="cnCanvas" aria-label="Draw your signature here"></canvas>
         <span class="cn-hint" aria-hidden="true">Sign here with your finger</span>
         <span class="cn-base" aria-hidden="true"><i>×</i></span>
+      </div>
+      <div class="cn-typed-panel" data-panel="type" hidden>
+        <div class="cn-canvas cn-tprev" aria-hidden="true">
+          <span class="cn-tname" data-tprev></span>
+          <span class="cn-base"><i>×</i></span>
+        </div>
+        <label class="cn-tlbl"><span>Your name</span><input id="cnTyped" maxlength="40" autocomplete="name" placeholder="Type your name" /></label>
+        <div class="cn-fonts" role="radiogroup" aria-label="Signature style">
+          {SIGN_FONTS.map((x, i) => (
+            <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-font={x.key} style={`font-family:${signFamily(x.key)};--fs:${x.size}`} aria-label={x.name}><span data-fname></span></button>
+          ))}
+        </div>
       </div>
       <p class="cn-err" data-pad-err hidden></p>
       <div class="cn-btns">
