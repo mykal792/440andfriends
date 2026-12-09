@@ -340,7 +340,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dot Pot + bank follow within ~30 min; Undo deletes the row and the bot's pick comes back.
   Squid Game: Needs you (picks owed, double picks, tie-breaks), Set a duel (any week, any two teams; squid_pick), Send a team out
   (`squid_rulings` out-<w>), each with a Remove list. No season log here (it's on the Squid Game page). Add other hand jobs as folds.
-  Dues calculator (`src/lib/dues-calc.js`, last fold): prizes in, dues per team out. Teams stepper, "Hold the dues" switch (on = the
+  Dues calculator (`src/lib/dues-calc.js`, last fold): prizes in, dues per team out. Teams stepper, "Freeze dues" switch (on = the
   playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), playoff pool + 1st/2nd/3rd sliders (always
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
   $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),

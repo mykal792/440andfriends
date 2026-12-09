@@ -92,7 +92,7 @@ function draw() {
       </div>
       <div class="dc-side">
         <div class="dc-teams"><span class="cm-lbl">Teams</span><span class="dc-step"><button type="button" class="cm-go" data-teams="-1" aria-label="One less team">&minus;</button><b data-o="teams"></b><button type="button" class="cm-go" data-teams="1" aria-label="One more team">+</button></span></div>
-        <div class="dc-hold"><span>Hold the dues<small>Prizes come out of the playoff pool</small></span><button type="button" class="dc-swt dc-holdb" role="switch" aria-checked="${S.hold}" aria-label="Hold the dues"><i></i></button></div>
+        <div class="dc-hold"><span>Freeze dues<small>On: prize changes come out of the playoff pool</small></span><button type="button" class="dc-swt dc-holdb" role="switch" aria-checked="${S.hold}" aria-label="Freeze dues"><i></i></button></div>
       </div>
     </div>
     <p class="dc-round" data-o="round" hidden></p>
