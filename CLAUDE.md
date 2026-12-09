@@ -394,7 +394,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   440-data `history/no1-stats.json` (`pull_no1_stats.py`, fantasy weeks only, never week 18; synced to src/data/live). No links in
   the card. Newest 6, Show all; drawings = 440-data `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no
   drawing = empty gray square). Art is cut by a .dr-1clip box (overflow + rounded bottom, no clip-path: iOS drew a line);
-  under a 460px card the art + text are sized in cqw so they fill the card. Results by Team faces have CSS column defaults
+  under a 460px card the art + text are sized in cqw so they fill the card; from 1100px up (desktop) they are bigger still (art up to 160px, last name 30px). Results by Team faces have CSS column defaults
   (6 / 4 / 3 / 2, the same as even-rows.js picks) so phones don't flash one column. Tally + Overall Drafts names in Rotundo, years Madefor. Pick grades = the profile
   drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
   in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
