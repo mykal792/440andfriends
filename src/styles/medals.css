@@ -285,3 +285,27 @@
 .mdv-t.on .mdv-dt{border-color:var(--pc)}
 @media (max-width:600px){.mdv-dy{font-size:13px;margin-top:6px}.mdv-dn{font-size:9.5px}}
 .mdv-t:has(.mdv-dt).on{box-shadow:none}
+
+/* owner (Dec 2026): a position pill on every tile, the full name; picking one stills the rest (the picked one hops) */
+.mdv-dt{position:relative}
+.mdv-dp{position:absolute;top:8px;left:8px;min-width:30px;height:18px;padding:0 calc(7px - .04em) 0 7px;box-sizing:border-box;border-radius:99px;background:var(--pc);color:#fff;display:grid;place-items:center;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.04em}
+.mdv-dn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;min-height:2.4em;text-align:center}
+[data-still] .sdot *{animation:none!important}
+/* the card: the dot on the right; no year line; manager and how he got him under a rule */
+.mdv-top{grid-template-columns:auto minmax(0,1fr) auto auto}
+.mdv-nm{margin:0 0 12px}
+.mdv-meta span{font:500 13px/1 var(--M);color:var(--mute)}
+.mdv-meta span::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#bababa;margin:0 10px 0 0;vertical-align:middle}
+.mdv-mgr{margin-top:14px;padding-top:12px;border-top:1px solid var(--panel);column-gap:8px}
+.mdv-mgr em{flex-basis:100%;font-size:13.5px}
+.mdv-cd{width:140px;align-self:center;line-height:0}
+.mdv-cd .sdot{display:block;width:100%;height:auto;overflow:visible}
+@media (max-width:899.9px){.mdv-cd{width:110px}}
+@media (max-width:600px){
+  .mdv-dp{top:6px;left:6px;min-width:26px;height:16px;font-size:9px}
+  .mdv-dn{font-size:9.5px}
+  .mdv-top{grid-template-columns:auto minmax(0,1fr)}
+  /* phones: the dot is a badge on the drawing's bottom-right corner (same grid cell as the drawing) */
+  .mdv-face{grid-area:1/1}.mdv-id{grid-area:1/2}
+  .mdv-cd{grid-area:1/1;justify-self:end;align-self:end;width:50px;margin:0 -16px -12px 0;background:#fff;border-radius:50%;z-index:1}
+}

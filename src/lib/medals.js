@@ -136,8 +136,7 @@ const BIO = (m) => [m.ht && m.wt ? `${m.ht}, ${m.wt} lb` : m.ht || '', m.age ? `
 const dotTile = (m, base) => {
   const sv = superDot(m);
   if (!sv) return tileArt(m, base);
-  const w = String(m.player).trim().split(/\s+/);
-  return `<span class="mdv-dt" style="--pc:${POS_COLOR[m.pos]}">${sv}<span class="mdv-dy">${m.year}</span><span class="mdv-dn">${esc(w.length > 1 ? w.slice(1).join(' ') : w[0])}</span></span>`;
+  return `<span class="mdv-dt" style="--pc:${POS_COLOR[m.pos]}"><i class="mdv-dp">${m.pos}</i>${sv}<span class="mdv-dy">${m.year}</span><span class="mdv-dn">${esc(m.player)}</span></span>`;
 };
 export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
   const mine = medalList(data).filter((m) => m.who === who);
@@ -154,12 +153,12 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       <div class="mdv-top">
         ${face}
         <div class="mdv-id">
-          <p class="mdv-yr">${m.year} ${esc(POS_NAME[m.pos])} ${esc(MEDALS.one || 'medal')}</p>
           <h4 class="mdv-nm">${esc(m.player)}</h4>
-          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${m.team ? `<b>${esc(m.team)}</b>` : ''}</p>
+          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${m.team ? `<b>${esc(m.team)}</b>` : ''}<span>${m.year} season</span></p>
           ${BIO(m).length ? `<p class="mdv-bio">${BIO(m).map((b) => `<span>${esc(b)}</span>`).join('')}</p>` : ''}
-          <p class="mdv-mgr"><span>Manager</span> <b>${esc(nameOf(m.who))}</b> <em>${esc(howLine(m, nameOf))}</em></p>
+          <p class="mdv-mgr"><span>Manager</span><b>${esc(nameOf(m.who))}</b><em>${esc(howLine(m, nameOf))}</em></p>
         </div>
+        ${(() => { const sv = superDot(m); return sv ? `<span class="mdv-cd" style="--pc:${POS_COLOR[m.pos]}">${sv}</span>` : ''; })()}
         <button type="button" class="mdv-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
       <div class="mdv-stats">
@@ -181,6 +180,11 @@ export function wireMedals(root) {
     const i = t.classList.contains('mdv-x') || t.getAttribute('aria-expanded') === 'true' ? null : t.dataset.i;
     v.querySelectorAll('.mdv-t').forEach((x) => { const on = x.dataset.i === i; x.classList.toggle('on', on); x.setAttribute('aria-expanded', String(on)); });
     v.classList.toggle('open', i != null);
+    v.querySelectorAll('.mdv-t').forEach((x) => {
+      const still = i != null && x.dataset.i !== i;
+      x.toggleAttribute('data-still', still);
+      x.querySelectorAll('svg.sdot').forEach((sv) => { if (still) { sv.pauseAnimations?.(); sv.setCurrentTime?.(0); } else sv.unpauseAnimations?.(); });
+    });
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
     if (i == null) { if (t.classList.contains('mdv-x')) v.querySelector('.mdv-t')?.focus({ preventScroll: true }); return; }
     const d = v.querySelector(`.mdv-d[data-i="${i}"]`), r = d.getBoundingClientRect();

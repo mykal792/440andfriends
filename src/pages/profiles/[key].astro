@@ -34,7 +34,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     <div class="s4-pop-sh" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="s4PopT">
       <div class="s4-pop-top">
         <div class="s4-pop-grab" aria-hidden="true"><i></i></div>
-        <div class="s4-pop-hd"><img class="s4-pop-av" id="s4PopAv" alt="" width="44" height="44"><h2 id="s4PopT"></h2><!-- the four drawers are one: a sliding switch moves between them (in line with the name; its own row on phones) --><div class="s4-pop-tabs" role="tablist" aria-label="Profile drawers"><i class="s4-pop-thumb" aria-hidden="true"></i>{[['shelf', 'SHELF'], ['draft', 'DRAFT'], ['rivalry', 'RIVALRY'], ['medals', 'MEDALS']].map(([k, l]) => <button type="button" role="tab" data-k={k} aria-selected="false">{l}</button>)}</div><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+        <div class="s4-pop-hd"><img class="s4-pop-av" id="s4PopAv" alt="" width="44" height="44"><h2 id="s4PopT"></h2><!-- the four drawers are one: a sliding switch moves between them (in line with the name; its own row on phones) --><div class="s4-pop-tabs" role="tablist" aria-label="Profile drawers"><i class="s4-pop-thumb" aria-hidden="true"></i>{[['shelf', 'SHELF'], ['draft', 'DRAFT'], ['rivalry', 'RIVALRY'], ['medals', 'DOTTIES']].map(([k, l]) => <button type="button" role="tab" data-k={k} aria-selected="false">{l}</button>)}</div><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
       </div>
       <div class="s4-pop-body" id="s4PopB"></div>
     </div>
@@ -46,6 +46,13 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { rivalryProfile } from '../../lib/rivalry-profile';
   import { medalsView, wireMedals } from '../../lib/medals.js';
   import { liveDots } from '../../lib/super-dots.js';
+  // the widget's MEDALS button is called DOTTIES on this site (owner, Dec 2026). profile-stats.html is shared with Wix,
+  // so the label is changed here once the widget has drawn it, not in the widget.
+  const relabel = () => document.querySelectorAll('g.pbtn').forEach((g) => {
+    const t = g.querySelector('text.lab');
+    if (t && t.textContent === 'MEDALS') { t.textContent = 'DOTTIES'; g.setAttribute('aria-label', 'Dotties'); }
+  });
+  relabel(); new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
   import { MEDALS } from '../../data/league.js';
   const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
   const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
@@ -109,7 +116,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
 
   const tabs = Array.from(pop.querySelectorAll<HTMLElement>('.s4-pop-tabs button'));
   const thumb = pop.querySelector('.s4-pop-thumb') as HTMLElement;
-  const LABEL: Record<string, string> = { shelf: 'trophy shelf', draft: 'draft history', rivalry: 'rivalry', medals: 'medals' };
+  const LABEL: Record<string, string> = { shelf: 'trophy shelf', draft: 'draft history', rivalry: 'rivalry', medals: 'Dotties' };
   let who = '', nice = '';
   const place = (k: string) => {                                    // the thumb slides under the picked tab
     const b = tabs.find((x) => x.dataset.k === k); if (!b) return;
