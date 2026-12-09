@@ -340,6 +340,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dot Pot + bank follow within ~30 min; Undo deletes the row and the bot's pick comes back.
   Squid Game: Needs you (picks owed, double picks, tie-breaks), Set a duel (any week, any two teams; squid_pick), Send a team out
   (`squid_rulings` out-<w>), each with a Remove list. No season log here (it's on the Squid Game page). Add other hand jobs as folds.
+  Dues calculator (`src/lib/dues-calc.js`, last fold): prizes in, dues per team out. Teams stepper, "Hold the dues" switch (on = the
+  playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), playoff pool + 1st/2nd/3rd sliders (always
+  100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
+  $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
+  bar + key in the profile money colors with the change from now, a "Make it $X" round-up, Copy the breakdown. Starting numbers
+  (`plan`) and the comparison (`now`) = DUES in src/data/league.js. Kept on the device only (localStorage `dues-calc`).
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
   (trophy-1/2/3 cups standing on one line at their shelf sizes, gold > silver > bronze, CUP_H 116.3/98.9/76.5
   shelf units x --k; owner tried the black league trophy and preferred the cups) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,

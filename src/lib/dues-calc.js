@@ -1,0 +1,241 @@
+// Dues calculator: a fold in Settings > Commissioner (commish.js draws the card, this fills it).
+// Type what each prize should pay (playoff places, weekly bonus, high score, Dot Pot, Squid Game,
+// Thanksgiving DK) and it works out the dues per team; or hold the dues and the playoff pool takes
+// whatever is left. Three sliders split the playoff pool between 1st, 2nd and 3rd (they always add
+// up to 100%; moving one shares the rest between the other two the way they were split).
+// Nothing is saved to the database: the numbers stay on this device (localStorage 'dues-calc').
+// Starting numbers + the "now" comparison: DUES in src/data/league.js.
+import { DUES, BONUS, SQUID, DOT_POT } from '../data/league.js';
+
+const KEY = 'dues-calc';
+const NPOS = DOT_POT.positions.length;
+const PLACE = ['1st', '2nd', '3rd'];
+// the profile money colors, so a part of the money wears the same color everywhere
+const C = { playoffs: '#2eb57b', bonus: '#ed402e', high: '#0c9bd7', dot: '#f6c835', squid: '#fb287e', tg: '#f4862c' };
+const MEDAL = ['#f6c835', '#e2e2e2', '#cd905e'];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n, cents) => {
+  const neg = n < 0; n = Math.abs(n);
+  const s = '$' + n.toLocaleString('en-US', { minimumFractionDigits: cents && n % 1 ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  return neg ? '-' + s : s;
+};
+const num = (v) => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; };
+const r5 = (n) => Math.round(n / 5) * 5;
+
+// state: the season prizes, teams, the playoff split (fractions), the pool, and whether the dues are held
+function fromPlan(p) {
+  const pool = p.playoffs.reduce((a, b) => a + b, 0);
+  return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
+    pct: p.playoffs.map((d) => d / pool), pool, hold: true, dues: p.dues };
+}
+let S, box;
+
+// what each season pot costs (a switched-off feature costs nothing)
+function pots(s = S) {
+  return [
+    BONUS.on && { k: 'bonus', name: 'Weekly Bonus', amt: s.bonus.amt * s.bonus.weeks },
+    BONUS.on && { k: 'high', name: 'High Score', amt: s.high.amt * s.high.weeks },
+    DOT_POT.on && { k: 'dot', name: 'Dot Pot', amt: s.dot.amt * NPOS * s.dot.weeks },
+    SQUID.on && { k: 'squid', name: 'Squid Game', amt: s.squid },
+    { k: 'tg', name: 'Thanksgiving DK', amt: s.tg[0] + s.tg[1] },
+  ].filter(Boolean);
+}
+const season = (s = S) => pots(s).reduce((a, p) => a + p.amt, 0);
+// held dues: the pool is what's left; otherwise the dues follow the prizes
+function settle() {
+  if (S.hold) S.pool = Math.round(S.dues * S.teams - season());
+  else S.dues = (S.pool + season()) / S.teams;
+}
+// the places in dollars: 2nd and 3rd to the nearest $5, 1st takes the rest, so they add up to the pool
+function places(pool = S.pool, pct = S.pct) {
+  const d2 = r5(pool * pct[1]), d3 = r5(pool * pct[2]);
+  return [pool - d2 - d3, d2, d3];
+}
+function nowTotals() {
+  const n = DUES.now, s = fromPlan(n);
+  const list = { playoffs: s.pool, ...Object.fromEntries(pots(s).map((p) => [p.k, p.amt])) };
+  return { list, total: n.dues * n.teams, dues: n.dues, teams: n.teams };
+}
+
+function load() {
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.pct?.length === 3 && o.teams) return o; } catch {}
+  return fromPlan(DUES.plan);
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ------------------------------------------------------------------ drawing */
+const field = (f, val, { pre = '$', label, w = '' } = {}) => `<label class="dc-in${w}"><span class="dc-pre" aria-hidden="true">${pre}</span><input
+  inputmode="numeric" autocomplete="off" data-f="${f}" value="${esc(val)}" aria-label="${esc(label)}"></label>`;
+const wks = (f, val, label, post = 'wks') => `<label class="dc-in dc-wk"><input inputmode="numeric" autocomplete="off" data-f="${f}" value="${val}" aria-label="${esc(label)}"><span class="dc-post" aria-hidden="true">${post}</span></label>`;
+
+function potRow(k) {
+  const x = (t) => `<span class="dc-x" aria-hidden="true">${t}</span>`;
+  const rows = {
+    bonus: ['Weekly Bonus', 'A category a week + Points Against', `${field('bonus.amt', S.bonus.amt, { label: 'Weekly Bonus, each' })}${x('×')}${wks('bonus.weeks', S.bonus.weeks, 'How many bonuses', 'paid')}`],
+    high: ['High Score', 'Top score each week', `${field('high.amt', S.high.amt, { label: 'High Score, a week' })}${x('×')}${wks('high.weeks', S.high.weeks, 'High Score weeks')}`],
+    dot: ['Dot Pot', `${DOT_POT.positions.join(', ')} each week`, `${field('dot.amt', S.dot.amt, { label: 'Dot Pot, a dot' })}${x(`× ${NPOS} ×`)}${wks('dot.weeks', S.dot.weeks, 'Dot Pot weeks')}`],
+    squid: ['Squid Game', 'Last one standing', field('squid', S.squid, { label: 'Squid Game prize' })],
+    tg: ['Thanksgiving DK', '1st + 2nd', `${field('tg.0', S.tg[0], { label: 'Thanksgiving 1st' })}${x('+')}${field('tg.1', S.tg[1], { label: 'Thanksgiving 2nd' })}`],
+  }[k];
+  return `<li class="dc-pot" style="--c:${C[k]}"><span class="dc-sw"></span><span class="dc-nm"><b>${rows[0]}</b><small>${rows[1]}</small></span>
+    <span class="dc-math">${rows[2]}</span><b class="dc-tot" data-o="pot.${k}"></b></li>`;
+}
+
+function draw() {
+  const P = places();
+  box.querySelector('.dc').innerHTML = `
+    <div class="dc-top">
+      <div class="dc-due">
+        <span class="cm-lbl">Dues</span>
+        <label class="dc-big"><span aria-hidden="true">$</span><input inputmode="decimal" autocomplete="off" data-f="dues" aria-label="Dues per team"></label>
+        <span class="dc-per">a team</span>
+      </div>
+      <div class="dc-side">
+        <div class="dc-teams"><span class="cm-lbl">Teams</span><span class="dc-step"><button type="button" class="cm-go" data-teams="-1" aria-label="One less team">&minus;</button><b data-o="teams"></b><button type="button" class="cm-go" data-teams="1" aria-label="One more team">+</button></span></div>
+        <div class="dc-hold"><span>Hold the dues<small>Prizes come out of the playoff pool</small></span><button type="button" class="dc-swt dc-holdb" role="switch" aria-checked="${S.hold}" aria-label="Hold the dues"><i></i></button></div>
+      </div>
+    </div>
+    <p class="dc-round" data-o="round" hidden></p>
+    <div class="dc-bar" role="img" aria-label="Where the dues go" data-o="bar"></div>
+    <ul class="dc-key" data-o="key"></ul>
+    <p class="cm-warn" data-o="warn" hidden></p>
+
+    <h3 class="cm-h3 dc-h3">Playoffs <b data-o="pool-h"></b></h3>
+    <div class="dc-pool"><span class="cm-lbl">Playoff pool</span>${field('pool', S.pool, { label: 'Playoff pool', w: ' dc-wide' })}</div>
+    <ul class="dc-places">${PLACE.map((p, i) => `<li class="dc-pl" style="--m:${MEDAL[i]}">
+      <span class="dc-medal">${i + 1}</span>
+      <span class="dc-sl"><input type="range" min="0" max="100" step="any" data-sl="${i}" aria-label="${p} place share"><b data-o="pct.${i}"></b></span>
+      ${field(`pl.${i}`, P[i], { label: `${p} place` })}
+    </li>`).join('')}</ul>
+    <p class="cm-warn" data-o="order" hidden></p>
+
+    <h3 class="cm-h3 dc-h3">Season prizes <b data-o="season-h"></b></h3>
+    <ul class="dc-pots">${pots().map((p) => potRow(p.k)).join('')}</ul>
+
+    <div class="cm-btns dc-btns">
+      <button type="button" class="cm-btn" data-dc="plan">Back to the ${esc(DUES.plan.label)}</button>
+      <button type="button" class="cm-btn" data-dc="now">Start from ${esc(DUES.now.label)}</button>
+      <button type="button" class="cm-btn dark" data-dc="copy">Copy the breakdown</button>
+      <span class="cm-msg" aria-live="polite"></span>
+    </div>`;
+  update();
+}
+
+// write every number on the page (inputs being typed in are left alone)
+function update() {
+  const el = (k) => box.querySelector(`[data-o="${k}"]`);
+  const put = (f, v) => { const i = box.querySelector(`[data-f="${f}"]`); if (i && document.activeElement !== i) i.value = v; };
+  const P = places(), seasonAmt = season(), total = S.pool + seasonAmt;
+  const dues = total / S.teams;
+  put('dues', Number.isInteger(Math.round(dues * 100) / 100) ? Math.round(dues) : dues.toFixed(2));
+  put('pool', S.pool);
+  P.forEach((d, i) => put(`pl.${i}`, d));
+  el('teams').textContent = S.teams;
+  // rounding help: dues with cents -> offer the next whole $5
+  const up = Math.ceil(dues / 5) * 5, rd = el('round');
+  rd.hidden = Math.abs(dues - Math.round(dues)) < 0.005 && dues % 5 === 0 || dues <= 0;
+  if (!rd.hidden) rd.innerHTML = `${money(dues, true)} isn\u2019t a round number. <button type="button" class="cm-btn sm" data-dc="round">Make it ${money(up)}</button><span>${money(up * S.teams - total)} more goes to the playoff pool.</span>`;
+  // the bar + key, with the change from now
+  const now = nowTotals();
+  const parts = [{ k: 'playoffs', name: 'Playoffs', amt: S.pool }, ...pots()];
+  el('bar').innerHTML = parts.filter((p) => p.amt > 0).map((p) => `<i style="flex:${p.amt};background:${C[p.k]}"></i>`).join('');
+  const diff = (a, b) => { const d = a - (b || 0); return d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${money(Math.abs(d))}</em>` : '<em>—</em>'; };
+  el('key').innerHTML = parts.map((p) => `<li><i style="background:${C[p.k]}"></i><span>${p.name}</span><b>${money(p.amt)}</b><small>${total > 0 ? Math.round(p.amt / total * 100) : 0}%</small>${diff(p.amt, now.list[p.k])}</li>`).join('')
+    + `<li class="dc-sum"><i></i><span>${S.teams} × ${money(dues, true)}</span><b>${money(total)}</b><small></small>${diff(total, now.total)}</li>`
+    + `<li class="dc-vs"><span>Change from ${esc(DUES.now.label)}: ${now.teams} teams × ${money(now.dues)} = ${money(now.total)}</span></li>`;
+  const w = el('warn');
+  w.hidden = S.pool >= 0;
+  if (!w.hidden) w.textContent = `The season prizes cost ${money(-S.pool)} more than the dues bring in. Raise the dues or trim a prize.`;
+  // sliders + percentages
+  P.forEach((d, i) => {
+    const pc = S.pool > 0 ? d / S.pool * 100 : S.pct[i] * 100;
+    const sl = box.querySelector(`[data-sl="${i}"]`);
+    if (document.activeElement !== sl) sl.value = pc;
+    sl.style.setProperty('--v', `${pc}%`);
+    el(`pct.${i}`).textContent = `${Math.round(pc)}%`;
+  });
+  const o = el('order');
+  o.hidden = P[0] >= P[1] && P[1] >= P[2];
+  if (!o.hidden) o.textContent = P[1] > P[0] ? '2nd place pays more than 1st.' : '3rd place pays more than 2nd.';
+  el('pool-h').textContent = money(S.pool);
+  el('season-h').textContent = money(seasonAmt);
+  for (const p of pots()) el(`pot.${p.k}`).textContent = money(p.amt);
+  box.querySelector('.cm-note') && (box.querySelector('.cm-note').textContent = `${money(dues, true)} a team`);
+  save();
+}
+
+/* ------------------------------------------------------------------ changes */
+// move one place's share; the other two split what's left the way they were split
+function setShare(i, v) {
+  v = Math.max(0, Math.min(1, v));
+  const o = [0, 1, 2].filter((j) => j !== i), rest = S.pct[o[0]] + S.pct[o[1]];
+  const pct = [...S.pct]; pct[i] = v;
+  for (const j of o) pct[j] = rest > 0 ? S.pct[j] / rest * (1 - v) : (1 - v) / 2;
+  S.pct = pct;
+}
+function onInput(e) {
+  const t = e.target;
+  if (t.dataset.sl != null) {
+    const i = +t.dataset.sl;
+    // snap the moved place to $5
+    const v = S.pool > 0 ? r5(S.pool * t.value / 100) / S.pool : t.value / 100;
+    setShare(i, v); return update();
+  }
+  const f = t.dataset.f; if (!f) return;
+  const n = num(t.value);
+  if (f === 'dues') { S.dues = n; S.hold = true; box.querySelector('.dc-holdb').setAttribute('aria-checked', 'true'); settle(); return update(); }
+  if (f === 'pool') { S.pool = Math.round(n); S.hold = false; box.querySelector('.dc-holdb').setAttribute('aria-checked', 'false'); settle(); return update(); }
+  if (f.startsWith('pl.')) {
+    const i = +f.slice(3), P = places();
+    if (S.hold) { if (S.pool > 0) setShare(i, Math.min(n, S.pool) / S.pool); }
+    else { P[i] = Math.round(n); S.pool = P[0] + P[1] + P[2]; S.pct = S.pool > 0 ? P.map((d) => d / S.pool) : S.pct; settle(); }
+    return update();
+  }
+  const [a, b] = f.split('.');
+  if (b == null) S[a] = n;
+  else if (Array.isArray(S[a])) S[a][+b] = n;
+  else S[a][b] = b === 'weeks' ? Math.round(n) : n;
+  settle(); update();
+}
+// leaving a place box: write back the cleaned number (1st may have taken up a rounding difference)
+function onBlur(e) { if (e.target.dataset?.f) update(); }
+async function onClick(e) {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.teams) { S.teams = Math.max(2, Math.min(32, S.teams + +b.dataset.teams)); settle(); return update(); }
+  if (b.classList.contains('dc-holdb')) {
+    S.hold = !S.hold; b.setAttribute('aria-checked', S.hold);
+    if (S.hold) S.dues = Math.round((S.pool + season()) / S.teams * 100) / 100;
+    settle(); return update();
+  }
+  const a = b.dataset.dc; if (!a) return;
+  if (a === 'round') { const up = Math.ceil((S.pool + season()) / S.teams / 5) * 5; S.dues = up; S.hold = true; settle(); return draw(); }
+  if (a === 'plan' || a === 'now') { S = fromPlan(DUES[a]); return draw(); }
+  if (a === 'copy') {
+    const P = places(), dues = (S.pool + season()) / S.teams;
+    const txt = [`Dues: ${money(dues, true)} a team, ${S.teams} teams = ${money(S.pool + season())}`,
+      `Playoffs ${money(S.pool)}: 1st ${money(P[0])}, 2nd ${money(P[1])}, 3rd ${money(P[2])}`,
+      BONUS.on && `Weekly Bonus ${money(S.bonus.amt)} × ${S.bonus.weeks} bonuses = ${money(S.bonus.amt * S.bonus.weeks)}`,
+      BONUS.on && `High Score ${money(S.high.amt)} a week × ${S.high.weeks} = ${money(S.high.amt * S.high.weeks)}`,
+      DOT_POT.on && `Dot Pot ${money(S.dot.amt)} a dot × ${NPOS} × ${S.dot.weeks} weeks = ${money(S.dot.amt * NPOS * S.dot.weeks)}`,
+      SQUID.on && `Squid Game ${money(S.squid)}`,
+      `Thanksgiving DK ${money(S.tg[0] + S.tg[1])} (${money(S.tg[0])} / ${money(S.tg[1])})`].filter(Boolean).join('\n');
+    const msg = box.querySelector('.dc-btns .cm-msg');
+    try { await navigator.clipboard.writeText(txt); msg.textContent = 'Copied.'; } catch { msg.textContent = "Couldn't copy here."; }
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  }
+}
+
+// commish.js hands over the card + its fold helpers
+export function drawDues(card, fold, body) {
+  if (!DUES.on || !card) return;
+  box = card;
+  S = load(); settle();
+  card.innerHTML = fold('dues', 'Dues calculator', '') + body('dues', '<div class="dc"></div>');
+  draw();
+  if (!card.dataset.wired) {
+    card.dataset.wired = '1';
+    card.addEventListener('input', onInput);
+    card.addEventListener('click', onClick);
+    card.addEventListener('focusout', onBlur);
+  }
+}

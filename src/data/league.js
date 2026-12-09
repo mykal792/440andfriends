@@ -40,3 +40,15 @@ export const DOT_POT = {
   dotValue: 5,
   weeks: 15,
 };
+
+// Dues calculator (Settings > Commissioner > Dues calculator, src/lib/dues-calc.js).
+// now  = what the league pays today (the Constitution's dues breakdown), the calculator's "vs" column
+// plan = where the calculator starts (the commish's 2027 plan: 12 teams, playoffs from Week 15, so
+//        High Score + Dot Pot pay 14 weeks; 15 bonuses = 14 weekly + the season's Points Against award). Playoff places are dollars; the sliders work in percent.
+export const DUES = {
+  on: true,
+  now:  { label: '2026', teams: 10, dues: 210, playoffs: [500, 300, 200], bonus: { amt: 25, weeks: 15 }, high: { amt: 15, weeks: 15 },
+          dot: { amt: 5, weeks: 15 }, squid: 100, tg: [75, 25] },
+  plan: { label: '2027 plan', teams: 12, dues: 210, playoffs: [650, 375, 250], bonus: { amt: 25, weeks: 15 }, high: { amt: 20, weeks: 14 },
+          dot: { amt: 5, weeks: 14 }, squid: 150, tg: [80, 40] },
+};
