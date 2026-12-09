@@ -12,7 +12,7 @@ import { COMMISH, DOT_POT } from '../data/league.js';
 import { DATA_URL } from '../data/pages.js';
 import { avatarSvg } from '../lib/avatars.js';
 import { scoringHtml } from '../lib/scoring.js';
-import icon from '../components/icons/constitution.svg?raw';
+import titleArt from '../components/constitution-art/title.svg?raw';
 import dkRaw from '../components/icons/award-dk.svg?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
@@ -73,9 +73,7 @@ const toc = [{ id: 'preamble', label: 'Preamble' }, ...C.articles.map((a) => ({ 
   <div class="cn" id="cn" data-season={C.season} data-base={base} data-commish={COMMISH} data-data={DATA_URL}
        data-signers={JSON.stringify(signers.map((s) => s.key))}>
     <header class="cn-hd">
-      <span class="cn-icon" set:html={icon}></span>
-      <h1>The Constitution</h1>
-      <p class="cn-sub">440 &amp; Friends Fantasy Football League</p>
+      <h1 class="cn-title"><span class="cn-vh">440 &amp; Friends Constitution</span><span class="cn-titleart" aria-hidden="true" set:html={titleArt}></span></h1>
       <a class="cn-count" href="#sign"><span class="cn-yr">{C.season}</span><span data-cn-count>{signers.length} to sign</span></a>
     </header>
 
