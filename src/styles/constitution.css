@@ -12,6 +12,7 @@
 .cn-title{margin:0;width:min(100%,560px)}
 .cn-titleart svg{display:block;width:100%;height:auto}
 .cn-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cn-count-d{display:none!important}
 .cn-count{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:4px calc(14px - .06em) 4px 4px;border-radius:999px;background:var(--panel);
   color:var(--ink);text-decoration:none;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
 .cn-yr{padding:6px calc(10px - .06em) 6px 10px;border-radius:999px;background:var(--ink);color:#fff}
@@ -78,29 +79,38 @@
   box-shadow:0 14px 40px #0002;max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain;
   opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility 0s .2s}
 .cn-toc.open ul{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
-.cn-toc li+li{margin:0 10px;border-top:1px solid #e4e4e4}.cn-toc li+li a{margin:0 -10px;padding-inline:20px 16px}
-.cn-toc a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 16px 4px 10px;border-radius:14px;color:var(--ink);text-decoration:none;
+.cn-toc li{margin:0 10px}.cn-toc li+li{border-top:1px solid #e4e4e4}.cn-toc li a{margin:0 -10px;padding-inline:20px 16px}
+.cn-toc li a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 16px 4px 10px;border-radius:14px;color:var(--ink);text-decoration:none;
   font:400 13px/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase}
-.cn-toc a:not(:has(b)){padding-left:44px}
-.cn-toc li+li a:not(:has(b)){padding-left:54px}
+.cn-toc li a:not(:has(b)){padding-left:54px}
 .cn-toc b{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--g100);font-weight:400}
 @supports (text-box:trim-both cap alphabetic){.cn-toc b{text-box:trim-both cap alphabetic}}
 .cn-toc a.on{background:#e9fbf3}
 .cn-toc a.on b{background:var(--mint)}
 @media (hover:hover){.cn-toc a:not(.on):hover{background:var(--g100)}.cn-toc a:not(.on):hover b{background:#fff}}
 
-/* desktops: the list is a sticky column on the left, always open */
+/* desktops: the title, search and reading column sit in the middle of the page; the list is a sticky
+   column in the left gutter, always open. The title moves right so the WORD (not the feather) is centered. */
 @media (min-width:1100px){
-  .cn{grid-template-columns:230px minmax(0,var(--read));column-gap:56px;justify-content:center;align-items:start}
-  .cn-hd{grid-column:1/-1}
-  .cn-toc{grid-column:1;grid-row:2;top:calc(var(--stick,150px) + 16px);margin-top:40px;padding:0;background:none}
+  .cn{grid-template-columns:minmax(230px,1fr) minmax(0,var(--read)) minmax(0,1fr);column-gap:40px;align-items:start}
+  .cn-hd{grid-column:2}
+  .cn-title{width:520px;max-width:none;transform:translateX(7.9%)}
+  .cn-hd>.cn-count{display:none}
+  .cn-ask{max-width:640px;margin-top:14px}
+  .cn-ask input{height:64px;padding:0 56px 0 58px;font-size:18px;border-color:#d6d6d4;box-shadow:0 8px 28px #00000014}
+  .cn-mag{left:22px;width:22px;height:22px;margin-top:-11px}
+  .cn-qx{right:12px}
+  .cn-ans{max-width:640px}
+  .cn-toc{grid-column:1;grid-row:2;justify-self:end;width:230px;top:calc(var(--stick,150px) + 16px);margin-top:40px;padding:0;background:none}
   .cn-jbtn{display:none}
   .cn-jbar{margin-bottom:10px}
   .cn-all{height:34px;width:100%}
+  .cn-count-d{display:flex!important;justify-content:center;width:100%;box-sizing:border-box;margin:0 0 10px;height:34px}
   .cn-toc ul{position:static;max-width:none;padding:0;border:0;box-shadow:none;max-height:none;overflow:visible;opacity:1;visibility:visible;transform:none;transition:none;background:none}
-  .cn-toc li+li{margin:0;border-top:0}.cn-toc li+li a{margin:0;padding-inline:6px 12px}
-  .cn-toc a{min-height:36px;padding:4px 12px 4px 6px;font-size:12.5px;border-radius:999px}
-  .cn-toc a:not(:has(b)),.cn-toc li+li a:not(:has(b)){padding-left:40px}
+  .cn-toc li{margin:0}.cn-toc li+li{border-top:0}.cn-toc li a{margin:0;padding-inline:6px 12px}
+  .cn-toc li a{min-height:36px;font:600 11.5px/1.2 var(--txt);letter-spacing:.05em;border-radius:999px}
+  .cn-toc b{font:400 12.5px/1 var(--display)}
+  .cn-toc li a:not(:has(b)){padding-left:40px}
   .cn-toc a.on{background:var(--ink);color:#fff}
   .cn-toc a.on b{background:var(--mint);color:var(--ink)}
   .cn-doc{grid-column:2;grid-row:2}

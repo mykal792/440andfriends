@@ -32,9 +32,11 @@ function setOpen(art, on) {
   art.classList.toggle('open', on);
   $('.cn-fold', art)?.setAttribute('aria-expanded', String(on));
   const body = $('.cn-body', art); if (body) body.inert = !on;
-  if (allBtn) allBtn.textContent = arts.every((x) => x.classList.contains('open')) ? 'Fold all' : 'Open all';
+  if (allBtn) allBtn.textContent = arts.every((x) => x.classList.contains('open')) ? 'Collapse all' : 'Open all';
 }
-arts.forEach((art) => setOpen(art, false));
+// desktops start with every article open; phones + iPads start folded
+const wide = matchMedia('(min-width:1100px)').matches;
+arts.forEach((art) => setOpen(art, wide));
 // open whatever holds this element, without the slide, so it can be scrolled to at once
 function reveal(el) {
   const art = el?.closest?.('.cn-art');
@@ -149,7 +151,7 @@ function drawLines(animateKey) {
       ink.style.setProperty('--len', len); ink.classList.add('draw');
     }
   }
-  $('[data-cn-count]').textContent = `${n} of ${total} signed`;
+  document.querySelectorAll('[data-cn-count]').forEach((el) => { el.textContent = `${n} of ${total} signed`; });
   $('[data-cn-status]').textContent = n === total ? `Signed by all ${total} for the ${SEASON} season` : `${n} of ${total} signed for the ${SEASON} season`;
   const me = $('[data-cn-me]');
   const lockBtn = ME?.is_commish ? `<button type="button" class="cn-lnk cn-lock" data-lock>${LOCKED ? 'Unlock signing' : 'Lock signing'}</button>` : '';
