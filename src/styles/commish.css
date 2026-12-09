@@ -282,12 +282,16 @@
 
 /* Dues calculator: the bottom (Save + Publish): every button the same height, two equal columns,
    the dark one first; a status line above each group */
-.dc-st{min-height:21px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 0;margin:0 0 12px}
+.dc-st{min-height:21px;display:block;margin:0 0 12px;line-height:1.6}
+.dc-st .cm-nfix{vertical-align:1px}
 .dc-pub .dc-st{margin:0}
-.dc-dot{width:8px;height:8px;border-radius:50%;background:#f4862c;margin-right:8px}
+.dc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f4862c;margin-right:8px;vertical-align:1px}
 .dc-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dc-acts .cm-btn{width:100%;min-height:44px;padding-top:0;padding-bottom:0;white-space:normal;text-align:center;line-height:1.15}
 .dc-acts .cm-btn.wide{grid-column:1 / -1}
 .dc-msg{margin:8px 0 0;min-height:18px;font-size:13px}
 .dc-msg:empty{display:none}
 .dc-ask .dc-acts{margin-top:0}
+/* on the gray panel a white button's gray ring vanishes and made it look smaller than the dark one: no ring, same size */
+.dc-acts .cm-btn:not(.dark){box-shadow:none}
+@media (hover:hover){.dc-acts .cm-btn:not(.dark):not(:disabled):hover{box-shadow:inset 0 0 0 3px var(--ink)}}

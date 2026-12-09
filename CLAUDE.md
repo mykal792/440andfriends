@@ -344,8 +344,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), playoff pool + 1st/2nd/3rd sliders (always
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
   $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
-  bar + key in the profile money colors with the change from now, a "Make it $X" round-up, Copy the breakdown. Starting numbers
-  (`plan`) and the comparison (`now`) = DUES in src/data/league.js. Working numbers stay on the device (localStorage `dues-calc`).
+  bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from the agreed money (MONEY in
+  src/data/constitution.js); the comparison (`now`) = DUES in src/data/league.js. Bottom: Save group (Save = keep on this device only,
+  localStorage `dues-calc`, opens with it next time; Copy the breakdown; Start over from the plan / last year) and Publish group;
+  every button in a 2-column grid, same height, dark one first.
   Publish (season stepper, confirm step, Take it down, Load the published numbers) saves the breakdown as league_settings 'payouts'
   = the ONE source for dues + payouts (`src/lib/payouts.js`: fetchPayouts at build, loadPayouts in the browser, potTotals, duesParts).
   The Payouts pop-up uses it once its season has started (season.json), at build and again on open; the Constitution reads it too.

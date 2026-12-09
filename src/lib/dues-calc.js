@@ -7,10 +7,15 @@
 // league_settings 'payouts' (src/lib/payouts.js), which the Payouts pop-up and the Constitution read.
 // Starting numbers + the "now" comparison: DUES in src/data/league.js.
 import { DUES, BONUS, SQUID, DOT_POT } from '../data/league.js';
+import { MONEY, CONSTITUTION } from '../data/constitution.js';
 import { sb } from './supabase.js';
 import { PAYOUT_KEY, loadPayouts } from './payouts.js';
 
 const KEY = 'dues-calc';
+// where it starts: the agreed money (the Constitution's MONEY)
+const YEAR = MONEY.season ?? CONSTITUTION.season + 1;
+const PLAN = { label: `${YEAR} plan`, season: YEAR, teams: MONEY.teams, dues: MONEY.dues, playoffs: [...MONEY.playoffs],
+  bonus: { amt: MONEY.bonus.amt, weeks: MONEY.bonus.n }, high: { ...MONEY.high }, dot: { ...MONEY.dot }, squid: MONEY.squid, tg: [...MONEY.tg] };
 const NPOS = DOT_POT.positions.length;
 const PLACE = ['1st', '2nd', '3rd'];
 // the profile money colors, so a part of the money wears the same color everywhere
@@ -65,9 +70,9 @@ let SAVED = null;   // { at, state }
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= DUES.plan.season || new Date().getFullYear() + 1; return st; }
+    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= PLAN.season || new Date().getFullYear() + 1; return st; }
   } catch {}
-  return fromPlan(DUES.plan);
+  return fromPlan(PLAN);
 }
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const key = (st) => st && ['teams', 'hold', 'dues', 'pool', 'squid', 'season'].map((k) => st[k]).concat(st.pct.map((x) => Math.round(x * 1e6)), [st.bonus, st.high, st.dot, st.tg].map((x) => JSON.stringify(x))).join('|');
@@ -141,7 +146,7 @@ function draw() {
     <div class="dc-acts">
       <button type="button" class="cm-btn dark" data-dc="save">Save</button>
       <button type="button" class="cm-btn" data-dc="copy">Copy the breakdown</button>
-      <button type="button" class="cm-btn" data-dc="plan">Start over: ${esc(DUES.plan.label)}</button>
+      <button type="button" class="cm-btn" data-dc="plan">Start over: ${esc(PLAN.label)}</button>
       <button type="button" class="cm-btn" data-dc="now">Start over: ${esc(DUES.now.label)}</button>
     </div>
     <p class="dc-msg" data-o="msg" aria-live="polite"></p>
@@ -285,7 +290,7 @@ async function onClick(e) {
   if (a === 'unpub') return unpublish(b);
   if (a === 'load' && PUB) { S = fromPub(PUB); return draw(); }
   if (a === 'round') { const up = Math.ceil((S.pool + season()) / S.teams / 5) * 5; S.dues = up; S.hold = true; settle(); return draw(); }
-  if (a === 'plan' || a === 'now') { S = fromPlan(DUES[a]); return draw(); }
+  if (a === 'plan' || a === 'now') { S = fromPlan(a === 'plan' ? PLAN : DUES.now); return draw(); }
   if (a === 'copy') {
     const P = places(), dues = (S.pool + season()) / S.teams;
     const txt = [`Dues: ${money(dues, true)} a team, ${S.teams} teams = ${money(S.pool + season())}`,
