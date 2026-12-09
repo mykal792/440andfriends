@@ -170,3 +170,5 @@
 .cm-fmt div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px}
 .cm-fmt dt code{font:600 12.5px/1.4 ui-monospace,Menlo,monospace;background:#f0f0ee;border-radius:6px;padding:1px 6px}
 .cm-fmt dd{margin:0}
+/* phones: fold titles a step smaller so the title, its note pill and the arrow share one line */
+@container (max-width:420px){.cm-fold{gap:8px}.cm-fold .cm-h2{font-size:16px}.cm-fold .cm-note{font-size:11.5px}.cm-nfix{padding:3px 8px;font-size:11px}}
