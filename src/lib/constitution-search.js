@@ -32,7 +32,7 @@ async function ask(v, box, redraw) {
     else {
       const cites = (data.cites || []).filter((c, i, all) => all.findIndex((d) => d.article === c.article && d.section === c.section) === i);
       const chips = cites.map((c) => { const el = citeEl(c.article, c.section); return el ? `<a href="#${el.id}" data-go="${el.id}" class="cn-aic">Art. ${c.article}${c.section ? ` · Sec. ${c.section}` : ''}</a>` : ''; }).join('');
-      out = aiRow('done', `<p class="cn-aip">${esc(data.answer)}</p>${chips ? `<div class="cn-aics">${chips}</div>` : ''}<p class="cn-aifine">The football gods (AI) can make mistakes. The Constitution\u2019s words win.</p>`);
+      out = aiRow('done', `<p class="cn-aip">${esc(data.answer)}</p>${chips ? `<div class="cn-aics">${chips}</div>` : ''}<p class="cn-aifine">The football gods can make mistakes. The Constitution\u2019s words win.</p>`);
     }
   } catch { out = aiRow('err', '<p class="cn-aip cn-aierr">Ask isn\u2019t switched on yet.</p>'); }
   if (AI.q === v) { AI.html = out; redraw(); }

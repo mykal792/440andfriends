@@ -389,7 +389,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Function `supabase/functions/ask-constitution/index.ts` reads `/constitution.txt` (`src/pages/constitution.txt.ts`) + the
   commish's scoring and answers with Article/Section chips. Members only, 20 a day (`ai-daily-limit`), logged in
   `ai_questions` (migration 028). The key is the Supabase secret ANTHROPIC_API_KEY (the owner sets it; never in chat or the
-  repo). Keep a small "AI" note on the answers.
+  repo). Answers end with "The football gods can make mistakes." (owner: no "AI" label).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
