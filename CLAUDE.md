@@ -282,7 +282,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/bonus.astro` + `src/lib/bonus.js` — Bonus page = what's happening now (owner, Dec 2026: no payout here,
-  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`): the category (440-data
+  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`; both boxes open together, rows 54px min, boxes stretched to one height): the category (440-data
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
   scoreboard's archive; weeks before 13 of 2026 saved only the category's top 3; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on

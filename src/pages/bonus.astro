@@ -427,10 +427,13 @@ if (root) {
   const opened = new Set<string>();
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.bn-more') as HTMLElement | null; if (!b) return;
-    const card = b.closest('.bn-board') as HTMLElement, id = card.dataset.board!, open = !card.classList.contains('open');
-    card.classList.toggle('open', open); open ? opened.add(id) : opened.delete(id);
-    b.setAttribute('aria-expanded', String(open));
-    b.querySelector('span')!.textContent = open ? `Top ${card.dataset.cut}` : `Show all ${card.dataset.n}`;
+    // both races open and close together, so the two boxes stay the same height
+    const open = !(b.closest('.bn-board') as HTMLElement).classList.contains('open');
+    root.querySelectorAll('.bn-boards .bn-board').forEach((c) => {
+      const card = c as HTMLElement, id = card.dataset.board!, mb = card.querySelector('.bn-more');
+      card.classList.toggle('open', open); open ? opened.add(id) : opened.delete(id);
+      if (mb) { mb.setAttribute('aria-expanded', String(open)); mb.querySelector('span')!.textContent = open ? `Top ${card.dataset.cut}` : `Show all ${card.dataset.n}`; }
+    });
   });
 
   // this week: fresh bonus.json + scoreboard.json every minute
@@ -548,7 +551,12 @@ if (root) {
   #live .bn-seg{display:none}
 
   /* the two races */
-  .bn-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  .bn-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+  /* the two boxes match: same row height (a row with a detail line or without), box stretched to the taller one */
+  .bn-boards>div{display:flex;min-width:0}
+  .bn-boards .bn-board{flex:1;display:flex;flex-direction:column}
+  .bn-boards .bn-more{margin-top:auto}
+  .bn-boards .bn-lr{min-height:var(--rowh,54px);box-sizing:border-box}
   .bn-board{border:3px solid var(--panel);border-radius:22px;padding:16px 20px 8px;background:#fff;min-width:0}
   .bn-bh{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--panel)}
   .bn-bt{flex:1;min-width:0;display:grid;gap:5px}
