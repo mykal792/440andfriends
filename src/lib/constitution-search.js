@@ -5,7 +5,7 @@
 // under the box with the matching words marked; tap one to jump to it on the page.
 import { sb } from './supabase.js';
 
-// a question for Claude (supabase/functions/ask-constitution): the answer + the article/section chips it used
+// a question for the football gods = Claude (supabase/functions/ask-constitution): the answer + the article/section chips it used
 const AI = { q: '', html: '' };
 const looksLikeQuestion = (v) => /\?$/.test(v) || v.split(/\s+/).length >= 4;
 function citeEl(a, sec) {
@@ -17,7 +17,7 @@ function citeEl(a, sec) {
   return cl || art;
 }
 const aiRow = (state, body = '') => `<div class="cn-ai" data-ai="${state}">
-  <div class="cn-aihd"><span class="cn-aibadge">Ask Claude</span>${state === 'idle' ? '<button type="button" class="cn-aigo" data-ai-go>Get an answer</button>' : ''}</div>${body}</div>`;
+  <div class="cn-aihd"><span class="cn-aibadge">Ask the Football Gods</span>${state === 'idle' ? '<button type="button" class="cn-aigo" data-ai-go>Get an answer</button>' : ''}</div>${body}</div>`;
 async function ask(v, box, redraw) {
   AI.q = v; AI.html = aiRow('busy', '<p class="cn-aip cn-aiwait"><i></i><i></i><i></i></p>'); redraw();
   let out;
@@ -26,13 +26,13 @@ async function ask(v, box, redraw) {
     if (error) {
       let msg = 'Ask isn\u2019t switched on yet.';
       try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* no body */ }
-      if (error.context?.status === 401) msg = 'Log in to ask Claude a question.';
+      if (error.context?.status === 401) msg = 'Log in to ask the football gods.';
       out = aiRow('err', `<p class="cn-aip cn-aierr">${esc(msg)}</p>`);
     } else if (data?.error) out = aiRow('err', `<p class="cn-aip cn-aierr">${esc(data.error)}</p>`);
     else {
       const cites = (data.cites || []).filter((c, i, all) => all.findIndex((d) => d.article === c.article && d.section === c.section) === i);
       const chips = cites.map((c) => { const el = citeEl(c.article, c.section); return el ? `<a href="#${el.id}" data-go="${el.id}" class="cn-aic">Art. ${c.article}${c.section ? ` · Sec. ${c.section}` : ''}</a>` : ''; }).join('');
-      out = aiRow('done', `<p class="cn-aip">${esc(data.answer)}</p>${chips ? `<div class="cn-aics">${chips}</div>` : ''}<p class="cn-aifine">Claude can make mistakes. The Constitution's words win.</p>`);
+      out = aiRow('done', `<p class="cn-aip">${esc(data.answer)}</p>${chips ? `<div class="cn-aics">${chips}</div>` : ''}<p class="cn-aifine">The football gods (AI) can make mistakes. The Constitution\u2019s words win.</p>`);
     }
   } catch { out = aiRow('err', '<p class="cn-aip cn-aierr">Ask isn\u2019t switched on yet.</p>'); }
   if (AI.q === v) { AI.html = out; redraw(); }
@@ -154,7 +154,7 @@ export function startSearch() {
     if (AI.q !== v) { AI.q = ''; AI.html = looksLikeQuestion(v) ? aiRow('idle', `<p class="cn-aip cn-aihint">Get a plain answer to \u201c${esc(v)}\u201d, with the sections it comes from.</p>`) : ''; }
     lastHits = hits.length
       ? `<ol>${hits.map((h, i) => `<li class="${i === 0 ? 'cn-top1' : ''}"><a href="#${h.d.el.id}" data-go="${h.d.el.id}"><small>${esc(h.d.where)}</small><p>${snippet(h.d.text, terms)}</p></a></li>`).join('')}</ol>`
-      : `<p class="cn-none">Nothing in the Constitution matches \u201c${esc(v)}\u201d. Try other words, like \u201ctrade deadline\u201d, \u201cdues\u201d or \u201ckicker\u201d${looksLikeQuestion(v) ? ', or ask Claude above' : ''}.</p>`;
+      : `<p class="cn-none">Nothing in the Constitution matches \u201c${esc(v)}\u201d. Try other words, like \u201ctrade deadline\u201d, \u201cdues\u201d or \u201ckicker\u201d${looksLikeQuestion(v) ? ', or ask the football gods above' : ''}.</p>`;
     draw();
   };
   box.addEventListener('click', (e) => { if (e.target.closest('[data-ai-go]')) { e.preventDefault(); ask(q.value.trim(), box, draw); } });

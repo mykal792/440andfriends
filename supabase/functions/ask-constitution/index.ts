@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       ],
       messages: [{ role: 'user', content: q }],
     });
-    if (res.stop_reason === 'refusal') return json({ error: 'Claude could not answer that one. Try asking it another way.' }, 200);
+    if (res.stop_reason === 'refusal') return json({ error: 'The football gods have no answer for that one. Try asking it another way.' }, 200);
     const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
     const out = JSON.parse(text) as { answer: string; cites: { article: number; section: number }[] };
     await sb.rpc('ai_answered', { qid, a: out.answer });
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'Too many questions right now. Try again in a minute.' }, 429);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'Ask is not set up yet (no API key).' }, 503);
-    if (e instanceof Anthropic.APIError) return json({ error: 'Claude is busy. Try again in a minute.' }, 502);
+    if (e instanceof Anthropic.APIError) return json({ error: 'The football gods are busy. Try again in a minute.' }, 502);
     return json({ error: 'Something went wrong. Try again.' }, 500);
   }
 });

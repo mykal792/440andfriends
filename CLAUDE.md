@@ -370,6 +370,26 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
   where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
+- `src/pages/constitution.astro` + `src/data/constitution.js` (the owner's words, verbatim from Wix, Wix typos kept until
+  he says otherwise; `season` = the year being signed) + `src/lib/constitution.js` + `src/styles/constitution.css` —
+  Constitution: the owner's scripted title (`src/components/constitution-art/title.svg`), "N of 12 signed" pill, search box,
+  a sticky "Jump to" drop-down (phones/iPad; desktop = sticky list on the left) + Open all, the Preamble, then every article
+  FOLDED (tap the title; a jump, a search hit or a #link opens it). Article = mint "Article N" pill over the title; clauses
+  = gray "Section N" pill over the words (no number column, words run full width). Cards: Weekly Bonus (categories, one per
+  row on phones, 3 across iPad/desktop), Squid Game (pink edge, logo only, left), DraftKings (the home DK block's
+  "DraftKings Challenge" words only, view box cut; Week 18 + Thanksgiving in one card), High Score (star before the title),
+  Dot Pot (lettering), Trophy (big, centered), The Plate (centered; new art from the owner to come). Members grid = everyone
+  incl. NEW_MEMBERS ("Team name TBD"). Dues bar = the profile money colors. Payout list hidden, the cups show it (cups
+  without the YEAR plate on this page only). Scoring tables = `src/lib/scoring.js` (the commish edits them in Settings >
+  Commissioner > Scoring; `league_settings` 'scoring'); on iPad/desktop the two columns share row heights (subgrid).
+  Signatures (migration 027): 12 lines, commish first; draw (SVG path in a 600x240 box) or type your name in one of 4 free
+  script fonts (`src/data/signature-fonts.js`, `public/fonts/signatures/`, OFL/Apache); Redo own; commish Clear + Lock/Unlock
+  (`constitution-lock-<year>`). Search runs in the browser (`src/lib/constitution-search.js`). "Ask the Football Gods"
+  (owner's name for it) = Claude: a question (ends in ? or 4+ words) gets a "Get an answer" button; the Supabase Edge
+  Function `supabase/functions/ask-constitution/index.ts` reads `/constitution.txt` (`src/pages/constitution.txt.ts`) + the
+  commish's scoring and answers with Article/Section chips. Members only, 20 a day (`ai-daily-limit`), logged in
+  `ai_questions` (migration 028). The key is the Supabase secret ANTHROPIC_API_KEY (the owner sets it; never in chat or the
+  repo). Keep a small "AI" note on the answers.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
