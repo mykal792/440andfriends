@@ -344,7 +344,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), playoff pool + 1st/2nd/3rd sliders (always
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
   $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
-  bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from the agreed money (MONEY in
+  bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from next season's agreed money (MONEY_2027 in
   src/data/constitution.js); the comparison (`now`) = DUES in src/data/league.js. Bottom: Save group (Save = keep on this device only,
   localStorage `dues-calc`, opens with it next time; Copy the breakdown; Start over from the plan / last year) and Publish group;
   every button in a 2-column grid, same height, dark one first.
