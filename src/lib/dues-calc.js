@@ -36,7 +36,7 @@ const r5 = (n) => Math.round(n / 5) * 5;
 function fromPlan(p) {
   const pool = p.playoffs.reduce((a, b) => a + b, 0);
   return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
-    pct: p.playoffs.map((d) => d / pool), pool, hold: true, dues: p.dues, season: p.season || new Date().getFullYear() + 1 };
+    pct: p.playoffs.map((d) => d / pool), pool, hold: true, round: true, dues: p.dues, season: p.season || new Date().getFullYear() + 1 };
 }
 let S, box, PUB = null, ASK = false;
 
@@ -51,10 +51,30 @@ function pots(s = S) {
   ].filter(Boolean);
 }
 const season = (s = S) => pots(s).reduce((a, p) => a + p.amt, 0);
-// held dues: the pool is what's left; otherwise the dues follow the prizes
-function settle() {
-  if (S.hold) S.pool = Math.round(S.dues * S.teams - season());
-  else S.dues = (S.pool + season()) / S.teams;
+// frozen dues: the pool is what's left; otherwise the dues follow the prizes.
+// "Round dues to $5" (S.round): frozen dues snap to the nearest $5; unfrozen, the playoff pool moves by the
+// smallest amount that lands the dues on a $5 step (up or down). snap=false while a box is being typed in.
+let ADJ = 0;   // how far the pool was nudged from the one you set, shown under the dues
+const step5 = (n) => Math.round(n / 5) * 5;
+function settle(snap = true) {
+  if (S.hold) {
+    ADJ = 0;
+    if (snap && S.round) S.dues = Math.max(5, step5(S.dues));
+    S.pool = Math.round(S.dues * S.teams - season());
+    return;
+  }
+  if (!snap) ADJ = 0;                       // a box was typed in: that pool is yours
+  else {
+    const base = S.pool - ADJ; ADJ = 0;     // nudge from your own pool, never stack nudges
+    S.pool = base;
+    if (S.round) {
+      const sea = season();
+      let t = step5((base + sea) / S.teams), pool = t * S.teams - sea;
+      if (pool < 0) { t = Math.ceil(sea / S.teams / 5) * 5; pool = t * S.teams - sea; }
+      ADJ = pool - base; S.pool = pool;
+    }
+  }
+  S.dues = (S.pool + season()) / S.teams;
 }
 // the places in dollars: 2nd and 3rd to the nearest $5, 1st takes the rest, so they add up to the pool
 function places(pool = S.pool, pct = S.pct) {
@@ -72,12 +92,12 @@ let SAVED = null;   // { at, state }
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= PLAN.season || new Date().getFullYear() + 1; return st; }
+    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= PLAN.season || new Date().getFullYear() + 1; st.round ??= true; return st; }
   } catch {}
   return fromPlan(PLAN);
 }
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const key = (st) => st && ['teams', 'hold', 'dues', 'pool', 'squid', 'season'].map((k) => st[k]).concat(st.pct.map((x) => Math.round(x * 1e6)), [st.bonus, st.high, st.dot, st.tg].map((x) => JSON.stringify(x))).join('|');
+const key = (st) => st && ['teams', 'hold', 'round', 'dues', 'pool', 'squid', 'season'].map((k) => st[k]).concat(st.pct.map((x) => Math.round(x * 1e6)), [st.bonus, st.high, st.dot, st.tg].map((x) => JSON.stringify(x))).join('|');
 function saveNow() {
   SAVED = { at: new Date().toISOString(), state: clone(S) };
   try { localStorage.setItem(KEY, JSON.stringify(SAVED)); } catch {}
@@ -122,6 +142,7 @@ function draw() {
       <div class="dc-side">
         <div class="dc-teams"><span class="cm-lbl">Teams</span><span class="dc-step"><button type="button" class="cm-go" data-teams="-1" aria-label="One less team">&minus;</button><b data-o="teams"></b><button type="button" class="cm-go" data-teams="1" aria-label="One more team">+</button></span></div>
         <div class="dc-hold"><span>Freeze dues<small>On: prize changes come out of the playoff pool</small></span><button type="button" class="dc-swt dc-holdb" role="switch" aria-checked="${S.hold}" aria-label="Freeze dues"><i></i></button></div>
+        <div class="dc-hold"><span>Round dues to $5<small>The playoff pool moves a little to keep dues even</small></span><button type="button" class="dc-swt dc-roundb" role="switch" aria-checked="${S.round}" aria-label="Round dues to $5"><i></i></button></div>
       </div>
     </div>
     <p class="dc-round" data-o="round" hidden></p>
@@ -170,8 +191,14 @@ function update() {
   el('teams').textContent = S.teams;
   // rounding help: dues with cents -> offer the next whole $5
   const up = Math.ceil(dues / 5) * 5, rd = el('round');
-  rd.hidden = Math.abs(dues - Math.round(dues)) < 0.005 && dues % 5 === 0 || dues <= 0;
-  if (!rd.hidden) rd.innerHTML = `${money(dues, true)} isn\u2019t a round number. <button type="button" class="cm-btn sm" data-dc="round">Make it ${money(up)}</button><span>${money(up * S.teams - total)} more goes to the playoff pool.</span>`;
+  const odd = !(Math.abs(dues - Math.round(dues)) < 0.005 && Math.round(dues) % 5 === 0) && dues > 0;
+  if (S.round && ADJ) {
+    rd.hidden = false;
+    rd.innerHTML = `<span class="dc-dot"></span>Playoff pool ${ADJ > 0 ? '+' : '\u2212'}${money(Math.abs(ADJ))} so the dues land on ${money(dues, true)}.`;
+  } else if (odd && !S.round) {
+    rd.hidden = false;
+    rd.innerHTML = `${money(dues, true)} isn\u2019t a round number. <button type="button" class="cm-btn sm" data-dc="round">Make it ${money(up)}</button><span>${money(up * S.teams - total)} more goes to the playoff pool.</span>`;
+  } else rd.hidden = true;
   // the bar + key, with the change from now
   const now = nowTotals();
   const parts = [{ k: 'playoffs', name: 'Playoffs', amt: S.pool }, ...pots()];
@@ -237,7 +264,7 @@ async function unpublish(b) {
 function fromPub(p) {
   const pool = p.playoffs.reduce((a, b) => a + b, 0);
   return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
-    pct: pool > 0 ? p.playoffs.map((d) => d / pool) : [0.5, 0.3, 0.2], pool, hold: true, dues: p.dues, season: p.season };
+    pct: pool > 0 ? p.playoffs.map((d) => d / pool) : [0.5, 0.3, 0.2], pool, hold: true, round: true, dues: p.dues, season: p.season };
 }
 
 /* ------------------------------------------------------------------ changes */
@@ -259,12 +286,12 @@ function onInput(e) {
   }
   const f = t.dataset.f; if (!f) return;
   const n = num(t.value);
-  if (f === 'dues') { S.dues = n; S.hold = true; box.querySelector('.dc-holdb').setAttribute('aria-checked', 'true'); settle(); return update(); }
-  if (f === 'pool') { S.pool = Math.round(n); S.hold = false; box.querySelector('.dc-holdb').setAttribute('aria-checked', 'false'); settle(); return update(); }
+  if (f === 'dues') { S.dues = n; S.hold = true; box.querySelector('.dc-holdb').setAttribute('aria-checked', 'true'); settle(false); return update(); }
+  if (f === 'pool') { S.pool = Math.round(n); S.hold = false; box.querySelector('.dc-holdb').setAttribute('aria-checked', 'false'); settle(false); return update(); }
   if (f.startsWith('pl.')) {
     const i = +f.slice(3), P = places();
     if (S.hold) { if (S.pool > 0) setShare(i, Math.min(n, S.pool) / S.pool); }
-    else { P[i] = Math.round(n); S.pool = P[0] + P[1] + P[2]; S.pct = S.pool > 0 ? P.map((d) => d / S.pool) : S.pct; settle(); }
+    else { P[i] = Math.round(n); S.pool = P[0] + P[1] + P[2]; S.pct = S.pool > 0 ? P.map((d) => d / S.pool) : S.pct; settle(false); }
     return update();
   }
   const [a, b] = f.split('.');
@@ -274,7 +301,11 @@ function onInput(e) {
   settle(); update();
 }
 // leaving a place box: write back the cleaned number (1st may have taken up a rounding difference)
-function onBlur(e) { if (e.target.dataset?.f) update(); }
+function onBlur(e) {
+  const f = e.target.dataset?.f; if (!f) return;
+  if (S.round && (f === 'dues' || f === 'pool' || f.startsWith('pl.'))) settle();
+  update();
+}
 async function onClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.teams) { S.teams = Math.max(2, Math.min(32, S.teams + +b.dataset.teams)); settle(); return update(); }
@@ -283,6 +314,7 @@ async function onClick(e) {
     if (S.hold) S.dues = Math.round((S.pool + season()) / S.teams * 100) / 100;
     settle(); return update();
   }
+  if (b.classList.contains('dc-roundb')) { S.round = !S.round; b.setAttribute('aria-checked', S.round); settle(); return update(); }
   if (b.dataset.season) { S.season = Math.max(2000, S.season + +b.dataset.season); ASK = false; return update(); }
   const a = b.dataset.dc; if (!a) return;
   if (a === 'save') { saveNow(); drawSave(); return; }
@@ -290,9 +322,9 @@ async function onClick(e) {
   if (a === 'pub-no') { ASK = false; return drawPub(); }
   if (a === 'pub-yes') { b.disabled = true; return publish(); }
   if (a === 'unpub') return unpublish(b);
-  if (a === 'load' && PUB) { S = fromPub(PUB); return draw(); }
+  if (a === 'load' && PUB) { S = fromPub(PUB); ADJ = 0; settle(); return draw(); }
   if (a === 'round') { const up = Math.ceil((S.pool + season()) / S.teams / 5) * 5; S.dues = up; S.hold = true; settle(); return draw(); }
-  if (a === 'plan' || a === 'now') { S = fromPlan(a === 'plan' ? PLAN : DUES.now); return draw(); }
+  if (a === 'plan' || a === 'now') { S = fromPlan(a === 'plan' ? PLAN : DUES.now); ADJ = 0; settle(); return draw(); }
   if (a === 'copy') {
     const P = places(), dues = (S.pool + season()) / S.teams;
     const txt = [`Dues: ${money(dues, true)} a team, ${S.teams} teams = ${money(S.pool + season())}`,
