@@ -18,7 +18,6 @@ import dkRaw from '../components/icons/award-dk.svg?raw';
 import dkWidget from '../widgets/dk-block.html?raw';
 import starRaw from '../components/icons/high-score-star.svg?raw';
 import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
-import laptop from '../components/draft-art/laptop.svg?raw';
 import t1 from '../components/icons/trophy-1.svg?raw';
 import t2 from '../components/icons/trophy-2.svg?raw';
 import t3 from '../components/icons/trophy-3.svg?raw';
@@ -28,7 +27,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const uid = (s, p) => String(s).replace(/<[?]xml[^>]*>/, '').replace(/id="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
 const G = `${DATA_URL}graphics/`;
 // the home page DraftKings block's "DraftKings Challenge" lockup; the DK award badge if it's missing
-const dkLock = uid(dkWidget.match(/<div class="lockup">(<svg[\s\S]*?<\/svg>)<\/div>/)?.[1] || dkRaw, 'cn-dkl-');
+// just the "DraftKings Challenge" words: the view box is cut to them (the ball, the trophy and the rule
+// under them stay out)
+const dkSvg = dkWidget.match(/<div class="lockup">(<svg[\s\S]*?<\/svg>)<\/div>/)?.[1];
+const dkLock = uid(dkSvg ? dkSvg.replace(/viewBox="[^"]*"/, 'viewBox="9.6 0 44.8 29.4"') : dkRaw, 'cn-dkl-');
 
 // who signs: everyone with a profile, the commish first
 const members = allMembers(season);
@@ -37,7 +39,7 @@ const signers = [...members.filter((m) => m.key === COMMISH), ...members.filter(
 // this season's league: names + Yahoo team names
 const teams = Object.fromEntries((seasons.seasons.find((s) => s.season === C.season)?.teams || seasons.seasons.at(-1)?.teams || []).map((t) => [t.manager, t.team_name]));
 const fresh = new Set(NEW_MEMBERS.map((m) => m.key));
-const league = members.map((m) => ({ key: m.key, name: FULL_NAMES[m.key] || m.name, team: teams[m.key] || (fresh.has(m.key) ? 'Team name to come' : ''),
+const league = members.map((m) => ({ key: m.key, name: FULL_NAMES[m.key] || m.name, team: teams[m.key] || (fresh.has(m.key) ? 'Team name TBD' : ''),
   face: avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' }) })).sort((a, b) => a.name.localeCompare(b.name));
 const commish = members.find((m) => m.key === COMMISH);
 
@@ -74,7 +76,7 @@ const groups = (all) => {
   }
   return out;
 };
-const toc = [{ id: 'preamble', label: 'Preamble' }, ...C.articles.map((a) => ({ id: a.id, n: a.n, label: a.title })), { id: 'sign', label: 'Signatures' }];
+const toc = [...C.articles.map((a) => ({ id: a.id, n: a.n, label: a.title })), { id: 'sign', label: 'Signatures' }];
 // the site's one drop-down arrow (DESIGN.md > Drop-down arrows)
 const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z"/></svg>';
 ---
@@ -97,7 +99,7 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
 
     <nav class="cn-toc" aria-label="Articles">
       <div class="cn-jbar">
-        <button type="button" class="cn-jbtn" aria-expanded="false" aria-controls="cnJump"><small>Jump to</small><span data-jcur>Preamble</span><Fragment set:html={ARROW} /></button>
+        <button type="button" class="cn-jbtn" aria-expanded="false" aria-controls="cnJump"><small>Jump to</small><span data-jcur>An article</span><Fragment set:html={ARROW} /></button>
         <button type="button" class="cn-all" data-all>Open all</button>
       </div>
       <ul id="cnJump">
@@ -116,7 +118,6 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
           <h2 class="cn-ah">
             <button type="button" class="cn-fold" aria-expanded="false" aria-controls={`b-${a.id}`}>
               <span class="cn-ahw"><span class="cn-apill">Article <span class="cn-num">{a.n}</span></span><span class="cn-at">{a.title}</span></span>
-              {a.id === 'draft' && <span class="cn-laptop" aria-hidden="true" set:html={uid(laptop, 'cn-lp-')}></span>}
               <Fragment set:html={ARROW} />
             </button>
           </h2>
@@ -126,7 +127,6 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
               {g.card === 'squid' && (
                 <div class="cn-banner" aria-hidden="true">
                   <img class="cn-sqlogo" src={`${G}squid-game/squid-game-logo.svg`} alt="" />
-                  <img class="cn-belt" src={`${G}squid-game/champion-belt.svg`} alt="" />
                 </div>
               )}
               {g.card === 'dk' && <span class="cn-dklock" aria-hidden="true" set:html={dkLock}></span>}

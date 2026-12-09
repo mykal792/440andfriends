@@ -88,7 +88,7 @@ function spy() {
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) id = 'sign';
   if (id === current) return;
   links[current]?.classList.remove('on'); links[current]?.removeAttribute('aria-current'); current = id;
-  const a = links[id]; if (!a) return;
+  const a = links[id]; if (!a) { if (jcur) jcur.textContent = 'An article'; return; }
   a.classList.add('on'); a.setAttribute('aria-current', 'true');
   if (jcur) jcur.textContent = (a.querySelector('b') ? `${a.querySelector('b').textContent}. ` : '') + a.querySelector('span').textContent;
 }

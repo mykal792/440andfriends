@@ -26,5 +26,5 @@ export const FULL_NAMES = {
   coyne: 'James Coyne',
   graham: 'Graham Spiller',
   cam: 'Cam Carone',
-  chipper: 'Derek Davis',
+  chipper: 'Chipper',
 };

@@ -65,7 +65,7 @@
 
 /* the article list: phones + iPads = a sticky "Jump to" drop-down under the header; desktops = a sticky column
    on the left. The article you're reading is the dark row. */
-.cn-toc{width:100%;margin:22px 0 0;position:sticky;top:var(--stick,80px);z-index:20;padding:8px 0;background:#fff}
+.cn-toc{width:100%;margin:14px 0 0;position:sticky;top:var(--stick,80px);z-index:20;padding:8px 0;background:#fff}
 .cn-jbar{display:flex;gap:8px;align-items:center;max-width:var(--read);margin:0 auto}
 .cn-jbtn{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 18px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;text-align:left}
 .cn-jbtn small{flex:none;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6)}
@@ -107,7 +107,8 @@
 }
 
 /* the words */
-.cn-doc{margin-top:40px}
+.cn-doc{margin-top:14px}
+@media (min-width:1100px){.cn-doc{margin-top:40px}}
 .cn-txt{font:450 16px/1.65 var(--txt);color:var(--ink)}
 .cn-txt p{margin:0 0 .75em}.cn-txt p:last-child{margin-bottom:0}
 .cn-txt ul,.cn-txt ol{margin:.4em 0 .75em;padding-left:1.4em}
@@ -139,6 +140,7 @@
 .cn-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-top:16px}
 .cn-tab{width:100%;border-collapse:separate;border-spacing:0;border:3px solid #e4e4e4;border-radius:16px;background:#fff;overflow:hidden}
 .cn-scol{display:grid;gap:14px;align-content:start}
+@media (min-width:701px){.cn-score{grid-template-rows:auto auto;align-items:stretch}.cn-scol{grid-row:span 2;grid-template-rows:subgrid;align-content:stretch}.cn-scol>.cn-tab{height:100%}}
 .cn-tab th{padding:12px 14px;background:var(--g100);text-align:left;font:400 12.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6);white-space:nowrap}
 .cn-tab th:first-child{color:var(--ink);font-size:14px}
 .cn-tab th:last-child{width:128px;padding-left:6px}
@@ -209,6 +211,8 @@
 .cn-dues figcaption{margin-top:14px;padding-top:12px;border-top:1px solid #e4e4e4;text-align:right;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--g6)}
 @media (max-width:600px){.cn-dues{padding:18px}.cn-dues ul{grid-template-columns:1fr 1fr}}
 
+/* the payout list is the cups' graphic: the words keep only the sentence */
+.cn-sec:has(.cn-cups) .cn-txt ul{display:none}
 /* the playoff cups (the Payouts pop-up's, at shelf sizes) */
 .cn-cups{display:flex;justify-content:center;align-items:flex-end;gap:clamp(20px,6vw,48px);margin:20px 0 0;padding:20px 16px 16px;border-radius:22px;background:var(--g50);border:3px solid #e4e4e4;--k:.62px}
 .cn-cups>div{display:grid;justify-items:center;gap:4px}
@@ -226,7 +230,7 @@
 .cn-ih{display:flex;align-items:center;gap:10px}
 .cn-star{flex:none;width:30px}.cn-star svg{display:block;width:100%;height:auto}
 /* DraftKings: the home page block's lockup over both DraftKings challenges */
-.cn-dklock{display:block;width:min(100%,250px);margin:0 0 18px}.cn-dklock svg{display:block;width:100%;height:auto}
+.cn-dklock{display:block;width:110px;margin:0 0 14px}.cn-dklock svg{display:block;width:100%;height:auto}
 .cn-dk .cn-sub{padding-top:18px;border-top:1px solid #e4e4e4}
 /* the trophy + the plate: big and centered */
 .cn-show{display:grid;place-items:center;margin:-4px 0 20px;padding:20px;border-radius:16px;background:#fff}
@@ -252,9 +256,8 @@
 
 /* Squid Game: its pink edge, the logo + belt centered over the rules */
 .cn-squid{border-color:#fb287e}
-.cn-banner{display:grid;justify-items:center;gap:14px;margin:-2px 0 20px;padding-bottom:20px;border-bottom:2px solid #e4e4e4}
-.cn-sqlogo{display:block;height:clamp(36px,7vw,46px);width:auto}
-.cn-belt{display:block;height:clamp(150px,26vw,200px);width:auto;margin:-14px 0 -18px}
+.cn-banner{margin:0 0 16px}
+.cn-sqlogo{display:block;height:30px;width:auto}
 .cn-squid .cn-sub{padding-left:12px;border-left:3px solid #e4e4e4}
 .cn-squid .cn-sec:not(.cn-sub)+.cn-sub{border-left:0;padding-left:0}
 .cn-squid .cn-sec:first-of-type h3{font-size:17px}

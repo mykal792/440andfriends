@@ -58,7 +58,7 @@ export const CONSTITUTION = {
         { art: 'members', html:
           cl(1, P('There will be 10 league members for each season.')) +
           cl(2, P('The Managers of each team are established as follows:'), abc(
-            'Anthony Cameron – OTPHJ', 'James Coyne – LongLivePulledPork', 'Michael Conn – GANGUS', 'Garrett Girouard – Anderton’s Revenge',
+            'Anthony Cameron – OTPHJ', 'Cam Carone – Team name TBD', 'Chipper – Team name TBD', 'James Coyne – LongLivePulledPork', 'Michael Conn – GANGUS', 'Garrett Girouard – Anderton’s Revenge',
             'Graham Spiller – IMSPENCERSTRASMORE', 'Greg Cameron – Deer Hunter', 'Mark Hayden – Brian The Maintenance Guy', 'Mark Scarpitti – Galaxy',
             'Mike Schilling – Schill the Thrill', 'Scott Reagan – Reagan’s Raiders')) },
         { html:
