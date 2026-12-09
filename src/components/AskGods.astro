@@ -15,11 +15,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </form>
   <div class="ag-info" id="agInfo" hidden>
     <button type="button" class="ag-x" data-close-info aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3L3 11"/></svg></button>
-    <div class="ag-pool" id="agPool" hidden>
-      <div class="ag-ph"><span class="ag-ih">This month</span><span class="ag-pn" id="agPoolN"></span></div>
-      <div class="ag-bar" role="meter" aria-label="League questions left this month" aria-valuemin="0" id="agBar"><i id="agBarFill"></i></div>
-      <p class="ag-ifine" id="agPoolTxt"></p>
-    </div>
     <p class="ag-ih">What the gods know</p>
     <ul>
       <li>Every game since 2013: scores, head-to-head records, streaks, playoffs</li>
@@ -36,6 +31,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <li>Who started who in a given week, trades, waiver moves, the group chat</li>
       <li>Rules: ask those in the <a href={`${base}/constitution/`}>Constitution</a></li>
     </ul>
+    <div class="ag-pool" id="agPool" hidden>
+      <div class="ag-ph"><span class="ag-ih">This month</span><span class="ag-pn" id="agPoolN"></span></div>
+      <div class="ag-bar" role="meter" aria-label="League questions left this month" aria-valuemin="0" id="agBar"><i id="agBarFill"></i></div>
+      <p class="ag-ifine" id="agPoolTxt"></p>
+    </div>
     <p class="ag-ifine">Members only. The whole league shares one pool of questions a month (this box and the Constitution's), so ask away. The football gods can make mistakes.</p>
   </div>
   <div class="ag-ans" id="agAns" aria-live="polite" hidden></div>
@@ -92,15 +92,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .ag-info li{margin:2px 0}
 .ag-info a{color:inherit;font-weight:600}
 .ag-ifine{margin:0;font-size:12px;color:var(--g6)}
-.ag-pool{margin:0 0 16px;padding:12px 14px;border-radius:16px;background:#fff}
+.ag-pool{margin:0 0 10px;max-width:420px}
 .ag-pool[hidden]{display:none}
 .ag-ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.ag-ph .ag-ih{margin:0}
-.ag-pn{font:400 13px/1 'Rotundo 440',ui-sans-serif,system-ui;letter-spacing:.04em;white-space:nowrap}
-.ag-bar{position:relative;height:10px;margin:9px 0 7px;border-radius:999px;background:#e4e4e4;overflow:hidden}
-.ag-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;background:#8aebc1;transition:width .6s ease}
-.ag-bar.low i{background:#f4862c}
-.ag-bar.out i{background:#ff697b}
+.ag-ph .ag-ih{margin:0;font-size:10.5px;color:var(--g6)}
+.ag-pn{font:500 11.5px/1 inherit;font-family:inherit;color:var(--g6);white-space:nowrap}
+.ag-bar{position:relative;height:4px;margin:6px 0 5px;border-radius:999px;background:#e4e4e4;overflow:hidden}
+.ag-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;background:var(--ink);transition:width .6s ease}
+
 /* phones: the home stack is laid out at 290px and zoomed up, so sizes here are in that world */
 @media (max-width:600px){
   .ag-form{height:48px;padding:0 5px 0 15px}
@@ -112,9 +111,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .ag-ih{font-size:9.5px}
   .ag-info ul{padding-left:14px;margin-bottom:9px}
   .ag-ifine{font-size:9.5px}
-  .ag-pool{margin-bottom:10px;padding:9px 10px;border-radius:12px}
-  .ag-pn{font-size:10px}
-  .ag-bar{height:8px;margin:7px 0 5px}
+  .ag-pool{margin-bottom:8px}
+  .ag-ph .ag-ih{font-size:8.5px}
+  .ag-pn{font-size:9.5px}
+  .ag-bar{height:3px;margin:5px 0 4px}
   .ag-form input{font-size:13px}
   .ag-go{width:34px;height:34px}
   .ag-go svg{width:15px;height:15px}

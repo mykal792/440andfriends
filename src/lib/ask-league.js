@@ -31,10 +31,9 @@ async function drawPool() {
     document.getElementById('agPoolN').textContent = `${left.toLocaleString()} of ${data.pool.toLocaleString()} left`;
     const bar = document.getElementById('agBar');
     bar.setAttribute('aria-valuemax', String(data.pool)); bar.setAttribute('aria-valuenow', String(left));
-    bar.classList.toggle('low', pct > 0 && pct <= 0.2); bar.classList.toggle('out', left === 0);
     document.getElementById('agPoolTxt').textContent = left
-      ? `${data.used.toLocaleString()} asked by the league so far. Fills back up ${MONTHS[m - 1]} ${d}.`
-      : `All used up. Fills back up ${MONTHS[m - 1]} ${d}.`;
+      ? `${data.used.toLocaleString()} asked by the league so far. Fills back up ${MONTHS[m - 1]}\u00a0${d}.`
+      : `All used up. Fills back up ${MONTHS[m - 1]}\u00a0${d}.`;
     box.hidden = false;
     requestAnimationFrame(() => { document.getElementById('agBarFill').style.width = `${pct * 100}%`; });
   } catch { box.hidden = true; }

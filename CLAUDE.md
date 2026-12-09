@@ -92,7 +92,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   picked at random per page load (`SAMPLES`). Answers: Supabase Edge Function `supabase/functions/ask-league/index.ts` (the owner
   deploys it by pasting; same ANTHROPIC_API_KEY secret, `ai_questions` feature 'league'). Limit = ONE league pool a month (migration 029:
   `ai_pool()`, `ai-monthly-pool` default 600, resets on the 1st Eastern; no daily cap unless the commish sets `ai-daily-limit`), shared with the
-  Constitution box; the (i) panel shows a meter (left of the pool, orange at 20%, loss red when out); Settings > Commissioner > Football Gods sets
+  Constitution box; the (i) panel ends with a small thin charcoal meter (what's left of the pool), under the know / don't know lists; Settings > Commissioner > Football Gods sets
   the size and lists who asked this month. It reads
   `/league-book.txt` (`src/pages/league-book.txt.ts` + `src/lib/league-book.js`): every game, head-to-head, season standings,
   Hall of Records (440-data records.json), money (past-bank), every draft pick, NFL players' points in league scoring (440-data
