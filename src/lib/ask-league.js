@@ -61,7 +61,7 @@ async function ask(v) {
         if (error.context?.status === 401) msg = 'Log in to ask the football gods.';
       } else if (data?.error) msg = data.error;
       body = msg ? `<p class="ag-a ag-err">${esc(msg)}</p>`
-        : `<p class="ag-a">${esc(data.answer)}</p><div class="ag-foot">${data.source ? `<span class="ag-src">${esc(data.source)}</span>` : ''}<p class="ag-fine">The football gods can make mistakes.</p></div>`;
+        : `<p class="ag-a">${esc(data.answer)}</p><div class="ag-foot">${data.source ? `<p class="ag-src">Source: ${esc(data.source)}</p>` : ''}<p class="ag-fine">The football gods can make mistakes.</p></div>`;
     }
   } catch { body = '<p class="ag-a ag-err">Ask isn’t switched on yet.</p>'; }
   if (asking === v) { show(v, body); asking = ''; sync(); }
