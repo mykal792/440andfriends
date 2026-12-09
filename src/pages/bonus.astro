@@ -52,6 +52,8 @@ const sbOn = sb0?.week === live?.week;
 const catNow = liveOn ? categoryRows(live.category) : [];
 const highNow = liveOn && sbOn ? highRows(sb0) : [];
 const highRace = { ...HS, ...(live?.high || {}) };
+// each category week's art, for stepping back through past weeks
+const ARTS = [...catWeeks].filter((w) => w <= (live?.week ?? 0)).map((w) => ({ w, art: icon(w) }));
 
 // ---- last settled week ----
 const ledger = ledgerRaw[String(YEAR)] ?? {};
@@ -170,15 +172,16 @@ const f2 = (n) => Number(n).toFixed(2);
   <div class="bn" id="bn" data-data={DATA_URL} data-week={liveOn ? live.week : ''} data-have={[...HAVE].join(',')} data-profiles={[...PROFILE].join(',')} data-base={base}>
     <div class="bn-top">
       <h1 class="bn-h1"><span class="bn-yr">{YEAR}</span> Bonus</h1>
-      {liveOn && <div class="bn-now"><span class="bn-wk">Week {live.week}</span><span class={`bn-state s-${live.state}`} id="bn-state">{stateText(live.state)}</span><span class="bn-upd" id="bn-upd"></span></div>}
+      {liveOn && <div class="bn-now"><span class="bn-wk" id="bn-wk">Week {live.week}</span><span class="bn-step"><button type="button" class="bn-go" data-d="-1" aria-label="Earlier week" disabled set:html={DROP}></button><button type="button" class="bn-go nx" data-d="1" aria-label="Later week" disabled set:html={DROP}></button></span><span class={`bn-state s-${live.state}`} id="bn-state">{stateText(live.state)}</span><span class="bn-upd" id="bn-upd"></span></div>}
     </div>
 
     {liveOn && <section class="bn-sec" id="live" aria-label={`Week ${live.week} races`}>
-      <div class="bn-seg" role="tablist"><span class="thumb"></span><button class="on" data-show="cat">{live.category.label}</button><button data-show="high">High Score</button></div>
+      <div class="bn-seg" role="tablist"><span class="thumb"></span><button class="on" data-show="cat" id="bn-catl">{live.category.label}</button><button data-show="high">High Score</button></div>
       <div class="bn-boards" data-on="cat">
         <div id="bn-cat" set:html={catBoard}></div>
         <div id="bn-high" set:html={highBoard}></div>
       </div>
+      <template id="bn-arts">{ARTS.map((a) => <span data-w={a.w} set:html={a.art}></span>)}</template>
     </section>}
 
     <section class="bn-sec" id="mine" aria-labelledby="mine-h">
@@ -424,10 +427,13 @@ if (root) {
   const opened = new Set<string>();
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.bn-more') as HTMLElement | null; if (!b) return;
-    const card = b.closest('.bn-board') as HTMLElement, id = card.dataset.board!, open = !card.classList.contains('open');
-    card.classList.toggle('open', open); open ? opened.add(id) : opened.delete(id);
-    b.setAttribute('aria-expanded', String(open));
-    b.querySelector('span')!.textContent = open ? `Top ${card.dataset.cut}` : `Show all ${card.dataset.n}`;
+    // both races open and close together, so the two boxes stay the same height
+    const open = !(b.closest('.bn-board') as HTMLElement).classList.contains('open');
+    root.querySelectorAll('.bn-boards .bn-board').forEach((c) => {
+      const card = c as HTMLElement, id = card.dataset.board!, mb = card.querySelector('.bn-more');
+      card.classList.toggle('open', open); open ? opened.add(id) : opened.delete(id);
+      if (mb) { mb.setAttribute('aria-expanded', String(open)); mb.querySelector('span')!.textContent = open ? `Top ${card.dataset.cut}` : `Show all ${card.dataset.n}`; }
+    });
   });
 
   // this week: fresh bonus.json + scoreboard.json every minute
@@ -442,12 +448,47 @@ if (root) {
     el.textContent = m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : `Updated ${Math.round(m / 60)} hr ago`;
   };
   const get = (f: string) => fetch(root!.dataset.data + f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  let view: number | null = null, weeks: number[] = [];
+  const cur = +(root!.dataset.week || 0);
+  const shown = () => view ?? cur;
+  const artFor = (w: number) => (document.getElementById('bn-arts') as HTMLTemplateElement | null)?.content.querySelector(`[data-w="${w}"]`)?.innerHTML || '';
+  const paintNav = () => {
+    const n = shown();
+    root!.querySelectorAll('.bn-go').forEach((b) => { (b as HTMLButtonElement).disabled = !weeks.some((w) => (+(b as HTMLElement).dataset.d! < 0 ? w < n : w > n)); });
+  };
+  const head = (w: number, state: string, label: string) => {
+    document.getElementById('bn-wk')!.textContent = `Week ${w}`;
+    const st = document.getElementById('bn-state'); if (st) { st.textContent = stateText(state); st.className = `bn-state s-${state}`; }
+    const cl = document.getElementById('bn-catl'); if (cl && label) { cl.textContent = label; place(); }
+    document.getElementById('live')?.setAttribute('aria-label', `Week ${w} races`);
+  };
+  // a past week: weeks/w<N>.json (the home scoreboard's archive). Older weeks saved only the category's top 3.
+  async function stepTo(d: number) {
+    const n = shown(), pool = weeks.filter((w) => (d < 0 ? w < n : w > n));
+    if (!pool.length) return;
+    const to = d < 0 ? Math.max(...pool) : Math.min(...pool);
+    if (to === cur) { view = null; document.getElementById('bn-upd')!.hidden = false; paintNav(); refresh(); return; }
+    const w = await get(`weeks/w${to}.json`);
+    if (!w?.bonus?.category) return;
+    view = to; paintNav();
+    document.getElementById('bn-upd')!.hidden = true;
+    head(to, w.status || 'final', w.bonus.category.label);
+    const high = { ...(w.bonus.high || {}), label: (w.bonus.high?.label || 'High Score'), description: w.bonus.high?.description || '', amount: w.bonus.high?.amount ?? 15 };
+    if (catEl) catEl.innerHTML = board(w.bonus.category, categoryRows(w.bonus.category), artFor(to), { id: 'cat', have, link, open: opened.has('cat') });
+    if (highEl) highEl.innerHTML = board(high, highRows({ status: w.status || 'final', matchups: w.matchups || [] }), highEl.querySelector('.bn-ic')?.innerHTML || '', { id: 'high', have, link, open: opened.has('high') });
+    (window as any).__bnMark?.();
+  }
+  root.addEventListener('click', (e) => { const b = (e.target as Element).closest('.bn-go') as HTMLButtonElement | null; if (b && !b.disabled) stepTo(+b.dataset.d!); });
+  get('weeks/index.json').then((idx) => { weeks = (idx?.weeks || []).filter((w: number) => w <= cur).sort((a: number, b: number) => a - b); paintNav(); });
+
   async function refresh() {
+    if (view !== null) return;   // looking at a past week: the live refresh waits
     const [b, sb] = await Promise.all([get('bonus.json'), get('scoreboard.json')]);
+    if (view !== null) return;
     const lv = b?.live;
     if (!lv || String(lv.week) !== root!.dataset.week) return;
     updated = Date.parse(lv.updated) || updated; ago();
-    const st = document.getElementById('bn-state'); if (st) { st.textContent = stateText(lv.state); st.className = `bn-state s-${lv.state}`; }
+    head(lv.week, lv.state, lv.category?.label);
     const art = (el: HTMLElement | null) => el?.querySelector('.bn-ic')?.innerHTML || '';
     if (catEl) catEl.innerHTML = board(lv.category, categoryRows(lv.category), art(catEl), { id: 'cat', have, link, open: opened.has('cat') });
     if (highEl && sb && sb.week === lv.week) highEl.innerHTML = board(lv.high, highRows(sb), art(highEl), { id: 'high', have, link, open: opened.has('high') });
@@ -469,6 +510,14 @@ if (root) {
   .bn-state{font:400 11px/1 var(--R);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:6px calc(10px - .08em) 6px 10px;background:var(--panel)}
   .bn-state.s-live{background:var(--mint)}
   .bn-upd{font-size:12px;color:var(--mute)}
+  /* back / forward through past weeks (the Dot Pot page's arrows) */
+  .bn-wk{display:inline-block;min-width:4.4em}
+  .bn-step{display:flex;gap:6px}
+  .bn-go{width:30px;height:30px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;padding:0;cursor:pointer;transition:background-color .2s,opacity .2s}
+  .bn-go svg{width:8px;height:13px;display:block;margin-left:-2px;color:#6f6f6c}
+  .bn-go.nx svg{transform:rotate(180deg);margin:0 -2px 0 0}
+  .bn-go:disabled{opacity:.35;cursor:default}
+  @media (hover:hover){.bn-go:not(:disabled):hover{background:var(--mint)}}
   .bn-sec{margin:0 0 52px;scroll-margin-top:140px}
   .bn-h2{margin:0 0 16px;font:400 clamp(22px,2.4vw,28px)/1 var(--R);text-transform:uppercase;letter-spacing:.03em}
   .bn-sh{display:flex;align-items:center;gap:12px;margin:0 0 16px}
@@ -502,7 +551,12 @@ if (root) {
   #live .bn-seg{display:none}
 
   /* the two races */
-  .bn-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  .bn-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+  /* the two boxes match: same row height (a row with a detail line or without), box stretched to the taller one */
+  .bn-boards>div{display:flex;min-width:0}
+  .bn-boards .bn-board{flex:1;display:flex;flex-direction:column}
+  .bn-boards .bn-more{margin-top:auto}
+  .bn-boards .bn-lr{min-height:var(--rowh,54px);box-sizing:border-box}
   .bn-board{border:3px solid var(--panel);border-radius:22px;padding:16px 20px 8px;background:#fff;min-width:0}
   .bn-bh{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--panel)}
   .bn-bt{flex:1;min-width:0;display:grid;gap:5px}
