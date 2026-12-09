@@ -274,3 +274,14 @@
   .sd-more-in{padding:0 8px}
   .sd-row.open .sd-more-in{padding-bottom:12px}
 }
+
+/* Super Dots in the medals view: each medal is the owner's animated dot (src/lib/medals.js superDot), the year and
+   the player's last name under it, on a white tile */
+.mdv-t:has(.mdv-dt){aspect-ratio:auto;border-radius:18px}
+.mdv-dt{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;height:100%;border:3px solid var(--panel);border-radius:18px;background:#fff;padding:12% 8% 10%}
+.mdv-dt .sdot{display:block;width:80%;height:auto;overflow:visible}
+.mdv-dy{margin-top:8px;font:400 15px/1 var(--R);letter-spacing:.04em}
+.mdv-dn{margin-top:5px;max-width:100%;font:600 11px/1.2 var(--M);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdv-t.on .mdv-dt{border-color:var(--pc)}
+@media (max-width:600px){.mdv-dy{font-size:13px;margin-top:6px}.mdv-dn{font-size:9.5px}}
+.mdv-t:has(.mdv-dt).on{box-shadow:none}

@@ -143,6 +143,8 @@ function card(m) {
 </Base>
 <script>
   import { wireMedals } from '../lib/medals.js';
+  import { liveDots } from '../lib/super-dots.js';
+  liveDots();
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.md-ib');
     if (!b) return;

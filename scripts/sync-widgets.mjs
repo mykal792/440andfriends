@@ -84,6 +84,27 @@ console.log(`Widgets synced from 440-data: ${updated} updated.`);
   console.log(`Draft first-round cards: ${have.join(', ') || 'none'}.`);
 }
 
+// ---- Super Dots: the animated dots (440-data docs/super-dots/, made by animate_super_dots.cjs) -> src/data/live/super-dots/
+{
+  const sd = path.join(DATA_DEST, 'super-dots'); fs.mkdirSync(sd, { recursive: true });
+  try {
+    const r = await fetch(SOURCE + 'super-dots/dots.json?t=' + Date.now(), { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(r.status);
+    const list = await r.json();
+    let n = 0;
+    for (const d of list) {
+      try {
+        const x = await fetch(SOURCE + `super-dots/${d.name}.svg?t=` + Date.now(), { signal: AbortSignal.timeout(15000) });
+        if (!x.ok) throw new Error(x.status);
+        const svg = await x.text();
+        if (svg.includes('<svg')) { fs.writeFileSync(path.join(sd, `${d.name}.svg`), svg); n++; }
+      } catch (e) { console.log(`  keep  super-dots/${d.name}.svg (${e.message})`); }
+    }
+    fs.writeFileSync(path.join(sd, 'dots.json'), JSON.stringify(list));
+    console.log(`Super Dots: ${n}.`);
+  } catch (e) { console.log(`  keep  super-dots (${e.message})`); }
+}
+
 // ---- data files + avatar faces ----
 fs.mkdirSync(path.join(DATA_DEST, 'avatars'), { recursive: true });
 const get = async (url) => { const r = await fetch(url + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); return r.text(); };

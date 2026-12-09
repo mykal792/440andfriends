@@ -45,6 +45,25 @@ export function medalTable(list, only) {
 export const medalImg = (pos, base, cls = 'md-medal') => `<img class="${cls}" src="${base}medals/medal-${esc(pos)}.svg" alt="${esc(POS_NAME[pos] || pos)} medal" width="52" height="97" loading="lazy">`;
 // a medal square: the owner's own (440-data medals/tiles/<year>-<POS>.svg, m.tile) or, where he hasn't drawn
 // one yet, medalTile() below in the same look
+// ---- Super Dots: each medal is shown as one of the owner's animated dots (440-data docs/super-dots/, synced to
+// src/data/live/super-dots/). Which dot = a fixed pick among that position's dots from the year + player, so a medal
+// always wears the same one. Every copy gets its own ids and its own clock (they never move in step); liveDots()
+// in src/lib/super-dots.js makes them hop at random and on a tap. No dot for a position = the medal square.
+const SD_SVG = import.meta.glob('../data/live/super-dots/*.svg', { query: '?raw', import: 'default', eager: true });
+const SD_LIST = Object.values(import.meta.glob('../data/live/super-dots/dots.json', { import: 'default', eager: true }))[0] || [];
+const sdSvg = (n) => SD_SVG[`../data/live/super-dots/${n}.svg`];
+const hash = (t) => [...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+let sdN = 0;
+export function superDot(m) {
+  const opts = SD_LIST.filter((d) => d.pos === m.pos && sdSvg(d.name));
+  if (!opts.length) return '';
+  const h = hash(`${m.year}${m.pos}${m.player}`), d = opts[h % opts.length], id = `sd-${d.name}`, k = `${id}-${sdN++}`;
+  const shift = (h % 900) / 100;   // 0-9 s into its own loops
+  return sdSvg(d.name).split(id).join(k)
+    .replace(/(animation:[^;}]*? )-([\d.]+)s/g, (x, a, v) => `${a}-${(+v + shift).toFixed(2)}s`)
+    .replace(/begin="-([\d.]+)s"/g, (x, v) => `begin="-${(+v + shift).toFixed(2)}s"`)
+    .replace('<svg ', '<svg class="sdot" ');
+}
 export const tileArt = (m, base) => (m.tile ? `<img class="mdt" src="${base}medals/${esc(m.tile)}" alt="" loading="lazy">` : medalTile(m));
 
 // a medal tile, after the owner's Wix pop-up: a square in the position's color, the player's name
@@ -114,6 +133,12 @@ export const howLine = (m, nameOf) => m.how === 'draft' ? `Drafted round ${m.rou
 // sized by its gray box), name, position pill, team, bio, manager, how the team got him, the fantasy numbers and
 // the season's stats. Tap it again (or X) to close. Wire it up with wireMedals().
 const BIO = (m) => [m.ht && m.wt ? `${m.ht}, ${m.wt} lb` : m.ht || '', m.age ? `Age ${m.age}` : '', m.college || ''].filter(Boolean);
+const dotTile = (m, base) => {
+  const sv = superDot(m);
+  if (!sv) return tileArt(m, base);
+  const w = String(m.player).trim().split(/\s+/);
+  return `<span class="mdv-dt" style="--pc:${POS_COLOR[m.pos]}">${sv}<span class="mdv-dy">${m.year}</span><span class="mdv-dn">${esc(w.length > 1 ? w.slice(1).join(' ') : w[0])}</span></span>`;
+};
 export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
   const mine = medalList(data).filter((m) => m.who === who);
   if (!mine.length) return `<div class="mdv mdv-none">${base ? medalImg('QB', base, 'mdv-empty') : ''}<p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
@@ -121,7 +146,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><span>${mine.length === 1 ? (MEDALS.one || 'medal') : (MEDALS.name || 'medals')}</span></span>${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}</div>`;
   // even rows: up to 6 across on a wide screen (10 = 5 + 5, 8 = 4 + 4), 3 on a phone (a short last row is centered)
   const rows = Math.ceil(mine.length / 6), cols = Math.ceil(mine.length / rows);
-  const tiles = `<ol class="mdv-tiles" style="--cols:${cols}">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${tileArt(m, base)}</button></li>`).join('')}</ol>`;
+  const tiles = `<ol class="mdv-tiles" style="--cols:${cols}">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${dotTile(m, base)}</button></li>`).join('')}</ol>`;
   const detail = mine.map((m, i) => {
     const face = m.face ? `<span class="mdv-face"><img src="${base}nfl-players/${esc(m.face)}" alt="" loading="lazy"></span>` : `<span class="mdv-face mdv-face-none">${tileArt(m, base)}</span>`;
     const box = ([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`;

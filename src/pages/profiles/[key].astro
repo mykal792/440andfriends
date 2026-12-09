@@ -45,6 +45,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { draftProfile } from '../../lib/draft-profile';
   import { rivalryProfile } from '../../lib/rivalry-profile';
   import { medalsView, wireMedals } from '../../lib/medals.js';
+  import { liveDots } from '../../lib/super-dots.js';
   import { MEDALS } from '../../data/league.js';
   const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
   const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
@@ -101,7 +102,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
       const box = document.createElement('div');
       box.innerHTML = medalsView(who, a[0], { base: DATA_URL, nameOf: (k: string) => (k ? names[k] || k.toUpperCase() : 'No team'), nice });
-      wireMedals(box);
+      wireMedals(box); liveDots(box);
       return box;
     });
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
