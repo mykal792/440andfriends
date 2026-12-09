@@ -9,7 +9,7 @@ import { MEDALS } from '../data/league.js';
 export const POS = MEDALS.positions;
 export const POS_NAME = { QB: 'Quarterback', RB: 'Running Back', WR: 'Wide Receiver', TE: 'Tight End', K: 'Kicker', DEF: 'Defense' };
 export const POS_COLOR = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
-export const POS_INK = { QB: '#fff', RB: '#fff', WR: '#333', TE: '#333', K: '#fff', DEF: '#fff' };   // never white on green / orange
+export const POS_INK = { QB: '#fff', RB: '#fff', WR: '#fff', TE: '#fff', K: '#fff', DEF: '#fff' };   // owner: position pills always white text
 const GOLD = '#f6c835';
 const ORDER = ['QB', 'RB', 'WR', 'TE'];   // card order inside the owner's panels
 
@@ -41,16 +41,11 @@ export function medalTable(list, only) {
   return rows;
 }
 
-// the medal: the menu icon's ribbon in the position's color (white stripes) on a gold disc
-export function medalSvg(pos, { size = 48, label = true, cls = 'md-medal' } = {}) {
-  const c = POS_COLOR[pos] || '#989898';
-  return `<svg class="${cls}" viewBox="0 0 25.35 50.62" width="${(size * 25.35 / 50.62).toFixed(1)}" height="${size}" role="img" aria-label="${esc(POS_NAME[pos] || pos)} medal">`
-    + `<path d="M15.49 26.71l7.24-7.24c.3-.3.47-.71.47-1.14V2.28c0-.66-.53-1.19-1.19-1.19H3.34c-.66 0-1.19.53-1.19 1.19v16.04c0 .43.17.84.47 1.14l7.24 7.24z" fill="${c}"/>`
-    + `<path d="M7.6 1.09V21.5M17.75 1.09V21.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`
-    + `<circle cx="12.67" cy="37.94" r="11.58" fill="${GOLD}"/><circle cx="12.67" cy="37.94" r="8.9" fill="none" stroke="#fff" stroke-width="1.1" opacity=".75"/>`
-    + (label ? `<text x="12.67" y="38.1" text-anchor="middle" dominant-baseline="central" font-size="7.4" letter-spacing=".3" fill="#333" style="font-family:'Rotundo 440','Rotundo',system-ui,sans-serif">${esc(pos)}</text>` : '')
-    + `</svg>`;
-}
+// the owner's ribboned medal (cut from his Wix medal squares): 440-data medals/medal-<POS>.svg; base = DATA_URL
+export const medalImg = (pos, base, cls = 'md-medal') => `<img class="${cls}" src="${base}medals/medal-${esc(pos)}.svg" alt="${esc(POS_NAME[pos] || pos)} medal" width="52" height="97" loading="lazy">`;
+// a medal square: the owner's own (440-data medals/tiles/<year>-<POS>.svg, m.tile) or, where he hasn't drawn
+// one yet, medalTile() below in the same look
+export const tileArt = (m, base) => (m.tile ? `<img class="mdt" src="${base}medals/${esc(m.tile)}" alt="" loading="lazy">` : medalTile(m));
 
 // a medal tile, after the owner's Wix pop-up: a square in the position's color, the player's name
 // arched over a ribboned medal in a laurel, the year under it
@@ -91,17 +86,17 @@ export function ribbonArt(year, geo, art, cls = 'md-rib') {
   return `<span class="${cls}" style="background-image:url(${art}${year}.svg);background-size:${(PW / w * 100).toFixed(3)}% ${(PH / h * 100).toFixed(3)}%;background-position:${(x / (PW - w) * 100).toFixed(3)}% ${(y / (PH - h) * 100).toFixed(3)}%;aspect-ratio:${w}/${h}" role="img" aria-label="${year}"></span>`;
 }
 // no panel for that season: a plain card in the same shape (banner, medal, name, manager)
-export function plainCard(m, nameOf) {
+export function plainCard(m, nameOf, base = '') {
   const w = m.player.trim().split(/\s+/);
   return `<span class="md-art md-plain" style="--pc:${POS_COLOR[m.pos]};--pi:${POS_INK[m.pos]}">`
     + `<span class="md-pban">${esc(POS_NAME[m.pos])}</span>`
-    + `<span class="md-pmed">${medalSvg(m.pos, { size: 90, cls: 'md-medal' })}</span>`
+    + `<span class="md-pmed">${base ? medalImg(m.pos, base) : ''}</span>`
     + `<span class="md-pnm"><small>${esc(w.length > 1 ? w[0] : '')}</small><b>${esc(w.length > 1 ? w.slice(1).join(' ') : w[0])}</b></span>`
     + `<span class="md-pmg"><small>Manager</small><b>${esc(nameOf(m.who))}</b></span></span>`;
 }
 
 // ---- the season, for a card's back and the medals view ----
-const num = (v, d = 0) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+export const num = (v, d = 0) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
 export function seasonStats(m) {
   const rec = [['Receptions', num(m.rec)], ['Rec yards', num(m.rec_yds)], ['Rec TD', num(m.rec_td)]];
   if (m.pos === 'QB') return [['Pass yards', num(m.pass_yds)], ['Pass TD', num(m.pass_td)], ['Interceptions', num(m.int)], ['Rush yards', num(m.rush_yds)]];
@@ -114,43 +109,56 @@ export const howLine = (m, nameOf) => m.how === 'draft' ? `Drafted round ${m.rou
   : 'Not drafted';
 
 // ---- the medals view: the profile's MEDALS drawer, and a team's row on the Medals page ----
-// Left: his medal tiles. Tap one = it's picked (the rest step back) and the right side breaks down that
-// season: the owner's card, the numbers, how the team got him. Wire it up with wireMedals().
-export function medalsView(who, data, { geo = null, art = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
+// First the owner's medal squares, nothing picked. Tap one = his player profile for that season opens under
+// them (like a Yahoo player page): the drawing from the NFL player library (440-data nfl-players/, m.face,
+// sized by its gray box), name, position pill, team, bio, manager, how the team got him, the fantasy numbers and
+// the season's stats. Tap it again (or X) to close. Wire it up with wireMedals().
+const BIO = (m) => [m.ht && m.wt ? `${m.ht}, ${m.wt} lb` : m.ht || '', m.age ? `Age ${m.age}` : '', m.college || ''].filter(Boolean);
+export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
   const mine = medalList(data).filter((m) => m.who === who);
-  if (!mine.length) return `<div class="mdv mdv-none">${medalSvg('QB', { size: 70, label: false, cls: 'mdv-empty' })}<p>${esc(nice || 'He')} hasn't won a medal yet.</p></div>`;
+  if (!mine.length) return `<div class="mdv mdv-none">${base ? medalImg('QB', base, 'mdv-empty') : ''}<p>${esc(nice || 'He')} hasn't won a medal yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
-  const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><small>${mine.length === 1 ? 'Medal' : 'Medals'}</small></span>${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]};--pi:${POS_INK[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}</div>`;
-  const tiles = `<ol class="mdv-tiles">${mine.map((m, i) => `<li><button type="button" class="mdv-t${i ? '' : ' on'}" data-i="${i}" style="--pc:${POS_COLOR[m.pos]}" aria-pressed="${i ? 'false' : 'true'}" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${medalTile(m)}</button></li>`).join('')}</ol>`;
+  const sum = `<div class="mdv-sum"><span class="mdv-tot"><b>${mine.length}</b><span>${mine.length === 1 ? 'medal' : 'medals'}</span></span>${POS.filter((p) => by[p]).map((p) => `<span class="mdv-pc"><i style="--pc:${POS_COLOR[p]}">${p}</i>${by[p]}</span>`).join('')}</div>`;
+  // even rows: up to 6 across on a wide screen (10 = 5 + 5, 8 = 4 + 4), 3 on a phone (a short last row is centered)
+  const rows = Math.ceil(mine.length / 6), cols = Math.ceil(mine.length / rows);
+  const tiles = `<ol class="mdv-tiles" style="--cols:${cols}">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${tileArt(m, base)}</button></li>`).join('')}</ol>`;
   const detail = mine.map((m, i) => {
-    const w = m.player.trim().split(/\s+/);
-    const card = cardArt(m, geo, art, 'md-art mdv-art') || plainCard(m, nameOf);
-    return `<div class="mdv-d" data-i="${i}"${i ? ' hidden' : ''} style="--pc:${POS_COLOR[m.pos]};--pi:${POS_INK[m.pos]}">
-      <div class="mdv-card">${card}</div>
-      <div class="mdv-info">
-        <span class="mdv-tag">${m.year} &middot; ${esc(POS_NAME[m.pos])}</span>
-        <h4 class="mdv-nm"><small>${esc(w.length > 1 ? w[0] : '')}</small><b>${esc(w.length > 1 ? w.slice(1).join(' ') : w[0])}</b>${m.team ? `<i>${esc(m.team)}</i>` : ''}</h4>
-        <div class="mdv-boxes">${fantasyLine(m).map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</div>
-        <p class="mdv-sh">${m.year} season</p>
-        <div class="mdv-rows">${seasonStats(m).map(([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}</div>
-        <p class="mdv-how">${esc(howLine(m, nameOf))}</p>
+    const face = m.face ? `<span class="mdv-face"><img src="${base}nfl-players/${esc(m.face)}" alt="" loading="lazy"></span>` : `<span class="mdv-face mdv-face-none">${tileArt(m, base)}</span>`;
+    const box = ([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`;
+    return `<section class="mdv-d" data-i="${i}" hidden aria-label="${esc(m.player)}, ${m.year}">
+      <div class="mdv-top">
+        ${face}
+        <div class="mdv-id">
+          <p class="mdv-yr">${m.year} ${esc(POS_NAME[m.pos])} medal</p>
+          <h4 class="mdv-nm">${esc(m.player)}</h4>
+          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${m.team ? `<b>${esc(m.team)}</b>` : ''}</p>
+          ${BIO(m).length ? `<p class="mdv-bio">${BIO(m).map((b) => `<span>${esc(b)}</span>`).join('')}</p>` : ''}
+          <p class="mdv-mgr"><span>Manager</span> <b>${esc(nameOf(m.who))}</b> <em>${esc(howLine(m, nameOf))}</em></p>
+        </div>
+        <button type="button" class="mdv-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
-    </div>`;
+      <div class="mdv-stats">
+        <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fantasyLine(m).map(box).join('')}</div></div>
+        <div class="mdv-g"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonStats(m).map(box).join('')}</div></div>
+      </div>
+    </section>`;
   }).join('');
-  return `<div class="mdv">${sum}<div class="mdv-body"><div class="mdv-left">${tiles}</div><div class="mdv-right">${detail}</div></div></div>`;
+  return `<div class="mdv">${sum}${tiles}<div class="mdv-p">${detail}</div></div>`;
 }
-// tap a tile: pick it, show its season (on phones the breakdown sits above the tiles: bring it into view)
+// tap a square: open that season's profile under the squares (tap again or X closes it)
 export function wireMedals(root) {
   if (!root || root.dataset.mdv) return;
   root.dataset.mdv = '1';
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('.mdv-t');
+    const t = e.target.closest('.mdv-t, .mdv-x');
     if (!t || !root.contains(t)) return;
     const v = t.closest('.mdv');
-    v.querySelectorAll('.mdv-t').forEach((x) => { const on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
-    v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== t.dataset.i; });
-    const d = v.querySelector('.mdv-right');
-    const r = d.getBoundingClientRect();
-    if (r.top < 60 || r.top > innerHeight * 0.6) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const i = t.classList.contains('mdv-x') || t.getAttribute('aria-expanded') === 'true' ? null : t.dataset.i;
+    v.querySelectorAll('.mdv-t').forEach((x) => { const on = x.dataset.i === i; x.classList.toggle('on', on); x.setAttribute('aria-expanded', String(on)); });
+    v.classList.toggle('open', i != null);
+    v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
+    if (i == null) { if (t.classList.contains('mdv-x')) v.querySelector('.mdv-t')?.focus({ preventScroll: true }); return; }
+    const d = v.querySelector(`.mdv-d[data-i="${i}"]`), r = d.getBoundingClientRect();
+    if (r.bottom > innerHeight - 20 || r.top < 60) d.scrollIntoView({ behavior: 'smooth', block: r.height > innerHeight * 0.8 ? 'start' : 'nearest' });
   });
 }

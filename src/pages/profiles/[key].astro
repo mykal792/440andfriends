@@ -83,7 +83,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   }
   // the draft profile: built from 440-data history/drafts.json + seasons.json (both cached)
   let draftData: Promise<[any, any] | null> | null = null;
-  const draftFor = (who: string) => (draftData = draftData || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any, any]) : null)).catch(() => null))
+  const draftFor = (who: string) => (draftData = draftData || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any]) : null)).catch(() => null))
     .then((a) => (a ? draftProfile(who, a[0], a[1], ((window as any).S4_MEMBERS || []).map((m: any) => m.k)) : null));
   // the rivalry: 440-data rivalry/rivalries.json + history/matchups.json + scoreboard.json (live score in Rivalry Week)
   const rivalryFor = (who: string) => Promise.all(['rivalry/rivalries.json', 'history/matchups.json', 'scoreboard.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
@@ -92,15 +92,15 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
       return rivalryProfile(who, cfg, m.games || [], live, names, DATA_URL);
     });
-  // the medals: 440-data history/medals.json (pull_medal_stats.py) + the owner's season panels
-  // (medals/rows/cards.json says where each card sits); the same view as a team's row on the Medals page
-  let medalData: Promise<[any, any] | null> | null = null;
-  const medalsFor = (who: string, nice: string) => (MEDALS.on ? (medalData = medalData || Promise.all(['history/medals.json', 'medals/rows/cards.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => (a[0] ? (a as [any, any]) : null))) : Promise.resolve(null))
+  // the medals: 440-data history/medals.json (pull_medal_stats.py; each medal's square + NFL player library face);
+  // the same view as a team's row on the Medals page
+  let medalData: Promise<[any] | null> | null = null;
+  const medalsFor = (who: string, nice: string) => (MEDALS.on ? (medalData = medalData || Promise.all(['history/medals.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => (a[0] ? (a as [any]) : null))) : Promise.resolve(null))
     .then((a) => {
       if (!a) return null;
       const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
       const box = document.createElement('div');
-      box.innerHTML = medalsView(who, a[0], { geo: a[1], art: DATA_URL + 'medals/rows/', nameOf: (k: string) => (k ? names[k] || k.toUpperCase() : 'No team'), nice });
+      box.innerHTML = medalsView(who, a[0], { base: DATA_URL, nameOf: (k: string) => (k ? names[k] || k.toUpperCase() : 'No team'), nice });
       wireMedals(box);
       return box;
     });

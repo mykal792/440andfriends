@@ -12,7 +12,8 @@ import Base from '../layouts/Base.astro';
 import { DATA_URL } from '../data/pages.js';
 import { MEDALS } from '../data/league.js';
 import { allMembers } from '../data/members.js';
-import { medalList, medalTable, medalSvg, medalsView, cardArt, ribbonArt, plainCard, seasonStats, howLine, esc, POS, POS_NAME, POS_COLOR, POS_INK } from '../lib/medals.js';
+import { medalList, medalTable, medalsView, cardArt, ribbonArt, plainCard, seasonStats, howLine, esc, POS, POS_NAME, POS_COLOR, POS_INK } from '../lib/medals.js';
+import { I_MARK } from '../lib/info-mark.js';
 import season from '../data/live/season.json';
 import data from '../data/live/medals.json';
 import geo from '../data/live/medal-cards.json';
@@ -25,23 +26,26 @@ const NAMES = Object.fromEntries(members.map((m) => [m.key, m.name]));
 const nameOf = (k) => (k ? NAMES[k] || String(k).toUpperCase() : 'No team');
 
 const LIST = medalList(data);
-const TABLE = medalTable(LIST, PROFILE);   // members with a profile, as the Wix tracker counted them
+// every member with a profile (as the Wix tracker counted them), those without a medal yet at the bottom, so the
+// two columns always split evenly (10 = 5 + 5, 12 = 6 + 6)
+const TABLE = medalTable(LIST, PROFILE);
+const ZERO = members.filter((m) => !TABLE.some((r) => r.who === m.key)).sort((a, b) => a.name.localeCompare(b.name));
+ZERO.forEach((m) => TABLE.push({ who: m.key, n: 0, list: [], rank: 0 }));
+const MAXN = Math.max(1, ...TABLE.map((r) => r.n));
 const YEARS = [...new Set(LIST.map((m) => m.year))];
 const SHOW_Y = 3;
 const TABS = ['ALL', ...POS];
 const ARROW = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
-const TREND = '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 10.5l4.2-4.2 3 3 5.3-6.3M10.3 3h3.7v3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function card(m) {
-  const front = cardArt(m, geo, ART) || plainCard(m, nameOf);
+  const front = cardArt(m, geo, ART) || plainCard(m, nameOf, DATA_URL);
   const w = m.player.trim().split(/\s+/);
   return `<li class="md-c" data-pos="${m.pos}" style="--pc:${POS_COLOR[m.pos]};--pi:${POS_INK[m.pos]}">
   <span class="md-cy">${m.year}</span>
   <div class="md-card">
     <div class="md-in">
       <div class="md-f md-front">${front}
-        <button type="button" class="md-stats" aria-label="${esc(m.player)}'s ${m.year} season">Stats ${TREND}</button>
+        <button type="button" class="md-stats" aria-label="${esc(m.player)}'s ${m.year} season">Stats</button>
       </div>
       <div class="md-f md-back" aria-hidden="true">
         <span class="md-bban">${m.year} &middot; ${m.pos}${m.finish || ''}</span>
@@ -64,33 +68,32 @@ function card(m) {
 <Base title="Medals">
   {!MEDALS.on || !LIST.length ? <><h1 class="s4-page-title">Medals</h1><p class="s4-soon">No season medals yet.</p></> :
   <div class="md" id="md">
-    <div class="md-hero">
-      <h1 class="md-h1">Medals</h1>
-      <span class="md-hero-art" aria-hidden="true" set:html={POS.map((p) => medalSvg(p, { size: 54, label: false })).join('')} />
+    <div class="md-hd">
+      <h1 class="md-title"><img src={DATA_URL + 'medals/tracker-title.svg'} alt="Medal Tracker" width="510" height="67"></h1>
+      <button class="md-ib" type="button" aria-expanded="false" aria-controls="md-i-count" aria-label="How medals work" set:html={I_MARK} />
     </div>
+    <div class="md-tip" id="md-i-count" hidden>
+      <p>Each season the team with the top-scoring <b>QB</b>, <b>RB</b>, <b>WR</b> and <b>TE</b> (league points over the fantasy weeks: 1&ndash;16 through 2020, 1&ndash;17 since, never week 18) gets a medal.</p>
+      <p>The medal goes to the team that drafted him. Where a team picked him up and had him most of the season, the commish gives it to that team (2013: Josh Gordon to Graham; 2023: Sam LaPorta to Hayden).</p>
+    </div>
+    <div class="md-key" aria-label="Medal colors">{POS.map((p) => <span style={`--pc:${POS_COLOR[p]}`}>{p}</span>)}</div>
 
-    <section class="md-box" aria-labelledby="md-count-h">
-      <div class="md-ch"><h2 class="md-h2" id="md-count-h">Medal tracker</h2><button class="md-ib" type="button" aria-expanded="false" aria-controls="md-i-count" aria-label="How medals work" set:html={I_MARK} /></div>
-      <div class="md-tip" id="md-i-count" hidden>
-        <p>Each season the team with the top-scoring <b>QB</b>, <b>RB</b>, <b>WR</b> and <b>TE</b> (league points over the fantasy weeks: 1&ndash;16 through 2020, 1&ndash;17 since, never week 18) gets a medal.</p>
-        <p>The medal goes to the team that drafted him. Where a team picked him up and had him most of the season, the commish gives it to that team (2013: Josh Gordon to Graham; 2023: Sam LaPorta to Hayden).</p>
-      </div>
-      <div class="md-key" aria-hidden="true">{POS.map((p) => <span style={`--pc:${POS_COLOR[p]};--pi:${POS_INK[p]}`}>{p}</span>)}</div>
-      <ol class="md-trk" style={`--rows:${Math.ceil(TABLE.length / 2)}`}>
-        {TABLE.map((r) => (
-          <li>
-            <button type="button" class="md-tr" data-k={r.who} aria-expanded="false" aria-controls="md-who">
-              <span class="md-rk">{r.rank}</span>
+    <section class="md-box" aria-label="Medal tracker">
+      <ol class="md-trk" style={`--rows:${Math.ceil(TABLE.length / 2)};--max:${MAXN}`}>
+        {TABLE.map((r, i) => (
+          <li data-place={r.n ? r.rank : undefined} class={i === Math.ceil(TABLE.length / 2) - 1 ? 'end' : undefined}>
+            <button type="button" class="md-tr" data-k={r.who} aria-expanded="false" aria-controls="md-who" disabled={!r.n}>
+              <span class="md-rk">{r.n ? r.rank : '–'}</span>
               <span class="md-tm"><b>{nameOf(r.who)}</b><span class="md-dots">{r.list.slice().sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || a.year - b.year).map((m) => <i style={`background:${POS_COLOR[m.pos]}`}></i>)}</span></span>
-              <span class="md-gold">{r.n}</span>
-              <span class="md-ar" set:html={ARROW} />
+              <span class:list={['md-gold', { zero: !r.n }]}>{r.n}</span>
+              {r.n ? <span class="md-open">Medals</span> : <span class="md-open md-open-none" aria-hidden="true"></span>}
             </button>
           </li>
         ))}
       </ol>
       <div class="md-who" id="md-who" hidden>
         <div class="md-who-hd"><h3></h3><a class="md-prof" href="#">Full profile</a><button type="button" class="md-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-        {TABLE.map((r) => <div class="md-who-v" data-k={r.who} hidden set:html={medalsView(r.who, data, { geo, art: ART, nameOf, nice: r.who })} />)}
+        {TABLE.filter((r) => r.n).map((r) => <div class="md-who-v" data-k={r.who} hidden set:html={medalsView(r.who, data, { base: DATA_URL, nameOf, nice: r.who })} />)}
       </div>
     </section>
 
@@ -114,6 +117,8 @@ function card(m) {
 </Base>
 <script>
   import { wireMedals } from '../lib/medals.js';
+  // ?look=bars: the leaderboard idea (a bar of medals per team instead of dots) to compare with the Wix look
+  if (new URLSearchParams(location.search).get('look') === 'bars') document.getElementById('md')?.setAttribute('data-look', 'bars');
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.md-ib');
     if (!b) return;
@@ -133,7 +138,7 @@ function card(m) {
       who.querySelectorAll<HTMLElement>('.md-who-v').forEach((v) => { v.hidden = v.dataset.k !== k; });
       if (!k) return;
       const r = rows.find((x) => x.dataset.k === k)!;
-      who.querySelector('h3')!.textContent = r.querySelector('b')!.textContent + "'s medals";
+      who.querySelector('h3')!.textContent = r.querySelector('b')!.textContent!;
       (who.querySelector('.md-prof') as HTMLAnchorElement).href = `${base}/profiles/${k}/#medals`;
       requestAnimationFrame(() => who.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     };
@@ -149,7 +154,7 @@ function card(m) {
     c.querySelector('.md-back')!.setAttribute('aria-hidden', String(!on));
     const fb = c.querySelector('.md-front .md-stats') as HTMLElement, bb = c.querySelector('.md-back-b') as HTMLElement;
     fb.tabIndex = on ? -1 : 0; bb.tabIndex = on ? 0 : -1;
-    (on ? bb : fb).focus({ preventScroll: true });
+    if ((e as MouseEvent).detail === 0) (on ? bb : fb).focus({ preventScroll: true });   // keyboard only: a tap shows no focus ring
   }));
   // position switch (the pill slides and takes the position's color) + Show all
   const box = document.querySelector<HTMLElement>('.md-seasons');
