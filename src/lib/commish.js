@@ -12,6 +12,7 @@
 //   Constitution text  the words of every article (src/lib/constitution-text.js): one row per changed
 //               part in league_settings 'constitution:<part>'; the page shows them at once and the next
 //               build bakes them in (the Football Gods read them from then on). "Go back" deletes the row.
+//   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
 import { DATA_URL } from '../data/pages.js';
@@ -19,6 +20,7 @@ import { DOT_POT } from '../data/league.js';
 import ledgerBuilt from '../data/live/bank-ledger.json';
 import { SCORING, loadScoring } from './scoring.js';
 import { CONSTITUTION } from '../data/constitution.js';
+import { drawDues } from './dues-calc.js';
 import { EDIT_PREFIX, FORMAT, htmlToText, loadEdits, sectionKey } from './constitution-text.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
@@ -61,7 +63,8 @@ export async function startCommish() {
   root.innerHTML = `<section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
     <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
     <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
-    <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>`;
+    <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>
+    <section class="cm-card" id="cmDues"></section>`;
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     root.addEventListener('click', onClick);
@@ -72,6 +75,7 @@ export async function startCommish() {
   loadSq();
   loadScore();
   loadText();
+  drawDues(document.getElementById('cmDues'), fold, body);
 }
 
 /* ------------------------------------------------------------------ Dot Pot */
