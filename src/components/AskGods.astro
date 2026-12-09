@@ -1,0 +1,105 @@
+---
+// "Ask the Football Gods" on the home page: one question box for league stats, history, records, drafts and
+// fantasy questions tied to the league. Answers come from Claude (Supabase Edge Function ask-league, which
+// reads /league-book.txt). Members only; the daily allowance is shared with the Constitution's box.
+// index.astro moves it up under the "2026 Fantasy Season" title, above What's new. Browser code: src/lib/ask-league.js.
+const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<section class="ag" id="ag" aria-label="Ask the Football Gods">
+  <form class="ag-form" id="agForm" autocomplete="off">
+    <span class="ag-tag">Ask the Football Gods<button type="button" class="ag-i" id="agI" aria-label="What the football gods can answer" aria-expanded="false" aria-controls="agInfo" set:html={I_MARK} /></span>
+    <input type="text" name="q" id="agQ" maxlength="400" placeholder="Most wins against Hayden? Best draft pick ever?" aria-label="Ask the Football Gods a question about the league" enterkeyhint="send" />
+    <button type="submit" class="ag-go" aria-label="Ask"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" /></svg></button>
+  </form>
+  <div class="ag-info" id="agInfo" hidden>
+    <button type="button" class="ag-x" data-close-info aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3L3 11"/></svg></button>
+    <p class="ag-ih">What they know</p>
+    <ul>
+      <li>Every game since 2013: scores, head-to-head records, streaks, playoffs</li>
+      <li>Standings and champions for every season, and the Hall of Records</li>
+      <li>Every draft pick and how it turned out</li>
+      <li>Money won: bonuses, high scores, Dot Pot, Squid Game, playoffs</li>
+      <li>NFL players' points in our scoring, every finished season since 2013</li>
+      <li>General NFL and fantasy questions, player bios and history, from what they already know</li>
+    </ul>
+    <p class="ag-ih">What they don't</p>
+    <ul>
+      <li>Live scores, news, injuries or this week's real NFL stats</li>
+      <li>Exact NFL stats outside our league's data (they can be off there)</li>
+      <li>Who started who in a given week, trades, waiver moves, the group chat</li>
+      <li>Rules: ask those in the <a href={`${base}/constitution/`}>Constitution</a></li>
+    </ul>
+    <p class="ag-ifine">Members only, 20 questions a day (shared with the Constitution's box). The football gods can make mistakes.</p>
+  </div>
+  <div class="ag-ans" id="agAns" aria-live="polite" hidden></div>
+</section>
+<script>
+  import '../lib/ask-league.js';
+</script>
+
+<style is:global>
+.ag{--ink:#333333;--g6:#6f6f6c;max-width:760px;margin:0 auto;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
+.ag *{box-sizing:border-box}
+.ag-form{position:relative;display:flex;align-items:center;height:60px;padding:0 7px 0 22px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;transition:border-color .2s}
+.ag-form:focus-within{border-color:#8aebc1}
+.ag-tag{position:absolute;left:22px;top:-12px;display:flex;align-items:center;gap:7px;padding:0 4px 0 8px;background:#fff;font:400 11px/1.3 'Rotundo 440',ui-sans-serif,system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.ag-form input{flex:1;min-width:0;height:100%;padding:0 12px 0 0;border:0;background:none;font:500 16px/1 inherit;font-family:inherit;color:var(--ink);-webkit-appearance:none;appearance:none}
+.ag-form input::placeholder{color:#9a9a97}
+.ag-form input:focus{outline:none}
+.ag-go{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff;cursor:pointer;transition:background .15s,color .15s}
+.ag-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ag-go:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.ag-go[disabled]{opacity:.35;cursor:default}
+@media (hover:hover){.ag-go:not([disabled]):hover{background:#8aebc1;color:var(--ink)}}
+.ag-ans{position:relative;margin-top:12px;padding:16px 52px 16px 20px;border-radius:22px;background:#e9fbf3}
+.ag-ans[hidden]{display:none}
+.ag-q{margin:0;font:600 12.5px/1.35 inherit;font-family:inherit;color:var(--g6)}
+.ag-a{margin:6px 0 0;font:500 16px/1.5 inherit;font-family:inherit}
+.ag-err{color:var(--g6)}
+.ag-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.ag-src{display:inline-block;padding:5px calc(10px - .05em) 4px 10px;border-radius:999px;background:#fff;font:400 10.5px/1.2 'Rotundo 440',ui-sans-serif,system-ui;letter-spacing:.05em;text-transform:uppercase}
+.ag-fine{margin:0;font:500 11.5px/1.3 inherit;font-family:inherit;color:var(--g6)}
+.ag-x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#fff;cursor:pointer}
+.ag-x svg{width:11px;height:11px;stroke:#6f6f6c;stroke-width:2;stroke-linecap:round;fill:none}
+.ag-x:focus{outline:none}.ag-x:focus-visible{box-shadow:0 0 0 3px #8aebc1}
+.ag-wait{display:flex;gap:5px;height:24px;align-items:center;margin-top:6px}
+.ag-wait i{width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.25;animation:ag-dot 1s infinite}
+.ag-wait i:nth-child(2){animation-delay:.15s}.ag-wait i:nth-child(3){animation-delay:.3s}
+@keyframes ag-dot{0%,100%{opacity:.2}50%{opacity:.8}}
+.ag-ans a{color:inherit;font-weight:600}
+.ag-i{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;cursor:pointer;transition:background .15s,color .15s}
+.ag-i svg{width:10px;height:10px}
+.ag-i[aria-expanded=true]{background:var(--ink);color:#fff}
+.ag-i:focus{outline:none}.ag-i:focus-visible{box-shadow:0 0 0 3px #8aebc1}
+@media (hover:hover){.ag-i:hover{background:#8aebc1;color:var(--ink)}}
+.ag-info{position:relative;margin-top:12px;padding:16px 52px 16px 20px;border-radius:22px;background:#f4f4f3;font-size:14px;line-height:1.45}
+.ag-info[hidden]{display:none}
+.ag-info .ag-x{background:#fff}
+.ag-ih{margin:0 0 4px;font:400 12px/1.2 'Rotundo 440',ui-sans-serif,system-ui;letter-spacing:.06em;text-transform:uppercase}
+.ag-info ul{margin:0 0 12px;padding-left:18px}
+.ag-info li{margin:2px 0}
+.ag-info a{color:inherit;font-weight:600}
+.ag-ifine{margin:0;font-size:12px;color:var(--g6)}
+/* phones: the home stack is laid out at 290px and zoomed up, so sizes here are in that world */
+@media (max-width:600px){
+  .ag-form{height:48px;padding:0 5px 0 15px}
+  .ag-tag{left:14px;top:-10px;gap:5px;font-size:9px;padding:0 3px 0 6px}
+  .ag-i{width:20px;height:20px}
+  .ag-i svg{width:8px;height:8px}
+  .ag-info{margin-top:9px;padding:12px 38px 12px 14px;border-radius:16px;font-size:11px}
+  .ag-ih{font-size:9.5px}
+  .ag-info ul{padding-left:14px;margin-bottom:9px}
+  .ag-ifine{font-size:9.5px}
+  .ag-form input{font-size:13px}
+  .ag-go{width:34px;height:34px}
+  .ag-go svg{width:15px;height:15px}
+  .ag-ans{margin-top:9px;padding:12px 40px 12px 14px;border-radius:16px}
+  .ag-q{font-size:10.5px}
+  .ag-a{font-size:13px}
+  .ag-src{font-size:8.5px}
+  .ag-fine{font-size:9.5px}
+  .ag-x{top:9px;right:9px;width:24px;height:24px}
+  .ag-x svg{width:9px;height:9px}
+}
+</style>
