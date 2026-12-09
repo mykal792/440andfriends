@@ -97,6 +97,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `/league-book.txt` (`src/pages/league-book.txt.ts` + `src/lib/league-book.js`): every game, head-to-head, season standings,
   Hall of Records (440-data records.json), money (past-bank), every draft pick, NFL players' points in league scoring (440-data
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
+  Voice (owner, Dec 2026): dry, deadpan group-chat snark, at most one dig per answer at fantasy results, never personal; numbers exact.
+  The answer card's source is one small gray Madefor line ("Source: Hall of Records", 4 words max), not a Rotundo chip.
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
