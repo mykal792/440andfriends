@@ -3,6 +3,41 @@
 // matched word by word (plurals and -ing/-ed folded, a few league words widened: "pay" also finds
 // dues and payouts), rarer words count more, words in a heading count extra. The best few show
 // under the box with the matching words marked; tap one to jump to it on the page.
+import { sb } from './supabase.js';
+
+// a question for Claude (supabase/functions/ask-constitution): the answer + the article/section chips it used
+const AI = { q: '', html: '' };
+const looksLikeQuestion = (v) => /\?$/.test(v) || v.split(/\s+/).length >= 4;
+function citeEl(a, sec) {
+  const art = [...document.querySelectorAll('.cn-art')].find((el) => el.querySelector('.cn-num')?.textContent.trim() === String(a));
+  if (!art) return null;
+  if (!sec) return art;
+  const cl = [...art.querySelectorAll('.cn-cl')].find((c) => c.querySelector('.cn-no')?.textContent.trim() === String(sec));
+  if (cl && !cl.id) cl.id = `cn-a${a}s${sec}`;
+  return cl || art;
+}
+const aiRow = (state, body = '') => `<div class="cn-ai" data-ai="${state}">
+  <div class="cn-aihd"><span class="cn-aibadge">Ask Claude</span>${state === 'idle' ? '<button type="button" class="cn-aigo" data-ai-go>Get an answer</button>' : ''}</div>${body}</div>`;
+async function ask(v, box, redraw) {
+  AI.q = v; AI.html = aiRow('busy', '<p class="cn-aip cn-aiwait"><i></i><i></i><i></i></p>'); redraw();
+  let out;
+  try {
+    const { data, error } = await sb.functions.invoke('ask-constitution', { body: { q: v } });
+    if (error) {
+      let msg = 'Ask isn\u2019t switched on yet.';
+      try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* no body */ }
+      if (error.context?.status === 401) msg = 'Log in to ask Claude a question.';
+      out = aiRow('err', `<p class="cn-aip cn-aierr">${esc(msg)}</p>`);
+    } else if (data?.error) out = aiRow('err', `<p class="cn-aip cn-aierr">${esc(data.error)}</p>`);
+    else {
+      const cites = (data.cites || []).filter((c, i, all) => all.findIndex((d) => d.article === c.article && d.section === c.section) === i);
+      const chips = cites.map((c) => { const el = citeEl(c.article, c.section); return el ? `<a href="#${el.id}" data-go="${el.id}" class="cn-aic">Art. ${c.article}${c.section ? ` · Sec. ${c.section}` : ''}</a>` : ''; }).join('');
+      out = aiRow('done', `<p class="cn-aip">${esc(data.answer)}</p>${chips ? `<div class="cn-aics">${chips}</div>` : ''}<p class="cn-aifine">Claude can make mistakes. The Constitution's words win.</p>`);
+    }
+  } catch { out = aiRow('err', '<p class="cn-aip cn-aierr">Ask isn\u2019t switched on yet.</p>'); }
+  if (AI.q === v) { AI.html = out; redraw(); }
+}
+
 const STOP = new Set('a an and are as at be by can do does for from get gets got had has have he his how i if in is it its me my of on or our shall so than that the their them then there these they this to up us was we what when where which who whom why will with would you your yours about any all also after before into out over under until each per rule rules happen happens work works many much get mean means'.split(' '));
 const SYN = {
   pay: ['dues', 'payout', 'paid', 'fee', 'prize'], money: ['dues', 'payout', 'prize', 'cash'], cost: ['dues', 'fee', 'tax'], owe: ['dues', 'fee', 'tax'],
@@ -44,7 +79,7 @@ function build() {
   const pre = document.getElementById('preamble');
   if (pre) add(pre, 'Preamble', 'Preamble', clean(pre.querySelector('.cn-pretext')));
   for (const art of document.querySelectorAll('.cn-art')) {
-    const where = `Article ${art.querySelector('.cn-num')?.textContent.trim()} · ${clean(art.querySelector('.cn-ah h2'))}`;
+    const where = `Article ${art.querySelector('.cn-num')?.textContent.trim()} · ${clean(art.querySelector('.cn-at'))}`;
     for (const sec of art.querySelectorAll('.cn-sec')) {
       const h = sec.querySelector(':scope > h3'); const head = h ? clean(h) : '';
       const card = sec.closest('.cn-card'); const cardHead = card ? clean(card.querySelector('h3') || card) : '';
@@ -109,26 +144,32 @@ export function startSearch() {
   const form = document.getElementById('cnAsk'), q = document.getElementById('cnQ'), box = document.getElementById('cnAns'), x = form?.querySelector('.cn-qx');
   if (!form) return;
   let t = 0, last = '';
+  let lastHits = '';
+  const draw = () => { box.innerHTML = AI.html + lastHits; box.hidden = !box.innerHTML; };
   const run = () => {
     const v = q.value.trim(); x.hidden = !v;
     if (v === last) return; last = v;
-    if (v.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+    if (v.length < 2) { box.hidden = true; box.innerHTML = ''; lastHits = ''; AI.q = ''; AI.html = ''; return; }
     const { terms, hits } = search(v);
-    box.hidden = false;
-    box.innerHTML = hits.length
+    if (AI.q !== v) { AI.q = ''; AI.html = looksLikeQuestion(v) ? aiRow('idle', `<p class="cn-aip cn-aihint">Get a plain answer to \u201c${esc(v)}\u201d, with the sections it comes from.</p>`) : ''; }
+    lastHits = hits.length
       ? `<ol>${hits.map((h, i) => `<li class="${i === 0 ? 'cn-top1' : ''}"><a href="#${h.d.el.id}" data-go="${h.d.el.id}"><small>${esc(h.d.where)}</small><p>${snippet(h.d.text, terms)}</p></a></li>`).join('')}</ol>`
-      : `<p class="cn-none">Nothing in the Constitution matches “${esc(v)}”. Try other words, like “trade deadline”, “dues” or “kicker”.</p>`;
+      : `<p class="cn-none">Nothing in the Constitution matches \u201c${esc(v)}\u201d. Try other words, like \u201ctrade deadline\u201d, \u201cdues\u201d or \u201ckicker\u201d${looksLikeQuestion(v) ? ', or ask Claude above' : ''}.</p>`;
+    draw();
   };
+  box.addEventListener('click', (e) => { if (e.target.closest('[data-ai-go]')) { e.preventDefault(); ask(q.value.trim(), box, draw); } });
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 120); });
-  form.addEventListener('submit', (e) => { e.preventDefault(); run(); box.querySelector('a')?.focus(); });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault(); run(); const v = q.value.trim();
+    if (looksLikeQuestion(v) && AI.q !== v) ask(v, box, draw); else box.querySelector('a')?.focus();
+  });
   x.addEventListener('click', () => { q.value = ''; run(); q.focus(); });
   box.addEventListener('click', (e) => {
     const a = e.target.closest('[data-go]'); if (!a) return;
     e.preventDefault();
     const el = document.getElementById(a.dataset.go);
     el.classList.remove('cn-hit'); void el.offsetWidth; el.classList.add('cn-hit');
-    const r = el.getBoundingClientRect(), top = parseFloat(getComputedStyle(document.getElementById('cn')).getPropertyValue('--stick')) || 80;
-    scrollTo({ top: scrollY + r.top - top - 24, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    window.cnGoTo(el);
   });
 }
 export const resetSearch = () => { DOCS = null; };

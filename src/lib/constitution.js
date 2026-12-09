@@ -24,22 +24,73 @@ function stickH() {
 }
 stickH(); addEventListener('resize', stickH); addEventListener('scroll', () => { if (!stickH.q) { stickH.q = 1; requestAnimationFrame(() => { stickH.q = 0; stickH(); }); } }, { passive: true });
 
-/* ------------------------------------------------ article list follows the scroll */
+/* ------------------------------------------------ folding articles */
+// every article starts folded (tap its title); a jump, a search hit or a #link opens the one it lands in
+const arts = $$('.cn-art');
+const allBtn = $('[data-all]');
+function setOpen(art, on) {
+  art.classList.toggle('open', on);
+  $('.cn-fold', art)?.setAttribute('aria-expanded', String(on));
+  const body = $('.cn-body', art); if (body) body.inert = !on;
+  if (allBtn) allBtn.textContent = arts.every((x) => x.classList.contains('open')) ? 'Fold all' : 'Open all';
+}
+arts.forEach((art) => setOpen(art, false));
+// open whatever holds this element, without the slide, so it can be scrolled to at once
+function reveal(el) {
+  const art = el?.closest?.('.cn-art');
+  if (art && !art.classList.contains('open')) { root.classList.remove('anim'); setOpen(art, true); void art.offsetHeight; }
+}
+const stickTop = () => parseFloat(getComputedStyle(root).getPropertyValue('--stick')) || 80;
+const tocH = () => (matchMedia('(min-width:1100px)').matches ? 0 : ($('.cn-toc')?.offsetHeight || 0));
+function goTo(el, smooth = true) {
+  reveal(el);
+  const top = scrollY + el.getBoundingClientRect().top - stickTop() - tocH() - 12;
+  scrollTo({ top, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+}
+window.cnGoTo = goTo;
+root.addEventListener('click', (e) => {
+  const f = e.target.closest('.cn-fold'); if (!f) return;
+  const art = f.closest('.cn-art');
+  root.classList.add('anim');
+  setOpen(art, !art.classList.contains('open'));
+});
+allBtn?.addEventListener('click', () => {
+  const on = !arts.every((x) => x.classList.contains('open'));
+  root.classList.add('anim'); arts.forEach((x) => setOpen(x, on));
+});
+function fromHash() {
+  const id = decodeURIComponent(location.hash.slice(1)); const el = id && document.getElementById(id);
+  if (el && root.contains(el)) { reveal(el); requestAnimationFrame(() => goTo(el, false)); }
+}
+addEventListener('hashchange', fromHash); fromHash();
+
+/* ------------------------------------------------ the article list (Jump to) follows the scroll */
+const toc = $('.cn-toc'), jbtn = $('.cn-jbtn'), jcur = $('[data-jcur]');
 const links = Object.fromEntries($$('[data-toc]').map((a) => [a.dataset.toc, a]));
 const spied = $$('#preamble, [data-spy]');
 let current = '';
+function setMenu(on) { toc.classList.toggle('open', on); jbtn.setAttribute('aria-expanded', String(on)); }
+jbtn?.addEventListener('click', () => setMenu(!toc.classList.contains('open')));
+document.addEventListener('click', (e) => { if (toc.classList.contains('open') && !toc.contains(e.target)) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && toc.classList.contains('open')) { setMenu(false); jbtn.focus(); } });
+toc.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-toc]'); if (!a) return;
+  e.preventDefault(); setMenu(false);
+  const el = document.getElementById(a.dataset.toc); if (!el) return;
+  if (el.classList.contains('cn-art') && !el.classList.contains('open')) { root.classList.remove('anim'); setOpen(el, true); }
+  history.replaceState(null, '', `#${el.id}`);
+  goTo(el);
+});
 function spy() {
-  const line = (parseFloat(getComputedStyle(root).getPropertyValue('--stick')) || 80) + 80;
+  const line = stickTop() + tocH() + 60;
   let id = spied[0]?.id;
   for (const el of spied) if (el.getBoundingClientRect().top <= line) id = el.id;
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) id = 'sign';
   if (id === current) return;
-  links[current]?.classList.remove('on'); current = id;
+  links[current]?.classList.remove('on'); links[current]?.removeAttribute('aria-current'); current = id;
   const a = links[id]; if (!a) return;
   a.classList.add('on'); a.setAttribute('aria-current', 'true');
-  // phones/iPads: keep the chip in view in its sideways row (never scroll the page)
-  const ul = a.closest('ul');
-  if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: a.offsetLeft - ul.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
+  if (jcur) jcur.textContent = (a.querySelector('b') ? `${a.querySelector('b').textContent}. ` : '') + a.querySelector('span').textContent;
 }
 let sq = 0;
 addEventListener('scroll', () => { if (!sq) { sq = 1; requestAnimationFrame(() => { sq = 0; spy(); }); } }, { passive: true });
