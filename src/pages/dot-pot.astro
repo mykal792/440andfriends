@@ -8,13 +8,14 @@ import { ROWS, WEEKS, META, POS, NAMES, PROFILE_KEYS } from '../lib/dot-pot.js';
 import { avatarSvg } from '../lib/avatars.js';
 import { DATA_URL } from '../data/pages.js';
 import title from '../components/icons/dot-pot-logo.svg?raw';
+import { I_MARK } from '../lib/info-mark.js';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const face = (k, cls = 'dp-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} dp-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
 const href = (k) => `${base}/profiles/${k}/`;
 // faces and names link to the profile (CLAUDE.md > profile links), never inside a button
 const fLink = (k, html) => (PROFILE_KEYS.has(k) ? `<a class="s4-plf" href="${href(k)}" tabindex="-1" aria-hidden="true">${html}</a>` : html);
 const nLink = (k, html) => (PROFILE_KEYS.has(k) ? `<a class="s4-pln" href="${href(k)}">${html}</a>` : html);
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
 const left = META.weeks - META.settled;
 ---
@@ -44,13 +45,13 @@ const left = META.weeks - META.settled;
       <div class="dp-bhd">
         <h2 class="dp-h2">{META.year} Leaderboard</h2>
         <div class="dp-potrow">
-          <span class="dp-pot"><b>${META.left}</b> left of ${META.total}</span>
+          <span class="dp-pot"><b>${META.dotValue}</b> a dot</span>
           <button class="ib" type="button" aria-expanded="false" aria-controls="dp-how" aria-label="How the Dot Pot works" set:html={I_MARK}></button>
         </div>
       </div>
       <div class="ib-box" id="dp-how" hidden>
         <p>Every week, ${META.dotValue} goes to whoever started the highest-scoring {POS.slice(0, -1).join(', ')} and {POS.at(-1)} in the league. That's a dot.</p>
-        <p>{META.weeks} weeks × {POS.length} positions × ${META.dotValue} = a ${META.total} pot. A tie gives each of them the dot.</p>
+        <p>A tie goes to the higher team score that week; only an equal team score splits the dot.</p>
         <p>Bench points don't count. A week counts once the commish settles it.</p>
       </div>
       <div class="dp-head dp-grid">
@@ -108,7 +109,7 @@ const left = META.weeks - META.settled;
           </div>
         </div>
       ))}
-      {left > 0 && <p class="dp-foot">{left === 1 ? `Week ${META.weeks} still to come` : `Weeks ${META.settled + 1}–${META.weeks} still to come`} · ${META.left} left in the pot</p>}
+      {left > 0 && <p class="dp-foot">{left === 1 ? `Week ${META.weeks} still to come` : `Weeks ${META.settled + 1}–${META.weeks} still to come`}</p>}
     </section>
   </div>
 </Base>

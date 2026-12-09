@@ -1,0 +1,260 @@
+---
+// The Constitution: the words (src/data/constitution.js) in the site's type, with league art beside
+// the parts it's about, then a signature line for every member. Members sign once a season with a
+// finger/mouse drawing (Supabase constitution_signatures, migration 027; src/lib/constitution.js).
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import seasons from '../data/live/seasons.json';
+import cats from '../data/live/bonus-categories.json';
+import { CONSTITUTION, buildConstitution, pickMoney, potsOf } from '../data/constitution.js';
+import { fetchPayouts } from '../lib/payouts.js';
+import { applyEdits, fetchEdits } from '../lib/constitution-text.js';
+import { allMembers, FULL_NAMES, NEW_MEMBERS } from '../data/members.js';
+import { COMMISH, DOT_POT } from '../data/league.js';
+import { DATA_URL } from '../data/pages.js';
+import { avatarSvg } from '../lib/avatars.js';
+import { scoringHtml } from '../lib/scoring.js';
+// the Commissioner's edits to the words (Settings > Commissioner > Constitution text), read at build time
+// the money: the dues calculator's published breakdown once its season is the one being signed, else the code's MONEY
+const MONEY = pickMoney(await fetchPayouts(), CONSTITUTION.season);
+const POTS = potsOf(MONEY);
+const C = applyEdits(buildConstitution(MONEY), await fetchEdits());
+import { SIGN_FONTS, signFamily } from '../data/signature-fonts.js';
+import titleArt from '../components/constitution-art/title.svg?raw';
+import dkRaw from '../components/icons/award-dk.svg?raw';
+import dkWidget from '../widgets/dk-block.html?raw';
+import starRaw from '../components/icons/high-score-star.svg?raw';
+import dotLogo from '../components/icons/dot-pot-logo.svg?raw';
+import t1 from '../components/icons/trophy-1.svg?raw';
+import t2 from '../components/icons/trophy-2.svg?raw';
+import t3 from '../components/icons/trophy-3.svg?raw';
+import '../styles/constitution.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const uid = (s, p) => String(s).replace(/<[?]xml[^>]*>/, '').replace(/id="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
+const G = `${DATA_URL}graphics/`;
+// the home page DraftKings block's "DraftKings Challenge" lockup; the DK award badge if it's missing
+// just the "DraftKings Challenge" words: the view box is cut to them (the ball, the trophy and the rule
+// under them stay out)
+const dkSvg = dkWidget.match(/<div class="lockup">(<svg[\s\S]*?<\/svg>)<\/div>/)?.[1];
+const dkLock = uid(dkSvg ? dkSvg.replace(/viewBox="[^"]*"/, 'viewBox="9.6 0 44.8 29.4"') : dkRaw, 'cn-dkl-');
+
+// who signs: everyone with a profile, the commish first
+const members = allMembers(season);
+const signers = [...members.filter((m) => m.key === COMMISH), ...members.filter((m) => m.key !== COMMISH).sort((a, b) => a.name.localeCompare(b.name))]
+  .map((m) => ({ ...m, full: FULL_NAMES[m.key] || '', face: avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' }) }));
+// this season's league: names + Yahoo team names
+const teams = Object.fromEntries((seasons.seasons.find((s) => s.season === C.season)?.teams || seasons.seasons.at(-1)?.teams || []).map((t) => [t.manager, t.team_name]));
+const fresh = new Set(NEW_MEMBERS.map((m) => m.key));
+const league = members.map((m) => ({ key: m.key, name: FULL_NAMES[m.key] || m.name, team: teams[m.key] || (fresh.has(m.key) ? 'Team name TBD' : ''),
+  face: avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' }) })).sort((a, b) => a.name.localeCompare(b.name));
+const commish = members.find((m) => m.key === COMMISH);
+
+// the weekly bonus categories with their art
+const catIcons = import.meta.glob('../components/bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
+const weekArt = (wk) => uid(catIcons[`../components/bonus-art/week-${wk}-icon.svg`] || '', `cn-w${wk}-`);
+
+// colors = the profile money bar's (playoffs green, bonuses red, high score blue, Dot Pot gold,
+// Squid pink, DraftKings orange), so a part of the money wears the same color everywhere
+const DUES = [
+  { k: 'Playoffs', amt: POTS.playoffs, c: '#2eb57b' }, { k: 'Weekly Bonus', amt: POTS.bonus, c: '#ed402e' }, { k: 'Dot Pot', amt: POTS.dot, c: '#f6c835' },
+  { k: 'High Score', amt: POTS.high, c: '#0c9bd7' }, { k: 'Squid Game', amt: POTS.squid, c: '#fb287e' }, { k: 'Thanksgiving DK', amt: POTS.tg, c: '#f4862c' },
+];
+const duesTotal = DUES.reduce((a, d) => a + d.amt, 0);
+const money = (n) => `$${n.toLocaleString('en-US')}`;
+// the cups without their YEAR plate (dark rounded box + its word): a plain brown base here
+const plain = (svg) => svg.replace(/<rect[^>]*rx="[^"]*"[^>]*fill:#2[01]1?[0-9a-f]+;?"\s*\/>/g, '').replace(/<text[^>]*class="tr-yr"[^>]*>[^<]*<\/text>/g, '');
+const CUPS = [t1, t2, t3].map(plain); const CUP_H = [116.3, 98.9, 76.5];
+const places = MONEY.playoffs.map((amount) => ({ amount }));
+
+// a section's art: 'side' art sits left of the words in a card; 'wide' art sits under them
+const SIDE = { dk: 1, high: 1, dotpot: 1, trophy: 1, plate: 1, squid: 1, weekly: 1 };
+// group an article's sections: a section with side art starts a card; the sections after it that are
+// its sub-rules (headings starting "(i)" .. or "Redemption") stay in that card
+const sub = (s) => s.art === 'thanksgiving' || /^\((i|ii|iii|iv|v|vi|vii|viii|ix|x)\)/i.test(s.h || '') || /^(redemption|general rules)$/i.test(s.h || '');
+const groups = (all) => {
+  // the Thanksgiving DraftKings Challenge sits in the DraftKings card, right after the Week 18 one
+  const secs = all.filter((s) => s.art !== 'thanksgiving');
+  const tg = all.find((s) => s.art === 'thanksgiving'), at = secs.findIndex((s) => s.art === 'dk');
+  if (tg) secs.splice(at >= 0 ? at + 1 : secs.length, 0, tg);
+  const out = [];
+  for (const s of secs) {
+    if (SIDE[s.art]) out.push({ card: s.art, list: [s] });
+    else if (out.length && out.at(-1).card && sub(s)) out.at(-1).list.push(s);
+    else out.push({ card: null, list: [s] });
+  }
+  return out;
+};
+const toc = [...C.articles.map((a) => ({ id: a.id, n: a.n, label: a.title })), { id: 'sign', label: 'Signatures' }];
+// the site's one drop-down arrow (DESIGN.md > Drop-down arrows)
+const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z"/></svg>';
+---
+<Base title="Constitution">
+  <style slot="head" is:global set:html={`@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}` +
+    SIGN_FONTS.map((x) => `@font-face{font-family:${signFamily(x.key)};src:url(${base}/fonts/signatures/${x.file}) format('woff2');font-display:swap}`).join('')}></style>
+  <div class="cn" id="cn" data-season={C.season} data-base={base} data-commish={COMMISH} data-data={DATA_URL}
+       data-signers={JSON.stringify(signers.map((s) => s.key))} data-fonts={JSON.stringify(SIGN_FONTS.map(({ key, size }) => ({ key, size })))}
+       data-full={JSON.stringify(Object.fromEntries(signers.map((s) => [s.key, s.full])))}>
+    <header class="cn-hd">
+      <span class="cn-yr">{C.season}</span>
+      <h1 class="cn-title"><span class="cn-vh">440 &amp; Friends Constitution</span><span class="cn-titleart" aria-hidden="true" set:html={titleArt.replace(/viewBox="[^"]*"/, 'viewBox="-2 0 417.14 92"')}></span></h1>
+      <form class="cn-ask" role="search" id="cnAsk" autocomplete="off">
+        <svg class="cn-mag" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <input type="search" name="q" id="cnQ" placeholder="Search or ask a question" aria-label="Search the Constitution or ask a question" enterkeyhint="search" />
+        <button type="button" class="cn-qx" aria-label="Clear the search" hidden><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3L3 11" /></svg></button>
+      </form>
+      <div class="cn-ans" id="cnAns" aria-live="polite" hidden></div>
+    </header>
+
+    <nav class="cn-toc" aria-label="Articles">
+      <div class="cn-jbar">
+        <button type="button" class="cn-jbtn" aria-expanded="false" aria-controls="cnJump"><small>Jump to</small><span data-jcur>An article</span><Fragment set:html={ARROW} /></button>
+        <button type="button" class="cn-all" data-all>Collapse all</button>
+      </div>
+      <ul id="cnJump">
+        {toc.map((t) => <li><a href={`#${t.id}`} data-toc={t.id}>{t.n && <b>{t.n}</b>}<span>{t.label}</span>{t.id === 'sign' && <em class="cn-sgn" data-cn-count>{signers.length} to sign</em>}</a></li>)}
+      </ul>
+    </nav>
+
+    <article class="cn-doc">
+      <section class="cn-pre" id="preamble">
+        <h2 class="cn-lbl">Preamble</h2>
+        <div class="cn-pretext" data-ed="preamble" set:html={C.preamble}></div>
+      </section>
+
+      {C.articles.map((a) => (
+        <section class="cn-art open" id={a.id} data-spy={a.id}>
+          <h2 class="cn-ah">
+            <button type="button" class="cn-fold" aria-expanded="true" aria-controls={`b-${a.id}`}>
+              <span class="cn-ahw"><span class="cn-apill">Article <span class="cn-num">{a.n}</span></span><span class="cn-at">{a.title}</span></span>
+              <Fragment set:html={ARROW} />
+            </button>
+          </h2>
+          <div class="cn-body" id={`b-${a.id}`}><div class="cn-bin">
+          {groups(a.sections).map((g) => g.card ? (
+            <div class={`cn-card cn-${g.card}`} id={g.list[0].id}>
+              {g.card === 'squid' && (
+                <div class="cn-banner" aria-hidden="true">
+                  <img class="cn-sqlogo" src={`${G}squid-game/squid-game-logo.svg`} alt="" />
+                </div>
+              )}
+              {g.card === 'dk' && <span class="cn-dklock" aria-hidden="true" set:html={dkLock}></span>}
+              {g.card === 'dotpot' && <span class="cn-dotlogo" set:html={uid(dotLogo, 'cn-dl-')} aria-hidden="true"></span>}
+              {g.card === 'trophy' && <div class="cn-show cn-trophyart" aria-hidden="true"><img src={`${DATA_URL}champions/trophy.svg`} alt="" /></div>}
+              {g.card === 'plate' && <div class="cn-show cn-plateart" aria-hidden="true"><img src={`${G}plate/the-plate.svg`} alt="" /></div>}
+              {g.list.map((s, i) => (
+                <div class={`cn-sec${i ? ' cn-sub' : ''}`} id={i ? s.id : undefined}>
+                  {s.h && (i === 0 && g.card === 'high'
+                    ? <h3 class="cn-ih" data-edh={s.key}><span class="cn-star" aria-hidden="true" set:html={uid(starRaw, 'cn-hs-')}></span>{s.h}</h3>
+                    : <h3 data-edh={s.key}>{s.h}</h3>)}
+                  {s.html && <div class="cn-txt" data-ed={s.key} set:html={s.html}></div>}
+                </div>
+              ))}
+              {g.card === 'weekly' && g.list[0].weeks && (
+                <ol class="cn-weeks">
+                  {g.list[0].weeks.map(([wk, name, what, when]) => <li><span class="cn-wi" set:html={weekArt(wk)}></span><span><small>{when || `Week ${wk}`}</small><b>{name}</b><em>{what}</em></span></li>)}
+                </ol>
+              )}
+            </div>
+          ) : g.list.map((s) => (
+            <div class="cn-sec" id={s.id}>
+              {s.art === 'commish' && commish && (
+                <div class="cn-commish">
+                  <span class="cn-cface" set:html={avatarSvg(COMMISH, 'avatars', { attrs: 'aria-hidden="true"' })}></span>
+                  <span><b>{FULL_NAMES[COMMISH] || commish.name}</b><em>Commissioner</em></span>
+                </div>
+              )}
+              {s.h && <h3 data-edh={s.key}>{s.h}</h3>}
+              {s.html && <div class="cn-txt" data-ed={s.key} set:html={s.html}></div>}
+              {s.art === 'scoring' && <div class="cn-score" data-scoring set:html={scoringHtml()}></div>}
+              {s.art === 'members' && (
+                <ul class="cn-mem" data-even="104">
+                  {league.map((m) => <li><span class="cn-mface" set:html={m.face}></span><b>{m.name}</b><small>{m.team}</small></li>)}
+                </ul>
+              )}
+              {s.art === 'dues' && (
+                <figure class="cn-dues">
+                  <div class="cn-bar" role="img" aria-label="Where the dues go">
+                    {DUES.map((d) => <i style={`flex:${d.amt};background:${d.c}`}></i>)}
+                  </div>
+                  <ul>
+                    {DUES.map((d) => <li><i style={`background:${d.c}`}></i><span>{d.k}</span><b>{money(d.amt)}</b></li>)}
+                  </ul>
+                  <figcaption>{money(duesTotal)} a season</figcaption>
+                </figure>
+              )}
+              {s.art === 'cups' && places.length > 0 && (
+                <div class="cn-cups" aria-hidden="true">
+                  {places.slice(0, 3).map((p, i) => (
+                    <div><span style={`--h:${CUP_H[i]}`} set:html={uid(CUPS[i], `cn-t${i}-`)}></span><small>{['1st', '2nd', '3rd'][i]}</small><b>{money(p.amount)}</b></div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )))}
+          </div></div>
+        </section>
+      ))}
+
+      <section class="cn-signs" id="sign" data-spy="sign">
+        <h2 class="cn-agreed">{C.agreedText}.</h2>
+        <p class="cn-sline"><span data-cn-status>Signatures for the {C.season} season</span></p>
+        <div class="cn-me" data-cn-me hidden></div>
+        <ol class="cn-lines">
+          {signers.map((m) => (
+            <li class="cn-line" data-k={m.key}>
+              <span class="cn-face" set:html={m.face}></span>
+              <div class="cn-sig">
+                <span class="cn-ink" data-ink></span>
+                <span class="cn-x" aria-hidden="true">×</span>
+              </div>
+              <div class="cn-who">
+                <b>{m.name}</b>{m.key === COMMISH && <em>Commissioner</em>}
+                <time data-when></time>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </article>
+  </div>
+
+  <dialog class="cn-pad" id="cnPad" aria-labelledby="cnPadH">
+    <div class="cn-padin">
+      <header>
+        <h2 id="cnPadH">Sign the {C.season} Constitution</h2>
+        <button type="button" class="cn-close" aria-label="Close" data-pad-close><svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" /></svg></button>
+      </header>
+      <p class="cn-oath">By signing, I agree to the Constitution of 440 &amp; Friends for the {C.season} season.</p>
+      <div class="cn-mode" role="tablist" aria-label="How to sign">
+        <span class="cn-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" aria-selected="true" data-mode="draw">Draw</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="type">Type</button>
+      </div>
+      <div class="cn-canvas" data-panel="draw">
+        <canvas id="cnCanvas" aria-label="Draw your signature here"></canvas>
+        <span class="cn-hint" aria-hidden="true">Sign here with your finger</span>
+        <span class="cn-base" aria-hidden="true"><i>×</i></span>
+      </div>
+      <div class="cn-typed-panel" data-panel="type" hidden>
+        <div class="cn-canvas cn-tprev" aria-hidden="true">
+          <span class="cn-tname" data-tprev></span>
+          <span class="cn-base"><i>×</i></span>
+        </div>
+        <label class="cn-tlbl"><span>Your name</span><input id="cnTyped" maxlength="40" autocomplete="name" placeholder="Type your name" /></label>
+        <div class="cn-fonts" role="radiogroup" aria-label="Signature style">
+          {SIGN_FONTS.map((x, i) => (
+            <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-font={x.key} style={`font-family:${signFamily(x.key)};--fs:${x.size}`} aria-label={x.name}><span data-fname></span></button>
+          ))}
+        </div>
+      </div>
+      <p class="cn-err" data-pad-err hidden></p>
+      <div class="cn-btns">
+        <button type="button" class="cn-clear" data-pad-clear>Clear</button>
+        <button type="button" class="cn-submit" data-pad-submit disabled>Sign</button>
+      </div>
+    </div>
+  </dialog>
+</Base>
+
+<script>import '../lib/constitution.js';</script>

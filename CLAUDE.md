@@ -26,6 +26,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   shortcut pills and the footer all read from it. Rename or reorder pages here.
 - `src/components/Header.astro` — sticky header (LOG IN | logo | Ryder Cup flag +
   MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
+  The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
+  and pushed the pills down on every page).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
@@ -84,6 +86,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Reactions (heart, laugh, up, down, fire, dead, haha, bang; migration 014; the same set in chat) are the site's own drawings in
   `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
   post/poll/comment). Comment replies are one level deep (`comments.parent_id`).
+- `src/components/AskGods.astro` + `src/lib/ask-league.js` — home "Ask the Football Gods" bar (league stats Q&A), moved under the
+  "2026 Fantasy Season" title (above What's new) by the script in index.astro. The label sits ON the box's top stroke (centered on
+  it, round caps where the stroke stops, quiet (i) that opens what it can / can't answer). Placeholder = one of 10 sample questions,
+  picked at random per page load (`SAMPLES`). Answers: Supabase Edge Function `supabase/functions/ask-league/index.ts` (the owner
+  deploys it by pasting; same ANTHROPIC_API_KEY secret, `ai_questions` feature 'league'). Limit = ONE league pool a month (migration 029:
+  `ai_pool()`, `ai-monthly-pool` default 600, resets on the 1st Eastern; no daily cap unless the commish sets `ai-daily-limit`), shared with the
+  Constitution box; the (i) panel ends with a small thin charcoal meter (what's left of the pool), under the know / don't know lists; Settings > Commissioner > Football Gods sets
+  the size and lists who asked this month. It reads
+  `/league-book.txt` (`src/pages/league-book.txt.ts` + `src/lib/league-book.js`): every game, head-to-head, season standings,
+  Hall of Records (440-data records.json), money (past-bank), every draft pick, NFL players' points in league scoring (440-data
+  history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
@@ -153,6 +166,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   RPS notice opens that match's pop-up on the page you're on (`src/lib/rps-quick.js` loads rps.js in pop-up-only mode,
   data-quick; `window.S4Rps.open(id)`). Other notices save the read before leaving the page. The header remembers the
   signed-in member per device (localStorage `s4-me`, inline script after the header) so LOG IN doesn't flash.
+  The bell list has a 6px white gap between rows so the mint (new) rows stand apart.
 - `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
   4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
@@ -279,9 +293,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/bonus.astro` + `src/lib/bonus.js` — Bonus page = what's happening now (owner, Dec 2026: no payout here,
-  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`): the category (440-data
+  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`; both boxes open together, rows 54px min, boxes stretched to one height): the category (440-data
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
-  side, phones get a sliding switch; re-fetched every minute. Last settled week's winners: one card each (badge + name on
+  side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
+  scoreboard's archive; weeks before 13 of 2026 saved only the category's top 3; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
   top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
   phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
@@ -323,7 +338,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
   `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
-  row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
+  row opens to the dots won + Full Profile; "$5 a dot" pill + (i) rules beside its title (no pot total / what's left, owner Dec 2026). Week by week: newest first, each winner with a
   thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
@@ -337,10 +352,23 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dot Pot + bank follow within ~30 min; Undo deletes the row and the bot's pick comes back.
   Squid Game: Needs you (picks owed, double picks, tie-breaks), Set a duel (any week, any two teams; squid_pick), Send a team out
   (`squid_rulings` out-<w>), each with a Remove list. No season log here (it's on the Squid Game page). Add other hand jobs as folds.
+  Dues calculator (`src/lib/dues-calc.js`, last fold): prizes in, dues per team out. Teams stepper, "Freeze dues" switch (on = the
+  playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), "Round dues to $5" switch (on by default; the dues number is centered in its box: frozen dues snap to a $5 step; unfrozen, the playoff pool
+  moves by the smallest amount, from the pool you set, so the dues land on $5, with a note saying by how much; off = the old "Make it $X" button), playoff pool + 1st/2nd/3rd sliders (always
+  100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
+  $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
+  bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from next season's agreed money (MONEY_2027 in
+  src/data/constitution.js); the comparison (`now`) = DUES in src/data/league.js. Bottom: Save group (Save = keep on this device only,
+  localStorage `dues-calc`, opens with it next time; Copy the breakdown; Start over from the plan / last year) and Publish group;
+  every button in a 2-column grid, same height, dark one first.
+  Publish (season stepper, confirm step, Take it down, Load the published numbers) saves the breakdown as league_settings 'payouts'
+  = the ONE source for dues + payouts (`src/lib/payouts.js`: fetchPayouts at build, loadPayouts in the browser, potTotals, duesParts).
+  The Payouts pop-up uses it once its season has started (season.json), at build and again on open; the Constitution reads it too.
+  440-data still pays from bonus-categories.json: copy the published amounts there for the new season.
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
   (trophy-1/2/3 cups standing on one line at their shelf sizes, gold > silver > bronze, CUP_H 116.3/98.9/76.5
   shelf units x --k; owner tried the black league trophy and preferred the cups) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
-  Dot Pot four position dots + "$X of $Y left" from dots.json, DraftKings 50¢ a move x every manager's moves from dk.json =
+  Dot Pot four position dots + "$5 a dot" (owner: no countdown of what's left), DraftKings 50¢ a move x every manager's moves from dk.json =
   "so far"). Amounts from 440-data bonus-categories.json / dots.json / dk.json (synced), live parts re-fetched on open.
   Any [data-payouts] opens it: the home Bonus "Payout" pill, and a mint $ circle right after the Standings title (all sizes; the tab switch stays where it was).
 - `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
@@ -369,6 +397,42 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
   where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
+- `src/pages/constitution.astro` + `src/data/constitution.js` (the owner's words, verbatim from Wix, Wix typos kept until
+  he says otherwise; `season` = the year being signed) + `src/lib/constitution.js` + `src/styles/constitution.css` —
+  Constitution: the owner's scripted title (`src/components/constitution-art/title.svg`), "N of 12 signed" pill, search box,
+  a sticky "Jump to" drop-down (phones/iPad; desktop = sticky list on the left) + Open all, the Preamble, then every article
+  (open at start; tap the title to fold; a jump, a search hit or a #link opens it). Article = mint "Article N" pill over the title; clauses
+  = gray "Section N" pill over the words (no number column, words run full width). Cards: Weekly Bonus (categories, one per
+  row on phones, 3 across iPad/desktop), Squid Game (pink edge, logo only, left), DraftKings (the home DK block's
+  "DraftKings Challenge" words only, view box cut; Week 18 + Thanksgiving in one card), High Score (star before the title),
+  Dot Pot (lettering), Trophy (big, centered), The Plate (centered; new art from the owner to come). Members grid = everyone
+  incl. NEW_MEMBERS ("Team name TBD"). Dues bar = the profile money colors. Payout list hidden, the cups show it (cups
+  without the YEAR plate on this page only). Scoring tables = `src/lib/scoring.js` (the commish edits them in Settings >
+  Commissioner > Scoring; `league_settings` 'scoring'); on iPad/desktop the two columns share row heights (subgrid).
+  Article 8 on iPad/desktop: the payout cups stacked in a box beside the Trophy card (one row, bottoms level); phones keep the cups in a row above it.
+  Page header: the year pill above the title art (art shifted right ~7.8% so the WORDS center, feather hangs off; viewBox padded so the C
+  isn't clipped), big search right under it. Desktop (1100+): reading column dead center, the article list sticky in the left gutter
+  (Madefor caps; "N of 12 signed" tag on its Signatures row), every article OPEN at start with "Collapse all" (phones + iPad too, owner Dec 2026).
+  Editable words: the commish edits any part's text (and section headings) in Settings > Commissioner > Constitution text, a plain
+  format (`[Section N]`, `(a)`/`i.`/`1.` items, 4-space indent = sub-list, `- ` bullet, `* Term: words`, blank line = paragraph) turned into
+  the page's HTML by `src/lib/constitution-text.js` (all escaped). Saved one row per part in league_settings `constitution:<article id>.<section
+  index>` (or `constitution:preamble`); add new sections at the END of an article so saved edits keep their place. The build reads the
+  edits from Supabase REST (constitution.astro + constitution.txt.ts, so the Football Gods get them after the next build) and the page lays
+  newer ones on at load. The Weekly Bonus list + scoring tables are not in that editor.
+  Money: `MONEY` + `POTS` in src/data/constitution.js build the dues list, money clauses, dues bar and cups. MONEY = MONEY_2026
+  for now (owner: dues change waits for 2027). MONEY_2027 (approved Dec 2026: playoffs 675/375/250, bonus $25 x 15 = 14 weeks +
+  Points Against paid Week 14, High Score $20 x 14, Dot Pot $5 x 4 x 14, Squid $150, Thanksgiving $90/$45 = $2,520) goes in when
+  the 2027 Constitution starts (also give Points Against its 'Week 14 · Season' label). A breakdown published from the dues calculator
+  (league_settings 'payouts', src/lib/payouts.js) wins once its season is the one being signed: `pickMoney` +
+  `buildConstitution(money)` in constitution.js, used by constitution.astro and constitution.txt.ts at build time.
+  Signatures (migration 027): 12 lines, commish first; draw (SVG path in a 600x240 box) or type your name in one of 4 free
+  script fonts (`src/data/signature-fonts.js`, `public/fonts/signatures/`, OFL/Apache); Redo own; commish Clear + Lock/Unlock
+  (`constitution-lock-<year>`). Search runs in the browser (`src/lib/constitution-search.js`). "Ask the Football Gods"
+  (owner's name for it) = Claude: a question (ends in ? or 4+ words) gets a "Get an answer" button; the Supabase Edge
+  Function `supabase/functions/ask-constitution/index.ts` reads `/constitution.txt` (`src/pages/constitution.txt.ts`) + the
+  commish's scoring and answers with Article/Section chips. Members only, from the league's monthly pool (migration 029), logged in
+  `ai_questions` (migration 028). The key is the Supabase secret ANTHROPIC_API_KEY (the owner sets it; never in chat or the
+  repo). Answers end with "The football gods can make mistakes." (owner: no "AI" label).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
@@ -412,7 +476,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
 - Drop-downs use ONE arrow everywhere: the solid rounded triangle from the Standings rows (DESIGN.md > Drop-down arrows).
-  Every (i) is the same button with the profile's drawn i (DESIGN.md > Info buttons).
+  Every (i) is the same button with the classic serif i from `src/lib/info-mark.js` (DESIGN.md > Info buttons).
 - Rules / explanations / formulas longer than a line go behind a small (i) info button (pop-up or drop-down),
   never as a block of text on the page (DESIGN.md > Rules and explanations go behind an (i)).
 

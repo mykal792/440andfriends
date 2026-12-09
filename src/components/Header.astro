@@ -108,7 +108,7 @@ try {
 .s4-word svg{display:block;width:100%;height:auto}
 /* the bar: flag only, never folds */
 .s4-sub{--H:var(--C)}
-.s4-sub + .s4-hdr-space{height:var(--C)}
+.s4-sub ~ .s4-hdr-space{height:var(--C)}  /* ~ not +: an inline script sits between them */
 .s4-hdr.s4-sub .s4-logo{width:var(--fw,74px);transform:none!important}
 .s4-hdr.s4-sub .s4-left,.s4-hdr.s4-sub .s4-right{transform:none!important}
 .s4-hdr.s4-sub .s4-hdr-bg{transform:none!important}
@@ -226,7 +226,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-nh button:hover{color:var(--ink)}
 .s4-nact{display:flex;gap:6px}
 .s4-nlist.s4-going a{transition:opacity .2s,transform .2s;opacity:0;transform:translateX(24px)}
-.s4-nlist{max-height:min(420px,60vh);overflow:auto;overscroll-behavior:contain}
+.s4-nlist{max-height:min(460px,64vh);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}   /* white gap between the mint (new) rows */
 .s4-nlist a{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:12px;color:var(--ink);text-decoration:none}
 .s4-nlist a:hover{background:#f3f3f1}
 .s4-nlist a.s4-unread{background:#effcf6}

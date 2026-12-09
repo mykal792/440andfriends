@@ -1,7 +1,7 @@
 ---
 // Payouts pop-up: what the playoffs and every season prize pay. Amounts come from the league's data
 // (440-data bonus-categories.json, dots.json, dk.json), never from this file. Any button with
-// [data-payouts] opens it. The live parts (Dot Pot left, DraftKings moves) refresh when it opens.
+// [data-payouts] opens it. The live part (DraftKings moves) refresh when it opens.
 import cats from '../data/live/bonus-categories.json';
 import dots0 from '../data/live/dots.json';
 import dk0 from '../data/live/dk.json';
@@ -13,6 +13,14 @@ import dkRaw from './icons/award-dk.svg?raw';
 import starRaw from './icons/high-score-star.svg?raw';
 import { DATA_URL } from '../data/pages.js';
 import { BONUS, SQUID, DOT_POT } from '../data/league.js';
+import season0 from '../data/live/season.json';
+import { fetchPayouts } from '../lib/payouts.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../lib/supabase-config.js';
+
+// the commish's published payouts (Settings > Commissioner > Dues calculator) win once their season has started
+const SEASON = season0?.season || 0;
+const pub0 = await fetchPayouts();
+const pub = pub0 && pub0.season <= SEASON ? pub0 : null;
 
 const uid = (s, p) => String(s).replace(/<[?]xml[^>]*>/, '').replace(/id="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
 const iconRaw = import.meta.glob('./bonus-art/week-*-icon.svg', { query: '?raw', import: 'default', eager: true });
@@ -20,32 +28,31 @@ const weeks = (cats.categories || []).map((c) => c.week);
 const money = (n) => (n == null ? '—' : `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`);
 const cents = (n) => (n < 1 ? `${Math.round(n * 100)}¢` : money(n));
 
-const places = cats.playoffs?.places || [];
+const places = pub ? pub.playoffs.map((amount) => ({ amount })) : (cats.playoffs?.places || []);
 const CUPS = [t1, t2, t3];
 // heights in trophy-shelf units: gold > silver > bronze, as on the shelves
 const CUP_H = [116.3, 98.9, 76.5];
 const PLACE = ['1st', '2nd', '3rd'];
-const squid = cats.awards?.squid_game?.amount;
+const squid = pub ? pub.squid : cats.awards?.squid_game?.amount;
 const nWeeks = weeks.length;
 const pot = dots0?.pot || {};
-const dotValue = pot.dot_value ?? DOT_POT.dotValue;
+const dotValue = pub ? pub.dot.amt : (pot.dot_value ?? DOT_POT.dotValue);
 const perMove = dk0?.tax_per_move;
 const moves0 = (dk0?.managers || []).reduce((a, m) => a + (m.moves || 0), 0);
 const wk = weeks.includes(13) ? 13 : weeks[0];
 const catArt = iconRaw[`./bonus-art/week-${wk}-icon.svg`] || '';
 
 const rows = [
-  SQUID.on && squid != null && { k: 'squid', art: uid(squidRaw, 'po-sq-'), name: 'Squid Game', note: 'Last one standing', amt: money(squid) },
-  BONUS.on && { k: 'cat', art: uid(catArt, 'po-c-'), name: 'Weekly Bonus', note: `${nWeeks} weeks, a new category each week`, amt: money(cats.category_amount), per: 'a week' },
-  BONUS.on && cats.high_score && { k: 'high', art: uid(starRaw, 'po-hs-'), name: 'High Score', note: 'Top score each week', amt: money(cats.high_score.amount), per: 'a week' },
-  DOT_POT.on && { k: 'dot', dots: DOT_POT.positions, name: 'Dot Pot', note: `${DOT_POT.positions.join(', ')} top starter each week`, amt: money(dotValue), per: 'a dot',
-    live: `<b data-po="left">${money(pot.remaining)}</b> of <span data-po="pot">${money(pot.total)}</span> left` },
+  SQUID.on && squid != null && { k: 'squid', art: uid(squidRaw, 'po-sq-'), name: 'Squid Game', note: 'Last one standing', amt: `<span data-po="squid">${money(squid)}</span>` },
+  BONUS.on && { k: 'cat', art: uid(catArt, 'po-c-'), name: 'Weekly Bonus', note: `${nWeeks} weeks, a new category each week`, amt: `<span data-po="cat">${money(pub ? pub.bonus.amt : cats.category_amount)}</span>`, per: 'a week' },
+  BONUS.on && cats.high_score && { k: 'high', art: uid(starRaw, 'po-hs-'), name: 'High Score', note: 'Top score each week', amt: `<span data-po="high">${money(pub ? pub.high.amt : cats.high_score.amount)}</span>`, per: 'a week' },
+  DOT_POT.on && { k: 'dot', dots: DOT_POT.positions, name: 'Dot Pot', note: `${DOT_POT.positions.join(', ')} top starter each week`, amt: `<span data-po="dot">${money(dotValue)}</span>`, per: 'a dot' },
   perMove != null && { k: 'dk', art: uid(dkRaw, 'po-dk-'), name: 'DraftKings', note: `${cents(perMove)} a waiver move`, amt: `<span data-po="dk">${money(moves0 * perMove)}</span>`, per: 'so far',
     live: `<b data-po="moves">${moves0}</b> moves this season` },
 ].filter(Boolean);
 const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
 ---
-<dialog class="po" id="payouts" aria-labelledby="po-h" data-url={DATA_URL}>
+<dialog class="po" id="payouts" aria-labelledby="po-h" data-url={DATA_URL} data-season={SEASON} data-sb={SUPABASE_URL} data-key={SUPABASE_PUBLISHABLE_KEY}>
   <div class="po-in">
     <header class="po-hd">
       <h2 id="po-h">Payouts</h2>
@@ -58,7 +65,7 @@ const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
           <div class="po-cup">
             <span class="po-cupi"><span style={`--h:${CUP_H[i]}`} set:html={uid(CUPS[i], `po-t${i}-`)}></span></span>
             <small>{PLACE[i]}</small>
-            <b>{money(p.amount)}</b>
+            <b data-po={`p${i}`}>{money(p.amount)}</b>
           </div>
         ))}
       </div>
@@ -90,10 +97,14 @@ const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
         const n = (d.managers || []).reduce((a: number, m: any) => a + (m.moves || 0), 0);
         if (d.tax_per_move != null) { set('moves', String(n)); set('dk', money(n * d.tax_per_move)); }
       }).catch(() => {});
-      fetch(`${url}dots.json`, { cache: 'no-store' }).then((r) => r.json()).then((d) => {
-        if (d.pot?.remaining != null) set('left', money(d.pot.remaining));
-        if (d.pot?.total != null) set('pot', money(d.pot.total));
-      }).catch(() => {});
+      // the commish's published payouts, once their season has started (same rule as the build)
+      fetch(`${dlg.dataset.sb}/rest/v1/league_settings?key=eq.payouts&select=value`, { headers: { apikey: dlg.dataset.key || '', Authorization: `Bearer ${dlg.dataset.key}` } })
+        .then((r) => r.json()).then((rows) => {
+          const p = rows?.[0]?.value;
+          if (!p || !(p.season <= +(dlg.dataset.season || 0)) || !Array.isArray(p.playoffs)) return;
+          p.playoffs.forEach((v: number, i: number) => set(`p${i}`, money(v)));
+          set('squid', money(p.squid)); set('cat', money(p.bonus.amt)); set('high', money(p.high.amt)); set('dot', money(p.dot.amt));
+        }).catch(() => {});
     };
     const open = () => { refresh(); dlg.showModal(); document.documentElement.classList.add('po-open'); };
     const close = () => dlg.close();
