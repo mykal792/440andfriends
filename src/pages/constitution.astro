@@ -55,7 +55,9 @@ const DUES = [
 ];
 const duesTotal = DUES.reduce((a, d) => a + d.amt, 0);
 const money = (n) => `$${n.toLocaleString('en-US')}`;
-const CUPS = [t1, t2, t3]; const CUP_H = [116.3, 98.9, 76.5];
+// the cups without their YEAR plate (dark rounded box + its word): a plain brown base here
+const plain = (svg) => svg.replace(/<rect[^>]*rx="[^"]*"[^>]*fill:#2[01]1?[0-9a-f]+;?"\s*\/>/g, '').replace(/<text[^>]*class="tr-yr"[^>]*>[^<]*<\/text>/g, '');
+const CUPS = [t1, t2, t3].map(plain); const CUP_H = [116.3, 98.9, 76.5];
 const places = cats.playoffs?.places || [];
 
 // a section's art: 'side' art sits left of the words in a card; 'wide' art sits under them
