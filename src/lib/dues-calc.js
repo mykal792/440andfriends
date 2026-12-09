@@ -186,6 +186,7 @@ function update() {
   const P = places(), seasonAmt = season(), total = S.pool + seasonAmt;
   const dues = total / S.teams;
   put('dues', Number.isInteger(Math.round(dues * 100) / 100) ? Math.round(dues) : dues.toFixed(2));
+  { const i = box.querySelector('[data-f="dues"]'); i.style.width = `${Math.max(2, i.value.length) + 0.3}ch`; }  // hug the number so it centers
   put('pool', S.pool);
   P.forEach((d, i) => put(`pl.${i}`, d));
   el('teams').textContent = S.teams;
