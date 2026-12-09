@@ -153,6 +153,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   RPS notice opens that match's pop-up on the page you're on (`src/lib/rps-quick.js` loads rps.js in pop-up-only mode,
   data-quick; `window.S4Rps.open(id)`). Other notices save the read before leaving the page. The header remembers the
   signed-in member per device (localStorage `s4-me`, inline script after the header) so LOG IN doesn't flash.
+  The bell list has a 6px white gap between rows so the mint (new) rows stand apart.
 - `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
   4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
