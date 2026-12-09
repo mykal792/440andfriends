@@ -7,13 +7,15 @@
 // league_settings 'payouts' (src/lib/payouts.js), which the Payouts pop-up and the Constitution read.
 // Starting numbers + the "now" comparison: DUES in src/data/league.js.
 import { DUES, BONUS, SQUID, DOT_POT } from '../data/league.js';
-import { MONEY, CONSTITUTION } from '../data/constitution.js';
+import * as CON from '../data/constitution.js';
 import { sb } from './supabase.js';
 import { PAYOUT_KEY, loadPayouts } from './payouts.js';
 
 const KEY = 'dues-calc';
 // where it starts: the agreed money (the Constitution's MONEY)
-const YEAR = MONEY.season ?? CONSTITUTION.season + 1;
+// the next season's agreed money (MONEY_2027 once the Constitution keeps both years; MONEY before that)
+const MONEY = CON.MONEY_2027 || CON.MONEY;
+const YEAR = MONEY.season ?? CON.CONSTITUTION.season + 1;
 const PLAN = { label: `${YEAR} plan`, season: YEAR, teams: MONEY.teams, dues: MONEY.dues, playoffs: [...MONEY.playoffs],
   bonus: { amt: MONEY.bonus.amt, weeks: MONEY.bonus.n }, high: { ...MONEY.high }, dot: { ...MONEY.dot }, squid: MONEY.squid, tg: [...MONEY.tg] };
 const NPOS = DOT_POT.positions.length;
