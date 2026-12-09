@@ -17,18 +17,30 @@ const rom = marked(['i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.', 'vii.']);
 const nums = marked(Array.from({ length: 12 }, (_, i) => `${i + 1}.`));
 const dash = (...xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
-// The money, agreed Dec 2026 for the 2027 season (12 teams x $210 = $2,520). The words below and the page's dues bar
-// and cups are built from these numbers, so change them here. (The dues calculator in Settings is to publish these to
-// Supabase league_settings 'payouts'; once it does, the page should read that instead.)
-export const MONEY = {
+// The money. MONEY = the season on the page (2026: 10 teams x $210 = $2,100). The words below and the page's dues bar
+// and cups are built from these numbers. MONEY_2027 = what the owner approved in Dec 2026 for next season (12 x $210 =
+// $2,520; High Score + Dot Pot over 14 regular-season weeks, Points Against paid in Week 14): switch MONEY to it when the
+// 2027 Constitution starts. (The dues calculator in Settings is to publish these to Supabase league_settings 'payouts';
+// once it does, the page should read that instead.)
+export const MONEY_2026 = {
+  dues: 210, teams: 10,
+  playoffs: [500, 300, 200],
+  bonus: { amt: 25, n: 15 },
+  high: { amt: 15, weeks: 15 },
+  dot: { amt: 5, weeks: 15 },         // 4 positions a week
+  squid: 100,
+  tg: [75, 25],                       // Thanksgiving DraftKings 1st / 2nd
+};
+export const MONEY_2027 = {
   dues: 210, teams: 12,
   playoffs: [675, 375, 250],
   bonus: { amt: 25, n: 15 },          // 14 weekly categories + Points Against (paid in Week 14)
   high: { amt: 20, weeks: 14 },
-  dot: { amt: 5, weeks: 14 },         // 4 positions a week
+  dot: { amt: 5, weeks: 14 },
   squid: 150,
-  tg: [90, 45],                       // Thanksgiving DraftKings 1st / 2nd
+  tg: [90, 45],
 };
+export const MONEY = MONEY_2026;
 const usd = (n) => `$${n.toLocaleString('en-US')}`;
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen'];
@@ -166,7 +178,7 @@ export const CONSTITUTION = {
             [12, 'One-Two Punch', 'Highest combined total of your RB1 and RB2 positions'],
             [13, 'Pick Six', 'Most points by active defense'],
             [14, 'Tighty Whities', 'Most points by an active tight end'],
-            [15, 'Points Against', 'Team with the highest season total points against', 'Week 14 · Season'],
+            [15, 'Points Against', 'Team with the highest season total points against'],  // 2027: add 'Week 14 · Season' as a 4th item
           ] },
         { h: '(b) Squid Game', id: 'squid-game', art: 'squid', html: '' },
         { h: 'General rules', html: P('Squid Game is the League\'s season-long elimination competition conducted concurrently with the regular fantasy football season. Participation shall be mandatory for all league members. Beginning in Week 4 of the regular season, one (1) active Squid Game participant shall be eliminated each week in accordance with the provisions set forth herein, including the Redemption Duel procedures described below. This process shall continue until only two (2) participants remain. The remaining participants shall compete head-to-head during Week 14, with the higher-scoring team being declared the Squid Game Champion. The Squid Game Champion shall receive the prize established by the League for that season.') },
