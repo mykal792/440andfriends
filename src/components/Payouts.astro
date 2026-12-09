@@ -1,7 +1,7 @@
 ---
 // Payouts pop-up: what the playoffs and every season prize pay. Amounts come from the league's data
 // (440-data bonus-categories.json, dots.json, dk.json), never from this file. Any button with
-// [data-payouts] opens it. The live parts (Dot Pot left, DraftKings moves) refresh when it opens.
+// [data-payouts] opens it. The live part (DraftKings moves) refresh when it opens.
 import cats from '../data/live/bonus-categories.json';
 import dots0 from '../data/live/dots.json';
 import dk0 from '../data/live/dk.json';
@@ -38,8 +38,7 @@ const rows = [
   SQUID.on && squid != null && { k: 'squid', art: uid(squidRaw, 'po-sq-'), name: 'Squid Game', note: 'Last one standing', amt: money(squid) },
   BONUS.on && { k: 'cat', art: uid(catArt, 'po-c-'), name: 'Weekly Bonus', note: `${nWeeks} weeks, a new category each week`, amt: money(cats.category_amount), per: 'a week' },
   BONUS.on && cats.high_score && { k: 'high', art: uid(starRaw, 'po-hs-'), name: 'High Score', note: 'Top score each week', amt: money(cats.high_score.amount), per: 'a week' },
-  DOT_POT.on && { k: 'dot', dots: DOT_POT.positions, name: 'Dot Pot', note: `${DOT_POT.positions.join(', ')} top starter each week`, amt: money(dotValue), per: 'a dot',
-    live: `<b data-po="left">${money(pot.remaining)}</b> of <span data-po="pot">${money(pot.total)}</span> left` },
+  DOT_POT.on && { k: 'dot', dots: DOT_POT.positions, name: 'Dot Pot', note: `${DOT_POT.positions.join(', ')} top starter each week`, amt: money(dotValue), per: 'a dot' },
   perMove != null && { k: 'dk', art: uid(dkRaw, 'po-dk-'), name: 'DraftKings', note: `${cents(perMove)} a waiver move`, amt: `<span data-po="dk">${money(moves0 * perMove)}</span>`, per: 'so far',
     live: `<b data-po="moves">${moves0}</b> moves this season` },
 ].filter(Boolean);
@@ -89,10 +88,6 @@ const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
       fetch(`${url}dk.json`, { cache: 'no-store' }).then((r) => r.json()).then((d) => {
         const n = (d.managers || []).reduce((a: number, m: any) => a + (m.moves || 0), 0);
         if (d.tax_per_move != null) { set('moves', String(n)); set('dk', money(n * d.tax_per_move)); }
-      }).catch(() => {});
-      fetch(`${url}dots.json`, { cache: 'no-store' }).then((r) => r.json()).then((d) => {
-        if (d.pot?.remaining != null) set('left', money(d.pot.remaining));
-        if (d.pot?.total != null) set('pot', money(d.pot.total));
       }).catch(() => {});
     };
     const open = () => { refresh(); dlg.showModal(); document.documentElement.classList.add('po-open'); };

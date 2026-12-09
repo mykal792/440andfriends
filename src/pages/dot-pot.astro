@@ -44,13 +44,13 @@ const left = META.weeks - META.settled;
       <div class="dp-bhd">
         <h2 class="dp-h2">{META.year} Leaderboard</h2>
         <div class="dp-potrow">
-          <span class="dp-pot"><b>${META.left}</b> left of ${META.total}</span>
+          <span class="dp-pot"><b>${META.dotValue}</b> a dot</span>
           <button class="ib" type="button" aria-expanded="false" aria-controls="dp-how" aria-label="How the Dot Pot works" set:html={I_MARK}></button>
         </div>
       </div>
       <div class="ib-box" id="dp-how" hidden>
         <p>Every week, ${META.dotValue} goes to whoever started the highest-scoring {POS.slice(0, -1).join(', ')} and {POS.at(-1)} in the league. That's a dot.</p>
-        <p>{META.weeks} weeks × {POS.length} positions × ${META.dotValue} = a ${META.total} pot. A tie gives each of them the dot.</p>
+        <p>A tie goes to the higher team score that week; only an equal team score splits the dot.</p>
         <p>Bench points don't count. A week counts once the commish settles it.</p>
       </div>
       <div class="dp-head dp-grid">
@@ -108,7 +108,7 @@ const left = META.weeks - META.settled;
           </div>
         </div>
       ))}
-      {left > 0 && <p class="dp-foot">{left === 1 ? `Week ${META.weeks} still to come` : `Weeks ${META.settled + 1}–${META.weeks} still to come`} · ${META.left} left in the pot</p>}
+      {left > 0 && <p class="dp-foot">{left === 1 ? `Week ${META.weeks} still to come` : `Weeks ${META.settled + 1}–${META.weeks} still to come`}</p>}
     </section>
   </div>
 </Base>

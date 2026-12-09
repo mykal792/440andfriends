@@ -6,7 +6,7 @@ import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import seasons from '../data/live/seasons.json';
 import cats from '../data/live/bonus-categories.json';
-import { CONSTITUTION } from '../data/constitution.js';
+import { CONSTITUTION, MONEY, POTS } from '../data/constitution.js';
 import { applyEdits, fetchEdits } from '../lib/constitution-text.js';
 import { allMembers, FULL_NAMES, NEW_MEMBERS } from '../data/members.js';
 import { COMMISH, DOT_POT } from '../data/league.js';
@@ -53,15 +53,15 @@ const weekArt = (wk) => uid(catIcons[`../components/bonus-art/week-${wk}-icon.sv
 // colors = the profile money bar's (playoffs green, bonuses red, high score blue, Dot Pot gold,
 // Squid pink, DraftKings orange), so a part of the money wears the same color everywhere
 const DUES = [
-  { k: 'Playoffs', amt: 1000, c: '#2eb57b' }, { k: 'Weekly Bonus', amt: 375, c: '#ed402e' }, { k: 'Dot Pot', amt: 300, c: '#f6c835' },
-  { k: 'High Score', amt: 225, c: '#0c9bd7' }, { k: 'Squid Game', amt: 100, c: '#fb287e' }, { k: 'Thanksgiving DK', amt: 100, c: '#f4862c' },
+  { k: 'Playoffs', amt: POTS.playoffs, c: '#2eb57b' }, { k: 'Weekly Bonus', amt: POTS.bonus, c: '#ed402e' }, { k: 'Dot Pot', amt: POTS.dot, c: '#f6c835' },
+  { k: 'High Score', amt: POTS.high, c: '#0c9bd7' }, { k: 'Squid Game', amt: POTS.squid, c: '#fb287e' }, { k: 'Thanksgiving DK', amt: POTS.tg, c: '#f4862c' },
 ];
 const duesTotal = DUES.reduce((a, d) => a + d.amt, 0);
 const money = (n) => `$${n.toLocaleString('en-US')}`;
 // the cups without their YEAR plate (dark rounded box + its word): a plain brown base here
 const plain = (svg) => svg.replace(/<rect[^>]*rx="[^"]*"[^>]*fill:#2[01]1?[0-9a-f]+;?"\s*\/>/g, '').replace(/<text[^>]*class="tr-yr"[^>]*>[^<]*<\/text>/g, '');
 const CUPS = [t1, t2, t3].map(plain); const CUP_H = [116.3, 98.9, 76.5];
-const places = cats.playoffs?.places || [];
+const places = MONEY.playoffs.map((amount) => ({ amount }));
 
 // a section's art: 'side' art sits left of the words in a card; 'wide' art sits under them
 const SIDE = { dk: 1, high: 1, dotpot: 1, trophy: 1, plate: 1, squid: 1, weekly: 1 };
@@ -148,7 +148,7 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
               ))}
               {g.card === 'weekly' && g.list[0].weeks && (
                 <ol class="cn-weeks">
-                  {g.list[0].weeks.map(([wk, name, what]) => <li><span class="cn-wi" set:html={weekArt(wk)}></span><span><small>Week {wk}</small><b>{name}</b><em>{what}</em></span></li>)}
+                  {g.list[0].weeks.map(([wk, name, what, when]) => <li><span class="cn-wi" set:html={weekArt(wk)}></span><span><small>{when || `Week ${wk}`}</small><b>{name}</b><em>{what}</em></span></li>)}
                 </ol>
               )}
             </div>

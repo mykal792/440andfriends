@@ -20,7 +20,7 @@ export async function GET() {
     for (const s of a.sections) {
       if (s.h) out.push(`## ${s.h}`);
       if (s.html) out.push(text(s.html));
-      if (s.weeks) out.push(...s.weeks.map(([w, name, what]) => `- Week ${w}: ${name} (${what})`));
+      if (s.weeks) out.push(...s.weeks.map(([w, name, what, when]) => `- ${when || `Week ${w}`}: ${name} (${what})`));
       if (s.art === 'scoring') out.push('{{SCORING}}');
     }
   }

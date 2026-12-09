@@ -326,7 +326,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
   `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
-  row opens to the dots won + Full Profile; pot pill + (i) rules beside its title. Week by week: newest first, each winner with a
+  row opens to the dots won + Full Profile; "$5 a dot" pill + (i) rules beside its title (no pot total / what's left, owner Dec 2026). Week by week: newest first, each winner with a
   thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
@@ -343,7 +343,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
   (trophy-1/2/3 cups standing on one line at their shelf sizes, gold > silver > bronze, CUP_H 116.3/98.9/76.5
   shelf units x --k; owner tried the black league trophy and preferred the cups) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
-  Dot Pot four position dots + "$X of $Y left" from dots.json, DraftKings 50¢ a move x every manager's moves from dk.json =
+  Dot Pot four position dots + "$5 a dot" (owner: no countdown of what's left), DraftKings 50¢ a move x every manager's moves from dk.json =
   "so far"). Amounts from 440-data bonus-categories.json / dots.json / dk.json (synced), live parts re-fetched on open.
   Any [data-payouts] opens it: the home Bonus "Payout" pill, and a mint $ circle right after the Standings title (all sizes; the tab switch stays where it was).
 - `src/data/league.js` — league settings (start of the one settings place; SQUID for now).
@@ -393,6 +393,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   index>` (or `constitution:preamble`); add new sections at the END of an article so saved edits keep their place. The build reads the
   edits from Supabase REST (constitution.astro + constitution.txt.ts, so the Football Gods get them after the next build) and the page lays
   newer ones on at load. The Weekly Bonus list + scoring tables are not in that editor.
+  Money (2027, owner Dec 2026): `MONEY` + `POTS` in src/data/constitution.js (dues, playoffs 675/375/250, bonus $25 x 15 =
+  14 weeks + Points Against paid Week 14, High Score $20 x 14, Dot Pot $5 x 4 x 14, Squid $150, Thanksgiving $90/$45 = $2,520);
+  the dues list, money clauses, dues bar and cups are built from it. The dues calculator thread will publish league_settings
+  'payouts' (src/lib/payouts.js); point the Constitution at that once it's on main.
   Signatures (migration 027): 12 lines, commish first; draw (SVG path in a 600x240 box) or type your name in one of 4 free
   script fonts (`src/data/signature-fonts.js`, `public/fonts/signatures/`, OFL/Apache); Redo own; commish Clear + Lock/Unlock
   (`constitution-lock-<year>`). Search runs in the browser (`src/lib/constitution-search.js`). "Ask the Football Gods"

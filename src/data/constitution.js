@@ -17,6 +17,27 @@ const rom = marked(['i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.', 'vii.']);
 const nums = marked(Array.from({ length: 12 }, (_, i) => `${i + 1}.`));
 const dash = (...xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
+// The money, agreed Dec 2026 for the 2027 season (12 teams x $210 = $2,520). The words below and the page's dues bar
+// and cups are built from these numbers, so change them here. (The dues calculator in Settings is to publish these to
+// Supabase league_settings 'payouts'; once it does, the page should read that instead.)
+export const MONEY = {
+  dues: 210, teams: 12,
+  playoffs: [675, 375, 250],
+  bonus: { amt: 25, n: 15 },          // 14 weekly categories + Points Against (paid in Week 14)
+  high: { amt: 20, weeks: 14 },
+  dot: { amt: 5, weeks: 14 },         // 4 positions a week
+  squid: 150,
+  tg: [90, 45],                       // Thanksgiving DraftKings 1st / 2nd
+};
+const usd = (n) => `$${n.toLocaleString('en-US')}`;
+const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen'];
+const words = (n) => NUM[n] || String(n);
+export const POTS = {
+  playoffs: sum(MONEY.playoffs), bonus: MONEY.bonus.amt * MONEY.bonus.n, high: MONEY.high.amt * MONEY.high.weeks,
+  dot: MONEY.dot.amt * 4 * MONEY.dot.weeks, squid: MONEY.squid, tg: sum(MONEY.tg),
+};
+
 export const CONSTITUTION = {
   season: 2026,
   agreed: '2026-08-21',
@@ -116,7 +137,7 @@ export const CONSTITUTION = {
       sections: [
         { art: 'dues', html:
           cl(1, P('The annual entry fee for participation in the 440 &amp; Friends Fantasy Football League is hereby established at Two Hundred Ten Dollars ($210.00 USD) per team. League dues shall be paid via PayPal prior to the commencement of the regular season. Any proposed increase to the annual league dues must be submitted for a league vote and approved prior to the commencement of the applicable fantasy season. No increase in league dues shall take effect during an active season. Unless otherwise approved by league vote, any increase in league dues shall be allocated to the League\'s playoff prize pool and bonus/Squid Game prize pools on an alternating basis. The allocation of league dues is as follows:'),
-            dash('Playoff pool: $1,000', 'Squid Game: $100', 'Thanksgiving DraftKings: $100 ($75 to 1st, $25 to 2nd)', 'Weekly Bonus pool: $375', 'Weekly High score: $225', 'The Dot Pot: $300')) },
+            dash(`Playoff pool: ${usd(POTS.playoffs)}`, `Squid Game: ${usd(POTS.squid)}`, `Thanksgiving DraftKings: ${usd(POTS.tg)} (${usd(MONEY.tg[0])} to 1st, ${usd(MONEY.tg[1])} to 2nd)`, `Weekly Bonus pool: ${usd(POTS.bonus)}`, `Weekly High score: ${usd(POTS.high)}`, `The Dot Pot: ${usd(POTS.dot)}`)) },
         { html: cl(2, P('Failure to submit league dues will result in suspension or removal from the league.')) },
       ],
     },
@@ -129,7 +150,7 @@ export const CONSTITUTION = {
             P('Bonus categories and subcategories can adjust in format and/or payout from year to year with league majority vote approval. All changes must be agreed upon before the start of the regular season. All bonus cash will be paid out at the end of each season.')) },
         { h: 'Ties', html:
           cl(2, P('A tie for a Weekly Bonus category or a Dot Pot position goes to the team with the higher team fantasy score that week. Only if the team scores are also equal is the prize split. A tie for the Weekly High Score is split.')) },
-        { h: '(a) Weekly Bonus', id: 'weekly-bonus', art: 'weekly', html: P('$25 bonus prizes will be awarded for the following weekly categories:'),
+        { h: '(a) Weekly Bonus', id: 'weekly-bonus', art: 'weekly', html: P(`${usd(MONEY.bonus.amt)} bonus prizes will be awarded for the following weekly categories:`),
           weeks: [
             [1, 'Bench Warmer', 'Single highest scoring non-starter'],
             [2, 'Match-up Blues', 'Highest score in a loss'],
@@ -145,7 +166,7 @@ export const CONSTITUTION = {
             [12, 'One-Two Punch', 'Highest combined total of your RB1 and RB2 positions'],
             [13, 'Pick Six', 'Most points by active defense'],
             [14, 'Tighty Whities', 'Most points by an active tight end'],
-            [15, 'Points Against', 'Team with the highest season total points against'],
+            [15, 'Points Against', 'Team with the highest season total points against', 'Week 14 · Season'],
           ] },
         { h: '(b) Squid Game', id: 'squid-game', art: 'squid', html: '' },
         { h: 'General rules', html: P('Squid Game is the League\'s season-long elimination competition conducted concurrently with the regular fantasy football season. Participation shall be mandatory for all league members. Beginning in Week 4 of the regular season, one (1) active Squid Game participant shall be eliminated each week in accordance with the provisions set forth herein, including the Redemption Duel procedures described below. This process shall continue until only two (2) participants remain. The remaining participants shall compete head-to-head during Week 14, with the higher-scoring team being declared the Squid Game Champion. The Squid Game Champion shall receive the prize established by the League for that season.') },
@@ -187,9 +208,9 @@ export const CONSTITUTION = {
           'In the event any circumstance, dispute, ambiguity, or unforeseen situation arises that is not expressly addressed by the provisions of this Section, the Commissioner shall have the authority to interpret and administer these rules in a manner consistent with the intent of the Squid Game competition and the League Constitution.',
           'Any ruling or interpretation made by the Commissioner pursuant to this Section shall be subject to review in accordance with Article I, Section 5 of the 440 &amp; Friends League Constitution.') },
         { h: '(c) Week 18 DraftKings Challenge', id: 'draftkings', art: 'dk', html: P('Throughout the season, add/drops will cost 50¢ a piece. After the post-season has come to a close, team managers\' transactions will be tallied, and dues will be collected via Venmo for a one-week winner-take-all daily fantasy challenge hosted by DraftKings.') },
-        { h: '(d) Weekly High Score', id: 'high-score', art: 'high', html: P('$15 Bonus prize will be awarded each week to the team with the highest fantasy score.') },
-        { h: '(e) Thanksgiving DraftKings Challenge', id: 'thanksgiving', art: 'thanksgiving', html: P('Effective with the 2026 season, the League shall conduct an annual Thanksgiving DraftKings Contest. Participation shall be funded through league dues and shall be available to league members only. The contest shall be based on the NFL Thanksgiving Day games, with prize payouts of $75 to the first-place finisher and $25 to the second-place finisher. The Commissioner shall create the contest and distribute the invitation to all league members prior to the commencement of the Thanksgiving Day games. Each league member shall be solely responsible for accepting the invitation and entering the contest through the DraftKings application prior to the published contest entry deadline. Any member who fails to enter the contest before the deadline shall forfeit their eligibility to participate and shall not be entitled to a refund, replacement entry, or any portion of the prize pool.') },
-        { h: '(f) The Dot Pot', id: 'dot-pot', art: 'dotpot', html: P('$5 bonus prizes will be awarded each week to the manager whose starting lineup includes the highest-scoring player at each of the following four positions: Quarterback, Running Back, Wide Receiver, and Tight End. Up to four Dot Pot bonuses ($20 total) may be awarded in a given week. Only points scored by players in starting lineup positions shall count toward Dot Pot; bench player performances are not eligible. Dot Pot shall be funded by a season-long buy-in of $30 per manager, for a total season pot of $300 (four positions, $5 per position, across fifteen regular-season weeks). Dot Pot winners for a given week shall not be determined until that week\'s results are final.') },
+        { h: '(d) Weekly High Score', id: 'high-score', art: 'high', html: P(`${usd(MONEY.high.amt)} Bonus prize will be awarded each week of the regular season (Weeks 1-${MONEY.high.weeks}) to the team with the highest fantasy score.`) },
+        { h: '(e) Thanksgiving DraftKings Challenge', id: 'thanksgiving', art: 'thanksgiving', html: P(`Effective with the 2026 season, the League shall conduct an annual Thanksgiving DraftKings Contest. Participation shall be funded through league dues and shall be available to league members only. The contest shall be based on the NFL Thanksgiving Day games, with prize payouts of ${usd(MONEY.tg[0])} to the first-place finisher and ${usd(MONEY.tg[1])} to the second-place finisher. The Commissioner shall create the contest and distribute the invitation to all league members prior to the commencement of the Thanksgiving Day games. Each league member shall be solely responsible for accepting the invitation and entering the contest through the DraftKings application prior to the published contest entry deadline. Any member who fails to enter the contest before the deadline shall forfeit their eligibility to participate and shall not be entitled to a refund, replacement entry, or any portion of the prize pool.`) },
+        { h: '(f) The Dot Pot', id: 'dot-pot', art: 'dotpot', html: P(`${usd(MONEY.dot.amt)} bonus prizes will be awarded each week to the manager whose starting lineup includes the highest-scoring player at each of the following four positions: Quarterback, Running Back, Wide Receiver, and Tight End. Up to four Dot Pot bonuses (${usd(MONEY.dot.amt * 4)} total) may be awarded in a given week, over the ${words(MONEY.dot.weeks)} regular-season weeks. Only points scored by players in starting lineup positions shall count toward Dot Pot; bench player performances are not eligible. Dot Pot winners for a given week shall not be determined until that week's results are final.`) },
       ],
     },
     {
@@ -223,7 +244,7 @@ export const CONSTITUTION = {
           cl(4, P('Matchups that end in a tie are recorded as a tie with the exception of playoff and Championship matches. Tiebreakers for playoffs are determined by, \'Best regular-season record vs. opponent wins.\'', 'The win will be awarded to the team with the best overall matchup winning percentage against opponent during the regular season.')) },
         { h: 'Payout', id: 'payout', art: 'cups', html:
           cl(5, P('Payouts are to be made by the Commissioner no more than one week after the conclusion of the Week 18 Daily Fantasy Challenge.', 'Payouts shall be made as follows:'),
-            dash('1st place - $500', '2nd place - $300', '3rd place - $200')) },
+            dash(...MONEY.playoffs.map((a, i) => `${['1st', '2nd', '3rd'][i]} place - ${usd(a)}`))) },
         { h: 'Trophy', art: 'trophy', html:
           cl(6, P('The winner of the 440 &amp; Friends Fantasy Football League will be presented with the league trophy at the draft before the start of the season. The winner of the previous season is responsible for safely transporting and/or delivering the trophy to the draft. The team manager who finishes in 11th place will be responsible for paying for the champion\'s plaque that will be applied to the trophy.')) },
         { h: 'The Plate', art: 'plate', html:
