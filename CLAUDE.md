@@ -86,6 +86,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Reactions (heart, laugh, up, down, fire, dead, haha, bang; migration 014; the same set in chat) are the site's own drawings in
   `src/lib/updates/reactions.js`, stored in `likes.reaction` (one per member per
   post/poll/comment). Comment replies are one level deep (`comments.parent_id`).
+- `src/components/AskGods.astro` + `src/lib/ask-league.js` — home "Ask the Football Gods" bar (league stats Q&A), moved under the
+  "2026 Fantasy Season" title (above What's new) by the script in index.astro. The label sits ON the box's top stroke (centered on
+  it, round caps where the stroke stops, quiet (i) that opens what it can / can't answer). Placeholder = one of 10 sample questions,
+  picked at random per page load (`SAMPLES`). Answers: Supabase Edge Function `supabase/functions/ask-league/index.ts` (the owner
+  deploys it by pasting; same ANTHROPIC_API_KEY secret, `ai_questions` feature 'league', shares the 20-a-day limit). It reads
+  `/league-book.txt` (`src/pages/league-book.txt.ts` + `src/lib/league-book.js`): every game, head-to-head, season standings,
+  Hall of Records (440-data records.json), money (past-bank), every draft pick, NFL players' points in league scoring (440-data
+  history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
@@ -465,7 +473,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
 - Hovers/highlights: mint or a mint tint with charcoal on it, never the dark green; hover
   only on mouse devices.
 - Drop-downs use ONE arrow everywhere: the solid rounded triangle from the Standings rows (DESIGN.md > Drop-down arrows).
-  Every (i) is the same button with the profile's drawn i (DESIGN.md > Info buttons).
+  Every (i) is the same button with the classic serif i from `src/lib/info-mark.js` (DESIGN.md > Info buttons).
 - Rules / explanations / formulas longer than a line go behind a small (i) info button (pop-up or drop-down),
   never as a block of text on the page (DESIGN.md > Rules and explanations go behind an (i)).
 

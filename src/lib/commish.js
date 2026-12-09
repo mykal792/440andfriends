@@ -22,12 +22,13 @@ import { SCORING, loadScoring } from './scoring.js';
 import { CONSTITUTION } from '../data/constitution.js';
 import { drawDues } from './dues-calc.js';
 import { EDIT_PREFIX, FORMAT, htmlToText, loadEdits, sectionKey } from './constitution-text.js';
+import { I_MARK } from './info-mark.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const POS = DOT_POT.positions;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DROP = '<svg class="cm-drop" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 
 let root, started = false;
 

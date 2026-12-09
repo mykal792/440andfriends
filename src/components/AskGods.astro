@@ -1,15 +1,16 @@
 ---
+import { I_MARK } from '../lib/info-mark.js';
 // "Ask the Football Gods" on the home page: one question box for league stats, history, records, drafts and
 // fantasy questions tied to the league. Answers come from Claude (Supabase Edge Function ask-league, which
 // reads /league-book.txt). Members only; the daily allowance is shared with the Constitution's box.
 // index.astro moves it up under the "2026 Fantasy Season" title, above What's new. Browser code: src/lib/ask-league.js.
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <section class="ag" id="ag" aria-label="Ask the Football Gods">
   <form class="ag-form" id="agForm" autocomplete="off">
-    <span class="ag-tag">Ask the Football Gods<button type="button" class="ag-i" id="agI" aria-label="What the football gods can answer" aria-expanded="false" aria-controls="agInfo" set:html={I_MARK} /></span>
-    <input type="text" name="q" id="agQ" maxlength="400" placeholder="Most wins against Hayden? Best draft pick ever?" aria-label="Ask the Football Gods a question about the league" enterkeyhint="send" />
+    <span class="ag-tag"><span>Ask the Football Gods</span><button type="button" class="ag-i" id="agI" aria-label="What the football gods can answer" aria-expanded="false" aria-controls="agInfo" set:html={I_MARK} /></span>
+    <input type="text" name="q" id="agQ" maxlength="400" placeholder="Ask about the league" aria-label="Ask the Football Gods a question about the league" enterkeyhint="send" />
     <button type="submit" class="ag-go" aria-label="Ask"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" /></svg></button>
   </form>
   <div class="ag-info" id="agInfo" hidden>
@@ -41,9 +42,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <style is:global>
 .ag{--ink:#333333;--g6:#6f6f6c;max-width:760px;margin:0 auto;font-family:'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
 .ag *{box-sizing:border-box}
-.ag-form{position:relative;display:flex;align-items:center;height:60px;padding:0 7px 0 22px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;transition:border-color .2s}
-.ag-form:focus-within{border-color:#8aebc1}
-.ag-tag{position:absolute;left:22px;top:-12px;display:flex;align-items:center;gap:7px;padding:0 4px 0 8px;background:#fff;font:400 11px/1.3 'Rotundo 440',ui-sans-serif,system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.ag-form{--line:#e4e4e4;position:relative;display:flex;align-items:center;height:60px;padding:0 7px 0 22px;border:3px solid var(--line);border-radius:999px;background:#fff;transition:border-color .2s}
+.ag-form:focus-within{--line:#8aebc1}
+.ag-tag{--h:17px;position:absolute;left:32px;top:calc(-1.5px - var(--h) / 2);height:var(--h);display:flex;align-items:center;gap:6px;padding:0 7px 0 8px;background:#fff;font:400 11px/1 'Rotundo 440',ui-sans-serif,system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+/* the stroke stops with round caps on both sides of the label */
+.ag-tag::before,.ag-tag::after{content:'';position:absolute;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:var(--line);transition:background .2s}
+.ag-tag::before{left:0}.ag-tag::after{left:100%}
+.ag-tag>span{display:block;transform:translateY(.4px)}
 .ag-form input{flex:1;min-width:0;height:100%;padding:0 12px 0 0;border:0;background:none;font:500 16px/1 inherit;font-family:inherit;color:var(--ink);-webkit-appearance:none;appearance:none}
 .ag-form input::placeholder{color:#9a9a97}
 .ag-form input:focus{outline:none}
@@ -74,7 +79,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .ag-i[aria-expanded=true]{background:var(--ink);color:#fff}
 .ag-i:focus{outline:none}.ag-i:focus-visible{box-shadow:0 0 0 3px #8aebc1}
 @media (hover:hover){.ag-i:hover{background:#8aebc1;color:var(--ink)}}
-.ag-tag{gap:6px}
 .ag-info{position:relative;margin-top:12px;padding:16px 52px 16px 20px;border-radius:22px;background:#f4f4f3;font-size:14px;line-height:1.45}
 .ag-info[hidden]{display:none}
 .ag-info .ag-x{background:#fff}
@@ -86,10 +90,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 /* phones: the home stack is laid out at 290px and zoomed up, so sizes here are in that world */
 @media (max-width:600px){
   .ag-form{height:48px;padding:0 5px 0 15px}
-  .ag-tag{left:14px;top:-10px;gap:5px;font-size:9px;padding:0 3px 0 6px}
+  .ag-tag{--h:13px;left:25px;gap:4px;font-size:9px;padding:0 5px 0 6px}
+  .ag-tag>span{padding-top:1px;transform:translateY(.28px)}
   .ag-i{width:13px;height:13px}
   .ag-i svg{width:5.5px;height:5.5px}
-  .ag-tag{gap:4px}
   .ag-info{margin-top:9px;padding:12px 38px 12px 14px;border-radius:16px;font-size:11px}
   .ag-ih{font-size:9.5px}
   .ag-info ul{padding-left:14px;margin-bottom:9px}

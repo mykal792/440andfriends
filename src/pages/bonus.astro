@@ -10,6 +10,7 @@
 //   matchups.json         every regular-season score since the league began (weekly high scores)
 // The live races refresh in the browser every minute. The home Bonus buttons link to #categories, #past-champs.
 import Base from '../layouts/Base.astro';
+import { I_MARK } from '../lib/info-mark.js';
 import WeeklyWinners from '../components/WeeklyWinners.astro';
 import season from '../data/live/season.json';
 import matchups from '../data/live/matchups.json';
@@ -162,7 +163,7 @@ const who = (keys) => keys.map((k) => link(k, esc(nameOf(k)))).join(' & ');
 const catBoard = liveOn ? board(live.category, catNow, icon(live.week), { id: 'cat', have: HAVE, link }) : '';
 const highBoard = liveOn ? board(highRace, highNow, STAR, { id: 'high', have: HAVE, link }) : '';
 
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 const info = (id, label) => `<button class="ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${I_MARK}</button>`;
 const f2 = (n) => Number(n).toFixed(2);
 ---

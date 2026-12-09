@@ -14,6 +14,7 @@ import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS,
 import { avatarSvg } from '../../lib/avatars.js';
 import dotLogo from '../../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../../components/icons/high-score-star.svg?raw';
+import { I_MARK } from '../../lib/info-mark.js';
 const trophies = import.meta.glob('../../components/icons/trophy-*.svg', { query: '?raw', import: 'default', eager: true });
 const awardIcons = import.meta.glob('../../components/icons/award-*.svg', { query: '?raw', import: 'default', eager: true });
 
@@ -89,7 +90,7 @@ const catArt = (b) => (b.i != null ? icon(b.i) : retiredArt(b.k));
 const realW = Object.fromEntries(ROWS.map((r) => [r.key, r.w]));
 // one (i) button + its drop-down, the site rule for any explanation longer than a line
 // the site's (i): the profile's drawn i (dot + bar), same everywhere
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 const info = (id, label) => `<button class="ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${I_MARK}</button>`;
 // the site's drop-down arrow: solid rounded triangle (the standings row arrow)
 const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';

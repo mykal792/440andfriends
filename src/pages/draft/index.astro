@@ -19,6 +19,7 @@ import season from '../../data/live/season.json';
 import '../../styles/draft.css';
 // the owner's draft-header art (laptop + cans), from his Wix draft board's title lockup
 import laptop from '../../components/draft-art/laptop.svg?raw';
+import { I_MARK } from '../../lib/info-mark.js';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));   // A-Z, as on the Wix page
@@ -87,7 +88,7 @@ function backCols(x) {
 }
 const FLIP = '<svg viewBox="0 0 16 16"><path d="M3.2 6.4A5 5 0 0 1 12.6 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M13.3 2.2v3.6H9.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 9.6A5 5 0 0 1 3.4 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.7 13.8v-3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 const info = (id, label) => `<button class="dr-ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${I_MARK}</button>`;
 const TABS = ['ALL', ...POS_ORDER];
 const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 'dn'}"></i>${text}</h3>`;

@@ -9,6 +9,14 @@ const X = '<button type="button" class="ag-x" aria-label="Close the answer"><svg
 const loginHref = (document.querySelector('a[href*="/login"]')?.getAttribute('href')) || 'login/';
 let asking = '';
 
+// sample questions: one picked at random each time the page opens
+const SAMPLES = [
+  'Who has the most wins ever?', 'Highest score in league history?', 'Best draft pick of all time?',
+  'Who has won the most money?', 'Top NFL scorer in our league?', 'Longest losing streak ever?',
+  'Biggest No. 1 pick bust?', 'Best playoff record?', 'Who was the top QB in 2019?', 'My record against everyone?',
+];
+if (q) q.placeholder = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+
 function show(question, body) {
   box.innerHTML = `${X}<p class="ag-q">${esc(question)}</p>${body}`;
   box.hidden = false;
