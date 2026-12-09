@@ -6,6 +6,7 @@
 //     see the drawings; logged-out visitors only who signed and when.
 import { sb, currentMember } from './supabase.js';
 import { loadScoring, scoringHtml } from './scoring.js';
+import { startSearch, resetSearch } from './constitution-search.js';
 
 const root = document.getElementById('cn');
 const SEASON = +root.dataset.season;
@@ -44,13 +45,18 @@ let sq = 0;
 addEventListener('scroll', () => { if (!sq) { sq = 1; requestAnimationFrame(() => { sq = 0; spy(); }); } }, { passive: true });
 spy();
 
+/* ------------------------------------------------ search / ask */
+startSearch();
+
 /* ------------------------------------------------ scoring */
-loadScoring(sb).then((t) => { if (t) $$('[data-scoring]').forEach((el) => { el.innerHTML = scoringHtml(t); }); });
+loadScoring(sb).then((t) => { if (t) { $$('[data-scoring]').forEach((el) => { el.innerHTML = scoringHtml(t); }); resetSearch(); } });
 
 /* ------------------------------------------------ signatures */
 const lines = Object.fromEntries($$('.cn-line').map((li) => [li.dataset.k, li]));
 const total = Object.keys(lines).length;
-let ME = null, SIGS = {};
+let ME = null, SIGS = {}, LOCKED = false;
+const LOCK_KEY = `constitution-lock-${SEASON}`;
+const canSign = () => ME && lines[ME.key] && (!LOCKED || ME.is_commish);
 
 const when = (iso) => {
   const d = new Date(iso);
@@ -72,9 +78,10 @@ function drawLines(animateKey) {
     if (s) t.dateTime = s.signed_at; else t.removeAttribute('datetime');
     $('.cn-here', li)?.remove(); $('.cn-lnk', li)?.remove();
     const sig = $('.cn-sig', li), who = $('.cn-who', li);
-    if (!s && k === ME?.key) sig.insertAdjacentHTML('beforeend', '<button type="button" class="cn-go mint cn-here" data-sign>Sign here</button>');
+    if (!s && k === ME?.key && canSign()) sig.insertAdjacentHTML('beforeend', '<button type="button" class="cn-go mint cn-here" data-sign>Sign here</button>');
     else if (!s) t.textContent = 'Not signed yet';
-    if (s && ME && (k === ME.key || ME.is_commish)) who.insertAdjacentHTML('beforeend', `<button type="button" class="cn-lnk${k === ME.key ? '' : ' other'}" data-unsign="${k}">${k === ME.key ? 'Redo' : 'Clear'}</button>`);
+    if (s && k === ME?.key && canSign()) who.insertAdjacentHTML('beforeend', '<button type="button" class="cn-lnk" data-sign>Redo</button>');
+    else if (s && ME?.is_commish) who.insertAdjacentHTML('beforeend', `<button type="button" class="cn-lnk other" data-unsign="${k}">Clear</button>`);
     if (k === animateKey && s?.path) {
       const p = $('path', ink); const len = Math.ceil(p.getTotalLength?.() || 3000);
       ink.style.setProperty('--len', len); ink.classList.add('draw');
@@ -83,15 +90,22 @@ function drawLines(animateKey) {
   $('[data-cn-count]').textContent = `${n} of ${total} signed`;
   $('[data-cn-status]').textContent = n === total ? `Signed by all ${total} for the ${SEASON} season` : `${n} of ${total} signed for the ${SEASON} season`;
   const me = $('[data-cn-me]');
-  if (!ME) { me.hidden = false; me.innerHTML = `<span>Members sign once a season.</span><a class="cn-lnk" href="${root.dataset.base || ''}/login/">Log in to sign</a>`; }
-  else if (!lines[ME.key]) me.hidden = true;
-  else if (!SIGS[ME.key]) { me.hidden = false; me.innerHTML = `<button type="button" class="cn-go" data-sign>Sign the ${SEASON} Constitution</button>`; }
-  else { me.hidden = false; me.innerHTML = `<span>You signed on ${esc(when(SIGS[ME.key].signed_at))}.</span>`; }
+  const lockBtn = ME?.is_commish ? `<button type="button" class="cn-lnk cn-lock" data-lock>${LOCKED ? 'Unlock signing' : 'Lock signing'}</button>` : '';
+  const lockNote = LOCKED ? '<span class="cn-locked"><svg viewBox="0 0 16 18" aria-hidden="true"><rect x="1.5" y="8" width="13" height="9" rx="2.5" fill="currentColor"/><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/></svg>Signing is locked by the Commissioner.</span>' : '';
+  let html = '';
+  if (!ME) html = LOCKED ? lockNote : `<span>Members sign once a season.</span><a class="cn-lnk" href="${root.dataset.base || ''}/login/">Log in to sign</a>`;
+  else if (!lines[ME.key]) html = lockNote;
+  else if (!SIGS[ME.key]) html = canSign() ? `<button type="button" class="cn-go" data-sign>Sign the ${SEASON} Constitution</button>` : lockNote;
+  else html = `<span>You signed on ${esc(when(SIGS[ME.key].signed_at))}.</span>${canSign() ? '<button type="button" class="cn-lnk" data-sign>Redo my signature</button>' : ''}${LOCKED && !ME.is_commish ? lockNote : ''}`;
+  if (ME?.is_commish) html += (LOCKED ? lockNote : '') + lockBtn;
+  me.hidden = !html; me.innerHTML = html;
 }
 
 async function loadSigs() {
   ME = await currentMember().catch(() => null);
   SIGS = {};
+  let lk = null; try { lk = await sb.from('league_settings').select('value').eq('key', LOCK_KEY).maybeSingle(); } catch {}
+  LOCKED = lk?.data?.value === true;
   if (ME) {
     const { data } = await sb.from('constitution_signatures').select('member_key, path, signed_at').eq('season', SEASON);
     (data || []).forEach((r) => { SIGS[r.member_key] = r; });
@@ -179,10 +193,15 @@ root.addEventListener('click', async (e) => {
   const line = e.target.closest('.cn-line');
   if (line && ME?.is_commish) { $$('.cn-line.pick').forEach((l) => l !== line && l.classList.remove('pick')); line.classList.toggle('pick'); }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.hasAttribute('data-sign')) { if (ME) openPad(); return; }
+  if (b.hasAttribute('data-sign')) { if (canSign()) openPad(); return; }
+  if (b.hasAttribute('data-lock')) {
+    b.disabled = true;
+    const { error } = await sb.rpc('set_league_setting', { k: LOCK_KEY, val: LOCKED ? null : true });
+    if (error) { b.disabled = false; b.textContent = "Didn't save"; return; }
+    LOCKED = !LOCKED; drawLines(); return;
+  }
   if (b.dataset.unsign) {
     const k = b.dataset.unsign;
-    if (k === ME?.key) { openPad(); return; }
     b.disabled = true;
     const { error } = await sb.rpc('unsign_constitution', { yr: SEASON, who: k });
     if (!error) { delete SIGS[k]; drawLines(); } else b.disabled = false;

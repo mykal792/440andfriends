@@ -6,8 +6,10 @@
 --   * Everyone signed in sees the signatures. Logged-out visitors only get who signed
 --     and when (constitution_signed()), never the drawings.
 --   * Sign only as yourself, through sign_constitution(). Signing again the same season
---     replaces your signature. unsign_constitution() takes one away (your own, or the
+--     replaces your signature (Redo). unsign_constitution() takes one away (your own, or the
 --     commish: anyone's).
+--   * The commish can lock a season's signing (league_settings 'constitution-lock-<year>' = true,
+--     set from the page): then nobody but the commish can sign, redo or take back a signature.
 --
 -- Also league_settings: league facts the Commissioner can change on the site (Settings >
 -- Commissioner). First one: 'scoring' = the Constitution's scoring tables (Article 3, Section 4),
@@ -46,6 +48,7 @@ declare me text := public.my_key(); r public.constitution_signatures;
 begin
   if me is null then raise exception 'Log in to sign'; end if;
   if yr < 2026 or yr > extract(year from now())::int + 1 then raise exception 'Not a season you can sign'; end if;
+  if public.constitution_locked(yr) and not public.is_commish() then raise exception 'Signing is locked by the Commissioner'; end if;
   insert into public.constitution_signatures (season, member_key, path, signed_at)
   values (yr, me, sig, now())
   on conflict (season, member_key) do update set path = excluded.path, signed_at = now()
@@ -62,6 +65,7 @@ declare me text := public.my_key();
 begin
   if me is null then raise exception 'Log in first'; end if;
   if who <> me and not public.is_commish() then raise exception 'You can only take back your own signature'; end if;
+  if public.constitution_locked(yr) and not public.is_commish() then raise exception 'Signing is locked by the Commissioner'; end if;
   delete from public.constitution_signatures where season = yr and member_key = who;
 end $$;
 revoke all on function public.unsign_constitution(int, text) from public, anon;
@@ -94,3 +98,10 @@ begin
 end $$;
 revoke all on function public.set_league_setting(text, jsonb) from public, anon;
 grant execute on function public.set_league_setting(text, jsonb) to authenticated;
+
+-- is this season's signing locked? (the commish locks it from the Constitution page)
+create or replace function public.constitution_locked(yr int) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select value = 'true'::jsonb from public.league_settings where key = 'constitution-lock-' || yr), false)
+$$;
+grant execute on function public.constitution_locked(int) to anon, authenticated;

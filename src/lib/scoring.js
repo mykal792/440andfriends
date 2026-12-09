@@ -19,7 +19,7 @@ const short = (u) => u.replace(/\byards\b/gi, 'yds').replace(/\bpoints\b/gi, 'pt
 
 const tableHtml = (t) => `<table class="cn-tab cn-tab-${esc(t.k)}">
     <thead><tr><th scope="col"><span class="cn-tt">${esc(t.title)}</span><span class="cn-pp">${(PILLS[t.k] || []).map(([p, c]) => `<i style="background:${c}">${p}</i>`).join('')}</span></th><th scope="col">Value</th></tr></thead>
-    <tbody>${(t.rows || []).map(([what, v]) => { const x = scoringValue(v); return `<tr><td>${esc(what)}</td><td><b class="${x.neg ? 'neg' : x.per ? 'per' : ''}">${esc(x.n)}</b>${x.u ? `<small>${esc(short(x.u))}</small>` : ''}</td></tr>`; }).join('')}</tbody>
+    <tbody>${(t.rows || []).map(([what, v]) => { const x = scoringValue(v); return `<tr><td>${esc(what)}</td><td><span class="cn-v"><b class="${x.neg ? 'neg' : x.per ? 'per' : ''}">${esc(x.n.replace(/^-/, '−'))}</b><small>${esc(short(x.u))}</small></span></td></tr>`; }).join('')}</tbody>
   </table>`;
 
 // two columns (one on phones), the tables kept in order and dealt so the columns come out even
