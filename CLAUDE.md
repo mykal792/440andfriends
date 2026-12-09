@@ -337,10 +337,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   picked once and kept (re-picked only when the screen turns), so tilting forward still sends them up. No white edge on the
   dots; they sit on the box's inner edge and follow its rounded corners. Faces in the Week box don't link to profiles
   (the toy plays over them), and neither do the names there; the Top 10 names do. The button spins three turns (SPIN, .65 s)
-  before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
+  before the dots shoot out; tapping it again keeps it spinning while it vacuums the dots back in, nearest first, at full size
+  (the canvas is cut away inside the button's circle, so they vanish into it). On page load the button bounces twice (.hint,
+  once, skipped for reduced motion) so people see it's a button. The button only shows on Live (fades out on Leaderboard / Week by week, `#dp[data-tab]`).
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
-  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
-  row opens to the dots won + Full Profile; "$5 a dot" pill + (i) rules beside its title (no pot total / what's left, owner Dec 2026). Week by week: newest first, each winner with a
+  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring); phones: team column capped at 116px (12px names, 26px faces; position counts in Madefor gray #6f6f6c, leaders charcoal, Dots total stays Rotundo) and the QB/RB/WR/TE/Dots columns share the rest evenly, a
+  row opens to the dots won + Full Profile; "$5 a dot" as plain text, NOT a pill (owner: a pill looks like a button; $5 dark gray, "a dot" light gray) + (i) rules, top right of the card on every size (no pot total / what's left, owner Dec 2026). Week by week: newest first, each winner with a
   thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;

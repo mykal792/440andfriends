@@ -110,24 +110,27 @@ if (btn && box) {
     }
     ctx.clearRect(0, 0, W, H);
     if (clearing) {
-      // sucked back into the button: each dot speeds up toward it along a slight curve and shrinks at the end
+      // vacuumed back into the button, the pour in reverse: nearest dots go first, each speeds up toward the
+      // button at full size and vanishes into it (the drawing is cut away inside the button's circle)
       for (const d of dots) {
         const k = d.suck; if (!k) continue;
         if (k.wait > 0) { k.wait -= dt; continue; }
         k.t = Math.min(1, k.t + dt / k.dur);
-        const e = k.t * k.t * k.t;                       // slow start, fast finish
-        const bend = Math.sin(k.t * Math.PI) * k.bend;   // a little swirl on the way
+        const e = k.t * k.t;
+        const bend = Math.sin(k.t * Math.PI) * k.bend;
         d.x = k.x0 + (wall.bx - k.x0) * e - (wall.by - k.y0) * bend;
         d.y = k.y0 + (wall.by - k.y0) * e + (wall.bx - k.x0) * bend;
       }
       dots = dots.filter((d) => !d.suck || d.suck.t < 1);
-      if (!dots.length) { clearing = false; btn.classList.remove('spin'); cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, W, H); return; }
+      if (!dots.length) { clearing = false; btn.classList.remove('spin', 'vac'); cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, W, H); return; }
     }
+    ctx.save();
+    if (clearing) { ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(wall.bx, wall.by, wall.br, 0, Math.PI * 2, true); ctx.clip('evenodd'); }
     for (const d of dots) {
       if (d.delay > 0) continue;
-      const r = d.suck && d.suck.t > 0.7 ? d.r * Math.max(0.15, 1 - (d.suck.t - 0.7) / 0.3) : d.r;
-      ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fillStyle = d.c; ctx.fill();
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fillStyle = d.c; ctx.fill();
     }
+    ctx.restore();
     raf = requestAnimationFrame(tick);
   }
 
@@ -177,11 +180,18 @@ if (btn && box) {
     addEventListener('devicemotion', onMotion);
   }
 
+  // a hint that it's a button: a couple of bounces a moment after the page opens, then it sits still
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    btn.classList.add('hint');
+    btn.addEventListener('animationend', (e) => { if (e.animationName === 'dp-hint') btn.classList.remove('hint'); });
+  }
+
   // first tap: the button spins, then spits the dots out. Next tap: it spins again and sucks them all back in
   let clearing = false, busy = false;
   const SPIN = 650;   // ms, matches .dp-shake.spin in dot-pot.astro
   function spin() { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
   btn.addEventListener('click', () => {
+    btn.classList.remove('hint');
     sensors();
     if (clearing || busy) return;
     if (!dots.length) {
@@ -189,11 +199,13 @@ if (btn && box) {
       setTimeout(() => { busy = false; btn.classList.remove('spin'); pour(); }, SPIN);
       return;
     }
-    clearing = true; btn.classList.remove('on'); spin();
+    clearing = true; btn.classList.remove('on'); btn.classList.add('vac');   // spins the whole time it sucks
     // the button may have moved (scroll, resize): aim at where it is now
     const p = pane.getBoundingClientRect(), t = btn.getBoundingClientRect();
-    wall.bx = t.left - p.left + t.width / 2; wall.by = t.top - p.top + off + t.height / 2;
-    dots.forEach((d, i) => { d.suck = { x0: d.x, y0: d.y, t: 0, wait: Math.random() * 0.25 + i * 0.004, dur: 0.45 + Math.random() * 0.2, bend: (Math.random() - 0.5) * 0.5 }; d.inside = false; });
+    wall.bx = t.left - p.left + t.width / 2; wall.by = t.top - p.top + off + t.height / 2; wall.br = t.width / 2;
+    const byNear = dots.slice().sort((a, b) => Math.hypot(a.x - wall.bx, a.y - wall.by) - Math.hypot(b.x - wall.bx, b.y - wall.by));
+    const gap = Math.min(0.025, 1.2 / byNear.length);   // the whole pile goes in about a second and a half
+    byNear.forEach((d, i) => { d.suck = { x0: d.x, y0: d.y, t: 0, wait: 0.15 + i * gap, dur: 0.35 + Math.random() * 0.12, bend: (Math.random() - 0.5) * 0.25 }; d.inside = false; });
   });
 
   // poke them: a tap in the box pops nearby dots up like popcorn; a mouse sweeping through pushes them
