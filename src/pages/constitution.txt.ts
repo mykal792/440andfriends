@@ -1,7 +1,8 @@
 // The Constitution as plain text (/constitution.txt), for "Ask the Constitution": the Supabase Edge
 // Function ask-constitution reads it and gives it to Claude with each question. Article and section
 // numbers are written out so answers can point at them. Built from the same words as the page.
-import { CONSTITUTION as C, SCORING } from '../data/constitution.js';
+import { CONSTITUTION, SCORING } from '../data/constitution.js';
+import { applyEdits, fetchEdits } from '../lib/constitution-text.js';
 
 const text = (html = '') => html
   .replace(/<span class="cn-no">(\d+)<\/span>/g, '\n[Section $1] ')
@@ -11,7 +12,8 @@ const text = (html = '') => html
   .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"')
   .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 
-export function GET() {
+export async function GET() {
+  const C = applyEdits(CONSTITUTION, await fetchEdits());
   const out = [`440 & FRIENDS LEAGUE CONSTITUTION (${C.season} season)`, '', 'PREAMBLE', text(C.preamble)];
   for (const a of C.articles) {
     out.push('', `ARTICLE ${a.n}: ${a.title.toUpperCase()}`);

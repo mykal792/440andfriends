@@ -56,7 +56,7 @@ export const CONSTITUTION = {
       n: 2, id: 'members', title: 'League Members',
       sections: [
         { art: 'members', html:
-          cl(1, P('There will be 10 league members for each season.')) +
+          cl(1, P('There will be 12 league members for each season.')) +
           cl(2, P('The Managers of each team are established as follows:'), abc(
             'Anthony Cameron – OTPHJ', 'Cam Carone – Team name TBD', 'Chipper – Team name TBD', 'James Coyne – LongLivePulledPork', 'Michael Conn – GANGUS', 'Garrett Girouard – Anderton’s Revenge',
             'Graham Spiller – IMSPENCERSTRASMORE', 'Greg Cameron – Deer Hunter', 'Mark Hayden – Brian The Maintenance Guy', 'Mark Scarpitti – Galaxy',
@@ -98,21 +98,24 @@ export const CONSTITUTION = {
         { h: 'Free agent acquisition', id: 'transactions', html:
           cl(7, P('Free Agent players are acquired via weekly Free Agent Waiver Wire. Waiver wire order is determined by a Continual rolling list: waiver claims are processed in waiver priority order and each successful claim moves a manager to the end of the waiver priority list.')) +
           cl(8, P('There is no season acquisition limit. Each team manager is entitled to make an unlimited number of trades and/or add/drops each season.')) +
-          cl(9, P('Each free agent will remain on the Waiver Wire for two days to allow all teams the opportunity to make a claim.')) +
+          cl(9, P('Each free agent will remain on the Waiver Wire for one (1) day to allow all teams the opportunity to make a claim.')) +
+          cl(10, P('Waivers follow Yahoo’s “Game Time - Tuesday” rule: a player whose game has started for the week stays on waivers until Tuesday. Injured players may not be added directly to an injury slot.')) +
           cl(11, P('Each add/drop before, during or after the regular season will be charged with a 50¢ tax per move. This excludes trades.')) },
         { h: 'Trades', html:
           cl(12, P('Any team manager may engage in any number of transactions with any number of other team managers at any time, provided that the transactions would not be contrary to the best interests of fantasy football. Each trade, once submitted, shall be subject to a two day review period during which owners may vote to allow the trade or reject trade. Accepted trades will be vetoed when at least 1/3 of the league\'s members (rounded up) vote to overturn it.')) },
         { h: 'Forbidden trades', html:
           cl(13, P('Draft picks and “players to be named later” are non-transferable and may not form any part of the value in a transaction.')) },
         { h: 'Trade deadline', html:
-          cl(14, P('The deadline for making trades is set to Wednesday, at 11:59pm, during the 10th week of the season.')) },
+          cl(14, P('The trade deadline is the last date to trade set in the league’s Yahoo settings each season (November 28 in 2026).')) },
+        { h: 'Stat corrections', html:
+          cl(15, P('Yahoo processes official stat corrections during its nightly updates, with a hard cutoff at 11:59 p.m. PT on the final day of the Game Week. Results, weekly bonuses, High Score and the Dot Pot are final after that cutoff.')) },
       ],
     },
     {
       n: 4, id: 'dues', title: 'League Dues',
       sections: [
         { art: 'dues', html:
-          cl(1, P('The annual entry fee for participation in the 440 &amp; Friends Fantasy Football League is hereby established at One Hundred Eighty Dollars ($210.00 USD) per team. League dues shall be paid via PayPal prior to the commencement of the regular season. Any proposed increase to the annual league dues must be submitted for a league vote and approved prior to the commencement of the applicable fantasy season. No increase in league dues shall take effect during an active season. Unless otherwise approved by league vote, any increase in league dues shall be allocated to the League\'s playoff prize pool and bonus/Squid Game prize pools on an alternating basis. The allocation of league dues is as follows:'),
+          cl(1, P('The annual entry fee for participation in the 440 &amp; Friends Fantasy Football League is hereby established at Two Hundred Ten Dollars ($210.00 USD) per team. League dues shall be paid via PayPal prior to the commencement of the regular season. Any proposed increase to the annual league dues must be submitted for a league vote and approved prior to the commencement of the applicable fantasy season. No increase in league dues shall take effect during an active season. Unless otherwise approved by league vote, any increase in league dues shall be allocated to the League\'s playoff prize pool and bonus/Squid Game prize pools on an alternating basis. The allocation of league dues is as follows:'),
             dash('Playoff pool: $1,000', 'Squid Game: $100', 'Thanksgiving DraftKings: $100 ($75 to 1st, $25 to 2nd)', 'Weekly Bonus pool: $375', 'Weekly High score: $225', 'The Dot Pot: $300')) },
         { html: cl(2, P('Failure to submit league dues will result in suspension or removal from the league.')) },
       ],
@@ -124,6 +127,8 @@ export const CONSTITUTION = {
           cl(1, P('Bonus payouts will fall under the following categories:'),
             dash('Weekly Bonus', 'Squid Game', 'The Week 18 DraftKings Fantasy Challenge', 'Weekly High Score', 'Thanksgiving DraftKings Challenge', 'The Dot Pot'),
             P('Bonus categories and subcategories can adjust in format and/or payout from year to year with league majority vote approval. All changes must be agreed upon before the start of the regular season. All bonus cash will be paid out at the end of each season.')) },
+        { h: 'Ties', html:
+          cl(2, P('A tie for a Weekly Bonus category or a Dot Pot position goes to the team with the higher team fantasy score that week. Only if the team scores are also equal is the prize split. A tie for the Weekly High Score is split.')) },
         { h: '(a) Weekly Bonus', id: 'weekly-bonus', art: 'weekly', html: P('$25 bonus prizes will be awarded for the following weekly categories:'),
           weeks: [
             [1, 'Bench Warmer', 'Single highest scoring non-starter'],
@@ -143,7 +148,7 @@ export const CONSTITUTION = {
             [15, 'Points Against', 'Team with the highest season total points against'],
           ] },
         { h: '(b) Squid Game', id: 'squid-game', art: 'squid', html: '' },
-        { h: 'General rules', html: P('Squid Game is the League\'s season-long elimination competition conducted concurrently with the regular fantasy football season. Participation shall be mandatory for all league members. Beginning in Week 4 of the regular season, one (1) active Squid Game participant shall be eliminated each week in accordance with the provisions set forth herein, including the Redemption Duel procedures described below. This process shall continue until only two (2) participants remain. The remaining participants shall compete head-to-head during Week 12, with the higher-scoring team being declared the Squid Game Champion. The Squid Game Champion shall receive the prize established by the League for that season.') },
+        { h: 'General rules', html: P('Squid Game is the League\'s season-long elimination competition conducted concurrently with the regular fantasy football season. Participation shall be mandatory for all league members. Beginning in Week 4 of the regular season, one (1) active Squid Game participant shall be eliminated each week in accordance with the provisions set forth herein, including the Redemption Duel procedures described below. This process shall continue until only two (2) participants remain. The remaining participants shall compete head-to-head during Week 14, with the higher-scoring team being declared the Squid Game Champion. The Squid Game Champion shall receive the prize established by the League for that season.') },
         { h: 'Redemption', html: P('Effective with the 2026 season, the League shall adopt the following Redemption Duel provisions as part of the Squid Game competition.') },
         { h: '(i) Duel Token Awards', html: nums(
           'Squid Game eliminations shall commence in Week 4 of the regular season.',
@@ -195,7 +200,7 @@ export const CONSTITUTION = {
           cl(2, P('The draft will be an offline, in-person snake draft.')) +
           cl(3, P('Draft attendance is strongly encouraged, yet optional. Participation, however, is mandatory. If a team manager can not attend or participate, it is their responsibility to secure a proxy. A lack of participation for two or more consecutive seasons will result in disciplinary action.')) },
         { h: 'Draft lottery', html:
-          cl(4, P('The time and manner of the draft lottery will be determined by the winner of the consolation bracket (5th place) from the previous season. The Lottery shall consist of all ten (10) team managers taking part in a newly decided competition each year. The competition shall be random in nature, and should not benefit the skill set of one particular team manager. The draft order will be determined by the finishing place of each team manager in said competition. The draft positions will be selected in the finishing order of the competition. They will not be assigned.')) },
+          cl(4, P('The time and manner of the draft lottery will be determined by the winner of the consolation bracket (5th place) from the previous season. The Lottery shall consist of all twelve (12) team managers taking part in a newly decided competition each year. The competition shall be random in nature, and should not benefit the skill set of one particular team manager. The draft order will be determined by the finishing place of each team manager in said competition. The draft positions will be selected in the finishing order of the competition. They will not be assigned.')) },
       ],
     },
     {
@@ -204,7 +209,7 @@ export const CONSTITUTION = {
         { html:
           cl(1, P('Managers must field a complete team at all times.')) +
           cl(2, P('Managers may not permit players on Injured Reserve to be in their active lineup for more than one (1) week from the time of his designation to the Injured Reserve.')) +
-          cl(3, P('Failure to abide by the responsibilities laid out in Section 7 will subject the team manager to disciplinary action at the Commissioner’s discretion pursuant to Article 1, Section 2 and will be reviewable pursuant to Article 1, Section 5.')) +
+          cl(3, P('Failure to abide by the responsibilities laid out in Article 7 will subject the team manager to disciplinary action at the Commissioner’s discretion pursuant to Article 1, Section 2 and will be reviewable pursuant to Article 1, Section 5.')) +
           cl(4, P('If a team manager is inactive for a period of more than two weeks, that neglect will constitute an offense under Article 9, section 4.')) },
       ],
     },
@@ -212,15 +217,15 @@ export const CONSTITUTION = {
       n: 8, id: 'playoffs', title: 'The Playoffs',
       sections: [
         { html:
-          cl(1, P('The playoffs shall begin on Week 16 of the NFL regular season. There are two (2) rounds of playoffs. Each playoff round shall be one (1) week long.')) +
-          cl(2, P('The four (4) teams with the highest win percentage upon the last date before the commencement of the playoffs shall qualify for the playoffs.')) +
+          cl(1, P('The playoffs shall begin on Week 15 of the NFL regular season and run through Week 17. There are three (3) rounds of playoffs. Each playoff round shall be one (1) week long.')) +
+          cl(2, P('The six (6) teams with the highest win percentage upon the last date before the commencement of the playoffs shall qualify for the playoffs. The top two (2) seeds shall receive a bye in the first round (Week 15).')) +
           cl(3, P('In the event that any teams should be tied in respect of win percentage, the tiebreaker shall be the Total Points For (PF) during the regular season.')) +
           cl(4, P('Matchups that end in a tie are recorded as a tie with the exception of playoff and Championship matches. Tiebreakers for playoffs are determined by, \'Best regular-season record vs. opponent wins.\'', 'The win will be awarded to the team with the best overall matchup winning percentage against opponent during the regular season.')) },
         { h: 'Payout', id: 'payout', art: 'cups', html:
           cl(5, P('Payouts are to be made by the Commissioner no more than one week after the conclusion of the Week 18 Daily Fantasy Challenge.', 'Payouts shall be made as follows:'),
             dash('1st place - $500', '2nd place - $300', '3rd place - $200')) },
         { h: 'Trophy', art: 'trophy', html:
-          cl(6, P('The winner of the 440 &amp; Friends Fantasy Football League will be presented with the league trophy at the draft before the start of the season. The winner of the previous season is responsible for safely transporting and/or delivering the trophy to the draft. The team manager who finishes in 9th place will be responsible for paying for the champion\'s plaque that will be applied to the trophy.')) },
+          cl(6, P('The winner of the 440 &amp; Friends Fantasy Football League will be presented with the league trophy at the draft before the start of the season. The winner of the previous season is responsible for safely transporting and/or delivering the trophy to the draft. The team manager who finishes in 11th place will be responsible for paying for the champion\'s plaque that will be applied to the trophy.')) },
         { h: 'The Plate', art: 'plate', html:
           cl(7, P('The team manager who finishes in last place in the regular season will be awarded "The Plate". This is a license plate frame stating "I Finished Last In My Fantasy Football League". Once received, the license plate frame must be applied to the REAR license plate on the BACK of the manager\'s primary vehicle and must remain in place for the duration of the offseason. The Plate can not be removed until the draft the following season. This team manager may be subject to random routine check-ins via video call or text by any member of the league to verify compliance. If it is determined that The Plate was removed before the agreed-upon timeline, he may be subject to disciplinary action as defined in Article 1, section 3. Once the recipient of The Plate has fulfilled his duties and the plate is removed, the loser must retain said license plate frame in his possession and safely deliver it to the recipient from the next season.')) },
       ],

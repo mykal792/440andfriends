@@ -6,12 +6,15 @@ import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import seasons from '../data/live/seasons.json';
 import cats from '../data/live/bonus-categories.json';
-import { CONSTITUTION as C } from '../data/constitution.js';
+import { CONSTITUTION } from '../data/constitution.js';
+import { applyEdits, fetchEdits } from '../lib/constitution-text.js';
 import { allMembers, FULL_NAMES, NEW_MEMBERS } from '../data/members.js';
 import { COMMISH, DOT_POT } from '../data/league.js';
 import { DATA_URL } from '../data/pages.js';
 import { avatarSvg } from '../lib/avatars.js';
 import { scoringHtml } from '../lib/scoring.js';
+// the Commissioner's edits to the words (Settings > Commissioner > Constitution text), read at build time
+const C = applyEdits(CONSTITUTION, await fetchEdits());
 import { SIGN_FONTS, signFamily } from '../data/signature-fonts.js';
 import titleArt from '../components/constitution-art/title.svg?raw';
 import dkRaw from '../components/icons/award-dk.svg?raw';
@@ -112,7 +115,7 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
     <article class="cn-doc">
       <section class="cn-pre" id="preamble">
         <h2 class="cn-lbl">Preamble</h2>
-        <div class="cn-pretext" set:html={C.preamble}></div>
+        <div class="cn-pretext" data-ed="preamble" set:html={C.preamble}></div>
       </section>
 
       {C.articles.map((a) => (
@@ -138,9 +141,9 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
               {g.list.map((s, i) => (
                 <div class={`cn-sec${i ? ' cn-sub' : ''}`} id={i ? s.id : undefined}>
                   {s.h && (i === 0 && g.card === 'high'
-                    ? <h3 class="cn-ih"><span class="cn-star" aria-hidden="true" set:html={uid(starRaw, 'cn-hs-')}></span>{s.h}</h3>
-                    : <h3>{s.h}</h3>)}
-                  {s.html && <div class="cn-txt" set:html={s.html}></div>}
+                    ? <h3 class="cn-ih" data-edh={s.key}><span class="cn-star" aria-hidden="true" set:html={uid(starRaw, 'cn-hs-')}></span>{s.h}</h3>
+                    : <h3 data-edh={s.key}>{s.h}</h3>)}
+                  {s.html && <div class="cn-txt" data-ed={s.key} set:html={s.html}></div>}
                 </div>
               ))}
               {g.card === 'weekly' && g.list[0].weeks && (
@@ -157,8 +160,8 @@ const ARROW = '<svg class="cn-arrow" viewBox="0 0 9.3 15.6" aria-hidden="true"><
                   <span><b>{FULL_NAMES[COMMISH] || commish.name}</b><em>Commissioner</em></span>
                 </div>
               )}
-              {s.h && <h3>{s.h}</h3>}
-              {s.html && <div class="cn-txt" set:html={s.html}></div>}
+              {s.h && <h3 data-edh={s.key}>{s.h}</h3>}
+              {s.html && <div class="cn-txt" data-ed={s.key} set:html={s.html}></div>}
               {s.art === 'scoring' && <div class="cn-score" data-scoring set:html={scoringHtml()}></div>}
               {s.art === 'members' && (
                 <ul class="cn-mem" data-even="104">

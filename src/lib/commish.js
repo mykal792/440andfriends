@@ -9,12 +9,17 @@
 //   Scoring     the Constitution's scoring tables (Article 3, Section 4): change a value, add or take
 //               away a row; saved in league_settings 'scoring' (migration 027), shown on /constitution/.
 //               "Go back to the agreed tables" deletes it.
+//   Constitution text  the words of every article (src/lib/constitution-text.js): one row per changed
+//               part in league_settings 'constitution:<part>'; the page shows them at once and the next
+//               build bakes them in (the Football Gods read them from then on). "Go back" deletes the row.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
 import { DATA_URL } from '../data/pages.js';
 import { DOT_POT } from '../data/league.js';
 import ledgerBuilt from '../data/live/bank-ledger.json';
 import { SCORING, loadScoring } from './scoring.js';
+import { CONSTITUTION } from '../data/constitution.js';
+import { EDIT_PREFIX, FORMAT, htmlToText, loadEdits, sectionKey } from './constitution-text.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const POS = DOT_POT.positions;
@@ -55,7 +60,8 @@ export async function startCommish() {
   if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This part is for the commissioner.</p>'; started = false; return; }
   root.innerHTML = `<section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
     <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
-    <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>`;
+    <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
+    <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>`;
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     root.addEventListener('click', onClick);
@@ -65,6 +71,7 @@ export async function startCommish() {
   loadDots();
   loadSq();
   loadScore();
+  loadText();
 }
 
 /* ------------------------------------------------------------------ Dot Pot */
@@ -313,6 +320,57 @@ async function saveScore(msg) {
   say(document.querySelector('#cmScoreF .cm-msg'), 'Saved. The Constitution shows the new values.');
 }
 
+/* ------------------------------------------------------------------ Constitution text */
+// parts: the preamble + every section that has words, in page order; the original words come from
+// src/data/constitution.js, the saved ones from league_settings
+const PARTS = [
+  { key: 'preamble', art: 'preamble', label: 'Preamble', h: '', text: htmlToText(CONSTITUTION.preamble) },
+  ...CONSTITUTION.articles.flatMap((a) => a.sections.map((s, i) => ({ s, i })).filter(({ s }) => s.html).map(({ s, i }, j) => ({
+    key: sectionKey(a, i), art: a.id, label: `Article ${a.n}: ${a.title}`, h: s.h || '', text: htmlToText(s.html), n: j + 1,
+  }))),
+];
+const ARTS = [...new Map(PARTS.map((p) => [p.art, p.label])).entries()];
+const TX = { edits: {}, art: 'preamble' };
+async function loadText() { TX.edits = await loadEdits(sb); drawText(); }
+const rowsFor = (t) => Math.min(30, Math.max(4, Math.ceil(t.length / 70) + t.split('\n').length));
+function drawText() {
+  const box = document.getElementById('cmText'); if (!box) return;
+  const nEd = Object.keys(TX.edits).length;
+  const parts = PARTS.filter((p) => p.art === TX.art);
+  box.innerHTML = fold('text', 'Constitution text', nEd ? `<span class="cm-nfix">${nEd} changed</span>` : 'As agreed in August') + body('text', `
+    <div class="cm-hd">
+      <select id="cmTextArt" aria-label="Which article">${ARTS.map(([k, l]) => `<option value="${k}"${k === TX.art ? ' selected' : ''}>${esc(l)}${PARTS.some((p) => p.art === k && TX.edits[p.key]) ? ' (changed)' : ''}</option>`).join('')}</select>
+      <button class="ib" type="button" aria-expanded="false" aria-controls="cmTextHow" aria-label="How to write the words">${I_MARK}</button>
+    </div>
+    <div class="ib-box" id="cmTextHow" hidden>
+      <p>Change the words, then Save. The Constitution page shows them right away; the Football Gods read them after the next site update (about 30 minutes). The scoring tables and the Weekly Bonus list have their own boxes.</p>
+      <dl class="cm-fmt">${FORMAT.map(([k, v]) => `<div><dt><code>${esc(k)}</code></dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    </div>
+    ${parts.map((p) => { const e = TX.edits[p.key]; const text = e?.text ?? p.text; const h = e?.h ?? p.h; return `
+    <form class="cm-tx" data-tkey="${p.key}">
+      ${p.h ? `<label class="cm-lbl">Heading<input name="h" value="${esc(h)}" maxlength="120"></label>` : `<span class="cm-lbl">${p.key === 'preamble' ? 'Preamble' : `Part ${p.n}`}</span>`}
+      ${p.h ? '<span class="cm-lbl">Words</span>' : ''}
+      <textarea name="text" rows="${rowsFor(text)}" spellcheck="true" aria-label="${esc(p.h || p.label)}">${esc(text)}</textarea>
+      <div class="cm-btns">
+        <button class="cm-btn dark" disabled>Save</button>
+        ${e ? '<button type="button" class="cm-btn" data-treset>Go back to the agreed words</button>' : ''}
+        <span class="cm-msg" aria-live="polite"></span>
+      </div>
+    </form>`; }).join('')}
+  `);
+}
+async function saveText(form) {
+  const k = form.dataset.tkey, p = PARTS.find((x) => x.key === k), msg = form.querySelector('.cm-msg');
+  const text = form.text.value.replace(/\r/g, '').trim(), h = (form.h?.value || '').trim();
+  if (!text) return say(msg, "The words can't be empty.", true);
+  const same = text === p.text.trim() && (!p.h || h === p.h);
+  const { error } = await sb.rpc('set_league_setting', { k: EDIT_PREFIX + k, val: same ? null : { text, ...(p.h ? { h: h || p.h } : {}) } });
+  if (error) return say(msg, "Didn't save: " + error.message, true);
+  if (same) delete TX.edits[k]; else TX.edits[k] = { text, h };
+  drawText();
+  say(document.querySelector(`.cm-tx[data-tkey="${k}"] .cm-msg`), 'Saved. The Constitution page shows it now.');
+}
+
 /* ------------------------------------------------------------------ events */
 async function onClick(e) {
   const ib = e.target.closest('.ib');
@@ -342,6 +400,13 @@ async function onClick(e) {
     if (error) { b.textContent = "Didn't save"; return; }
     return loadScore();
   }
+  // Constitution text
+  if (b.hasAttribute('data-treset')) {
+    const k = b.closest('.cm-tx').dataset.tkey;
+    const { error } = await sb.rpc('set_league_setting', { k: EDIT_PREFIX + k, val: null });
+    if (error) { b.textContent = "Didn't save"; return; }
+    delete TX.edits[k]; drawText(); return;
+  }
   // Squid Game
   let error = null;
   if (b.dataset.tie) ({ error } = await sb.from('squid_rulings').upsert({ season: S.season, key: b.dataset.tie, winner: b.dataset.who, note: 'Rock Paper Scissors, best of 7' }));
@@ -353,6 +418,9 @@ async function onClick(e) {
   loadSq();
 }
 function onInput(e) {
+  const tx = e.target.closest('.cm-tx');
+  if (tx) { tx.querySelector('.cm-btn.dark').disabled = false; return; }
+  if (e.target.id === 'cmTextArt') { TX.art = e.target.value; drawText(); return; }
   const si = e.target.closest('#cmScoreF input');
   if (si) {
     SC.tables[+si.dataset.t].rows[+si.dataset.r][+si.dataset.c] = si.value;
@@ -370,6 +438,7 @@ async function onSubmit(e) {
   const form = e.target, msg = form.querySelector('.cm-msg');
   if (form.classList.contains('cmd-edit')) return saveDot(form);
   if (form.id === 'cmScoreF') return saveScore(msg);
+  if (form.classList.contains('cm-tx')) return saveText(form);
   const f = new FormData(form);
   let error = null;
   if (form.id === 'cmDuel') {

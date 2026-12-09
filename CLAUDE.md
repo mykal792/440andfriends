@@ -26,6 +26,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   shortcut pills and the footer all read from it. Rename or reorder pages here.
 - `src/components/Header.astro` — sticky header (LOG IN | logo | Ryder Cup flag +
   MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
+  The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
+  and pushed the pills down on every page).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
@@ -382,6 +384,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   incl. NEW_MEMBERS ("Team name TBD"). Dues bar = the profile money colors. Payout list hidden, the cups show it (cups
   without the YEAR plate on this page only). Scoring tables = `src/lib/scoring.js` (the commish edits them in Settings >
   Commissioner > Scoring; `league_settings` 'scoring'); on iPad/desktop the two columns share row heights (subgrid).
+  Page header: the year pill above the title art (art shifted right ~7.8% so the WORDS center, feather hangs off; viewBox padded so the C
+  isn't clipped), big search right under it. Desktop (1100+): reading column dead center, the article list sticky in the left gutter
+  (Madefor caps; "N of 12 signed" tag on its Signatures row), every article OPEN at start with "Collapse all"; phones/iPad start folded.
+  Editable words: the commish edits any part's text (and section headings) in Settings > Commissioner > Constitution text, a plain
+  format (`[Section N]`, `(a)`/`i.`/`1.` items, 4-space indent = sub-list, `- ` bullet, `* Term: words`, blank line = paragraph) turned into
+  the page's HTML by `src/lib/constitution-text.js` (all escaped). Saved one row per part in league_settings `constitution:<article id>.<section
+  index>` (or `constitution:preamble`); add new sections at the END of an article so saved edits keep their place. The build reads the
+  edits from Supabase REST (constitution.astro + constitution.txt.ts, so the Football Gods get them after the next build) and the page lays
+  newer ones on at load. The Weekly Bonus list + scoring tables are not in that editor.
   Signatures (migration 027): 12 lines, commish first; draw (SVG path in a 600x240 box) or type your name in one of 4 free
   script fonts (`src/data/signature-fonts.js`, `public/fonts/signatures/`, OFL/Apache); Redo own; commish Clear + Lock/Unlock
   (`constitution-lock-<year>`). Search runs in the browser (`src/lib/constitution-search.js`). "Ask the Football Gods"

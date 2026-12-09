@@ -7,6 +7,7 @@
 import { sb, currentMember } from './supabase.js';
 import { loadScoring, scoringHtml } from './scoring.js';
 import { startSearch, resetSearch } from './constitution-search.js';
+import { loadEdits, textToHtml } from './constitution-text.js';
 
 const root = document.getElementById('cn');
 const SEASON = +root.dataset.season;
@@ -100,6 +101,20 @@ spy();
 
 /* ------------------------------------------------ search / ask */
 startSearch();
+
+/* ------------------------------------------------ the Commissioner's edits to the words */
+// the page was built with the edits saved at the time; lay newer ones over it right away
+loadEdits(sb).then((edits) => {
+  let n = 0;
+  for (const [k, e] of Object.entries(edits)) {
+    const box = document.querySelector(`[data-ed="${CSS.escape(k)}"]`);
+    if (box && typeof e.text === 'string' && e.text.trim()) { const h = textToHtml(e.text); if (box.innerHTML !== h) { box.innerHTML = h; n++; } }
+    const h3 = document.querySelector(`[data-edh="${CSS.escape(k)}"]`);
+    const tn = h3 && [...h3.childNodes].reverse().find((x) => x.nodeType === 3 && x.textContent.trim());
+    if (tn && typeof e.h === 'string' && e.h.trim() && tn.textContent !== e.h.trim()) { tn.textContent = e.h.trim(); n++; }
+  }
+  if (n) resetSearch();
+});
 
 /* ------------------------------------------------ scoring */
 loadScoring(sb).then((t) => { if (t) { $$('[data-scoring]').forEach((el) => { el.innerHTML = scoringHtml(t); }); resetSearch(); } });
