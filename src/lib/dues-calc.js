@@ -96,8 +96,10 @@ function draw() {
       </div>
     </div>
     <p class="dc-round" data-o="round" hidden></p>
-    <div class="dc-bar" role="img" aria-label="Where the dues go" data-o="bar"></div>
-    <ul class="dc-key" data-o="key"></ul>
+    <div class="dc-card">
+      <div class="dc-bar" role="img" aria-label="Where the dues go" data-o="bar"></div>
+      <ul class="dc-key" data-o="key"></ul>
+    </div>
     <p class="cm-warn" data-o="warn" hidden></p>
 
     <h3 class="cm-h3 dc-h3">Playoffs <b data-o="pool-h"></b></h3>
