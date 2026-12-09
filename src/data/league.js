@@ -49,6 +49,6 @@ export const DUES = {
   on: true,
   now:  { label: '2026', teams: 10, dues: 210, playoffs: [500, 300, 200], bonus: { amt: 25, weeks: 15 }, high: { amt: 15, weeks: 15 },
           dot: { amt: 5, weeks: 15 }, squid: 100, tg: [75, 25] },
-  plan: { label: '2027 plan', teams: 12, dues: 210, playoffs: [650, 375, 250], bonus: { amt: 25, weeks: 15 }, high: { amt: 20, weeks: 14 },
+  plan: { label: '2027 plan', season: 2027, teams: 12, dues: 210, playoffs: [650, 375, 250], bonus: { amt: 25, weeks: 15 }, high: { amt: 20, weeks: 14 },
           dot: { amt: 5, weeks: 14 }, squid: 150, tg: [80, 40] },
 };

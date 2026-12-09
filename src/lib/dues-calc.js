@@ -3,9 +3,12 @@
 // Thanksgiving DK) and it works out the dues per team; or hold the dues and the playoff pool takes
 // whatever is left. Three sliders split the playoff pool between 1st, 2nd and 3rd (they always add
 // up to 100%; moving one shares the rest between the other two the way they were split).
-// Nothing is saved to the database: the numbers stay on this device (localStorage 'dues-calc').
+// Working numbers stay on this device (localStorage 'dues-calc'). "Publish" saves the final breakdown as
+// league_settings 'payouts' (src/lib/payouts.js), which the Payouts pop-up and the Constitution read.
 // Starting numbers + the "now" comparison: DUES in src/data/league.js.
 import { DUES, BONUS, SQUID, DOT_POT } from '../data/league.js';
+import { sb } from './supabase.js';
+import { PAYOUT_KEY, loadPayouts } from './payouts.js';
 
 const KEY = 'dues-calc';
 const NPOS = DOT_POT.positions.length;
@@ -26,9 +29,9 @@ const r5 = (n) => Math.round(n / 5) * 5;
 function fromPlan(p) {
   const pool = p.playoffs.reduce((a, b) => a + b, 0);
   return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
-    pct: p.playoffs.map((d) => d / pool), pool, hold: true, dues: p.dues };
+    pct: p.playoffs.map((d) => d / pool), pool, hold: true, dues: p.dues, season: p.season || new Date().getFullYear() + 1 };
 }
-let S, box;
+let S, box, PUB = null, ASK = false;
 
 // what each season pot costs (a switched-off feature costs nothing)
 function pots(s = S) {
@@ -58,7 +61,7 @@ function nowTotals() {
 }
 
 function load() {
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.pct?.length === 3 && o.teams) return o; } catch {}
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.pct?.length === 3 && o.teams) return { season: DUES.plan.season || new Date().getFullYear() + 1, ...o }; } catch {}
   return fromPlan(DUES.plan);
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -114,6 +117,9 @@ function draw() {
     <h3 class="cm-h3 dc-h3">Season prizes <b data-o="season-h"></b></h3>
     <ul class="dc-pots">${pots().map((p) => potRow(p.k)).join('')}</ul>
 
+    <h3 class="cm-h3 dc-h3">Publish</h3>
+    <div class="dc-pub" data-o="pub"></div>
+
     <div class="cm-btns dc-btns">
       <button type="button" class="cm-btn" data-dc="plan">Back to the ${esc(DUES.plan.label)}</button>
       <button type="button" class="cm-btn" data-dc="now">Start from ${esc(DUES.now.label)}</button>
@@ -162,8 +168,47 @@ function update() {
   el('pool-h').textContent = money(S.pool);
   el('season-h').textContent = money(seasonAmt);
   for (const p of pots()) el(`pot.${p.k}`).textContent = money(p.amt);
-  box.querySelector('.cm-note') && (box.querySelector('.cm-note').textContent = `${money(dues, true)} a team`);
+  box.querySelector('.cm-note') && (box.querySelector('.cm-note').innerHTML = PUB ? `${same(payload(), PUB) ? '<span class="cm-nfix">Published</span>' : ''} ${money(dues, true)} a team` : `${money(dues, true)} a team`);
+  if (!ASK) drawPub();
   save();
+}
+
+// what gets published: the whole breakdown in dollars
+function payload() {
+  const P = places();
+  return { season: S.season, teams: S.teams, dues: Math.round((S.pool + season()) / S.teams * 100) / 100, playoffs: P,
+    bonus: { ...S.bonus }, high: { ...S.high }, dot: { ...S.dot }, squid: S.squid, tg: [...S.tg] };
+}
+const same = (a, b) => a && b && JSON.stringify({ ...a, published_at: 0 }) === JSON.stringify({ ...b, published_at: 0 });
+function drawPub() {
+  const el = box.querySelector('[data-o="pub"]'); if (!el) return;
+  const now = payload(), live = same(now, PUB);
+  const when = PUB?.published_at ? new Date(PUB.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  const status = PUB
+    ? `<p class="dc-st"><span class="cm-nfix">Published</span>${money(PUB.dues, true)} a team for ${PUB.season}${when ? `, ${when}` : ''}.${live ? ' These numbers match it.' : ' <b>The numbers above are different.</b>'}</p>`
+    : '<p class="dc-st">Nothing published yet. The Payouts pop-up and the Constitution show their own numbers.</p>';
+  el.innerHTML = `${status}
+    <div class="dc-prow"><span class="cm-lbl">Season</span><span class="dc-step"><button type="button" class="cm-go" data-season="-1" aria-label="Earlier season">&minus;</button><b>${S.season}</b><button type="button" class="cm-go" data-season="1" aria-label="Later season">+</button></span></div>
+    ${ASK ? `<div class="dc-ask"><p>This puts ${money(now.dues, true)} a team and these payouts on the Constitution now, and on the Payouts pop-up once the ${S.season} season starts. Everyone in the league will see them.</p>
+      <div class="cm-btns"><button type="button" class="cm-btn dark" data-dc="pub-yes">Publish</button><button type="button" class="cm-btn" data-dc="pub-no">Cancel</button><span class="cm-msg" aria-live="polite"></span></div></div>`
+    : `<div class="cm-btns"><button type="button" class="cm-btn dark" data-dc="pub"${live || now.dues <= 0 || S.pool < 0 ? ' disabled' : ''}>Publish for ${S.season}</button>${PUB ? '<button type="button" class="cm-btn" data-dc="unpub">Take it down</button><button type="button" class="cm-btn" data-dc="load">Load the published numbers</button>' : ''}<span class="cm-msg" aria-live="polite"></span></div>`}`;
+}
+async function publish() {
+  const val = { ...payload(), published_at: new Date().toISOString() };
+  const msg = box.querySelector('.dc-ask .cm-msg');
+  const { error } = await sb.rpc('set_league_setting', { k: PAYOUT_KEY, val });
+  if (error) { if (msg) { msg.textContent = "Didn't publish: " + error.message; msg.classList.add('bad'); } return; }
+  PUB = val; ASK = false; drawPub();
+}
+async function unpublish(b) {
+  const { error } = await sb.rpc('set_league_setting', { k: PAYOUT_KEY, val: null });
+  if (error) { b.textContent = "Didn't save"; return; }
+  PUB = null; drawPub();
+}
+function fromPub(p) {
+  const pool = p.playoffs.reduce((a, b) => a + b, 0);
+  return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
+    pct: pool > 0 ? p.playoffs.map((d) => d / pool) : [0.5, 0.3, 0.2], pool, hold: true, dues: p.dues, season: p.season };
 }
 
 /* ------------------------------------------------------------------ changes */
@@ -209,7 +254,13 @@ async function onClick(e) {
     if (S.hold) S.dues = Math.round((S.pool + season()) / S.teams * 100) / 100;
     settle(); return update();
   }
+  if (b.dataset.season) { S.season = Math.max(2000, S.season + +b.dataset.season); ASK = false; return update(); }
   const a = b.dataset.dc; if (!a) return;
+  if (a === 'pub') { ASK = true; return drawPub(); }
+  if (a === 'pub-no') { ASK = false; return drawPub(); }
+  if (a === 'pub-yes') { b.disabled = true; return publish(); }
+  if (a === 'unpub') return unpublish(b);
+  if (a === 'load' && PUB) { S = fromPub(PUB); return draw(); }
   if (a === 'round') { const up = Math.ceil((S.pool + season()) / S.teams / 5) * 5; S.dues = up; S.hold = true; settle(); return draw(); }
   if (a === 'plan' || a === 'now') { S = fromPlan(DUES[a]); return draw(); }
   if (a === 'copy') {
@@ -234,6 +285,7 @@ export function drawDues(card, fold, body) {
   S = load(); settle();
   card.innerHTML = fold('dues', 'Dues calculator', '') + body('dues', '<div class="dc"></div>');
   draw();
+  loadPayouts(sb).then((p) => { PUB = p; update(); });
   if (!card.dataset.wired) {
     card.dataset.wired = '1';
     card.addEventListener('input', onInput);

@@ -345,7 +345,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
   $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
   bar + key in the profile money colors with the change from now, a "Make it $X" round-up, Copy the breakdown. Starting numbers
-  (`plan`) and the comparison (`now`) = DUES in src/data/league.js. Kept on the device only (localStorage `dues-calc`).
+  (`plan`) and the comparison (`now`) = DUES in src/data/league.js. Working numbers stay on the device (localStorage `dues-calc`).
+  Publish (season stepper, confirm step, Take it down, Load the published numbers) saves the breakdown as league_settings 'payouts'
+  = the ONE source for dues + payouts (`src/lib/payouts.js`: fetchPayouts at build, loadPayouts in the browser, potTotals, duesParts).
+  The Payouts pop-up uses it once its season has started (season.json), at build and again on open; the Constitution reads it too.
+  440-data still pays from bonus-categories.json: copy the published amounts there for the new season.
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
   (trophy-1/2/3 cups standing on one line at their shelf sizes, gold > silver > bronze, CUP_H 116.3/98.9/76.5
   shelf units x --k; owner tried the black league trophy and preferred the cups) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
