@@ -3,13 +3,18 @@
 // lives on The Action). The table is football only; tap a row and it opens to that team's
 // results and bank (money, dots, bonus badges). Built from src/lib/standings.js.
 import Base from '../../layouts/Base.astro';
+import Payouts from '../../components/Payouts.astro';
 // one file, two pages: /standings/ (tabs) and /standings/past/ (Past Standings, one season at a time)
 export function getStaticPaths() { return [{ params: { view: undefined } }, { params: { view: 'past' } }]; }
 const PASTPAGE = Astro.params.view === 'past';
+// the top switch; /standings/past/ opens on Archive (one page, so the switch stays put)
+const TABS = [['table', 'Standings'], ['stats', 'Stats'], ['race', 'Playoff Race'], ['archive', 'Archive']];
+const TAB0 = PASTPAGE ? 'archive' : 'table';
 import { ROWS, META, NAMES, STATS, RACE, LINES, POWER_FORMULA, SWAP, SWAP_WEEKS, PAST, retiredArt } from '../../lib/standings.js';
 import { avatarSvg } from '../../lib/avatars.js';
 import dotLogo from '../../components/icons/dot-pot-logo.svg?raw';
 import starRaw from '../../components/icons/high-score-star.svg?raw';
+import { I_MARK } from '../../lib/info-mark.js';
 const trophies = import.meta.glob('../../components/icons/trophy-*.svg', { query: '?raw', import: 'default', eager: true });
 const awardIcons = import.meta.glob('../../components/icons/award-*.svg', { query: '?raw', import: 'default', eager: true });
 
@@ -85,26 +90,21 @@ const catArt = (b) => (b.i != null ? icon(b.i) : retiredArt(b.k));
 const realW = Object.fromEntries(ROWS.map((r) => [r.key, r.w]));
 // one (i) button + its drop-down, the site rule for any explanation longer than a line
 // the site's (i): the profile's drawn i (dot + bar), same everywhere
-const I_MARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg>';
+
 const info = (id, label) => `<button class="ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${I_MARK}</button>`;
 // the site's drop-down arrow: solid rounded triangle (the standings row arrow)
 const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
 ---
 <Base title={PASTPAGE ? 'Past Standings' : 'Standings'}>
-  <div class={`st${PASTPAGE ? ' ar' : ''}`} id={PASTPAGE ? 'past' : undefined}>
-    {PASTPAGE ? <div class="st-top ar-top">
-      <h1 class="st-h1"><span class="st-yr ar-yr" aria-live="polite">{PAST[0]?.year}</span> Standings</h1>
-      <div class="ar-step">
-        <button type="button" class="ar-go" data-d="1" aria-label="Older season" set:html={DROP}></button>
-        <button type="button" class="ar-go ar-nx" data-d="-1" aria-label="Newer season" disabled set:html={DROP}></button>
+  <div class="st ar" data-year={META.year}>
+    <div class="st-top">
+      <div class="st-ttl">
+        <h1 class="st-h1"><span class="st-yr" aria-live="polite">{PASTPAGE ? PAST[0]?.year : META.year}</span> Standings</h1>
+        <button type="button" class="st-pay" data-payouts aria-label="Payouts"><i>$</i><span>Payouts</span></button>
       </div>
-    </div> : <div class="st-top">
-      <h1 class="st-h1"><span class="st-yr">{META.year}</span> Standings</h1>
-      <div class="st-seg" role="tablist"><span class="thumb"></span><button class="on" data-tab="table">Standings</button><button data-tab="stats">Stats</button><button data-tab="race">Playoff Race</button></div>
-    </div>}
-    {!PASTPAGE && <Fragment>
-
-    <section class="st-card" data-pane="table" data-po={META.playoff}>
+      <div class="st-seg" role="tablist"><span class="thumb"></span>{TABS.map(([k, l]) => <button class={k === TAB0 ? 'on' : undefined} data-tab={k}>{l}</button>)}</div>
+    </div>
+    <section class="st-card" data-pane="table" hidden={TAB0 !== 'table'} data-po={META.playoff}>
       <div class="st-head st-grid">
         <button class="c-rk on" data-sort="rank" aria-label="Sort by rank">#</button><button class="c-team" data-sort="name">Team</button><button class="c-rec" data-sort="rank">W-L</button><button class="c-stk" data-sort="stk">Strk</button><button class="c-pf" data-sort="pf">PF</button>
         <button class="c-pa" data-sort="pa">PA</button><button class="c-diff" data-sort="diff">Diff</button><button class="c-gb" data-sort="gb">GB</button><button class="c-bank" data-sort="bank">Bank</button><span></span>
@@ -115,7 +115,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
           <div class={`st-row${i < META.playoff ? ' in' : ''}`} data-rank={r.rank} data-name={r.name} data-pf={r.pf} data-pa={r.pa} data-diff={r.diff} data-gb={r.gb} data-stk={(r.streak[0] === 'W' ? 1 : -1) * (+r.streak.slice(1) || 0)} data-bank={r.bank.total}>
             <button class="st-grid st-main" aria-expanded="false" aria-controls={`more-${r.key}`}>
               <span class="c-rk">{r.rank}</span>
-              <span class="c-team"><Fragment set:html={face(r.key)} /><b>{r.name}</b></span>
+              <span class="c-team"><Fragment set:html={face(r.key)} /><span class="ar-nm"><b>{r.name}</b>{r.team && <small>{r.team}</small>}</span></span>
               <span class="c-rec">{r.w}-{r.l}{r.t ? `-${r.t}` : ''}</span>
               <span class="c-stk">{r.streak}</span>
               <span class="c-pf">{f2(r.pf)}</span>
@@ -174,7 +174,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       <p class="st-foot">Through Week {META.week} · ties broken by points for · top {META.playoff} make the playoffs</p>
     </section>
 
-    <section class="st-card pl" data-pane="table" data-lines={JSON.stringify(LINES)}>
+    <section class="st-card pl" data-pane="table" hidden={TAB0 !== 'table'} data-lines={JSON.stringify(LINES)}>
       <div class="pl-top">
         <div class="pl-title">
           <h2>Power Lines</h2>
@@ -200,10 +200,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
       <div class="pl-chips" style={`--per:${Math.ceil(LINES.teams.length / 2)}`}>{LINES.teams.map((t, i) => <Fragment><button class="pl-chip" data-k={t.key} style={`--c:${t.color}`} aria-pressed="false"><i></i>{t.name}</button></Fragment>)}</div>
     </section>
 
-    <div class="st-pastgo" data-pane="table"><a class="st-pill" href={`${base}/standings/past/`}>Past Standings</a></div>
-    </Fragment>}
-
-    {PASTPAGE && <section class="st-card ar-card">
+    <div class="ar-pane" data-pane="archive" hidden={TAB0 !== 'archive'}>
+    <div class="ar-years" role="group" aria-label="Season"><div class="ar-yrow">
+      <button type="button" class="ar-yb" data-now>{META.year}</button>
+      {PAST.map((y, i) => <button type="button" class={`ar-yb${i === 0 ? ' on' : ''}`} data-y={y.year} aria-pressed={String(i === 0)}>{y.year}</button>)}
+    </div></div>
+    <section class="st-card ar-card">
       {PAST.map((y, i) => (
         <section class="ar-y" data-y={y.year} hidden={i !== 0}>
           <div class="ar-head ar-grid xs-head"><button class="on" data-sort="fin" data-low data-up aria-label="Sort by final place">#</button><button class="c-team" data-sort="name">Team</button><button data-sort="w">W-L</button><button data-sort="pf">PF</button><button data-sort="pa">PA</button><button data-sort="reg" data-low><span class="ar-lg">Reg. season</span><span class="ar-sh">Reg.</span></button><button data-sort="bank">Bank</button><span></span></div>
@@ -262,9 +264,8 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         </section>
       ))}
       <p class="st-foot">Final order = how the playoffs finished · Reg. = regular-season place · tap a row for that season's bank</p>
-    </section>}
-    {PASTPAGE && <div class="st-pastgo"><a class="st-pill" href={`${base}/standings/`}>{META.year} Standings</a></div>}
-    {!PASTPAGE && <Fragment>
+    </section>
+    </div>
     <div data-pane="stats" hidden>
       <section class="st-card st-box">
         <div class="st-bh"><div class="st-bt"><h2>Luck</h2><Fragment set:html={info('lk-info', 'About Luck')} /></div></div>
@@ -341,12 +342,12 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
         </Fragment>
       ))}
     </section>
-    </Fragment>}
   </div>
+  <Payouts />
 </Base>
 
 <script>
-  const root = document.querySelector('.st');
+  const root = document.querySelector('.st') as HTMLElement | null;
   root?.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     const main = t.closest('.st-main') as HTMLElement | null;
@@ -358,12 +359,21 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     const h = t.closest('.st-head button') as HTMLElement | null;
     if (h) { sortBy(h); return; }
     const b = t.closest('.st-seg button') as HTMLElement | null;
-    if (b) {
-      root.querySelectorAll('.st-seg button').forEach((x) => x.classList.toggle('on', x === b));
-      root.querySelectorAll('[data-pane]').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.pane !== b.dataset.tab));
-      place();
-    }
+    if (b) showTab(b.dataset.tab!);
   });
+  // the top switch: Standings | Stats | Playoff Race | Archive. Archive puts its season in the title
+  // and the address follows (/standings/past/), so a reload or a shared link opens the same tab.
+  const yr = root?.querySelector('.st-yr') as HTMLElement | null;
+  const home = location.pathname.replace(/past\/?$/, '');
+  function showTab(tab: string) {
+    root!.querySelectorAll<HTMLElement>('.st-seg button').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
+    root!.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== tab));
+    const pick = root!.querySelector<HTMLElement>('.ar-yb.on');
+    if (yr) yr.textContent = tab === 'archive' && pick ? pick.dataset.y! : root!.dataset.year!;
+    history.replaceState(history.state, '', (tab === 'archive' ? home + 'past/' : home) + location.search);
+    place();
+    if (tab === 'archive') seeYear();
+  }
   // every header sorts: tap again to flip; rank order brings the playoff line back
   let cur = 'rank', dir = 1;
   function sortBy(h: HTMLElement) {
@@ -432,21 +442,30 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     row.setAttribute('aria-expanded', 'true');
     row.insertAdjacentHTML('afterend', swWeeks(row.dataset.a!, row.dataset.b!));
   });
-  // Past Standings: step through the seasons (newest first)
-  {
-    const ar = document.getElementById('past');
-    const years = ar ? [...ar.querySelectorAll<HTMLElement>('.ar-y')] : [];
-    let at = 0;
-    ar?.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest('.ar-go') as HTMLButtonElement | null;
-      if (!b) return;
-      at = Math.max(0, Math.min(years.length - 1, at + +b.dataset.d!));
-      years.forEach((y, i) => (y.hidden = i !== at));
-      ar.querySelector('.ar-yr')!.textContent = years[at].dataset.y!;
-      (ar.querySelector('.ar-go[data-d="1"]') as HTMLButtonElement).disabled = at === years.length - 1;
-      (ar.querySelector('.ar-go[data-d="-1"]') as HTMLButtonElement).disabled = at === 0;
-    });
+  // Archive: a row of season buttons (scrolls sideways); this season's button goes back to Standings
+  const yrs = root?.querySelector('.ar-years') as HTMLElement | null;
+  const yrow = yrs?.querySelector('.ar-yrow') as HTMLElement | null;
+  // the edges fade only on the side that has more to scroll to
+  function fades() { if (!yrow || !yrs) return; const m = yrow.scrollWidth - yrow.clientWidth;
+    yrs.classList.toggle('fl', yrow.scrollLeft > 2); yrs.classList.toggle('fr', m - yrow.scrollLeft > 2); }
+  function seeYear(smooth = false) {
+    const on = yrow?.querySelector('.ar-yb.on') as HTMLElement | null;
+    if (!yrow || !on) return;
+    const l = on.offsetLeft - (yrow.clientWidth - on.offsetWidth) / 2;
+    yrow.scrollTo({ left: Math.max(0, l), behavior: smooth ? 'smooth' : 'auto' }); fades();
   }
+  yrow?.addEventListener('scroll', fades, { passive: true });
+  addEventListener('resize', fades);
+  yrs?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.ar-yb') as HTMLElement | null;
+    if (!b) return;
+    if (b.hasAttribute('data-now')) { showTab('table'); scrollTo({ top: 0 }); return; }
+    yrow!.querySelectorAll<HTMLElement>('.ar-yb[data-y]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    root!.querySelectorAll<HTMLElement>('.ar-y').forEach((y) => (y.hidden = y.dataset.y !== b.dataset.y));
+    if (yr) yr.textContent = b.dataset.y!;
+    seeYear(true);
+  });
+  if (root?.querySelector('[data-pane="archive"]:not([hidden])')) seeYear();
   // Schedule Swap: pick whose team
   document.querySelector('.sw-pick')?.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.sw-who') as HTMLElement | null;
@@ -576,6 +595,11 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .st{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--soft2:#fafaf9;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;--loss:#ff697b;--gold:#f6c835;
     --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M);
     width:min(100%,1200px);margin:0 auto 96px}
+  .st-ttl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .st-pay{display:inline-flex;align-items:center;gap:7px;border:3px solid #e4e4e4;background:#fff;border-radius:999px;padding:4px calc(12px - .05em) 4px 4px;cursor:pointer;font:400 13px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#333}
+  .st-pay i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#8aebc1;display:grid;place-items:center;font:400 13px/1 var(--R)}
+  @media (hover:hover){.st-pay:hover{border-color:#8aebc1}}
+  .st-ttl{flex-wrap:nowrap;gap:10px}.st-pay{padding:3px}.st-pay span{display:none}.st-pay i{width:26px;height:26px;font-size:15px}
   .st-top{display:flex;align-items:end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:22px}
   .st-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
   /* like the home widget's title: the year smaller (about 2/3), light gray here instead of mint */
@@ -857,7 +881,6 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .sw .sw-pick{column-gap:2px}
     .sw .sw-who{font-size:9px;letter-spacing:.02em;padding:6px 0}
     .sw .sw-fa{display:none}
-    .ar .ar-go{width:30px;height:30px}
     .ar .ar-grid{grid-template-columns:20px minmax(0,1fr) 42px 58px 14px;column-gap:8px}
     .ar .ar-head.ar-grid{padding:12px 6px 8px}
     .ar .ar-bk{min-width:50px;font-size:12px;padding:5px 6px}
@@ -907,7 +930,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .pk-half:has(+.pk-half) .pk-th,.pk-half+.pk-half .pk-th{justify-content:flex-end}
     .pk-tile .bdg{width:70px}
     .st-top{align-items:stretch}
-    .st-seg{display:flex;width:100%}.st-seg button{flex:1 1 auto;padding:13px calc(10px - .04em) 13px 10px;font-size:11.5px}
+    .st-seg{display:flex;width:100%}.st-seg button{flex:1 1 auto;padding:13px calc(7px - .03em) 13px 7px;font-size:10.5px;letter-spacing:.03em}
     .st-card{padding:4px 12px 14px;border-radius:18px}
     .st-grid{grid-template-columns:20px minmax(0,1fr) 42px 58px 14px;column-gap:8px}
     .c-pf,.c-pa,.c-stk{display:none}
@@ -1020,14 +1043,6 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .sw-wk>:nth-child(5){display:grid;place-items:center}
   .sw-r{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;width:58px;box-sizing:border-box;padding:6px calc(0px - .06em) 6px 0;border-radius:999px;display:block;text-align:center}
   .r-W{background:var(--mint)}.r-L{background:#ffd5db}.r-T{background:var(--panel)}
-  .ar-step{display:flex;align-items:center;gap:10px}
-  .ar-yr{font:400 22px/1 var(--R);min-width:64px;text-align:center;letter-spacing:.02em}
-  .ar-go{width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;cursor:pointer;padding:0;transition:background-color .2s,opacity .2s}
-  .ar-go svg{width:9px;height:15px;display:block;margin-left:-2px}
-  .ar-go.ar-nx svg{transform:rotate(180deg);margin:0 -2px 0 0}
-  .ar-go svg path{fill:#6f6f6c}
-  .ar-go:disabled{opacity:.35;cursor:default}
-  @media (hover:hover){.ar-go:not(:disabled):hover{background:var(--mint)}}
   .ar-grid{display:grid;grid-template-columns:34px minmax(170px,250px) repeat(4,minmax(76px,1.3fr)) 76px 28px;align-items:center;column-gap:12px}
   .ar-head.ar-grid{padding:12px 12px 10px}
   .ar-head>button:first-child{text-align:left}
@@ -1049,7 +1064,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
   .ar-sh{display:none}
   /* iPad: short labels, tighter columns so Playoffs and Bank don't touch */
   @media (min-width:601px) and (max-width:1100px){
-    .ar .ar-grid{grid-template-columns:28px minmax(150px,1.6fr) repeat(4,minmax(60px,1.1fr)) 70px 20px;column-gap:8px}
+    .ar .ar-grid{grid-template-columns:24px minmax(190px,2.2fr) repeat(4,minmax(50px,1fr)) 64px 16px;column-gap:6px}
     .ar .ar-lg{display:none}
     .ar .ar-sh{display:inline}
     .ar-row{font-size:14px}
@@ -1105,18 +1120,19 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .lk-grid .c-team b,.sc-grid .c-team b,.rc-grid .c-team b{font-size:14px}
     .tag{padding:4px calc(7px - .06em) 4px 7px}
   }
-  @media (max-width:380px){.st-seg button{font-size:10.5px;padding:12px calc(7px - .04em) 12px 7px;letter-spacing:.03em}}
-  /* Past Standings page: the season in the title, arrows beside it */
-  /* the year small + gray like this season's title; a fixed width so STANDINGS and the arrows never move */
-  .st-h1 .ar-yr{display:inline-block;font:inherit;font-size:.66em;letter-spacing:inherit;min-width:0;width:3.25em;text-align:right;color:#b4b4b1;margin-right:-.2em}
-  .ar-top{align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:18px}
-  .ar-top .ar-step{gap:8px}
-  .ar-top .st-h1{white-space:nowrap}
-  @media (max-width:600px){.ar-top{gap:12px;margin-bottom:10px}.ar-top .st-h1{font-size:min(30px,7vw)}.ar-top .ar-step{gap:6px}.ar-top .ar-go{width:30px;height:30px}}
-  /* the Past Standings button under Power Lines (and back again on the past page) */
-  .st-pastgo{display:flex;justify-content:center;margin:26px 0 6px}
-  .st-pill{font:400 13px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:var(--ink);border-radius:999px;padding:13px calc(24px - .06em) 13px 24px;text-decoration:none;transition:background-color .2s,color .2s}
-  @media (hover:hover){.st-pill:hover{background:var(--mint);color:var(--ink)}}
+  @media (max-width:380px){.st-seg button{font-size:9.5px;padding:12px calc(4px - .02em) 12px 4px;letter-spacing:.02em}}
+  /* Archive: one button per season in a row that scrolls sideways (edges fade where there's more);
+     this season's button goes back to the Standings tab */
+  .ar-years{position:relative;margin:0 0 16px}
+  .ar-yrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+  .ar-yrow::-webkit-scrollbar{display:none}
+  .ar-years.fl .ar-yrow{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+  .ar-years.fr .ar-yrow{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  .ar-years.fl.fr .ar-yrow{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+  .ar-yb{flex:1 0 68px;border:0;border-radius:999px;background:var(--panel);color:var(--ink);font:400 14px/1 var(--R);letter-spacing:.04em;padding:11px calc(0px - .04em) 11px 0;text-align:center;cursor:pointer;transition:background-color .2s,color .2s}
+  .ar-yb.on{background:var(--ink);color:#fff}
+  @media (hover:hover){.ar-yb:not(.on):hover{background:var(--mint)}}
+  @media (max-width:600px){.ar-yb{flex-basis:64px;font-size:13px;padding:10px calc(0px - .04em) 10px 0}.ar-years{margin-bottom:12px}}
   /* a past season opened: the trophy first in its own box, then the bank and only what was earned */
   .st-peek.pk-past{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
   .st-peek.pk-past.has-po{grid-template-columns:190px minmax(0,1fr)}
@@ -1176,6 +1192,5 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .pk-po .pk-trophy svg{height:86px}
     .pk-po .pk-trcap{margin:0;font-size:18px;text-align:left}
     .pk-main>.pk-bank{padding:10px 0 6px}
-    .st-pastgo{margin:20px 0 4px}
   }
 </style>

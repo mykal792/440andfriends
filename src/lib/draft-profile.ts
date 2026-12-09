@@ -13,6 +13,8 @@ type Pick = { pick: number; round: number; manager: string | null; player: strin
   g?: number; vorp?: number; exp?: number; dvs?: number; adj?: number };
 type DSeason = { season: number; picks: Pick[] };
 
+import { pickGrade, posRanks } from './draft-value.js';
+import { I_PATH } from './info-mark.js';
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
 // the season's top scorer at QB/RB/WR/TE (the whole-season Dot Pot): its name, in one place
@@ -42,7 +44,7 @@ const shortName = (n: string) => { const w = n.trim().split(/\s+/); return w.len
 // the (i) note on Best / Worst Draft Picks
 const INFO_BEST = `<b>How picks are graded</b><p>How much he outscored a replacement player at his position, compared with what that draft slot usually brings in this league.</p><p><b>50</b> = what the slot usually brings. <b>100</b> = the best pick in league history.</p><p>RB9 &rarr; RB1 = drafted as the 9th RB, finished 1st.</p>`;
 const INFO_WORST = `<b>How picks are graded</b><p>Same 0 to 100 grade. <b>50</b> = what the slot usually brings. <b>0</b> = the worst pick in league history.</p><p>Games missed hurt don't count against him. Players with 4+ games only.</p><p>WR9 &rarr; WR27 = drafted as the 9th WR, finished 27th.</p>`;
-const info = (k: string, html: string) => `<button type="button" class="dp-info" aria-label="What this means" aria-expanded="false" aria-controls="dp-tip-${k}"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="2.2" r="1.25" fill="currentColor"/><rect x="4.05" y="4.2" width="1.9" height="4.8" rx=".95" fill="currentColor"/></svg></button><div class="dp-tip" id="dp-tip-${k}" role="note" hidden>${html}</div>`;
+const info = (k: string, html: string) => `<button type="button" class="dp-info" aria-label="What this means" aria-expanded="false" aria-controls="dp-tip-${k}"><svg viewBox="0 0 10 10" aria-hidden="true">${I_PATH}</svg></button><div class="dp-tip" id="dp-tip-${k}" role="note" hidden>${html}</div>`;
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const posKey = (p: string) => (p === 'DST' || p === 'D/ST' ? 'DEF' : (p || '').split(',')[0]);
@@ -97,26 +99,19 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const vals: V[] = [];
   for (const s of years) {
     if (!finished[s.season]) continue;
-    const byPos: Record<string, Pick[]> = {};
-    for (const p of s.picks) (byPos[posKey(p.pos)] = byPos[posKey(p.pos)] || []).push(p);
+    const rk = posRanks(s);
     const teams = new Set(s.picks.filter((p) => p.round === 1).map((p) => p.manager)).size || 10;
     for (const p of s.mine) {
       if (p.dvs == null) continue;
-      const list = byPos[posKey(p.pos)];
-      const dr = list.indexOf(p) + 1;
-      const fr = list.filter((q) => (q.pts ?? -1e9) > (p.pts ?? -1e9)).length + 1;
+      const { dr, fr } = rk.get(p)!;
       vals.push({ p, year: s.season, dr, fr, best: Math.round(p.dvs), worst: Math.round(p.adj ?? p.dvs), ok: (p.g ?? 0) >= 4,
         slot: p.round + '.' + (((p.pick - 1) % teams) + 1) });
     }
   }
   // the score as a 0-100 grade: 50 = exactly what that slot usually brings, 100 = the best pick in
   // league history (DVS), 0 = the worst (injury-adjusted DVS, 4+ games)
-  let hi = 1, lo = -1;
-  for (const s of drafts.seasons || []) if (finished[s.season]) for (const p of s.picks) {
-    if (p.dvs != null) hi = Math.max(hi, p.dvs);
-    if ((p.g ?? 0) >= 4 && (p.adj ?? p.dvs) != null) lo = Math.min(lo, (p.adj ?? p.dvs)!);
-  }
-  const grade = (v: number) => Math.round(Math.max(0, Math.min(100, v >= 0 ? 50 + (50 * v) / hi : 50 - (50 * v) / lo)));
+  // (src/lib/draft-value.js, shared with The Draft page)
+  const grade: (v: number) => number = pickGrade(drafts, (y: number) => !!finished[y]);
   const best = vals.slice().sort((a, b) => b.best - a.best).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.dvs!) }));
   const worst = vals.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.adj ?? v.p.dvs!) }));
 
@@ -166,8 +161,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`) : card('MOST DRAFTED TEAM', '', '-', '')}
     </div>
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST DRAFT PICKS</h3>${info('best', INFO_BEST)}<ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
-      <section class="dp-card"><h3>WORST DRAFT PICKS</h3>${info('worst', INFO_WORST)}<ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>BEST PICKS</h3>${info('best', INFO_BEST)}<ol class="dp-list">${best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
+      <section class="dp-card"><h3>WORST PICKS</h3>${info('worst', INFO_WORST)}<ol class="dp-list">${worst.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol></section>
     </div>
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
@@ -295,10 +290,12 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   show(years[0].season);
   // Best / Worst: a name that would run into the "RB9 -> RB1" note drops to its first initial
   const fitPicks = () => el.querySelectorAll<HTMLElement>('.dp-who b[data-full]').forEach((b) => {
-    b.textContent = b.dataset.full!;
+    b.textContent = b.dataset.full!; b.classList.remove('wrap');
     if (b.scrollWidth > b.clientWidth + 1) b.textContent = b.dataset.short!;
+    if (b.scrollWidth > b.clientWidth + 1) b.classList.add('wrap');      // still too long (tiny screens): two lines, never cut
   });
-  new ResizeObserver(fitPicks).observe(el.querySelector('.dp-two')!);
+  new ResizeObserver(fitPicks).observe(el);
+  document.fonts?.ready.then(fitPicks);
   // the (i) notes: one open at a time; a tap anywhere else or Escape closes it
   const tips = () => el.querySelectorAll<HTMLElement>('.dp-info');
   const shut = () => tips().forEach((b) => { b.setAttribute('aria-expanded', 'false'); (b.nextElementSibling as HTMLElement).hidden = true; });

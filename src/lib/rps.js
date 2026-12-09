@@ -12,6 +12,8 @@ import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
 
 const root = document.getElementById('rps');
+// QUICK = loaded on another page by rps-quick.js (the bell's Throw): only the pop-up, no page
+const QUICK = root.dataset.quick === '1';
 let howOpen = false;                                   // the How it works box stays as you left it across redraws
 root.addEventListener('toggle', (e) => { if (e.target.matches?.('details.how')) howOpen = e.target.open; }, true);
 const BASE = root.dataset.base;
@@ -29,7 +31,7 @@ const win = (x, y) => BEATS[x] === y;
 const clean = (s) => s.replace(/<\?xml[^>]*>/, '').replace(/<circle[^>]*\/>/, '').replace(/\sid="[^"]*"/g, '').replace('<svg ', '<svg class="hand" aria-hidden="true" ');
 const HAND = { r: clean(rockSvg), p: clean(paperSvg), s: clean(scissorsSvg) };
 const hand = (t) => HAND[t] || '';
-const ic = (t, w) => t && t !== 'x' ? `<span class="ic ${w ? 'w' : ''}" title="${T[t]}">${hand(t)}</span>` : t === 'x' ? '<span class="ic in" title="Thrown, hidden until it\'s answered">✓</span>' : '<span class="ic q">?</span>';
+const ic = (t, w) => t && t !== 'x' ? `<span class="ic ${w ? 'w' : ''}" title="${T[t]}">${hand(t)}</span>` : t === 'x' ? `<span class="ic in" title="Thrown, hidden until it's answered">${MARK.in}</span>` : '<span class="ic q">?</span>';
 
 let ME = null, NAMES = {}, KEYS = [], ALL = [];
 let VIEW = 'play', H2H = null;
@@ -80,7 +82,7 @@ function card(m) {
     <div class="pl"><span class="p">${av(ME.key)}<span><span class="num ${m.my > m.their ? 'lead' : ''}">${m.my}</span><span class="nm2">You</span></span></span>
       <span class="p">${av(m.opp)}<span><span class="num ${m.their > m.my ? 'lead' : ''}">${m.their}</span><span class="nm2">${esc(o)}</span></span></span></div>
     <div class="what">${m.pub ? `<span class="tag">Public</span>${esc(m.label || 'Public match')} · ` : ''}${line} · <span class="nw">best of ${m.best}</span></div>
-    <div class="foot"><span>${ago(m.last)}</span>${hot}<hr>${btn}</div></div>`;
+    <div class="foot"><span>${ago(m.last)}</span>${chatMark(m)}${hot}<hr>${btn}</div></div>`;
 }
 function pubStatus(p) {
   const r = p.rounds[p.rounds.length - 1];
@@ -173,51 +175,64 @@ function records() {
 // ---- sheets ----
 const ov = $('#ov'), sh = $('#sh');
 let CUR = null, PICK = null, BEST = 3, BUSY = false;
-const close = () => { ov.classList.remove('open'); document.documentElement.classList.remove('rps-lock'); CUR = null; render(); };
+const close = () => { ov.classList.remove('open'); document.documentElement.classList.remove('rps-lock'); CUR = null; CHAT = null; render(); dispatchEvent(new CustomEvent('s4-rps-closed')); };
 function openSheet(html) { sh.innerHTML = `<button class="x" data-x aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` + html; ov.classList.add('open'); document.documentElement.classList.add('rps-lock'); }
 
-const BADGE = { w: ['✓', 'You win'], l: ['✕', 'You lose'], t: ['=', 'Tie'] };
+// the owner's check and X (src/lib/updates/icons.js: mcheck, xc, dcheck), recolored per result; the tie's = drawn to match
+const MARK = {
+  w: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#8aebc1"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#333333" stroke-linecap="round" stroke-width="2"/></svg>',
+  l: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M10.76 6.04 6.04 10.76M10.76 10.76 6.04 6.04" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2"/></svg>',
+  t: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#fff"/><path d="M5.9 7.2h5M5.9 9.8h5" fill="none" stroke="#6f6f6c" stroke-linecap="round" stroke-width="2"/></svg>',
+  in: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#8aebc1" stroke-linecap="round" stroke-width="2"/></svg>',
+};
+const BADGE = { w: [MARK.w, 'You win'], l: [MARK.l, 'You lose'], t: [MARK.t, 'Tie'] };
 const res = (r) => (win(r.me, r.opp) ? 'w' : win(r.opp, r.me) ? 'l' : 't');
 function roundsList(m) {
   const done = m.rounds.filter((r) => T[r.me] && T[r.opp]);
   if (!done.length) return '';
   return `<div class="rounds">${done.map((r) => { const k = res(r);
-    return `<div class="rd"><span class="r d">Rd ${r.n}</span><span class="me">${ic(r.me, k === 'w')}</span>
-      <span class="res ${k}"><i>${BADGE[k][0]}</i>${BADGE[k][1]}</span><span class="them">${ic(r.opp, k === 'l')}</span></div>`; }).join('')}</div>`;
+    return `<div class="rd"><span class="r d"><span class="rw">Rd </span>${r.n}</span><span class="me">${ic(r.me, k === 'w')}</span>
+      <span class="res ${k}"><i role="img" aria-label="${BADGE[k][1]}">${BADGE[k][0]}</i></span><span class="them">${ic(r.opp, k === 'l')}</span></div>`; }).join('')}</div>`;
 }
 const head = (m, a = m.my, b = m.their) => `<div class="vs"><div>${av(ME.key)}<div class="nm d">You</div></div><div class="big"><span id="sc">${a}–${b}</span><small>BEST OF ${m.best}</small></div><div>${av(m.opp)}<div class="nm d">${esc(nm(m.opp))}</div></div></div>`;
-function picker(label) {
+function picker(label, note, chat = '') {
   return `<div class="picks">${['r', 'p', 's'].map((t) => `<button class="pk ${PICK === t ? 'on' : ''}" data-pick="${t}" aria-label="${T[t]}">${hand(t)}<span class="lb d">${T[t]}</span></button>`).join('')}</div>
-    <div class="go-row"><button class="btn d" data-throw ${PICK ? '' : 'disabled'}>${label}</button></div>`;
+    ${note ? `<div class="ch-in" style="margin-top:40px"><input id="chTxt" maxlength="280" autocomplete="off" placeholder="Add a message with it (optional)"></div>` : ''}
+    <div class="go-row"${note ? ' style="margin-top:20px"' : ''}><button class="btn d" data-throw ${PICK ? '' : 'disabled'}>${label}</button></div>
+    ${chat ? `<div style="margin-top:28px">${chat}</div>` : ''}`;
 }
 function matchSheet(m) {
   CUR = m; PICK = null;
   const s = stateOf(m), n = roundNo(m), last = m.rounds[m.rounds.length - 1], o = esc(nm(m.opp));
   let body = '';
-  if (s === 'answer') body = `<p class="prompt d">Round ${n}</p><p class="hint">${o} has thrown. You can't see it until you answer.</p>${picker('Answer')}`;
-  else if (s === 'lead') body = `<p class="prompt d">Round ${n}: you throw first</p><p class="hint">${o} answers without seeing it.</p>${picker('Send')}`;
+  const chat = chatBlock(m.id, m.opp, s === 'answer' || s === 'lead'), end = `<div style="margin-top:24px">${chat}</div>`;
+  if (s === 'answer') body = `<p class="prompt d">Round ${n}</p><p class="hint">${o} has thrown. You can't see it until you answer.</p>${picker('Answer', false, chat)}`;
+  else if (s === 'lead') body = `<p class="prompt d">Round ${n}: you throw first</p><p class="hint">${o} answers without seeing it.</p>${picker('Send', false, chat)}`;
   else if (s === 'waiting') body = `<p class="prompt d">Round ${n}</p><p class="hint">You threw ${T[last.me].toLowerCase()}. ${o} can't see it. Waiting on his answer.</p>
       <div class="stage"><div><div class="hb">${hand(last.me)}</div><div class="cap">You</div></div><div class="mid">VS</div><div><div class="hb q d">?</div><div class="cap">${o}</div></div></div>
-      <p class="hint" style="margin-top:12px">${clock(m)}</p>${nudgeRow(m)}`;
+      <p class="hint" style="margin-top:12px">${clock(m)}</p>${nudgeRow(m)}${end}`;
   else if (s === 'waiting-lead') body = `<p class="prompt d">Round ${n}</p><p class="hint">${o} throws first this round. You'll get a bell notice when he does.</p>
-      <p class="hint" style="margin-top:8px">${clock(m)}</p>${nudgeRow(m)}`;
+      <p class="hint" style="margin-top:8px">${clock(m)}</p>${nudgeRow(m)}${end}`;
   openSheet(head(m) + roundsList(m) + body);
+  openChat(m.id);
 }
 const nudgeRow = (m) => `<div class="go-row" style="margin-top:18px"><button class="btn d ghost" data-nudge="${m.id}" ${canNudge(m) ? '' : 'disabled'}>${canNudge(m) ? 'Nudge ' + esc(nm(m.opp)) : 'Nudged today'}</button></div>`;
 
 function watchSheet(p) {
   const done = p.status !== 'live';
   const rows = p.rounds.filter((r) => T[r.ta] && T[r.tb]).map((r) => { const k = win(r.ta, r.tb) ? 'a' : win(r.tb, r.ta) ? 'b' : 't';
-    return `<div class="rd"><span class="r d">Rd ${r.n}</span><span class="me">${ic(r.ta, k === 'a')}</span>
-      <span class="res ${k === 't' ? 't' : 'w'}"><i>${k === 't' ? '=' : '✓'}</i>${k === 't' ? 'Tie' : esc(nm(k === 'a' ? p.a : p.b))}</span><span class="them">${ic(r.tb, k === 'b')}</span></div>`; }).join('');
+    return `<div class="rd"><span class="r d"><span class="rw">Rd </span>${r.n}</span><span class="me">${ic(r.ta, k === 'a')}</span>
+      <span class="res ${k === 't' ? 't' : 'w'}"><i>${k === 't' ? MARK.t : MARK.w}</i>${k === 't' ? 'Tie' : esc(nm(k === 'a' ? p.a : p.b))}</span><span class="them">${ic(r.tb, k === 'b')}</span></div>`; }).join('');
   const cur = p.rounds[p.rounds.length - 1], open = cur && (!cur.ta || !cur.tb);
-  const pending = open && !done ? `<div class="rd now"><span class="r d">Rd ${cur.n}</span><span class="me">${ic(cur.ta)}</span>
+  const pending = open && !done ? `<div class="rd now"><span class="r d"><span class="rw">Rd </span>${cur.n}</span><span class="me">${ic(cur.ta)}</span>
       <span class="res">${cur.ta ? esc(nm(p.a)) + ' threw' : esc(nm(p.b)) + ' threw'}</span><span class="them">${ic(cur.tb)}</span></div>` : '';
   const end = done ? `<div class="vd big ${p.winner === ME.key ? 'w' : ''}"><span class="d">${p.status === 'forfeit' ? `${esc(nm(p.winner))} wins by forfeit` : `${esc(nm(p.winner))} wins ${Math.max(p.sa, p.sb)}–${Math.min(p.sa, p.sb)}`}</span></div>`
     : `<p class="hint" style="margin-top:12px">${pubStatus(p)}. A throw stays hidden until it's answered.</p>`;
   openSheet(`${p.pub ? `<p class="lbl c"><span class="tag">Public</span>${esc(p.label || 'Public match')}</p>` : ''}
     <div class="vs"><div>${av(p.a)}<div class="nm d">${esc(nm(p.a))}</div></div><div class="big">${p.sa}–${p.sb}<small>BEST OF ${p.best}</small></div><div>${av(p.b)}<div class="nm d">${esc(nm(p.b))}</div></div></div>
-    ${rows || pending ? `<div class="rounds">${rows}${pending}</div>` : p.status === 'forfeit' ? '<p class="hint">Forfeit: no throw in 7 days.</p>' : ''}${end}`);
+    ${rows || pending ? `<div class="rounds">${rows}${pending}</div>` : p.status === 'forfeit' ? '<p class="hint">Forfeit: no throw in 7 days.</p>' : ''}${end}
+    ${ME && [p.a, p.b].includes(ME.key) ? `<div style="margin-top:18px">${chatBlock(p.id, p.a === ME.key ? p.b : p.a, false)}</div>` : ''}`);
+  if (ME && [p.a, p.b].includes(ME.key)) openChat(p.id); else CHAT = null;
 }
 
 function challengeSheet(step = 1, who = null) {
@@ -236,7 +251,7 @@ function challengeSheet(step = 1, who = null) {
     <div class="borow"><span class="d">Best of</span><div class="seg bo d"><span class="thumb"></span>${[3, 5, 7].map((b) => `<button data-best="${b}" class="${b === 3 ? 'on' : ''}" aria-label="Best of ${b}">${b}</button>`).join('')}</div><small id="bot">First to 2 round wins</small></div>
     <label class="pubsw"><input type="checkbox" id="pubOn"><span class="sw"></span><span><b>Public match</b><small>The whole league gets a bell notice and can watch it live. Use it to settle a tie or a bet.</small></span></label>
     <input class="pubtxt" id="pubTxt" placeholder="What's it settling? e.g. Dot Pot tiebreaker, Week 13" maxlength="60" hidden>
-    <p class="prompt d">Your first throw</p><p class="hint">${esc(nm(who))} won't see it until he answers.</p>${picker('Send challenge')}`);
+    <p class="prompt d">Your first throw</p><p class="hint">${esc(nm(who))} won't see it until he answers.</p>${picker('Send challenge', true)}`);
   thumb(sh.querySelector('.seg.bo'), true);
 }
 
@@ -254,7 +269,7 @@ function thumb(seg, snap) {
 function reveal(m, r) {
   const k = r.res, rn = r.round, over = r.over, o = esc(nm(m.opp));
   const my = m.side === 'a' ? r.sa : r.sb, their = m.side === 'a' ? r.sb : r.sa;
-  const vtxt = `<div class="vd ${k}"><i>${BADGE[k][0]}</i><span class="d">${k === 'w' ? `You win round ${rn}!` : k === 'l' ? `You lose round ${rn}` : 'Tie. Go again.'}</span></div>
+  const vtxt = `<div class="vd ${k}"><i>${k === 't' ? MARK.t.replace('fill="#fff"', 'fill="#e4e4e4"') : BADGE[k][0]}</i><span class="d">${k === 'w' ? `You win round ${rn}!` : k === 'l' ? `You lose round ${rn}` : 'Tie. Go again.'}</span></div>
     <p class="why">${k === 'w' ? VERB[r.mine] : k === 'l' ? VERB[r.theirs] : 'Both threw ' + T[r.mine].toLowerCase()}</p>`;
   let next;
   if (over) {
@@ -262,23 +277,82 @@ function reveal(m, r) {
       <p class="hint">It goes in the record book. ${o} gets a bell notice.</p><div class="go-row" style="margin-top:16px"><button class="btn d" data-x>Done</button></div>`;
   } else {
     PICK = null;
-    next = `<p class="prompt d" style="margin-top:22px">Round ${rn + 1}: you throw first</p><p class="hint">Send it now, or close and come back later.</p>${picker('Send')}`;
+    next = `<p class="prompt d" style="margin-top:22px">Round ${rn + 1}: you throw first</p><p class="hint">Send it now, or close and come back later.</p>${picker('Send', false, chatBlock(m.id, m.opp, true))}`;
   }
   CUR = { ...m, my, their, status: over ? 'done' : 'live', due: over ? null : ME.key, rounds: [...m.rounds.filter((x) => x.n !== rn), { n: rn, first: 'opp', me: r.mine, opp: r.theirs }] };
-  openSheet(head(m) + roundsList(m) + `<div class="stage"><div class="left"><div class="hb pump" id="hbMe">${hand('r')}</div><div class="cap" id="cpMe">You</div></div><div class="mid">VS</div><div><div class="hb pump" id="hbOp">${hand('r')}</div><div class="cap" id="cpOp">${o}</div></div></div>
-    <p class="verdict d" id="cnt">Rock…</p><div class="after" id="after">${vtxt}${next}</div>`);
-  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  ['Rock…', 'Paper…', 'Scissors…'].forEach((t, i) => setTimeout(() => { const c = sh.querySelector('#cnt'); if (c) c.textContent = t; }, quick ? 0 : i * 300));
+  openSheet(head(m) + roundsList(m) + `<div class="stage"><div class="left"><div class="hb" id="hbMe">${hand('r')}</div><div class="cap" id="cpMe">You</div></div><div class="mid">VS</div><div><div class="hb" id="hbOp">${hand('r')}</div><div class="cap" id="cpOp">${o}</div></div></div>
+    <p class="verdict d" id="cnt">Rock…</p><div class="after" id="after">${vtxt}${next}</div>${over ? `<div style="margin-top:22px">${chatBlock(m.id, m.opp, false)}</div>` : ''}`);
+  openChat(m.id);
+  // Rock… Paper… Scissors… : both hands bounce and change to that hand on each beat; Shoot! : the real throws show
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches, BEAT = quick ? 0 : 600;   // said out loud: Rock, paper, scissors, shoot
+  const bounce = (el, cls) => { el.classList.remove('bnc', 'pop'); void el.offsetWidth; el.classList.add(cls); };
+  ['r', 'p', 's'].forEach((t, i) => setTimeout(() => {
+    const c = sh.querySelector('#cnt'), a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'); if (!c || !a || !b) return;
+    c.textContent = T[t] + '…'; a.innerHTML = b.innerHTML = hand(t); if (!quick) { bounce(a, 'bnc'); bounce(b, 'bnc'); }
+  }, i * BEAT));
+  // Shoot!: one more hop, and the real throws show as the hands land
   setTimeout(() => {
-    const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'); if (!a || !b) return;
-    a.className = 'hb' + (k === 'w' ? ' w' : ''); a.innerHTML = hand(r.mine);
-    b.className = 'hb' + (k === 'l' ? ' w' : ''); b.innerHTML = hand(r.theirs);
-    sh.querySelector('#cpMe').textContent = 'You · ' + T[r.mine];
-    sh.querySelector('#cpOp').textContent = nm(m.opp) + ' · ' + T[r.theirs];
-    sh.querySelector('#cnt').classList.add('gone');
-    sh.querySelector('#after').classList.add('on');
+    const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'), c = sh.querySelector('#cnt'); if (!a || !b) return;
+    c.textContent = 'Shoot!'; if (!quick) { bounce(a, 'bnc'); bounce(b, 'bnc'); }
+    setTimeout(() => {
+      a.innerHTML = hand(r.mine); b.innerHTML = hand(r.theirs);
+      sh.querySelector('#cpMe').textContent = 'You · ' + T[r.mine];
+      sh.querySelector('#cpOp').textContent = nm(m.opp) + ' · ' + T[r.theirs];
+    }, quick ? 0 : 220);
+  }, 3 * BEAT);
+  // an extra beat to take it in, then who won the round
+  setTimeout(() => {
+    const a = sh.querySelector('#hbMe'), b = sh.querySelector('#hbOp'), c = sh.querySelector('#cnt'); if (!a || !b) return;
+    a.className = 'hb' + (k === 'w' ? ' w' : ''); b.className = 'hb' + (k === 'l' ? ' w' : '');
     sh.querySelector('#sc').textContent = `${my}–${their}`;
-  }, quick ? 50 : 950);
+    c.classList.add('gone'); sh.querySelector('#after')?.classList.add('on');
+  }, quick ? 50 : 5 * BEAT);
+}
+
+// ---- match chat (migration 025): only the two players see it ----
+// A message can go with a throw (tagged "with your Rd N throw"; the throw stays hidden)
+// or on its own (the arrow / Enter). Unread = newer than the last one seen on this device.
+let CHAT = null;
+const SEEN = (() => { try { return JSON.parse(localStorage.getItem('rps-chat-seen') || '{}'); } catch (e) { return {}; } })();
+const markSeen = (mid, id) => { if (id && (SEEN[mid] || 0) < id) { SEEN[mid] = id; try { localStorage.setItem('rps-chat-seen', JSON.stringify(SEEN)); } catch (e) {} } };
+const unread = (m) => m.chat && m.chat.n > 0 && m.chat.by !== ME.key && m.chat.last > (SEEN[m.id] || 0);
+const BUBBLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10A1.5 1.5 0 0 1 14.5 4v6A1.5 1.5 0 0 1 13 11.5H7.5L4.5 14v-2.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const SEND = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4.5M4.8 9.5 10 4.3l5.2 5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const chatMark = (m) => (m.chat?.n ? `<span class="cm ${unread(m) ? 'new' : ''}" title="${unread(m) ? 'New message' : 'Match chat'}">${BUBBLE}${m.chat.n}</span>` : '');
+function chatBlock(mid, opp, withThrow) {
+  return `<div class="chat" id="chat" data-mid="${mid}"><div class="ch-h d"><span>Match chat</span></div><div class="ch-list" id="chList" aria-live="polite"></div>
+    <div class="ch-in"><input id="chTxt" maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Message" placeholder="${withThrow ? 'Say something with your throw' : `Say something to ${esc(nm(opp))}`}"><button data-say aria-label="Send message" disabled>${SEND}</button></div>
+    ${withThrow ? '<p class="ch-tip">Type it before you throw and it goes with the throw. Or tap the arrow to send it now.</p>' : ''}</div>`;
+}
+const msgRow = (x) => `<div class="ch-m ${x.author === ME.key ? 'me' : ''}"><p>${esc(x.body)}</p><small>${x.round ? `with ${x.author === ME.key ? 'your' : 'his'} Rd ${x.round} throw · ` : ''}${ago(x.created_at)}</small></div>`;
+function drawChat() {
+  const l = sh.querySelector('#chList'); if (!l || !CHAT) return;
+  l.innerHTML = CHAT.msgs.map(msgRow).join('');
+  l.scrollTop = l.scrollHeight;
+  const last = CHAT.msgs[CHAT.msgs.length - 1]; if (last) markSeen(CHAT.mid, last.id);
+}
+async function openChat(mid) {
+  const m0 = ALL.find((x) => x.id === mid), fresh = !!(m0 && ME && unread(m0));     // new message since you last looked
+  sh.querySelector('.chat .ch-h')?.classList.toggle('new', fresh);
+  CHAT = { mid, msgs: CHAT?.mid === mid ? CHAT.msgs : [] }; drawChat();
+  const { data, error } = await sb.from('rps_messages').select('id, author, body, round, created_at').eq('match_id', mid).order('id');
+  if (error) { console.warn('rps chat', error.message); return; }
+  if (CHAT?.mid !== mid) return;
+  CHAT.msgs = data || []; drawChat();
+}
+function chatText() { const i = sh.querySelector('#chTxt'); return i ? i.value.trim() : ''; }
+function sayNow() {
+  const i = sh.querySelector('#chTxt'), txt = chatText(); if (!txt || !CHAT) return;
+  const mid = CHAT.mid; i.value = ''; sh.querySelector('[data-say]').disabled = true;
+  rpc('rps_say', { mid, msg: txt, with_throw: false }).then((id) => {
+    if (CHAT?.mid === mid && !CHAT.msgs.some((x) => x.id === id)) { CHAT.msgs.push({ id, author: ME.key, body: txt, round: null, created_at: new Date().toISOString() }); drawChat(); }
+  }).catch((e) => { if (!i.value) i.value = txt; i.dispatchEvent(new Event('input', { bubbles: true })); toast(errMsg(e)); });
+}
+function onMessage(p) {
+  const x = p.new; if (!x?.id) return;
+  if (CHAT && x.match_id === CHAT.mid && !CHAT.msgs.some((y) => y.id === x.id)) { CHAT.msgs.push(x); drawChat(); }
+  const m = ALL.find((y) => y.id === x.match_id);
+  if (m && !(m.chat?.last >= x.id)) { m.chat = { n: (m.chat?.n || 0) + 1, last: x.id, by: x.author }; render(); }
 }
 
 // ---- loading + wiring ----
@@ -288,7 +362,7 @@ async function load() {
   ALL = data || [];
 }
 function render() {
-  if (ov.classList.contains('open')) return;           // don't redraw under an open sheet
+  if (QUICK || ov.classList.contains('open')) return;           // don't redraw under an open sheet
   root.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === VIEW));
   thumb($('#tabs'));
   if (!ME) { $('#view').innerHTML = `<div class="empty">Log in to play. <a href="${BASE}/login/">Log in</a> with your league email; Rock Paper Scissors is members only.</div>`; return; }
@@ -328,6 +402,7 @@ root.addEventListener('click', (e) => {
   else if (d.watch || d.done) { const p = ALL.find((x) => x.id === +(d.watch || d.done)); if (p) watchSheet(p); }
   else if (d.open) { const m = ALL.find((x) => x.id === +d.open); if (m) matchSheet(mine(m)); }
   else if ('x' in d) close();
+  else if ('say' in d) sayNow();
   else if (d.pick) { PICK = d.pick; sh.querySelectorAll('.pk').forEach((b) => b.classList.toggle('on', b === t)); sh.querySelector('[data-throw]').disabled = false; }
   else if ('throw' in d && PICK) {
     const btn = t;
@@ -335,13 +410,15 @@ root.addEventListener('click', (e) => {
       btn.disabled = true;
       try {
         if (!CUR) { // a new challenge
-          const who = challengeSheet.who, pub = sh.querySelector('#pubOn').checked;
-          await rpc('rps_challenge', { opp: who, best: BEST, pub, lbl: pub ? sh.querySelector('#pubTxt').value.trim() : null, t: PICK });
+          const who = challengeSheet.who, pub = sh.querySelector('#pubOn').checked, txt = chatText();
+          const mid = await rpc('rps_challenge', { opp: who, best: BEST, pub, lbl: pub ? sh.querySelector('#pubTxt').value.trim() : null, t: PICK });
+          if (txt) await rpc('rps_say', { mid, msg: txt, with_throw: true }).catch((er) => toast(errMsg(er)));
           await load(); close();
           toast(pub ? 'Public challenge sent. The whole league gets a bell notice.' : `Challenge sent. ${nm(who)} gets a bell notice.`);
           return;
         }
-        const m = CUR, s = stateOf(m), r = await rpc('rps_throw', { mid: m.id, t: PICK });
+        const m = CUR, s = stateOf(m), txt = chatText(), r = await rpc('rps_throw', { mid: m.id, t: PICK });
+        if (txt) { const i = sh.querySelector('#chTxt'); if (i) i.value = ''; await rpc('rps_say', { mid: m.id, msg: txt, with_throw: true }).catch((er) => toast(errMsg(er))); }
         if (s === 'answer') { reveal(m, r); load(); }
         else { await load(); close(); toast(`Sent. ${nm(m.opp)} gets a bell notice.`); }
       } finally { if (btn.isConnected) btn.disabled = !PICK; }
@@ -349,6 +426,8 @@ root.addEventListener('click', (e) => {
   }
 });
 root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.gc[role=button]')) { e.preventDefault(); e.target.click(); } });
+root.addEventListener('input', (e) => { if (e.target.id === 'chTxt') { const b = sh.querySelector('[data-say]'); if (b) b.disabled = !e.target.value.trim(); } });
+root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'chTxt' && !e.isComposing) { e.preventDefault(); if (sh.querySelector('[data-say]')) sayNow(); } });
 root.addEventListener('change', (e) => { if (e.target.id === 'pubOn') { const i = sh.querySelector('#pubTxt'); i.hidden = !e.target.checked; if (e.target.checked) i.focus(); } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.classList.contains('open')) close(); });
 addEventListener('resize', () => thumb($('#tabs'), true));
@@ -356,7 +435,7 @@ addEventListener('resize', () => thumb($('#tabs'), true));
 async function boot() {
   try {
     ME = await currentMember();
-    $('#chal').hidden = !playing();
+    if ($('#chal')) $('#chal').hidden = !playing();
     if (ME) {
       const { data: mem } = await sb.from('members').select('key, display_name, active');
       const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
@@ -364,11 +443,20 @@ async function boot() {
       KEYS = (mem || []).filter((m) => m.active && !NOT_PLAYERS.includes(m.key)).map((m) => m.key).sort((a, b) => nm(a).localeCompare(nm(b)));
       await load();
       sb.channel('rps-matches').on('postgres_changes', { event: '*', schema: 'public', table: 'rps_matches' }, reload).subscribe();
+      sb.channel('rps-chat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rps_messages' }, onMessage).subscribe();
     }
   } catch (e) { console.warn('rps boot', e); }
   render(); thumb($('#tabs'), true);
   const want = location.hash.match(/^#m-(\d+)$/);
-  if (want && ME) { const m = ALL.find((x) => x.id === +want[1] && x.status === 'live' && (x.a === ME.key || x.b === ME.key)); try { history.replaceState(null, '', location.pathname); } catch (e) {} if (m) matchSheet(mine(m)); }
+  if (want && ME) { try { history.replaceState(null, '', location.pathname); } catch (e) {} openMatch(+want[1]); }
 }
+// a match in its pop-up: mine and live = throw / wait; anything else = the results
+function openMatch(id) {
+  const m = ALL.find((x) => x.id === id); if (!m || !ME) return false;
+  if (m.status === 'live' && (m.a === ME.key || m.b === ME.key)) matchSheet(mine(m)); else watchSheet(m);
+  return true;
+}
+const booted = boot();
+// the bell opens a match here, on whatever page you're on (src/lib/rps-quick.js)
+window.S4Rps = { open: async (id) => { await booted; await load(); return openMatch(+id); } };
 addEventListener('s4-auth', () => location.reload());
-boot();

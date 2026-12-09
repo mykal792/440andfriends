@@ -1,6 +1,15 @@
 // League settings: the facts about how THIS league runs, in one place, so a feature
 // reads them here instead of hard-coding them (see CLAUDE.md > Future: multi-league).
 
+// The commissioner's member key (Constitution Article 1; the database marks him too: members.is_commish).
+export const COMMISH = 'schilling';
+
+// Weekly bonuses: one category per week + the week's high score (names, weeks and amounts come
+// from 440-data bonus-categories.json). on:false hides the Bonus page's content.
+export const BONUS = {
+  on: true,
+};
+
 export const SQUID = {
   on: true,
   prize: '$100.00',
@@ -30,4 +39,13 @@ export const DOT_POT = {
   positions: ['QB', 'RB', 'WR', 'TE'],
   dotValue: 5,
   weeks: 15,
+};
+
+// Dues calculator (Settings > Commissioner > Dues calculator, src/lib/dues-calc.js).
+// now = what the league paid before (the "change from" column). The calculator starts from the agreed money
+// (MONEY in src/data/constitution.js: the Constitution's words, dues bar and cups are built from it too).
+export const DUES = {
+  on: true,
+  now:  { label: '2026', teams: 10, dues: 210, playoffs: [500, 300, 200], bonus: { amt: 25, weeks: 15 }, high: { amt: 15, weeks: 15 },
+          dot: { amt: 5, weeks: 15 }, squid: 100, tg: [75, 25] },
 };

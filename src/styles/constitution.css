@@ -1,0 +1,392 @@
+/* The Constitution page (src/pages/constitution.astro). Reading column ~720px; on a desktop the
+   article list sits in a sticky column on the left. */
+.cn{--txt:'MadeforV','Madefor 440',system-ui,sans-serif;--g6:#6f6f6c;--g50:#fafaf9;--g100:#f0f0ee;--read:720px;
+  padding-bottom:72px;color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+.cn-hd,.cn-doc{width:100%;max-width:var(--read)}
+@media (min-width:768px) and (max-width:1099px){.cn{--read:860px}}
+
+/* title */
+.cn-hd{text-align:center;display:grid;justify-items:center}
+@media (max-width:600px){.cn-hd{margin-top:-10px}}
+@media (min-width:601px) and (max-width:1099px){.cn-hd{margin-top:-4px}}
+/* the title art is moved right so the WORDS are centered (the feather hangs off to the right) */
+.cn-title{margin:0;width:min(84%,520px);transform:translateX(7.8%)}
+.cn-titleart svg{display:block;width:100%;height:auto;overflow:visible}
+.cn-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cn-yr{margin-bottom:12px;padding:7px calc(14px - .06em) 7px 14px;border-radius:999px;background:var(--ink);color:#fff;font:400 13px/1 var(--display);letter-spacing:.06em}
+/* "N of 12 signed" rides on the Signatures row of the article list */
+.cn-sgn{flex:none;margin-left:auto;padding:5px 9px 4px;border-radius:999px;background:#e4e4e4;font:600 10px/1 var(--txt);font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.cn-toc a.on .cn-sgn{background:var(--mint)}
+
+/* search / ask: a pill box under the title; answers drop under it */
+.cn-ask{position:relative;width:100%;max-width:560px;margin-top:22px}
+.cn-ask input{width:100%;box-sizing:border-box;height:52px;padding:0 48px 0 48px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;font:500 16px/1 var(--txt);color:var(--ink);-webkit-appearance:none;appearance:none}
+.cn-ask input::-webkit-search-cancel-button{display:none}
+.cn-ask input::placeholder{color:var(--g6)}
+.cn-ask input:focus{outline:none;border-color:var(--mint)}
+.cn-mag{position:absolute;left:18px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--g6);pointer-events:none}
+.cn-qx{position:absolute;right:9px;top:50%;width:32px;height:32px;margin-top:-16px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#e4e4e4;cursor:pointer}
+.cn-qx[hidden]{display:none}
+.cn-qx svg{width:12px;height:12px;stroke:#6f6f6c;stroke-width:2;stroke-linecap:round;fill:none}
+.cn-ans{width:100%;max-width:560px;margin-top:10px;text-align:left;border:3px solid #e4e4e4;border-radius:22px;background:#fff;overflow:hidden}
+.cn-ans[hidden]{display:none}
+.cn-ans ol{margin:0;padding:6px;list-style:none}
+.cn-ans li+li{border-top:1px solid #e4e4e4;margin:0 12px}
+.cn-ans li+li a{margin:0 -12px}
+.cn-ans a{display:block;padding:12px 14px;border-radius:16px;color:var(--ink);text-decoration:none}
+@media (hover:hover){.cn-ans a:hover{background:#e9fbf3}}
+.cn-ans small{display:block;font:400 11px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6)}
+.cn-ans p{margin:5px 0 0;font:450 14.5px/1.5 var(--txt)}
+.cn-ans mark{background:#8aebc166;color:inherit;border-radius:3px;padding:0 1px}
+.cn-ans .cn-none{padding:16px 18px;font:500 14.5px/1.45 var(--txt);color:var(--g6)}
+.cn-ans .cn-top1 small::after{content:'Best match';margin-left:8px;padding:3px calc(7px - .06em) 3px 7px;border-radius:999px;background:var(--mint);color:var(--ink);font-size:9.5px}
+.cn-hit{animation:cn-hit 2.2s ease-out}
+@keyframes cn-hit{0%,40%{background:#8aebc155}100%{background:transparent}}
+.cn-cl.cn-hit,.cn-sec.cn-hit,.cn-weeks li.cn-hit,.cn-tab tr.cn-hit{border-radius:10px}
+@media (prefers-reduced-motion:reduce){.cn-hit{animation:none;background:#8aebc133}}
+
+/* Ask Claude: the first block in the answers box */
+.cn-ai{margin:6px;padding:14px 16px;border-radius:16px;background:#e9fbf3}
+.cn-aihd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cn-aibadge{display:inline-flex;align-items:center;gap:6px;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.cn-aibadge::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px #fff}
+.cn-aigo{flex:none;padding:9px calc(14px - .06em) 9px 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:400 11.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+@media (hover:hover){.cn-aigo:hover{background:var(--mint);color:var(--ink)}}
+.cn-ans .cn-aip{margin:8px 0 0;font:500 15px/1.5 var(--txt)}
+.cn-ans .cn-aihint{font-size:13.5px;color:var(--g6)}
+.cn-ans .cn-aierr{color:var(--g6)}
+.cn-aics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cn-ans a.cn-aic{display:inline-block;padding:6px calc(10px - .05em) 6px 10px;border-radius:999px;background:#fff;font:400 11px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+@media (hover:hover){.cn-ans a.cn-aic:hover{background:var(--mint)}}
+.cn-ans .cn-aifine{margin:10px 0 0;font:500 11.5px/1.3 var(--txt);color:var(--g6)}
+.cn-aiwait{display:flex;gap:5px;height:22px;align-items:center}
+.cn-aiwait i{width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.25;animation:cn-dot 1s infinite}
+.cn-aiwait i:nth-child(2){animation-delay:.15s}.cn-aiwait i:nth-child(3){animation-delay:.3s}
+@keyframes cn-dot{40%{opacity:1;transform:translateY(-3px)}}
+
+/* the article list: phones + iPads = a sticky "Jump to" drop-down under the header; desktops = a sticky column
+   on the left. The article you're reading is the dark row. */
+.cn-toc{width:100%;margin:14px 0 0;position:sticky;top:var(--stick,80px);z-index:20;padding:8px 0;background:#fff}
+.cn-jbar{display:flex;gap:8px;align-items:center;max-width:var(--read);margin:0 auto}
+.cn-jbtn{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 18px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;text-align:left}
+.cn-jbtn small{flex:none;font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6)}
+.cn-jbtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12.5px/1 var(--txt);letter-spacing:.05em;text-transform:uppercase}
+.cn-arrow{flex:none;width:9px;height:15px;fill:#c4c4c4;transform:rotate(-90deg);transition:transform .25s}
+.cn-jbtn[aria-expanded=true] .cn-arrow{transform:rotate(90deg)}
+.cn-all{flex:none;height:46px;padding:0 calc(16px - .06em) 0 16px;border:0;border-radius:999px;background:#e4e4e4;color:var(--ink);font:400 11.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+@media (hover:hover){.cn-jbtn:hover{border-color:var(--mint)}.cn-all:hover{background:var(--mint)}}
+.cn-toc ul{position:absolute;left:0;right:0;top:calc(100% - 2px);max-width:var(--read);margin:0 auto;padding:6px;list-style:none;background:#fff;border:3px solid #e4e4e4;border-radius:22px;
+  box-shadow:0 14px 40px #0002;max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain;
+  opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.cn-toc.open ul{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
+.cn-toc li{margin:0 10px}.cn-toc li+li{border-top:1px solid #e4e4e4}.cn-toc li a{margin:0 -10px;padding-inline:20px 16px}
+.cn-toc li a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 16px 4px 10px;border-radius:14px;color:var(--ink);text-decoration:none;
+  font:600 12.5px/1.2 var(--txt);letter-spacing:.05em;text-transform:uppercase}
+.cn-toc li a:not(:has(b)){padding-left:54px}
+.cn-toc b{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--g100);font:400 12.5px/1 var(--display)}
+@supports (text-box:trim-both cap alphabetic){.cn-toc b{text-box:trim-both cap alphabetic}}
+.cn-toc a.on{background:#e9fbf3}
+.cn-toc a.on b{background:var(--mint)}
+@media (hover:hover){.cn-toc a:not(.on):hover{background:var(--g100)}.cn-toc a:not(.on):hover b{background:#fff}}
+
+/* desktops: the title, search and reading column sit in the middle of the page; the list is a sticky
+   column in the left gutter, always open. The title moves right so the WORD (not the feather) is centered. */
+@media (min-width:1100px){
+  .cn{grid-template-columns:minmax(244px,1fr) minmax(0,var(--read)) minmax(0,1fr);column-gap:40px;align-items:start}
+  /* room for the list in the left margin: keep the column dead center */
+  @media (min-width:1360px){.cn{grid-template-columns:minmax(0,1fr) minmax(0,var(--read)) minmax(0,1fr)}}
+  .cn-hd{grid-column:2}
+  .cn-title{width:520px}
+  .cn-ask{max-width:640px;margin-top:14px}
+  .cn-ask input{height:64px;padding:0 56px 0 58px;font-size:18px;border-color:#d6d6d4;box-shadow:0 8px 28px #00000014}
+  .cn-mag{left:22px;width:22px;height:22px;margin-top:-11px}
+  .cn-qx{right:12px}
+  .cn-ans{max-width:640px}
+  .cn-toc{grid-column:1;grid-row:2;justify-self:end;width:244px;top:calc(var(--stick,150px) + 16px);margin-top:40px;padding:0;background:none}
+  .cn-jbtn{display:none}
+  .cn-jbar{margin-bottom:10px}
+  .cn-all{height:34px;width:100%}
+  .cn-toc ul{position:static;max-width:none;padding:0;border:0;box-shadow:none;max-height:none;overflow:visible;opacity:1;visibility:visible;transform:none;transition:none;background:none}
+  .cn-toc li{margin:0}.cn-toc li+li{border-top:0}.cn-toc li a{margin:0;padding-inline:6px 12px}
+  .cn-toc li a{min-height:36px;font:600 11.5px/1.2 var(--txt);letter-spacing:.05em;border-radius:999px}
+  .cn-toc b{font:400 12.5px/1 var(--display)}
+  .cn-toc li a:not(:has(b)){padding-left:40px}
+  .cn-toc a.on{background:var(--ink);color:#fff}
+  .cn-toc a.on b{background:var(--mint);color:var(--ink)}
+  .cn-doc{grid-column:2;grid-row:2}
+}
+
+/* the words */
+.cn-doc{margin-top:14px}
+@media (min-width:1100px){.cn-doc{margin-top:40px}}
+.cn-txt{font:450 16px/1.65 var(--txt);color:var(--ink)}
+.cn-txt p{margin:0 0 .75em}.cn-txt p:last-child{margin-bottom:0}
+.cn-txt ul,.cn-txt ol{margin:.4em 0 .75em;padding-left:1.4em}
+.cn-txt li{margin:.15em 0;padding-left:.2em}
+.cn-txt li::marker{color:var(--g6);font-weight:600}
+.cn-txt ul:last-child,.cn-txt ol:last-child{margin-bottom:0}
+.cn-txt b,.cn-txt strong{font-weight:650}
+.cn-lbl{margin:0 0 12px;font:400 13px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--g6)}
+.cn-art,.cn-pre,.cn-signs{scroll-margin-top:calc(var(--stick,96px) + 16px)}
+.cn-sec,.cn-card{scroll-margin-top:calc(var(--stick,96px) + 16px)}
+
+/* numbered clauses: a small "Section N" pill over the words, so the words run the full width */
+.cn-cl+.cn-cl{margin-top:18px}
+.cn-no{display:inline-block;margin:0 0 6px;padding:5px calc(10px - .06em) 5px 10px;border-radius:999px;background:var(--g100);font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.cn-no::before{content:'Section '}
+.cn-ab{margin:.5em 0 .75em;padding:0;list-style:none}
+.cn-ab>li{display:grid;grid-template-columns:2.1em minmax(0,1fr);margin:.3em 0;padding:0}
+.cn-ab .cn-m{font-weight:650;color:var(--g6)}
+.cn-ab .cn-ab{margin:.35em 0 .2em}
+.cn-ab:last-child{margin-bottom:0}
+.cn-txt li>div>p{margin:0 0 .3em}
+.cn-dl{margin:.6em 0 0;display:grid;gap:10px}
+.cn-dl>div{padding:12px 16px;border-radius:14px;background:var(--g50);border:3px solid #e4e4e4}
+.cn-dl dt{font:400 13.5px/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.cn-dl dd{margin:4px 0 0;font-size:15px;line-height:1.55}
+.cn-dl>div:last-child{background:#e9fbf3;border-color:var(--mint)}
+
+/* scoring: three tables + bonus points, in the site's box style */
+.cn-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-top:16px}
+.cn-tab{width:100%;border-collapse:separate;border-spacing:0;border:3px solid #e4e4e4;border-radius:16px;background:#fff;overflow:hidden}
+.cn-scol{display:grid;gap:14px;align-content:start}
+@media (min-width:701px){.cn-score{grid-template-rows:auto auto;align-items:stretch}.cn-scol{grid-row:span 2;grid-template-rows:subgrid;align-content:stretch}.cn-scol>.cn-tab{height:100%}}
+.cn-tab th{padding:12px 14px;background:var(--g100);text-align:left;font:400 12.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6);white-space:nowrap}
+.cn-tab th:first-child{color:var(--ink);font-size:14px}
+.cn-tab th:last-child{width:128px;padding-left:6px}
+.cn-tt{vertical-align:middle}
+.cn-pp{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}
+.cn-pp i{padding:3px calc(5px - .04em) 3px 5px;border-radius:999px;font:400 9px/1 var(--display);font-style:normal;letter-spacing:.04em;color:#fff}
+.cn-tab td{padding:9px 14px;font:450 14px/1.3 var(--txt);border-top:1px solid #e4e4e4}
+.cn-tab tbody tr:first-child td{border-top:0}
+.cn-tab td:last-child{white-space:nowrap;padding-left:6px}
+/* the value column: every number pill the same width, the units start in one line */
+.cn-v{display:grid;grid-template-columns:44px auto;align-items:center;column-gap:7px}
+.cn-tab td b{display:block;padding:4px 0;border-radius:999px;background:#e9fbf3;text-align:center;font:400 13px/1 var(--display);letter-spacing:.02em}
+.cn-tab td b.neg{background:var(--g100)}
+.cn-tab td b.per{background:#fff;box-shadow:inset 0 0 0 2px #e4e4e4}
+.cn-tab td small{font:500 12px/1 var(--txt);color:var(--g6)}
+@media (max-width:700px){.cn-score{grid-template-columns:minmax(0,1fr)}}
+
+/* preamble: a mint-pale panel, larger words */
+.cn-pre{padding:28px 32px;border-radius:22px;background:#e9fbf3}
+.cn-pretext{font:500 clamp(17px,2.2vw,20px)/1.6 var(--txt);text-wrap:pretty}
+.cn-pretext p{margin:0}
+.cn-pretext p::first-line{font-weight:700}
+
+/* an article: an "Article N" pill over the title; tap the title to open / fold the article */
+.cn-art{margin-top:14px}
+.cn-pre+.cn-art{margin-top:28px}
+.cn-ah{margin:0;border-bottom:2px solid #e4e4e4}
+.cn-fold{display:flex;align-items:center;gap:14px;width:100%;padding:16px 4px 16px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.cn-ahw{flex:1;min-width:0;display:grid;justify-items:start;gap:8px}
+.cn-apill{padding:5px calc(10px - .06em) 5px 10px;border-radius:999px;background:var(--mint);font:400 11px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.cn-at{font:400 clamp(22px,3vw,28px)/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.cn-fold .cn-arrow{width:10px;height:17px}
+.cn-art.open .cn-fold .cn-arrow{transform:rotate(90deg)}
+@media (hover:hover){.cn-fold:hover .cn-apill{background:var(--ink);color:#fff}}
+.cn-laptop{flex:none;width:92px;margin:-8px 0}.cn-laptop svg{display:block;width:100%;height:auto}
+.cn-body{display:grid;grid-template-rows:0fr;visibility:hidden}
+.cn-art.open .cn-body{grid-template-rows:1fr;visibility:visible}
+.cn.anim .cn-body{transition:grid-template-rows .35s ease,visibility 0s .35s}
+.cn.anim .cn-art.open .cn-body{transition:grid-template-rows .35s ease}
+@media (prefers-reduced-motion:reduce){.cn.anim .cn-body,.cn.anim .cn-art.open .cn-body{transition:none}}
+.cn-bin{min-height:0;overflow:hidden}
+.cn-bin>:first-child{margin-top:22px}
+.cn-bin>:last-child{margin-bottom:28px}
+.cn-sec+.cn-sec,.cn-sec+.cn-card,.cn-card+.cn-sec,.cn-card+.cn-card{margin-top:24px}
+.cn-sec h3,.cn-card h3{margin:0 0 6px;font:400 15px/1.25 var(--display);letter-spacing:.05em;text-transform:uppercase}
+
+/* the commissioner */
+.cn-commish{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.cn-cface{width:64px;flex:none}.cn-cface svg,.cn-mface svg,.cn-face svg{display:block;width:100%;height:auto}
+.cn-commish b{display:block;font:650 15px/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase}
+.cn-commish em,.cn-who em{display:inline-block;margin-top:6px;padding:5px calc(9px - .06em) 5px 9px;border-radius:999px;background:var(--ink);color:#fff;font:400 10.5px/1 var(--display);font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+
+/* the members */
+.cn-mem{display:grid;gap:18px 12px;margin:20px 0 0;padding:20px;list-style:none;border-radius:22px;background:var(--g50);border:3px solid #e4e4e4}
+.cn-mem li{display:grid;justify-items:center;text-align:center;min-width:0}
+.cn-mface{width:64px}
+.cn-mem b{margin-top:8px;font:650 12.5px/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase}
+.cn-mem small{margin-top:3px;font:500 12px/1.25 var(--txt);color:var(--g6);overflow-wrap:anywhere}
+
+/* dues: one bar split by where the money goes */
+.cn-dues{margin:20px 0 0;padding:20px 24px;border-radius:22px;background:var(--g50);border:3px solid #e4e4e4}
+.cn-bar{display:flex;gap:3px;height:18px}
+.cn-bar i{border-radius:4px}.cn-bar i:first-child{border-radius:9px 4px 4px 9px}.cn-bar i:last-child{border-radius:4px 9px 9px 4px}
+.cn-dues ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin:16px 0 0;padding:0;list-style:none}
+.cn-dues li{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:8px;font:500 14px/1.2 var(--txt)}
+.cn-dues li i{width:12px;height:12px;border-radius:50%}
+.cn-dues li b{font:400 14px/1 var(--display)}
+.cn-dues figcaption{margin-top:14px;padding-top:12px;border-top:1px solid #e4e4e4;text-align:right;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--g6)}
+@media (max-width:600px){.cn-dues{padding:18px}.cn-dues ul{grid-template-columns:1fr 1fr}}
+
+/* the payout list is the cups' graphic: the words keep only the sentence */
+.cn-sec:has(.cn-cups) .cn-txt ul{display:none}
+/* the playoff cups (the Payouts pop-up's, at shelf sizes) */
+.cn-cups{display:flex;justify-content:center;align-items:flex-end;gap:clamp(20px,6vw,48px);margin:20px 0 0;padding:20px 16px 16px;border-radius:22px;background:var(--g50);border:3px solid #e4e4e4;--k:.62px}
+.cn-cups>div{display:grid;justify-items:center;gap:4px}
+.cn-cups span{display:block;height:calc(var(--h)*var(--k))}
+.cn-cups span svg{display:block;height:100%;width:auto}
+.cn-cups small{margin-top:6px;font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6)}
+.cn-cups b{font:400 20px/1 var(--display)}
+
+/* a card (bonuses, the trophy, the plate): the art on top, the words under it full width */
+.cn-card{padding:24px;border-radius:22px;background:var(--g50);border:3px solid #e4e4e4}
+.cn-card .cn-sub{margin-top:18px}
+.cn-card .cn-sub h3{font-size:13.5px;color:var(--ink)}
+.cn-card .cn-txt{font-size:15.5px}
+/* High Score: the star sits in front of the title, title-sized */
+.cn-ih{display:flex;align-items:center;gap:10px}
+.cn-star{flex:none;width:30px}.cn-star svg{display:block;width:100%;height:auto}
+/* DraftKings: the home page block's lockup over both DraftKings challenges */
+.cn-dklock{display:block;width:110px;margin:0 0 14px}.cn-dklock svg{display:block;width:100%;height:auto}
+.cn-dk .cn-sub{padding-top:18px;border-top:1px solid #e4e4e4}
+/* the trophy + the plate: big and centered */
+.cn-show{display:grid;place-items:center;margin:-4px 0 20px;padding:20px;border-radius:16px;background:#fff}
+.cn-trophyart img{display:block;height:clamp(260px,46vw,360px);width:auto}
+.cn-plateart img{display:block;width:min(100%,360px);height:auto}
+
+/* weekly bonus: the categories with their art. iPads + desktops 3 across (15 = 5 even rows); phones one per row */
+.cn-weeks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.cn-weeks li{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:8px 10px 8px 8px;border-radius:14px;background:#fff}
+.cn-wi{flex:none;width:36px}.cn-wi svg{display:block;width:100%;height:auto}
+.cn-weeks small{display:block;font:400 10.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--g6)}
+.cn-weeks b{display:block;margin-top:3px;font:650 12.5px/1.2 var(--txt);letter-spacing:.02em;text-transform:uppercase}
+.cn-weeks em{display:block;margin-top:3px;font:450 12.5px/1.35 var(--txt);font-style:normal;color:var(--g6)}
+@media (max-width:600px){
+  .cn-weeks{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 0;border-radius:16px;background:#fff}
+  .cn-weeks li{align-items:center;padding:9px 12px;border-radius:0;background:none}
+  .cn-weeks li+li{border-top:1px solid #e4e4e4;margin:0 12px;padding-inline:0}
+  .cn-weeks li>span:last-child{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline}
+  .cn-weeks small{grid-column:1/-1}
+  .cn-weeks em{grid-column:1/-1}
+  .cn-wi{width:34px}
+}
+
+/* Squid Game: its pink edge, the logo + belt centered over the rules */
+.cn-squid{border-color:#fb287e}
+.cn-banner{margin:0 0 16px}
+.cn-sqlogo{display:block;height:30px;width:auto}
+.cn-squid .cn-sub{padding-left:12px;border-left:3px solid #e4e4e4}
+.cn-squid .cn-sec:not(.cn-sub)+.cn-sub{border-left:0;padding-left:0}
+.cn-squid .cn-sec:first-of-type h3{font-size:17px}
+.cn-squid .cn-sub h3{color:var(--ink)}
+
+/* Dot Pot: just the lettering over its rules */
+.cn-dotlogo{display:block;width:160px;margin:0 0 14px}.cn-dotlogo svg{display:block;width:100%;height:auto}
+
+@media (max-width:600px){
+  .cn-pre{padding:22px 20px}
+  .cn-card{padding:18px 16px}
+  .cn-squid .cn-sub{padding-left:0;border-left:0}
+  .cn-mem{padding:16px 12px}
+  .cn-dues ul{grid-template-columns:minmax(0,1fr)}
+  .cn-ab>li{grid-template-columns:1.9em minmax(0,1fr)}
+  .cn-txt ul{padding-left:1.15em}
+  .cn-laptop{width:72px}
+}
+
+/* ---------------- signatures ---------------- */
+.cn-signs{margin-top:72px;padding-top:28px;border-top:2px solid #e4e4e4;text-align:center}
+.cn-agreed{margin:0;font:400 clamp(20px,2.8vw,26px)/1.2 var(--display);letter-spacing:.04em;text-transform:uppercase;text-wrap:balance}
+.cn-sline{margin:10px 0 0;font:500 15px/1.3 var(--txt);color:var(--g6)}
+.cn-me{margin:20px auto 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;font:500 15px/1.3 var(--txt)}
+.cn-me[hidden]{display:none}
+.cn-locked{display:inline-flex;align-items:center;gap:8px;color:var(--g6)}
+.cn-locked svg{width:14px;height:16px;color:var(--ink)}
+.cn-go{padding:14px calc(26px - .06em) 14px 26px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:400 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.cn-go.mint{background:var(--mint);color:var(--ink)}
+.cn-lnk{padding:8px calc(14px - .06em) 8px 14px;border:0;border-radius:999px;background:#e4e4e4;color:var(--ink);font:400 11.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-decoration:none}
+@media (hover:hover){.cn-go:hover{background:var(--mint);color:var(--ink)}.cn-lnk:hover{background:var(--mint)}}
+
+.cn-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin:36px 0 0;padding:0;list-style:none;text-align:left}
+.cn-line{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-items:end}
+.cn-face{grid-row:1/span 2;align-self:center;width:52px;transition:opacity .3s}
+.cn-line:not(.signed) .cn-face{opacity:.45}
+.cn-sig{position:relative;height:76px;border-bottom:2px solid #e4e4e4}
+.cn-line.signed .cn-sig{border-bottom-color:#333}
+.cn-x{position:absolute;left:0;bottom:4px;font:400 16px/1 var(--display);color:#bababa}
+.cn-line.signed .cn-x{display:none}
+.cn-ink{position:absolute;inset:0 0 -6px 0;display:block}
+.cn-ink svg{display:block;width:100%;height:100%}
+.cn-ink path{fill:none;stroke:#333;stroke-linecap:round;stroke-linejoin:round}
+.cn-ink.draw path{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:cn-draw 1.4s ease-out forwards}
+@keyframes cn-draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.cn-ink.draw path{animation:none;stroke-dashoffset:0}}
+.cn-sig .cn-here{position:absolute;left:24px;bottom:10px}
+.cn-who{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding-top:7px;min-height:28px}
+.cn-who b{font:650 13px/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase}
+.cn-who em{margin-top:0;font-size:9.5px;padding:4px calc(7px - .06em) 4px 7px}
+.cn-who time{margin-left:auto;font:500 12.5px/1.2 var(--txt);color:var(--g6);white-space:nowrap}
+.cn-who .cn-lnk{padding:5px calc(9px - .06em) 5px 9px;font-size:10px}
+.cn-who .cn-lnk.other{display:none}
+@media (hover:hover){.cn-line:hover .cn-lnk.other{display:inline-block}}
+.cn-line.pick .cn-lnk.other{display:inline-block}
+.cn-line.me .cn-sig{border-bottom-color:var(--mint)}
+.cn-line.me.signed .cn-sig{border-bottom-color:#333}
+@media (max-width:700px){.cn-lines{grid-template-columns:minmax(0,1fr);gap:16px}.cn-sig{height:60px}.cn-line{grid-template-columns:44px minmax(0,1fr)}.cn-face{width:44px}}
+
+/* ---------------- the signing pad ---------------- */
+.cn-pad{width:min(640px,calc(100vw - 32px));max-width:none;max-height:none;padding:0;border:0;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 20px 60px #0003}
+.cn-pad::backdrop{background:#3338}
+.cn-padin{padding:22px 24px 24px;font-family:var(--txt, 'Madefor 440',system-ui,sans-serif)}
+.cn-pad header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cn-pad h2{margin:0;font:400 20px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.cn-close{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#e4e4e4;cursor:pointer}
+.cn-close svg{width:13px;height:13px;stroke:#6f6f6c;stroke-width:2;stroke-linecap:round;fill:none}
+.cn-close:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.cn-oath{margin:10px 0 16px;font:500 15px/1.45 'MadeforV','Madefor 440',system-ui,sans-serif;color:#6f6f6c}
+.cn-canvas{position:relative;aspect-ratio:5/2;border:3px solid #e4e4e4;border-radius:16px;background:#fafaf9;touch-action:none;overflow:hidden}
+.cn-canvas canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.cn-hint{position:absolute;left:0;right:0;top:34%;text-align:center;font:400 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#bababa;pointer-events:none;transition:opacity .2s}
+.cn-canvas.inked .cn-hint{opacity:0}
+.cn-base{position:absolute;left:6%;right:6%;bottom:22%;border-bottom:2px solid #e4e4e4;pointer-events:none}
+.cn-base i{position:absolute;left:0;bottom:4px;font:400 18px/1 var(--display);font-style:normal;color:#bababa}
+.cn-err{margin:10px 0 0;font:500 14px/1.3 'MadeforV','Madefor 440',sans-serif;color:#ed402e}
+.cn-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.cn-btns button{padding:13px calc(24px - .06em) 13px 24px;border:0;border-radius:999px;font:400 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.cn-clear{background:#e4e4e4;color:var(--ink)}
+.cn-submit{background:var(--ink);color:#fff}
+.cn-submit:disabled{background:#e4e4e4;color:#6f6f6c;cursor:default}
+@media (hover:hover){.cn-clear:hover,.cn-submit:not(:disabled):hover{background:var(--mint);color:var(--ink)}}
+@media (max-width:600px){
+  .cn-pad{width:100vw;margin:auto 0 0;border-radius:22px 22px 0 0}
+  .cn-padin{padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+  .cn-btns button{flex:1}
+}
+
+/* Draw | Type switch: one dark pill slides behind the two labels */
+.cn-mode{position:relative;display:grid;grid-template-columns:1fr 1fr;width:220px;margin:0 0 14px;padding:4px;border-radius:999px;background:#e4e4e4}
+.cn-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--ink);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+.cn-mode.type .cn-thumb{transform:translateX(100%)}
+.cn-mode button{position:relative;z-index:1;padding:10px 0;border:0;background:none;font:400 12.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .2s}
+.cn-mode button[aria-selected=true]{color:#fff}
+@media (prefers-reduced-motion:reduce){.cn-thumb{transition:none}}
+[data-panel][hidden]{display:none!important}
+/* typed signature: a preview on the same line, the name box, then the four styles */
+.cn-tname{position:absolute;left:10%;right:5%;bottom:21%;font-size:var(--tsz,52px);line-height:1;white-space:nowrap;color:var(--ink)}
+.cn-tlbl{display:block;margin-top:14px}
+.cn-tlbl span{display:block;margin-bottom:6px;font:400 11.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c}
+.cn-tlbl input{width:100%;box-sizing:border-box;height:48px;padding:0 18px;border:3px solid #e4e4e4;border-radius:999px;font:500 16px/1 'MadeforV','Madefor 440',system-ui,sans-serif;color:var(--ink)}
+.cn-tlbl input:focus{outline:none;border-color:var(--mint)}
+.cn-fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.cn-fonts button{height:58px;padding:0 12px;border:0;border-radius:16px;background:#fafaf9;box-shadow:inset 0 0 0 3px #e4e4e4;color:var(--ink);font-size:calc(26px*var(--fs));line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cn-fonts button[aria-checked=true]{background:#e9fbf3;box-shadow:inset 0 0 0 3px var(--mint)}
+@media (hover:hover){.cn-fonts button:hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+/* a typed signature on its line */
+.cn-ink .cn-tsig{position:absolute;left:6%;right:0;bottom:12px;line-height:1;white-space:nowrap;color:var(--ink)}
+
+/* Article 8 on iPad + desktop: the payout cups (stacked) beside the trophy card */
+@media (min-width:768px){
+  .cn-bin:has(>.cn-sec .cn-cups){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);column-gap:24px}
+  .cn-bin:has(>.cn-sec .cn-cups)>*{grid-column:1/-1}
+  .cn-bin>.cn-sec:has(.cn-cups){grid-column:1;display:flex;flex-direction:column}
+  .cn-bin>.cn-sec:has(.cn-cups)+.cn-trophy{grid-column:2;margin-top:24px}
+  .cn-cups{flex:1;flex-direction:column;align-items:stretch;justify-content:space-evenly;gap:18px;padding:22px 20px}
+  .cn-cups>div{grid-template-columns:76px 1fr;grid-template-rows:auto auto;align-items:center;justify-items:start;column-gap:16px;row-gap:6px}
+  .cn-cups>div>span{grid-row:1/3;justify-self:center}
+  .cn-cups>div>small{margin:0;align-self:end}
+  .cn-cups>div>b{align-self:start;font-size:24px}
+  .cn-bin>.cn-sec:has(.cn-cups)+.cn-trophy .cn-trophyart img{height:clamp(220px,26vw,300px)}
+}

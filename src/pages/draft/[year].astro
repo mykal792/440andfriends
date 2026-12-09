@@ -1,0 +1,80 @@
+---
+// One year's draft (/draft/<year>/): the folder tabs, then the first round as the owner's flip cards
+// (440-data docs/Draft/<year>-first-round-picks.html, synced to src/widgets/ when a year has one;
+// its own folder strip is hidden, the page draws one for every year), then every other round as a
+// table (the owner's Wix "draft results" boxes), built from 440-data history/drafts.json.
+// A year without flip cards gets a plain header and its first round as a table too.
+import fs from 'node:fs';
+import Base from '../../layouts/Base.astro';
+import Widget from '../../components/Widget.astro';
+import DraftFolders from '../../components/DraftFolders.astro';
+import { YEARS, draftYear, POS_COLOR, posLabel } from '../../lib/draft-page.js';
+import { allMembers } from '../../data/members.js';
+import season from '../../data/live/season.json';
+import '../../styles/draft.css';
+// the owner's laptop + cans, the same lockup as his flip-card board's header (years without flip cards)
+import laptop from '../../components/draft-art/laptop.svg?raw';
+
+export function getStaticPaths() {
+  let cards = [];
+  try { cards = JSON.parse(fs.readFileSync('src/widgets/draft-years.json', 'utf8')); } catch {}
+  return YEARS.map((y) => ({ params: { year: String(y) }, props: { cards: cards.includes(y) && fs.existsSync(`src/widgets/draft-${y}-first-round.html`) } }));
+}
+const year = Number(Astro.params.year);
+const { cards } = Astro.props;
+const D = draftYear(year);
+const rounds = cards ? D.rounds.slice(1) : D.rounds;
+const first = cards ? 2 : 1;
+
+const NAMES = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
+const nameOf = (k) => NAMES[k] || String(k || '').toUpperCase();
+const STAR = '<svg class="dr-star" viewBox="0 0 16.92 16.92" role="img" aria-label="Season Medalist"><circle cx="8.46" cy="8.46" r="8.46" fill="currentColor"/><path d="M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z" fill="#fff"/></svg>';
+const anyStar = D.rounds.some((r) => r.some((p) => p.star));
+---
+<Base title={`${year} Draft`}>
+  <div class="dr dr-yearpg">
+    <DraftFolders current={year} />
+
+    {cards
+      ? <div class="dr-cards"><Widget file={`draft-${year}-first-round.html`} id="dr-first" label={`${year} first round`} replace={[['>YEAR DRAFT RESULTS<', `>${year} DRAFT RESULTS<`]]} /></div>
+      : <div class="dr-board"><div class="dr-bt"><div class="dr-lock"><h1>{year} Draft Results</h1><span class="dr-lock-art" aria-hidden="true" set:html={laptop} /><i class="dr-lock-rule" aria-hidden="true"></i></div></div></div>}
+    {cards && <h1 class="s4-vh">{year} Draft Results</h1>}
+
+    <div class="dr-rounds">
+      {rounds.map((r, i) => (
+        <section class="dr-round" aria-label={`Round ${first + i}`}>
+          <div class="dr-rin">
+            <div class="dr-rrow dr-rhead"><h2>Round {first + i}</h2><span class="c-pl">Player</span><span class="c-pos"><span class="full">Position</span><span class="abbr">Pos</span></span><span class="c-tm">Team</span></div>
+            <ol>
+              {r.map((p) => (
+                <li class="dr-rrow">
+                  <span class="c-n">{p.n}</span>
+                  <span class="c-mgr"><span class="dr-chip">{nameOf(p.who)}</span></span>
+                  <span class="c-pl" data-full={p.player} data-abbr={p.player.split(' ').length > 1 ? p.player.split(' ')[0][0] + '. ' + p.player.split(' ').slice(1).join(' ') : p.player}><span class="nm">{p.player}</span>{p.star && <span style={`color:${POS_COLOR[p.pos]}`} set:html={STAR} />}</span>
+                  <span class="c-pos"><span class="dr-pos" style={`background:${POS_COLOR[p.pos] || '#989898'}`}>{posLabel(p.pos)}</span></span>
+                  <span class="c-tm">{p.nfl || '-'}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      ))}
+    </div>
+    {anyStar && <p class="dr-key"><span style={`color:${POS_COLOR.QB}`} set:html={STAR} /> Season Medalist: the year's top scorer at QB, RB, WR or TE</p>}
+  </div>
+</Base>
+<script>
+  // a long name that would run into the position pill drops to "C. McCaffrey" (as on the owner's board)
+  const fit = () => document.querySelectorAll<HTMLElement>('.dr-round .c-pl[data-full]').forEach((c) => {
+    const nm = c.querySelector<HTMLElement>('.nm')!;
+    nm.textContent = c.dataset.full!;
+    if (nm.scrollWidth > nm.clientWidth + 1) nm.textContent = c.dataset.abbr!;
+  });
+  fit(); document.fonts?.ready.then(fit);
+  let t = 0; addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(fit, 120); });
+</script>
+<style is:global>
+  /* the flip cards' own folder strip: the page draws one (with every year) above them */
+  html .dr-cards .yr-nav{display:none}
+  html .dr-cards [data-widget=dr-first]{padding:0;background:none}
+</style>

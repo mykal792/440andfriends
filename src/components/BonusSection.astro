@@ -2,6 +2,7 @@
 // BONUS heading, the four bonus buttons, and the Weekly Winners panel.
 // The cards themselves come from WeeklyWinners.astro (built from league data).
 import WeeklyWinners from './WeeklyWinners.astro';
+import Payouts from './Payouts.astro';
 import cats from '../data/live/bonus-categories.json';
 
 const pot = Number(cats.category_amount ?? 25).toFixed(2);
@@ -10,13 +11,13 @@ const buttons = [
   { label: 'Rules', href: `${base}/constitution/` },
   { label: 'Past Champs', href: `${base}/bonus/#past-champs` },
   { label: 'Categories', href: `${base}/bonus/#categories` },
-  { label: 'Payout', href: `${base}/bonus/#payout` },
+  { label: 'Payout', href: '#payouts', pop: true },
 ];
 ---
 <section class="s4-bonus-sec" id="bonus" aria-labelledby="bonus-h">
   <div class="s4-sec-head"><h2 id="bonus-h">BONUS</h2></div>
   <div class="s4-bonus-btns s4-label">
-    {buttons.map((b) => <a class="s4-pill" href={b.href}><span>{b.label}</span></a>)}
+    {buttons.map((b) => <a class="s4-pill" href={b.href} data-payouts={b.pop ? '' : undefined}><span>{b.label}</span></a>)}
   </div>
   <div class="s4-ww">
     <div class="s4-ww-head">
@@ -26,6 +27,7 @@ const buttons = [
     <div class="s4-ww-dash s4-dash"></div>
     <WeeklyWinners />
   </div>
+  <Payouts />
 </section>
 
 <style is:global>

@@ -1,0 +1,35 @@
+---
+// The Draft's folder tabs (the owner's Wix folders): one folder per draft year, newest first.
+// Draft Home lays them out as a grid; a year page puts a DRAFT HOME folder first, marks its own
+// year (charcoal, mint letters, not a link) and scrolls it into view.
+import { YEARS } from '../lib/draft-page.js';
+
+interface Props { current?: number; grid?: boolean }
+const { current, grid = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const FOLDER = 'M64.29,5.43l14.63,21.71c2.3,3.41,5.98,5.43,9.9,5.43h132.59c6.75,0,12.23,5.88,12.23,13.14v112.18c0,8.01-6.04,14.5-13.5,14.5H13.5c-7.45,0-13.5-6.49-13.5-14.5V13.14C0,5.88,5.47,0,12.23,0h42.16c3.92,0,7.6,2.02,9.9,5.43Z';
+const shape = `<svg viewBox="0 0 233.64 172.39" aria-hidden="true"><path d="${FOLDER}"/></svg>`;
+---
+<nav class:list={['df', { 'df-grid': grid }]} aria-label="Draft years">
+  {current != null && <a class="df-f df-home" href={`${base}/draft/`}><Fragment set:html={shape} /><span>DRAFT<br />HOME</span></a>}
+  {YEARS.map((y) => y === current
+    ? <span class="df-f df-now" aria-current="page"><Fragment set:html={shape} /><span>{y}</span></span>
+    : <a class="df-f" href={`${base}/draft/${y}/`} aria-label={`${y} draft results`}><Fragment set:html={shape} /><span>{y}</span></a>)}
+</nav>
+<script is:inline>
+  // runs as the page is read, before it is drawn: a year page opens with its own folder already in view
+  // (scrolling it after the first paint made the strip jump), and the edge that has more folders fades
+  (function () {
+    var strip = document.currentScript.previousElementSibling;
+    if (!strip || !strip.classList.contains('df')) return;
+    var now = strip.querySelector('.df-now');
+    if (now && now.offsetLeft + now.offsetWidth > strip.clientWidth) strip.scrollLeft = now.offsetLeft - now.offsetWidth;
+    function edges() {
+      var more = strip.scrollWidth - strip.clientWidth;
+      strip.classList.toggle('df-l', strip.scrollLeft > 2 && strip.scrollLeft < more - 2);
+      strip.classList.toggle('df-end', more > 2 && strip.scrollLeft >= more - 2);
+    }
+    edges(); strip.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges);
+    if (document.fonts) document.fonts.ready.then(edges);
+  })();
+</script>

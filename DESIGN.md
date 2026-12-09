@@ -156,8 +156,10 @@ Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z` (viewBox 0 0 9.3 15
 
 ## Info buttons (owner, Dec 2026)
 Every (i) is the same button: a 24px circle (#e4e4e4, gray #6f6f6c mark; charcoal with white mark when open;
-mint on hover) holding the player profile's drawn i (dot + rounded bar, viewBox 0 0 10 10), never a typed
-letter. Sits right of the section title.
+mint on hover) holding the classic serif i (dot, a flag top left, a base; owner Dec 2026, it reads as "info"
+better than the old dot + bar), never a typed letter. ONE drawing: `src/lib/info-mark.js` (`I_MARK`, `I_PATH`).
+Sits right of the section title. A quieter one (smaller, #f0f0ee with a lighter mark) is fine where it sits
+inside a control's label, e.g. the home "Ask the Football Gods" bar.
 
 ## Rules and explanations go behind an (i) (owner, Dec 2026)
 Any block of text that explains rules, a formula or how a section works (more than a short line)

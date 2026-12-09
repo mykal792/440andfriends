@@ -1,40 +1,10 @@
 ---
-// The commissioner's page: behind-the-scenes controls, commish only (src/lib/commish.js).
-// Not in the menu; the avatar menu shows a "Commissioner" link to the commish. The database
-// refuses changes from anyone else, so the page being findable doesn't matter.
-// Sections: Squid Game (duel picks, tie-breaks, rulings). More to come.
-import Base from '../layouts/Base.astro';
+// The commissioner's controls moved into Settings (a Commissioner tab only the commish sees:
+// src/lib/commish.js). This old address just forwards there.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const to = `${base}/settings/#commish`;
 ---
-<Base title="Commissioner">
-  <div class="cm-page">
-    <h1 class="cm-h1">Commissioner</h1>
-    <div id="cm"><p class="cm-no">Loading…</p></div>
-  </div>
-</Base>
-<script>import '../lib/commish.js';</script>
-<style is:global>
-  .cm-page{padding:0 0 72px;max-width:860px;margin:0 auto}
-  .cm-h1{margin:0 0 20px;font:400 clamp(30px,4vw,44px)/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
-  .cm-box{background:var(--panel);border-radius:20px;padding:24px}
-  .cm-box h2{margin:0;font:400 26px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
-  .cm-box h3{margin:26px 0 8px;padding-bottom:8px;border-bottom:2px solid #d6d6d6;font:400 17px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
-  .cm-sub{margin:4px 0 10px;color:#6f6f6c}
-  .cm-ok{margin:0}
-  .cm-no,.cm-warn{padding:16px 18px;border-radius:14px;background:var(--panel)}
-  .cm-warn{background:#fff3f4;border:3px solid #ff697b;margin-bottom:18px}
-  .cm-todo,.cm-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-  .cm-todo li,.cm-list li{background:#fff;border-radius:12px;padding:12px 14px;line-height:1.5}
-  .cm-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-  .cm-row label{display:grid;gap:4px;font-size:13px;color:#6f6f6c}
-  .cm-row .cm-grow{flex:1;min-width:180px}
-  .cm-row select,.cm-row input{font:inherit;color:var(--ink);padding:9px 10px;border:3px solid #e4e4e4;border-radius:10px;background:#fff}
-  .cm-row input[type=number]{width:80px}
-  .cm-btn{font:400 14px/1 var(--display);letter-spacing:.04em;padding:10px 14px;border:0;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 3px #e4e4e4}
-  .cm-btn.dark{background:var(--ink);color:#fff;box-shadow:none}
-  @media (hover:hover){.cm-btn:hover{box-shadow:inset 0 0 0 3px var(--ink)}.cm-btn.dark:hover{background:#000}}
-  .cm-x{float:right;border:0;background:none;color:#6f6f6c;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
-  .cm-log{margin:0;padding:0;list-style:none;display:grid;gap:4px}
-  .cm-log li{display:flex;gap:12px;padding:6px 2px;border-bottom:1px solid #d9d9d9}
-  .cm-log span{flex:none;width:44px;font:400 13px/1.5 var(--display);color:#6f6f6c}
-  @media (max-width:600px){.cm-box{padding:18px 16px}}
-</style>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Commissioner</title>
+<meta http-equiv="refresh" content={`0; url=${to}`}><script is:inline define:vars={{ to }}>location.replace(to);</script></head>
+<body><a href={to}>Commissioner settings</a></body></html>
