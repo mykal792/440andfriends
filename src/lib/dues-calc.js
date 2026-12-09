@@ -60,11 +60,30 @@ function nowTotals() {
   return { list, total: n.dues * n.teams, dues: n.dues, teams: n.teams };
 }
 
+// Save keeps a copy on this device (never the league's): it's what the calculator opens with next time
+let SAVED = null;   // { at, state }
 function load() {
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.pct?.length === 3 && o.teams) return { season: DUES.plan.season || new Date().getFullYear() + 1, ...o }; } catch {}
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= DUES.plan.season || new Date().getFullYear() + 1; return st; }
+  } catch {}
   return fromPlan(DUES.plan);
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const key = (st) => st && ['teams', 'hold', 'dues', 'pool', 'squid', 'season'].map((k) => st[k]).concat(st.pct.map((x) => Math.round(x * 1e6)), [st.bonus, st.high, st.dot, st.tg].map((x) => JSON.stringify(x))).join('|');
+function saveNow() {
+  SAVED = { at: new Date().toISOString(), state: clone(S) };
+  try { localStorage.setItem(KEY, JSON.stringify(SAVED)); } catch {}
+}
+const stamp = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function drawSave() {
+  const el = box.querySelector('[data-o="saved"]'); if (!el) return;
+  const dirty = !SAVED || key(SAVED.state) !== key(S);
+  el.innerHTML = SAVED
+    ? (dirty ? '<span class="dc-dot"></span>Changes not saved yet.' : `<span class="cm-nfix">Saved</span>${stamp(SAVED.at)}. Only you can see it, on this device.`)
+    : 'Not saved yet. Saving keeps these numbers on this device for you; the league sees nothing.';
+  const b = box.querySelector('[data-dc="save"]'); if (b) b.disabled = !dirty;
+}
 
 /* ------------------------------------------------------------------ drawing */
 const field = (f, val, { pre = '$', label, w = '' } = {}) => `<label class="dc-in${w}"><span class="dc-pre" aria-hidden="true">${pre}</span><input
@@ -117,15 +136,18 @@ function draw() {
     <h3 class="cm-h3 dc-h3">Season prizes <b data-o="season-h"></b></h3>
     <ul class="dc-pots">${pots().map((p) => potRow(p.k)).join('')}</ul>
 
-    <h3 class="cm-h3 dc-h3">Publish</h3>
-    <div class="dc-pub" data-o="pub"></div>
+    <h3 class="cm-h3 dc-h3">Save</h3>
+    <p class="dc-st" data-o="saved"></p>
+    <div class="dc-acts">
+      <button type="button" class="cm-btn dark" data-dc="save">Save</button>
+      <button type="button" class="cm-btn" data-dc="copy">Copy the breakdown</button>
+      <button type="button" class="cm-btn" data-dc="plan">Start over: ${esc(DUES.plan.label)}</button>
+      <button type="button" class="cm-btn" data-dc="now">Start over: ${esc(DUES.now.label)}</button>
+    </div>
+    <p class="dc-msg" data-o="msg" aria-live="polite"></p>
 
-    <div class="cm-btns dc-btns">
-      <button type="button" class="cm-btn" data-dc="plan">Back to the ${esc(DUES.plan.label)}</button>
-      <button type="button" class="cm-btn" data-dc="now">Start from ${esc(DUES.now.label)}</button>
-      <button type="button" class="cm-btn dark" data-dc="copy">Copy the breakdown</button>
-      <span class="cm-msg" aria-live="polite"></span>
-    </div>`;
+    <h3 class="cm-h3 dc-h3">Publish to the league</h3>
+    <div class="dc-pub" data-o="pub"></div>`;
   update();
 }
 
@@ -170,7 +192,7 @@ function update() {
   for (const p of pots()) el(`pot.${p.k}`).textContent = money(p.amt);
   box.querySelector('.cm-note') && (box.querySelector('.cm-note').innerHTML = PUB ? `${same(payload(), PUB) ? '<span class="cm-nfix">Published</span>' : ''} ${money(dues, true)} a team` : `${money(dues, true)} a team`);
   if (!ASK) drawPub();
-  save();
+  drawSave();
 }
 
 // what gets published: the whole breakdown in dollars
@@ -190,8 +212,8 @@ function drawPub() {
   el.innerHTML = `${status}
     <div class="dc-prow"><span class="cm-lbl">Season</span><span class="dc-step"><button type="button" class="cm-go" data-season="-1" aria-label="Earlier season">&minus;</button><b>${S.season}</b><button type="button" class="cm-go" data-season="1" aria-label="Later season">+</button></span></div>
     ${ASK ? `<div class="dc-ask"><p>This puts ${money(now.dues, true)} a team and these payouts on the Constitution now, and on the Payouts pop-up once the ${S.season} season starts. Everyone in the league will see them.</p>
-      <div class="cm-btns"><button type="button" class="cm-btn dark" data-dc="pub-yes">Publish</button><button type="button" class="cm-btn" data-dc="pub-no">Cancel</button><span class="cm-msg" aria-live="polite"></span></div></div>`
-    : `<div class="cm-btns"><button type="button" class="cm-btn dark" data-dc="pub"${live || now.dues <= 0 || S.pool < 0 ? ' disabled' : ''}>Publish for ${S.season}</button>${PUB ? '<button type="button" class="cm-btn" data-dc="unpub">Take it down</button><button type="button" class="cm-btn" data-dc="load">Load the published numbers</button>' : ''}<span class="cm-msg" aria-live="polite"></span></div>`}`;
+      <div class="dc-acts"><button type="button" class="cm-btn dark" data-dc="pub-yes">Publish</button><button type="button" class="cm-btn" data-dc="pub-no">Cancel</button></div><p class="dc-msg cm-msg" aria-live="polite"></p></div>`
+    : `<div class="dc-acts"><button type="button" class="cm-btn dark${PUB ? '' : ' wide'}" data-dc="pub"${live || now.dues <= 0 || S.pool < 0 ? ' disabled' : ''}>Publish for ${S.season}</button>${PUB ? '<button type="button" class="cm-btn" data-dc="unpub">Take it down</button><button type="button" class="cm-btn wide" data-dc="load">Load the published numbers</button>' : ''}</div>`}`;
 }
 async function publish() {
   const val = { ...payload(), published_at: new Date().toISOString() };
@@ -256,6 +278,7 @@ async function onClick(e) {
   }
   if (b.dataset.season) { S.season = Math.max(2000, S.season + +b.dataset.season); ASK = false; return update(); }
   const a = b.dataset.dc; if (!a) return;
+  if (a === 'save') { saveNow(); drawSave(); return; }
   if (a === 'pub') { ASK = true; return drawPub(); }
   if (a === 'pub-no') { ASK = false; return drawPub(); }
   if (a === 'pub-yes') { b.disabled = true; return publish(); }
@@ -272,7 +295,7 @@ async function onClick(e) {
       DOT_POT.on && `Dot Pot ${money(S.dot.amt)} a dot × ${NPOS} × ${S.dot.weeks} weeks = ${money(S.dot.amt * NPOS * S.dot.weeks)}`,
       SQUID.on && `Squid Game ${money(S.squid)}`,
       `Thanksgiving DK ${money(S.tg[0] + S.tg[1])} (${money(S.tg[0])} / ${money(S.tg[1])})`].filter(Boolean).join('\n');
-    const msg = box.querySelector('.dc-btns .cm-msg');
+    const msg = box.querySelector('[data-o="msg"]');
     try { await navigator.clipboard.writeText(txt); msg.textContent = 'Copied.'; } catch { msg.textContent = "Couldn't copy here."; }
     setTimeout(() => { msg.textContent = ''; }, 3000);
   }
