@@ -65,6 +65,7 @@ export async function startCommish() {
     <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
     <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
     <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>
+    <section class="cm-card" id="cmAi"><p class="cm-no">Loading the Football Gods…</p></section>
     <section class="cm-card" id="cmDues"></section>`;
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
@@ -76,6 +77,7 @@ export async function startCommish() {
   loadSq();
   loadScore();
   loadText();
+  loadAi();
   drawDues(document.getElementById('cmDues'), fold, body);
 }
 
@@ -376,6 +378,39 @@ async function saveText(form) {
   say(document.querySelector(`.cm-tx[data-tkey="${k}"] .cm-msg`), 'Saved. The Constitution page shows it now.');
 }
 
+/* ------------------------------------------------------------------ Football Gods */
+// the league's monthly question pool (migration 029): its size, what's been asked this month and by whom
+const AI = { pool: null };
+async function loadAi() {
+  const { data, error } = await sb.rpc('ai_pool');
+  AI.pool = error ? null : data; AI.err = error?.message || '';
+  drawAi();
+}
+function drawAi() {
+  const box = document.getElementById('cmAi'); if (!box) return;
+  const P = AI.pool;
+  if (!P) { box.innerHTML = fold('ai', 'Football Gods', 'Not set up') + body('ai', `<p class="cm-sub">Run migration 029 (Database update &gt; apply) to start the league's monthly question pool.</p>`); return; }
+  const left = Math.max(0, P.pool - P.used);
+  const by = Object.entries(P.by || {}).sort((a, b) => b[1] - a[1]);
+  box.innerHTML = fold('ai', 'Football Gods', `${left.toLocaleString()} of ${P.pool.toLocaleString()} left`) + body('ai', `
+    <p class="cm-sub">Questions from the home bar and the Constitution box come out of one league pool each month. It fills back up on the 1st. About 5¢ to 35¢ a question.</p>
+    <form class="cm-form" id="cmAiF">
+      <label><span class="cm-lbl">Questions a month</span><input name="pool" type="number" min="0" max="100000" step="10" inputmode="numeric" value="${P.pool}"></label>
+      <button class="cm-btn dark">Save</button>
+      <span class="cm-msg" aria-live="polite"></span>
+    </form>
+    ${by.length ? `<ul class="cm-rows">${by.map(([k, n]) => `<li>${esc(FACE_NAME(k))}<span class="cm-note" style="margin-left:auto">${n} asked</span></li>`).join('')}</ul>` : '<p class="cm-sub">Nobody has asked this month yet.</p>'}`);
+}
+const FACE_NAME = (k) => String(k).charAt(0).toUpperCase() + String(k).slice(1);
+async function saveAi(form, msg) {
+  const n = Math.round(Number(new FormData(form).get('pool')));
+  if (!(n >= 0)) return say(msg, 'Type a number.', true);
+  const { error } = await sb.rpc('set_league_setting', { k: 'ai-monthly-pool', val: n });
+  if (error) return say(msg, "Didn't save: " + error.message, true);
+  await loadAi();
+  say(document.querySelector('#cmAiF .cm-msg'), 'Saved.');
+}
+
 /* ------------------------------------------------------------------ events */
 async function onClick(e) {
   const ib = e.target.closest('.ib');
@@ -443,6 +478,7 @@ async function onSubmit(e) {
   const form = e.target, msg = form.querySelector('.cm-msg');
   if (form.classList.contains('cmd-edit')) return saveDot(form);
   if (form.id === 'cmScoreF') return saveScore(msg);
+  if (form.id === 'cmAiF') return saveAi(form, msg);
   if (form.classList.contains('cm-tx')) return saveText(form);
   const f = new FormData(form);
   let error = null;

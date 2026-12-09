@@ -90,7 +90,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "2026 Fantasy Season" title (above What's new) by the script in index.astro. The label sits ON the box's top stroke (centered on
   it, round caps where the stroke stops, quiet (i) that opens what it can / can't answer). Placeholder = one of 10 sample questions,
   picked at random per page load (`SAMPLES`). Answers: Supabase Edge Function `supabase/functions/ask-league/index.ts` (the owner
-  deploys it by pasting; same ANTHROPIC_API_KEY secret, `ai_questions` feature 'league', shares the 20-a-day limit). It reads
+  deploys it by pasting; same ANTHROPIC_API_KEY secret, `ai_questions` feature 'league'). Limit = ONE league pool a month (migration 029:
+  `ai_pool()`, `ai-monthly-pool` default 600, resets on the 1st Eastern; no daily cap unless the commish sets `ai-daily-limit`), shared with the
+  Constitution box; the (i) panel shows a meter (left of the pool, orange at 20%, loss red when out); Settings > Commissioner > Football Gods sets
+  the size and lists who asked this month. It reads
   `/league-book.txt` (`src/pages/league-book.txt.ts` + `src/lib/league-book.js`): every game, head-to-head, season standings,
   Hall of Records (440-data records.json), money (past-bank), every draft pick, NFL players' points in league scoring (440-data
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
@@ -427,7 +430,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`constitution-lock-<year>`). Search runs in the browser (`src/lib/constitution-search.js`). "Ask the Football Gods"
   (owner's name for it) = Claude: a question (ends in ? or 4+ words) gets a "Get an answer" button; the Supabase Edge
   Function `supabase/functions/ask-constitution/index.ts` reads `/constitution.txt` (`src/pages/constitution.txt.ts`) + the
-  commish's scoring and answers with Article/Section chips. Members only, 20 a day (`ai-daily-limit`), logged in
+  commish's scoring and answers with Article/Section chips. Members only, from the league's monthly pool (migration 029), logged in
   `ai_questions` (migration 028). The key is the Supabase secret ANTHROPIC_API_KEY (the owner sets it; never in chat or the
   repo). Answers end with "The football gods can make mistakes." (owner: no "AI" label).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.

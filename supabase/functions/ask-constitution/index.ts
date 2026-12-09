@@ -4,7 +4,7 @@
 // Setup (once, by the owner, in the Supabase dashboard):
 //   * Edge Functions > Secrets: ANTHROPIC_API_KEY = the key from the Claude Console. Never in this repo.
 //   * Edge Functions > Deploy a new function > name "ask-constitution", paste this file, deploy.
-//   * Run migration 028 (Database update > apply).
+//   * Run migrations 028 + 029 (Database update > apply). 029 = the league's monthly question pool.
 // Optional secret SITE_URL (default: the GitHub Pages address); the Constitution text is read from
 // SITE_URL/constitution.txt (src/pages/constitution.txt.ts), so an edit to the page reaches here on its own.
 import Anthropic from 'npm:@anthropic-ai/sdk';
@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
 
   const { data: qid, error: qerr } = await sb.rpc('ai_ask', { q, feat: 'constitution' });
   if (qerr) {
+    if (/monthly pool/.test(qerr.message)) return json({ error: 'The league has used this month\'s questions. More on the 1st.' }, 429);
     if (/daily limit/.test(qerr.message)) return json({ error: 'You have used today\'s questions. Try again tomorrow.' }, 429);
     return json({ error: 'Log in to ask a question.' }, 401);
   }

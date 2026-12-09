@@ -295,3 +295,6 @@
 /* on the gray panel a white button's gray ring vanishes and made it look smaller than the dark one: no ring, same size */
 .dc-acts .cm-btn:not(.dark){box-shadow:none}
 @media (hover:hover){.dc-acts .cm-btn:not(.dark):not(:disabled):hover{box-shadow:inset 0 0 0 3px var(--ink)}}
+/* Football Gods: one number + Save */
+#cmAiF{grid-template-columns:200px auto;justify-content:start}
+@media (max-width:700px){ #cmAiF{grid-template-columns:minmax(0,1fr) auto} #cmAiF label:first-child{grid-column:auto} }

@@ -4,8 +4,8 @@
 // Setup (once, by the owner, in the Supabase dashboard):
 //   * Uses the same Edge Functions secret as ask-constitution: ANTHROPIC_API_KEY (already set). Never in this repo.
 //   * Edge Functions > Deploy a new function > name "ask-league", paste this file, deploy.
-//   * No new migration: questions are logged in ai_questions (migration 028) with feature 'league', and share
-//     the member's daily allowance ('ai-daily-limit', 20 by default) with the Constitution's questions.
+//   * Questions are logged in ai_questions (migration 028) with feature 'league' and come out of the league's
+//     monthly pool (migration 029, 'ai-monthly-pool', 600 by default), shared with the Constitution's box.
 // The league book is read from SITE_URL/league-book.txt (src/pages/league-book.txt.ts, rebuilt every 30
 // minutes from 440-data), so new games and records reach here on their own.
 import Anthropic from 'npm:@anthropic-ai/sdk';
@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
 
   const { data: qid, error: qerr } = await sb.rpc('ai_ask', { q, feat: 'league' });
   if (qerr) {
+    if (/monthly pool/.test(qerr.message)) return json({ error: 'The league has used this month\'s questions. More on the 1st.' }, 429);
     if (/daily limit/.test(qerr.message)) return json({ error: 'You have used today\'s questions. Try again tomorrow.' }, 429);
     return json({ error: 'Log in to ask the football gods.' }, 401);
   }

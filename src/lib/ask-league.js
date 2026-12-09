@@ -17,6 +17,29 @@ const SAMPLES = [
 ];
 if (q) q.placeholder = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
 
+// the league's monthly pool (migration 029, ai_pool): a meter in the (i) panel
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+async function drawPool() {
+  const box = document.getElementById('agPool'); if (!box) return;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { box.hidden = true; return; }
+    const { data, error } = await sb.rpc('ai_pool');
+    if (error || !data) { box.hidden = true; return; }
+    const left = Math.max(0, data.pool - data.used), pct = data.pool ? left / data.pool : 0;
+    const [, m, d] = String(data.resets).split('-').map(Number);
+    document.getElementById('agPoolN').textContent = `${left.toLocaleString()} of ${data.pool.toLocaleString()} left`;
+    const bar = document.getElementById('agBar');
+    bar.setAttribute('aria-valuemax', String(data.pool)); bar.setAttribute('aria-valuenow', String(left));
+    bar.classList.toggle('low', pct > 0 && pct <= 0.2); bar.classList.toggle('out', left === 0);
+    document.getElementById('agPoolTxt').textContent = left
+      ? `${data.used.toLocaleString()} asked by the league so far. Fills back up ${MONTHS[m - 1]} ${d}.`
+      : `All used up. Fills back up ${MONTHS[m - 1]} ${d}.`;
+    box.hidden = false;
+    requestAnimationFrame(() => { document.getElementById('agBarFill').style.width = `${pct * 100}%`; });
+  } catch { box.hidden = true; }
+}
+
 function show(question, body) {
   box.innerHTML = `${X}<p class="ag-q">${esc(question)}</p>${body}`;
   box.hidden = false;
@@ -57,7 +80,7 @@ if (form) {
   });
   const ib = document.getElementById('agI'), info = document.getElementById('agInfo');
   const setInfo = (on) => { info.hidden = !on; ib.setAttribute('aria-expanded', String(on)); };
-  ib?.addEventListener('click', (e) => { e.preventDefault(); setInfo(info.hidden); });
+  ib?.addEventListener('click', (e) => { e.preventDefault(); if (info.hidden) drawPool(); setInfo(info.hidden); });
   info?.addEventListener('click', (e) => { if (e.target.closest('[data-close-info]')) { setInfo(false); ib.focus(); } });
   box.addEventListener('click', (e) => {
     if (e.target.closest('.ag-x')) { box.hidden = true; box.innerHTML = ''; q.focus(); }
