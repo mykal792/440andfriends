@@ -384,6 +384,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   incl. NEW_MEMBERS ("Team name TBD"). Dues bar = the profile money colors. Payout list hidden, the cups show it (cups
   without the YEAR plate on this page only). Scoring tables = `src/lib/scoring.js` (the commish edits them in Settings >
   Commissioner > Scoring; `league_settings` 'scoring'); on iPad/desktop the two columns share row heights (subgrid).
+  Article 8 on iPad/desktop: the payout cups stacked in a box beside the Trophy card (one row, bottoms level); phones keep the cups in a row above it.
   Page header: the year pill above the title art (art shifted right ~7.8% so the WORDS center, feather hangs off; viewBox padded so the C
   isn't clipped), big search right under it. Desktop (1100+): reading column dead center, the article list sticky in the left gutter
   (Madefor caps; "N of 12 signed" tag on its Signatures row), every article OPEN at start with "Collapse all" (phones + iPad too, owner Dec 2026).
