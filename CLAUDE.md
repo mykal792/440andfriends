@@ -409,8 +409,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Money: `MONEY` + `POTS` in src/data/constitution.js build the dues list, money clauses, dues bar and cups. MONEY = MONEY_2026
   for now (owner: dues change waits for 2027). MONEY_2027 (approved Dec 2026: playoffs 675/375/250, bonus $25 x 15 = 14 weeks +
   Points Against paid Week 14, High Score $20 x 14, Dot Pot $5 x 4 x 14, Squid $150, Thanksgiving $90/$45 = $2,520) goes in when
-  the 2027 Constitution starts (also give Points Against its 'Week 14 · Season' label). The dues calculator thread will publish league_settings
-  'payouts' (src/lib/payouts.js); point the Constitution at that once it's on main.
+  the 2027 Constitution starts (also give Points Against its 'Week 14 · Season' label). A breakdown published from the dues calculator
+  (league_settings 'payouts', src/lib/payouts.js) wins once its season is the one being signed: `pickMoney` +
+  `buildConstitution(money)` in constitution.js, used by constitution.astro and constitution.txt.ts at build time.
   Signatures (migration 027): 12 lines, commish first; draw (SVG path in a 600x240 box) or type your name in one of 4 free
   script fonts (`src/data/signature-fonts.js`, `public/fonts/signatures/`, OFL/Apache); Redo own; commish Clear + Lock/Unlock
   (`constitution-lock-<year>`). Search runs in the browser (`src/lib/constitution-search.js`). "Ask the Football Gods"

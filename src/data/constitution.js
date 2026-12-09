@@ -20,8 +20,8 @@ const dash = (...xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 // The money. MONEY = the season on the page (2026: 10 teams x $210 = $2,100). The words below and the page's dues bar
 // and cups are built from these numbers. MONEY_2027 = what the owner approved in Dec 2026 for next season (12 x $210 =
 // $2,520; High Score + Dot Pot over 14 regular-season weeks, Points Against paid in Week 14): switch MONEY to it when the
-// 2027 Constitution starts. (The dues calculator in Settings is to publish these to Supabase league_settings 'payouts';
-// once it does, the page should read that instead.)
+// 2027 Constitution starts. A breakdown the dues calculator publishes (league_settings 'payouts') wins once its season
+// is the one being signed (pickMoney).
 export const MONEY_2026 = {
   season: 2026,
   dues: 210, teams: 10,
@@ -47,12 +47,21 @@ const usd = (n) => `$${n.toLocaleString('en-US')}`;
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen'];
 const words = (n) => NUM[n] || String(n);
-export const POTS = {
-  playoffs: sum(MONEY.playoffs), bonus: MONEY.bonus.amt * MONEY.bonus.n, high: MONEY.high.amt * MONEY.high.weeks,
-  dot: MONEY.dot.amt * 4 * MONEY.dot.weeks, squid: MONEY.squid, tg: sum(MONEY.tg),
-};
+export const potsOf = (M) => ({
+  playoffs: sum(M.playoffs), bonus: M.bonus.amt * M.bonus.n, high: M.high.amt * M.high.weeks,
+  dot: M.dot.amt * 4 * M.dot.weeks, squid: M.squid, tg: sum(M.tg),
+});
+export const POTS = potsOf(MONEY);
+// the dues calculator's published breakdown (src/lib/payouts.js) in MONEY's shape
+export const fromPayouts = (p) => ({
+  season: p.season, dues: p.dues, teams: p.teams, playoffs: p.playoffs,
+  bonus: { amt: p.bonus.amt, n: p.bonus.weeks }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: p.tg,
+});
+// the money for the Constitution being signed: the published breakdown once its season has come, else MONEY
+export const pickMoney = (pub, season) => (pub && pub.season <= season ? fromPayouts(pub) : MONEY);
 
-export const CONSTITUTION = {
+// the words, built from a season's money (pages call it with pickMoney's answer)
+export function buildConstitution(MONEY) { const POTS = potsOf(MONEY); return {
   season: 2026,
   agreed: '2026-08-21',
   agreedText: 'Agreed to on the 21st day of August, 2026',
@@ -289,7 +298,8 @@ export const CONSTITUTION = {
       ],
     },
   ],
-};
+}; }
+export const CONSTITUTION = buildConstitution(MONEY);
 
 // Scoring (Article 3, Section 4) as agreed. The site shows the Commissioner's saved version when
 // there is one (src/lib/scoring.js); a value like "6 points" or "-2 points" or "25 yards per point".
