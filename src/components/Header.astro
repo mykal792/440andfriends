@@ -108,7 +108,7 @@ try {
 .s4-word svg{display:block;width:100%;height:auto}
 /* the bar: flag only, never folds */
 .s4-sub{--H:var(--C)}
-.s4-sub + .s4-hdr-space{height:var(--C)}
+.s4-sub ~ .s4-hdr-space{height:var(--C)}  /* ~ not +: an inline script sits between them */
 .s4-hdr.s4-sub .s4-logo{width:var(--fw,74px);transform:none!important}
 .s4-hdr.s4-sub .s4-left,.s4-hdr.s4-sub .s4-right{transform:none!important}
 .s4-hdr.s4-sub .s4-hdr-bg{transform:none!important}
