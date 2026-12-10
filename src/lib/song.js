@@ -22,7 +22,7 @@
 // Team songs (migration 030, Settings > Team songs): each team keeps up to 3 songs in Supabase
 // `team_songs`; the starred one plays, or a random one when the team set shuffle. 'site:<key>'
 // = the song on the 440-data site (fast start with the intro, below); others are files in the
-// 'team-songs' bucket, played from their start point (start_s). Times the player reports are
+// 'team-songs' bucket or a full Cloudflare R2 url (440-songs), played from their start point (start_s). Times the player reports are
 // counted from that start point. No list (Supabase down) = the 440-data song, as before.
 //   S4Song.close()             stop and forget the song (the mini player's X)
 //
@@ -54,7 +54,7 @@ const fns = new Set();
 
 // ---- the teams' songs ----
 const siteTrack = (k) => ({ id: 'site:' + k, who: k, site: true, url: DATA_URL + S + 'fast/' + k + '.m4a', start: 0, dur: 0, title: '', artist: '' });
-const fileUrl = (path) => SUPABASE_URL + '/storage/v1/object/public/team-songs/' + path.split('/').map(encodeURIComponent).join('/');
+const fileUrl = (path) => /^https?:\/\//.test(path) ? path : SUPABASE_URL + '/storage/v1/object/public/team-songs/' + path.split('/').map(encodeURIComponent).join('/');
 let LIB = null, lib = {};                                // lib: key -> { songs: [track], shuffle }
 const next = {};                                         // key -> the track that team's button plays next
 function load() {

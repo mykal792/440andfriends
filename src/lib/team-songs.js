@@ -1,17 +1,22 @@
-// Settings > Team songs: a member keeps up to 3 songs for their team (the commish: for any team).
+// Settings > Team songs: a member keeps up to SONGS.max songs for their team (the commish: for any team).
 // The starred one plays on their profile, or a random one each time with Shuffle on.
-// Data: Supabase team_songs + team_song_prefs, files in the 'team-songs' bucket (migration 030).
+// Data: Supabase team_songs + team_song_prefs (migrations 030, 031). Files go to Cloudflare R2 (public
+// bucket 440-songs) through the Edge Function r2-file: it hands back a presigned PUT url + the public url,
+// and team_songs.path keeps that public url. Older rows hold a path in the Supabase 'team-songs' bucket;
+// if r2-file isn't deployed yet, uploads still go there.
 // A song goes live as soon as it's saved: the site player (src/lib/song.js) re-reads the list.
 import { sb } from './supabase.js';
 import { DATA_URL } from '../data/pages.js';
 import { SUPABASE_URL } from './supabase-config.js';
+import { SONGS } from '../data/league.js';
 
-const MAX = 3, MAX_MB = 20;
+const MAX = SONGS.max, MAX_MB = SONGS.maxMb, OLD_MB = 20;   // OLD_MB: the Supabase bucket's limit (fallback only)
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mm = (t) => { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const isUrl = (p) => /^https?:\/\//.test(p);
 const urlOf = (r) => r.path.startsWith('site:') ? DATA_URL + 'songs/fast/' + r.member_key + '.m4a'
-  : SUPABASE_URL + '/storage/v1/object/public/team-songs/' + r.path.split('/').map(encodeURIComponent).join('/');
+  : isUrl(r.path) ? r.path : SUPABASE_URL + '/storage/v1/object/public/team-songs/' + r.path.split('/').map(encodeURIComponent).join('/');
 const I = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/></svg>',
@@ -58,6 +63,7 @@ export function startTeamSongs(root, me) {
     }).join('') : '<p class="ts-empty">No songs yet. Your profile plays the league\'s pick until you add one.</p>';
     add.hidden = rows.length >= MAX || !!editing;
     $('#tsFull').hidden = rows.length < MAX || !!editing;
+    $('#tsFull').textContent = `That's the ${MAX}-song max. Delete one to add more.`;
     seg.hidden = false;
     seg.classList.toggle('r', shuffle);
     seg.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-checked', String((b.dataset.v === 'shuffle') === shuffle)); b.disabled = rows.length < 2 && b.dataset.v === 'shuffle'; });
@@ -112,23 +118,54 @@ export function startTeamSongs(root, me) {
         const { error } = await sb.from('team_songs').update({ title, artist, start_s }).eq('id', editing.id);
         if (error) throw error;
       } else {
-        const ext = newFile.name.split('.').pop().toLowerCase();
-        const path = `${key}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-        const up = await sb.storage.from('team-songs').upload(path, newFile, { contentType: TYPES[ext], cacheControl: '31536000', upsert: false });
-        if (up.error) throw up.error;
+        const path = await upload(newFile);
         const { error } = await sb.from('team_songs').insert({ member_key: key, path, title, artist, start_s, dur: editing.dur || null, starred: !rows.some((r) => r.starred) });
-        if (error) { await sb.storage.from('team-songs').remove([path]); throw error; }
+        if (error) { await dropFile(path); throw error; }
       }
       closeForm(); await load(); live(); say('Saved. It plays on the profile now.');
-    } catch (e) { say(e?.message?.includes('3 songs') ? "You're at the 3-song max. Delete one first." : "Couldn't save. Try again.", true); }
+    } catch (e) {
+      const m = e?.message || '';
+      say(m.includes('songs. Remove one') ? `You're at the ${MAX}-song max. Delete one first.`
+        : m === 'big' ? `That file is over ${OLD_MB} MB. Try a smaller copy.` : "Couldn't save. Try again.", true);
+    }
     btn.disabled = false;
+  }
+
+  // ---- files: R2 through r2-file, the old Supabase bucket as a fallback ----
+  async function r2(body) {
+    const { data, error } = await sb.functions.invoke('r2-file', { body: { kind: 'song', team: key, ...body } });
+    if (error) { const e = new Error(error.message || 'r2'); e.missing = error.name === 'FunctionsFetchError' || error.context?.status === 404; throw e; }
+    return data;
+  }
+  async function upload(f) {
+    const ext = f.name.split('.').pop().toLowerCase(), type = TYPES[ext];
+    try {
+      const d = await r2({ action: 'upload', name: f.name, type, size: f.size });
+      const put = await fetch(d.url, { method: 'PUT', headers: { 'Content-Type': d.type || type }, body: f });
+      if (!put.ok) throw new Error('put ' + put.status);
+      return d.public_url;
+    } catch (e) {
+      if (!e.missing) throw e;                    // r2-file not deployed yet: use the Supabase bucket
+      if (f.size > OLD_MB * 1048576) throw new Error('big');
+      const path = `${key}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const up = await sb.storage.from('team-songs').upload(path, f, { contentType: type, cacheControl: '31536000', upsert: false });
+      if (up.error) throw up.error;
+      return path;
+    }
+  }
+  async function dropFile(path) {
+    try {
+      if (path.startsWith('site:')) return;
+      if (isUrl(path)) await r2({ action: 'delete', key: decodeURIComponent(new URL(path).pathname.slice(1)) });
+      else await sb.storage.from('team-songs').remove([path]);
+    } catch (e) {}                                 // the row is gone either way; a stray file is harmless
   }
 
   async function remove(r) {
     say('Deleting…');
     const { error } = await sb.from('team_songs').delete().eq('id', r.id);
     if (error) { say("Couldn't delete it. Try again.", true); return; }
-    if (!r.path.startsWith('site:')) await sb.storage.from('team-songs').remove([r.path]);
+    await dropFile(r.path);
     removing = null;
     const left = rows.filter((x) => x.id !== r.id);
     if (r.starred && left.length) await sb.rpc('star_team_song', { song: left[0].id });

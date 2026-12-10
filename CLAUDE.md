@@ -226,11 +226,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   title follow the frame, back/forward work); pages in the frame use the outer page's S4Song, so a
   team song tapped anywhere takes over. A paused song is kept per tab (sessionStorage `s4-song`)
   and comes back paused on the next page. Code that changes page itself uses `window.S4Go(url)`.
-  Team songs (migration 030, Settings > Team songs, `src/lib/team-songs.js`): each team keeps up to 3 songs (`team_songs`;
-  path 'site:<key>' = the 440-data song with the fast-start intro, else a file in the public 'team-songs' bucket under
-  '<key>/', 20 MB, MP3/M4A); checked one plays (mint circle + charcoal check, the site's mcheck, not a star; column `starred`), or a random one with Shuffle (`team_song_prefs`). Owner or commish only
+  Team songs (migrations 030 + 031, Settings > Team songs, `src/lib/team-songs.js`): each team keeps up to `SONGS.max` (20,
+  src/data/league.js; database cap `team_songs_max()` in 031, keep them in step) songs (`team_songs`; path 'site:<key>' = the
+  440-data song with the fast-start intro, a full Cloudflare R2 url (public bucket 440-songs, 30 MB, MP3/M4A, uploaded through
+  the Edge Function `r2-file` kind 'song': presigned PUT, then the public url is saved; delete sends the key), or an older file
+  in the Supabase 'team-songs' bucket under '<key>/' (also the fallback while r2-file isn't deployed, 20 MB)); checked one plays (mint circle + charcoal check, the site's mcheck, not a star; column `starred`), or a random one with Shuffle (`team_song_prefs`). Owner or commish only
   (the commish gets a team drop-down). Delete = a trash-can button; it opens a warning under the song ("Are you sure you want to delete
-  this from your profile?" Cancel / Delete, no browser confirm()). At 3 songs the Add button hides and a line reads "That's the 3-song max. Delete one to add more." Live at once: song.js reads the list over REST (no list = the 440-data song),
+  this from your profile?" Cancel / Delete, no browser confirm()). At the max the Add button hides and a line reads "That's the 20-song max. Delete one to add more." Live at once: song.js reads the list over REST (no list = the 440-data song),
   plays a file from its start point (`start_s`; times are counted from there), and lays the names over 440-data
   songs/songs.json for the profile widget (a fetch wrapper, since that widget is shared with Wix). Settings' first tab is
   now "My settings" (Team songs, then Alerts): add new member settings there.
