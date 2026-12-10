@@ -492,7 +492,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   members also keep their place). Episodes in Supabase
   `podcast_episodes` (migration 031: season, number, title, notes, hosts[], file_key, dur), hosts in `podcast_hosts` (seeded
   schilling + scarpitti; the commish counts as one), each member's place in `podcast_listens` (saved every 15 s + on pause, so
-  it resumes on any device), listener counts via `podcast_counts()`. A new episode sends a bell notice (kind 'podcast', no email).
+  it resumes on any device), listener counts via `podcast_counts()`. A new episode sends a bell notice (kind 'podcast', no email); one dated 30+ days back (old library) sends none (migration 033).
   Audio lives in Cloudflare R2 (Supabase free = 50 MB a file / 1 GB total): bucket `440-podcast`, played from its public r2.dev
   address (`PODCAST.audioUrl`; empty it to go members-only, then play goes through r2-file's 6-hour presigned GETs). Edge Function
   `supabase/functions/r2-file/index.ts`: upload = 30-minute presigned PUT for a host, browser PUTs straight to R2 with a progress bar; delete. The same function has kind 'song' for team songs in the
