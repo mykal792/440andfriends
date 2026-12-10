@@ -1,4 +1,4 @@
--- 033: an episode dated more than 30 days back (rebuilding the old library) sends no bell notice.
+-- 034: an episode dated more than 30 days back (rebuilding the old library) sends no bell notice.
 create or replace function public.podcast_tell_all() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
