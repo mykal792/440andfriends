@@ -1,9 +1,9 @@
 -- 031: The Podcast. Episode details live here; the audio files live in a Cloudflare R2 bucket
--- (too big for Supabase's free storage: ~80 MB an hour). The Edge Function `podcast-file` hands out
--- short-lived links to play a file (members only) and to upload one (hosts only), so the files stay
--- private to the league.
--- Hosts (podcast_hosts) add, edit and delete episodes; the commish can too. Every signed-in member
--- can read the episodes and keeps their own place in each one (podcast_listens).
+-- (too big for Supabase's free storage: ~80 MB an hour), played from its public address
+-- (PODCAST.audioUrl in src/data/league.js; owner: anyone may listen). The Edge Function `r2-file`
+-- hands a host a short-lived link to upload a file.
+-- Hosts (podcast_hosts) add, edit and delete episodes; the commish can too. Anyone can read the
+-- episodes; a signed-in member keeps their own place in each one (podcast_listens).
 -- A new episode sends every member a bell notice (kind 'podcast', no email).
 -- Run after 030. Running it again is harmless.
 
@@ -20,7 +20,7 @@ create or replace function public.podcast_is_host() returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_commish() or exists (select 1 from public.podcast_hosts where member_key = public.my_key())
 $$;
-grant execute on function public.podcast_is_host() to authenticated;
+grant execute on function public.podcast_is_host() to anon, authenticated;
 
 create table if not exists public.podcast_episodes (
   id           uuid primary key default gen_random_uuid(),
@@ -51,17 +51,20 @@ create table if not exists public.podcast_listens (
 alter table public.podcast_hosts enable row level security;
 alter table public.podcast_episodes enable row level security;
 alter table public.podcast_listens enable row level security;
-grant select on public.podcast_hosts, public.podcast_episodes, public.podcast_listens to authenticated;
+grant select on public.podcast_hosts, public.podcast_episodes to anon, authenticated;
+grant select on public.podcast_listens to authenticated;
 grant insert, update, delete on public.podcast_hosts, public.podcast_episodes, public.podcast_listens to authenticated;
 
 drop policy if exists "members read hosts" on public.podcast_hosts;
-create policy "members read hosts" on public.podcast_hosts for select to authenticated using (public.my_key() is not null);
+drop policy if exists "read hosts" on public.podcast_hosts;
+create policy "read hosts" on public.podcast_hosts for select using (true);
 drop policy if exists "commish hosts" on public.podcast_hosts;
 create policy "commish hosts" on public.podcast_hosts for all to authenticated
   using (public.is_commish()) with check (public.is_commish());
 
 drop policy if exists "members read episodes" on public.podcast_episodes;
-create policy "members read episodes" on public.podcast_episodes for select to authenticated using (public.my_key() is not null);
+drop policy if exists "read episodes" on public.podcast_episodes;
+create policy "read episodes" on public.podcast_episodes for select using (true);
 drop policy if exists "hosts write episodes" on public.podcast_episodes;
 create policy "hosts write episodes" on public.podcast_episodes for all to authenticated
   using (public.podcast_is_host()) with check (public.podcast_is_host());
@@ -70,16 +73,15 @@ drop policy if exists "own listens" on public.podcast_listens;
 create policy "own listens" on public.podcast_listens for all to authenticated
   using (member_key = public.my_key()) with check (member_key = public.my_key());
 
--- how many members have listened to each episode (a minute in, or finished); names stay private
+-- how many members have listened to each episode (a minute in, or finished); names stay private, anyone sees the counts
 create or replace function public.podcast_counts()
 returns table (episode_id uuid, listeners int)
 language sql stable security definer set search_path = public as $$
   select l.episode_id, count(*)::int from public.podcast_listens l
-  where public.my_key() is not null and (l.done or l.pos_s >= 60)
+  where l.done or l.pos_s >= 60
   group by l.episode_id
 $$;
-revoke all on function public.podcast_counts() from public, anon;
-grant execute on function public.podcast_counts() to authenticated;
+grant execute on function public.podcast_counts() to anon, authenticated;
 
 -- tell the league when an episode goes up (bell only, no email)
 create or replace function public.podcast_tell_all() returns trigger

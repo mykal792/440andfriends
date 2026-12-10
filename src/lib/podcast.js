@@ -1,10 +1,12 @@
-// The Podcast page (src/pages/podcast.astro). Members only.
-// Episodes: Supabase podcast_episodes (migration 031). Audio: the league's private R2 bucket; the r2-file
-// Edge Function gives a member a 6-hour link to play a file and gives a host a 30-minute link to upload one.
+// The Podcast page (src/pages/podcast.astro). Anyone can listen when PODCAST.audioUrl is set (public R2 bucket);
+// otherwise members only, through the r2-file Edge Function's 6-hour play links. Episodes: Supabase
+// podcast_episodes (migration 031). Hosts upload through r2-file's 30-minute upload links.
 // Each member's place in each episode is kept in podcast_listens (every 15 s and on pause), so it picks up
 // where they left off on any device. Hosts (podcast_hosts, or the commish) add, edit and delete episodes.
 import { sb, currentMember } from './supabase.js';
 import { noteTap, keepPlace } from './keep-place.js';
+import { PODCAST } from '../data/league.js';
+const OPEN = !!PODCAST.audioUrl;   // anyone can listen (public bucket); else members only
 
 const root = document.getElementById('pc');
 const view = document.getElementById('view');
@@ -47,9 +49,9 @@ const ICON = {
 async function load() {
   const [eps, ls, cs, hs] = await Promise.all([
     sb.from('podcast_episodes').select('*').order('published_at', { ascending: false }),
-    sb.from('podcast_listens').select('episode_id, pos_s, done').eq('member_key', ME.key),
+    ME ? sb.from('podcast_listens').select('episode_id, pos_s, done').eq('member_key', ME.key) : { data: [] },
     sb.rpc('podcast_counts'),
-    sb.rpc('podcast_is_host'),
+    ME ? sb.rpc('podcast_is_host') : { data: false },
   ]);
   if (eps.error) throw eps.error;
   EPS = eps.data || [];
@@ -74,7 +76,7 @@ async function load() {
 function draw() {
   if (!view) return;
   $('#add').hidden = !HOST;
-  if (!ME) {
+  if (!ME && !OPEN) {
     view.innerHTML = `<div class="empty">The podcast is for league members. <a href="${BASE}/login/">Log in</a> with your league email to listen.</div>`;
     return;
   }
@@ -165,6 +167,7 @@ const notesFold = () => { const n = $('#notes'), m = $('#more'); if (n && m) { m
 
 // ---------- playing ----------
 async function signedUrl(e) {
+  if (OPEN) { urlFor = e.id; urlAt = Date.now(); return `${PODCAST.audioUrl.replace(/\/$/, '')}/${e.file_key.split('/').map(encodeURIComponent).join('/')}`; }
   if (urlFor === e.id && Date.now() - urlAt < 5 * 3600e3) return aud.src;
   const { data, error } = await sb.functions.invoke('r2-file', { body: { kind: 'podcast', action: 'play', id: e.id } });
   if (error || !data?.url) throw new Error(data?.error || 'Could not open that episode.');
@@ -397,10 +400,10 @@ async function refresh() {
 async function start() {
   if (!view) return;
   ME = await currentMember().catch(() => null);
-  if (!ME) { draw(); return; }
+  if (!ME && !OPEN) { draw(); return; }
   await refresh();
   if (location.hash.startsWith('#ep-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
 }
-addEventListener('s4-auth', async () => { ME = await currentMember({ fresh: true }).catch(() => null); ME ? refresh() : draw(); });
+addEventListener('s4-auth', async () => { ME = await currentMember({ fresh: true }).catch(() => null); ME || OPEN ? refresh() : draw(); });
 addEventListener('resize', notesFold);
 start();
