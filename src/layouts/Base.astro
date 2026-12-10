@@ -75,6 +75,32 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
     .s4-soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
   </style>
   <slot name="head" />
+  <script is:inline>
+    // A stand-in for the site's song player (src/lib/song.js) until it loads. Widgets draw from inline
+    // scripts, which can run before it on a slow load (iPad, pages in the keep-playing frame): a profile
+    // that found no window.S4Song made its own player, so its song and the radio played at once.
+    // In the frame it is the outer page's player straight away; otherwise calls wait for the real one.
+    (function () {
+      if (window.S4Song) return;
+      var P = null; try { P = window.parent !== window && window.parent.S4Shell && window.parent.S4Song; } catch (e) {}
+      if (P) { var W = {}; for (var k in P) W[k] = P[k]; W.on = function (f) { var off = P.on(f); addEventListener('pagehide', off); return off; }; window.S4Song = W; return; }
+      var real = null, q = [], fns = [], wait = [];
+      var idle = { who: null, playing: false, radio: false, t: 0, dur: 0 };
+      var S = { _stub: true,
+        state: function () { return real ? real.state() : idle; },
+        on: function (f) { if (real) return real.on(f); var e = { f: f, off: null }; fns.push(e); f(idle); return function () { e.f = null; if (e.off) e.off(); }; },
+        track: function () { return real ? real.track() : null; },
+        radioState: function () { return real ? real.radioState() : null; },
+        titleFor: function (k) { return new Promise(function (y) { wait.push(function () { y(real.titleFor(k)); }); }).then(function (v) { return v; }); },
+        refresh: function () { return new Promise(function (y) { wait.push(function () { y(real.refresh()); }); }); },
+        _attach: function (r) { real = r; fns.forEach(function (e) { if (e.f) e.off = r.on(e.f); }); q.forEach(function (c) { r[c[0]].apply(r, c[1]); }); wait.forEach(function (w) { w(); }); q = []; wait = []; }
+      };
+      ['preload', 'toggle', 'seek', 'cue', 'close', 'radio', 'next'].forEach(function (m) {
+        S[m] = function () { if (real) return real[m].apply(real, arguments); q.push([m, [].slice.call(arguments)]); };
+      });
+      window.S4Song = S;
+    })();
+  </script>
   <script is:inline define:vars={{ profileKeys, profileNames }}>window.S4_PROFILE_KEYS = profileKeys; window.S4_PROFILE_NAMES = profileNames;</script>
   <style is:global>
     /* links to a member's profile (src/lib/profile-link.js): no underline or link color. A face's
