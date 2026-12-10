@@ -120,7 +120,7 @@ export function startTeamSongs(root, me) {
         if (error) { await sb.storage.from('team-songs').remove([path]); throw error; }
       }
       closeForm(); await load(); live(); say('Saved. It plays on the profile now.');
-    } catch (e) { say(e?.message?.includes('3 songs') ? 'A team can keep 3 songs. Remove one first.' : "Couldn't save. Try again.", true); }
+    } catch (e) { say(e?.message?.includes('3 songs') ? "You're at the 3-song max. Delete one first." : "Couldn't save. Try again.", true); }
     btn.disabled = false;
   }
 

@@ -230,7 +230,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   path 'site:<key>' = the 440-data song with the fast-start intro, else a file in the public 'team-songs' bucket under
   '<key>/', 20 MB, MP3/M4A); checked one plays (mint circle + charcoal check, the site's mcheck, not a star; column `starred`), or a random one with Shuffle (`team_song_prefs`). Owner or commish only
   (the commish gets a team drop-down). Delete = a trash-can button; it opens a warning under the song ("Are you sure you want to delete
-  this from your profile?" Cancel / Delete, no browser confirm()). Live at once: song.js reads the list over REST (no list = the 440-data song),
+  this from your profile?" Cancel / Delete, no browser confirm()). At 3 songs the Add button hides and a line reads "That's the 3-song max. Delete one to add more." Live at once: song.js reads the list over REST (no list = the 440-data song),
   plays a file from its start point (`start_s`; times are counted from there), and lays the names over 440-data
   songs/songs.json for the profile widget (a fetch wrapper, since that widget is shared with Wix). Settings' first tab is
   now "My settings" (Team songs, then Alerts): add new member settings there.
