@@ -4,13 +4,16 @@
 import Base from '../layouts/Base.astro';
 import { DATA_URL } from '../data/pages.js';
 import '../styles/td.css';
+import tdArt from '../components/icons/td-syndicate.svg?raw';
+// the menu tile's art, cut to the drawing so it sits right beside the title
+const art = tdArt.replace(/viewBox="[^"]*"/, 'viewBox="31.6 24.4 47.7 62.7"').replace('class="s4-full"', 'aria-hidden="true" focusable="false"');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title="Touchdown Syndicate">
   <div class="tds" id="tds" data-base={base} data-data={DATA_URL}>
     <div class="wrap">
       <div class="top">
-        <div><h1 class="d">Touchdown Syndicate</h1><p class="sub" id="sub">Anytime touchdown · Sunday games</p></div>
+        <div><div class="ttl"><h1 class="d"><span>Touchdown</span> <span>Syndicate</span></h1><span class="art" set:html={art} /></div><p class="sub" id="sub">Anytime touchdown · Sunday games</p></div>
         <div class="seg d" id="tabs"><span class="thumb"></span><button data-v="picks" class="on" id="t1">Make picks</button><button data-v="results">Results</button><button data-v="board">Leaderboard</button><button data-v="tab">The tab</button></div>
       </div>
       <div id="view"><p class="byes">Loading this week’s board…</p></div>
