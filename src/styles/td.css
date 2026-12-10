@@ -4,7 +4,11 @@
 .tds .d{font-family:var(--tdr);font-weight:400;letter-spacing:.04em;text-transform:uppercase}
 .tds .wrap{max-width:1100px;margin:0 auto;padding:24px max(5vw,16px,env(safe-area-inset-right,0px)) 120px max(5vw,16px,env(safe-area-inset-left,0px))}
 .tds .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 24px;margin-bottom:18px}
-.tds h1{margin:0;font-size:clamp(38px,6vw,58px);line-height:1;letter-spacing:.01em}
+.tds .ttl{display:flex;align-items:center;gap:.24em;font-size:clamp(38px,6vw,58px)}
+.tds h1{margin:0;font-size:1em;line-height:1;letter-spacing:.01em}
+.tds h1 span{display:block}
+.tds .ttl .art{flex:none;display:block;height:1.9em}
+.tds .ttl .art svg{display:block;height:100%;width:auto}
 .tds .sub{margin:6px 0 0;color:var(--mute);font-size:15px}
 .tds .seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
 .tds .seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--char);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
