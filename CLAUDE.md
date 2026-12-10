@@ -81,6 +81,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   becomes a poll when the update is published (`polls.in_update`, migration 008) and
   app.js (`framePolls`) draws it into the slot as a small pick card. Those polls stay
   out of the Polls tab, the home page and notifications.
+  Member answers (`poll_options.member_key`): a List poll shows the face small inside the bar (`.ofc`); only Grid (or answer
+  images) gets the big picture square. Faces are <img> files (`face()`), so CSS that sizes a face must cover img, not just svg.
   Inbox marks: a post is NEW (pill; update week circle goes charcoal + mint) until
   you open it (`post_views`); a poll until you vote or it closes. Only the last 30
   days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
