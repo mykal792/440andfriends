@@ -57,7 +57,7 @@ let sdN = 0;
 export function superDot(m, cls = 'sdot') {
   const opts = SD_LIST.filter((d) => sdSvg(d.name));
   if (!opts.length) return '';
-  const h = hash(`${m.year}${m.pos}${m.player}`), d = opts[h % opts.length], id = `sd-${d.name}`, k = `${id}-${sdN++}`;
+  const h = hash(`${m.year}${m.pos}${m.player}`), d = opts.find((o) => o.name === m.dot) || opts[h % opts.length], id = `sd-${d.name}`, k = `${id}-${sdN++}`;
   const shift = (h % 900) / 100;   // 0-9 s into its own loops
   return sdSvg(d.name).split(id).join(k)
     .replace(/(animation:[^;}]*? )-([\d.]+)s/g, (x, a, v) => `${a}-${(+v + shift).toFixed(2)}s`)
@@ -143,7 +143,9 @@ const playerCard = (m, base) => {
     + `<span class="mdc-yr">${m.year}</span></span>`;
 };
 export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
-  const mine = medalList(data).filter((m) => m.who === who);
+  // one member's medals each get a different character (shuffled per member; repeats only past 12)
+  const order = SD_LIST.filter((d) => sdSvg(d.name)).map((d) => d.name).sort((a, b) => hash(who + a) - hash(who + b));
+  const mine = medalList(data).filter((m) => m.who === who).map((m, i) => ({ ...m, dot: order.length ? order[i % order.length] : '' }));
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
   // the counts: one pill per position + TOT in charcoal, and a line saying the cards open
@@ -156,12 +158,13 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       <div class="mdv-top">
         ${playerFace(m, base, 'mdv-face')}
         <div class="mdv-id">
+          <div class="mdv-hd"><div>
           <h4 class="mdv-nm">${esc(m.player)}</h4>
-          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${dot ? `<span class="mdv-mdot">${superDot(m)}</span>` : ''}${m.team ? `<b>${esc(m.team)}</b>` : ''}<span class="mdv-pn">${esc(POS_NAME[m.pos] || m.pos)}</span><span>${m.year} season</span></p>
+          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${dot ? `<span class="mdv-mdot">${superDot(m)}</span>` : ''}${m.team ? `<b>${esc(m.team)}</b>` : ''}<i class="mdv-br"></i><span class="mdv-pn">${esc(POS_NAME[m.pos] || m.pos)}</span><span>${m.year} season</span></p>
           ${BIO(m).length ? `<p class="mdv-bio">${BIO(m).map((b) => `<span>${esc(b)}</span>`).join('')}</p>` : ''}
+          </div>${dot ? `<span class="mdv-cd">${dot}</span>` : ''}</div>
           <p class="mdv-mgr"><span>Manager</span><b>${esc(nameOf(m.who))}</b><em>${esc(howLine(m, nameOf))}</em></p>
         </div>
-        ${dot ? `<span class="mdv-cd">${dot}</span>` : ''}
         <button type="button" class="mdv-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
       <div class="mdv-stats">

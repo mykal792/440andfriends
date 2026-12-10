@@ -292,15 +292,17 @@
 .mdv-dn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;min-height:2.4em;text-align:center}
 [data-still] .sdot *{animation:none!important}
 /* the card: the dot on the right; no year line; manager and how he got him under a rule */
-.mdv-top{grid-template-columns:auto minmax(0,1fr) auto auto}
+.mdv-top{grid-template-columns:auto minmax(0,1fr) auto}
+.mdv-hd{display:flex;align-items:center;gap:36px}.mdv-hd>div{flex:0 1 auto;min-width:0}
+.mdv-br{display:none}
 .mdv-nm{margin:0 0 8px}
 .mdv-meta span{font:500 13px/1 var(--M);color:var(--mute)}
 .mdv-meta span::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#bababa;margin:0 10px 0 0;vertical-align:middle}
 .mdv-mgr{margin-top:12px;padding-top:10px;border-top:1px solid var(--panel);column-gap:8px}
 .mdv-mgr em{flex-basis:100%;font-size:13.5px}
-.mdv-cd{width:140px;align-self:center;line-height:0}
+.mdv-cd{flex:none;width:128px;margin:-24px 0 -26px;line-height:0}
 .mdv-cd .sdot{display:block;width:100%;height:auto;overflow:visible}
-@media (max-width:899.9px){.mdv-cd{width:110px}}
+@media (max-width:899.9px){.mdv-cd{width:112px;margin:-20px 0 -22px}.mdv-hd{gap:24px}}
 @media (max-width:600px){
   .mdv-dp{top:6px;left:6px;min-width:26px;height:16px;font-size:9px}
   .mdv-dn{font-size:9.5px}
@@ -345,6 +347,14 @@
   .mdv-mdot .sdot{width:100%;height:auto;display:block;overflow:visible}
   .mdv-pn{display:inline;font:500 11px/1 var(--M);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .mdv-meta{flex-wrap:wrap;row-gap:8px}
-  .mdv-meta>span:last-child{flex-basis:100%}
-  .mdv-meta>span:last-child::before{display:none}
+  .mdv-meta{row-gap:3px;column-gap:8px}
+  .mdv-br{display:block;flex-basis:100%;height:0}
+  .mdv-meta .mdv-pn::before{display:none}
+  .mdv-pn{font-size:10.5px!important}
+  .mdv-meta>span:last-child{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+  .mdv-meta>span:last-child::before{margin-right:8px}
+  .mdv-bio{display:none}
+  .mdv-top{align-items:center}
+  .mdv-d .mdv-face{width:124px}
+  .mdv-mgr{margin-top:10px;padding-top:9px}
 }
