@@ -1,0 +1,34 @@
+---
+// The Draft's two halves: History (results, picks, No. 1s: /draft/) | Draft Weekend (the in-person
+// draft trip: draft order, dues, the house, meals, supplies, money: /draft/weekend/).
+// A sliding switch made of two links; on arrival the pill slides over from the other side.
+interface Props { active: 'history' | 'weekend' }
+const { active } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<nav class="dsw" data-on={active} aria-label="The Draft">
+  <span class="dsw-thumb" aria-hidden="true"></span>
+  <a href={`${base}/draft/`} class:list={[{ on: active === 'history' }]} aria-current={active === 'history' ? 'page' : undefined}>History</a>
+  <a href={`${base}/draft/weekend/`} class:list={[{ on: active === 'weekend' }]} aria-current={active === 'weekend' ? 'page' : undefined}>Draft Weekend</a>
+</nav>
+<script is:inline>
+  (function () {
+    var n = document.currentScript.previousElementSibling;
+    try { if (sessionStorage.getItem('dsw') === '1') { n.classList.add('slide'); sessionStorage.removeItem('dsw'); } } catch (e) {}
+    n.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a && !a.classList.contains('on')) try { sessionStorage.setItem('dsw', '1'); } catch (x) {} });
+  })();
+</script>
+<style>
+  .dsw{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;width:min(100%,380px);margin:0 auto 32px;background:#e4e4e4;border-radius:999px;padding:4px}
+  .dsw a{position:relative;z-index:1;text-align:center;text-decoration:none;color:#333;border-radius:999px;padding:12px calc(14px - .04em) 12px 14px;font:400 13px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transition:color .25s}
+  .dsw a.on{color:#fff}
+  .dsw-thumb{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333}
+  .dsw[data-on="weekend"] .dsw-thumb{left:50%}
+  .dsw.slide[data-on="weekend"] .dsw-thumb{animation:dsw-r .34s cubic-bezier(.3,1.2,.5,1)}
+  .dsw.slide[data-on="history"] .dsw-thumb{animation:dsw-l .34s cubic-bezier(.3,1.2,.5,1)}
+  @keyframes dsw-r{from{left:4px}to{left:50%}}
+  @keyframes dsw-l{from{left:50%}to{left:4px}}
+  @media (hover:hover){.dsw a:not(.on):hover{background:#e9fbf3}}
+  @media (max-width:600px){.dsw{width:100%;margin-bottom:24px}}
+  @media (prefers-reduced-motion:reduce){.dsw-thumb{animation:none!important}}
+</style>
