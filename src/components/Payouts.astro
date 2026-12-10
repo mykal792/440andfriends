@@ -49,8 +49,8 @@ const rows = [
   DOT_POT.on && { k: 'dot', dots: DOT_POT.positions, name: 'Dot Pot', note: `${DOT_POT.positions.join(', ')} top starter each week`, amt: `<span data-po="dot">${money(dotValue)}</span>`, per: 'a dot' },
   perMove != null && { k: 'dk', art: uid(dkRaw, 'po-dk-'), name: 'DraftKings', note: `${cents(perMove)} a waiver move`, amt: `<span data-po="dk">${money(moves0 * perMove)}</span>`, per: 'so far',
     live: `<b data-po="moves">${moves0}</b> moves this season` },
-  // the commish's own prizes from the published breakdown (Super Dots, ...)
-  ...(pub?.extra || []).map((x, i) => ({ k: 'x', dots: [extraColor(i)], name: x.name, note: `${x.n} paid a season`, amt: money(x.amt), per: 'each' })),
+  // the commish's own prizes from the published breakdown (Big Dot, ...)
+  ...(pub?.extra || []).map((x, i) => ({ k: 'x', dots: [extraColor(i)], name: x.name, note: x.note || `${x.n} paid a season`, amt: money(x.amt), per: 'each' })),
 ].filter(Boolean);
 const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
 ---

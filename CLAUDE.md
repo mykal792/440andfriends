@@ -381,7 +381,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   moves by the smallest amount, from the pool you set, so the dues land on $5, with a note saying by how much; off = the old "Make it $X" button), playoff pool + 1st/2nd/3rd sliders (always
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
   $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out), plus the commish's own prizes (`S.extra`: name typed in the row, $ x how many
-  paid, remove X; "+ Super Dots" adds a $10 x 4 starter row, "+ Add a prize" a blank one; colors from payouts.js `extraColor`: mint, charcoal,
+  paid, remove X; "+ Big Dot" adds $25 x 4 (a season-long dot per position: top QB/RB/WR/TE for the season; `SUPER`), "+ Add a prize" a blank one; colors from payouts.js `extraColor`: mint, charcoal,
   gray; published as `extra: [{name, amt, n}]`, shown in the Payouts pop-up (a colored dot each), the Constitution's dues list + bar),
   bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from next season's agreed money (MONEY_2027 in
   src/data/constitution.js); the comparison (`now`) = DUES in src/data/league.js. Bottom: Save group (Save = keep on this device only,

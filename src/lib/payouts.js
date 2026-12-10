@@ -2,8 +2,8 @@
 // The commish publishes them from Settings > Commissioner > Dues calculator (src/lib/dues-calc.js);
 // they are saved in Supabase league_settings under 'payouts' (set_league_setting, commish only):
 //   { season, teams, dues, playoffs: [1st, 2nd, 3rd], bonus: { amt, weeks }, high: { amt, weeks },
-//     dot: { amt, weeks }, squid, tg: [1st, 2nd], extra?: [{ name, amt, n }], published_at }
-// extra = prizes the commish added himself (Super Dots, ...): n winners paid amt each.
+//     dot: { amt, weeks }, squid, tg: [1st, 2nd], extra?: [{ name, amt, n, note? }], published_at }
+// extra = prizes the commish added himself (Big Dot, ...): n winners paid amt each.
 // `season` = the first season they apply to. Until that season starts (season.json), the pop-up keeps
 // showing this season's amounts from 440-data. No row = nothing published: callers keep their defaults.
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';

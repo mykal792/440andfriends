@@ -56,7 +56,7 @@ export const POTS = potsOf(MONEY);
 export const fromPayouts = (p) => ({
   season: p.season, dues: p.dues, teams: p.teams, playoffs: p.playoffs,
   bonus: { amt: p.bonus.amt, n: p.bonus.weeks }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: p.tg,
-  extra: p.extra || [],   // the commish's own prizes (Super Dots, ...): { name, amt, n }
+  extra: p.extra || [],   // the commish's own prizes (Big Dot, ...): { name, amt, n }
 });
 // the money for the Constitution being signed: the published breakdown once its season has come, else MONEY
 export const pickMoney = (pub, season) => (pub && pub.season <= season ? fromPayouts(pub) : MONEY);

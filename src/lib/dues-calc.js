@@ -39,8 +39,9 @@ function fromPlan(p) {
     extra: (p.extra || []).map((x) => ({ ...x })),
     pct: p.playoffs.map((d) => d / pool), pool, hold: true, round: true, dues: p.dues, season: p.season || new Date().getFullYear() + 1 };
 }
-// prizes the commish adds himself (Super Dots, ...): a name, $ each, how many get paid
-const SUPER = { name: 'Super Dots', amt: 10, n: 4 };
+// prizes the commish adds himself (Big Dot, ...): a name, $ each, how many get paid.
+// Big Dot = a season-long dot per Dot Pot position: the top scorer at each one for the season.
+const SUPER = { name: 'Big Dot', amt: 25, n: NPOS, note: `Top ${DOT_POT.positions.join(', ')} for the season` };
 let S, box, PUB = null, ASK = false;
 
 // what each season pot costs (a switched-off feature costs nothing)
@@ -136,7 +137,7 @@ function potRow(k) {
 
 function extraRow(i) {
   const x = S.extra[i];
-  return `<li class="dc-pot dc-xp" style="--c:${extraColor(i)}"><span class="dc-sw"></span><span class="dc-nm"><input class="dc-name" data-f="x.${i}.name" value="${esc(x.name)}" placeholder="Prize name" aria-label="Prize name" maxlength="40"><small>Your own prize</small></span>
+  return `<li class="dc-pot dc-xp" style="--c:${extraColor(i)}"><span class="dc-sw"></span><span class="dc-nm"><input class="dc-name" data-f="x.${i}.name" value="${esc(x.name)}" placeholder="Prize name" aria-label="Prize name" maxlength="40"><small>${esc(x.note || 'Your own prize')}</small></span>
     <span class="dc-math">${field(`x.${i}.amt`, x.amt, { label: `${x.name || 'Prize'}, each` })}<span class="dc-x" aria-hidden="true">×</span>${wks(`x.${i}.n`, x.n, `${x.name || 'Prize'}, how many`, 'paid')}</span>
     <b class="dc-tot" data-o="pot.x${i}"></b><button type="button" class="dc-del" data-del="${i}" aria-label="Remove ${esc(x.name || 'this prize')}"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8"/></svg></button></li>`;
 }
@@ -174,7 +175,7 @@ function draw() {
 
     <h3 class="cm-h3 dc-h3">Season prizes <b data-o="season-h"></b></h3>
     <ul class="dc-pots">${pots().map((p) => (p.k[0] === 'x' ? extraRow(+p.k.slice(1)) : potRow(p.k))).join('')}</ul>
-    <div class="dc-add">${S.extra.some((x) => x.name === SUPER.name) ? '' : '<button type="button" class="cm-btn" data-dc="add-super">+ Super Dots</button>'}<button type="button" class="cm-btn" data-dc="add">+ Add a prize</button></div>
+    <div class="dc-add">${S.extra.some((x) => x.name === SUPER.name) ? '' : `<button type="button" class="cm-btn" data-dc="add-super">+ ${SUPER.name}</button>`}<button type="button" class="cm-btn" data-dc="add">+ Add a prize</button></div>
 
     <h3 class="cm-h3 dc-h3">Save</h3>
     <p class="dc-st" data-o="saved"></p>
@@ -247,7 +248,7 @@ function payload() {
   const P = places();
   return { season: S.season, teams: S.teams, dues: Math.round((S.pool + season()) / S.teams * 100) / 100, playoffs: P,
     bonus: { ...S.bonus }, high: { ...S.high }, dot: { ...S.dot }, squid: S.squid, tg: [...S.tg],
-    ...(S.extra.length ? { extra: S.extra.map((x) => ({ name: x.name.trim() || 'Prize', amt: x.amt, n: x.n })) } : {}) };
+    ...(S.extra.length ? { extra: S.extra.map((x) => ({ name: x.name.trim() || 'Prize', amt: x.amt, n: x.n, ...(x.note ? { note: x.note } : {}) })) } : {}) };
 }
 const same = (a, b) => a && b && JSON.stringify({ ...a, published_at: 0 }) === JSON.stringify({ ...b, published_at: 0 });
 function drawPub() {
