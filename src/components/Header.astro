@@ -177,10 +177,20 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
 .s4-drop .s4-grid{display:grid;grid-template-columns:repeat(4,min(160px,calc((100% - 3*var(--g))/4)));justify-content:center;gap:26px var(--g)}
+/* tablets (iPad any way up, and narrow windows): 6 across x 3 rows like desktop, smaller tiles, bigger labels.
+   The desktop rule below wins on a wide mouse screen. */
+@media (min-width:701px){
+  .s4-drop{--g:clamp(18px,3vw,36px);--t:min(calc((100vw - 2*max(5vw,16px) - 5*var(--g))/6),calc((100dvh - 330px)/3),150px)}
+  .s4-drop .s4-grid{grid-template-columns:repeat(6,var(--t));gap:22px var(--g)}
+  .s4-drop .s4-tile{gap:10px}
+  .s4-drop .s4-tile .s4-label{font-size:14px;white-space:normal;text-align:center;line-height:1.2}
+}
 /* desktop (mouse, wide): 6 across x 3 rows, tiles as big as the screen height allows */
 @media (min-width:1101px) and (hover:hover) and (pointer:fine){
   .s4-drop{--g:clamp(36px,3.8vw,64px);--t:clamp(108px,calc((100dvh - 350px)/3),176px)}
   .s4-drop .s4-grid{grid-template-columns:repeat(6,var(--t));gap:28px var(--g)}
+  .s4-drop .s4-tile{gap:14px}
+  .s4-drop .s4-tile .s4-label{font-size:clamp(11px,1.25vw,16px);white-space:nowrap}
 }
 .s4-tile{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--ink);text-decoration:none}
 .s4-tile .s4-box{position:relative;width:100%;aspect-ratio:1;background:#fff;border-radius:14.4%;box-shadow:inset 0 0 0 0 var(--ink),6px 6px 16px #00000026;transition:box-shadow .22s ease-out}
@@ -196,7 +206,6 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 
 @media (max-width:700px){
   .s4-hdr .s4-right .s4-ryder,.s4-hdr .s4-right .s4-radio{display:none}
-}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
