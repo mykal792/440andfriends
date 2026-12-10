@@ -95,6 +95,8 @@
 .opt .pct{position:relative;font-size:24px;letter-spacing:.02em;color:#333333}
 .opt .ck{position:relative;display:none;width:29px;height:29px;flex:none}
 .opt .ck svg{display:block;width:100%;height:100%}
+.opt .ofc{position:relative;width:34px;height:34px;margin:-4px 0 -4px -9px;background:#e4e4e4;box-shadow:0 0 0 2px #fff}
+.opt.mine .ofc{margin-left:0}
 .opt.mine .ck{display:block}
 .opt.just .ck{animation:ckin .5s cubic-bezier(.3,1.4,.5,1)}
 @keyframes ckin{from{transform:translateX(-30px) scale(.4);opacity:0}}
@@ -343,7 +345,7 @@
 .mchip.on .mck{display:block}
 .mchip.on .av{filter:none;opacity:1;box-shadow:0 0 0 3px #333}
 .aimg.face{background:#f1f1ef;overflow:hidden;border-radius:50%}
-.aimg.face svg{width:100%;height:100%}
+.aimg.face svg,.aimg.face img{display:block;width:100%;height:100%;object-fit:cover}
 .pq{margin-bottom:14px!important;display:block;resize:none;overflow:hidden;field-sizing:content;width:100%;border:0;border-bottom:3px solid #e4e4e4;border-radius:0;padding:8px 4px 10px;font:600 20px/1.35 'MadeforV','Madefor',ui-sans-serif,system-ui,sans-serif;margin:0 0 12px;outline:none}
 .pq:focus{border-color:#333}
 .qimg{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:120px;cursor:pointer;overflow:hidden;border:2px dashed #c9c9c6;border-radius:14px;color:var(--soft);font-size:14px;margin:0 0 10px}
@@ -365,7 +367,7 @@
 .pb[data-layout=grid] .aimg{width:100%;height:auto;aspect-ratio:1;border-radius:10px;background:#d6d6d6}
 .pb[data-layout=grid] .aimg.face{border-radius:10px;background:#e4e4e4}
 .pb[data-layout=grid] .aimg svg{width:30px;height:30px}
-.pb[data-layout=grid] .aimg.face svg{width:100%;height:100%}
+.pb[data-layout=grid] .aimg.face svg,.pb[data-layout=grid] .aimg.face img{width:100%;height:100%}
 .pb[data-layout=grid] .ans input{padding:9px 4px 6px;text-align:center;background:transparent!important}
 .pb[data-layout=grid] .rmans svg circle{fill:#fff}
 .pb[data-layout=grid] .rmans{position:absolute;top:14px;right:14px;margin:0;width:26px;height:26px}
@@ -466,6 +468,8 @@
   .opt .bar{min-height:48px;padding:7px 16px 7px 20px;gap:10px}
   .opt.mine .bar{padding-left:9px}
   .opt .ck{width:26px;height:26px}
+  .opt .ofc{width:30px;height:30px;margin-left:-6px}
+  .opt.mine .ofc{margin-left:0}
   .opt .pct{font-size:20px}
   .under{margin:8px 0 0 8px;gap:6px 10px}
   .faces{gap:5px}
