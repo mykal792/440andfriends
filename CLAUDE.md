@@ -228,8 +228,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   title follow the frame, back/forward work); pages in the frame use the outer page's S4Song, so a
   team song tapped anywhere takes over. A paused song is kept per tab (sessionStorage `s4-song`)
   and comes back paused on the next page. Code that changes page itself uses `window.S4Go(url)`.
-  Team songs (migrations 030 + 031, Settings > Team songs, `src/lib/team-songs.js`): each team keeps up to `SONGS.max` (20,
-  src/data/league.js; database cap `team_songs_max()` in 031, keep them in step) songs (`team_songs`; path 'site:<key>' = the
+  Team songs (migrations 030 + 032, Settings > Team songs, `src/lib/team-songs.js`): each team keeps up to `SONGS.max` (20,
+  src/data/league.js; database cap `team_songs_max()` in 032, keep them in step) songs (`team_songs`; path 'site:<key>' = the
   440-data song with the fast-start intro, a full Cloudflare R2 url (public bucket 440-songs, 30 MB, MP3/M4A, uploaded through
   the Edge Function `r2-file` kind 'song': presigned PUT, then the public url is saved; delete sends the key), or an older file
   in the Supabase 'team-songs' bucket under '<key>/' (also the fallback while r2-file isn't deployed, 20 MB)); checked one plays (mint circle + charcoal check, the site's mcheck, not a star; column `starred`), or a random one with Shuffle (`team_song_prefs`). Owner or commish only

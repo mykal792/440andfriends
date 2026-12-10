@@ -1,6 +1,6 @@
 // Settings > Team songs: a member keeps up to SONGS.max songs for their team (the commish: for any team).
 // The starred one plays on their profile, or a random one each time with Shuffle on.
-// Data: Supabase team_songs + team_song_prefs (migrations 030, 031). Files go to Cloudflare R2 (public
+// Data: Supabase team_songs + team_song_prefs (migrations 030, 032). Files go to Cloudflare R2 (public
 // bucket 440-songs) through the Edge Function r2-file: it hands back a presigned PUT url + the public url,
 // and team_songs.path keeps that public url. Older rows hold a path in the Supabase 'team-songs' bucket;
 // if r2-file isn't deployed yet, uploads still go there.

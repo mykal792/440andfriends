@@ -12,7 +12,7 @@ export const BONUS = {
 
 // Team songs (Settings > Team songs, 440 Radio): how many songs a team keeps and the biggest file.
 // Files live in Cloudflare R2 (public bucket 440-songs, uploaded through the Supabase Edge Function
-// r2-file); the database cap is team_songs_max() in migration 031 - keep the two in step.
+// r2-file); the database cap is team_songs_max() in migration 032 - keep the two in step.
 export const SONGS = {
   max: 20,
   maxMb: 30,
