@@ -1,0 +1,33 @@
+---
+// The Podcast: episodes from Supabase (migration 031), audio from the league's private Cloudflare R2
+// bucket through the r2-file Edge Function. Members only. Drawn in the browser by src/lib/podcast.js.
+import Base from '../layouts/Base.astro';
+import { PODCAST } from '../data/league.js';
+import '../styles/podcast.css';
+import micArt from '../components/icons/podcast.svg?raw';
+const art = micArt.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title="The Podcast">
+  <div class="pc" id="pc" data-base={base} data-new-days={PODCAST.newDays}>
+    <div class="wrap">
+      <div class="top">
+        <div class="ttl">
+          <span class="art" set:html={art} />
+          <div><h1 class="d">The Podcast</h1><p class="sub">{PODCAST.tagline}</p></div>
+        </div>
+        <button class="btn d add" id="add" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>New episode</span></button>
+      </div>
+      {PODCAST.on
+        ? <div id="view"><div class="empty">Loading…</div></div>
+        : <div class="empty">The podcast is off for now.</div>}
+    </div>
+    <audio id="aud" preload="none"></audio>
+    <div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true" aria-label="Episode"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</Base>
+
+<script>
+import '../lib/podcast.js';
+</script>

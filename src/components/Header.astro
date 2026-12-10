@@ -324,6 +324,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 <script>
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
+import { PODCAST } from '../data/league.js';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
 const btn = document.getElementById('s4MeBtn');
@@ -354,7 +355,7 @@ let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 const wanted = (n) => !(n.kind === 'rps' && String(n.body || '').startsWith('said:')) && PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'squid' ? `${base}/squid-game/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'squid' ? `${base}/squid-game/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 // RPS notices: a quick hit, not the play-by-play. The database writes the long
 // version; the bell boils it down by what kind of notice it is.
 
@@ -380,6 +381,7 @@ const text = (n) => {
   if (n.kind === 'poll') return `${who} started a poll: <i>${esc(n.body)}</i>`;
   if (n.kind === 'reply') return `${who} replied to your comment: “${esc(n.body)}”`;
   if (n.kind === 'rps') return rpsText(n, who);
+  if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   return `${who}: ${esc(n.body)}`;
@@ -492,8 +494,8 @@ addEventListener('focus', () => refreshNotes().catch(() => {}));
 // ---- counts on the menu tiles ----
 // Updates: posts from the last 30 days you haven't opened + live polls you haven't
 // voted in (the same "New" the Updates page shows). RPS: matches waiting on your
-// throw, new challenges included. Podcast: ready for when episodes move here; any
-// page can set a count with window.s4Badge('podcast', n). Everything is counted
+// throw, new challenges included. Podcast: episodes from the last 30 days you haven't started
+// (the podcast page sets it too, with window.s4Badge). Everything is counted
 // from the database, so it matches on every device.
 const COUNTS = {};
 function setBadge(slug, n) {
@@ -514,6 +516,17 @@ async function countUpdates(me) {
   const seen = new Set((pv.data || []).map((x) => x.post_id)), voted = new Set((qv.data || []).map((x) => x.poll_id));
   return (ps.data || []).filter((p) => p.author !== me.key && !seen.has(p.id)).length + (pl.data || []).filter((p) => !voted.has(p.id)).length;
 }
+async function countPodcast(me) {
+  if (!PODCAST.on) return 0;
+  const since = new Date(Date.now() - PODCAST.newDays * 864e5).toISOString();
+  const [e, l] = await Promise.all([
+    sb.from('podcast_episodes').select('id, created_by').gte('published_at', since),
+    sb.from('podcast_listens').select('episode_id').eq('member_key', me.key),
+  ]);
+  if (e.error) return 0;
+  const heard = new Set((l.data || []).map((x) => x.episode_id));
+  return (e.data || []).filter((x) => x.created_by !== me.key && !heard.has(x.id)).length;
+}
 async function countRPS(me) {
   if (me.key === 'dean') return 0;
   const { data, error } = await sb.rpc('rps_load');
@@ -523,9 +536,9 @@ let badgeBusy = null;
 async function loadBadges() {
   const { data } = await sb.auth.getSession();
   const me = data.session ? await currentMember() : null;
-  if (!me) { setBadge('updates', 0); setBadge('rps', 0); return; }
-  const [u, r] = await Promise.all([countUpdates(me).catch(() => 0), countRPS(me).catch(() => 0)]);
-  setBadge('updates', u); setBadge('rps', r);
+  if (!me) { setBadge('updates', 0); setBadge('rps', 0); setBadge('podcast', 0); return; }
+  const [u, r, p] = await Promise.all([countUpdates(me).catch(() => 0), countRPS(me).catch(() => 0), countPodcast(me).catch(() => 0)]);
+  setBadge('updates', u); setBadge('rps', r); setBadge('podcast', p);
 }
 const refreshBadges = () => { if (window.__S4_FAKE_BADGES) return; if (!badgeBusy) badgeBusy = loadBadges().catch(() => {}).finally(() => { badgeBusy = null; }); };
 document.getElementById('menuBtn').addEventListener('click', refreshBadges);
