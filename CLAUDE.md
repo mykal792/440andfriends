@@ -225,7 +225,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   bottom-left (face, name, song title rolling if long, bar, play/pause, X; hidden on that member's
   own profile and while a drawer/dialog locks the page). While a song PLAYS, a tap on a site link
   opens the new page in a full-screen frame over the current one (`window.S4Shell`; address bar +
-  title follow the frame, back/forward work); pages in the frame use the outer page's S4Song, so a
+  title follow the frame, back/forward work; SVG links count too, e.g. the profile's JUMP TO PROFILE pills, read by getAttribute since their href is an object); pages in the frame use the outer page's S4Song, so a
   team song tapped anywhere takes over. A paused song is kept per tab (sessionStorage `s4-song`)
   and comes back paused on the next page. Code that changes page itself uses `window.S4Go(url)`.
   Team songs (migrations 030 + 032, Settings > Team songs, `src/lib/team-songs.js`): each team keeps up to `SONGS.max` (20,
