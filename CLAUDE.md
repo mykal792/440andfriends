@@ -219,7 +219,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (the commish gets a team drop-down). Live at once: song.js reads the list over REST (no list = the 440-data song),
   plays a file from its start point (`start_s`; times are counted from there), and lays the names over 440-data
   songs/songs.json for the profile widget (a fetch wrapper, since that widget is shared with Wix). Settings' first tab is
-  now "My settings" (Team songs, then Alerts): add new member settings there. Next: 440 Radio (shuffle every team's songs).
+  now "My settings" (Team songs, then Alerts): add new member settings there.
+  440 Radio (song.js `radio()`/`next()`, no page of its own): every team's songs (all 3 each) shuffled, no repeats until all
+  have played, never one team twice in a row; a song that ends starts the next. Started by any `[data-radio]` button
+  (song-player.js wires them): a round button before the flag in the header (701px+) and a bar at the top of the menu panel
+  (phones). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Tapping another
+  team's song leaves the radio; X stops it. A paused radio comes back on the next page with its queue (sessionStorage).
+  Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
   drawn from data instead) under the confetti GIF, all content 960px wide (grid names in Laro Soft Medium,

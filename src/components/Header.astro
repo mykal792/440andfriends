@@ -25,6 +25,7 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 // the wordmark: same artwork cropped to the text + banner (ids dropped, it's a copy)
 const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').replace(/ id="lg-[a-z]"/g, '')
   .replace('<svg', '<svg role="img" aria-label="440 &amp; Friends Fantasy Football League"');
+const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.6 3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="2.8" y="7.6" width="18.4" height="12.6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="13.9" r="3" fill="currentColor"/><path d="M14.2 11.8h3.8M14.2 15.9h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 ---
 <header class="s4-hdr s4-sub" id="s4-hdr">
   <div class="s4-hdr-bg" aria-hidden="true"></div>
@@ -53,6 +54,7 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
     </div>
     <div class="s4-logo" set:html={logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
+      <button class="s4-radio s4-press" type="button" data-radio aria-label="440 Radio: shuffle every team song" title="440 Radio" aria-pressed="false"><span set:html={RADIO} /></button>
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
       <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
     </div>
@@ -60,6 +62,7 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
   <div class="s4-dropClip">
     <div class="s4-catch" id="menuCatch"></div>
     <nav class="s4-drop" id="menuPanel" aria-label="All pages">
+      <button class="s4-rbar" type="button" data-radio aria-pressed="false"><span class="s4-rbar-ic" set:html={RADIO} /><span class="s4-rbar-tx"><b class="s4-label">440 Radio</b><small data-radio-label>Shuffle every team song</small></span><span class="s4-rbar-pp" aria-hidden="true"><svg class="s4-rp" viewBox="0 0 24 24"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg><svg class="s4-rs" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/></svg></span></button>
       <div class="s4-grid">
         {PAGES.map((p) => (
           <a class="s4-tile" href={href(p.slug)} data-slug={p.slug}>
@@ -135,6 +138,14 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr .s4-login .s4-tri{flex:none;width:0;height:0;border-left:8px solid var(--ink);border-block:6px solid transparent}
 .s4-hdr .s4-ryder{display:block;width:clamp(74px,7vw,96px)}
 .s4-hdr .s4-ryder svg{width:100%;height:auto;display:block}
+/* 440 Radio (src/lib/song-player.js wires every [data-radio]): a round button before the flag on
+   iPad/desktop; on phones a bar at the top of the menu panel. Not a page: it starts the mini player. */
+.s4-hdr .s4-radio{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s}
+.s4-hdr .s4-radio>span{display:block;width:24px;height:24px}
+.s4-hdr .s4-radio svg{display:block;width:100%;height:100%}
+.s4-hdr .s4-radio.s4-r-pl{background:var(--ink);color:var(--mint)}
+@media (hover:hover){.s4-hdr .s4-radio:hover{background:var(--mint);color:var(--ink)}}
+.s4-rbar{display:none}
 .s4-hdr .s4-menuBtn{border:0;background:none;padding:0;display:block;border-radius:13px;box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .22s ease-out}
 .s4-hdr .s4-menuBtn .s4-mb{display:block;width:var(--mbs);height:var(--mbs)}
 .s4-hdr .s4-menuBtn svg{width:100%;height:100%;display:block}
@@ -180,7 +191,19 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-handle:hover::after{background:var(--ink);width:80px}
 
 @media (max-width:700px){
-  .s4-hdr .s4-right .s4-ryder{display:none}
+  .s4-hdr .s4-right .s4-ryder,.s4-hdr .s4-right .s4-radio{display:none}
+  .s4-rbar{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 22px;padding:10px 10px 10px 12px;border:0;border-radius:16px;background:#fff;color:var(--ink);text-align:left;box-shadow:4px 4px 12px #00000026}
+  .s4-rbar-ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+  .s4-rbar-ic svg{width:22px;height:22px;display:block}
+  .s4-rbar-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .s4-rbar-tx b{font-weight:400;font-size:15px;line-height:1}
+  .s4-rbar-tx small{font:400 12px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
+  .s4-rbar-pp{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--mint);display:grid;place-items:center}
+  .s4-rbar-pp svg{width:22px;height:22px}
+  .s4-rbar .s4-rs,.s4-rbar.s4-r-pl .s4-rp{display:none}
+  .s4-rbar.s4-r-pl .s4-rs{display:block}
+  .s4-rbar.s4-r-pl .s4-rbar-ic{background:var(--ink);color:var(--mint)}
+}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
