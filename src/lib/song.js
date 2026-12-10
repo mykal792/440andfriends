@@ -37,7 +37,7 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
 const S = 'songs/';
 const full = new Audio(), intro = new Audio();
-full.preload = 'metadata'; intro.preload = 'auto';
+full.preload = 'auto'; intro.preload = 'auto';
 // Quiet without muting where the browser allows it: Chrome shuts the sound output of a
 // muted (or volume 0) element, and opening it again stalls both songs for ~0.05 s (the
 // skip). A whisper (0.0001) keeps it open. iPhones and iPads don't let pages set the
@@ -185,10 +185,10 @@ function start(k, quick = true) {
 // the radio starts on its own uses the full song only: phones may refuse a second element then)
 function play1(fresh, quick) {
   const k = who;
-  if (full.dataset.k !== trk.id) { full.src = trk.url; full.dataset.k = trk.id; }
+  if (full.dataset.k !== trk.id) { full.src = whole[trk.id] || trk.url; full.dataset.k = trk.id; }
   playing = true;
   if (mode === 'full') { hush(full, false); full.play().catch(() => stop()); emit(); tick(); return; }
-  if (quick && trk.site && introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
+  if (quick && trk.site && introUrl[k] && (mode === 'intro' || !whole[trk.id]) && (mode === 'intro' || full.currentTime < 0.5)) {
     if (!intro.src.startsWith('blob:') || intro.src !== introUrl[k]) intro.src = introUrl[k];
     if (mode !== 'intro') intro.currentTime = 0;
     mode = 'intro'; hush(intro, false);
@@ -252,14 +252,32 @@ function advance(quick) {
   if (!radio) return;
   radio.i++;
   if (radio.i >= radio.q.length) radio = { q: deal(trk), i: 0 };
+  for (const id in whole) if (id.startsWith('_')) delete whole[id];
   load1(radio.q[radio.i]);
   play1(true, quick);
   soon();
 }
-// fetch the next site song's 12 s intro now, so a skip starts at once
+// The radio downloads the NEXT song whole while this one plays, so it starts from memory: a song
+// streamed while the pages around it load (the keep-playing frame) ran dry for a moment on an
+// iPad (the skips). Only this song and the next are kept.
+const whole = {};                 // track id -> blob: URL of the whole song
+let soonT = 0;
 function soon() {
-  const t = radio && radio.q[radio.i + 1];
-  if (t && t.site && !introGet[t.who]) introGet[t.who] = fetch(DATA_URL + S + 'intro/' + t.who + '.m4a').then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) introUrl[t.who] = URL.createObjectURL(b); }).catch(() => {});
+  if (!radio) return;
+  if (radio.i + 1 >= radio.q.length) { radio = { q: radio.q.slice(radio.i).concat(deal(radio.q[radio.q.length - 1])), i: 0 }; }
+  const t = radio.q[radio.i + 1];
+  const keep = new Set([trk && trk.id, t.id]);
+  for (const id in whole) if (!keep.has(id)) { URL.revokeObjectURL(whole[id]); delete whole[id]; }
+  clearTimeout(soonT);
+  // wait a little so the song starting now gets the network first
+  soonT = setTimeout(() => {
+    if (!radio || whole[t.id] || whole['_' + t.id]) return;
+    whole['_' + t.id] = 1;
+    fetch(t.url).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+      delete whole['_' + t.id];
+      if (b && radio && radio.q[radio.i + 1]?.id === t.id) whole[t.id] = URL.createObjectURL(b);
+    }).catch(() => { delete whole['_' + t.id]; });
+  }, 6000);
 }
 function startRadio() {
   if (radio) { if (playing) stop(); else play1(false, true); return; }
@@ -298,7 +316,7 @@ const siteName = (k) => (SITE_NAMES = SITE_NAMES || realFetch(DATA_URL + S + 'so
   .then((all) => nameOf(all[k]));
 function refresh() { load(); return LIB; }
 
-const local = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+const local = { _dbg: () => ({ src: full.src.slice(0, 40), mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
 
 // A page shown inside the site's keep-playing frame (src/lib/song-player.js) uses the
 // player of the page around it, so the song carries on when this page is left. Its
