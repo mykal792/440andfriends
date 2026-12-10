@@ -222,8 +222,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   now "My settings" (Team songs, then Alerts): add new member settings there.
   440 Radio (song.js `radio()`/`next()`, no page of its own): every team's songs (all 3 each) shuffled, no repeats until all
   have played, never one team twice in a row; a song that ends starts the next. Started by any `[data-radio]` button
-  (song-player.js wires them): a round button before the flag in the header (701px+) and a bar at the top of the menu panel
-  (phones). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Tapping another
+  (song-player.js wires them), members only: a round button before the flag in the header (701px+, hidden when logged out) and
+  "440 Radio" in the avatar menu (the way in on phones; owner: not in the MENU panel). Avatar menu = Profile / 440 Radio /
+  Settings / Log out, each with a small icon in a white circle (Updates dropped). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Tapping another
   team's song leaves the radio; X stops it. A paused radio comes back on the next page with its queue (sessionStorage).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's

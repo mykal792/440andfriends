@@ -45,11 +45,7 @@ html[data-theme=squid] .s4-tile.s4-down .s4-box{box-shadow:inset 0 0 0 var(--pre
 html[data-theme=squid] .s4-tile .s4-tn{box-shadow:0 0 0 3px var(--sq-board)}
 html[data-theme=squid] .s4-handle::after{background:#6D6E71}
 html[data-theme=squid] .s4-handle:hover::after{background:var(--sq-pink)}
-/* 440 Radio button in the header (and the phone menu bar) */
+/* 440 Radio button in the header */
 html[data-theme=squid] .s4-hdr .s4-radio{background:#262626;color:#fff}
 html[data-theme=squid] .s4-hdr .s4-radio.s4-r-pl{background:#fff;color:#191919}
 @media (hover:hover){html[data-theme=squid] .s4-hdr .s4-radio:hover{background:#FB287E;color:#fff}}
-html[data-theme=squid] .s4-rbar{background:#262626;color:#fff}
-html[data-theme=squid] .s4-rbar-ic{background:#191919}
-html[data-theme=squid] .s4-rbar-tx small{color:#bababa}
-html[data-theme=squid] .s4-rbar-pp{background:#FB287E;color:#fff}

@@ -11,7 +11,7 @@
 // A PAUSED song needs no frame: it's saved per tab (sessionStorage 's4-song') and set up
 // again, paused at the same spot, on the next page.
 // 440 Radio (song.js radio/next): any [data-radio] button starts it (the header's radio button on
-// iPad/desktop, the bar at the top of the menu on phones); the mini player then shows a RADIO tag
+// iPad/desktop, an item in the avatar menu everywhere; members only); the mini player then shows a RADIO tag
 // and a next button. No page of its own.
 import './song.js';
 import { DATA_URL } from '../data/pages.js';
@@ -43,13 +43,14 @@ if (window.S4Song) {
     const on = !!st.radio, pl = on && st.playing;
     b.classList.toggle('s4-r-on', on); b.classList.toggle('s4-r-pl', pl);
     b.setAttribute('aria-pressed', pl ? 'true' : 'false');
+    const sh = b.querySelector('[data-radio-short]'); if (sh) sh.textContent = pl ? 'Pause radio' : on ? 'Play radio' : '440 Radio';
     const lb = b.querySelector('[data-radio-label]'); if (lb) lb.textContent = on && st.who ? (pl ? 'Now playing: ' : 'Paused: ') + ((window.S4_PROFILE_NAMES || {})[st.who] || st.who) : 'Shuffle every team song';
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('[data-radio]'); if (!b) return;
     e.preventDefault(); R.radio();
-    // started from the menu: close it so the player shows
-    if (b.closest('.s4-drop') && !R.state().radio) { const hdr = document.getElementById('s4-hdr'); if (hdr?.classList.contains('s4-open')) document.getElementById('menuBtn')?.click(); }
+    // started from the avatar menu: close it so the player shows
+    const um = b.closest('.s4-umenu'); if (um) { um.hidden = true; document.getElementById('s4MeBtn')?.setAttribute('aria-expanded', 'false'); }
   });
   R.on(mark);
 }
