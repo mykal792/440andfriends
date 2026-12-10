@@ -86,7 +86,6 @@ function backCols(x) {
   const title = x.done ? `${x.year} stats` : `Through week ${s.weeks}`;   // a season still going says how far it has got
   return [[['Player bio', bio], ['Fantasy', fan]], [[title, [['Games', num(s.g)], ...stats]]]];
 }
-const FLIP = '<svg viewBox="0 0 16 16"><path d="M3.2 6.4A5 5 0 0 1 12.6 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M13.3 2.2v3.6H9.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 9.6A5 5 0 0 1 3.4 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.7 13.8v-3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 
 const info = (id, label) => `<button class="dr-ib" type="button" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${I_MARK}</button>`;
@@ -155,7 +154,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
       <div class="dr-tip" id="dr-i-no1" hidden>
         <p><b>Pick grade</b></p>
         <p>How the No. 1 pick paid off, 0 to 100: how much he outscored a replacement player at his position, compared with what the 1st pick usually brings. <b>50</b> = a normal No. 1 pick, <b>100</b> = the best pick in league history, <b>0</b> = the worst. The same grade as everywhere else on the site. TBD until the season ends.</p>
-        <p><b>RB1 &rarr; RB18</b> = drafted as the top player at his position, finished 18th among that year's drafted RBs in league points. Tap a card for his season stats. Both count the fantasy weeks only (1&ndash;17, 1&ndash;16 through 2020), never week 18.</p>
+        <p><b>RB1 &rarr; RB18</b> = drafted as the top player at his position, finished 18th among that year's drafted RBs in league points. Tap Stats on a card for his season. Both count the fantasy weeks only (1&ndash;17, 1&ndash;16 through 2020), never week 18.</p>
       </div>
       <ol class="dr-1list">
         {FIRST.map((x, i) => {
@@ -168,7 +167,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
                   <span class="dr-1f dr-1front">
                     <span class="dr-1top"><span class="dr-1yr">{x.year}</span><span class="dr-1gw">{x.fr && <span class="dr-1mv">{L}1 <i aria-hidden="true">&rarr;</i> {L}{x.fr}</span>}<small>Pick grade</small><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1g dr-1live">TBD</em>' : grade(x.grade).replace('dr-grade', 'dr-grade dr-1g')} /></span></span>
                     <span class="dr-1body">
-                      <span class={`dr-1art${box ? '' : ' dr-1none'}`} style={box ? `--r:${box.ratio.toFixed(4)};--l:${box.left.toFixed(4)};--t:${box.top.toFixed(4)};--w:${box.width.toFixed(4)}` : ''}>{box && <img src={NO1[x.year]} alt="" loading="lazy" />}</span>
+                      <span class={`dr-1art${box ? '' : ' dr-1none'}`} style={box ? `--r:${box.ratio.toFixed(4)};--l:${box.left.toFixed(4)};--t:${box.top.toFixed(4)};--w:${box.width.toFixed(4)}` : ''}>{box && <span class="dr-1clip"><img src={NO1[x.year]} alt="" loading="lazy" /></span>}</span>
                       <span class="dr-1txt">
                         {w.length > 1 && <span class="dr-1first">{w[0]}</span>}
                         <span class="dr-1last"><b>{w.length > 1 ? w.slice(1).join(' ') : w[0]}</b>{x.nfl && <i>{x.nfl}</i>}</span>
@@ -176,7 +175,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
                         <span class="dr-1mgr"><small>Manager</small>{nameOf(x.who)}</span>
                       </span>
                     </span>
-                    <span class="dr-1flip" aria-hidden="true"><Fragment set:html={FLIP} /></span>
+                    <span class="dr-1btn" aria-hidden="true">Stats</span>
                   </span>
                   <span class="dr-1f dr-1back" aria-hidden="true">
                     <span class="dr-1top"><span class="dr-1yr">{x.year}</span><span class="dr-1gw">{x.fr && <span class="dr-1mv">{L}1 <i aria-hidden="true">&rarr;</i> {L}{x.fr}</span>}<small>Pick grade</small><Fragment set:html={x.grade == null ? '<em class="dr-grade dr-1g dr-1live">TBD</em>' : grade(x.grade).replace('dr-grade', 'dr-grade dr-1g')} /></span></span>
@@ -190,6 +189,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
                         ))}</span>
                       ))}</span>
                     ) : <span class="dr-1bk dr-1nost">No stats for this season yet.</span>}
+                    <span class="dr-1btn" aria-hidden="true">Back</span>
                   </span>
                 </span>
               </button>

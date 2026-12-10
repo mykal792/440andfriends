@@ -7,8 +7,10 @@
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import { avatarSvg } from '../lib/avatars.js';
+import { allMembers } from '../data/members.js';
 import '../styles/commish.css';
 const MEMBERS = season.managers.map((m) => ({ key: m.key, name: m.name }));   // this season's teams
+const TEAMS = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));  // Team songs: the commish picks any team
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const ROWS = [
   ['posts', 'New posts and weekly updates'],
@@ -21,14 +23,42 @@ const ROWS = [
 <Base title="Settings">
   <section class="st" id="st" data-base={base}>
     <h1 class="s4-page-title">Settings</h1>
-    <div class="st-tabs" id="stTabs" role="tablist" aria-label="Settings" hidden><span class="thumb"></span><button type="button" role="tab" class="s4-label on" data-tab="me">My alerts</button><button type="button" role="tab" class="s4-label" data-tab="commish">Commissioner</button></div>
+    <div class="st-tabs" id="stTabs" role="tablist" aria-label="Settings" hidden><span class="thumb"></span><button type="button" role="tab" class="s4-label on" data-tab="me">My settings</button><button type="button" role="tab" class="s4-label" data-tab="commish">Commissioner</button></div>
 
     <div class="st-card st-out" id="stOut" hidden>
-      <p>Log in to choose what you get notified about.</p>
+      <p>Log in to change your team song and alerts.</p>
       <a class="st-go s4-label" href={`${base}/login/`}>Log in</a>
     </div>
 
     <div id="stIn" hidden>
+      <!-- Team songs (src/lib/team-songs.js, migration 030) -->
+      <div class="st-card ts" id="ts">
+        <div class="ts-hd"><h2 class="s4-label">Team songs</h2>
+          <select id="tsWho" class="ts-who" aria-label="Team" hidden>{TEAMS.map((m) => <option value={m.key}>{m.name}</option>)}</select></div>
+        <p class="st-sub">Keep up to 3 songs. The checked one plays on your profile.</p>
+        <div class="ts-list" id="tsList"></div>
+        <button type="button" class="ts-add s4-label" id="tsAdd" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add a song</button>
+        <p class="ts-full" id="tsFull" hidden>That's 3. Remove one to add another.</p>
+        <input type="file" id="tsFile" accept=".mp3,.m4a,.aac,.mp4,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac" hidden>
+        <div class="ts-form" id="tsForm" hidden>
+          <h3 class="s4-label" id="tsFormT">New song</h3>
+          <label class="ts-f"><span>Song</span><input id="tsT" maxlength="120" autocomplete="off" placeholder="Song name"></label>
+          <label class="ts-f"><span>Artist</span><input id="tsA" maxlength="120" autocomplete="off" placeholder="Artist (optional)"></label>
+          <div class="ts-start" id="tsStartRow">
+            <div class="ts-sl"><span>Starts at <b id="tsSv">0:00</b></span><span class="ts-len">of <i id="tsLen">0:00</i></span></div>
+            <input type="range" id="tsS" min="0" max="1" step="1" value="0" aria-label="Where the song starts">
+            <div class="ts-hearrow"><button type="button" class="ts-hear s4-label" id="tsHear"></button><span class="ts-now" id="tsNow" hidden></span></div>
+          </div>
+          <div class="ts-btns"><button type="button" class="ts-save s4-label" id="tsSave">Save</button><button type="button" class="ts-cancel s4-label" id="tsCancel">Cancel</button></div>
+        </div>
+        <p class="st-lbl">Your profile plays</p>
+        <div class="st-seg" id="tsSeg" role="radiogroup" aria-label="Your profile plays" hidden>
+          <button type="button" role="radio" data-v="star" class="s4-label">Checked song</button>
+          <button type="button" role="radio" data-v="shuffle" class="s4-label">Shuffle</button>
+        </div>
+        <p class="ts-msg" id="tsMsg" aria-live="polite"></p>
+      </div>
+
       <div class="st-card">
         <h2 class="s4-label">Alerts</h2>
         <p class="st-sub">Bell: the alerts at the top of the site. Email goes to <b id="stEmail">your email</b>.</p>
@@ -113,10 +143,70 @@ const ROWS = [
   .st-row{grid-template-columns:minmax(0,1fr) 54px 54px;font-size:14px}
 }
 </style>
+<style is:global>
+/* Team songs */
+.ts-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.ts-hd h2{margin:0}
+.ts-who{font:600 14px/1 inherit;font-family:inherit;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:9px 30px 9px 14px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1.2 1.2h7.6L5 5.8z' fill='%23333' stroke='%23333' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px 7px}
+.ts-who[hidden]{display:none}
+.ts-list{margin-top:14px;background:#fff;border-radius:18px;padding:2px 14px}
+.ts-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #e4e4e4}
+.ts-row:first-child{border-top:0}
+.ts-star,.ts-pp,.ts-x{flex:none;border:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.ts-star{width:34px;height:34px;background:none;color:#bababa}
+.ts-star svg{width:26px;height:26px}
+.ts-pp{width:36px;height:36px;background:var(--ink);color:var(--mint)}
+.ts-pp svg{width:20px;height:20px}
+.ts-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ts-tx b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-tx small{font-size:13px;color:#6f6f6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-tx small:empty{display:none}
+.ts-ed{flex:none;border:0;background:#e4e4e4;color:var(--ink);border-radius:999px;padding:9px calc(14px - .05em) 8px 14px;font-size:12px}
+.ts-x{width:30px;height:30px;background:#e4e4e4;color:#6f6f6c}
+.ts-x svg{width:11px;height:11px}
+.ts-rm{flex:none;border:0;background:#ff697b;color:#fff;border-radius:999px;padding:9px calc(14px - .05em) 8px 14px;font-size:12px}
+.ts-empty{margin:0;padding:16px 4px;font-size:14px;color:#6f6f6c;text-align:center}
+.ts-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;border:0;border-radius:999px;background:var(--ink);color:var(--mint);padding:14px 20px 13px;font-size:14px}
+.ts-add svg{width:13px;height:13px}
+.ts-add[hidden],.ts-full[hidden],.ts-form[hidden],.ts-start[hidden],#tsSeg[hidden]{display:none}
+.ts-full{margin:12px 0 0;font-size:13px;color:#6f6f6c;text-align:center}
+.ts-form{margin-top:12px;background:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.ts-form h3{margin:0;font-size:15px;font-weight:400}
+.ts-f{display:flex;flex-direction:column;gap:5px}
+.ts-f span{font-size:13px;font-weight:600}
+.ts-f input{font:16px/1.2 inherit;font-family:inherit;color:var(--ink);border:3px solid #e4e4e4;border-radius:12px;padding:10px 12px;outline:none;min-width:0}
+.ts-f input:focus{border-color:var(--mint)}
+.ts-start{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.ts-sl{display:flex;justify-content:space-between;font-size:13px}
+.ts-sl b{font-weight:600}
+.ts-len{color:#6f6f6c}.ts-len i{font-style:normal}
+.ts-start input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:0;cursor:pointer}
+.ts-start input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#e4e4e4}
+.ts-start input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#e4e4e4}
+.ts-start input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--ink);border:4px solid var(--mint);box-sizing:border-box}
+.ts-start input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ink);border:4px solid var(--mint);box-sizing:border-box}
+.ts-hearrow{display:flex;align-items:center;gap:10px}
+.ts-hear{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:#e4e4e4;color:var(--ink);padding:8px calc(14px - .05em) 7px 9px;font-size:12px}
+.ts-hear svg{width:16px;height:16px}
+.ts-now{font-size:13px;color:#6f6f6c}
+.ts-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.ts-btns button{border:0;border-radius:999px;padding:13px 16px 12px;font-size:14px}
+.ts-save{background:var(--ink);color:var(--mint)}
+.ts-save:disabled{opacity:.5}
+.ts-cancel{background:#e4e4e4;color:var(--ink)}
+.ts-msg{margin:10px 0 0;font-size:14px;color:var(--ink);text-align:center;min-height:1.4em}
+.ts-msg.bad{color:#ed402e}
+.ts .st-lbl{margin-top:18px}
+@media (max-width:480px){.ts-list{padding:2px 10px}.ts-row{gap:7px}.ts-star{width:26px}.ts-pp{width:32px;height:32px}.ts-ed{padding:8px calc(10px - .05em) 7px 10px;font-size:11px}.ts-x{width:28px;height:28px}}
+@media (hover:hover){.ts-ed:hover,.ts-cancel:hover,.ts-hear:hover{background:#8aebc166}.ts-x:hover{background:#d6d6d6}}
+</style>
 
 <script>
 import { sb, currentMember } from '../lib/supabase.js';
 import { startCommish } from '../lib/commish.js';
+import { startTeamSongs } from '../lib/team-songs.js';
+let songsOn = false;
 const $ = (s) => document.querySelector(s);
 const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true }, rps: { site: true, email: true } };
 let ME = null, S = null, timer = 0;
@@ -127,8 +217,8 @@ const paint = () => {
     b.setAttribute('aria-checked', v);
     if (b.dataset.ch === 'email') b.disabled = S.pause_email;
   });
-  document.querySelectorAll('.st-seg button').forEach((b) => { b.setAttribute('aria-checked', b.dataset.mode === S.email_mode); b.disabled = S.pause_email; });
-  document.querySelector('.st-seg')?.classList.toggle('r', S.email_mode === 'daily');
+  document.querySelectorAll('.st-seg button[data-mode]').forEach((b) => { b.setAttribute('aria-checked', b.dataset.mode === S.email_mode); b.disabled = S.pause_email; });
+  document.querySelector('.st-seg:not(#tsSeg)')?.classList.toggle('r', S.email_mode === 'daily');
   $('#stPause').setAttribute('aria-checked', !!S.pause_email);
   $('#stModeNote').textContent = S.pause_email ? 'Email is paused.'
     : S.email_mode === 'daily' ? 'One email around 8 AM Eastern with everything from the day before. No email if nothing happened.'
@@ -144,7 +234,7 @@ document.addEventListener('click', (e) => {
   if (!S) return;
   const sw = e.target.closest('.st-sw[data-k]');
   if (sw) { const { k, ch } = sw.dataset; S.notify = { ...S.notify, [k]: { ...(S.notify?.[k] || {}), [ch]: sw.getAttribute('aria-checked') !== 'true' } }; paint(); save(); return; }
-  const md = e.target.closest('.st-seg button');
+  const md = e.target.closest('.st-seg button[data-mode]');
   if (md && !md.disabled) { md.parentElement.classList.add('anim'); S.email_mode = md.dataset.mode; paint(); save(); return; }
   if (e.target.closest('#stPause')) { S.pause_email = !S.pause_email; paint(); save(); }
 });
@@ -170,6 +260,7 @@ async function load() {
   if (!tabs.hidden) { thumb.style.transition = 'none'; tab(location.hash === '#commish' ? 'commish' : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
   else $('#cm').hidden = true;
   if (!ME) return;
+  if (!songsOn) { songsOn = true; startTeamSongs(document.getElementById('ts'), ME); }
   const [{ data: st }, { data: ses }] = await Promise.all([
     sb.from('member_settings').select('notify, email_mode, pause_email').eq('member_key', ME.key).maybeSingle(),
     sb.auth.getSession(),

@@ -1,5 +1,6 @@
-// The site's team-song player (window.S4Song). One player for the whole site, so the
-// song can later keep going from page to page. Profiles call it; nothing else does yet.
+// The site's team-song player (window.S4Song). One player for the whole site: it keeps
+// going from page to page (src/lib/song-player.js: the mini player + keep-playing frame).
+// Profiles start songs; a team song tapped anywhere takes over the player.
 //
 // Fast start: a profile calls preload(key) on arrival, which downloads that song's
 // 12-second intro (440-data docs/songs/intro/<key>.m4a, ~190 KB). A tap plays the
@@ -13,90 +14,168 @@
 //   S4Song.on(fn)              fn({who, playing, t, dur}) on every change, and ~10x a second while playing
 //   S4Song.seek(key, t)        jump to t seconds (drag the football)
 //   S4Song.state()             the same object, now
+//   S4Song.cue(key, t, dur, track)  set a song up paused at t (the mini player, after a page change)
+//   S4Song.track()             the song now loaded ({id, title, artist, ...}) or null
+//   S4Song.titleFor(key)       Promise: "Title · Artist" of the song that team's button plays next
+//   S4Song.refresh()           re-read the team songs (after Settings changes them)
+//
+// Team songs (migration 030, Settings > Team songs): each team keeps up to 3 songs in Supabase
+// `team_songs`; the starred one plays, or a random one when the team set shuffle. 'site:<key>'
+// = the song on the 440-data site (fast start with the intro, below); others are files in the
+// 'team-songs' bucket, played from their start point (start_s). Times the player reports are
+// counted from that start point. No list (Supabase down) = the 440-data song, as before.
+//   S4Song.close()             stop and forget the song (the mini player's X)
 import { DATA_URL } from '../data/pages.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
 const S = 'songs/';
 const full = new Audio(), intro = new Audio();
 full.preload = 'metadata'; intro.preload = 'auto';
+// Quiet without muting where the browser allows it: Chrome shuts the sound output of a
+// muted (or volume 0) element, and opening it again stalls both songs for ~0.05 s (the
+// skip). A whisper (0.0001) keeps it open. iPhones and iPads don't let pages set the
+// volume, so there it has to be mute.
+const canVol = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume === 0.5; } catch (e) { return false; } })();
+const hush = (a, on) => { if (canVol) { a.muted = false; a.volume = on ? 0.0001 : 1; } else a.muted = on; };
 let INDEX = null;
 const index = () => (INDEX = INDEX || fetch(DATA_URL + S + 'fast/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
 const introUrl = {};          // key -> blob: URL once downloaded
 const introGet = {};          // key -> the download in flight
-let who = null, playing = false, mode = null, dur = 0, raf = 0, handing = false;
+let who = null, playing = false, mode = null, dur = 0, raf = 0, pendingT = null, trk = null;
 const fns = new Set();
 
+// ---- the teams' songs ----
+const siteTrack = (k) => ({ id: 'site:' + k, who: k, site: true, url: DATA_URL + S + 'fast/' + k + '.m4a', start: 0, dur: 0, title: '', artist: '' });
+const fileUrl = (path) => SUPABASE_URL + '/storage/v1/object/public/team-songs/' + path.split('/').map(encodeURIComponent).join('/');
+let LIB = null, lib = {};                                // lib: key -> { songs: [track], shuffle }
+const next = {};                                         // key -> the track that team's button plays next
+function load() {
+  const get = (q) => fetch(SUPABASE_URL + '/rest/v1/' + q, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  LIB = Promise.all([get('team_songs?select=id,member_key,path,title,artist,start_s,dur,starred,created_at&order=created_at'), get('team_song_prefs?select=member_key,shuffle')])
+    .then(([rows, prefs]) => {
+      const out = {};
+      rows.forEach((r) => {
+        const t = r.path.startsWith('site:') ? siteTrack(r.member_key) : { id: r.id, who: r.member_key, site: false, url: fileUrl(r.path), start: +r.start_s || 0, dur: +r.dur || 0 };
+        Object.assign(t, { id: r.id, title: r.title || '', artist: r.artist || '', starred: !!r.starred });
+        (out[r.member_key] = out[r.member_key] || { songs: [], shuffle: false }).songs.push(t);
+      });
+      prefs.forEach((p) => { if (out[p.member_key]) out[p.member_key].shuffle = !!p.shuffle; });
+      lib = out; for (const k in next) delete next[k];
+      return out;
+    }).catch(() => lib);
+  return LIB;
+}
+const ready = () => LIB || load();
+// the song a team's button plays: the starred one, or with shuffle a random one (not the one just heard)
+function pick(k) {
+  if (next[k]) return next[k];
+  const L = lib[k];
+  if (!L || !L.songs.length) return (next[k] = siteTrack(k));
+  let t;
+  if (L.shuffle && L.songs.length > 1) { const pool = L.songs.filter((x) => !trk || x.id !== trk.id); t = pool[Math.floor(Math.random() * pool.length)]; }
+  else t = L.songs.find((x) => x.starred) || L.songs[0];
+  return (next[k] = t);
+}
+const nameOf = (t) => (t && t.title ? t.title + (t.artist ? '  ·  ' + t.artist : '') : '');
+const off = () => (trk && !trk.site ? trk.start : 0);
+
 function state() {
-  const t = mode === 'intro' ? intro.currentTime : full.currentTime;
-  return { who, playing, t: t || 0, dur: dur || full.duration || 0 };
+  const raw = pendingT != null ? pendingT : mode === 'intro' ? intro.currentTime : full.currentTime;
+  const d = (trk && !trk.site && trk.dur) || dur || full.duration || 0;
+  return { who, playing, t: Math.max(0, (raw || 0) - off()), dur: Math.max(0, d - off()) };
 }
 function emit() { const s = state(); fns.forEach((f) => { try { f(s); } catch (e) {} }); }
 function tick() { cancelAnimationFrame(raf); let last = 0; const go = (now) => { if (!playing) return; if (now - last > 90) { last = now; emit(); } raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); }
 
 function preload(k) {
   if (!k) return;
-  index().then((ix) => { if (k === who || !who) dur = ix[k]?.dur || dur; });
-  if (!introGet[k]) {
-    introGet[k] = fetch(DATA_URL + S + 'intro/' + k + '.m4a').then((r) => (r.ok ? r.blob() : null))
-      .then((b) => { if (b) { introUrl[k] = URL.createObjectURL(b); if (!who || who === k) { intro.src = introUrl[k]; intro.load(); } } })
-      .catch(() => {});
-  }
-  // the full song: just its header, so the first tap can stream straight away
-  if (!who && full.dataset.k !== k) { full.src = DATA_URL + S + 'fast/' + k + '.m4a'; full.dataset.k = k; }
+  ready().then(() => {
+    const t = pick(k);
+    if (!t.site) { if (!who && full.dataset.k !== t.id) { full.src = t.url; full.dataset.k = t.id; } return; }
+    index().then((ix) => { if (k === who || !who) dur = ix[k]?.dur || dur; });
+    if (!introGet[k]) {
+      introGet[k] = fetch(DATA_URL + S + 'intro/' + k + '.m4a').then((r) => (r.ok ? r.blob() : null))
+        .then((b) => { if (b) { introUrl[k] = URL.createObjectURL(b); if (!who || who === k) { intro.src = introUrl[k]; intro.load(); } } })
+        .catch(() => {});
+    }
+    // the full song: just its header, so the first tap can stream straight away
+    if (!who && full.dataset.k !== t.id) { full.src = t.url; full.dataset.k = t.id; }
+  });
 }
 
-// the full song is playing (muted) next to the intro: line it up, then swap
-function handOver() {
-  if (mode !== 'intro' || handing) return;
-  handing = true;
-  const lead = 0.25;                                     // give the seek a moment
-  full.pause();
-  const target = intro.ended ? intro.duration : intro.currentTime + lead;
-  const go = () => {
-    if (mode !== 'intro' || !playing) { handing = false; return; }
-    // the jump didn't land (that part of the song isn't loaded yet): keep the intro
-    // going and try again shortly. Once the intro is over, carry on from wherever.
-    if (Math.abs(full.currentTime - target) > 0.3 && !intro.ended) {
-      handing = false; setTimeout(() => { if (mode === 'intro' && playing) handOver(); }, 500); return;
+// The full song plays MUTED next to the intro from the first tap. A loop nudges its speed
+// until the two are lined up to a few milliseconds, then only the mute flips: full on,
+// intro off. Nothing is paused or restarted at the hand-over, so there's no gap (the old
+// pause-seek-play swap left a short silence while the full song spun back up).
+let syncId = 0;
+function sync() {
+  const id = ++syncId; let lastSeek = -1e9, steady = 0;
+  const step = () => {
+    if (id !== syncId || mode !== 'intro' || !playing) { full.playbackRate = 1; return; }
+    if (intro.ended) { swap(); return; }
+    if (!full.paused && !full.seeking && full.readyState >= 3) {
+      const e = full.currentTime - intro.currentTime, now = performance.now();
+      if (Math.abs(e) <= 0.015) {
+        // lined up: back to normal speed, and swap once it has run steady for a moment (a speed
+        // change makes the browser re-start its sound output, a short stall we must not hear)
+        if (full.playbackRate !== 1) { full.playbackRate = 1; steady = now; }
+        if (now - steady > 250 && ahead() > 3) { swap(); return; }
+      } else if (Math.abs(e) > 0.4) {                    // far off (still loading): jump near, then fine-tune
+        if (now - lastSeek > 800) { lastSeek = now; full.playbackRate = 1; steady = now; try { full.currentTime = intro.currentTime + 0.1; } catch (x) {} }
+      } else { full.playbackRate = Math.min(1.5, Math.max(0.5, 1 - e * 2.5)); steady = now; }
     }
-    if (!intro.ended && intro.currentTime < full.currentTime - 0.012) { requestAnimationFrame(go); return; }
-    full.muted = false;
-    full.play().catch(() => {});
-    intro.pause(); mode = 'full'; handing = false; emit();
+    setTimeout(step, 25);
   };
-  full.addEventListener('seeked', () => requestAnimationFrame(go), { once: true });
-  try { full.currentTime = target; } catch (e) { handing = false; }
+  step();
 }
-full.addEventListener('playing', () => { if (mode === 'intro') handOver(); });
-intro.addEventListener('ended', () => {
-  if (mode !== 'intro') return;
-  if (full.readyState >= 3) { handing = false; handOver(); }
-  else { full.muted = false; mode = 'full'; full.currentTime = intro.duration; full.play().catch(() => {}); }  // network slow: it starts when it can
-});
+function ahead() {
+  const b = full.buffered, t = full.currentTime;
+  for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.05 && b.end(i) > t) return (b.end(i) >= (full.duration || 1e9) - 0.1 ? 99 : b.end(i) - t);
+  return 0;
+}
+function swap() {
+  syncId++; full.playbackRate = 1; mode = 'full';
+  if (intro.ended && (full.paused || full.currentTime < intro.duration - 0.5)) {
+    // the full song never caught up (slow network): carry on from the intro's end when it can
+    try { full.currentTime = intro.duration; } catch (x) {}
+  }
+  hush(full, false); hush(intro, true);
+  if (full.paused) full.play().catch(() => {});
+  setTimeout(() => { if (mode === 'full') intro.pause(); hush(intro, false); }, 150);
+  emit();
+}
+intro.addEventListener('ended', () => { if (mode === 'intro') swap(); });
 full.addEventListener('ended', () => { playing = false; mode = null; try { full.currentTime = 0; } catch (e) {} emit(); });
-full.addEventListener('pause', () => { if (mode === 'full' && playing && !handing) { playing = false; emit(); } });  // paused from the lock screen etc.
+full.addEventListener('pause', () => { if (mode === 'full' && playing) { playing = false; emit(); } });  // paused from the lock screen etc.
 full.addEventListener('play', () => { if (mode === 'full' && !playing) { playing = true; emit(); tick(); } });
-full.addEventListener('loadedmetadata', () => { if (isFinite(full.duration)) { dur = full.duration; emit(); } });
+full.addEventListener('loadedmetadata', () => {
+  if (pendingT != null) { try { full.currentTime = pendingT; } catch (x) {} pendingT = null; }
+  if (isFinite(full.duration)) { dur = full.duration; emit(); }
+});
 
 function start(k) {
-  const fresh = who !== k;
+  // a new song: another team, or this team's song had finished (shuffle picks again)
+  const fresh = who !== k || mode === null;
   if (fresh) {
-    full.pause(); intro.pause();
+    full.pause(); intro.pause(); syncId++; full.playbackRate = 1; pendingT = null;
+    trk = pick(k); delete next[k];
     who = k; mode = null; dur = 0;
-    index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
+    if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
   }
-  const src = DATA_URL + S + 'fast/' + k + '.m4a';
-  if (full.dataset.k !== k) { full.src = src; full.dataset.k = k; }
+  if (full.dataset.k !== trk.id) { full.src = trk.url; full.dataset.k = trk.id; }
   playing = true;
-  if (mode === 'full') { full.muted = false; full.play().catch(() => stop()); emit(); tick(); return; }
-  if (introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
+  if (mode === 'full') { hush(full, false); full.play().catch(() => stop()); emit(); tick(); return; }
+  if (trk.site && introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
     if (!intro.src.startsWith('blob:') || intro.src !== introUrl[k]) intro.src = introUrl[k];
     if (mode !== 'intro') intro.currentTime = 0;
-    mode = 'intro';
+    mode = 'intro'; hush(intro, false);
     intro.play().catch(() => {});
-    full.muted = true;                                   // starts in the same tap so the phone allows it later
-    full.play().then(() => { if (full.readyState >= 3) handOver(); }).catch(() => {});
+    hush(full, true);                                   // starts in the same tap so the phone allows it later
+    full.play().catch(() => {});
+    sync();
   } else {
-    mode = 'full'; full.muted = false;
+    mode = 'full'; hush(full, false);
+    if (fresh && off()) { if (full.readyState >= 1) { try { full.currentTime = off(); } catch (e) {} } else pendingT = off(); }
     full.play().catch(() => stop());
   }
   emit(); tick();
@@ -106,12 +185,60 @@ function stop() { playing = false; full.pause(); intro.pause(); emit(); }
 // it moves to the full song at that spot; if it was playing it keeps going from there.
 function seek(k, t) {
   if (who !== k || !isFinite(t)) return;
-  if (mode !== 'full') { intro.pause(); handing = false; mode = 'full'; }
-  full.muted = false;
-  try { full.currentTime = Math.max(0, t); } catch (e) {}
+  if (mode !== 'full') { intro.pause(); syncId++; full.playbackRate = 1; mode = 'full'; }
+  pendingT = null;
+  hush(full, false);
+  try { full.currentTime = Math.max(0, t) + off(); } catch (e) {}
   if (playing && full.paused) full.play().catch(() => {});
   emit();
 }
 function toggle(k) { if (who === k && playing) stop(); else start(k); }
+// a song that was paused on the last page: set it up at t, paused, so play carries on there
+function cue(k, t, d, track) {
+  if (!k || who) return;
+  trk = track && track.url ? track : siteTrack(k);
+  who = k; mode = 'full'; playing = false; dur = d || 0; pendingT = Math.max(0, t || 0) + off();
+  full.src = trk.url; full.dataset.k = trk.id;
+  if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
+  emit();
+}
+// the mini player's X: stop and forget the song
+function close() { stop(); syncId++; who = null; trk = null; mode = null; dur = 0; pendingT = null; emit(); }
+const track = () => (trk ? { ...trk } : null);
+// the title of what plays: the loaded song, else the one that team's button plays next
+function titleFor(k) {
+  if (trk && who === k) return ready().then(() => nameOf(trk) || siteName(k));
+  return ready().then(() => nameOf(pick(k)) || siteName(k));
+}
+let SITE_NAMES = null;
+const siteName = (k) => (SITE_NAMES = SITE_NAMES || realFetch(DATA_URL + S + 'songs.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
+  .then((all) => nameOf(all[k]));
+function refresh() { load(); return LIB; }
 
-window.S4Song = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, fullMuted: full.muted, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+const local = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+
+// A page shown inside the site's keep-playing frame (src/lib/song-player.js) uses the
+// player of the page around it, so the song carries on when this page is left. Its
+// listeners are dropped when the page goes.
+function outer() {
+  try { const P = window.parent !== window && window.parent.S4Shell && window.parent.S4Song; return P || null; } catch (e) { return null; }
+}
+const P = outer();
+window.S4Song = window.S4Song || (P ? { ...P, on: (f) => { const off = P.on(f); addEventListener('pagehide', off); return off; } } : local);
+
+// The profile widget (440-data profile-stats.html, shared with the Wix site, so not edited for
+// this) names the song from 440-data songs/songs.json. Here that file comes back with each
+// team's own song names (Settings > Team songs) laid over it.
+const realFetch = window.fetch.bind(window);
+window.fetch = function (u, o) {
+  const url = typeof u === 'string' ? u : u && u.url;
+  if (url && /(^|\/)songs\/songs\.json(\?|$)/.test(url)) {
+    return realFetch(u, o).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then(async (base) => {
+      const S4 = window.S4Song, out = { ...base };
+      const keys = new Set([...Object.keys(base), ...(window.S4_PROFILE_KEYS || [])]);
+      await Promise.all([...keys].map((k) => S4.titleFor(k).then((n) => { if (n) { const [title, artist] = n.split('  ·  '); out[k] = { ...(base[k] || {}), title, artist: artist || '' }; } }).catch(() => {})));
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } });
+    });
+  }
+  return realFetch(u, o);
+};

@@ -24,6 +24,15 @@ import AskGods from '../components/AskGods.astro';
   </script>
   <div class="s4-home-stack">
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
+    <script is:inline>
+      // The widget (shared with Wix) calls every pregame "PRESEASON". From week 2 on it is the
+      // new week before kickoff (the boards flip Tuesday 6:30 AM ET), so it reads PREGAME here.
+      { const st = document.querySelector('[data-widget="scoreboard"] #rbState');
+        const wk = document.querySelector('[data-widget="scoreboard"] #rbWeek');
+        const fix = () => { const n = parseInt((wk && wk.textContent || '').replace(/\D/g, ''), 10);
+          if (st.textContent === 'PRESEASON' && n > 1) st.textContent = 'PREGAME'; };
+        if (st) { fix(); new MutationObserver(fix).observe(st, { childList: true, characterData: true, subtree: true }); } }
+    </script>
     <AskGods />
     <WhatsNew />
     <script is:inline>

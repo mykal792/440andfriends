@@ -69,6 +69,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   zoom with `--mzi`, because Safari zooms cqw text twice. Gap between sections is
   `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
   the *visible* gaps equal.
+  The scoreboard widget says PRESEASON for any week before kickoff; a script in index.astro relabels it
+  PREGAME from week 2 on (the boards flip to the new week Tuesday 6:30 AM ET, 440-data pull_live.py).
 - `src/pages/updates.astro` + `src/lib/updates/` + `src/styles/updates.css` — the
   Updates section (posts, polls, comments, likes, Roll Call), drawn in the browser
   from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
@@ -79,6 +81,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   becomes a poll when the update is published (`polls.in_update`, migration 008) and
   app.js (`framePolls`) draws it into the slot as a small pick card. Those polls stay
   out of the Polls tab, the home page and notifications.
+  Member answers (`poll_options.member_key`): a List poll shows the face small inside the bar (`.ofc`); only Grid (or answer
+  images) gets the big picture square. Faces are <img> files (`face()`), so CSS that sizes a face must cover img, not just svg.
   Inbox marks: a post is NEW (pill; update week circle goes charcoal + mint) until
   you open it (`post_views`); a poll until you vote or it closes. Only the last 30
   days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
@@ -97,6 +101,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `/league-book.txt` (`src/pages/league-book.txt.ts` + `src/lib/league-book.js`): every game, head-to-head, season standings,
   Hall of Records (440-data records.json), money (past-bank), every draft pick, NFL players' points in league scoring (440-data
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
+  Voice (owner, Dec 2026): dry, deadpan group-chat snark, at most one dig per answer at fantasy results, never personal; numbers exact.
+  The answer card's source is one small gray Madefor line ("Source: Hall of Records", 4 words max), not a Rotundo chip.
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
@@ -124,7 +130,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Group info page (tap the group's name): members, add, rename, leave. Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
-- `src/pages/settings.astro` — a member's alert settings (avatar menu > Settings):
+- `src/pages/settings.astro` — a member's settings (avatar menu > Settings): Team songs, then alerts:
   Bell / Email switches per kind, email "right away" or "once a day", pause.
   Saved on `member_settings` (notify, email_mode, pause_email). The header bell
   hides kinds switched off for the Bell. Bell has "Mark all read" and "Clear all" (deletes
@@ -198,8 +204,24 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
   Both made by 440-data `make_song_files.py` (re-run it after adding/changing a song). The
-  widget turns the rule under the team name into a progress bar with a football. One
-  player for the site, so it can later keep playing across pages.
+  widget turns the rule under the team name into a progress bar with a football. The hand-over
+  never pauses anything: the full song runs silent next to the intro, its speed is nudged until
+  the two line up, then only the volume flips (a 0.0001 "whisper", not mute/0: Chrome stalls ~50ms
+  when a muted element is turned back on = the old skip; iOS can't set volume, so mute there).
+  `src/lib/song-player.js` (every page, from Base.astro) keeps it playing across pages: a mini player
+  bottom-left (face, name, song title rolling if long, bar, play/pause, X; hidden on that member's
+  own profile and while a drawer/dialog locks the page). While a song PLAYS, a tap on a site link
+  opens the new page in a full-screen frame over the current one (`window.S4Shell`; address bar +
+  title follow the frame, back/forward work); pages in the frame use the outer page's S4Song, so a
+  team song tapped anywhere takes over. A paused song is kept per tab (sessionStorage `s4-song`)
+  and comes back paused on the next page. Code that changes page itself uses `window.S4Go(url)`.
+  Team songs (migration 030, Settings > Team songs, `src/lib/team-songs.js`): each team keeps up to 3 songs (`team_songs`;
+  path 'site:<key>' = the 440-data song with the fast-start intro, else a file in the public 'team-songs' bucket under
+  '<key>/', 20 MB, MP3/M4A); checked one plays (mint circle + charcoal check, the site's mcheck, not a star; column `starred`), or a random one with Shuffle (`team_song_prefs`). Owner or commish only
+  (the commish gets a team drop-down). Live at once: song.js reads the list over REST (no list = the 440-data song),
+  plays a file from its start point (`start_s`; times are counted from there), and lays the names over 440-data
+  songs/songs.json for the profile widget (a fetch wrapper, since that widget is shared with Wix). Settings' first tab is
+  now "My settings" (Team songs, then Alerts): add new member settings there. Next: 440 Radio (shuffle every team's songs).
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
   drawn from data instead) under the confetti GIF, all content 960px wide (grid names in Laro Soft Medium,
@@ -296,7 +318,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`; both boxes open together, rows 54px min, boxes stretched to one height): the category (440-data
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
-  scoreboard's archive; weeks before 13 of 2026 saved only the category's top 3; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
+  scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
   top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
   phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
@@ -335,10 +357,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   picked once and kept (re-picked only when the screen turns), so tilting forward still sends them up. No white edge on the
   dots; they sit on the box's inner edge and follow its rounded corners. Faces in the Week box don't link to profiles
   (the toy plays over them), and neither do the names there; the Top 10 names do. The button spins three turns (SPIN, .65 s)
-  before the dots shoot out; tapping it again spins it and sucks every dot back into it (swirly curve, shrink at the end).
+  before the dots shoot out; tapping it again keeps it spinning while it vacuums the dots back in, nearest first, at full size
+  (the canvas is cut away inside the button's circle, so they vanish into it). On page load the button bounces twice (.hint,
+  once, skipped for reduced motion) so people see it's a button. The button only shows on Live (fades out on Leaderboard / Week by week, `#dp[data-tab]`).
   Week rows and Top 10 rows both use 2px rules. Phones: "Updated" time top right (time only). Leaderboard + Week by week are built from 440-data
-  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring), a
-  row opens to the dots won + Full Profile; "$5 a dot" pill + (i) rules beside its title (no pot total / what's left, owner Dec 2026). Week by week: newest first, each winner with a
+  `docs/dots.json` (synced to src/data/live/dots.json): sortable board (position circles sort; column leaders get a mint ring); phones: team column capped at 116px (12px names, 26px faces; position counts in Madefor gray #6f6f6c, leaders charcoal, Dots total stays Rotundo) and the QB/RB/WR/TE/Dots columns share the rest evenly, a
+  row opens to the dots won + Full Profile; "$5 a dot" as plain text, NOT a pill (owner: a pill looks like a button; $5 dark gray, "a dot" light gray) + (i) rules, top right of the card on every size (no pot total / what's left, owner Dec 2026). Week by week: newest first, each winner with a
   thin line in the position's color. Settings: `DOT_POT` in `src/data/league.js`. The home box's "See the Dot Pot leaderboard"
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
@@ -356,7 +380,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), "Round dues to $5" switch (on by default; the dues number is centered in its box: frozen dues snap to a $5 step; unfrozen, the playoff pool
   moves by the smallest amount, from the pool you set, so the dues land on $5, with a note saying by how much; off = the old "Make it $X" button), playoff pool + 1st/2nd/3rd sliders (always
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
-  $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
+  $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out), plus the commish's own prizes (`S.extra`: name typed in the row, $ x how many
+  paid, remove X; "+ Big Dot" adds $25 x 4 (a season-long dot per position: top QB/RB/WR/TE for the season; `SUPER`), "+ Add a prize" a blank one; colors from payouts.js `extraColor`: mint, charcoal,
+  gray; published as `extra: [{name, amt, n}]`, shown in the Payouts pop-up (a colored dot each), the Constitution's dues list + bar),
   bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from next season's agreed money (MONEY_2027 in
   src/data/constitution.js); the comparison (`now`) = DUES in src/data/league.js. Bottom: Save group (Save = keep on this device only,
   localStorage `dues-calc`, opens with it next time; Copy the breakdown; Start over from the plan / last year) and Publish group;
@@ -383,15 +409,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (title just "No. 1 picks", the (i) centered on it; tiles two across, gray-50 #fafaf9 with a 3px #e4e4e4
   edge, #bababa rule under the year, "RB1 -> RB18" note (posRanks, same as Draft Selections) + PICK GRADE pill top right; the drawing's gray square (measured from the SVG's
   clip path by `src/lib/svg-box.js`, head may rise above it, jersey cut at its rounded bottom) centered on one tight text block: first
-  name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button that
-  flips (3D, slides) to his season (laid out like the owner's first-round flip cards, all Madefor rows, no big Rotundo
+  name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button with a
+  Stats pill bottom right (the Medals page's gray Stats button; Back on the stats side): a tap swaps (quick fade, no flip) to his season (laid out like the owner's first-round flip cards, all Madefor rows, no big Rotundo
   numbers; the back keeps the front's top row: year, RB1 -> RBx, pick grade): two columns, gray section pills PLAYER BIO
   (ht/wt, age, college) + FANTASY (points, per game) | <YEAR> STATS or THROUGH WEEK N for a season still going (games + only
   the big stats: rush yds/TD + rec/yds/TD for RBs, targets/rec/yds/TD for WRs/TEs, pass yds/TD/INT + rush for QBs; owner: roomy,
   not crowded), from
   440-data `history/no1-stats.json` (`pull_no1_stats.py`, fantasy weeks only, never week 18; synced to src/data/live). No links in
   the card. Newest 6, Show all; drawings = 440-data `docs/Draft/first-overall/<year>.svg` synced to src/data/live/draft-no1/, no
-  drawing = empty gray square). Pick grades = the profile
+  drawing = empty gray square). Art is cut by a .dr-1clip box (overflow + rounded bottom, no clip-path: iOS drew a line);
+  under a 460px card the art + text are sized in cqw so they fill the card; from 1100px up (desktop) they are bigger still (art up to 160px, last name 30px). Results by Team faces have CSS column defaults
+  (6 / 4 / 3 / 2, the same as even-rows.js picks) so phones don't flash one column. Tally + Overall Drafts names in Rotundo, years Madefor. Pick grades = the profile
   drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
   in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
@@ -504,6 +532,9 @@ add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remo
 domain's DNS (at Whois) at GitHub Pages.
 
 - TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+  Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
+  its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.
+  Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).
 
 ## Database updates (GitHub Action)
 - `.github/workflows/database.yml` ("Database update", Actions tab, Run workflow only, never automatic).

@@ -401,7 +401,7 @@ nlist.addEventListener('click', async (e) => {
     try { const { openRps } = await import('../lib/rps-quick.js'); if (await openRps(+a.dataset.rps, base)) return; } catch (er) { console.warn('rps pop-up', er); }
   }
   await Promise.race([done, new Promise((r) => setTimeout(r, 1200))]);
-  location.href = a.href;
+  (window.S4Go || ((u) => { location.href = u; }))(a.href);   // a song playing keeps going (song-player.js)
 });
 addEventListener('s4-rps-closed', () => { loadRpsLive().catch(() => {}); refreshBadges(); });
 readAll.addEventListener('click', (e) => { e.stopPropagation(); markRead(() => true); });
