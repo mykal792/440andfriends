@@ -151,3 +151,11 @@ html.pc-lock{overflow:hidden}
 @media (max-width:600px){.pc .two{grid-template-columns:1fr 1fr}.pc .two .f:last-child{grid-column:1/-1}.pc .acts .btn{font-size:12px}}
 .pc [hidden]{display:none!important}
 @media (max-width:600px){.pc .hosts{gap:6px 10px;margin-top:10px}.pc .hosts .h{font-size:11px;gap:5px}.pc .hosts .av{width:22px;height:22px}}
+/* the owner's header art (src/components/podcast-art/header.svg): centered, tagline + New episode under it */
+.pc .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pc .top.hero{flex-direction:column;align-items:center;text-align:center;gap:16px;margin-bottom:30px}
+.pc .top.hero .ttl{flex-direction:column;gap:4px}
+.pc .top.hero h1{width:min(620px,100%);margin:0 auto}
+.pc .hart svg{display:block;width:100%;height:auto}
+.pc .top.hero .sub{margin-top:0}
+@media (max-width:600px){.pc .top.hero h1{width:100%}.pc .top.hero .add{width:auto}}

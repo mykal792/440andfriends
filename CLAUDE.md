@@ -497,7 +497,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
   pencil). Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
   Media Session. Plays on this page only (not yet in the site-wide mini player). `/podcast/#ep-<id>` opens an episode.
-  Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
+  Header = the owner's Wix art (`src/components/podcast-art/header.svg`: PODCAST + boombox, Schilling + Scarpitti in headphones;
+  no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

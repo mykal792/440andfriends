@@ -6,16 +6,21 @@ import { PODCAST } from '../data/league.js';
 import '../styles/podcast.css';
 import micArt from '../components/icons/podcast.svg?raw';
 const art = micArt.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+// the league's own header art (optional content: with none, the plain mic + title shows)
+const heads = import.meta.glob('../components/podcast-art/header.svg', { query: '?raw', import: 'default', eager: true });
+const header = Object.values(heads)[0]?.replace('<svg ', '<svg role="img" aria-label="440 & Friends Podcast" ');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title="The Podcast">
   <div class="pc" id="pc" data-base={base} data-new-days={PODCAST.newDays}>
     <div class="wrap">
-      <div class="top">
-        <div class="ttl">
-          <span class="art" set:html={art} />
-          <div><h1 class="d">The Podcast</h1><p class="sub">{PODCAST.tagline}</p></div>
-        </div>
+      <div class={header ? 'top hero' : 'top'}>
+        {header
+          ? <div class="ttl"><h1 class="hd"><span class="vh">The Podcast</span><span class="hart" set:html={header} /></h1><p class="sub">{PODCAST.tagline}</p></div>
+          : <div class="ttl">
+              <span class="art" set:html={art} />
+              <div><h1 class="d">The Podcast</h1><p class="sub">{PODCAST.tagline}</p></div>
+            </div>}
         <button class="btn d add" id="add" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>New episode</span></button>
       </div>
       {PODCAST.on
