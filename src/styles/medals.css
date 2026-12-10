@@ -319,9 +319,11 @@
 .mdv-cards{--c:5;--g:16px;list-style:none;margin:0 auto;padding:0;max-width:1120px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}
 .mdv-cards>li{flex:0 0 calc((100% - (var(--c) - 1) * var(--g)) / var(--c));container-type:inline-size}
 .mdv-t:has(.mdc){aspect-ratio:auto;border-radius:18px;box-shadow:none!important}
-.mdc{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;background:#fff;border:3px solid #fff;border-radius:18px;overflow:hidden;padding:11cqw 0 8cqw;transition:border-color .2s}
-.mdv-t.on .mdc{border-color:var(--pc)}
-@media (hover:hover){.mdv-t:hover .mdc{border-color:var(--ink)}}
+.mdc{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;background:#fff;border-radius:18px;overflow:hidden;padding:calc(11cqw + 3px) 0 calc(8cqw + 3px)}
+/* the edge is drawn on top (::after), so the position banner sits flush with the card's left side (owner) */
+.mdc::after{content:'';position:absolute;inset:0;border:3px solid transparent;border-radius:inherit;pointer-events:none;transition:border-color .2s}
+.mdv-t.on .mdc::after{border-color:var(--pc)}
+@media (hover:hover){.mdv-t:hover .mdc::after{border-color:var(--ink)}}
 .mdc-ban{align-self:flex-start;box-sizing:border-box;min-width:62cqw;max-width:66cqw;padding:3.7cqw 5cqw 3.5cqw 6.5cqw;border-radius:0 99px 99px 0;background:var(--pc);color:#fff;font:400 5.6cqw/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;text-align:center}
 .mdc-dot{position:absolute;top:1cqw;left:64cqw;width:34cqw;line-height:0}
 .mdc-dot .sdot{display:block;width:100%;height:auto;overflow:visible}
@@ -359,3 +361,65 @@
   .mdv-d .mdv-face{width:124px}
   .mdv-mgr{margin-top:10px;padding-top:9px}
 }
+
+/* ---- full-page player view (owner, Dec 2026): a tap on a card takes over the view; Back returns to the cards ---- */
+.mdv.full>.mdv-sum,.mdv.full>.mdv-hint,.mdv.full>.mdv-cards{display:none}
+.mdv.full .mdv-p{margin-top:0}
+.mdv-d{max-width:1120px;margin:0 auto;padding:18px 32px 32px;scroll-margin-top:12px}
+.mdv-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -14px 22px}
+.mdv-back,.mdv-go{border:0;background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.mdv-back{height:36px;gap:8px;padding:0 16px 0 13px;border-radius:99px;font:600 13px/1 var(--M);letter-spacing:.02em}
+.mdv-back svg,.mdv-go svg{width:9px;height:11px;color:#6f6f6c}
+.mdv-step{display:inline-flex;align-items:center;gap:10px;font:500 12.5px/1 var(--M);color:var(--mute)}
+.mdv-go{width:36px;height:36px;border-radius:50%;padding:0}
+.mdv-back:focus,.mdv-go:focus{outline:none}.mdv-back:focus-visible,.mdv-go:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+@media (hover:hover){.mdv-back:hover,.mdv-go:hover{background:var(--mint)}.mdv-back:hover svg,.mdv-go:hover svg{color:var(--ink)}}
+.mdv-x{display:none}
+.mdv-top{column-gap:34px}
+.mdv-d .mdv-face{width:230px}
+.mdv-d .mdv-nm{font-size:46px;margin-bottom:12px}
+.mdv-d .mdv-meta{font-size:16px;margin-bottom:10px}.mdv-d .mdv-meta span{font-size:15px}
+.mdv-d .mdv-pos{font-size:13px}
+.mdv-d .mdv-bio{font-size:15px}
+.mdv-d .mdv-mgr{font-size:16px;margin-top:16px;padding-top:14px}.mdv-d .mdv-mgr span{font-size:13px}.mdv-d .mdv-mgr em{font-size:15px}
+.mdv-hd{gap:48px}
+.mdv-cd{width:170px;margin:-30px 0 -34px}
+.mdv-stats{grid-template-columns:minmax(0,1fr);gap:26px;margin-top:34px}
+.mdv-sh{font-size:15px;margin-bottom:12px}
+.mdv-boxes{gap:12px}
+.mdv-boxes span{padding:18px 10px 16px;gap:5px;border-radius:14px}
+.mdv-boxes b{font-size:30px}
+.mdv-boxes small{font-size:12px}
+.mdv-boxes em{font:500 12px/1.2 var(--M);font-style:normal;color:#8a8a87;margin-top:2px}
+@media (max-width:1100px){
+  .mdv-d{padding:16px 24px 26px}
+  .mdv-d .mdv-face{width:190px}
+  .mdv-d .mdv-nm{font-size:36px}
+  .mdv-hd{gap:28px}
+  .mdv-cd{width:136px;margin:-24px 0 -28px}
+  .mdv-boxes b{font-size:26px}
+}
+@media (max-width:600px){
+  .mdv-d{padding:12px 14px 18px}
+  .mdv-bar{margin:0 -4px 16px}
+  .mdv-back{height:32px;font-size:12px;padding:0 13px 0 11px}
+  .mdv-go{width:32px;height:32px}
+  .mdv-step{gap:7px;font-size:11.5px}
+  .mdv-top{margin-top:0;column-gap:14px}
+  .mdv-d .mdv-face{width:124px}
+  .mdv-d .mdv-nm{font-size:20px;margin-bottom:6px}
+  .mdv-d .mdv-meta{font-size:13px}
+  .mdv-d .mdv-mgr{font-size:12.5px;margin-top:10px;padding-top:9px}.mdv-d .mdv-mgr span{font-size:11px}.mdv-d .mdv-mgr em{font-size:12.5px}
+  .mdv-stats{gap:18px;margin-top:22px}
+  .mdv-sh{font-size:13px;margin-bottom:9px}
+  .mdv-boxes{gap:8px}
+  .mdv-boxes span{padding:12px 6px 11px;gap:4px}
+  .mdv-boxes b{font-size:22px}
+  .mdv-boxes small{font-size:10.5px}
+  .mdv-boxes em{font-size:10.5px}
+  .mdv-d .mdv-meta>span:last-child{font-size:10.5px}
+}
+.sdot.live{cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.sdot.calm *{animation:none!important}
+.mdv-face img,.mdc-face img{pointer-events:none}
+.mdv-bar{position:relative;z-index:2}
