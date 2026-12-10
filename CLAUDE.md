@@ -69,6 +69,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   zoom with `--mzi`, because Safari zooms cqw text twice. Gap between sections is
   `--section-gap` (72px desktop, 48px phone); small per-widget trims there keep
   the *visible* gaps equal.
+  The scoreboard widget says PRESEASON for any week before kickoff; a script in index.astro relabels it
+  PREGAME from week 2 on (the boards flip to the new week Tuesday 6:30 AM ET, 440-data pull_live.py).
 - `src/pages/updates.astro` + `src/lib/updates/` + `src/styles/updates.css` — the
   Updates section (posts, polls, comments, likes, Roll Call), drawn in the browser
   from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
