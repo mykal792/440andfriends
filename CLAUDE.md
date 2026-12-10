@@ -28,6 +28,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
+  Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 6.
+  A short last row is fine (left-aligned, like a phone home screen).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
@@ -486,6 +488,22 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   commish's scoring and answers with Article/Section chips. Members only, from the league's monthly pool (migration 029), logged in
   `ai_questions` (migration 028). The key is the Supabase secret ANTHROPIC_API_KEY (the owner sets it; never in chat or the
   repo). Answers end with "The football gods can make mistakes." (owner: no "AI" label).
+- `src/pages/podcast.astro` + `src/lib/podcast.js` + `src/styles/podcast.css` — The Podcast (owner: anyone may listen; signed-in
+  members also keep their place). Episodes in Supabase
+  `podcast_episodes` (migration 031: season, number, title, notes, hosts[], file_key, dur), hosts in `podcast_hosts` (seeded
+  schilling + scarpitti; the commish counts as one), each member's place in `podcast_listens` (saved every 15 s + on pause, so
+  it resumes on any device), listener counts via `podcast_counts()`. A new episode sends a bell notice (kind 'podcast', no email).
+  Audio lives in Cloudflare R2 (Supabase free = 50 MB a file / 1 GB total): bucket `440-podcast`, played from its public r2.dev
+  address (`PODCAST.audioUrl`; empty it to go members-only, then play goes through r2-file's 6-hour presigned GETs). Edge Function
+  `supabase/functions/r2-file/index.ts`: upload = 30-minute presigned PUT for a host, browser PUTs straight to R2 with a progress bar; delete. The same function has kind 'song' for team songs in the
+  public bucket `440-songs` (R2_PUBLIC_URL). Secrets (owner sets, never in chat/repo): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+  R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BUCKET, R2_PUBLIC_URL. Page: player card (cover = mint mic on charcoal + EP n,
+  Latest / Keep listening / Now playing tag, hosts, notes folded to 3 lines, seek bar, -15 / +30, speed 1-2x kept per device
+  `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
+  pencil). Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
+  Media Session. Plays on this page only (not yet in the site-wide mini player). `/podcast/#ep-<id>` opens an episode.
+  Header = the owner's Wix art (`src/components/podcast-art/header.svg`: PODCAST + boombox, Schilling + Scarpitti in headphones;
+  no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

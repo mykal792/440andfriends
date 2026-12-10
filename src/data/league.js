@@ -39,6 +39,18 @@ export const TEAM_COLORS = {
 export const TEAM_COLORS_LIGHT = { scarpitti: '#8CC4D8' };
 export const SPARE_COLORS = ['#F4862C', '#7E57C2', '#FB287E', '#D9A400'];
 
+// The Podcast (/podcast/): episodes in Supabase (migration 031), audio in the league's Cloudflare R2
+// bucket. Hosts are a table (podcast_hosts), not code. on:false hides the page's content.
+// NEW = an episode you haven't started, from the last newDays days. audioUrl = the bucket's public
+// address (owner: anyone may listen); empty = members only, played through r2-file's short-lived links.
+export const PODCAST = {
+  on: true,
+  audioUrl: 'https://pub-af0fad07a2f948a8abd0da1326cee2a1.r2.dev',
+  name: 'The 440 & Friends Podcast',
+  tagline: 'The matchups, the triumphs, the heartbreaks, and whatever else comes up.',
+  newDays: 30,
+};
+
 // Dot Pot: $dotValue to whoever has the week's highest-scoring STARTER at each position.
 // The pot = dotValue x positions x weeks. dots.json (440-data pull_dots.py) carries its own
 // pot numbers; these are the fallback and the page's rules text.
