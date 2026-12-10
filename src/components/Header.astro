@@ -177,11 +177,11 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
 .s4-drop .s4-grid{display:grid;grid-template-columns:repeat(4,min(160px,calc((100% - 3*var(--g))/4)));justify-content:center;gap:26px var(--g)}
-/* tablets (iPad any way up, and narrow windows): 6 across x 3 rows like desktop, smaller tiles, bigger labels.
+/* tablets (iPad any way up, and narrow windows): 5 across (phones 4, desktop 6), smaller tiles, bigger labels.
    The desktop rule below wins on a wide mouse screen. */
 @media (min-width:701px){
-  .s4-drop{--g:clamp(18px,3vw,36px);--t:min(calc((100vw - 2*max(5vw,16px) - 5*var(--g))/6),calc((100dvh - 330px)/3),150px)}
-  .s4-drop .s4-grid{grid-template-columns:repeat(6,var(--t));gap:22px var(--g)}
+  .s4-drop{--g:clamp(18px,3vw,36px);--t:min(calc((100vw - 2*max(5vw,16px) - 4*var(--g))/5),calc((100dvh - 400px)/4),150px)}
+  .s4-drop .s4-grid{grid-template-columns:repeat(5,var(--t));gap:22px var(--g)}
   .s4-drop .s4-tile{gap:10px}
   .s4-drop .s4-tile .s4-label{font-size:14px;white-space:normal;text-align:center;line-height:1.2}
 }
