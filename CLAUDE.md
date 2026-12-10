@@ -512,6 +512,7 @@ add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remo
 domain's DNS (at Whois) at GitHub Pages.
 
 - TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+  Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).
 
 ## Database updates (GitHub Action)
 - `.github/workflows/database.yml` ("Database update", Actions tab, Run workflow only, never automatic).
