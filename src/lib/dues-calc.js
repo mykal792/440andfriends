@@ -9,7 +9,7 @@
 import { DUES, BONUS, SQUID, DOT_POT } from '../data/league.js';
 import * as CON from '../data/constitution.js';
 import { sb } from './supabase.js';
-import { PAYOUT_KEY, loadPayouts } from './payouts.js';
+import { PAYOUT_KEY, loadPayouts, extraColor } from './payouts.js';
 
 const KEY = 'dues-calc';
 // where it starts: the agreed money (the Constitution's MONEY)
@@ -36,8 +36,12 @@ const r5 = (n) => Math.round(n / 5) * 5;
 function fromPlan(p) {
   const pool = p.playoffs.reduce((a, b) => a + b, 0);
   return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
+    extra: (p.extra || []).map((x) => ({ ...x })),
     pct: p.playoffs.map((d) => d / pool), pool, hold: true, round: true, dues: p.dues, season: p.season || new Date().getFullYear() + 1 };
 }
+// prizes the commish adds himself (Big Dot, ...): a name, $ each, how many get paid.
+// Big Dot = a season-long dot per Dot Pot position: the top scorer at each one for the season.
+const SUPER = { name: 'Big Dot', amt: 25, n: NPOS, note: `Top ${DOT_POT.positions.join(', ')} for the season` };
 let S, box, PUB = null, ASK = false;
 
 // what each season pot costs (a switched-off feature costs nothing)
@@ -48,6 +52,7 @@ function pots(s = S) {
     DOT_POT.on && { k: 'dot', name: 'Dot Pot', amt: s.dot.amt * NPOS * s.dot.weeks },
     SQUID.on && { k: 'squid', name: 'Squid Game', amt: s.squid },
     { k: 'tg', name: 'Thanksgiving DK', amt: s.tg[0] + s.tg[1] },
+    ...(s.extra || []).map((x, i) => ({ k: `x${i}`, name: x.name || 'New prize', amt: x.amt * x.n, c: extraColor(i) })),
   ].filter(Boolean);
 }
 const season = (s = S) => pots(s).reduce((a, p) => a + p.amt, 0);
@@ -92,12 +97,12 @@ let SAVED = null;   // { at, state }
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= PLAN.season || new Date().getFullYear() + 1; st.round ??= true; return st; }
+    if (o?.state?.pct?.length === 3 && o.state.teams) { SAVED = o; const st = clone(o.state); st.season ??= PLAN.season || new Date().getFullYear() + 1; st.round ??= true; st.extra ??= []; return st; }
   } catch {}
   return fromPlan(PLAN);
 }
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const key = (st) => st && ['teams', 'hold', 'round', 'dues', 'pool', 'squid', 'season'].map((k) => st[k]).concat(st.pct.map((x) => Math.round(x * 1e6)), [st.bonus, st.high, st.dot, st.tg].map((x) => JSON.stringify(x))).join('|');
+const key = (st) => st && ['teams', 'hold', 'round', 'dues', 'pool', 'squid', 'season'].map((k) => st[k]).concat(st.pct.map((x) => Math.round(x * 1e6)), [st.bonus, st.high, st.dot, st.tg, st.extra || []].map((x) => JSON.stringify(x))).join('|');
 function saveNow() {
   SAVED = { at: new Date().toISOString(), state: clone(S) };
   try { localStorage.setItem(KEY, JSON.stringify(SAVED)); } catch {}
@@ -128,6 +133,13 @@ function potRow(k) {
   }[k];
   return `<li class="dc-pot" style="--c:${C[k]}"><span class="dc-sw"></span><span class="dc-nm"><b>${rows[0]}</b><small>${rows[1]}</small></span>
     <span class="dc-math">${rows[2]}</span><b class="dc-tot" data-o="pot.${k}"></b></li>`;
+}
+
+function extraRow(i) {
+  const x = S.extra[i];
+  return `<li class="dc-pot dc-xp" style="--c:${extraColor(i)}"><span class="dc-sw"></span><span class="dc-nm"><input class="dc-name" data-f="x.${i}.name" value="${esc(x.name)}" placeholder="Prize name" aria-label="Prize name" maxlength="40"><small>${esc(x.note || 'Your own prize')}</small></span>
+    <span class="dc-math">${field(`x.${i}.amt`, x.amt, { label: `${x.name || 'Prize'}, each` })}<span class="dc-x" aria-hidden="true">×</span>${wks(`x.${i}.n`, x.n, `${x.name || 'Prize'}, how many`, 'paid')}</span>
+    <b class="dc-tot" data-o="pot.x${i}"></b><button type="button" class="dc-del" data-del="${i}" aria-label="Remove ${esc(x.name || 'this prize')}"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8"/></svg></button></li>`;
 }
 
 function draw() {
@@ -162,7 +174,8 @@ function draw() {
     <p class="cm-warn" data-o="order" hidden></p>
 
     <h3 class="cm-h3 dc-h3">Season prizes <b data-o="season-h"></b></h3>
-    <ul class="dc-pots">${pots().map((p) => potRow(p.k)).join('')}</ul>
+    <ul class="dc-pots">${pots().map((p) => (p.k[0] === 'x' ? extraRow(+p.k.slice(1)) : potRow(p.k))).join('')}</ul>
+    <div class="dc-add">${S.extra.some((x) => x.name === SUPER.name) ? '' : `<button type="button" class="cm-btn" data-dc="add-super">+ ${SUPER.name}</button>`}<button type="button" class="cm-btn" data-dc="add">+ Add a prize</button></div>
 
     <h3 class="cm-h3 dc-h3">Save</h3>
     <p class="dc-st" data-o="saved"></p>
@@ -203,9 +216,9 @@ function update() {
   // the bar + key, with the change from now
   const now = nowTotals();
   const parts = [{ k: 'playoffs', name: 'Playoffs', amt: S.pool }, ...pots()];
-  el('bar').innerHTML = parts.filter((p) => p.amt > 0).map((p) => `<i style="flex:${p.amt};background:${C[p.k]}"></i>`).join('');
+  el('bar').innerHTML = parts.filter((p) => p.amt > 0).map((p) => `<i style="flex:${p.amt};background:${p.c || C[p.k]}"></i>`).join('');
   const diff = (a, b) => { const d = a - (b || 0); return d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${money(Math.abs(d))}</em>` : '<em>—</em>'; };
-  el('key').innerHTML = parts.map((p) => `<li><i style="background:${C[p.k]}"></i><span>${p.name}</span><b>${money(p.amt)}</b><small>${total > 0 ? Math.round(p.amt / total * 100) : 0}%</small>${diff(p.amt, now.list[p.k])}</li>`).join('')
+  el('key').innerHTML = parts.map((p) => `<li><i style="background:${p.c || C[p.k]}"></i><span>${p.name}</span><b>${money(p.amt)}</b><small>${total > 0 ? Math.round(p.amt / total * 100) : 0}%</small>${diff(p.amt, now.list[p.k])}</li>`).join('')
     + `<li class="dc-sum"><i></i><span>${S.teams} × ${money(dues, true)}</span><b>${money(total)}</b><small></small>${diff(total, now.total)}</li>`
     + `<li class="dc-vs"><span>Change from ${esc(DUES.now.label)}: ${now.teams} teams × ${money(now.dues)} = ${money(now.total)}</span></li>`;
   const w = el('warn');
@@ -234,7 +247,8 @@ function update() {
 function payload() {
   const P = places();
   return { season: S.season, teams: S.teams, dues: Math.round((S.pool + season()) / S.teams * 100) / 100, playoffs: P,
-    bonus: { ...S.bonus }, high: { ...S.high }, dot: { ...S.dot }, squid: S.squid, tg: [...S.tg] };
+    bonus: { ...S.bonus }, high: { ...S.high }, dot: { ...S.dot }, squid: S.squid, tg: [...S.tg],
+    ...(S.extra.length ? { extra: S.extra.map((x) => ({ name: x.name.trim() || 'Prize', amt: x.amt, n: x.n, ...(x.note ? { note: x.note } : {}) })) } : {}) };
 }
 const same = (a, b) => a && b && JSON.stringify({ ...a, published_at: 0 }) === JSON.stringify({ ...b, published_at: 0 });
 function drawPub() {
@@ -265,6 +279,7 @@ async function unpublish(b) {
 function fromPub(p) {
   const pool = p.playoffs.reduce((a, b) => a + b, 0);
   return { teams: p.teams, bonus: { ...p.bonus }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: [...p.tg],
+    extra: (p.extra || []).map((x) => ({ ...x })),
     pct: pool > 0 ? p.playoffs.map((d) => d / pool) : [0.5, 0.3, 0.2], pool, hold: true, round: true, dues: p.dues, season: p.season };
 }
 
@@ -295,6 +310,12 @@ function onInput(e) {
     else { P[i] = Math.round(n); S.pool = P[0] + P[1] + P[2]; S.pct = S.pool > 0 ? P.map((d) => d / S.pool) : S.pct; settle(false); }
     return update();
   }
+  if (f.startsWith('x.')) {
+    const [, i, k] = f.split('.');
+    if (k === 'name') { S.extra[+i].name = t.value; return update(); }
+    S.extra[+i][k] = k === 'n' ? Math.round(n) : n;
+    settle(); return update();
+  }
   const [a, b] = f.split('.');
   if (b == null) S[a] = n;
   else if (Array.isArray(S[a])) S[a][+b] = n;
@@ -316,8 +337,16 @@ async function onClick(e) {
     settle(); return update();
   }
   if (b.classList.contains('dc-roundb')) { S.round = !S.round; b.setAttribute('aria-checked', S.round); settle(); return update(); }
+  if (b.dataset.del != null) { S.extra.splice(+b.dataset.del, 1); settle(); return draw(); }
   if (b.dataset.season) { S.season = Math.max(2000, S.season + +b.dataset.season); ASK = false; return update(); }
   const a = b.dataset.dc; if (!a) return;
+  if (a === 'add' || a === 'add-super') {
+    S.extra.push(a === 'add' ? { name: '', amt: 0, n: 1 } : { ...SUPER });
+    settle(); draw();
+    const i = S.extra.length - 1;
+    box.querySelector(`[data-f="x.${i}.${a === 'add' ? 'name' : 'amt'}"]`)?.focus();
+    return;
+  }
   if (a === 'save') { saveNow(); drawSave(); return; }
   if (a === 'pub') { ASK = true; return drawPub(); }
   if (a === 'pub-no') { ASK = false; return drawPub(); }
@@ -334,7 +363,8 @@ async function onClick(e) {
       BONUS.on && `High Score ${money(S.high.amt)} a week × ${S.high.weeks} = ${money(S.high.amt * S.high.weeks)}`,
       DOT_POT.on && `Dot Pot ${money(S.dot.amt)} a dot × ${NPOS} × ${S.dot.weeks} weeks = ${money(S.dot.amt * NPOS * S.dot.weeks)}`,
       SQUID.on && `Squid Game ${money(S.squid)}`,
-      `Thanksgiving DK ${money(S.tg[0] + S.tg[1])} (${money(S.tg[0])} / ${money(S.tg[1])})`].filter(Boolean).join('\n');
+      `Thanksgiving DK ${money(S.tg[0] + S.tg[1])} (${money(S.tg[0])} / ${money(S.tg[1])})`,
+      ...S.extra.map((x) => `${x.name || 'Prize'} ${money(x.amt)} × ${x.n} = ${money(x.amt * x.n)}`)].filter(Boolean).join('\n');
     const msg = box.querySelector('[data-o="msg"]');
     try { await navigator.clipboard.writeText(txt); msg.textContent = 'Copied.'; } catch { msg.textContent = "Couldn't copy here."; }
     setTimeout(() => { msg.textContent = ''; }, 3000);

@@ -41,6 +41,18 @@ export const DOT_POT = {
   weeks: 15,
 };
 
+// Season Medals: a medal to the team with each position's top scorer over the fantasy weeks
+// (440-data history/medals.json, pull_medal_stats.py; the commish's calls in medal-teams.json).
+// on:false hides the Medals page and the profile's MEDALS drawer content.
+// Shown as "Super Dots" (owner, Dec 2026: a season-long Dot Pot). value = $ a Super Dot, proposed, waiting on the
+// league's vote: approved:false shows it as "Proposed" and pays nothing; firstSeason = the first season it pays.
+export const MEDALS = {
+  on: true,
+  name: 'Super Dots', one: 'Super Dot',
+  positions: ['QB', 'RB', 'WR', 'TE'],
+  value: 25, approved: false, firstSeason: 2027,
+};
+
 // Dues calculator (Settings > Commissioner > Dues calculator, src/lib/dues-calc.js).
 // now = what the league paid before (the "change from" column). The calculator starts from the agreed money
 // (MONEY in src/data/constitution.js: the Constitution's words, dues bar and cups are built from it too).

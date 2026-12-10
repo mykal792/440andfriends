@@ -42,6 +42,7 @@ Exception the owner approved: the standings chart's 12 team lines keep their own
 Tints in use: mint-pale `#E9FBF3`, gray-50 `#FAFAF9`, gray-100 `#F0F0EE`, gray-600 `#6F6F6C` (secondary text).
 
 Text contrast: never white text on mint, green or orange. White on blue/red only at 24px+.
+Exception (owner, Dec 2026): position pills (QB / RB / WR / TE / K / DST) always use white text, WR and TE included.
 Red text on white only 18px bold+. `#BABABA` and `#808285` are not text colors (use gray-600).
 
 The site's code uses only these (Dec 2026). Small red or green TEXT becomes charcoal with a red or green dot/icon beside it.

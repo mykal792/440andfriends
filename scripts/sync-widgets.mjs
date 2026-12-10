@@ -29,7 +29,8 @@ const DATA_DEST = path.resolve('src/data/live');
 const DATA_FILES = { 'bank-ledger.json': 'bank-ledger.json', 'bonus-categories.json': 'bonus-categories.json', 'docs/season.json': 'season.json',
   'docs/history/seasons.json': 'seasons.json', 'docs/history/matchups.json': 'matchups.json',
   'docs/scoreboard.json': 'scoreboard.json', 'docs/dots.json': 'dots.json', 'docs/history/drafts.json': 'drafts.json', 'docs/bonus.json': 'bonus.json', 'docs/dk.json': 'dk.json',
-  'docs/history/no1-stats.json': 'no1-stats.json' };
+  'docs/history/no1-stats.json': 'no1-stats.json', 'docs/history/medals.json': 'medals.json',
+  'docs/medals/rows/cards.json': 'medal-cards.json' };   // the owner's season panels (docs/medals/rows/<year>.svg): where each card sits
 
 let updated = 0;
 for (const file of FILES) {
@@ -81,6 +82,27 @@ console.log(`Widgets synced from 440-data: ${updated} updated.`);
   }
   console.log(`No. 1 pick drawings: ${n1}.`);
   console.log(`Draft first-round cards: ${have.join(', ') || 'none'}.`);
+}
+
+// ---- Super Dots: the animated dots (440-data docs/super-dots/, made by animate_super_dots.cjs) -> src/data/live/super-dots/
+{
+  const sd = path.join(DATA_DEST, 'super-dots'); fs.mkdirSync(sd, { recursive: true });
+  try {
+    const r = await fetch(SOURCE + 'super-dots/dots.json?t=' + Date.now(), { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(r.status);
+    const list = await r.json();
+    let n = 0;
+    for (const d of list) {
+      try {
+        const x = await fetch(SOURCE + `super-dots/${d.name}.svg?t=` + Date.now(), { signal: AbortSignal.timeout(15000) });
+        if (!x.ok) throw new Error(x.status);
+        const svg = await x.text();
+        if (svg.includes('<svg')) { fs.writeFileSync(path.join(sd, `${d.name}.svg`), svg); n++; }
+      } catch (e) { console.log(`  keep  super-dots/${d.name}.svg (${e.message})`); }
+    }
+    fs.writeFileSync(path.join(sd, 'dots.json'), JSON.stringify(list));
+    console.log(`Super Dots: ${n}.`);
+  } catch (e) { console.log(`  keep  super-dots (${e.message})`); }
 }
 
 // ---- data files + avatar faces ----

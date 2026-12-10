@@ -1,0 +1,361 @@
+/* Medals page (src/pages/medals.astro) + the medals view (.mdv, src/lib/medals.js), which is also the
+   profile's MEDALS drawer. The season panels are the owner's art (440-data medals/rows/<year>.svg): each
+   card is cropped out of its panel (cardArt), so the drawings look exactly as he drew them. */
+.md,.mdv{--ink:#333;--panel:#e4e4e4;--soft:#f4f4f3;--mute:#6f6f6c;--mint:#8aebc1;--art:#d8d8d7;
+  --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M)}
+.md{width:100%;margin:0 auto 96px}
+.md a{color:inherit;text-decoration:none}
+
+.md-ch{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.md-h2{margin:0;font:400 clamp(20px,2.4vw,26px)/1.05 var(--R);text-transform:uppercase;letter-spacing:.03em}
+.md-ib{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--panel);color:var(--mute);padding:0;display:grid;place-items:center;cursor:pointer}
+.md-ib svg{width:50%;height:50%;display:block}
+.md-ib[aria-expanded=true]{background:var(--ink);color:#fff}
+@media (hover:hover){.md-ib:hover{background:var(--mint);color:var(--ink)}}
+.md-ib:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.md-tip{margin:0 auto 16px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45;max-width:720px}
+.md-tip p{margin:0 0 6px}.md-tip p:last-child{margin:0}
+
+
+
+.md-prof{display:inline-flex;align-items:center;height:36px;padding:0 calc(16px - .05em) 0 16px;border-radius:99px;background:var(--ink);color:var(--mint)!important;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
+@media (hover:hover){.md-prof:hover{background:var(--mint);color:var(--ink)!important}}
+
+/* ---- Super Dots board: built like the Dot Pot leaderboard (src/pages/dot-pot.astro) ---- */
+/* the owner's SUPER DOTS lettering (440-data medals/super-dots-title.svg), left edge in line with the board title, like the Dot Pot page */
+.sd-h1{margin:6px 0 22px;line-height:0}
+.sd-h1 img{display:block;height:36px;width:auto;max-width:calc(100% - 39px);margin-left:39px}
+.sd-panel{border:3px solid var(--panel);border-radius:22px;padding:14px 24px 14px;margin-bottom:48px;background:#fff}
+.sd-bhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+.sd-bhd .md-h2{margin:0 12px;font-size:20px}
+.sd-potrow{display:flex;align-items:center;gap:10px}
+.sd-pot{display:inline-flex;align-items:center;gap:8px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--panel);border-radius:999px;padding:12px calc(18px - .04em) 12px 18px}
+.sd-pot b{font-weight:400;color:var(--ink);font-size:16px;margin-right:-4px}
+.sd-pot em{font-style:normal;font-size:10px;background:#fff;color:var(--mute);border-radius:999px;padding:5px calc(8px - .04em) 5px 8px;margin:-4px 2px -4px -8px}
+.sd-board .md-tip{margin:12px 12px 4px auto;max-width:560px}
+.pc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font:400 11px/1 var(--R);font-style:normal;letter-spacing:.04em;flex:none}
+.sd-grid{display:grid;grid-template-columns:34px minmax(170px,1.6fr) repeat(4,minmax(44px,1fr)) minmax(52px,1fr) minmax(64px,1fr) 28px;align-items:center;column-gap:12px}
+.sd-grid>*{text-align:center}
+.sd-head{padding:12px 12px 10px}
+.sd-head button{position:relative;border:0;background:none;padding:6px 0;margin:0;font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);cursor:pointer;white-space:nowrap;justify-self:center;transition:color .2s}
+.sd-head .c-team{justify-self:start}
+.sd-head button.on{color:var(--ink)}
+.sd-head button.on::after{content:'';position:absolute;left:calc(100% + 4px);top:50%;margin-top:-2px;border:4px solid transparent;border-top:5px solid currentColor;border-bottom:0}
+.sd-head button.on[data-up]::after{border-top:0;border-bottom:5px solid currentColor}
+.sd-head .c-rk.on::after{display:none}
+.sd-head .c-p{padding:0;border-radius:50%}
+.sd-head .c-p .pc{transition:transform .15s,box-shadow .15s}
+.sd-head .c-p.on::after{left:calc(100% + 3px)}
+.sd-head .c-p.on .pc{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+@media (hover:hover){.sd-head button:hover{color:var(--ink)}.sd-head .c-p:hover .pc{transform:scale(1.08)}}
+.sd-head button:focus-visible,.sd-main:focus-visible{outline:3px solid var(--mint);outline-offset:-3px}
+.sd-row{position:relative}
+/* thin inset rules between rows (none above the first, none around an open row) */
+.sd-row+.sd-row::before{content:'';position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--panel)}
+.sd-row.open::before,.sd-row.open+.sd-row::before{display:none}
+.sd-main{width:100%;border:0;background:none;padding:10px 12px;border-radius:14px;font:inherit;color:inherit;cursor:pointer;font-size:16px;font-variant-numeric:tabular-nums;transition:background-color .2s;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){.sd-main:hover{background:#e9fbf3}}
+.sd-row.open .sd-main{background:var(--soft);border-radius:14px 14px 0 0}
+.sd-main .c-rk{font:400 18px/1 var(--R)}
+.sd-main .c-team{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+.sd-main .c-team b{font:400 18px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-av{width:40px;height:40px;flex:none;border-radius:50%;display:block}
+.sd-ini{display:grid;place-items:center;background:var(--panel);font:400 13px/1 var(--R);text-transform:uppercase}
+.sd-main .c-p,.sd-main .c-n,.sd-main .c-last{font:400 18px/1 var(--R)}
+.sd-main .c-p{justify-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.sd-main .c-p.top{background:#e9fbf3;box-shadow:inset 0 0 0 2px var(--mint)}
+.sd-main .z{color:#c4c4c1}
+.sd-main .c-n{justify-self:center;display:grid;place-items:center;min-width:36px;height:36px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--ink);color:#fff;font-size:18px}
+.sd-main .c-n.z{background:var(--soft);color:#a7a8aa}
+.sd-main .c-last{font:500 15px/1 var(--M);color:var(--mute)}
+.c-chev{justify-self:end;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
+.c-chev svg{width:9px;height:15px;display:block}
+.sd-row.open .c-chev{transform:rotate(90deg)}
+.sd-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.sd-row.open .sd-more{grid-template-rows:1fr}
+.sd-more-in{overflow:hidden;min-height:0;padding:0 16px;background:var(--soft);border-radius:0 0 14px 14px}
+.sd-row:not(.open) .sd-more-in{visibility:hidden;transition:visibility 0s .3s}
+.sd-row.open .sd-more-in{padding-bottom:18px}
+.sd-mhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px}
+.sd-sub{font:400 12px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sd-more-in .md-prof{height:30px;font-size:11px;padding:0 calc(12px - .05em) 0 12px}
+/* the board already shows the counts: the view's summary row is left out here */
+.sd-more-in .mdv-sum{display:none}
+.sd-more-in .mdv-tiles{justify-content:flex-start}
+
+/* ---- position switch ---- */
+.md-seg{position:relative;isolation:isolate;display:flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px;margin:0 0 24px}
+.md-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1),background-color .32s}
+.md-seg button{flex:1 1 0;border:0;background:none;border-radius:999px;padding:12px calc(10px - .05em) 12px 10px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
+.md-seg button.on{color:var(--pi,#fff)}
+@media (hover:hover){.md-seg button:not(.on):hover{background:var(--mint)}}
+.md-seg .full{display:none}
+@media (min-width:900px){.md-seg .full{display:inline}.md-seg .abbr{display:none}}
+
+/* ---- seasons: the owner's panel per season (gray, the year ribbon, four cards) ---- */
+.md-year{background:var(--art);border-radius:clamp(20px,3vw,30px);padding:clamp(10px,1.5vw,16px) clamp(12px,3%,30px) clamp(14px,3%,30px)}
+.md-year+.md-year{margin-top:22px}
+.md-yh{margin:0 auto clamp(8px,1.6%,16px);width:min(30%,292px);display:block}
+.md-rib{display:block;width:100%;background-repeat:no-repeat}
+.md-ribp{display:grid;place-items:center;height:34px;border-radius:6px;background:#a7a8aa;color:#fff;font:400 18px/1 var(--R);letter-spacing:.06em}
+.md-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2.2%,20px)}
+.md-seasons:not(.all)[data-pos=ALL] .md-year[data-old]{display:none}
+/* a position: that card for every season, one grid, no panels; the year sits over each card */
+.md-seasons:not([data-pos=ALL]) .md-years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 16px}
+.md-seasons:not([data-pos=ALL]) :is(.md-year,.md-grid){display:contents}
+.md-seasons:not([data-pos=ALL]) .md-yh,.md-seasons:not([data-pos=ALL]) .md-more{display:none}
+.md-seasons[data-pos=QB] .md-c:not([data-pos=QB]),.md-seasons[data-pos=RB] .md-c:not([data-pos=RB]),
+.md-seasons[data-pos=WR] .md-c:not([data-pos=WR]),.md-seasons[data-pos=TE] .md-c:not([data-pos=TE]){display:none}
+.md-cy{display:none}
+.md-seasons:not([data-pos=ALL]) .md-cy{display:block;margin:0 0 8px 4px;font:400 18px/1 var(--R);letter-spacing:.03em}
+.md-seasons:not([data-pos=ALL]) .md-years{background:var(--art);border-radius:clamp(20px,3vw,30px);padding:clamp(14px,2.4vw,26px)}
+
+.md-c{min-width:0;perspective:1400px;container-type:inline-size}
+.md-card{position:relative}
+.md-in{display:grid;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.md-card.flip .md-in{transform:rotateY(180deg)}
+.md-f{grid-area:1/1;position:relative;min-width:0;border-radius:6.5cqw;-webkit-backface-visibility:hidden;backface-visibility:hidden;background:#fff}
+.md-front{background:none}
+/* the back lies over the front (the art sets the card's size), so a long stat list never stretches the card */
+.md-back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column;padding:7cqw 7cqw 6cqw;overflow:hidden}
+.md-art{display:block;width:100%;background-repeat:no-repeat;border-radius:6.5cqw}
+/* STATS sits in the gap the art leaves between the name and MANAGER (as on Wix); STATS and BACK are the site's
+   gray pill button (mint on hover), the same as Show all */
+.md-stats{position:absolute;left:50%;top:76.3%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;border:0;border-radius:99px;background:var(--panel);color:var(--ink);padding:3.6cqw calc(8cqw - .05em) 3.6cqw 8cqw;font:400 clamp(9px,6cqw,12px)/1 var(--R);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .2s}
+.md-stats:focus{outline:none}.md-stats:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+@media (hover:hover){.md-stats:hover{background:var(--mint)}}
+.md-back-b{position:static;transform:none;align-self:center;margin-top:auto}
+.md-bban{display:grid;place-items:center;height:max(20px,11cqw);border-radius:99px;background:var(--pc);color:#fff;font:400 clamp(9.5px,6cqw,13px)/1 var(--R);letter-spacing:.06em;text-transform:uppercase;padding:0 calc(8px - .06em) 0 8px}
+.md-bnm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:5cqw 1cqw 3cqw;min-width:0}
+.md-bnm small{flex:1 0 100%;font:400 clamp(9.5px,5cqw,12px)/1.1 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);min-height:1.1em}
+.md-bnm b{font:400 clamp(13px,8.5cqw,20px)/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.md-bnm i{font:400 clamp(8px,4.2cqw,10px)/1 var(--R);font-style:normal;letter-spacing:.06em;border:2px solid var(--panel);border-radius:99px;padding:3px calc(6px - .06em) 3px 6px}
+.md-sh{display:grid;place-items:center;height:max(17px,9cqw);margin:4cqw 0 1.5cqw;border-radius:99px;background:var(--panel);font:400 clamp(8.5px,4.6cqw,10.5px)/1 var(--R);letter-spacing:.08em;text-transform:uppercase}
+.md-r{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:1.2cqw 1.5cqw}
+.md-r small{font:400 clamp(9px,5cqw,11.5px)/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.md-r b{font:600 clamp(9.5px,5.3cqw,12.5px)/1.2 var(--M);letter-spacing:.02em;text-align:right}
+.md-how{margin:3cqw 1.5cqw 0;font:400 clamp(9px,4.8cqw,11.5px)/1.25 var(--M);color:var(--mute)}
+.md-bmg{display:flex;flex-direction:column;align-items:center;gap:1.5cqw;margin:4cqw 0 3cqw;padding-top:3cqw;border-top:2px solid var(--pc)}
+.md-bmg small{font:400 clamp(8px,4.4cqw,10px)/1 var(--M);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.md-bmg b{font:400 clamp(12px,7cqw,17px)/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
+/* the plain card (a season with no panel art yet) */
+.md-plain{aspect-ratio:216/431;display:flex;flex-direction:column;align-items:center;padding:6cqw 7cqw 9cqw;box-sizing:border-box;text-align:center}
+.md-pban{width:100%;height:11cqw;display:grid;place-items:center;border-radius:99px;background:var(--pc);color:#fff;font:400 5.6cqw/1 var(--R);letter-spacing:.06em;text-transform:uppercase}
+.md-pmed{flex:1;display:grid;place-items:center}
+.md-pmed img{width:24cqw;height:auto}
+.md-pnm small{display:block;font:400 6cqw/1.1 var(--M);text-transform:uppercase;color:var(--mute)}
+.md-pnm b{font:400 9cqw/1 var(--R);text-transform:uppercase}
+.md-pmg{margin-top:20cqw;display:flex;flex-direction:column;gap:1.5cqw}
+.md-pmg small{font:400 4.4cqw/1 var(--M);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.md-pmg b{font:400 7cqw/1 var(--R);text-transform:uppercase}
+
+.md-more{display:flex;align-items:center;gap:8px;margin:24px auto 4px;border:0;background:var(--panel);border-radius:999px;padding:10px calc(18px - .05em) 10px 18px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.md-more svg{width:7px;height:12px;transform:rotate(-90deg);transition:transform .3s}
+.md-more[aria-expanded=true] svg{transform:rotate(90deg)}
+@media (hover:hover){.md-more:hover{background:var(--mint)}}
+
+@media (max-width:899.9px){
+}
+@media (max-width:700px){
+}
+@media (max-width:600px){
+  .md-prof{height:32px;font-size:10.5px;white-space:nowrap;padding:0 calc(12px - .05em) 0 12px}
+  .md-year{padding:10px 10px 12px;border-radius:20px}
+  .md-yh{width:62%;margin-bottom:10px}
+  .md-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .md-seasons:not([data-pos=ALL]) .md-years{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px;padding:12px 10px 14px;border-radius:20px}
+}
+
+/* ---- the medals view (Medals page tracker + the profile's MEDALS drawer) ----
+   the owner's medal squares first; a tapped square opens that season's player profile under them */
+.mdv{width:min(100%,1100px);margin:0 auto}
+.mdv-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;margin:0 2px 18px;font:600 15px/1 var(--M)}
+.mdv-tot{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--M)}
+.mdv-tot b{width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:#f6c835;border:3px solid var(--ink);display:grid;place-items:center;font:400 15px/1 var(--R)}
+.mdv-pc{display:inline-flex;align-items:center;gap:6px;height:30px;box-sizing:border-box;padding:0 3px 0 calc(11px - .06em);border-radius:99px;background:var(--pc);color:#fff}
+.mdv-pc i{font:400 12px/1 var(--R);font-style:normal;letter-spacing:.06em}
+.mdv-pc b{width:24px;height:24px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font:400 13px/1 var(--R)}
+.mdv-pc.none{opacity:.35}
+.mdv-pos{height:24px;min-width:44px;box-sizing:border-box;padding:0 calc(10px - .06em) 0 10px;border-radius:99px;background:var(--pc);color:#fff;display:inline-grid;place-items:center;font:400 11px/1 var(--R);font-style:normal;letter-spacing:.06em}
+.mdv-tiles{list-style:none;margin:0 auto;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:calc(var(--cols) * 150px + (var(--cols) - 1) * 14px)}
+.mdv-tiles li{flex:0 0 calc((100% - (var(--cols) - 1) * 14px) / var(--cols))}
+.mdv-t{all:unset;box-sizing:border-box;display:block;width:100%;aspect-ratio:1;border-radius:9%;cursor:pointer;transition:opacity .25s,transform .25s,box-shadow .25s;-webkit-tap-highlight-color:transparent}
+.mdv-t .mdt{display:block;width:100%;height:100%}
+.mdv-t svg.mdt{border:3px solid var(--panel);border-radius:9%;box-sizing:border-box;background:#fff}
+.mdv.open .mdv-t:not(.on){opacity:.45}
+.mdv-t.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+@media (hover:hover){.mdv-t:hover{opacity:1!important;transform:translateY(-2px)}}
+.mdv-t:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+
+/* the player profile */
+.mdv-p{margin-top:16px}
+.mdv-d{background:#fff;border:3px solid var(--panel);border-radius:22px;padding:20px 22px 22px;animation:mdv-in .35s ease}
+.mdv-d[hidden]{display:none}
+@keyframes mdv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mdv-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:20px;align-items:end}
+/* the library drawing, sized by its gray box: the file's frame is 130 x 156 with the box 100 wide, 15 in, 60 down */
+.mdv-face{width:150px;display:block;position:relative}
+.mdv-face img{display:block;width:130%;margin:-46.2% 0 0 -15%}
+.mdv-face-none img,.mdv-face-none svg{width:100%;margin:0}
+.mdv-id{min-width:0}
+.mdv-yr{margin:0 0 6px;font:600 12px/1 var(--M);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.mdv-nm{margin:0 0 10px;font:400 28px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
+.mdv-meta{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:600 14px/1 var(--M)}
+.mdv-bio{display:flex;flex-wrap:wrap;gap:4px 0;margin:0 0 10px;font:400 13.5px/1.25 var(--M);color:var(--mute)}
+.mdv-bio span:not(:last-child)::after{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#bababa;margin:0 8px;vertical-align:middle}
+.mdv-mgr{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font:400 14px/1.3 var(--M)}
+.mdv-mgr span{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.mdv-mgr b{font-weight:600;text-transform:capitalize}
+.mdv-mgr em{font-style:normal;color:var(--mute)}
+.mdv-x{align-self:start;flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--panel);color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
+.mdv-x svg{width:13px;height:13px}
+.mdv-x:focus{outline:none}.mdv-x:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+@media (hover:hover){.mdv-x:hover{background:var(--mint)}}
+.mdv-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:30px}
+.mdv-sh{margin:0 0 9px;font:400 13px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.mdv-boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mdv-boxes span{background:#f4f4f3;border-radius:12px;padding:12px 8px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
+.mdv-boxes small{font:500 11px/1.1 var(--M);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.mdv-boxes b{font:400 22px/1 var(--R);letter-spacing:.02em;color:var(--ink)}
+.mdv-none{text-align:center;padding:8vh 0}
+.mdv-none .mdv-empty{display:block;margin:0 auto 14px;height:70px;width:auto;opacity:.35;filter:grayscale(1)}
+.mdv-none p{margin:0;font:400 15px/1.4 var(--R);letter-spacing:.04em;text-transform:uppercase}
+@media (max-width:899.9px){
+  .mdv-stats{grid-template-columns:minmax(0,1fr);gap:16px}
+}
+@media (max-width:600px){
+  .mdv-sum{gap:8px 14px;font-size:14px;margin-bottom:12px}
+  .mdv-tiles{gap:9px;max-width:none}.mdv-tiles li{flex-basis:calc((100% - 18px) / 3)}
+  .mdv-tot>span{display:none}.mdv-sum{gap:6px;flex-wrap:nowrap}
+  .mdv-pc{height:28px;gap:5px;padding-left:calc(9px - .06em)}.mdv-pc i{font-size:11px}.mdv-pc b{width:22px;height:22px;font-size:12px}.mdv-tot b{width:30px;height:30px;font-size:13px}
+  .mdv-d{padding:14px 14px 16px;border-radius:18px;position:relative}
+  .mdv-top{grid-template-columns:auto minmax(0,1fr);column-gap:14px;position:relative}
+  .mdv-x{position:absolute;top:10px;right:10px;width:32px;height:32px}
+  .mdv-top{position:static;margin-top:26px}
+  .mdv-face{width:92px}
+  .mdv-nm{font-size:20px;line-height:1.05;margin-bottom:6px}.mdv-yr{padding-right:34px;line-height:1.2}
+  .mdv-yr{font-size:11px;margin-bottom:5px}
+  .mdv-meta{font-size:13px;margin-bottom:7px}.mdv-bio{font-size:12px;margin-bottom:8px}.mdv-bio span:not(:last-child)::after{margin:0 6px}
+  .mdv-mgr{font-size:12.5px}.mdv-mgr span{font-size:11px}
+  .mdv-boxes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .mdv-boxes span{padding:10px 6px 10px;gap:3px}.mdv-boxes b{font-size:20px}.mdv-boxes small{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){.md-in,.mdv-d{transition:none;animation:none}}
+
+/* Super Dots board on iPad and phones (the Dot Pot board's sizes) */
+@media (max-width:899.9px){
+  .sd-grid{grid-template-columns:30px minmax(0,3fr) repeat(4,minmax(34px,1fr)) minmax(44px,1fr) minmax(50px,1fr) 18px;column-gap:8px}
+  .sd-main .c-team b{font-size:16px}
+  .sd-panel{padding:12px 16px 12px}
+  .sd-h1 img{margin-left:31px}
+}
+@media (max-width:600px){
+  .sd-h1{margin-bottom:16px}.sd-h1 img{height:auto;width:min(100%,300px);max-width:none;margin:0 auto}
+  .sd-panel{padding:8px 8px 8px;border-radius:18px;margin-bottom:36px}
+  .sd-bhd{flex-wrap:wrap;row-gap:10px}
+  .sd-bhd .md-h2{margin:4px 4px 0;font-size:17px}
+  .sd-pot{padding:9px calc(14px - .04em) 9px 14px;font-size:11px}
+  .sd-pot b{font-size:14px}
+  .sd-board .md-tip{margin:10px 4px 4px}
+  .sd-grid{grid-template-columns:16px minmax(0,1fr) repeat(4,26px) 30px;column-gap:6px}
+  .sd-grid>.c-chev,.sd-head>span:last-child,.sd-grid>.c-last{display:none}
+  .sd-head{padding:10px 6px 6px}
+  .sd-head .c-n{font-size:9px}
+  .pc{width:26px;height:26px;font-size:9px}
+  .sd-head .c-p.on::after,.sd-head .c-n.on::after{display:none}
+  .sd-head .c-p.on .pc{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+  .sd-main{padding:8px 6px;font-size:14px}
+  .sd-main .c-rk{font-size:14px}
+  .sd-main .c-team{gap:8px}
+  .sd-main .c-team b{font-size:14px}
+  .sd-av{width:30px;height:30px}
+  .sd-main .c-p{width:26px;height:26px;font-size:14px}
+  .sd-main .c-n{min-width:30px;height:30px;font-size:15px}
+  .sd-row+.sd-row::before{left:6px;right:6px}
+  .sd-more-in{padding:0 8px}
+  .sd-row.open .sd-more-in{padding-bottom:12px}
+}
+
+/* Super Dots in the medals view: each medal is the owner's animated dot (src/lib/medals.js superDot), the year and
+   the player's last name under it, on a white tile */
+.mdv-t:has(.mdv-dt){aspect-ratio:auto;border-radius:18px}
+.mdv-dt{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;height:100%;border:3px solid var(--panel);border-radius:18px;background:#fff;padding:12% 8% 10%}
+.mdv-dt .sdot{display:block;width:80%;height:auto;overflow:visible}
+.mdv-dy{margin-top:8px;font:400 15px/1 var(--R);letter-spacing:.04em}
+.mdv-dn{margin-top:5px;max-width:100%;font:600 11px/1.2 var(--M);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdv-t.on .mdv-dt{border-color:var(--pc)}
+@media (max-width:600px){.mdv-dy{font-size:13px;margin-top:6px}.mdv-dn{font-size:9.5px}}
+.mdv-t:has(.mdv-dt).on{box-shadow:none}
+
+/* owner (Dec 2026): a position pill on every tile, the full name; picking one stills the rest (the picked one hops) */
+.mdv-dt{position:relative}
+.mdv-dp{position:absolute;top:8px;left:8px;min-width:30px;height:18px;padding:0 calc(7px - .04em) 0 7px;box-sizing:border-box;border-radius:99px;background:var(--pc);color:#fff;display:grid;place-items:center;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.04em}
+.mdv-dn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;min-height:2.4em;text-align:center}
+[data-still] .sdot *{animation:none!important}
+/* the card: the dot on the right; no year line; manager and how he got him under a rule */
+.mdv-top{grid-template-columns:auto minmax(0,1fr) auto}
+.mdv-hd{display:flex;align-items:center;gap:36px}.mdv-hd>div{flex:0 1 auto;min-width:0}
+.mdv-br{display:none}
+.mdv-nm{margin:0 0 8px}
+.mdv-meta span{font:500 13px/1 var(--M);color:var(--mute)}
+.mdv-meta span::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#bababa;margin:0 10px 0 0;vertical-align:middle}
+.mdv-mgr{margin-top:12px;padding-top:10px;border-top:1px solid var(--panel);column-gap:8px}
+.mdv-mgr em{flex-basis:100%;font-size:13.5px}
+.mdv-cd{flex:none;width:128px;margin:-24px 0 -26px;line-height:0}
+.mdv-cd .sdot{display:block;width:100%;height:auto;overflow:visible}
+@media (max-width:899.9px){.mdv-cd{width:112px;margin:-20px 0 -22px}.mdv-hd{gap:24px}}
+@media (max-width:600px){
+  .mdv-dp{top:6px;left:6px;min-width:26px;height:16px;font-size:9px}
+  .mdv-dn{font-size:9.5px}
+  .mdv-top{grid-template-columns:auto minmax(0,1fr)}
+}
+
+/* ---- the player cards (owner's Dec 2026 mock-ups: Josh Allen / Christian McCaffrey) ----
+   Measured off the 216-wide mock-up, in card-width units (cqw): banner off the left edge, the Super Dot top right,
+   the drawing's gray box, first name, LAST NAME, the year between two rules in the position color.
+   5 across on desktop, 4 on iPad, 2 on phones. */
+.mdv-hint{margin:-6px 0 18px;text-align:center;font:500 12.5px/1.3 var(--M);color:var(--mute)}
+.mdv-pc.tot b{color:var(--ink)}
+.mdv-cards{--c:5;--g:16px;list-style:none;margin:0 auto;padding:0;max-width:1120px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}
+.mdv-cards>li{flex:0 0 calc((100% - (var(--c) - 1) * var(--g)) / var(--c));container-type:inline-size}
+.mdv-t:has(.mdc){aspect-ratio:auto;border-radius:18px;box-shadow:none!important}
+.mdc{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;background:#fff;border:3px solid #fff;border-radius:18px;overflow:hidden;padding:11cqw 0 8cqw;transition:border-color .2s}
+.mdv-t.on .mdc{border-color:var(--pc)}
+@media (hover:hover){.mdv-t:hover .mdc{border-color:var(--ink)}}
+.mdc-ban{align-self:flex-start;box-sizing:border-box;min-width:62cqw;max-width:66cqw;padding:3.7cqw 5cqw 3.5cqw 6.5cqw;border-radius:0 99px 99px 0;background:var(--pc);color:#fff;font:400 5.6cqw/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;text-align:center}
+.mdc-dot{position:absolute;top:1cqw;left:64cqw;width:34cqw;line-height:0}
+.mdc-dot .sdot{display:block;width:100%;height:auto;overflow:visible}
+.mdc>*{flex-shrink:0}
+.mdc-face{display:block;width:72cqw;margin-top:13.5cqw;line-height:0}
+.mdc-face img{display:block;width:130%;margin:-46.2% 0 0 -15%}
+.mdc-face.none,.mdv-face.none{aspect-ratio:1;background:var(--panel);border-radius:14%;display:grid;place-items:center;line-height:1}
+.mdc-face.none b,.mdv-face.none b{font:400 18cqw/1 var(--R);color:#a7a8aa}
+.mdc-fn{margin-top:6cqw;min-height:1em;font:500 8.4cqw/1 var(--M);letter-spacing:.03em;text-transform:uppercase}
+.mdc-ln{margin-top:1.5cqw;max-width:92cqw;font:400 min(12.5cqw, calc(118cqw / var(--n)))/1.05 var(--R);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.mdc-yr{display:flex;align-items:center;gap:3cqw;width:72cqw;margin-top:4cqw;font:400 5.8cqw/1 var(--R);letter-spacing:.04em}
+.mdc-yr::before,.mdc-yr::after{content:'';flex:1;height:1.3cqw;border-radius:1cqw;background:var(--pc)}
+.mdv.open .mdv-t:not(.on){opacity:.5}
+/* the player card under them: no position pill + dot pair on phones (the dot takes the pill's place, the position
+   is written out); iPad/desktop keep the pill and show the dot big on the right */
+.mdv-mdot,.mdv-pn{display:none}
+.mdv-meta .mdv-mdot::before{display:none}
+@media (max-width:1100px){.mdv-cards{--c:4}}
+@media (max-width:600px){
+  .mdv-cards{--c:2;--g:10px}
+  .mdc{border-radius:14px}
+  .mdv-cd,.mdv-meta .mdv-pos{display:none}
+  .mdv-mdot{display:block;width:34px;margin:-6px -4px -6px -6px;line-height:0}
+  .mdv-mdot .sdot{width:100%;height:auto;display:block;overflow:visible}
+  .mdv-pn{display:inline;font:500 11px/1 var(--M);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .mdv-meta{flex-wrap:wrap;row-gap:8px}
+  .mdv-meta{row-gap:3px;column-gap:8px}
+  .mdv-br{display:block;flex-basis:100%;height:0}
+  .mdv-meta .mdv-pn::before{display:none}
+  .mdv-pn{font-size:10.5px!important}
+  .mdv-meta>span:last-child{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+  .mdv-meta>span:last-child::before{margin-right:8px}
+  .mdv-bio{display:none}
+  .mdv-top{align-items:center}
+  .mdv-d .mdv-face{width:124px}
+  .mdv-mgr{margin-top:10px;padding-top:9px}
+}

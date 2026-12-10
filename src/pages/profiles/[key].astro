@@ -10,6 +10,7 @@ import { DATA_URL } from '../../data/pages.js';
 import { allMembers } from '../../data/members.js';
 import '../../styles/rivalry.css';
 import '../../styles/draft-profile.css';
+import '../../styles/medals.css';
 
 export function getStaticPaths() {
   return allMembers(season).map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
@@ -33,7 +34,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     <div class="s4-pop-sh" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="s4PopT">
       <div class="s4-pop-top">
         <div class="s4-pop-grab" aria-hidden="true"><i></i></div>
-        <div class="s4-pop-hd"><img class="s4-pop-av" id="s4PopAv" alt="" width="44" height="44"><h2 id="s4PopT"></h2><!-- the four drawers are one: a sliding switch moves between them (in line with the name; its own row on phones) --><div class="s4-pop-tabs" role="tablist" aria-label="Profile drawers"><i class="s4-pop-thumb" aria-hidden="true"></i>{[['shelf', 'SHELF'], ['draft', 'DRAFT'], ['rivalry', 'RIVALRY'], ['medals', 'MEDALS']].map(([k, l]) => <button type="button" role="tab" data-k={k} aria-selected="false">{l}</button>)}</div><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+        <div class="s4-pop-hd"><img class="s4-pop-av" id="s4PopAv" alt="" width="44" height="44"><h2 id="s4PopT"></h2><!-- the four drawers are one: a sliding switch moves between them (in line with the name; its own row on phones) --><div class="s4-pop-tabs" role="tablist" aria-label="Profile drawers"><i class="s4-pop-thumb" aria-hidden="true"></i>{[['shelf', 'SHELF'], ['draft', 'DRAFT'], ['rivalry', 'RIVALRY'], ['medals', 'BIG DOTS']].map(([k, l]) => <button type="button" role="tab" data-k={k} aria-selected="false">{l}</button>)}</div><button type="button" class="s4-pop-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
       </div>
       <div class="s4-pop-body" id="s4PopB"></div>
     </div>
@@ -43,6 +44,16 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { DATA_URL } from '../../data/pages.js';
   import { draftProfile } from '../../lib/draft-profile';
   import { rivalryProfile } from '../../lib/rivalry-profile';
+  import { medalsView, wireMedals } from '../../lib/medals.js';
+  import { liveDots } from '../../lib/super-dots.js';
+  // the widget's MEDALS button is called BIG DOTS on this site (owner, Dec 2026). profile-stats.html is shared with Wix,
+  // so the label is changed here once the widget has drawn it, not in the widget.
+  const relabel = () => document.querySelectorAll('g.pbtn').forEach((g) => {
+    const t = g.querySelector('text.lab');
+    if (t && t.textContent === 'MEDALS') { t.textContent = 'BIG DOTS'; g.setAttribute('aria-label', 'Big Dots'); }
+  });
+  relabel(); new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
+  import { MEDALS } from '../../data/league.js';
   const pop = document.getElementById('s4Pop')!, sh = pop.querySelector('.s4-pop-sh') as HTMLElement;
   const t = document.getElementById('s4PopT')!, body = document.getElementById('s4PopB')!;
   let last: Element | null = null, closing = 0;
@@ -80,7 +91,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   }
   // the draft profile: built from 440-data history/drafts.json + seasons.json (both cached)
   let draftData: Promise<[any, any] | null> | null = null;
-  const draftFor = (who: string) => (draftData = draftData || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any, any]) : null)).catch(() => null))
+  const draftFor = (who: string) => (draftData = draftData || Promise.all(['history/drafts.json', 'history/seasons.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)))).then((a) => (a[0] && a[1] ? (a as [any]) : null)).catch(() => null))
     .then((a) => (a ? draftProfile(who, a[0], a[1], ((window as any).S4_MEMBERS || []).map((m: any) => m.k)) : null));
   // the rivalry: 440-data rivalry/rivalries.json + history/matchups.json + scoreboard.json (live score in Rivalry Week)
   const rivalryFor = (who: string) => Promise.all(['rivalry/rivalries.json', 'history/matchups.json', 'scoreboard.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
@@ -89,11 +100,23 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
       return rivalryProfile(who, cfg, m.games || [], live, names, DATA_URL);
     });
+  // the medals: 440-data history/medals.json (pull_medal_stats.py; each medal's square + NFL player library face);
+  // the same view as a team's row on the Medals page
+  let medalData: Promise<[any] | null> | null = null;
+  const medalsFor = (who: string, nice: string) => (MEDALS.on ? (medalData = medalData || Promise.all(['history/medals.json'].map((f) => fetch(DATA_URL + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => (a[0] ? (a as [any]) : null))) : Promise.resolve(null))
+    .then((a) => {
+      if (!a) return null;
+      const names: Record<string, string> = {}; ((window as any).S4_MEMBERS || []).forEach((x: any) => { names[x.k] = x.n; });
+      const box = document.createElement('div');
+      box.innerHTML = medalsView(who, a[0], { base: DATA_URL, nameOf: (k: string) => (k ? names[k] || k.toUpperCase() : 'No team'), nice });
+      wireMedals(box); liveDots(box);
+      return box;
+    });
   const soon = (what: string) => `<p class="s4-pop-soon">${what} coming soon.</p>`;
 
   const tabs = Array.from(pop.querySelectorAll<HTMLElement>('.s4-pop-tabs button'));
   const thumb = pop.querySelector('.s4-pop-thumb') as HTMLElement;
-  const LABEL: Record<string, string> = { shelf: 'trophy shelf', draft: 'draft history', rivalry: 'rivalry', medals: 'medals' };
+  const LABEL: Record<string, string> = { shelf: 'trophy shelf', draft: 'draft history', rivalry: 'rivalry', medals: 'Big Dots' };
   let who = '', nice = '';
   const place = (k: string) => {                                    // the thumb slides under the picked tab
     const b = tabs.find((x) => x.dataset.k === k); if (!b) return;
@@ -109,6 +132,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     if (k === 'shelf') shelf(who, nice).then(fill);
     else if (k === 'draft') draftFor(who).then(fill);
     else if (k === 'rivalry') rivalryFor(who).then(fill);
+    else if (k === 'medals') medalsFor(who, nice).then(fill);
     else fill(null);
   }
   tabs.forEach((b) => b.addEventListener('click', () => { if (pop.dataset.kind !== b.dataset.k) openKind(b.dataset.k!); }));

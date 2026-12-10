@@ -81,6 +81,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   becomes a poll when the update is published (`polls.in_update`, migration 008) and
   app.js (`framePolls`) draws it into the slot as a small pick card. Those polls stay
   out of the Polls tab, the home page and notifications.
+  Member answers (`poll_options.member_key`): a List poll shows the face small inside the bar (`.ofc`); only Grid (or answer
+  images) gets the big picture square. Faces are <img> files (`face()`), so CSS that sizes a face must cover img, not just svg.
   Inbox marks: a post is NEW (pill; update week circle goes charcoal + mint) until
   you open it (`post_views`); a poll until you vote or it closes. Only the last 30
   days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
@@ -197,7 +199,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
-  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. MEDALS is empty for now. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
+  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. BIG DOTS (the widget's MEDALS button, relabeled by a MutationObserver in `[key].astro`; the widget is shared with Wix) = `medalsView` in
+  `src/lib/medals.js` + `src/styles/medals.css`: count pills (QB/RB/WR/TE + charcoal TOT), "Tap a card for his stats", player cards from the
+  owner's Josh Allen / CMC mock-ups (position banner, small animated dot top right, drawing in its gray box, first name, LAST NAME, year
+  between position-color rules; cqw units; 2 across phones, 4 iPad, 5 desktop); a tap opens the season under the cards (other cards
+  still + faded): face, name, meta, manager + pick; the big dot right after the name block (iPad/desktop); phones drop the bio line, put
+  the dot where the QB pill was (BUF, then QUARTERBACK · 2023 SEASON), X in the card corner; stat tiles = number in Rotundo over a Madefor
+  caps label. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), recolored to the position (`--dc`), each of a member's
+  medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. The /medals/ page
+  ("Super Dots") uses the same view. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
@@ -385,7 +395,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   playoff pool takes what's left; typing the dues turns it on, typing the pool turns it off), "Round dues to $5" switch (on by default; the dues number is centered in its box: frozen dues snap to a $5 step; unfrozen, the playoff pool
   moves by the smallest amount, from the pool you set, so the dues land on $5, with a note saying by how much; off = the old "Make it $X" button), playoff pool + 1st/2nd/3rd sliders (always
   100%; moving one shares the rest the way the other two were split; 2nd/3rd snap to $5, 1st takes the rest), season prizes (Weekly Bonus
-  $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out),
+  $ x bonuses paid, High Score $ x weeks, Dot Pot $ x positions x weeks, Squid, Thanksgiving 1st+2nd; switched-off features drop out), plus the commish's own prizes (`S.extra`: name typed in the row, $ x how many
+  paid, remove X; "+ Big Dot" adds $25 x 4 (a season-long dot per position: top QB/RB/WR/TE for the season; `SUPER`), "+ Add a prize" a blank one; colors from payouts.js `extraColor`: mint, charcoal,
+  gray; published as `extra: [{name, amt, n}]`, shown in the Payouts pop-up (a colored dot each), the Constitution's dues list + bar),
   bar + key in the profile money colors with the change from now, a "Make it $X" round-up. Starts from next season's agreed money (MONEY_2027 in
   src/data/constitution.js); the comparison (`now`) = DUES in src/data/league.js. Bottom: Save group (Save = keep on this device only,
   localStorage `dues-calc`, opens with it next time; Copy the breakdown; Start over from the plan / last year) and Publish group;

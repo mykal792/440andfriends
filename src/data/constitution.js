@@ -56,6 +56,7 @@ export const POTS = potsOf(MONEY);
 export const fromPayouts = (p) => ({
   season: p.season, dues: p.dues, teams: p.teams, playoffs: p.playoffs,
   bonus: { amt: p.bonus.amt, n: p.bonus.weeks }, high: { ...p.high }, dot: { ...p.dot }, squid: p.squid, tg: p.tg,
+  extra: p.extra || [],   // the commish's own prizes (Big Dot, ...): { name, amt, n }
 });
 // the money for the Constitution being signed: the published breakdown once its season has come, else MONEY
 export const pickMoney = (pub, season) => (pub && pub.season <= season ? fromPayouts(pub) : MONEY);
@@ -160,7 +161,7 @@ export function buildConstitution(MONEY) { const POTS = potsOf(MONEY); return {
       sections: [
         { art: 'dues', html:
           cl(1, P('The annual entry fee for participation in the 440 &amp; Friends Fantasy Football League is hereby established at Two Hundred Ten Dollars ($210.00 USD) per team. League dues shall be paid via PayPal prior to the commencement of the regular season. Any proposed increase to the annual league dues must be submitted for a league vote and approved prior to the commencement of the applicable fantasy season. No increase in league dues shall take effect during an active season. Unless otherwise approved by league vote, any increase in league dues shall be allocated to the League\'s playoff prize pool and bonus/Squid Game prize pools on an alternating basis. The allocation of league dues is as follows:'),
-            dash(`Playoff pool: ${usd(POTS.playoffs)}`, `Squid Game: ${usd(POTS.squid)}`, `Thanksgiving DraftKings: ${usd(POTS.tg)} (${usd(MONEY.tg[0])} to 1st, ${usd(MONEY.tg[1])} to 2nd)`, `Weekly Bonus pool: ${usd(POTS.bonus)}`, `Weekly High score: ${usd(POTS.high)}`, `The Dot Pot: ${usd(POTS.dot)}`)) },
+            dash(`Playoff pool: ${usd(POTS.playoffs)}`, `Squid Game: ${usd(POTS.squid)}`, `Thanksgiving DraftKings: ${usd(POTS.tg)} (${usd(MONEY.tg[0])} to 1st, ${usd(MONEY.tg[1])} to 2nd)`, `Weekly Bonus pool: ${usd(POTS.bonus)}`, `Weekly High score: ${usd(POTS.high)}`, `The Dot Pot: ${usd(POTS.dot)}`, ...(MONEY.extra || []).map((x) => `${x.name}: ${usd(x.amt * x.n)}`))) },
         { html: cl(2, P('Failure to submit league dues will result in suspension or removal from the league.')) },
       ],
     },
