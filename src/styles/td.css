@@ -248,14 +248,10 @@ body.td-bar .lc-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .tds .lock .tot b{font-size:28px;margin-top:4px}
 @media (max-width:600px){.tds .lock .tot{text-align:left}}
 @media (max-width:600px){.tds #tabs{gap:0}.tds #tabs button{flex:1 1 auto;padding:14px 2px 12px;font-size:11px;letter-spacing:.02em}.tds .lock:has(.tot){grid-template-columns:minmax(0,1fr) auto}.tds .lock .tot{text-align:right}.tds .lock .tot b{font-size:22px}}
-/* iPad + desktop header: title on one line, sub + switch under it on the left, the tile art to the right of
-   the title, taller than the text so it fills the room beside the switch (phones keep the two-line title + art) */
+/* iPad + desktop header: the phone layout (two-line title + art as one unit), smaller so it stays short,
+   with the subtitle and the switch under it on the left */
 @media (min-width:601px){
-  .tds .top{--ts:clamp(34px,4.6vw,58px);display:grid;grid-template-columns:auto auto 1fr;align-items:end;gap:0 calc(var(--ts)*.45)}
-  .tds .top>div:first-child,.tds .ttl{display:contents}
-  .tds .ttl h1{grid-column:1;grid-row:1;font-size:var(--ts);white-space:nowrap}
-  .tds .ttl h1 span{display:inline}
-  .tds .top .sub{grid-column:1;grid-row:2}
-  .tds .top .seg{grid-column:1;grid-row:3;justify-self:start;margin-top:16px}
-  .tds .ttl .art{grid-column:2;grid-row:1/4;align-self:center;height:calc(var(--ts) + 100px)}
+  .tds .top{display:block}
+  .tds .ttl{font-size:clamp(34px,3.4vw,42px)}
+  .tds .top .seg{margin-top:16px}
 }
