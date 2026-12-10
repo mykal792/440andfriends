@@ -305,7 +305,46 @@
   .mdv-dp{top:6px;left:6px;min-width:26px;height:16px;font-size:9px}
   .mdv-dn{font-size:9.5px}
   .mdv-top{grid-template-columns:auto minmax(0,1fr)}
-  /* phones: the dot is a badge on the drawing's bottom-right corner (same grid cell as the drawing) */
-  .mdv-face{grid-area:1/1}.mdv-id{grid-area:1/2}
-  .mdv-cd{grid-area:1/1;justify-self:end;align-self:end;width:50px;margin:0 -16px -12px 0;background:#fff;border-radius:50%;z-index:1}
+}
+
+/* ---- the player cards (owner's Dec 2026 mock-ups: Josh Allen / Christian McCaffrey) ----
+   Measured off the 216-wide mock-up, in card-width units (cqw): banner off the left edge, the Super Dot top right,
+   the drawing's gray box, first name, LAST NAME, the year between two rules in the position color.
+   5 across on desktop, 4 on iPad, 2 on phones. */
+.mdv-hint{margin:-6px 0 18px;text-align:center;font:500 12.5px/1.3 var(--M);color:var(--mute)}
+.mdv-pc.tot b{color:var(--ink)}
+.mdv-cards{--c:5;--g:16px;list-style:none;margin:0 auto;padding:0;max-width:1120px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}
+.mdv-cards>li{flex:0 0 calc((100% - (var(--c) - 1) * var(--g)) / var(--c));container-type:inline-size}
+.mdv-t:has(.mdc){aspect-ratio:auto;border-radius:18px;box-shadow:none!important}
+.mdc{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;background:#fff;border:3px solid #fff;border-radius:18px;overflow:hidden;padding:11cqw 0 8cqw;transition:border-color .2s}
+.mdv-t.on .mdc{border-color:var(--pc)}
+@media (hover:hover){.mdv-t:hover .mdc{border-color:var(--ink)}}
+.mdc-ban{align-self:flex-start;box-sizing:border-box;min-width:62cqw;max-width:66cqw;padding:3.7cqw 5cqw 3.5cqw 6.5cqw;border-radius:0 99px 99px 0;background:var(--pc);color:#fff;font:400 5.6cqw/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;text-align:center}
+.mdc-dot{position:absolute;top:1cqw;left:64cqw;width:34cqw;line-height:0}
+.mdc-dot .sdot{display:block;width:100%;height:auto;overflow:visible}
+.mdc>*{flex-shrink:0}
+.mdc-face{display:block;width:72cqw;margin-top:13.5cqw;line-height:0}
+.mdc-face img{display:block;width:130%;margin:-46.2% 0 0 -15%}
+.mdc-face.none,.mdv-face.none{aspect-ratio:1;background:var(--panel);border-radius:14%;display:grid;place-items:center;line-height:1}
+.mdc-face.none b,.mdv-face.none b{font:400 18cqw/1 var(--R);color:#a7a8aa}
+.mdc-fn{margin-top:6cqw;min-height:1em;font:500 8.4cqw/1 var(--M);letter-spacing:.03em;text-transform:uppercase}
+.mdc-ln{margin-top:1.5cqw;max-width:92cqw;font:400 min(12.5cqw, calc(118cqw / var(--n)))/1.05 var(--R);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.mdc-yr{display:flex;align-items:center;gap:3cqw;width:72cqw;margin-top:4cqw;font:400 5.8cqw/1 var(--R);letter-spacing:.04em}
+.mdc-yr::before,.mdc-yr::after{content:'';flex:1;height:1.3cqw;border-radius:1cqw;background:var(--pc)}
+.mdv.open .mdv-t:not(.on){opacity:.5}
+/* the player card under them: no position pill + dot pair on phones (the dot takes the pill's place, the position
+   is written out); iPad/desktop keep the pill and show the dot big on the right */
+.mdv-mdot,.mdv-pn{display:none}
+.mdv-meta .mdv-mdot::before{display:none}
+@media (max-width:1100px){.mdv-cards{--c:4}}
+@media (max-width:600px){
+  .mdv-cards{--c:2;--g:10px}
+  .mdc{border-radius:14px}
+  .mdv-cd,.mdv-meta .mdv-pos{display:none}
+  .mdv-mdot{display:block;width:34px;margin:-6px -4px -6px -6px;line-height:0}
+  .mdv-mdot .sdot{width:100%;height:auto;display:block;overflow:visible}
+  .mdv-pn{display:inline;font:500 13px/1 var(--M);color:var(--mute)}
+  .mdv-meta{flex-wrap:wrap;row-gap:8px}
+  .mdv-meta>span:last-child{flex-basis:100%}
+  .mdv-meta>span:last-child::before{display:none}
 }
