@@ -14,7 +14,7 @@ import starRaw from './icons/high-score-star.svg?raw';
 import { DATA_URL } from '../data/pages.js';
 import { BONUS, SQUID, DOT_POT } from '../data/league.js';
 import season0 from '../data/live/season.json';
-import { fetchPayouts } from '../lib/payouts.js';
+import { fetchPayouts, extraColor } from '../lib/payouts.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../lib/supabase-config.js';
 
 // the commish's published payouts (Settings > Commissioner > Dues calculator) win once their season has started
@@ -49,6 +49,8 @@ const rows = [
   DOT_POT.on && { k: 'dot', dots: DOT_POT.positions, name: 'Dot Pot', note: `${DOT_POT.positions.join(', ')} top starter each week`, amt: `<span data-po="dot">${money(dotValue)}</span>`, per: 'a dot' },
   perMove != null && { k: 'dk', art: uid(dkRaw, 'po-dk-'), name: 'DraftKings', note: `${cents(perMove)} a waiver move`, amt: `<span data-po="dk">${money(moves0 * perMove)}</span>`, per: 'so far',
     live: `<b data-po="moves">${moves0}</b> moves this season` },
+  // the commish's own prizes from the published breakdown (Super Dots, ...)
+  ...(pub?.extra || []).map((x, i) => ({ k: 'x', dots: [extraColor(i)], name: x.name, note: `${x.n} paid a season`, amt: money(x.amt), per: 'each' })),
 ].filter(Boolean);
 const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
 ---
@@ -75,7 +77,7 @@ const POS = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c' };
       <ul class="po-rows">
         {rows.map((r) => (
           <li class={`po-r po-${r.k}`}>
-            {r.dots ? <span class="po-ic po-dots">{r.dots.map((p) => <i style={`background:${POS[p] || '#bababa'}`}></i>)}</span> : <span class="po-ic" set:html={r.art}></span>}
+            {r.dots ? <span class="po-ic po-dots">{r.dots.map((p) => <i style={`background:${POS[p] || (p.startsWith('#') ? p : '#bababa')}`}></i>)}</span> : <span class="po-ic" set:html={r.art}></span>}
             <span class="po-nm"><b>{r.name}</b><small>{r.note}</small>{r.live && <em set:html={r.live}></em>}</span>
             <span class="po-amt"><b set:html={r.amt}></b>{r.per && <small>{r.per}</small>}</span>
           </li>

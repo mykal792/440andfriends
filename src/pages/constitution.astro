@@ -7,7 +7,7 @@ import season from '../data/live/season.json';
 import seasons from '../data/live/seasons.json';
 import cats from '../data/live/bonus-categories.json';
 import { CONSTITUTION, buildConstitution, pickMoney, potsOf } from '../data/constitution.js';
-import { fetchPayouts } from '../lib/payouts.js';
+import { fetchPayouts, extraColor } from '../lib/payouts.js';
 import { applyEdits, fetchEdits } from '../lib/constitution-text.js';
 import { allMembers, FULL_NAMES, NEW_MEMBERS } from '../data/members.js';
 import { COMMISH, DOT_POT } from '../data/league.js';
@@ -59,6 +59,7 @@ const weekArt = (wk) => uid(catIcons[`../components/bonus-art/week-${wk}-icon.sv
 const DUES = [
   { k: 'Playoffs', amt: POTS.playoffs, c: '#2eb57b' }, { k: 'Weekly Bonus', amt: POTS.bonus, c: '#ed402e' }, { k: 'Dot Pot', amt: POTS.dot, c: '#f6c835' },
   { k: 'High Score', amt: POTS.high, c: '#0c9bd7' }, { k: 'Squid Game', amt: POTS.squid, c: '#fb287e' }, { k: 'Thanksgiving DK', amt: POTS.tg, c: '#f4862c' },
+  ...(MONEY.extra || []).map((x, i) => ({ k: x.name, amt: x.amt * x.n, c: extraColor(i) })),
 ];
 const duesTotal = DUES.reduce((a, d) => a + d.amt, 0);
 const money = (n) => `$${n.toLocaleString('en-US')}`;
