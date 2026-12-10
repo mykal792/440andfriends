@@ -202,10 +202,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. BIG DOTS (the widget's MEDALS button, relabeled by a MutationObserver in `[key].astro`; the widget is shared with Wix) = `medalsView` in
   `src/lib/medals.js` + `src/styles/medals.css`: count pills (QB/RB/WR/TE + charcoal TOT), "Tap a card for his stats", player cards from the
   owner's Josh Allen / CMC mock-ups (position banner, small animated dot top right, drawing in its gray box, first name, LAST NAME, year
-  between position-color rules; cqw units; 2 across phones, 4 iPad, 5 desktop); a tap opens the season under the cards (other cards
-  still + faded): face, name, meta, manager + pick; the big dot right after the name block (iPad/desktop); phones drop the bio line, put
-  the dot where the QB pill was (BUF, then QUARTERBACK · 2023 SEASON), X in the card corner; stat tiles = number in Rotundo over a Madefor
-  caps label. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), recolored to the position (`--dc`), each of a member's
+  between position-color rules; cqw units; 2 across phones, 4 iPad, 5 desktop); a tap takes over the view (class `full`: counts, hint and cards step aside so the
+  player shows once; "All Big Dots" back button returns to the same scroll spot, ◀ ▶ "N of M" steps through his others): face, name, meta,
+  manager + pick; the big dot right after the name block (iPad/desktop); phones drop the bio line, put the dot where the QB pill was (BUF,
+  then QUARTERBACK · 2023 SEASON); stat tiles = number in Rotundo over a Madefor caps label, Fantasy 4 + season 8 (`seasonFull`, per-game
+  line under). The banner sits flush with the card's left edge (the card's edge is drawn on top by ::after). Card dots are `calm` (still:
+  one hello hop when shown, then only when played with); super-dots.js `poke`: tap = hop, quick taps go higher (3rd flips), press and hold
+  = squash then a big flipping hop, mouse over = glance + blink; a tap on a dot never opens the card. Only the big dot moves on its own. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), recolored to the position (`--dc`), each of a member's
   medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. The /medals/ page
   ("Super Dots") uses the same view. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,

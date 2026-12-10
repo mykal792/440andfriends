@@ -121,6 +121,21 @@ export function seasonStats(m) {
   if (m.pos === 'RB') return [['Rush yards', num(m.rush_yds)], ['Rush TD', num(m.rush_td)], ['Rec yards', num(m.rec_yds)], ['Rec TD', num(m.rec_td)]];
   return [['Targets', num(m.tgt)], ...rec];
 }
+// the full-page view's season numbers: [label, value, under it] (under = per game, or a rate)
+export function seasonFull(m) {
+  const g = +m.g || 0, pg = (v, d = 1) => (g && v != null && Number.isFinite(+v) ? `${num(+v / g, +v / g >= 100 ? 0 : d)} a game` : '');
+  const rate = (a, b, d = 1) => (b ? num(a / b, d) : '—');
+  const pct = (a, b) => (b ? `${num((100 * a) / b, 1)}%` : '—');
+  const rush = [['Rush yards', num(m.rush_yds), pg(m.rush_yds)], ['Rush TD', num(m.rush_td), pg(m.rush_td, 2)]];
+  if (m.pos === 'QB') return [['Pass yards', num(m.pass_yds), pg(m.pass_yds)], ['Pass TD', num(m.pass_td), pg(m.pass_td)],
+    ['Interceptions', num(m.int), pg(m.int)], ['Completions', pct(m.pass_cmp, m.pass_att), m.pass_att ? `${num(m.pass_cmp)} of ${num(m.pass_att)}` : ''],
+    ...rush, ['Carries', num(m.rush_att), pg(m.rush_att)], ['Fumbles lost', num(m.fum_lost), '']];
+  if (m.pos === 'RB') return [...rush, ['Carries', num(m.rush_att), pg(m.rush_att)], ['Yards a carry', rate(m.rush_yds, m.rush_att), ''],
+    ['Receptions', num(m.rec), pg(m.rec)], ['Rec yards', num(m.rec_yds), pg(m.rec_yds)], ['Rec TD', num(m.rec_td), pg(m.rec_td, 2)], ['Targets', num(m.tgt), pg(m.tgt)]];
+  return [['Rec yards', num(m.rec_yds), pg(m.rec_yds)], ['Rec TD', num(m.rec_td), pg(m.rec_td, 2)], ['Receptions', num(m.rec), pg(m.rec)],
+    ['Targets', num(m.tgt), pg(m.tgt)], ['Catch rate', pct(m.rec, m.tgt), ''], ['Yards a catch', rate(m.rec_yds, m.rec), ''],
+    ['Rush yards', num(m.rush_yds), pg(m.rush_yds)], ['Fumbles lost', num(m.fum_lost), '']];
+}
 export const fantasyLine = (m) => [['Points', num(m.pts, 1)], ['Games', num(m.g)], ['Per game', m.pts != null && m.g ? num(m.pts / m.g, 1) : '—'], ['Finished', m.finish ? `${m.pos}${m.finish}` : '—']];
 export const howLine = (m, nameOf) => m.how === 'draft' ? `Drafted round ${m.round}, pick ${m.pick}`
   : m.how === 'commish' ? `Commish's call${m.drafted_by ? ` (drafted by ${cap(nameOf(m.drafted_by))})` : ', not drafted'}`
@@ -138,7 +153,7 @@ const playerFace = (m, base, cls) => (m.face ? `<span class="${cls}"><img src="$
   : `<span class="${cls} none"><b>${esc(String(m.player).split(/\s+/).map((w) => w[0]).join('').slice(0, 2))}</b></span>`);
 const playerCard = (m, base) => {
   const w = String(m.player).trim().split(/\s+/), first = w.length > 1 ? w[0] : '', last = w.length > 1 ? w.slice(1).join(' ') : w[0];
-  return `<span class="mdc" style="--pc:${POS_COLOR[m.pos]}"><span class="mdc-ban">${esc(POS_NAME[m.pos] || m.pos)}</span><span class="mdc-dot">${superDot(m)}</span>`
+  return `<span class="mdc" style="--pc:${POS_COLOR[m.pos]}"><span class="mdc-ban">${esc(POS_NAME[m.pos] || m.pos)}</span><span class="mdc-dot">${superDot(m, 'sdot calm')}</span>`
     + `${playerFace(m, base, 'mdc-face')}<span class="mdc-fn">${esc(first)}</span><span class="mdc-ln" style="--n:${Math.max(6, last.length)}">${esc(last)}</span>`
     + `<span class="mdc-yr">${m.year}</span></span>`;
 };
@@ -151,10 +166,14 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   // the counts: one pill per position + TOT in charcoal, and a line saying the cards open
   const sum = `<div class="mdv-sum">${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}<span class="mdv-pc tot" style="--pc:#333"><i>TOT</i><b>${mine.length}</b></span></div><p class="mdv-hint">Tap a card for his stats</p>`;
   const tiles = `<ol class="mdv-cards">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${playerCard(m, base)}</button></li>`).join('')}</ol>`;
+  const arrow = (d) => `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${d > 0 ? 'M2 1.6Q2 .4 3 1l5.4 4.2q.8.8 0 1.6L3 11Q2 11.6 2 10.4Z' : 'M8 1.6Q8 .4 7 1L1.6 5.2q-.8.8 0 1.6L7 11q1 .6 1-.6Z'}" fill="currentColor"/></svg>`;
   const detail = mine.map((m, i) => {
-    const box = ([l, v]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small></span>`;
-    const dot = superDot(m);
-    return `<section class="mdv-d" data-i="${i}" hidden aria-label="${esc(m.player)}, ${m.year}">
+    const box = ([l, v, u]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small>${u ? `<em>${esc(u)}</em>` : ''}</span>`;
+    const fan = [['Points', num(m.pts, 1), ''], ['Per game', m.pts != null && m.g ? num(m.pts / m.g, 1) : '—', ''], ['Games', num(m.g), ''], ['Finished', m.finish ? `${m.pos}${m.finish}` : '—', '']];
+    const dot = superDot(m, 'sdot');
+    return `<section class="mdv-d" data-i="${i}" hidden aria-label="${esc(m.player)}, ${m.year}" style="--pc:${POS_COLOR[m.pos]}">
+      <div class="mdv-bar"><button type="button" class="mdv-back">${arrow(-1)}<span>All Big Dots</span></button>
+        ${mine.length > 1 ? `<span class="mdv-step"><button type="button" class="mdv-go" data-go="${(i + mine.length - 1) % mine.length}" aria-label="Previous">${arrow(-1)}</button><span>${i + 1} of ${mine.length}</span><button type="button" class="mdv-go" data-go="${(i + 1) % mine.length}" aria-label="Next">${arrow(1)}</button></span>` : ''}</div>
       <div class="mdv-top">
         ${playerFace(m, base, 'mdv-face')}
         <div class="mdv-id">
@@ -165,35 +184,41 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
           </div>${dot ? `<span class="mdv-cd">${dot}</span>` : ''}</div>
           <p class="mdv-mgr"><span>Manager</span><b>${esc(nameOf(m.who))}</b><em>${esc(howLine(m, nameOf))}</em></p>
         </div>
-        <button type="button" class="mdv-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
       <div class="mdv-stats">
-        <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fantasyLine(m).map(box).join('')}</div></div>
-        <div class="mdv-g"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonStats(m).map(box).join('')}</div></div>
+        <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fan.map(box).join('')}</div></div>
+        <div class="mdv-g"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
       </div>
     </section>`;
   }).join('');
   return `<div class="mdv">${sum}${tiles}<div class="mdv-p">${detail}</div></div>`;
 }
-// tap a square: open that season's profile under the squares (tap again or X closes it)
+// tap a card: his season takes over the view (the cards, counts and hint step aside, so he isn't shown twice);
+// Back returns to the cards where you were; the arrows step through the member's other Big Dots in place.
+const scroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; };
 export function wireMedals(root) {
   if (!root || root.dataset.mdv) return;
   root.dataset.mdv = '1';
-  root.addEventListener('click', (e) => {
-    const t = e.target.closest('.mdv-t, .mdv-x');
-    if (!t || !root.contains(t)) return;
-    const v = t.closest('.mdv');
-    const i = t.classList.contains('mdv-x') || t.getAttribute('aria-expanded') === 'true' ? null : t.dataset.i;
-    v.querySelectorAll('.mdv-t').forEach((x) => { const on = x.dataset.i === i; x.classList.toggle('on', on); x.setAttribute('aria-expanded', String(on)); });
-    v.classList.toggle('open', i != null);
-    v.querySelectorAll('.mdv-t').forEach((x) => {
-      const still = i != null && x.dataset.i !== i;
-      x.toggleAttribute('data-still', still);
-      x.querySelectorAll('svg.sdot').forEach((sv) => { if (still) { sv.pauseAnimations?.(); sv.setCurrentTime?.(0); } else sv.unpauseAnimations?.(); });
-    });
+  const show = (v, i) => {
+    v.classList.toggle('full', i != null);
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
-    if (i == null) { if (t.classList.contains('mdv-x')) v.querySelector('.mdv-t')?.focus({ preventScroll: true }); return; }
-    const d = v.querySelector(`.mdv-d[data-i="${i}"]`), r = d.getBoundingClientRect();
-    if (r.bottom > innerHeight - 20 || r.top < 60) d.scrollIntoView({ behavior: 'smooth', block: r.height > innerHeight * 0.8 ? 'start' : 'nearest' });
+  };
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('.mdv-t, .mdv-back, .mdv-go');
+    if (!t || !root.contains(t)) return;
+    const v = t.closest('.mdv'), sc = scroller(v);
+    if (t.matches('.mdv-t')) {
+      v.dataset.y = String(sc.scrollTop); v.dataset.from = t.dataset.i;
+      show(v, t.dataset.i);
+      v.scrollIntoView({ block: 'start' });
+      v.querySelector('.mdv-d:not([hidden]) .mdv-back')?.focus({ preventScroll: true });
+    } else if (t.matches('.mdv-go')) {
+      show(v, t.dataset.go);
+      v.querySelector(`.mdv-d[data-i="${t.dataset.go}"] .mdv-go[aria-label="${t.getAttribute('aria-label')}"]`)?.focus({ preventScroll: true });
+    } else {
+      show(v, null);
+      sc.scrollTop = +(v.dataset.y || 0);
+      v.querySelector(`.mdv-t[data-i="${v.dataset.from || 0}"]`)?.focus({ preventScroll: true });
+    }
   });
 }
