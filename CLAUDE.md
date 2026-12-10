@@ -202,8 +202,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
   Both made by 440-data `make_song_files.py` (re-run it after adding/changing a song). The
-  widget turns the rule under the team name into a progress bar with a football. One
-  player for the site, so it can later keep playing across pages.
+  widget turns the rule under the team name into a progress bar with a football. The hand-over
+  never pauses anything: the full song runs silent next to the intro, its speed is nudged until
+  the two line up, then only the volume flips (a 0.0001 "whisper", not mute/0: Chrome stalls ~50ms
+  when a muted element is turned back on = the old skip; iOS can't set volume, so mute there).
+  `src/lib/song-player.js` (every page, from Base.astro) keeps it playing across pages: a mini player
+  bottom-left (face, name, song title rolling if long, bar, play/pause, X; hidden on that member's
+  own profile and while a drawer/dialog locks the page). While a song PLAYS, a tap on a site link
+  opens the new page in a full-screen frame over the current one (`window.S4Shell`; address bar +
+  title follow the frame, back/forward work); pages in the frame use the outer page's S4Song, so a
+  team song tapped anywhere takes over. A paused song is kept per tab (sessionStorage `s4-song`)
+  and comes back paused on the next page. Code that changes page itself uses `window.S4Go(url)`.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
   drawn from data instead) under the confetti GIF, all content 960px wide (grid names in Laro Soft Medium,
@@ -300,7 +309,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`; both boxes open together, rows 54px min, boxes stretched to one height): the category (440-data
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
-  scoreboard's archive; weeks before 13 of 2026 saved only the category's top 3; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
+  scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
   top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
   phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
