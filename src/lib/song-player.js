@@ -10,6 +10,9 @@
 // tapped on any page takes over the player. Back / forward work as usual.
 // A PAUSED song needs no frame: it's saved per tab (sessionStorage 's4-song') and set up
 // again, paused at the same spot, on the next page.
+// 440 Radio (song.js radio/next): any [data-radio] button starts it (the header's radio button on
+// iPad/desktop, an item in the avatar menu everywhere; members only); the mini player then shows a RADIO tag
+// and a next button. No page of its own.
 import './song.js';
 import { DATA_URL } from '../data/pages.js';
 
@@ -31,6 +34,25 @@ function sitePage(a, e) {
   if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return null;
   if (/\.(?!html?$)[a-z0-9]{2,5}$/i.test(u.pathname)) return null;           // files (.txt, .svg, ...)
   return u;
+}
+
+// ---- 440 Radio buttons (every page, in the frame too) ----
+if (window.S4Song) {
+  const R = window.S4Song;
+  const mark = (st) => document.querySelectorAll('[data-radio]').forEach((b) => {
+    const on = !!st.radio, pl = on && st.playing;
+    b.classList.toggle('s4-r-on', on); b.classList.toggle('s4-r-pl', pl);
+    b.setAttribute('aria-pressed', pl ? 'true' : 'false');
+    const sh = b.querySelector('[data-radio-short]'); if (sh) sh.textContent = pl ? 'Pause radio' : on ? 'Play radio' : '440 Radio';
+    const lb = b.querySelector('[data-radio-label]'); if (lb) lb.textContent = on && st.who ? (pl ? 'Now playing: ' : 'Paused: ') + ((window.S4_PROFILE_NAMES || {})[st.who] || st.who) : 'Shuffle every team song';
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-radio]'); if (!b) return;
+    e.preventDefault(); R.radio();
+    // started from the avatar menu: close it so the player shows
+    const um = b.closest('.s4-umenu'); if (um) { um.hidden = true; document.getElementById('s4MeBtn')?.setAttribute('aria-expanded', 'false'); }
+  });
+  R.on(mark);
 }
 
 if (shellParent) {
@@ -55,12 +77,13 @@ if (shellParent) {
   // ---- the outer page: the mini player, saving a paused song, the frame ---------------
   const KEY = 's4-song';
   let frame = null, here = { profile: window.S4_PROFILE || null, modal: false };
-  try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (v && v.who && !S.state().who) S.cue(v.who, v.t, v.dur, v.track); } catch (e) {}
+  try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (v && v.who && !S.state().who) S.cue(v.who, v.t, v.dur, v.track, v.radio); } catch (e) {}
 
   const songName = (k) => S.titleFor(k).then((n) => (n || 'Team song').replace('  ·  ', ' · '));
 
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/></svg>';
+  const NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 6.6v10.8c0 .8.9 1.3 1.6.8l8-5.4c.6-.4.6-1.3 0-1.7l-8-5.4c-.7-.4-1.6 0-1.6.9z" fill="currentColor"/><rect x="16" y="5.5" width="3.2" height="13" rx="1.4" fill="currentColor"/></svg>';
   const X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const css = document.createElement('style');
   css.textContent = `
@@ -83,6 +106,16 @@ if (shellParent) {
 .s4-mp-bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:#333}
 .s4-mp-pp{flex:none;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:#333;color:#8aebc1;display:grid;place-items:center}
 .s4-mp-pp svg{width:22px;height:22px}
+.s4-mp-tag{display:none;flex:none;margin-right:6px;padding:2px calc(6px - .06em) 3px 6px;border-radius:999px;background:#333;color:#8aebc1;font:400 9px/1 var(--display);letter-spacing:.06em;vertical-align:1px}
+.s4-mp.s4-mp-r .s4-mp-tag{display:inline-block}
+@media (min-width:768px){.s4-mp.s4-mp-r{width:356px}}
+.s4-mp-nm{display:flex;align-items:center}
+.s4-mp-nm b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.s4-mp-nx{display:none;flex:none;width:32px;height:32px;margin-left:-4px;border-radius:50%;border:0;padding:0;background:none;color:#333;place-items:center;transition:background .2s}
+.s4-mp.s4-mp-r .s4-mp-nx{display:grid}
+.s4-mp-nx svg{width:20px;height:20px}
+@media (hover:hover){.s4-mp-nx:hover{background:#8aebc1}}
+.s4-mp-nx:focus-visible,.s4-mp-pp:focus-visible,.s4-mp-x:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
 .s4-mp-x{flex:none;width:28px;height:28px;border-radius:50%;border:0;padding:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center}
 .s4-mp-x svg{width:11px;height:11px}
 @media (max-width:767px){
@@ -90,6 +123,8 @@ if (shellParent) {
   .s4-mp-av{width:40px;height:40px}
   .s4-mp-nm{font-size:13px}
   .s4-mp-pp{width:38px;height:38px}
+  .s4-mp-nx{width:30px;height:30px;margin-left:-3px}
+  .s4-mp-x{width:26px;height:26px}
 }
 .s4-shell-f{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;background:#fff;opacity:0;pointer-events:none}
 html.s4-shell,html.s4-shell body{overflow:hidden!important;height:100%}
@@ -101,11 +136,12 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
   const el = document.createElement('div');
   el.className = 's4-mp'; el.hidden = true;
   el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Team song player');
-  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><div class="s4-mp-tx"><a class="s4-mp-nm"></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button>`;
+  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button>`;
   document.body.append(el);
   const av = el.querySelector('.s4-mp-av'), img = av.querySelector('img'), nm = el.querySelector('.s4-mp-nm'), sg = el.querySelector('.s4-mp-sg');
   const bar = el.querySelector('.s4-mp-bar'), fill = bar.querySelector('i'), pp = el.querySelector('.s4-mp-pp');
   nm.style.color = 'inherit'; nm.style.textDecoration = 'none';
+  el.querySelector('.s4-mp-nx').addEventListener('click', () => S.next());
   pp.addEventListener('click', () => { const w = S.state().who; if (w) S.toggle(w); });
   el.querySelector('.s4-mp-x').addEventListener('click', () => { S.close(); try { sessionStorage.removeItem(KEY); } catch (e) {} });
   bar.addEventListener('click', (e) => {
@@ -122,7 +158,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
         const href = BASE + 'profiles/' + st.who + '/';
         av.href = href; nm.href = href;
         img.src = DATA_URL + 'avatars/' + encodeURIComponent(st.who) + '.svg';
-        nm.textContent = (window.S4_PROFILE_NAMES || {})[st.who] || st.who;
+        nm.querySelector('b').textContent = (window.S4_PROFILE_NAMES || {})[st.who] || st.who;
         sg.textContent = ''; sg.classList.remove('run');
         songName(st.who).then((n) => {
           if (shown !== tid) return;
@@ -135,15 +171,17 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
         });
       }
     }
+    el.classList.toggle('s4-mp-r', !!st.radio);
+    el.setAttribute('aria-label', st.radio ? '440 Radio' : 'Team song player');
     if (st.playing !== isOn) { isOn = st.playing; pp.innerHTML = isOn ? PAUSE : PLAY; pp.setAttribute('aria-label', isOn ? 'Pause' : 'Play'); }
     fill.style.width = (st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0) + '%';
     // hidden: no song, on that member's own profile (its header has the player), or a full-screen pop-up is open
-    el.hidden = !st.who || here.profile === st.who || here.modal;
+    el.hidden = !st.who || (here.profile === st.who && !st.radio) || here.modal;
     // remember it for the next page (a paused song comes back there, paused)
     const now = Date.now();
     if (now - saved > 1000 || !st.playing) {
       saved = now;
-      try { if (st.who) sessionStorage.setItem(KEY, JSON.stringify({ who: st.who, t: st.t, dur: st.dur, track: S.track() })); else sessionStorage.removeItem(KEY); } catch (e) {}
+      try { if (st.who) sessionStorage.setItem(KEY, JSON.stringify({ who: st.who, t: st.t, dur: st.dur, track: S.track(), radio: S.radioState?.() || null })); else sessionStorage.removeItem(KEY); } catch (e) {}
     }
   };
   S.on(draw);

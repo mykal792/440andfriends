@@ -25,6 +25,12 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 // the wordmark: same artwork cropped to the text + banner (ids dropped, it's a copy)
 const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').replace(/ id="lg-[a-z]"/g, '')
   .replace('<svg', '<svg role="img" aria-label="440 &amp; Friends Fantasy Football League"');
+const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.6 3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="2.8" y="7.6" width="18.4" height="12.6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="13.9" r="3" fill="currentColor"/><path d="M14.2 11.8h3.8M14.2 15.9h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const UI = {
+  profile: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20.2c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.04 5.38 L10.28 3.17 L13.72 3.17 L13.96 5.38 L15.29 5.94 L17.03 4.54 L19.46 6.97 L18.06 8.71 L18.62 10.04 L20.83 10.28 L20.83 13.72 L18.62 13.96 L18.06 15.29 L19.46 17.03 L17.03 19.46 L15.29 18.06 L13.96 18.62 L13.72 20.83 L10.28 20.83 L10.04 18.62 L8.71 18.06 L6.97 19.46 L4.54 17.03 L5.94 15.29 L5.38 13.96 L3.17 13.72 L3.17 10.28 L5.38 10.04 L5.94 8.71 L4.54 6.97 L6.97 4.54 L8.71 5.94Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 12h9M16.8 8.6 20.2 12l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
 ---
 <header class="s4-hdr s4-sub" id="s4-hdr">
   <div class="s4-hdr-bg" aria-hidden="true"></div>
@@ -44,15 +50,16 @@ const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').repl
           <a class="s4-nf" href={href('settings')}>Alert and email settings</a>
         </div>
         <div class="s4-umenu" id="s4UMenu" hidden>
-          <a class="s4-label" href={href('profiles')}>Profile</a>
-          <a class="s4-label" href={href('updates')}>Updates</a>
-          <a class="s4-label" href={href('settings')}>Settings</a>
-          <button class="s4-label" type="button" id="s4Out">Log out</button>
+          <a class="s4-label" href={href('profiles')}><span class="s4-ui" set:html={UI.profile} />Profile</a>
+          <button class="s4-label" type="button" data-radio aria-pressed="false"><span class="s4-ui" set:html={RADIO} /><span data-radio-short>440 Radio</span></button>
+          <a class="s4-label" href={href('settings')}><span class="s4-ui" set:html={UI.gear} />Settings</a>
+          <button class="s4-label" type="button" id="s4Out"><span class="s4-ui" set:html={UI.out} />Log out</button>
         </div>
       </div>
     </div>
     <div class="s4-logo" set:html={logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
+      <button class="s4-radio s4-press" type="button" data-radio aria-label="440 Radio: shuffle every team song" title="440 Radio" aria-pressed="false"><span set:html={RADIO} /></button>
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
       <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
     </div>
@@ -135,6 +142,14 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr .s4-login .s4-tri{flex:none;width:0;height:0;border-left:8px solid var(--ink);border-block:6px solid transparent}
 .s4-hdr .s4-ryder{display:block;width:clamp(74px,7vw,96px)}
 .s4-hdr .s4-ryder svg{width:100%;height:auto;display:block}
+/* 440 Radio (src/lib/song-player.js wires every [data-radio]): a round button before the flag on
+   iPad/desktop, and an item in the avatar menu (the only way in on phones). Not a page: it starts the mini player. */
+.s4-hdr .s4-radio{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s}
+.s4-hdr .s4-radio>span{display:block;width:24px;height:24px}
+.s4-hdr .s4-radio svg{display:block;width:100%;height:100%}
+.s4-hdr:not(.s4-in) .s4-radio{display:none}   /* members only */
+.s4-hdr .s4-radio.s4-r-pl{background:var(--ink);color:var(--mint)}
+@media (hover:hover){.s4-hdr .s4-radio:hover{background:var(--mint);color:var(--ink)}}
 .s4-hdr .s4-menuBtn{border:0;background:none;padding:0;display:block;border-radius:13px;box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .22s ease-out}
 .s4-hdr .s4-menuBtn .s4-mb{display:block;width:var(--mbs);height:var(--mbs)}
 .s4-hdr .s4-menuBtn svg{width:100%;height:100%;display:block}
@@ -180,7 +195,8 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-handle:hover::after{background:var(--ink);width:80px}
 
 @media (max-width:700px){
-  .s4-hdr .s4-right .s4-ryder{display:none}
+  .s4-hdr .s4-right .s4-ryder,.s4-hdr .s4-right .s4-radio{display:none}
+}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
@@ -206,8 +222,12 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-meBtn[aria-expanded=true] .s4-chev{transform:rotate(180deg)}
 .s4-umenu{position:absolute;left:0;top:calc(100% + 8px);min-width:190px;background:var(--panel);border-radius:18px;padding:8px;box-shadow:0 12px 24px #0000002a;display:flex;flex-direction:column;z-index:5}
 .s4-umenu[hidden]{display:none}
-.s4-umenu a,.s4-umenu button{display:block;text-align:left;border:0;background:none;padding:11px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px}
+.s4-umenu a,.s4-umenu button{display:flex;align-items:center;gap:11px;white-space:nowrap;text-align:left;border:0;background:none;padding:11px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px}
 .s4-umenu a:hover,.s4-umenu button:hover{background:#fff}
+.s4-umenu .s4-ui{flex:none;display:grid;place-items:center;width:30px;height:30px;margin:-4px 0 -4px -6px;border-radius:50%;background:#fff;color:var(--ink);transition:background .2s,color .2s}
+.s4-umenu .s4-ui svg{display:block;width:18px;height:18px}
+.s4-umenu a:hover .s4-ui,.s4-umenu button:hover .s4-ui{background:var(--panel)}
+.s4-umenu .s4-r-pl .s4-ui,.s4-umenu .s4-r-pl:hover .s4-ui{background:var(--ink);color:var(--mint)}
 /* the bell: gray circle, black badge with mint numbers */
 .s4-me{display:flex;align-items:center;gap:4px;position:relative}
 .s4-bell{position:relative;flex:none;border:0;background:var(--panel);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;padding:0;color:var(--ink);transition:background .2s,color .2s}

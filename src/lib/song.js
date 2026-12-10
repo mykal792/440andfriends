@@ -25,6 +25,13 @@
 // 'team-songs' bucket, played from their start point (start_s). Times the player reports are
 // counted from that start point. No list (Supabase down) = the 440-data song, as before.
 //   S4Song.close()             stop and forget the song (the mini player's X)
+//
+// 440 Radio: every team's songs (all of them, up to 3 a team) shuffled into one queue, no
+// repeats until all have played, never the same team twice in a row. A song that ends starts
+// the next. Tapping another team's song button leaves the radio.
+//   S4Song.radio()             start the radio, or play / pause it when it's on
+//   S4Song.next()              skip to the next song on the radio
+//   state().radio              true while the radio is on
 import { DATA_URL } from '../data/pages.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
@@ -42,6 +49,7 @@ const index = () => (INDEX = INDEX || fetch(DATA_URL + S + 'fast/index.json').th
 const introUrl = {};          // key -> blob: URL once downloaded
 const introGet = {};          // key -> the download in flight
 let who = null, playing = false, mode = null, dur = 0, raf = 0, pendingT = null, trk = null;
+let radio = null;               // { q: [track], i } while 440 Radio is on
 const fns = new Set();
 
 // ---- the teams' songs ----
@@ -82,7 +90,7 @@ const off = () => (trk && !trk.site ? trk.start : 0);
 function state() {
   const raw = pendingT != null ? pendingT : mode === 'intro' ? intro.currentTime : full.currentTime;
   const d = (trk && !trk.site && trk.dur) || dur || full.duration || 0;
-  return { who, playing, t: Math.max(0, (raw || 0) - off()), dur: Math.max(0, d - off()) };
+  return { who, playing, radio: !!radio, t: Math.max(0, (raw || 0) - off()), dur: Math.max(0, d - off()) };
 }
 function emit() { const s = state(); fns.forEach((f) => { try { f(s); } catch (e) {} }); }
 function tick() { cancelAnimationFrame(raf); let last = 0; const go = (now) => { if (!playing) return; if (now - last > 90) { last = now; emit(); } raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); }
@@ -145,7 +153,14 @@ function swap() {
   emit();
 }
 intro.addEventListener('ended', () => { if (mode === 'intro') swap(); });
-full.addEventListener('ended', () => { playing = false; mode = null; try { full.currentTime = 0; } catch (e) {} emit(); });
+full.addEventListener('ended', () => {
+  if (radio) { advance(false); return; }
+  playing = false; mode = null; try { full.currentTime = 0; } catch (e) {} emit();
+});
+// a radio song that won't load: skip it (three in a row = stop, the network is down)
+let fails = 0;
+full.addEventListener('error', () => { if (!radio || !playing || mode !== 'full') return; if (++fails >= 3) { fails = 0; stop(); return; } setTimeout(() => radio && advance(false), 600); });
+full.addEventListener('playing', () => { fails = 0; });
 full.addEventListener('pause', () => { if (mode === 'full' && playing) { playing = false; emit(); } });  // paused from the lock screen etc.
 full.addEventListener('play', () => { if (mode === 'full' && !playing) { playing = true; emit(); tick(); } });
 full.addEventListener('loadedmetadata', () => {
@@ -153,19 +168,27 @@ full.addEventListener('loadedmetadata', () => {
   if (isFinite(full.duration)) { dur = full.duration; emit(); }
 });
 
-function start(k) {
+function load1(t) {
+  full.pause(); intro.pause(); syncId++; full.playbackRate = 1; pendingT = null;
+  trk = t; who = t.who; mode = null; dur = 0;
+  const k = t.who;
+  if (t.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
+  meta();
+}
+function start(k, quick = true) {
   // a new song: another team, or this team's song had finished (shuffle picks again)
   const fresh = who !== k || mode === null;
-  if (fresh) {
-    full.pause(); intro.pause(); syncId++; full.playbackRate = 1; pendingT = null;
-    trk = pick(k); delete next[k];
-    who = k; mode = null; dur = 0;
-    if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
-  }
+  if (fresh) { radio = null; const t = pick(k); delete next[k]; load1(t); }
+  play1(fresh, quick);
+}
+// play the loaded song. quick = a tap started it, so the fast-start intro may be used (a song
+// the radio starts on its own uses the full song only: phones may refuse a second element then)
+function play1(fresh, quick) {
+  const k = who;
   if (full.dataset.k !== trk.id) { full.src = trk.url; full.dataset.k = trk.id; }
   playing = true;
   if (mode === 'full') { hush(full, false); full.play().catch(() => stop()); emit(); tick(); return; }
-  if (trk.site && introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
+  if (quick && trk.site && introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
     if (!intro.src.startsWith('blob:') || intro.src !== introUrl[k]) intro.src = introUrl[k];
     if (mode !== 'intro') intro.currentTime = 0;
     mode = 'intro'; hush(intro, false);
@@ -174,7 +197,7 @@ function start(k) {
     full.play().catch(() => {});
     sync();
   } else {
-    mode = 'full'; hush(full, false);
+    mode = 'full'; hush(full, false); hush(intro, false);
     if (fresh && off()) { if (full.readyState >= 1) { try { full.currentTime = off(); } catch (e) {} } else pendingT = off(); }
     full.play().catch(() => stop());
   }
@@ -194,17 +217,77 @@ function seek(k, t) {
 }
 function toggle(k) { if (who === k && playing) stop(); else start(k); }
 // a song that was paused on the last page: set it up at t, paused, so play carries on there
-function cue(k, t, d, track) {
+function cue(k, t, d, track, rad) {
   if (!k || who) return;
+  radio = rad && Array.isArray(rad.q) && rad.q.length ? { q: rad.q, i: Math.max(0, rad.i | 0) } : null;
   trk = track && track.url ? track : siteTrack(k);
   who = k; mode = 'full'; playing = false; dur = d || 0; pendingT = Math.max(0, t || 0) + off();
   full.src = trk.url; full.dataset.k = trk.id;
   if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
-  emit();
+  meta(); emit();
 }
 // the mini player's X: stop and forget the song
-function close() { stop(); syncId++; who = null; trk = null; mode = null; dur = 0; pendingT = null; emit(); }
+function close() { stop(); syncId++; radio = null; who = null; trk = null; mode = null; dur = 0; pendingT = null; meta(); emit(); }
+
+// ---- 440 Radio ----
+function allSongs() {
+  const keys = new Set([...Object.keys(lib), ...(window.S4_PROFILE_KEYS || [])]), out = [];
+  keys.forEach((k) => { const L = lib[k]; if (L && L.songs.length) out.push(...L.songs); else out.push(siteTrack(k)); });
+  return out;
+}
+// shuffled, the same team never twice in a row (where the mix allows), not starting on `after`
+function deal(after) {
+  const a = allSongs();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = 0; i < a.length; i++) {
+    const prev = i ? a[i - 1] : after;
+    if (!prev || a[i].who !== prev.who) continue;
+    const j = a.findIndex((x, n) => n > i && x.who !== prev.who);
+    if (j > 0) [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// the song after the one playing (a new shuffle once every song has played)
+function advance(quick) {
+  if (!radio) return;
+  radio.i++;
+  if (radio.i >= radio.q.length) radio = { q: deal(trk), i: 0 };
+  load1(radio.q[radio.i]);
+  play1(true, quick);
+  soon();
+}
+// fetch the next site song's 12 s intro now, so a skip starts at once
+function soon() {
+  const t = radio && radio.q[radio.i + 1];
+  if (t && t.site && !introGet[t.who]) introGet[t.who] = fetch(DATA_URL + S + 'intro/' + t.who + '.m4a').then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) introUrl[t.who] = URL.createObjectURL(b); }).catch(() => {});
+}
+function startRadio() {
+  if (radio) { if (playing) stop(); else play1(false, true); return; }
+  // called inside a tap: wake both players now so the phone lets them play once the list is in
+  ready().then(() => {
+    radio = { q: deal(trk), i: -1 };
+    advance(true);
+  });
+  if (!playing) { try { intro.muted = true; intro.play().catch(() => {}); full.muted = true; full.play().catch(() => {}); } catch (e) {} }
+}
+function skip() { if (radio) advance(true); }
+
+// the phone's lock screen / headphones: title, play / pause, and next on the radio
+function meta() {
+  const ms = navigator.mediaSession; if (!ms) return;
+  try {
+    if (!trk) { ms.metadata = null; return; }
+    const team = (window.S4_PROFILE_NAMES || {})[trk.who] || trk.who;
+    const set = (n) => { if (trk && window.MediaMetadata) { const [title, artist] = (n || '').split('  ·  '); ms.metadata = new MediaMetadata({ title: title || team + ' team song', artist: artist || team, album: radio ? '440 Radio' : '440 & Friends' }); } };
+    set(nameOf(trk));
+    if (!nameOf(trk)) siteName(trk.who).then(set);
+    ms.setActionHandler('play', () => { if (who) start(who); });
+    ms.setActionHandler('pause', () => stop());
+    ms.setActionHandler('nexttrack', radio ? () => skip() : null);
+  } catch (e) {}
+}
 const track = () => (trk ? { ...trk } : null);
+const radioState = () => (radio ? { q: radio.q, i: radio.i } : null);
 // the title of what plays: the loaded song, else the one that team's button plays next
 function titleFor(k) {
   if (trk && who === k) return ready().then(() => nameOf(trk) || siteName(k));
@@ -215,7 +298,7 @@ const siteName = (k) => (SITE_NAMES = SITE_NAMES || realFetch(DATA_URL + S + 'so
   .then((all) => nameOf(all[k]));
 function refresh() { load(); return LIB; }
 
-const local = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+const local = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
 
 // A page shown inside the site's keep-playing frame (src/lib/song-player.js) uses the
 // player of the page around it, so the song carries on when this page is left. Its
