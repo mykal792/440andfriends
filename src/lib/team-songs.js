@@ -15,7 +15,9 @@ const urlOf = (r) => r.path.startsWith('site:') ? DATA_URL + 'songs/fast/' + r.m
 const I = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/></svg>',
-  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  // the site's check mark (updates/icons.js dcheck): picked = charcoal circle + mint check, else an empty ring
+  on: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#8aebc1" stroke-linecap="round" stroke-width="2"/></svg>',
+  off: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="7.4" fill="none" stroke="#bababa" stroke-width="2"/></svg>',
   x: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
 };
 
@@ -45,7 +47,7 @@ export function startTeamSongs(root, me) {
     list.innerHTML = rows.length ? rows.map((r) => {
       const on = previewing === r.id, rm = removing === r.id;
       return `<div class="ts-row${r.starred ? ' star' : ''}" data-id="${r.id}">
-        <button type="button" class="ts-star" data-act="star" aria-pressed="${r.starred}" aria-label="${r.starred ? 'Starred: plays on your profile' : 'Star this song'}">${I.star}</button>
+        <button type="button" class="ts-star" data-act="star" aria-pressed="${r.starred}" aria-label="${r.starred ? 'Picked: plays on your profile' : 'Pick this song'}">${r.starred ? I.on : I.off}</button>
         <button type="button" class="ts-pp" data-act="play" aria-label="${on ? 'Stop' : 'Listen'}">${on ? I.pause : I.play}</button>
         <span class="ts-tx"><b>${esc(r.title || 'Untitled')}</b><small>${esc(r.artist || '')}${r.artist && r.start_s > 0 ? ' · ' : ''}${r.start_s > 0 ? 'starts at ' + mm(r.start_s) : ''}</small></span>
         <button type="button" class="ts-ed s4-label" data-act="edit">Edit</button>
@@ -134,7 +136,7 @@ export function startTeamSongs(root, me) {
   async function setShuffle(v, quiet) {
     shuffle = v; draw();
     const { error } = await sb.from('team_song_prefs').upsert({ member_key: key, shuffle: v, updated_at: new Date().toISOString() }, { onConflict: 'member_key' });
-    if (!quiet) say(error ? "Couldn't save. Try again." : v ? 'Saved. Your profile shuffles your songs.' : 'Saved. Your profile plays the starred song.', !!error);
+    if (!quiet) say(error ? "Couldn't save. Try again." : v ? 'Saved. Your profile shuffles your songs.' : 'Saved. Your profile plays the checked song.', !!error);
     live();
   }
 
@@ -155,7 +157,7 @@ export function startTeamSongs(root, me) {
       const { error } = await sb.rpc('star_team_song', { song: r.id });
       if (error) { say("Couldn't save. Try again.", true); return; }
       rows.forEach((x) => { x.starred = x.id === r.id; }); draw(); live();
-      say(shuffle ? 'Starred. (Shuffle is on, so your profile still mixes them.)' : 'Starred. It plays on your profile now.');
+      say(shuffle ? 'Picked. (Shuffle is on, so your profile still mixes them.)' : 'Picked. It plays on your profile now.');
     }
     else if (act === 'edit') { if (previewing && previewing !== 'form') stopPreview(); openForm({ ...r }); }
     else if (act === 'rm') { removing = r.id; draw(); }

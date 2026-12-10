@@ -35,7 +35,7 @@ const ROWS = [
       <div class="st-card ts" id="ts">
         <div class="ts-hd"><h2 class="s4-label">Team songs</h2>
           <select id="tsWho" class="ts-who" aria-label="Team" hidden>{TEAMS.map((m) => <option value={m.key}>{m.name}</option>)}</select></div>
-        <p class="st-sub">Keep up to 3 songs. The starred one plays on your profile.</p>
+        <p class="st-sub">Keep up to 3 songs. The checked one plays on your profile.</p>
         <div class="ts-list" id="tsList"></div>
         <button type="button" class="ts-add s4-label" id="tsAdd" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add a song</button>
         <p class="ts-full" id="tsFull" hidden>That's 3. Remove one to add another.</p>
@@ -53,7 +53,7 @@ const ROWS = [
         </div>
         <p class="st-lbl">Your profile plays</p>
         <div class="st-seg" id="tsSeg" role="radiogroup" aria-label="Your profile plays" hidden>
-          <button type="button" role="radio" data-v="star" class="s4-label">Starred song</button>
+          <button type="button" role="radio" data-v="star" class="s4-label">Checked song</button>
           <button type="button" role="radio" data-v="shuffle" class="s4-label">Shuffle</button>
         </div>
         <p class="ts-msg" id="tsMsg" aria-live="polite"></p>
@@ -155,9 +155,7 @@ const ROWS = [
 .ts-row:first-child{border-top:0}
 .ts-star,.ts-pp,.ts-x{flex:none;border:0;padding:0;border-radius:50%;display:grid;place-items:center}
 .ts-star{width:34px;height:34px;background:none;color:#bababa}
-.ts-star svg{width:24px;height:24px;fill:none}
-.ts-row.star .ts-star{color:var(--ink)}
-.ts-row.star .ts-star svg{fill:var(--mint)}
+.ts-star svg{width:26px;height:26px}
 .ts-pp{width:36px;height:36px;background:var(--ink);color:var(--mint)}
 .ts-pp svg{width:20px;height:20px}
 .ts-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
