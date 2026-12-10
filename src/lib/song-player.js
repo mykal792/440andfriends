@@ -27,10 +27,14 @@ const modal = () => {
   return h === 'hidden' || b === 'hidden' || !!document.querySelector('dialog[open]');
 };
 // a link this site can open in the frame (same site, a page, plain left click)
+// (SVG links too, e.g. the profile's JUMP TO PROFILE pills: their href/target are objects, not strings)
+const hrefOf = (a) => a.getAttribute('href') || a.getAttribute('xlink:href') || '';
+const tgtOf = (a) => a.getAttribute('target') || '';
 function sitePage(a, e) {
   if (!a || (e && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey))) return null;
-  if (a.hasAttribute('download') || (a.target && a.target !== '_self' && a.target !== '_top')) return null;
-  let u; try { u = new URL(a.href, location.href); } catch (x) { return null; }
+  const t = tgtOf(a);
+  if (a.hasAttribute('download') || (t && t !== '_self' && t !== '_top')) return null;
+  let u; try { u = new URL(hrefOf(a), location.href); } catch (x) { return null; }
   if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return null;
   if (/\.(?!html?$)[a-z0-9]{2,5}$/i.test(u.pathname)) return null;           // files (.txt, .svg, ...)
   return u;
@@ -68,10 +72,10 @@ if (shellParent) {
   setInterval(tell, 400);
   // links off the site leave the frame (other sites may refuse to be shown in one)
   document.addEventListener('click', (e) => {
-    const a = e.target.closest?.('a[href]');
-    if (!a || sitePage(a, e) || a.target === '_blank' || e.defaultPrevented) return;
-    if (/^(javascript|mailto|tel|sms):/i.test(a.getAttribute('href') || '') || a.getAttribute('href')?.startsWith('#')) return;
-    a.target = '_top';
+    const a = e.target.closest?.('a[href], a[*|href]');
+    if (!a || sitePage(a, e) || tgtOf(a) === '_blank' || e.defaultPrevented) return;
+    if (/^(javascript|mailto|tel|sms):/i.test(hrefOf(a)) || hrefOf(a).startsWith('#')) return;
+    a.setAttribute('target', '_top');
   });
 } else if (S) {
   // ---- the outer page: the mini player, saving a paused song, the frame ---------------
@@ -224,7 +228,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     if (!frame && u.pathname === location.pathname && u.search === location.search && u.hash) return false;   // a jump on this page
     e?.preventDefault(); open(u); return true;
   };
-  addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); const u = sitePage(a, e); if (u) go(u.href, e); });
+  addEventListener('click', (e) => { const a = e.target.closest?.('a[href], a[*|href]'); const u = sitePage(a, e); if (u) go(u.href, e); });
   // for code that changes the page itself (e.g. the bell): keeps the song going too
   window.S4Go = (href) => { if (!go(href)) location.href = href; };
 }
