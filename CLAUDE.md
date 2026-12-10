@@ -238,6 +238,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   team's song leaves the radio; X stops it. A paused radio comes back on the next page with its queue (sessionStorage).
   Skips on iPad Safari (songs streamed while frame pages load): the radio downloads the NEXT song whole as a blob ~6 s into
   the current one (`whole`, only current + next kept) and plays it from memory; the first song streams (preload auto).
+  A team song tapped on its own downloads whole during its 12 s intro (`grab`); the hand-over waits for that blob (or the
+  intro's last 2.5 s, `late()`), so it too plays from memory.
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is

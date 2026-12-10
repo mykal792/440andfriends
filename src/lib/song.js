@@ -127,7 +127,7 @@ function sync() {
         // lined up: back to normal speed, and swap once it has run steady for a moment (a speed
         // change makes the browser re-start its sound output, a short stall we must not hear)
         if (full.playbackRate !== 1) { full.playbackRate = 1; steady = now; }
-        if (now - steady > 250 && ahead() > 3) { swap(); return; }
+        if (now - steady > 250 && ahead() > 3 && (full.src.startsWith('blob:') || late())) { swap(); return; }
       } else if (Math.abs(e) > 0.4) {                    // far off (still loading): jump near, then fine-tune
         if (now - lastSeek > 800) { lastSeek = now; full.playbackRate = 1; steady = now; try { full.currentTime = intro.currentTime + 0.1; } catch (x) {} }
       } else { full.playbackRate = Math.min(1.5, Math.max(0.5, 1 - e * 2.5)); steady = now; }
@@ -136,6 +136,8 @@ function sync() {
   };
   step();
 }
+// hand over only once the full player is on the downloaded song, unless the intro is nearly done
+const late = () => intro.currentTime > (intro.duration || 12) - 2.5;
 function ahead() {
   const b = full.buffered, t = full.currentTime;
   for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.05 && b.end(i) > t) return (b.end(i) >= (full.duration || 1e9) - 0.1 ? 99 : b.end(i) - t);
@@ -196,6 +198,7 @@ function play1(fresh, quick) {
     hush(full, true);                                   // starts in the same tap so the phone allows it later
     full.play().catch(() => {});
     sync();
+    grab(trk);
   } else {
     mode = 'full'; hush(full, false); hush(intro, false);
     if (fresh && off()) { if (full.readyState >= 1) { try { full.currentTime = off(); } catch (e) {} } else pendingT = off(); }
@@ -262,6 +265,20 @@ function advance(quick) {
 // iPad (the skips). Only this song and the next are kept.
 const whole = {};                 // track id -> blob: URL of the whole song
 let soonT = 0;
+// A team song tapped on its own: while its 12 s intro plays, the whole song downloads and the
+// silent full player moves onto it (the sync loop lines it up again before the hand-over), so
+// the song plays from memory too. Too slow (the hand-over came first) = it keeps streaming.
+function grab(t) {
+  if (whole[t.id]) return;
+  for (const id in whole) if (!id.startsWith('_') && id !== t.id && !(radio && radio.q[radio.i + 1]?.id === id)) { URL.revokeObjectURL(whole[id]); delete whole[id]; }
+  fetch(t.url).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+    if (!b || whole[t.id]) return;
+    whole[t.id] = URL.createObjectURL(b);
+    if (trk && trk.id === t.id && mode === 'intro' && playing && !late()) {
+      full.src = whole[t.id]; full.dataset.k = t.id; hush(full, true); full.play().catch(() => {});
+    }
+  }).catch(() => {});
+}
 function soon() {
   if (!radio) return;
   if (radio.i + 1 >= radio.q.length) { radio = { q: radio.q.slice(radio.i).concat(deal(radio.q[radio.q.length - 1])), i: 0 }; }
