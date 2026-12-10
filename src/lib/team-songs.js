@@ -19,7 +19,7 @@ const I = {
   // charcoal play button), else an empty ring
   on: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#8aebc1"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#333333" stroke-linecap="round" stroke-width="2"/></svg>',
   off: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="7.4" fill="none" stroke="#bababa" stroke-width="2"/></svg>',
-  x: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7M6.5 6.5l.9 12.2c.1 1 .9 1.8 1.9 1.8h5.4c1 0 1.8-.8 1.9-1.8l.9-12.2M10.2 10.5v6M13.8 10.5v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
 export function startTeamSongs(root, me) {
@@ -47,12 +47,13 @@ export function startTeamSongs(root, me) {
   function draw() {
     list.innerHTML = rows.length ? rows.map((r) => {
       const on = previewing === r.id, rm = removing === r.id;
-      return `<div class="ts-row${r.starred ? ' star' : ''}" data-id="${r.id}">
+      return `<div class="ts-row${r.starred ? ' star' : ''}${rm ? ' warn' : ''}" data-id="${r.id}">
         <button type="button" class="ts-star" data-act="star" aria-pressed="${r.starred}" aria-label="${r.starred ? 'Picked: plays on your profile' : 'Pick this song'}">${r.starred ? I.on : I.off}</button>
         <button type="button" class="ts-pp" data-act="play" aria-label="${on ? 'Stop' : 'Listen'}">${on ? I.pause : I.play}</button>
         <span class="ts-tx"><b>${esc(r.title || 'Untitled')}</b><small>${esc(r.artist || '')}${r.artist && r.start_s > 0 ? ' · ' : ''}${r.start_s > 0 ? 'starts at ' + mm(r.start_s) : ''}</small></span>
         <button type="button" class="ts-ed s4-label" data-act="edit">Edit</button>
-        ${rm ? '<button type="button" class="ts-rm s4-label" data-act="rm2">Remove</button>' : `<button type="button" class="ts-x" data-act="rm" aria-label="Remove ${esc(r.title)}">${I.x}</button>`}
+        <button type="button" class="ts-x" data-act="rm" aria-label="Delete ${esc(r.title)}" aria-expanded="${rm}">${I.trash}</button>
+        ${rm ? `<div class="ts-warn" role="alert"><p>Are you sure you want to delete this from your profile?</p><span><button type="button" class="ts-no s4-label" data-act="rmno">Cancel</button><button type="button" class="ts-rm s4-label" data-act="rm2">Delete</button></span></div>` : ''}
       </div>`;
     }).join('') : '<p class="ts-empty">No songs yet. Your profile plays the league\'s pick until you add one.</p>';
     add.hidden = rows.length >= MAX || !!editing;
@@ -124,15 +125,15 @@ export function startTeamSongs(root, me) {
   }
 
   async function remove(r) {
-    say('Removing…');
+    say('Deleting…');
     const { error } = await sb.from('team_songs').delete().eq('id', r.id);
-    if (error) { say("Couldn't remove it. Try again.", true); return; }
+    if (error) { say("Couldn't delete it. Try again.", true); return; }
     if (!r.path.startsWith('site:')) await sb.storage.from('team-songs').remove([r.path]);
     removing = null;
     const left = rows.filter((x) => x.id !== r.id);
     if (r.starred && left.length) await sb.rpc('star_team_song', { song: left[0].id });
     if (left.length < 2 && shuffle) await setShuffle(false, true);
-    await load(); live(); say('Removed.');
+    await load(); live(); say('Deleted.');
   }
   async function setShuffle(v, quiet) {
     shuffle = v; draw();
@@ -152,6 +153,7 @@ export function startTeamSongs(root, me) {
     const row = b.closest('.ts-row'); if (!row) return;
     const r = rows.find((x) => x.id === row.dataset.id); if (!r) return;
     const act = b.dataset.act;
+    if (act === 'rmno') { removing = null; draw(); return; }
     if (act !== 'rm' && act !== 'rm2') removing = null;
     if (act === 'play') preview(r.id, urlOf(r), r.path.startsWith('site:') ? 0 : r.start_s);
     else if (act === 'star' && !r.starred) {
@@ -161,7 +163,7 @@ export function startTeamSongs(root, me) {
       say(shuffle ? 'Picked. (Shuffle is on, so your profile still mixes them.)' : 'Picked. It plays on your profile now.');
     }
     else if (act === 'edit') { if (previewing && previewing !== 'form') stopPreview(); openForm({ ...r }); }
-    else if (act === 'rm') { removing = r.id; draw(); }
+    else if (act === 'rm') { removing = removing === r.id ? null : r.id; draw(); }
     else if (act === 'rm2') remove(r);
   });
   file.addEventListener('change', () => {
