@@ -248,6 +248,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the current one (`whole`, only current + next kept) and plays it from memory; the first song streams (preload auto).
   A team song tapped on its own downloads whole during its 12 s intro (`grab`); the hand-over waits for that blob (or the
   intro's last 2.5 s, `late()`), so it too plays from memory.
+  Base.astro sets a stand-in `window.S4Song` in <head> (the outer page's player when in the frame; else it queues calls
+  until song.js hands over via `_attach`): widgets draw from inline scripts that can run before song.js, and a profile that
+  found no S4Song made its own player (its song + the radio played at once).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is

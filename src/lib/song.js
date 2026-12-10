@@ -342,7 +342,10 @@ function outer() {
   try { const P = window.parent !== window && window.parent.S4Shell && window.parent.S4Song; return P || null; } catch (e) { return null; }
 }
 const P = outer();
-window.S4Song = window.S4Song || (P ? { ...P, on: (f) => { const off = P.on(f); addEventListener('pagehide', off); return off; } } : local);
+const mine = P ? { ...P, on: (f) => { const off = P.on(f); addEventListener('pagehide', off); return off; } } : local;
+// Base.astro's stand-in (a page drawn before this loaded) hands its waiting calls over to the real player
+if (window.S4Song && window.S4Song._stub) { const stub = window.S4Song; window.S4Song = mine; stub._attach(mine); }
+else window.S4Song = window.S4Song || mine;
 
 // The profile widget (440-data profile-stats.html, shared with the Wix site, so not edited for
 // this) names the song from 440-data songs/songs.json. Here that file comes back with each
