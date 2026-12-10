@@ -214,9 +214,9 @@
 .mdv-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:30px}
 .mdv-sh{margin:0 0 9px;font:400 13px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
 .mdv-boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.mdv-boxes span{background:#f4f4f3;border-radius:12px;padding:11px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0}
-.mdv-boxes small{font:400 11px/1.1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
-.mdv-boxes b{font:500 16px/1 var(--M);letter-spacing:0;color:#4a4a48}
+.mdv-boxes span{background:#f4f4f3;border-radius:12px;padding:12px 8px 11px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.mdv-boxes small{font:500 11px/1.1 var(--M);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.mdv-boxes b{font:400 22px/1 var(--R);letter-spacing:.02em;color:var(--ink)}
 .mdv-none{text-align:center;padding:8vh 0}
 .mdv-none .mdv-empty{display:block;margin:0 auto 14px;height:70px;width:auto;opacity:.35;filter:grayscale(1)}
 .mdv-none p{margin:0;font:400 15px/1.4 var(--R);letter-spacing:.04em;text-transform:uppercase}
@@ -237,7 +237,7 @@
   .mdv-meta{font-size:13px;margin-bottom:7px}.mdv-bio{font-size:12px;margin-bottom:8px}.mdv-bio span:not(:last-child)::after{margin:0 6px}
   .mdv-mgr{font-size:12.5px}.mdv-mgr span{font-size:11px}
   .mdv-boxes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .mdv-boxes span{padding:9px 6px 10px;gap:6px}.mdv-boxes b{font-size:15px}.mdv-boxes small{font-size:10px}
+  .mdv-boxes span{padding:9px 6px 10px;gap:6px}.mdv-boxes b{font-size:20px}.mdv-boxes small{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){.md-in,.mdv-d{transition:none;animation:none}}
 
@@ -343,7 +343,7 @@
   .mdv-cd,.mdv-meta .mdv-pos{display:none}
   .mdv-mdot{display:block;width:34px;margin:-6px -4px -6px -6px;line-height:0}
   .mdv-mdot .sdot{width:100%;height:auto;display:block;overflow:visible}
-  .mdv-pn{display:inline;font:500 13px/1 var(--M);color:var(--mute)}
+  .mdv-pn{display:inline;font:500 11px/1 var(--M);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
   .mdv-meta{flex-wrap:wrap;row-gap:8px}
   .mdv-meta>span:last-child{flex-basis:100%}
   .mdv-meta>span:last-child::before{display:none}

@@ -150,7 +150,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   const sum = `<div class="mdv-sum">${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}<span class="mdv-pc tot" style="--pc:#333"><i>TOT</i><b>${mine.length}</b></span></div><p class="mdv-hint">Tap a card for his stats</p>`;
   const tiles = `<ol class="mdv-cards">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${playerCard(m, base)}</button></li>`).join('')}</ol>`;
   const detail = mine.map((m, i) => {
-    const box = ([l, v]) => `<span><small>${esc(l)}</small><b>${esc(v)}</b></span>`;
+    const box = ([l, v]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small></span>`;
     const dot = superDot(m);
     return `<section class="mdv-d" data-i="${i}" hidden aria-label="${esc(m.player)}, ${m.year}">
       <div class="mdv-top">
