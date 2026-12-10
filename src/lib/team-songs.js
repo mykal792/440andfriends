@@ -15,8 +15,9 @@ const urlOf = (r) => r.path.startsWith('site:') ? DATA_URL + 'songs/fast/' + r.m
 const I = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/></svg>',
-  // the site's check mark (updates/icons.js dcheck): picked = charcoal circle + mint check, else an empty ring
-  on: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#8aebc1" stroke-linecap="round" stroke-width="2"/></svg>',
+  // the site's check mark (updates/icons.js mcheck): picked = mint circle + charcoal check (stands apart from the
+  // charcoal play button), else an empty ring
+  on: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="8.4" fill="#8aebc1"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#333333" stroke-linecap="round" stroke-width="2"/></svg>',
   off: '<svg viewBox="-.4 -.4 17.6 17.6" aria-hidden="true"><circle cx="8.4" cy="8.4" r="7.4" fill="none" stroke="#bababa" stroke-width="2"/></svg>',
   x: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
 };
