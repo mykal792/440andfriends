@@ -55,11 +55,9 @@ if (shellParent) {
   // ---- the outer page: the mini player, saving a paused song, the frame ---------------
   const KEY = 's4-song';
   let frame = null, here = { profile: window.S4_PROFILE || null, modal: false };
-  try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (v && v.who && !S.state().who) S.cue(v.who, v.t, v.dur); } catch (e) {}
+  try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (v && v.who && !S.state().who) S.cue(v.who, v.t, v.dur, v.track); } catch (e) {}
 
-  let SONGS = null;
-  const songName = (k) => (SONGS = SONGS || fetch(DATA_URL + 'songs/songs.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
-    .then((all) => (all[k] && all[k].title ? all[k].title + (all[k].artist ? ' · ' + all[k].artist : '') : 'Team song'));
+  const songName = (k) => S.titleFor(k).then((n) => (n || 'Team song').replace('  ·  ', ' · '));
 
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.6" fill="currentColor"/></svg>';
@@ -117,8 +115,9 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
 
   let shown = null, isOn = null, saved = 0;
   const draw = (st) => {
-    if (st.who !== shown) {
-      shown = st.who;
+    const tid = st.who && (S.track()?.id || st.who);
+    if (tid !== shown) {
+      shown = tid;
       if (st.who) {
         const href = BASE + 'profiles/' + st.who + '/';
         av.href = href; nm.href = href;
@@ -126,7 +125,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
         nm.textContent = (window.S4_PROFILE_NAMES || {})[st.who] || st.who;
         sg.textContent = ''; sg.classList.remove('run');
         songName(st.who).then((n) => {
-          if (shown !== st.who) return;
+          if (shown !== tid) return;
           sg.innerHTML = '<span>' + esc(n) + '</span>';
           // too long for the pill: it rolls sideways to show the rest, then back (like the Dot Pot stat lines)
           requestAnimationFrame(() => {
@@ -144,7 +143,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     const now = Date.now();
     if (now - saved > 1000 || !st.playing) {
       saved = now;
-      try { if (st.who) sessionStorage.setItem(KEY, JSON.stringify({ who: st.who, t: st.t, dur: st.dur })); else sessionStorage.removeItem(KEY); } catch (e) {}
+      try { if (st.who) sessionStorage.setItem(KEY, JSON.stringify({ who: st.who, t: st.t, dur: st.dur, track: S.track() })); else sessionStorage.removeItem(KEY); } catch (e) {}
     }
   };
   S.on(draw);

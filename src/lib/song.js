@@ -14,9 +14,19 @@
 //   S4Song.on(fn)              fn({who, playing, t, dur}) on every change, and ~10x a second while playing
 //   S4Song.seek(key, t)        jump to t seconds (drag the football)
 //   S4Song.state()             the same object, now
-//   S4Song.cue(key, t, dur)    set a song up paused at t (the mini player, after a page change)
+//   S4Song.cue(key, t, dur, track)  set a song up paused at t (the mini player, after a page change)
+//   S4Song.track()             the song now loaded ({id, title, artist, ...}) or null
+//   S4Song.titleFor(key)       Promise: "Title · Artist" of the song that team's button plays next
+//   S4Song.refresh()           re-read the team songs (after Settings changes them)
+//
+// Team songs (migration 030, Settings > Team songs): each team keeps up to 3 songs in Supabase
+// `team_songs`; the starred one plays, or a random one when the team set shuffle. 'site:<key>'
+// = the song on the 440-data site (fast start with the intro, below); others are files in the
+// 'team-songs' bucket, played from their start point (start_s). Times the player reports are
+// counted from that start point. No list (Supabase down) = the 440-data song, as before.
 //   S4Song.close()             stop and forget the song (the mini player's X)
 import { DATA_URL } from '../data/pages.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
 const S = 'songs/';
 const full = new Audio(), intro = new Audio();
@@ -31,26 +41,66 @@ let INDEX = null;
 const index = () => (INDEX = INDEX || fetch(DATA_URL + S + 'fast/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
 const introUrl = {};          // key -> blob: URL once downloaded
 const introGet = {};          // key -> the download in flight
-let who = null, playing = false, mode = null, dur = 0, raf = 0, pendingT = null;
+let who = null, playing = false, mode = null, dur = 0, raf = 0, pendingT = null, trk = null;
 const fns = new Set();
 
+// ---- the teams' songs ----
+const siteTrack = (k) => ({ id: 'site:' + k, who: k, site: true, url: DATA_URL + S + 'fast/' + k + '.m4a', start: 0, dur: 0, title: '', artist: '' });
+const fileUrl = (path) => SUPABASE_URL + '/storage/v1/object/public/team-songs/' + path.split('/').map(encodeURIComponent).join('/');
+let LIB = null, lib = {};                                // lib: key -> { songs: [track], shuffle }
+const next = {};                                         // key -> the track that team's button plays next
+function load() {
+  const get = (q) => fetch(SUPABASE_URL + '/rest/v1/' + q, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  LIB = Promise.all([get('team_songs?select=id,member_key,path,title,artist,start_s,dur,starred,created_at&order=created_at'), get('team_song_prefs?select=member_key,shuffle')])
+    .then(([rows, prefs]) => {
+      const out = {};
+      rows.forEach((r) => {
+        const t = r.path.startsWith('site:') ? siteTrack(r.member_key) : { id: r.id, who: r.member_key, site: false, url: fileUrl(r.path), start: +r.start_s || 0, dur: +r.dur || 0 };
+        Object.assign(t, { id: r.id, title: r.title || '', artist: r.artist || '', starred: !!r.starred });
+        (out[r.member_key] = out[r.member_key] || { songs: [], shuffle: false }).songs.push(t);
+      });
+      prefs.forEach((p) => { if (out[p.member_key]) out[p.member_key].shuffle = !!p.shuffle; });
+      lib = out; for (const k in next) delete next[k];
+      return out;
+    }).catch(() => lib);
+  return LIB;
+}
+const ready = () => LIB || load();
+// the song a team's button plays: the starred one, or with shuffle a random one (not the one just heard)
+function pick(k) {
+  if (next[k]) return next[k];
+  const L = lib[k];
+  if (!L || !L.songs.length) return (next[k] = siteTrack(k));
+  let t;
+  if (L.shuffle && L.songs.length > 1) { const pool = L.songs.filter((x) => !trk || x.id !== trk.id); t = pool[Math.floor(Math.random() * pool.length)]; }
+  else t = L.songs.find((x) => x.starred) || L.songs[0];
+  return (next[k] = t);
+}
+const nameOf = (t) => (t && t.title ? t.title + (t.artist ? '  ·  ' + t.artist : '') : '');
+const off = () => (trk && !trk.site ? trk.start : 0);
+
 function state() {
-  const t = pendingT != null ? pendingT : mode === 'intro' ? intro.currentTime : full.currentTime;
-  return { who, playing, t: t || 0, dur: dur || full.duration || 0 };
+  const raw = pendingT != null ? pendingT : mode === 'intro' ? intro.currentTime : full.currentTime;
+  const d = (trk && !trk.site && trk.dur) || dur || full.duration || 0;
+  return { who, playing, t: Math.max(0, (raw || 0) - off()), dur: Math.max(0, d - off()) };
 }
 function emit() { const s = state(); fns.forEach((f) => { try { f(s); } catch (e) {} }); }
 function tick() { cancelAnimationFrame(raf); let last = 0; const go = (now) => { if (!playing) return; if (now - last > 90) { last = now; emit(); } raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); }
 
 function preload(k) {
   if (!k) return;
-  index().then((ix) => { if (k === who || !who) dur = ix[k]?.dur || dur; });
-  if (!introGet[k]) {
-    introGet[k] = fetch(DATA_URL + S + 'intro/' + k + '.m4a').then((r) => (r.ok ? r.blob() : null))
-      .then((b) => { if (b) { introUrl[k] = URL.createObjectURL(b); if (!who || who === k) { intro.src = introUrl[k]; intro.load(); } } })
-      .catch(() => {});
-  }
-  // the full song: just its header, so the first tap can stream straight away
-  if (!who && full.dataset.k !== k) { full.src = DATA_URL + S + 'fast/' + k + '.m4a'; full.dataset.k = k; }
+  ready().then(() => {
+    const t = pick(k);
+    if (!t.site) { if (!who && full.dataset.k !== t.id) { full.src = t.url; full.dataset.k = t.id; } return; }
+    index().then((ix) => { if (k === who || !who) dur = ix[k]?.dur || dur; });
+    if (!introGet[k]) {
+      introGet[k] = fetch(DATA_URL + S + 'intro/' + k + '.m4a').then((r) => (r.ok ? r.blob() : null))
+        .then((b) => { if (b) { introUrl[k] = URL.createObjectURL(b); if (!who || who === k) { intro.src = introUrl[k]; intro.load(); } } })
+        .catch(() => {});
+    }
+    // the full song: just its header, so the first tap can stream straight away
+    if (!who && full.dataset.k !== t.id) { full.src = t.url; full.dataset.k = t.id; }
+  });
 }
 
 // The full song plays MUTED next to the intro from the first tap. A loop nudges its speed
@@ -104,17 +154,18 @@ full.addEventListener('loadedmetadata', () => {
 });
 
 function start(k) {
-  const fresh = who !== k;
+  // a new song: another team, or this team's song had finished (shuffle picks again)
+  const fresh = who !== k || mode === null;
   if (fresh) {
     full.pause(); intro.pause(); syncId++; full.playbackRate = 1; pendingT = null;
+    trk = pick(k); delete next[k];
     who = k; mode = null; dur = 0;
-    index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
+    if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
   }
-  const src = DATA_URL + S + 'fast/' + k + '.m4a';
-  if (full.dataset.k !== k) { full.src = src; full.dataset.k = k; }
+  if (full.dataset.k !== trk.id) { full.src = trk.url; full.dataset.k = trk.id; }
   playing = true;
   if (mode === 'full') { hush(full, false); full.play().catch(() => stop()); emit(); tick(); return; }
-  if (introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
+  if (trk.site && introUrl[k] && (mode === 'intro' || full.currentTime < 0.5)) {
     if (!intro.src.startsWith('blob:') || intro.src !== introUrl[k]) intro.src = introUrl[k];
     if (mode !== 'intro') intro.currentTime = 0;
     mode = 'intro'; hush(intro, false);
@@ -124,6 +175,7 @@ function start(k) {
     sync();
   } else {
     mode = 'full'; hush(full, false);
+    if (fresh && off()) { if (full.readyState >= 1) { try { full.currentTime = off(); } catch (e) {} } else pendingT = off(); }
     full.play().catch(() => stop());
   }
   emit(); tick();
@@ -136,23 +188,34 @@ function seek(k, t) {
   if (mode !== 'full') { intro.pause(); syncId++; full.playbackRate = 1; mode = 'full'; }
   pendingT = null;
   hush(full, false);
-  try { full.currentTime = Math.max(0, t); } catch (e) {}
+  try { full.currentTime = Math.max(0, t) + off(); } catch (e) {}
   if (playing && full.paused) full.play().catch(() => {});
   emit();
 }
 function toggle(k) { if (who === k && playing) stop(); else start(k); }
 // a song that was paused on the last page: set it up at t, paused, so play carries on there
-function cue(k, t, d) {
+function cue(k, t, d, track) {
   if (!k || who) return;
-  who = k; mode = 'full'; playing = false; dur = d || 0; pendingT = Math.max(0, t || 0);
-  full.src = DATA_URL + S + 'fast/' + k + '.m4a'; full.dataset.k = k;
-  index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
+  trk = track && track.url ? track : siteTrack(k);
+  who = k; mode = 'full'; playing = false; dur = d || 0; pendingT = Math.max(0, t || 0) + off();
+  full.src = trk.url; full.dataset.k = trk.id;
+  if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
   emit();
 }
 // the mini player's X: stop and forget the song
-function close() { stop(); syncId++; who = null; mode = null; dur = 0; pendingT = null; emit(); }
+function close() { stop(); syncId++; who = null; trk = null; mode = null; dur = 0; pendingT = null; emit(); }
+const track = () => (trk ? { ...trk } : null);
+// the title of what plays: the loaded song, else the one that team's button plays next
+function titleFor(k) {
+  if (trk && who === k) return ready().then(() => nameOf(trk) || siteName(k));
+  return ready().then(() => nameOf(pick(k)) || siteName(k));
+}
+let SITE_NAMES = null;
+const siteName = (k) => (SITE_NAMES = SITE_NAMES || realFetch(DATA_URL + S + 'songs.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
+  .then((all) => nameOf(all[k]));
+function refresh() { load(); return LIB; }
 
-const local = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+const local = { _dbg: () => ({ mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
 
 // A page shown inside the site's keep-playing frame (src/lib/song-player.js) uses the
 // player of the page around it, so the song carries on when this page is left. Its
@@ -162,3 +225,20 @@ function outer() {
 }
 const P = outer();
 window.S4Song = window.S4Song || (P ? { ...P, on: (f) => { const off = P.on(f); addEventListener('pagehide', off); return off; } } : local);
+
+// The profile widget (440-data profile-stats.html, shared with the Wix site, so not edited for
+// this) names the song from 440-data songs/songs.json. Here that file comes back with each
+// team's own song names (Settings > Team songs) laid over it.
+const realFetch = window.fetch.bind(window);
+window.fetch = function (u, o) {
+  const url = typeof u === 'string' ? u : u && u.url;
+  if (url && /(^|\/)songs\/songs\.json(\?|$)/.test(url)) {
+    return realFetch(u, o).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then(async (base) => {
+      const S4 = window.S4Song, out = { ...base };
+      const keys = new Set([...Object.keys(base), ...(window.S4_PROFILE_KEYS || [])]);
+      await Promise.all([...keys].map((k) => S4.titleFor(k).then((n) => { if (n) { const [title, artist] = n.split('  ·  '); out[k] = { ...(base[k] || {}), title, artist: artist || '' }; } }).catch(() => {})));
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } });
+    });
+  }
+  return realFetch(u, o);
+};
