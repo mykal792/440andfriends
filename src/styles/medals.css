@@ -192,10 +192,10 @@
 .mdv-d{background:#fff;border:3px solid var(--panel);border-radius:22px;padding:20px 22px 22px;animation:mdv-in .35s ease}
 .mdv-d[hidden]{display:none}
 @keyframes mdv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.mdv-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:20px;align-items:center}
+.mdv-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:20px;align-items:end}
 /* the library drawing, sized by its gray box: the file's frame is 130 x 156 with the box 100 wide, 15 in, 60 down */
 .mdv-face{width:150px;display:block;position:relative}
-.mdv-face img{display:block;width:130%;margin:-46.2% 0 -12% -15%}
+.mdv-face img{display:block;width:130%;margin:-46.2% 0 0 -15%}
 .mdv-face-none img,.mdv-face-none svg{width:100%;margin:0}
 .mdv-id{min-width:0}
 .mdv-yr{margin:0 0 6px;font:600 12px/1 var(--M);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
@@ -214,7 +214,7 @@
 .mdv-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:30px}
 .mdv-sh{margin:0 0 9px;font:400 13px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
 .mdv-boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.mdv-boxes span{background:#f4f4f3;border-radius:12px;padding:12px 8px 11px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.mdv-boxes span{background:#f4f4f3;border-radius:12px;padding:12px 8px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
 .mdv-boxes small{font:500 11px/1.1 var(--M);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .mdv-boxes b{font:400 22px/1 var(--R);letter-spacing:.02em;color:var(--ink)}
 .mdv-none{text-align:center;padding:8vh 0}
@@ -232,12 +232,12 @@
   .mdv-top{grid-template-columns:auto minmax(0,1fr);column-gap:14px;position:relative}
   .mdv-x{position:absolute;top:-4px;right:-4px;width:32px;height:32px}
   .mdv-face{width:92px}
-  .mdv-nm{font-size:20px;margin-bottom:8px;padding-right:30px}.mdv-yr{padding-right:34px;line-height:1.2}
+  .mdv-nm{font-size:20px;margin-bottom:5px;padding-right:30px}.mdv-yr{padding-right:34px;line-height:1.2}
   .mdv-yr{font-size:11px;margin-bottom:5px}
   .mdv-meta{font-size:13px;margin-bottom:7px}.mdv-bio{font-size:12px;margin-bottom:8px}.mdv-bio span:not(:last-child)::after{margin:0 6px}
   .mdv-mgr{font-size:12.5px}.mdv-mgr span{font-size:11px}
   .mdv-boxes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .mdv-boxes span{padding:9px 6px 10px;gap:6px}.mdv-boxes b{font-size:20px}.mdv-boxes small{font-size:10px}
+  .mdv-boxes span{padding:10px 6px 10px;gap:3px}.mdv-boxes b{font-size:20px}.mdv-boxes small{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){.md-in,.mdv-d{transition:none;animation:none}}
 
@@ -293,10 +293,10 @@
 [data-still] .sdot *{animation:none!important}
 /* the card: the dot on the right; no year line; manager and how he got him under a rule */
 .mdv-top{grid-template-columns:auto minmax(0,1fr) auto auto}
-.mdv-nm{margin:0 0 12px}
+.mdv-nm{margin:0 0 8px}
 .mdv-meta span{font:500 13px/1 var(--M);color:var(--mute)}
 .mdv-meta span::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#bababa;margin:0 10px 0 0;vertical-align:middle}
-.mdv-mgr{margin-top:14px;padding-top:12px;border-top:1px solid var(--panel);column-gap:8px}
+.mdv-mgr{margin-top:12px;padding-top:10px;border-top:1px solid var(--panel);column-gap:8px}
 .mdv-mgr em{flex-basis:100%;font-size:13.5px}
 .mdv-cd{width:140px;align-self:center;line-height:0}
 .mdv-cd .sdot{display:block;width:100%;height:auto;overflow:visible}
