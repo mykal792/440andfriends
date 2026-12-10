@@ -512,6 +512,8 @@ add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remo
 domain's DNS (at Whois) at GitHub Pages.
 
 - TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+  Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
+  its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.
   Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).
 
 ## Database updates (GitHub Action)
