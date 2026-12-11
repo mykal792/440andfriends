@@ -6,6 +6,8 @@
 import { sb, currentMember } from './supabase.js';
 import { noteTap, keepPlace } from './keep-place.js';
 import { PODCAST } from '../data/league.js';
+import { RX, RX_KEYS } from './updates/reactions.js';
+import { pFace, pName } from './profile-link.js';
 const OPEN = !!PODCAST.audioUrl;   // anyone can listen (public bucket); else members only
 
 const root = document.getElementById('pc');
@@ -20,8 +22,11 @@ const mineOn = (e) => { const s = now(); return !!(e && s.pod && s.pod.id === e.
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let ME = null, HOST = false, HOSTS = [], EPS = [], LISTEN = {}, COUNTS = {}, NAMES = {}, MEMBERS = [];
+let ME = null, HOST = false, HOSTS = [], EPS = [], LISTEN = {}, NAMES = {}, MEMBERS = [];
+let TALK = {}, RXN = [], COMMENTS = {}, QS = [];   // comment/reaction counts, everyone's reactions, comments per episode, call-in inbox
 let CUR = null;            // the episode in the player
+let EDITING = false;       // hosts: the Edit button shows the pencils
+let TALK_OPEN = false;     // the comments under the player are open
 let urlFor = null, urlAt = 0, urlLast = '';
 const SPEEDS = [1, 1.25, 1.5, 2];
 let speed = +(localStorage.getItem('pc-speed') || 1);
@@ -39,11 +44,22 @@ const isNew = (e) => !LISTEN[e.id] && Date.now() - new Date(e.published_at) < NE
 const left = (e) => { const l = LISTEN[e.id]; return l && !l.done && l.pos_s > 5 && e.dur ? Math.max(0, e.dur - l.pos_s) : 0; };
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
 
+// the cover's mic, the skip arrows and the football knob come from the owner's player comp (Media Player Comp_1)
+const MIC = `<svg class="mic" viewBox="76 42 31 66" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="2.77"><path d="M99.56 55.38c-2.08-2.08-4.96-3.37-8.14-3.37s-6.06 1.29-8.14 3.37M104.74 50.2c-3.41-3.4-8.12-5.52-13.33-5.52s-9.91 2.11-13.33 5.52" stroke="#8aebc1"/><g stroke="#e4e4e4"><path d="M104.25 78.69v3.51c0 7.27-5.75 13.17-12.83 13.17h0c-7.09 0-12.83-5.9-12.83-13.17v-3.51M91.41 95.86v8.83M84.68 104.69h13.47M83.91 76.9h15"/><rect x="83.24" y="59.09" width="16.35" height="31.28" rx="8.18"/></g></g><g fill="#8aebc1">${[[91.4,63.12],[93.83,65.54],[88.98,65.54],[91.4,67.97],[86.55,67.97],[96.25,67.97],[88.98,70.39],[93.83,70.39],[86.55,72.82],[91.4,72.82],[96.25,72.82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8"/>`).join('')}</g></svg>`;
+const SKIP = (n, back) => back
+  ? `<svg viewBox="208 219 47 45" aria-hidden="true"><path d="M221.92 256.35c6.68 5.54 16.56 5.82 23.59.17 8.04-6.46 9.32-18.21 2.86-26.24s-18.21-9.32-26.24-2.86c-2.33 1.87-4.09 4.19-5.26 6.74" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M212.67 231.46l2.5 9.66 7.12-6.99z" fill="currentColor"/><text x="234" y="246.6" text-anchor="middle" class="sn">${n}</text></svg>`
+  : `<svg viewBox="365 219 47 45" aria-hidden="true"><path d="M399.07 256.35c-6.68 5.54-16.56 5.82-23.59.17-8.04-6.46-9.32-18.21-2.86-26.24 6.46-8.04 18.21-9.32 26.24-2.86 2.33 1.87 4.09 4.19 5.26 6.74" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M398.71 234.13l7.11 6.99 2.5-9.66z" fill="currentColor"/><text x="388" y="246.6" text-anchor="middle" class="sn">${n}</text></svg>`;
+const BALL = '<svg viewBox="201.5 164.6 23.4 14.6" aria-hidden="true"><path d="M224.36 171.94c0-2.46-5.1-6.8-11.35-6.8s-10.95 4.92-10.95 6.81v.06c0 2.46 5.1 6.8 11.35 6.8s10.95-4.92 10.95-6.81z" fill="#8aebc1"/><path d="M207.19 171.9h12.04M209.25 170.5v2.89M211.89 170.5v2.89M214.53 170.5v2.89M217.17 170.5v2.89" stroke="#333" stroke-width=".98" fill="none"/></svg>';
+const WAVE = [11.4, 18.9, 37.8, 18.9, 28.8, 18.9, 44.8, 18.9, 30.3, 56, 18.9, 30.9];
 const ICON = {
+  talk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.6 3.6V17.5h-.9A1.5 1.5 0 0 1 3 16V7a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3" width="7" height="11.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/></svg>',
-  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 2.2v5.6L8.2 5z" fill="currentColor"/><text x="12" y="15.6" text-anchor="middle" font-size="7" font-family="system-ui" font-weight="700" fill="currentColor">15</text></svg>',
-  fwd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 0 6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 2.2v5.6L15.8 5z" fill="currentColor"/><text x="12" y="15.6" text-anchor="middle" font-size="7" font-family="system-ui" font-weight="700" fill="currentColor">30</text></svg>',
+  back: SKIP(15, true),
+  fwd: SKIP(30, false),
   edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   x: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   bars: '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>',
@@ -51,16 +67,18 @@ const ICON = {
 
 // ---------- loading ----------
 async function load() {
-  const [eps, ls, cs, hs] = await Promise.all([
+  const [eps, ls, tk, hs, rx] = await Promise.all([
     sb.from('podcast_episodes').select('*').order('published_at', { ascending: false }),
     ME ? sb.from('podcast_listens').select('episode_id, pos_s, done').eq('member_key', ME.key) : { data: [] },
-    sb.rpc('podcast_counts'),
+    sb.rpc('podcast_talk'),     // migration 035; until it runs, no counts
     ME ? sb.rpc('podcast_is_host') : { data: false },
+    ME ? sb.from('podcast_reactions').select('episode_id, member_key, reaction') : { data: [] },
   ]);
   if (eps.error) throw eps.error;
   EPS = eps.data || [];
   LISTEN = Object.fromEntries((ls.data || []).map((l) => [l.episode_id, l]));
-  COUNTS = Object.fromEntries((cs.data || []).map((c) => [c.episode_id, c.listeners]));
+  TALK = Object.fromEntries((tk.data || []).map((c) => [c.episode_id, c]));
+  RXN = rx.data || [];
   HOST = !!hs.data;
   if (HOST && !MEMBERS.length) {
     const [{ data }, { data: hs2 }] = await Promise.all([
@@ -69,17 +87,26 @@ async function load() {
     ]);
     MEMBERS = data || []; HOSTS = (hs2 || []).map((h) => h.member_key);
   }
+  if (HOST) { const { data } = await sb.from('podcast_questions').select('*').order('created_at', { ascending: false }); QS = data || []; }
   if (!Object.keys(NAMES).length) {
     const { data } = await sb.from('members').select('key, display_name');
     (data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   }
   window.s4Badge?.('podcast', EPS.filter(isNew).length);
 }
+async function loadComments(id) {
+  if (!ME) return;
+  const { data } = await sb.from('podcast_comments').select('*').eq('episode_id', id).order('created_at');
+  COMMENTS[id] = data || [];
+}
 
 // ---------- drawing ----------
 function draw() {
   if (!view) return;
   $('#add').hidden = !HOST;
+  $('#edit').hidden = !HOST || !EPS.length;
+  $('#edit').textContent = EDITING ? 'Done' : 'Edit';
+  $('#call').hidden = !ME;
   if (!ME && !OPEN) {
     view.innerHTML = `<div class="empty">The podcast is for league members. <a href="${BASE}/login/">Log in</a> with your league email to listen.</div>`;
     return;
@@ -93,54 +120,113 @@ function draw() {
     const inPlayer = now().pod && EPS.find((e) => e.id === now().pod.id);
     CUR = fromHash || inPlayer || (isNew(EPS[0]) ? EPS[0] : EPS.find((e) => left(e))) || EPS[0];
   } else CUR = EPS.find((e) => e.id === CUR.id);
-  view.innerHTML = `${player()}${list()}`;
+  view.innerHTML = `${player()}${inbox()}${list()}`;
+  view.classList.toggle('editing', EDITING);
   paint();
 }
+const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); });
 
 function hostsLine(e) {
   const hs = (e.hosts || []).filter(Boolean);
   if (!hs.length) return '';
-  return `<div class="hosts">${hs.map((k) => `<span class="h">${face(k)}<span>${esc(NAMES[k] || k)}</span></span>`).join('')}</div>`;
+  return `<div class="hosts">${hs.map((k) => `<span class="h">${pFace(k, `<span class="avw">${face(k)}</span>`)}${pName(k, `<span>${esc(NAMES[k] || k)}</span>`)}</span>`).join('')}</div>`;
 }
 
 function player() {
   const e = CUR, playingThis = mineOn(e) && now().playing;
-  const label = playingThis ? 'Now playing' : e.id === EPS[0].id ? 'Latest' : left(e) ? 'Keep listening' : 'Episode';
-  return `<section class="now" aria-label="Player">
-    <div class="cover"><span class="mic"></span><span class="d num">${e.number != null ? `EP ${esc(e.number)}` : esc(e.season)}</span></div>
+  const label = playingThis ? 'Now playing' : isNew(e) ? 'New' : e.id === EPS[0].id ? 'Latest' : left(e) ? 'Keep listening' : 'Episode';
+  const si = Math.max(0, SPEEDS.indexOf(speed));
+  return `<section class="now${playingThis ? ' live' : ''}" aria-label="Player">
+    <div class="cover">${MIC}<span class="brand d">440 Podcast</span>${e.number != null ? `<span class="epn d" aria-label="Episode ${esc(e.number)}">${esc(e.number)}</span>` : ''}</div>
     <div class="info">
-      <div class="meta"><span class="tag d">${label}</span><span>${day(e.published_at)}${e.dur ? ` · ${mins(e.dur)}` : ''}</span></div>
+      <div class="meta"><span class="tag d">${label}</span><span class="when d">${day(e.published_at)}${e.dur ? ` · ${mins(e.dur)}` : ''}</span></div>
       <h2 class="d">${esc(e.title)}</h2>
       ${hostsLine(e)}
       ${e.notes ? `<p class="notes" id="notes">${esc(e.notes)}</p><button class="more" id="more" hidden>More</button>` : ''}
     </div>
+    <div class="wave" aria-hidden="true">${WAVE.map((h, i) => `<i style="--h:${(h / 56).toFixed(3)};--d:${(i * 0.13 % 0.9).toFixed(2)}s"></i>`).join('')}</div>
     <div class="ctl">
-      <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
-      <div class="times"><span id="tNow">0:00</span><span id="tLeft">${e.dur ? '-' + clock(e.dur) : ''}</span></div>
+      <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0"><div class="fill" id="fill"></div><div class="knob" id="knob">${BALL}</div></div>
+      <div class="times d"><span id="tNow">0:00</span><span id="tAll">${e.dur ? clock(e.dur) : ''}</span></div>
       <div class="btns">
-        <button class="speed d" id="speed" aria-label="Playback speed">${speed}×</button>
+        <div class="spd" role="radiogroup" aria-label="Playback speed" style="--i:${si}">
+          <span class="trk"></span>${SPEEDS.map((v, i) => `<button class="stop" role="radio" aria-checked="${i === si}" data-speed="${v}" aria-label="${v} times speed" style="--p:${i}"><i></i></button>`).join('')}
+          <span class="sk d" aria-hidden="true">${speed}×</span>
+        </div>
         <button class="skip" data-skip="-15" aria-label="Back 15 seconds">${ICON.back}</button>
         <button class="pp" id="pp" aria-label="Play">${ICON.play}</button>
         <button class="skip" data-skip="30" aria-label="Forward 30 seconds">${ICON.fwd}</button>
-        <span class="speed ghost" aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
       </div>
     </div>
+    ${talk(e)}
+  </section>`;
+}
+
+// ---------- reactions + comments, under the player ----------
+function talk(e) {
+  const t = TALK[e.id] || {}, cs = COMMENTS[e.id];
+  const n = cs ? cs.length : (t.comments || 0);
+  const mine = ME && RXN.find((r) => r.episode_id === e.id && r.member_key === ME.key)?.reaction;
+  const count = {}; RXN.forEach((r) => { if (r.episode_id === e.id) count[r.reaction] = (count[r.reaction] || 0) + 1; });
+  const rx = ME
+    ? `<div class="rxs" role="group" aria-label="React">${RX_KEYS.map((k) => `<button class="rx${mine === k ? ' mine' : ''}${count[k] ? ' has' : ''}" data-rx="${k}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}">${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')}</div>`
+    : (t.reactions ? `<div class="rxs"><span class="rxn">${t.reactions} reaction${t.reactions > 1 ? 's' : ''}</span></div>` : '');
+  const head = `<button class="cmt-t" id="cmtT" aria-expanded="${TALK_OPEN}">${ICON.talk}<span class="d">Comments</span>${n ? `<b>${n}</b>` : ''}<span class="car" aria-hidden="true"></span></button>`;
+  let body = '';
+  if (TALK_OPEN) {
+    if (!ME) body = `<p class="cmt-none"><a href="${BASE}/login/">Log in</a> to read and leave comments.</p>`;
+    else if (!cs) body = '<p class="cmt-none">Loading…</p>';
+    else body = `${cs.length ? `<ul class="cmts">${cs.map(comment).join('')}</ul>` : '<p class="cmt-none">No comments yet. Get it started.</p>'}
+      <form class="cmt-f" id="cmtF"><span class="avw">${face(ME.key)}</span><textarea name="body" rows="1" maxlength="2000" placeholder="Say something about this one…" aria-label="Your comment"></textarea><button class="btn d" type="submit">Post</button></form>`;
+  }
+  return `<div class="talk">${rx}${head}${TALK_OPEN ? `<div class="cmt-b">${body}</div>` : ''}</div>`;
+}
+function comment(c) {
+  const del = ME && (c.author === ME.key || ME.is_commish);
+  return `<li class="cmt" data-c="${c.id}">${pFace(c.author, `<span class="avw">${face(c.author)}</span>`)}<div class="cb">
+    <div class="ch">${pName(c.author, `<span class="cn d">${esc(NAMES[c.author] || c.author)}</span>`)}<span class="cw">${ago(c.created_at)}</span>${del ? `<button class="cdel" data-cdel="${c.id}" aria-label="Delete comment">${ICON.trash}</button>` : ''}</div>
+    <p>${esc(c.body)}</p></div></li>`;
+}
+const ago = (d) => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
+  return day(d);
+};
+
+// ---------- the hosts' call-in inbox ----------
+function inbox() {
+  if (!HOST) return '';
+  const fresh = QS.filter((q) => !q.used).length;
+  return `<section class="inbox" id="inbox" aria-label="Call-in questions">
+    <h3 class="d">Call-in inbox<span>${QS.length ? `${fresh} new · ${QS.length} total` : 'Nothing yet'}</span></h3>
+    ${QS.length ? `<ul>${QS.map((q) => `<li class="q${q.used ? ' used' : ''}" data-q="${q.id}">
+      <span class="avw">${face(q.member_key)}</span>
+      <span class="qx"><span class="qn d">${esc(NAMES[q.member_key] || q.member_key)}</span><span class="qm">${ago(q.created_at)}${q.dur ? ` · ${clock(q.dur)}` : ''}${q.used ? ' · Used' : ''}</span>${q.note ? `<span class="qt">${esc(q.note)}</span>` : ''}</span>
+      <button class="qb qplay" data-qplay="${q.id}" aria-label="Play the question">${ICON.play}</button>
+      <button class="qb" data-qused="${q.id}" aria-pressed="${q.used}" aria-label="${q.used ? 'Mark as new' : 'Mark as used'}" title="${q.used ? 'Mark as new' : 'Mark as used'}">${ICON.check}</button>
+      <button class="qb" data-qdel="${q.id}" aria-label="Delete the question" title="Delete">${ICON.trash}</button>
+    </li>`).join('')}</ul>` : '<p class="cmt-none">When someone calls in a question, it lands here.</p>'}
   </section>`;
 }
 
 function row(e) {
   const l = LISTEN[e.id], on = CUR && e.id === CUR.id, playing = mineOn(e) && now().playing;
   const pct = l && e.dur ? Math.min(100, (l.done ? e.dur : l.pos_s) / e.dur * 100) : 0;
-  const n = COUNTS[e.id] || 0;
+  const n = e.plays || 0, c = (COMMENTS[e.id] ? COMMENTS[e.id].length : TALK[e.id]?.comments) || 0;
   const status = l?.done ? '<span class="st">Played</span>' : left(e) ? `<span class="st">${mins(left(e))} left</span>` : '';
   return `<li class="ep${on ? ' cur' : ''}" id="ep-${e.id}">
     <button class="row" data-pick="${e.id}" aria-label="Play ${esc(e.title)}">
       <span class="no d">${e.number != null ? esc(e.number) : '–'}</span>
       <span class="tx">
         <span class="t">${isNew(e) ? '<span class="new d">New</span>' : ''}${esc(e.title)}</span>
-        <span class="m">${day(e.published_at)}${e.dur ? ` · ${mins(e.dur)}` : ''}${n ? ` · ${n} listened` : ''}${status ? ' · ' : ''}${status}</span>
+        <span class="m">${day(e.published_at)}${e.dur ? ` · ${mins(e.dur)}` : ''}${n ? ` · ${n.toLocaleString()} play${n > 1 ? 's' : ''}` : ''}${status ? ' · ' : ''}${status}</span>
         ${pct && !l?.done ? `<span class="prog"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}
       </span>
+      <span class="cc${c ? '' : ' none'}" aria-label="${c} comment${c === 1 ? '' : 's'}">${ICON.talk}<b>${c || ''}</b></span>
       <span class="go${playing ? ' on' : ''}">${playing ? ICON.bars : ICON.play}</span>
     </button>
     ${HOST ? `<button class="ed" data-edit="${e.id}" aria-label="Edit ${esc(e.title)}">${ICON.edit}</button>` : ''}
@@ -163,8 +249,9 @@ function paint() {
   const pct = dur ? Math.min(100, t / dur * 100) : 0;
   $('#fill').style.width = pct + '%'; $('#knob').style.left = pct + '%';
   $('#bar').setAttribute('aria-valuemax', Math.round(dur)); $('#bar').setAttribute('aria-valuenow', Math.round(t));
-  $('#tNow').textContent = clock(t); $('#tLeft').textContent = dur ? '-' + clock(dur - t) : '';
+  $('#tNow').textContent = clock(t); $('#tAll').textContent = dur ? clock(dur) : '';
   const playing = mine && s.playing;
+  $('.now')?.classList.toggle('live', !!playing);
   const pp = $('#pp'); if (pp.dataset.on !== String(playing)) { pp.dataset.on = String(playing); pp.innerHTML = playing ? ICON.pause : ICON.play; pp.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
 }
 const notesFold = () => { const n = $('#notes'), m = $('#more'); if (n && m) { m.hidden = n.scrollHeight <= n.clientHeight + 2; } };
@@ -179,8 +266,13 @@ async function signedUrl(e) {
   return data.url;
 }
 
+const counted = new Set();   // one play per episode per page visit, however often it's paused and resumed
 async function play(e, from) {
   const url = await signedUrl(e);
+  if (!counted.has(e.id)) {
+    counted.add(e.id);
+    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number') { e.plays = data; } }, () => {});
+  }
   const l = LISTEN[e.id];
   const start = from ?? (l && !l.done ? l.pos_s : 0);
   SP().pod({ id: e.id, title: e.title, num: e.number, season: e.season, url, start, dur: e.dur || 0, rate: speed, member: ME?.key || null });
@@ -199,8 +291,9 @@ function pick(id) {
   if (CUR?.id === id) { toggle(); return; }
   CUR = e;
   history.replaceState(null, '', `#ep-${id}`);
-  keepPlace(() => { view.innerHTML = `${player()}${list()}`; paint(); notesFold(); });
+  redraw();
   toggle();
+  if (TALK_OPEN && ME && !COMMENTS[id]) loadComments(id).then(redraw);
 }
 
 // the player's news: redraw the moving parts, keep your place in the list, flip the row's play / bars
@@ -245,15 +338,181 @@ view?.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'pp') toggle();
   else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
-  else if (b.id === 'speed') { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('pc-speed', speed); if (mineOn(CUR)) SP().rate(speed); b.textContent = speed + '×'; }
+  else if (b.dataset.speed) setSpeed(+b.dataset.speed);
+  else if (b.dataset.rx) react(b.dataset.rx);
+  else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redraw(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redraw); }
+  else if (b.dataset.cdel) delComment(b.dataset.cdel, b);
+  else if (b.dataset.qplay) playQ(b.dataset.qplay, b);
+  else if (b.dataset.qused) markQ(b.dataset.qused);
+  else if (b.dataset.qdel) delQ(b.dataset.qdel, b);
   else if (b.id === 'more') { $('#notes').classList.toggle('open'); b.textContent = $('#notes').classList.contains('open') ? 'Less' : 'More'; }
   else if (b.dataset.pick) pick(b.dataset.pick);
   else if (b.dataset.edit) sheet(EPS.find((e) => e.id === b.dataset.edit));
 });
 
+function setSpeed(v) {
+  speed = v; localStorage.setItem('pc-speed', speed); if (mineOn(CUR)) SP().rate(speed);
+  const g = $('.spd'); if (!g) return;
+  const i = SPEEDS.indexOf(v); g.style.setProperty('--i', i);
+  g.querySelectorAll('.stop').forEach((s, j) => s.setAttribute('aria-checked', j === i));
+  $('.sk', g).textContent = v + '×';
+}
+// the speed knob can be dragged along its track too (it snaps to the nearest stop)
+view?.addEventListener('pointerdown', (ev) => {
+  const g = ev.target.closest('.spd'); if (!g) return;
+  const at = (x) => { const r = $('.trk', g).getBoundingClientRect(); const f = (x - r.left) / r.width; const i = Math.round((f - 0.16) / 0.225); return SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))]; };
+  g.setPointerCapture(ev.pointerId);
+  const mv = (e) => { const v = at(e.clientX); if (v !== speed) setSpeed(v); };
+  const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+});
+
+// ---------- reactions + comments ----------
+async function react(k) {
+  if (!ME || !CUR) return;
+  const id = CUR.id, had = RXN.find((r) => r.episode_id === id && r.member_key === ME.key);
+  RXN = RXN.filter((r) => r !== had);
+  if (!had || had.reaction !== k) RXN.push({ episode_id: id, member_key: ME.key, reaction: k });
+  redraw();
+  const q = had && had.reaction === k
+    ? sb.from('podcast_reactions').delete().eq('episode_id', id).eq('member_key', ME.key)
+    : sb.from('podcast_reactions').upsert({ episode_id: id, member_key: ME.key, reaction: k });
+  const { error } = await q;
+  if (error) { toast('Could not save that reaction.'); await refresh(); }
+}
+view?.addEventListener('submit', async (ev) => {
+  if (ev.target.id !== 'cmtF') return;
+  ev.preventDefault();
+  const f = ev.target, body = f.body.value.trim(); if (!body || !CUR) return;
+  const btn = $('button', f); btn.disabled = true;
+  const { data, error } = await sb.from('podcast_comments').insert({ episode_id: CUR.id, author: ME.key, body }).select().single();
+  btn.disabled = false;
+  if (error) { toast('Could not post that comment.'); return; }
+  (COMMENTS[CUR.id] ||= []).push(data);
+  TALK[CUR.id] = { ...(TALK[CUR.id] || {}), comments: COMMENTS[CUR.id].length };
+  redraw();
+});
+view?.addEventListener('keydown', (ev) => {
+  const t = ev.target; if (t.form?.id !== 'cmtF' || t.name !== 'body') return;
+  if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); t.form.requestSubmit(); }
+});
+view?.addEventListener('input', (ev) => { const t = ev.target; if (t.form?.id === 'cmtF') { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
+async function delComment(id, b) {
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.setAttribute('aria-label', 'Tap again to delete'); setTimeout(() => { b.dataset.sure = ''; b.classList.remove('sure'); }, 3000); return; }
+  const { error } = await sb.from('podcast_comments').delete().eq('id', id);
+  if (error) { toast('Could not delete that comment.'); return; }
+  COMMENTS[CUR.id] = (COMMENTS[CUR.id] || []).filter((c) => c.id !== id);
+  TALK[CUR.id] = { ...(TALK[CUR.id] || {}), comments: COMMENTS[CUR.id].length };
+  redraw();
+}
+
+// ---------- the call-in inbox (hosts) ----------
+const qAud = new Audio(); let qOn = null;
+qAud.onended = qAud.onpause = () => { const b = qOn && view.querySelector(`[data-qplay="${qOn}"]`); if (b) b.innerHTML = ICON.play; qOn = null; };
+async function playQ(id, b) {
+  if (qOn === id) { qAud.pause(); return; }
+  try {
+    const { data, error } = await sb.functions.invoke('r2-file', { body: { kind: 'question', action: 'play', id } });
+    if (error || !data?.url) throw new Error(data?.error || 'Could not open that question.');
+    if (now().playing) SP().toggle(now().who);        // the show pauses while a question plays
+    qAud.pause(); qOn = id; qAud.src = data.url; await qAud.play(); b.innerHTML = ICON.pause;
+    const q = QS.find((x) => x.id === id);
+    if (q && !q.played_at) { q.played_at = new Date().toISOString(); sb.from('podcast_questions').update({ played_at: q.played_at }).eq('id', id).then(() => {}); }
+  } catch (x) { toast(x.message || 'Could not play that question.'); }
+}
+async function markQ(id) {
+  const q = QS.find((x) => x.id === id); if (!q) return;
+  q.used = !q.used; redraw();
+  const { error } = await sb.from('podcast_questions').update({ used: q.used }).eq('id', id);
+  if (error) { q.used = !q.used; redraw(); toast('Could not save that.'); }
+}
+async function delQ(id, b) {
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('sure'); b.setAttribute('aria-label', 'Tap again to delete'); setTimeout(() => { b.dataset.sure = ''; b.classList.remove('sure'); }, 3000); return; }
+  const { data, error } = await sb.functions.invoke('r2-file', { body: { kind: 'question', action: 'delete', id } });
+  if (error || !data?.ok) { toast(data?.error || 'Could not delete that question.'); return; }
+  QS = QS.filter((q) => q.id !== id); redraw();
+}
+
+// ---------- call in: record a question in the browser ----------
+const pickType = () => ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+const Q_SECS = 120;
+function callSheet() {
+  if (!ME) { location.href = `${BASE}/login/`; return; }
+  sh.innerHTML = `<button class="x" id="shX" aria-label="Close">${ICON.x}</button>
+    <h2 class="d">Call in a question</h2>
+    <p class="lede">Record a question for the show (up to 2 minutes). It goes to the hosts' inbox, and they may play it on the next episode.</p>
+    <div class="rec" id="rec">
+      <button class="recb" id="recb" aria-label="Start recording">${ICON.phone}</button>
+      <div class="rect"><span class="d" id="rclock">0:00</span><span id="rhint">Tap to start recording</span></div>
+    </div>
+    <div class="rmeter" id="rmeter" hidden><i id="rlvl"></i></div>
+    <audio id="rplay" controls hidden></audio>
+    <label class="f" id="rnoteF" hidden><span>A note for the hosts (optional)</span><input id="rnote" maxlength="200" placeholder="Re: the Week 14 trade"></label>
+    <p class="err" id="err" role="alert"></p>
+    <div class="acts" id="racts" hidden><button class="btn d ghost" type="button" id="again">Record again</button><button class="btn d" type="button" id="send">Send it in</button></div>`;
+  ov.classList.add('open'); document.documentElement.classList.add('pc-lock');
+  $('#shX', sh).onclick = () => { stopRec(true); close(); };
+  let rec = null, chunks = [], stream = null, t0 = 0, tick = 0, blob = null, secs = 0, ctx = null, raf = 0;
+  const err = $('#err', sh), btn = $('#recb', sh);
+  const stopRec = (drop) => {
+    clearInterval(tick); cancelAnimationFrame(raf);
+    if (rec && rec.state !== 'inactive') { if (drop) rec.ondataavailable = rec.onstop = null; rec.stop(); }
+    stream?.getTracks().forEach((t) => t.stop()); ctx?.close?.().catch(() => {}); stream = null; ctx = null;
+  };
+  sheet.stopRec = stopRec;
+  btn.onclick = async () => {
+    err.textContent = '';
+    if (rec && rec.state === 'recording') { stopRec(false); return; }
+    if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) { err.textContent = 'This browser can’t record. Try Safari or Chrome.'; return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { err.textContent = 'Allow the microphone to record a question.'; return; }
+    const type = pickType();
+    rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); chunks = []; blob = null;
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      blob = new Blob(chunks, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
+      secs = Math.round((Date.now() - t0) / 1000);
+      btn.classList.remove('on'); btn.setAttribute('aria-label', 'Record again'); btn.hidden = true;
+      $('#rhint', sh).textContent = 'Have a listen, then send it in.';
+      $('#rmeter', sh).hidden = true;
+      const a = $('#rplay', sh); a.src = URL.createObjectURL(blob); a.hidden = false;
+      $('#rnoteF', sh).hidden = false; $('#racts', sh).hidden = false;
+    };
+    rec.start(250); t0 = Date.now(); btn.classList.add('on'); btn.setAttribute('aria-label', 'Stop recording');
+    $('#rhint', sh).textContent = 'Recording… tap to stop';
+    tick = setInterval(() => { const s = (Date.now() - t0) / 1000; $('#rclock', sh).textContent = clock(s); if (s >= Q_SECS) stopRec(false); }, 250);
+    // a little level meter so you can see it hears you
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 256;
+      ctx.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize); $('#rmeter', sh).hidden = false;
+      const loop = () => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); $('#rlvl', sh).style.width = Math.min(100, m / 64 * 100) + '%'; raf = requestAnimationFrame(loop); };
+      loop();
+    } catch {}
+  };
+  $('#again', sh).onclick = () => {
+    blob = null; $('#rplay', sh).hidden = true; $('#rplay', sh).removeAttribute('src'); $('#racts', sh).hidden = true; $('#rnoteF', sh).hidden = true;
+    btn.hidden = false; $('#rclock', sh).textContent = '0:00'; btn.click();
+  };
+  $('#send', sh).onclick = async (ev) => {
+    if (!blob) return; const b = ev.currentTarget; b.disabled = true; err.textContent = '';
+    try {
+      const { data: up, error: ue } = await sb.functions.invoke('r2-file', { body: { kind: 'question', action: 'upload', type: blob.type, size: blob.size } });
+      if (ue || !up?.url) throw new Error(up?.error || (await ue?.context?.json?.().catch(() => null))?.error || 'Could not send it. Try again.');
+      b.textContent = 'Sending…';
+      await put(up.url, blob, up.type, () => {});
+      const { error } = await sb.from('podcast_questions').insert({ member_key: ME.key, file_key: up.key, file_type: up.type, dur: secs, note: $('#rnote', sh).value.trim() || null });
+      if (error) throw error;
+      close(); toast('Sent. The hosts have it.');
+      if (HOST) refresh();
+    } catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'Send it in'; }
+  };
+}
+$('#call')?.addEventListener('click', callSheet);
+$('#edit')?.addEventListener('click', () => { EDITING = !EDITING; $('#edit').textContent = EDITING ? 'Done' : 'Edit'; $('#edit').setAttribute('aria-pressed', EDITING); view.classList.toggle('editing', EDITING); });
+
 // ---------- hosts: add / edit / delete ----------
 const ov = $('#ov'), sh = $('#sh');
-function close() { ov.classList.remove('open'); document.documentElement.classList.remove('pc-lock'); sh.innerHTML = ''; }
+function close() { sheet.stopRec?.(true); sheet.stopRec = null; ov.classList.remove('open'); document.documentElement.classList.remove('pc-lock'); sh.innerHTML = ''; }
 ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.classList.contains('open')) close(); });
 
@@ -368,7 +627,7 @@ $('#add')?.addEventListener('click', () => sheet(null));
 
 // ---------- start ----------
 async function refresh() {
-  try { await load(); keepPlace(() => { draw(); notesFold(); }); }
+  try { await load(); if (TALK_OPEN && ME && CUR) await loadComments(CUR.id); keepPlace(() => { draw(); notesFold(); }); }
   catch (x) { if (view) view.innerHTML = `<div class="empty">Couldn't load the episodes. ${esc(x.message || '')}</div>`; }
 }
 async function start() {
@@ -376,7 +635,7 @@ async function start() {
   ME = await currentMember().catch(() => null);
   if (!ME && !OPEN) { draw(); return; }
   await refresh();
-  if (location.hash.startsWith('#ep-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
+  if (location.hash.startsWith('#ep-') || location.hash === '#inbox') document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: location.hash === '#inbox' ? 'start' : 'center' });
 }
 addEventListener('s4-auth', async () => { ME = await currentMember({ fresh: true }).catch(() => null); ME || OPEN ? refresh() : draw(); });
 addEventListener('resize', notesFold);

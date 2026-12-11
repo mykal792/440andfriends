@@ -7,6 +7,9 @@
 //   POST { kind: 'podcast', action: 'delete', key }             a host -> { ok }
 //   POST { kind: 'song', action: 'upload', team, name, type, size } the team's owner or the commish -> { key, url, public_url }
 //   POST { kind: 'song', action: 'delete', team, key }          the team's owner or the commish -> { ok }
+//   POST { kind: 'question', action: 'upload', type, size }    any signed-in member -> { key, type, url }  (a call-in question)
+//   POST { kind: 'question', action: 'play', id }               a host, or who sent it -> { url }
+//   POST { kind: 'question', action: 'delete', id }             a host, or who sent it -> { ok }  (row + file)
 //
 // Two buckets: R2_BUCKET is private (podcast/<year>/<uuid>.mp3, played through 'play' links, members only);
 // R2_PUBLIC_BUCKET is open to read at R2_PUBLIC_URL (team-songs/<team>/<uuid>.mp3; profiles play them for
@@ -54,6 +57,9 @@ async function presign(method: string, key: string, secs: number, type?: string,
 const AUDIO: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav' };
 const MAX = 600 * 1024 * 1024;     // 600 MB: a long episode in good quality, with room to spare
 const SONG_MAX = 30 * 1024 * 1024; // 30 MB a song
+const Q_MAX = 15 * 1024 * 1024;    // 15 MB: a call-in question is a couple of minutes at most
+// what a browser's recorder makes: Chrome/Firefox webm or ogg (Opus), Safari mp4 (AAC)
+const Q_TYPES: Record<string, string> = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/aac': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav' };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -65,7 +71,7 @@ Deno.serve(async (req) => {
   });
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { /* empty body */ }
-  if (b.kind !== 'podcast' && b.kind !== 'song') return json({ error: 'Unknown kind.' }, 400);
+  if (b.kind !== 'podcast' && b.kind !== 'song' && b.kind !== 'question') return json({ error: 'Unknown kind.' }, 400);
 
   const { data: me } = await sb.rpc('my_key');
   if (!me) return json({ error: 'Log in first.' }, 401);
@@ -92,6 +98,28 @@ Deno.serve(async (req) => {
       if (!key.startsWith(`team-songs/${team}/`) || !/^[\w\/.-]+$/.test(key)) return json({ error: 'Bad key.' }, 400);
       const r = await r2.fetch(objUrl(key, PUBLIC_BUCKET), { method: 'DELETE' });
       return json({ ok: r.ok || r.status === 404 });
+    }
+    return json({ error: 'Unknown action.' }, 400);
+  }
+
+  if (b.kind === 'question') {
+    if (b.action === 'upload') {
+      const base = String(b.type || '').split(';')[0].trim().toLowerCase();
+      const ext = Q_TYPES[base];
+      if (!ext) return json({ error: 'That recording format is not supported.' }, 400);
+      if (!(Number(b.size) > 0) || Number(b.size) > Q_MAX) return json({ error: 'That recording is too long.' }, 400);
+      const key = `podcast/questions/${crypto.randomUUID()}.${ext}`;
+      return json({ key, type: base, url: await presign('PUT', key, 1800, base) });
+    }
+    // RLS shows a question only to a host or the member who sent it
+    const { data: q } = await sb.from('podcast_questions').select('id, file_key').eq('id', String(b.id || '')).maybeSingle();
+    if (!q) return json({ error: 'No such question.' }, 404);
+    if (b.action === 'play') return json({ url: await presign('GET', q.file_key, 3600) });
+    if (b.action === 'delete') {
+      const { error } = await sb.from('podcast_questions').delete().eq('id', q.id);
+      if (error) return json({ error: error.message }, 403);
+      await r2.fetch(objUrl(q.file_key), { method: 'DELETE' });
+      return json({ ok: true });
     }
     return json({ error: 'Unknown action.' }, 400);
   }
