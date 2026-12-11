@@ -68,7 +68,7 @@
 .pc .bar:focus-visible .knob{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #8aebc1)}
 @media (hover:hover){.pc .bar:hover .knob{transform:scale(1.12)}}
 .pc .times{display:flex;justify-content:space-between;font-size:clamp(14px,1.6vw,18px);color:#fff;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:.06em}
-.pc .btns{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:clamp(30px,7vw,84px);margin-top:30px}
+.pc .btns{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:clamp(30px,7vw,84px);margin-top:0}
 .pc .pp{width:clamp(72px,8.6vw,100px);height:clamp(72px,8.6vw,100px);border-radius:50%;border:0;background:var(--lt);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,transform .12s}
 .pc .pp svg{width:44%;height:44%}
 @media (hover:hover){.pc .pp:hover{background:var(--mint)}}
@@ -77,7 +77,7 @@
 .pc .skip .sn{font:400 13px var(--R);letter-spacing:.04em;fill:var(--lt)}
 @media (hover:hover){.pc .skip:hover{color:var(--mint)}}
 /* reactions + comments, at the bottom of the card */
-.pc .talk{grid-area:talk;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 18px;border-top:2px solid #6a6b6d;padding-top:20px;margin-top:2px}
+.pc .talk{grid-area:talk;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 18px;border-top:2px solid #6a6b6d;padding-top:20px;margin-top:clamp(10px,1.6vw - 3px,16px)}
 .pc .rxs{display:flex;align-items:center;gap:6px}
 /* the heart shows; a tap rolls the other reactions out beside it */
 .pc .rxs.open .rx:not(.rx0){animation:pcRxOut .28s cubic-bezier(.3,1.4,.5,1) calc(var(--k) * 40ms) backwards}
@@ -175,7 +175,7 @@
   .pc .notes,.pc .more{grid-column:1/-1}
   .pc .notes{margin-top:8px}
   .pc .ctl{margin-top:18px}
-  .pc .talk{margin-top:20px}
+  .pc .talk{margin-top:38px}
   .pc .cover{border-radius:13px;box-shadow:3px 3px 8px rgba(0,0,0,.15)}
   .pc .cover .brand{font-size:7px}
   .pc .bar{margin:0 6px}
@@ -188,7 +188,7 @@
   .pc .when{font-size:11px}
   .pc .now h2{font-size:20px}
   .pc .notes{font-size:13px}
-  .pc .btns{grid-template-columns:1fr auto auto auto 1fr;gap:36px;margin-top:20px}
+  .pc .btns{grid-template-columns:1fr auto auto auto 1fr;gap:36px;margin-top:0}
   .pc .btns>span:last-child{display:none}
   .pc .btns .skip:first-of-type{grid-column:2}
   .pc .talk{padding-top:16px}
@@ -306,7 +306,7 @@ html.pc-lock{overflow:hidden}
 @media (max-width:600px){.pc .gear{width:40px;height:40px}}
 
 /* call the show: a box like the hosts' inbox, the whole box is the button */
-.pc .callbox{margin:-14px 0 40px}
+.pc .callbox{margin:-24px 0 20px}
 .pc .cbx{display:flex;align-items:center;gap:16px;width:100%;border:0;background:var(--tile);border-radius:24px;padding:18px 18px 18px 22px;text-align:left;cursor:pointer;transition:background .15s}
 .pc .cbt{flex:1;display:flex;flex-direction:column;gap:4px}
 .pc .cbt .d{font-size:18px;letter-spacing:.04em;line-height:1.1}
@@ -315,9 +315,9 @@ html.pc-lock{overflow:hidden}
 .pc .cbi svg{width:24px;height:24px}
 @media (hover:hover){.pc .cbx:hover{background:var(--ink)}.pc .cbx:hover .d{color:#fff}.pc .cbx:hover .cbd{color:#bababa}}
 .pc .inbox{margin-top:0}
-.pc .callbox + .inbox{margin-top:-24px}
+.pc .callbox + .inbox{margin-top:0}
 /* host tools: the gear sits at the right, under the tagline */
-.pc .top.hero .tools{width:100%;justify-content:flex-end;min-height:0}
+.pc .top.hero .tools{width:100%;justify-content:center}
 .pc .top.hero .tools:not(:has(:not([hidden]))){display:none}
 /* the title on one line on phones; too long = it rolls (rollTitle) */
 .pc .now h2 span{display:inline-block}
@@ -328,7 +328,7 @@ html.pc-lock{overflow:hidden}
   .pc .hosts{gap:6px}
   .pc .hosts .h > :last-child{display:none}
   .pc .hosts .avw{width:26px;height:26px}
-  .pc .callbox{margin:-10px 0 32px}
+  .pc .callbox{margin:-28px 0 16px}
   .pc .cbx{padding:16px 16px 16px 18px}
   .pc .cbt .d{font-size:16px}.pc .cbd{font-size:13px}
   .pc .cbi{width:48px;height:48px}

@@ -108,9 +108,9 @@ async function loadComments(id) {
 // ---------- drawing ----------
 function draw() {
   if (!view) return;
-  $('#hw').hidden = !HOST;
+  $('#tools').hidden = !HOST;
   $('#edit').hidden = !EPS.length;
-  $('#done').hidden = !HOST || !EDITING;
+  if (HOST) peaksMissing().then((n) => { $('#peaks').hidden = !n; });
   if (!ME && !OPEN) {
     view.innerHTML = `<div class="empty">The podcast is for league members. <a href="${BASE}/login/">Log in</a> with your league email to listen.</div>`;
     return;
@@ -210,7 +210,7 @@ const ago = (d) => {
 function callBox() {
   if (!ME) return '';
   return `<section class="callbox" aria-label="Call the show"><button class="cbx" id="call">
-    <span class="cbt"><span class="d">Call the show</span><span class="cbd">Not live. Record a question, a take or a gripe (up to 2 minutes). Only the hosts hear it, and they may play it on the next episode.</span></span>
+    <span class="cbt"><span class="d">Call the show</span><span class="cbd">Not live. Record a question or make a comment, up to 2 minutes. Only the hosts hear it, and if it’s worth it, it could make the next episode.</span></span>
     <span class="cbi" aria-hidden="true">${ICON.phone}</span></button></section>`;
 }
 // a title too long for one line on a phone rolls sideways to show the rest, then back (like the mini player's song title)
@@ -300,26 +300,37 @@ const pack = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s
 const PRATE = 10, LAG = 0.18;   // readings a second; how far apart (s) the bars sit in time
 function wave(on) {
   const box = $('.now .wave'), pk = CUR && PEAKS[CUR.id];
-  box?.classList.toggle('sync', !!pk);
+  box?.classList.add('sync');
   cancelAnimationFrame(waveRaf); waveRaf = 0;
-  if (!box || !pk) return;
-  const bars = [...box.children], mid = (bars.length - 1) / 2, cur = bars.map(() => 0.12);
+  if (!box) return;
+  const bars = [...box.children], mid = (bars.length - 1) / 2, rest = (el) => 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4);
+  const cur = bars.map((el) => { const m = /scaleY\(([\d.]+)\)/.exec(el.style.transform); return m ? +m[1] : rest(el); });
   const at = (t) => { const x = t * PRATE, i = Math.floor(x), f = x - i; const a = pk[i] || 0, b = pk[i + 1] || 0; return (a + (b - a) * f) / 255; };
-  const step = () => {
-    const t = on && mineOn(CUR) ? now().t : 0;
+  // no saved loudness: a made-up voice (syllables ~5 a second, short pauses between phrases)
+  let talk = true, until = 0, syl = 0, sylAt = 0, sylLen = 0.2;
+  const fake = (t) => {
+    if (t > until) { talk = !talk; until = t + (talk ? 0.8 + Math.random() * 2.2 : 0.12 + Math.random() * 0.45); }
+    if (!talk) return 0.04;
+    if (t > sylAt + sylLen) { sylAt = t; sylLen = 0.12 + Math.random() * 0.16; syl = 0.45 + Math.random() * 0.55; }
+    return syl * Math.sin(Math.PI * Math.min(1, (t - sylAt) / sylLen));
+  };
+  const jit = bars.map(() => 1), jitAt = { t: 0 };
+  const step = (ms) => {
+    const sec = ms / 1000, t = on && mineOn(CUR) ? now().t : 0;
+    if (sec - jitAt.t > 0.06) { jitAt.t = sec; bars.forEach((_, i) => { jit[i] = 0.55 + Math.random() * 0.45; }); }   // every bar flickers on its own, like a meter
+    const lvl = on ? (pk ? null : fake(sec)) : 0;
     let still = true;
     bars.forEach((el, i) => {
-      const goal = on ? 0.12 + 0.88 * at(Math.max(0, t + (i - mid) * LAG)) * (1 - Math.abs(i - mid) / (mid + 2) * 0.35) : 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4);
-      cur[i] += (goal - cur[i]) * (goal > cur[i] ? 0.55 : 0.22);   // quick up, slower down, like a meter
+      const shape = 1 - Math.abs(i - mid) / (mid + 1) * 0.45;   // a little taller in the middle
+      const goal = on ? 0.08 + 0.92 * (pk ? at(Math.max(0, t + (i - mid) * 0.04)) : lvl) * jit[i] * shape : rest(el);
+      cur[i] += (goal - cur[i]) * (goal > cur[i] ? 0.75 : 0.4);   // snaps up, drops fast
       if (Math.abs(goal - cur[i]) > 0.003) still = false;
-      el.style.transform = `scaleY(${cur[i].toFixed(3)})`;
+      el.style.transform = `scaleY(${Math.max(0.04, cur[i]).toFixed(3)})`;
     });
     if (on || !still) waveRaf = requestAnimationFrame(step);
   };
-  // start from where the bars are drawn now
-  bars.forEach((el, i) => { const m = /scaleY\(([\d.]+)\)/.exec(el.style.transform); cur[i] = m ? +m[1] : 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4); });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  waveRaf = requestAnimationFrame(step);
+  if (on || cur.some((c, i) => Math.abs(c - rest(bars[i])) > 0.003)) waveRaf = requestAnimationFrame(step);
 }
 // loudness of an audio file, 10 readings a second, 0-255 (decoded at a low sample rate so a long episode fits in memory)
 async function peaksOf(blob) {
@@ -339,6 +350,13 @@ async function peaksOf(blob) {
   }
   const sorted = Float32Array.from(rms).sort(), top = sorted[Math.floor(sorted.length * 0.98)] || 1;
   return Uint8Array.from(rms, (v) => Math.round(255 * Math.min(1, Math.sqrt(v / top))));
+}
+// hosts: how many episodes still have no sound lines (the "Build sound lines" button shows only then)
+async function peaksMissing() {
+  const { data, error } = await sb.from('podcast_peaks').select('episode_id');
+  if (error || !Array.isArray(data)) return 0;   // table not there yet (migration not run)
+  const have = new Set(data.map((r) => r.episode_id));
+  return EPS.filter((e) => !have.has(e.id)).length;
 }
 async function savePeaks(id, u8) {
   const { error } = await sb.from('podcast_peaks').upsert({ episode_id: id, rate: PRATE, peaks: pack(u8) });
@@ -599,14 +617,8 @@ function callSheet() {
   };
 }
 // host tools sit behind one gear button: New episode, Edit episodes (pencils on); "Done editing" shows while editing
-const hm = $('#hm'), gear = $('#gear');
-const menu = (on) => { if (!hm) return; hm.hidden = !on; gear.setAttribute('aria-expanded', on); };
-gear?.addEventListener('click', (e) => { e.stopPropagation(); menu(hm.hidden); });
-addEventListener('click', (e) => { if (hm && !hm.hidden && !e.target.closest('#hw')) menu(false); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
-const setEditing = (on) => { EDITING = on; $('#done').hidden = !on; view.classList.toggle('editing', on); menu(false); };
+const setEditing = (on) => { EDITING = on; const b = $('#edit'); b.textContent = on ? 'Done' : 'Edit'; b.setAttribute('aria-pressed', on); view.classList.toggle('editing', on); };
 $('#edit')?.addEventListener('click', () => setEditing(!EDITING));
-$('#done')?.addEventListener('click', () => setEditing(false));
 
 // ---------- hosts: add / edit / delete ----------
 const ov = $('#ov'), sh = $('#sh');
@@ -724,8 +736,8 @@ function put(url, f, type, onp) {
   });
 }
 
-$('#add')?.addEventListener('click', () => { menu(false); sheet(null); });
-$('#peaks')?.addEventListener('click', () => { menu(false); buildPeaks(); });
+$('#add')?.addEventListener('click', () => sheet(null));
+$('#peaks')?.addEventListener('click', () => buildPeaks().then(() => peaksMissing().then((n) => { $('#peaks').hidden = !n; })));
 
 // ---------- start ----------
 async function refresh() {
