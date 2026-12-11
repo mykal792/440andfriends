@@ -1,3 +1,4 @@
+import './pill-snap.js';
 // The Draft page's two controls: the (i) buttons (open/close their note) and the position switch
 // (one charcoal pill slides behind the labels; the panel for that position shows).
 document.addEventListener('click', (e) => {

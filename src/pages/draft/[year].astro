@@ -66,6 +66,7 @@ const anyStar = D.rounds.some((r) => r.some((p) => p.star));
   </div>
 </Base>
 <script>
+  import '../../lib/pill-snap.js';
   // a long name that would run into the position pill drops to "C. McCaffrey" (as on the owner's board)
   const fit = () => document.querySelectorAll<HTMLElement>('.dr-round .c-pl[data-full]').forEach((c) => {
     const nm = c.querySelector<HTMLElement>('.nm')!;

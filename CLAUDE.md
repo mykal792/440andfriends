@@ -481,8 +481,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the bare lockup and each round / flip card has the site's thin box (3px #e4e4e4, like Bonus). The drawer's Best/Worst picks have an
   ALL/QB/../DST switch (top 5 each per position). DRAFT HOME on the team-page face strip is a folder (`src/lib/draft-folder.js`). The folder strip keeps its scroll
   (sessionStorage `df-x`) and draft pages cross-fade (`@view-transition` in draft.css, no white flash where the browser has it).
-  Pick numbers stay Madefor. Draft pills (position, grade, score) center on the capitals with `text-box:trim-both cap alphabetic`;
-  the old per-size padding nudges were dropped (they sat low in Safari, owner Dec 2026). Every (i) that shows grades ends with
+  Pick numbers stay Madefor. Draft pills (position, grade, score) are centered by `src/lib/pill-snap.js` (imported by draft-ui.js,
+  draft-profile.ts, [year].astro): whole-pixel height + top, then the letters' ink (drawn once on a canvas in that browser, Q measured
+  as O) is centered on a device-pixel baseline by moving padding. The old per-size padding nudges are gone (owner Dec 2026: low in Safari,
+  high in some rows). text-box trim does nothing on grid pills, don't rely on it there. Every (i) that shows grades ends with
   `GRADE_KEY` (draft-value.js: what green / yellow / red mean). Name links' hover = a rounded mint box a bit bigger than the name (Base.astro).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
