@@ -1,4 +1,4 @@
--- 041: Draft Weekend "Who's bringing what": a member adds his own "I'm bringing ..." lines (cornhole boards, a speaker);
+-- 042: Draft Weekend "Who's bringing what": a member adds his own "I'm bringing ..." lines (cornhole boards, a speaker);
 -- the trip editors (Schilling, Coyne, the commish) can add or remove lines for anyone, guests too.
 -- who = a member key, or 'g:<person id>' for a guest in the trip plan. Run after 035. Running it again is harmless.
 create table if not exists public.trip_bring (

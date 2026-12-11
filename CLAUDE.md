@@ -499,10 +499,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise; hidden as
   "Set in March" until an editor ticks Edit > "Show the draft order + dues", `orderOpen`), T-shirt sizes (pick + Submit, names grouped
   by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google / Apple Maps links), Who's coming
-  (names only; each member says in / out, `trip_rsvp` migration 040, editors "Set for others"; league names for members: Panty =
+  (names only; each member says in / out, `trip_rsvp` migration 041, editors "Set for others"; league names for members: Panty =
   Anthony, Spanier = Graham), WHO'S BRINGING WHAT (Up for grabs on top: open supplies + open meals nobody took, editors write in new
   ones; then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
-  burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 041; editors "Add for others"); a job of
+  burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 042; editors "Add for others"); a job of
   "Commish" isn't listed), Schedule by day, Bring your own, Supplies (Still need = nobody on it; "On Coyne's list" = packed, he buys and
   splits it), Notes. MONEY = the trip's cost split (house, supplies, food) + who's paid. Every section title has a small icon (consts
   near CAL in draft-weekend.js; owner may swap them). The commish (COMMISH in league.js) gets a gold crown by his name.

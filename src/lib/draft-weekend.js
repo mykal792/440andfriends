@@ -318,7 +318,7 @@ function crewCard(d) {
 
 // ---------- WHO'S BRINGING WHAT: a card per person with everything that's on him ----------
 // gathered from the plan (his job, supplies / meals whose "who" names him, "Cam (burgers)" = just burgers), what he took from
-// Up for grabs (trip_claims) and his own "I'm bringing ..." lines (trip_bring, migration 041). Up for grabs sits on top.
+// Up for grabs (trip_claims) and his own "I'm bringing ..." lines (trip_bring, migration 042). Up for grabs sits on top.
 const bringOf = (id) => S.bring.filter((b) => b.who === id);
 function bringCtx(d) {
   const me = S.me?.key, keys = Object.keys(NAMES());

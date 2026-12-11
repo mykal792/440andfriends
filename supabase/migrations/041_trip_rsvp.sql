@@ -1,4 +1,4 @@
--- 040: Draft Weekend "Who's coming": each member says in or out for the year's trip; the trip editors
+-- 041: Draft Weekend "Who's coming": each member says in or out for the year's trip; the trip editors
 -- (Schilling, Coyne, the commish) can set anyone. No row = hasn't said. Run after 035. Running it again is harmless.
 create table if not exists public.trip_rsvp (
   year        int not null,
