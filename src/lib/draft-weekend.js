@@ -15,7 +15,7 @@ const HAS_AV = new Set(JSON.parse(root.dataset.avatars || '[]'));
 const $ = (s) => root.querySelector(s);
 const view = $('#dwView');
 const TABS = ['draft', 'weekend', 'money'];
-const S = { shirts: [], dues: [], claims: [], rsvp: [], size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
+const S = { shirts: [], dues: [], claims: [], rsvp: [], bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => { n = +n || 0; const r = Math.round(n * 100) / 100; return '$' + (Number.isInteger(r) ? r.toLocaleString('en-US') : r.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
@@ -87,14 +87,28 @@ function grab(ref, verb, bare) {
 // off-season later (owner's plan: home page stages in-season > playoffs > champion > off-season with the draft countdown).
 // kicker ("The draft"), then the date + time big (owner: people forget the date), the flip clock, then a small line
 const bigWhen = (t) => t ? t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
-function clock(target, kicker, sub, live, until) {
+// the laptop + cans from the page's lockup, its draft-board bars filling in one by one like picks coming in
+let ART = '';
+function laptopArt() {
+  if (ART) return ART;
+  const t = root.querySelector('#dwArt'); if (!t) return '';
+  const svg = t.querySelector('svg')?.cloneNode(true); if (!svg) return '';
+  [...svg.querySelectorAll('rect')].filter((r) => r.getAttribute('height') === '5.59').forEach((r, i) => { r.classList.add('dw-pick'); r.style.setProperty('--i', i); });
+  return (ART = svg.outerHTML);
+}
+function clock(target, kicker, sub, live, until, art) {
   if (!target) return `<div class="dw-card dw-clock"><div class="dw-cl dw-d">${esc(kicker)}</div><div class="dw-soon dw-d">Date to come</div></div>`;
-  return `<div class="dw-card dw-clock" data-at="${+target}" data-until="${+(until || target) + 6 * 36e5}" data-live="${esc(live)}">
-    <div class="dw-cl dw-d">${esc(kicker)}</div>
-    <div class="dw-when dw-d">${esc(target.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))}<span class="dw-wt"><i> · </i>${esc(target.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span></div>
+  const time = esc(target.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+  const date = esc(target.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }));
+  const top = art ? `<div class="dw-hrow"><div class="dw-hart" aria-hidden="true">${laptopArt()}</div>
+      <div class="dw-htx"><span class="dw-kick dw-d">${esc(kicker)}</span><div class="dw-when dw-d">${date}</div><div class="dw-hsub">${time}${sub ? ` · ${sub}` : ''}</div></div></div>`
+    : `<div class="dw-cl dw-d">${esc(kicker)}</div>
+    <div class="dw-when dw-d">${date}<span class="dw-wt"><i> · </i>${time}</span></div>`;
+  return `<div class="dw-card dw-clock${art ? ' dw-hero2' : ''}" data-at="${+target}" data-until="${+(until || target) + 6 * 36e5}" data-live="${esc(live)}">
+    ${top}
     <div class="dw-units">${clockHtml(parts(+target - Date.now()))}</div>
     <div class="dw-now dw-d" hidden></div>
-    ${sub ? `<div class="dw-csub">${sub}</div>` : ''}
+    ${sub && !art ? `<div class="dw-csub">${sub}</div>` : ''}
   </div>`;
 }
 function tick() {
@@ -164,10 +178,44 @@ function shirtsCard() {
       ${missing.length ? `<div class="dw-szb none"><b class="dw-d">?</b><span class="dw-szn">${missing.map(nm).join(', ')}</span></div>` : ''}</div>
   </div>`;
 }
+// quick hits under the countdown: WHERE (taps through to The Weekend) and YOU (coming? your list, your share)
+const go = (tab, label, hash = '') => `<button class="dw-go dw-d" data-t="${tab}"${hash ? ` data-jump="${hash}"` : ''}>${label}${ARROW}</button>`;
+function whereCard(d) {
+  const h = d.house || {};
+  const g = h.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.address)}` : '';
+  const arrive = arriveDate(d);
+  return `<div class="dw-card dw-qh dw-where">
+    ${h2(HOUSE + 'Where')}
+    <p class="dw-qbig dw-d">${esc(h.name || 'House to come')}</p>
+    ${h.address ? `<p class="dw-addr">${esc(h.address)}</p>` : `<p class="dw-addr dw-mute">${esc(h.note || 'Not booked yet')}</p>`}
+    <div class="dw-qio"><span><b>${esc(datesText(d))}</b></span>${arrive ? `<span>Doors open ${esc(arrive.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>
+    <div class="dw-qact">${g ? `<a class="dw-btn dw-d sm ghost" href="${g}" target="_blank" rel="noopener">Directions</a>` : ''}${go('weekend', 'The weekend')}</div>
+  </div>`;
+}
+function youCard(d) {
+  const me = S.me?.key, keys = Object.keys(NAMES());
+  if (!me || !keys.includes(me)) return '';
+  const r = rsvpOf(me);
+  const { folks, items } = bringCtx(d);
+  const f = folks.find((x) => x.id === me);
+  const list = f ? items(f) : [];
+  const plain = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const p = personFor(d, me), per = perGuy(d), pd = +p?.paid || 0;
+  const coming = r ? `<span class="dw-tag ${r.going ? 'ok' : 'due'}">${r.going ? CHECK + 'You’re in' : 'You’re out'}</span><button class="dw-lnk" data-rsvp="${me}" data-go="${r.going ? 0 : 1}">${r.going ? 'Can’t make it?' : 'I’m in after all'}</button>`
+    : `<button class="dw-btn dw-d sm" data-rsvp="${me}" data-go="1">I’m in</button><button class="dw-btn dw-d sm ghost" data-rsvp="${me}" data-go="0">Can’t make it</button>`;
+  const share = !per ? '<span class="dw-mute">Not set yet</span>' : pd >= per ? `<span class="dw-tag ok">${CHECK}Paid</span>` : `<b>${money(per - pd)}</b><span class="dw-mute">${pd ? 'left' : 'to ' + esc(d.money?.payTo || 'Coyne')}</span>`;
+  return `<div class="dw-card dw-qh dw-you2">
+    ${h2(face(me, NAMES()[me], 'xs') + 'You')}
+    <div class="dw-ql"><span class="dw-k">Coming?</span><div class="dw-qv">${coming}</div></div>
+    <div class="dw-ql"><span class="dw-k">Bringing</span><div class="dw-qv">${list.length ? `<span class="dw-qtx">${esc(list.slice(0, 2).map((i) => plain(i.t)).join(', '))}${list.length > 2 ? ` + ${list.length - 2} more` : ''}</span>` : '<span class="dw-mute">Nothing yet</span>'}${go('weekend', list.length ? 'Your list' : 'Grab something', 'bring')}</div></div>
+    <div class="dw-ql"><span class="dw-k">Your share</span><div class="dw-qv">${share}${go('money', 'Money')}</div></div>
+  </div>`;
+}
 function draftTab(d) {
   const h = d.house || {};
   const where = h.name || (h.address ? h.address.split(',').slice(-2).join(',').trim() : '');
-  return clock(draftDate(d), `The ${d.year || ''} draft`, where ? esc(where) : '', 'It’s draft night', draftDate(d))
+  return clock(draftDate(d), `The ${d.year || ''} draft`, where ? esc(where) : '', 'It’s draft night', draftDate(d), true)
+    + `<div class="dw-qrow">${whereCard(d)}${youCard(d)}</div>`
     + orderCard(d) + shirtsCard();
 }
 
@@ -195,8 +243,10 @@ function houseCard(d) {
     ${h.address ? `<div class="dw-map"><iframe title="Map to the house" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${q}&z=13&output=embed"></iframe></div>` : ''}
   </div>`;
 }
+const HOUSE = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 21v-5.5h4V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="11" r="1.5" fill="#8aebc1"/></svg>';
 const CAL = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 10h18" stroke="currentColor" stroke-width="2.2"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="8.5" cy="14.5" r="1.4" fill="#8aebc1"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="14.5" r="1.4" fill="currentColor"/></svg>';
 const BOX = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+const BAG = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14.5" r="1.6" fill="#8aebc1"/></svg>';
 function weekendTab(d) {
   const arrive = arriveDate(d);
   const crew = crewCard(d);
@@ -224,8 +274,9 @@ function weekendTab(d) {
   const head = (t, ico = '') => `<h3 class="dw-sh dw-d">${ico}${t}</h3>`;
   return clock(arrive, 'The house opens', esc(datesText(d)), 'It’s draft weekend', day(d.end) ? new Date(+day(d.end) + 12 * 36e5) : arrive)
     + houseCard(d) + crew
+    + `<span id="dw-bring" class="dw-anchor"></span>` + head('Who’s bringing what', BAG) + bringSection(d)
     + head('Schedule', CAL) + days + byo
-    + head('Supplies', BOX) + suppliesTab(d)
+    + (suppliesTab(d) ? head('Supplies', BOX) + suppliesTab(d) : '')
     + (notesCard ? head('Notes') + notesCard : '');
 }
 
@@ -233,7 +284,6 @@ function weekendTab(d) {
 const rsvpOf = (k) => S.rsvp.find((r) => r.member_key === k);
 function crewCard(d) {
   const keys = Object.keys(NAMES()), me = S.me?.key;
-  const job = (k) => personFor(d, k)?.job || '';
   const nm = (k) => esc(cap(NAMES()[k]));
   const set = (k, cls = '') => S.editor && S.rsvpEdit && k !== me ? `<span class="dw-set ${cls}">${[['1', 'In'], ['0', 'Out'], ['', '?']].map(([v, t]) => `<button class="dw-lnk" data-rsvp="${k}" data-go="${v}">${t}</button>`).join('')}</span>` : '';
   const ins = keys.filter((k) => rsvpOf(k)?.going === true), outs = keys.filter((k) => rsvpOf(k)?.going === false);
@@ -245,12 +295,72 @@ function crewCard(d) {
   return `<div class="dw-card dw-crew">
     ${h2(`Who’s coming <span class="dw-n">${ins.length + guests.length}</span>`, S.editor ? `<button class="dw-lnk" data-rsvpedit>${S.rsvpEdit ? 'Done' : 'Set for others'}</button>` : '')}
     ${ask}
-    <div class="dw-ppl">${ins.map((k) => `<div class="dw-p${k === me ? ' me' : ''}">${face(k, NAMES()[k])}<div><b>${nm(k)}</b>${job(k) ? `<span class="dw-job">${esc(job(k))}</span>` : ''}${set(k)}</div></div>`).join('')}
+    <div class="dw-ppl">${ins.map((k) => `<div class="dw-p${k === me ? ' me' : ''}">${face(k, NAMES()[k])}<div><b>${nm(k)}</b>${set(k)}</div></div>`).join('')}
       ${guests.map((p) => `<div class="dw-p">${face('', p.name)}<div><b>${esc(p.name)}</b><span class="dw-job">Guest</span></div></div>`).join('')}</div>
     ${!ins.length && !guests.length ? '<p class="dw-mute dw-pad">Nobody yet. Be the first.</p>' : ''}
     ${unsure.length ? `<div class="dw-rl"><span class="dw-k">Haven’t said</span><div>${unsure.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}</div></div>` : ''}
     ${outs.length ? `<div class="dw-rl out"><span class="dw-k">Can’t make it</span><div>${outs.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}</div></div>` : ''}
   </div>`;
+}
+
+// ---------- WHO'S BRINGING WHAT: a card per person with everything that's on him ----------
+// gathered from the plan (his job, supplies / meals whose "who" names him, "Cam (burgers)" = just burgers), what he took from
+// Up for grabs (trip_claims) and his own "I'm bringing ..." lines (trip_bring, migration 041). Up for grabs sits on top.
+const bringOf = (id) => S.bring.filter((b) => b.who === id);
+function bringCtx(d) {
+  const me = S.me?.key, keys = Object.keys(NAMES());
+  // everyone who could have something: the plan's people + every member (league name)
+  const folks = [...people(d).map((p) => ({ id: p.key || 'g:' + p.id, key: p.key, guest: !p.key, job: p.job, names: [p.name, p.key && NAMES()[p.key]] })),
+    ...keys.filter((k) => !personFor(d, k)).map((k) => ({ id: k, key: k, names: [NAMES()[k]] }))].filter((f) => f.names.some(Boolean));
+  const norm = (t) => ` ${String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  const hits = (f, text) => f.names.some((n) => n && norm(text).includes(norm(n)));
+  const part = (f, text) => { for (const n of f.names) { const m = n && String(text).match(new RegExp(n.replace(/[^a-z0-9 ]/gi, '') + '\\s*\\(([^)]+)\\)', 'i')); if (m) return m[1]; } return ''; };
+  const meals = (d.days || []).flatMap((dd) => (dd.slots || []).map((sl) => ({ ...sl, day: dd.day })));
+  const mealName = (m) => `${m.day ? esc(m.day) + ' ' : ''}${esc(String(m.title || '').toLowerCase())}`;
+  const items = (f) => {
+    const out = [];
+    if (f.job) out.push({ t: esc(f.job) });
+    for (const sp of d.supplies || []) if (sp.status !== 'packed' && sp.who && hits(f, sp.who)) out.push({ t: esc(sp.item) + (part(f, sp.who) ? ` <small>${esc(part(f, sp.who))}</small>` : '') });
+    for (const m of meals) if (m.who && hits(f, m.who)) out.push({ t: `Cooking ${mealName(m)}` + (part(f, m.who) ? ` <small>${esc(part(f, m.who))}</small>` : '') });
+    for (const c of S.claims) if (f.key && c.member_key === f.key) {
+      const [kind, id] = c.ref.split(':');
+      const it = kind === 'supply' ? (d.supplies || []).find((x) => x.id === id) : meals.find((x) => x.id === id);
+      if (it) out.push({ t: kind === 'supply' ? esc(it.item) : `Cooking ${mealName(it)}`, x: f.key === me || S.editor ? `data-unclaim="${esc(c.ref)}"` : '' });
+    }
+    for (const b of bringOf(f.id)) out.push({ t: esc(b.item), x: f.id === me || b.added_by === me || S.editor ? `data-unbring="${b.id}"` : '' });
+    // the sheet often has the same thing twice (his job + a supply with his name on it): show it once, keep the removable one
+    const key = (i) => i.t.replace(/<[^>]+>/g, '').trim().toLowerCase();
+    return out.filter((i, n) => !out.some((j, m) => m !== n && key(j) === key(i) && (j.x && !i.x || m < n && !!j.x === !!i.x)));
+  };
+  return { folks, items, meals, mealName };
+}
+function bringSection(d) {
+  const me = S.me?.key, keys = Object.keys(NAMES());
+  const { folks, items, meals, mealName } = bringCtx(d);
+  const going = (f) => f.guest || rsvpOf(f.key)?.going === true;
+  const out = (f) => !f.guest && rsvpOf(f.key)?.going === false;
+  const list = folks.map((f) => ({ f, it: items(f) }))
+    .filter(({ f, it }) => f.id === me ? keys.includes(me) && !out(f) || it.length : going(f) || it.length)
+    .sort((a, b) => (b.f.id === me) - (a.f.id === me) || String(a.f.names.find(Boolean)).localeCompare(String(b.f.names.find(Boolean))));
+  const nm = (f) => esc(f.key && NAMES()[f.key] ? cap(NAMES()[f.key]) : f.names.find(Boolean));
+  const input = (f) => f.id === me || (S.editor && S.bringEdit) ? `<div class="dw-addgrab dw-bin"><input data-bringin="${esc(f.id)}" maxlength="80" placeholder="${f.id === me ? 'I’m bringing…' : `Add for ${nm(f)}`}"><button class="dw-btn dw-d sm" data-bring="${esc(f.id)}">Add</button></div>` : '';
+  const cards = list.map(({ f, it }) => `<div class="dw-bp${f.id === me ? ' me' : ''}">
+      <div class="dw-bph">${face(f.key, f.names.find(Boolean), 's')}<b>${nm(f)}</b>${f.id === me ? '<span class="dw-tag">You</span>' : ''}${out(f) ? '<span class="dw-tag due">Can’t make it</span>' : ''}</div>
+      ${it.length ? `<ul class="dw-bl">${it.map((i) => `<li><span>${i.t}</span>${i.x ? `<button class="dw-bx" ${i.x} aria-label="Remove">${X}</button>` : ''}</li>`).join('')}</ul>` : `<p class="dw-mute dw-bnone">${f.id === me ? 'Nothing yet. Grab something above or add your own.' : 'Nothing yet'}</p>`}
+      ${input(f)}
+    </div>`).join('');
+  // up for grabs: open supplies + open meals nobody has taken yet
+  const grabs = [...(d.supplies || []).filter((x) => x.open && x.status !== 'packed' && !x.who && !claimOf('supply:' + x.id)).map((x) => ({ ref: 'supply:' + x.id, t: esc(x.item), note: x.note, cost: x.cost, verb: 'bring it' })),
+    ...meals.filter((m) => m.open && !m.who && !claimOf('meal:' + m.id)).map((m) => ({ ref: 'meal:' + m.id, t: `Cook ${mealName(m)}`, note: m.text, verb: 'take it' }))];
+  const add = S.editor ? `<div class="dw-addgrab"><input id="dwGrab" maxlength="80" placeholder="Add something we need someone to bring"><button class="dw-btn dw-d sm" data-addgrab>Add</button></div>` : '';
+  const grabCard = grabs.length || S.editor ? `<div class="dw-card dw-sup dw-sup-grab">
+      ${h2(`Up for grabs <span class="dw-n">${grabs.length}</span>`)}
+      <p class="dw-hint dw-gh">${grabs.length ? 'Nobody has these yet. Take one and it lands on your list below.' : 'Everything’s taken.'}</p>${add}
+      ${grabs.length ? `<ul class="dw-rows">${grabs.map((g) => `<li class="dw-row"><div class="dw-ri"><b>${g.t}</b>${g.note ? `<small>${esc(g.note)}</small>` : ''}</div>
+        <div class="dw-rr"><span class="dw-ra">${grab(g.ref, g.verb, true)}</span><span class="dw-cost-n">${+g.cost ? money(g.cost) : ''}</span></div></li>`).join('')}</ul>` : ''}</div>` : '';
+  return grabCard + `<div class="dw-card dw-bring">
+      ${h2('Each guy’s list', S.editor ? `<button class="dw-lnk" data-bringedit>${S.bringEdit ? 'Done' : 'Add for others'}</button>` : '')}
+      <div class="dw-bps">${cards}</div></div>`;
 }
 
 // ---------- MONEY (its own tab) ----------
@@ -293,23 +403,15 @@ function suppliesTab(d) {
   const all = d.supplies || [];
   const packed = (s) => s.status === 'packed';
   const buyer = d.money?.payTo || 'Coyne';
-  const grabs = all.filter((s) => s.open && !packed(s) && !s.who);
-  // editors write in a new item; it lands in Up for grabs right away
-  const add = S.editor ? `<div class="dw-addgrab"><input id="dwGrab" maxlength="80" placeholder="Add something we need someone to bring"><button class="dw-btn dw-d sm" data-addgrab>Add</button></div>` : '';
-  const row = (s, k) => {
-    const f = namedIn(d, s.who);
-    const right = k === 'grab' ? grab('supply:' + s.id, 'bring it', true)
-      : k === 'packed' ? '' : s.who ? `<span class="dw-who">${f[0] ? face(f[0].key, pname(f[0]), 'xs') : ''}<span>${esc(s.who)}</span></span>` : '';
-    return `<li class="dw-row"><div class="dw-ri"><b>${esc(s.item)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>
-      <div class="dw-rr"><span class="dw-ra">${right}</span><span class="dw-cost-n">${+s.cost ? money(s.cost) : ''}</span></div></li>`;
-  };
-  const card = (k, title, list, extra = '', top = '') => `<div class="dw-card dw-sup dw-sup-${k}">
-      ${h2(`${title} <span class="dw-n">${list.length}</span>`, extra)}${top}
-      ${list.length ? `<ul class="dw-rows">${list.map((s) => row(s, k)).join('')}</ul>` : ''}</div>`;
-  const need = all.filter((s) => !packed(s) && !(s.open && !s.who));
+  const row = (s) => `<li class="dw-row"><div class="dw-ri"><b>${esc(s.item)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>
+      <div class="dw-rr"><span class="dw-ra"></span><span class="dw-cost-n">${+s.cost ? money(s.cost) : ''}</span></div></li>`;
+  const card = (k, title, list, extra = '') => `<div class="dw-card dw-sup dw-sup-${k}">
+      ${h2(`${title} <span class="dw-n">${list.length}</span>`, extra)}
+      <ul class="dw-rows">${list.map(row).join('')}</ul></div>`;
+  // things with a name on them live on that guy's list; open ones are in Up for grabs
+  const need = all.filter((s) => !packed(s) && !s.open && !s.who);
   const have = all.filter(packed);
-  return (grabs.length || S.editor ? card('grab', 'Up for grabs', grabs, '', `<p class="dw-hint dw-gh">Nobody has these yet. Tap “I’ll bring it” to take one.</p>${add}`) : '')
-    + (need.length ? card('need', 'Still need', need) : '')
+  return (need.length ? card('need', 'Still need', need, info('need', '<ul><li>Nobody’s on these yet. The trip editors can put one up for grabs or give it to someone in Edit.</li></ul>')) : '')
     + (have.length ? card('packed', `On ${esc(buyer)}’s list`, have, info('packed', `<ul><li>${esc(buyer)} buys all of these and splits the cost between everyone (Supplies on the Money tab).</li><li>Nothing to bring here.</li></ul>`)) : '');
 }
 
@@ -406,6 +508,10 @@ async function loadRsvp() {
   const { data } = await sb.from('trip_rsvp').select('member_key, going').eq('year', S.year);
   S.rsvp = data || [];
 }
+async function loadBring() {
+  const { data } = await sb.from('trip_bring').select('id, who, item, added_by').eq('year', S.year).order('id');
+  S.bring = data || [];
+}
 async function loadClaims() {
   const { data } = await sb.from('trip_claims').select('ref, member_key').eq('year', S.year);
   S.claims = data || [];
@@ -422,7 +528,7 @@ async function loadYear(y) {
   const { data, error } = await sb.from('trip_plans').select('year, doc, updated_at, updated_by').eq('year', y).maybeSingle();
   if (error) throw error;
   S.year = y; S.doc = data?.doc || { year: y }; S.doc.year = S.doc.year || y; S.stamp = data?.updated_at || null; S.by = data?.updated_by || null;
-  S.size = ''; await Promise.all([loadClaims(), loadDues(), loadShirts(), loadRsvp()]);
+  S.size = ''; await Promise.all([loadClaims(), loadDues(), loadShirts(), loadRsvp(), loadBring()]);
 }
 async function save(force) {
   if (S.busy) return;
@@ -469,7 +575,10 @@ root.addEventListener('click', async (e) => {
   }
   if (t.dataset.t) {
     if (S.tab === t.dataset.t) return;
-    S.tab = t.dataset.t; history.replaceState(null, '', S.tab === 'draft' ? location.pathname + location.search : '#' + S.tab); draw(); return;
+    S.tab = t.dataset.t; history.replaceState(null, '', S.tab === 'draft' ? location.pathname + location.search : '#' + S.tab); draw();
+    // from the quick hits: land on the tab (or the part named in data-jump), not wherever the old scroll was
+    if (!t.closest('#dwTabs')) { const el = (t.dataset.jump && root.querySelector('#dw-' + t.dataset.jump)) || $('#dwCtl'); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 140, behavior: 'smooth' }); }
+    return;
   }
   if (t.id === 'dwEdit') { S.draft = structuredClone(S.doc); S.draft.dues = { amount: duesAmt(S.doc), payLink: '', ...(S.draft.dues || {}) }; S.draft.draftOrder = S.draft.draftOrder || []; S.edit = true; S.dirty = false; S.warn = false; draw(); return; }
   if (t.dataset.info) {
@@ -486,6 +595,24 @@ root.addEventListener('click', async (e) => {
     if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
     await loadRsvp(); draw();
     toast(k === S.me?.key ? (go === '1' ? 'See you there' : 'Got it, you’re out') : 'Saved');
+    return;
+  }
+  if (t.dataset.bringedit !== undefined) { S.bringEdit = !S.bringEdit; draw(); return; }
+  if (t.dataset.bring) {
+    const who = t.dataset.bring, inp = [...root.querySelectorAll('[data-bringin]')].find((x) => x.dataset.bringin === who), item = inp?.value.trim();
+    if (!item) { inp?.focus(); return; }
+    t.disabled = true;
+    const { error } = await sb.from('trip_bring').insert({ year: S.year, who, item });
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    await loadBring(); draw(); toast('Added');
+    root.querySelector(`[data-bringin="${CSS.escape(who)}"]`)?.focus();
+    return;
+  }
+  if (t.dataset.unbring) {
+    t.disabled = true;
+    const { error } = await sb.from('trip_bring').delete().eq('id', +t.dataset.unbring);
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    await loadBring(); draw(); toast('Taken off');
     return;
   }
   if (t.dataset.addgrab !== undefined) {
@@ -555,7 +682,11 @@ root.addEventListener('change', async (e) => {
   if (el.id === 'dwYear') { view.innerHTML = '<div class="dw-empty">Loading…</div>'; await loadYear(+el.value); draw(); return; }
   if (el.tagName === 'SELECT' && el.dataset.p && S.edit) { set(S.draft, el.dataset.p, el.value); S.dirty = true; if (/\.auto$/.test(el.dataset.p)) draw(); else bar(); }
 });
-root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); } });
+root.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); }
+  if (e.target.dataset?.bringin) { e.preventDefault(); e.target.nextElementSibling?.click(); }
+});
 addEventListener('beforeunload', (e) => { if (S.edit && S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 addEventListener('resize', () => slide($('#dwTabs'), true));
 
