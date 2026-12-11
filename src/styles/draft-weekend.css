@@ -341,3 +341,11 @@
 .dw-cost-n:empty{visibility:hidden}
 .dw-sup-packed .dw-rr{grid-template-columns:56px}
 .dw-sup-packed .dw-ra{display:none}
+/* more breathing room in the clock card (owner) */
+.dw-clock{padding:44px 24px 40px}
+.dw-clock .dw-when{margin-top:12px}
+.dw-clock .dw-units{margin:30px 0 6px}
+.dw-clock .dw-csub{margin-top:22px}
+@media (max-width:600px){.dw-clock{padding:30px 8px 28px}.dw-clock .dw-units{margin-top:22px}.dw-clock .dw-csub{margin-top:16px}}
+.dw-wt i{font-style:normal}
+@media (max-width:600px){.dw-wt{display:block;margin-top:4px}.dw-wt i{display:none}}

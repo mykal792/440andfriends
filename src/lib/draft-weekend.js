@@ -91,7 +91,7 @@ function clock(target, kicker, sub, live, until) {
   if (!target) return `<div class="dw-card dw-clock"><div class="dw-cl dw-d">${esc(kicker)}</div><div class="dw-soon dw-d">Date to come</div></div>`;
   return `<div class="dw-card dw-clock" data-at="${+target}" data-until="${+(until || target) + 6 * 36e5}" data-live="${esc(live)}">
     <div class="dw-cl dw-d">${esc(kicker)}</div>
-    <div class="dw-when dw-d">${esc(bigWhen(target))}</div>
+    <div class="dw-when dw-d">${esc(target.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))}<span class="dw-wt"><i> · </i>${esc(target.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span></div>
     <div class="dw-units">${clockHtml(parts(+target - Date.now()))}</div>
     <div class="dw-now dw-d" hidden></div>
     ${sub ? `<div class="dw-csub">${sub}</div>` : ''}
