@@ -527,6 +527,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   take it back; LEADING tag on a sole leader), a comment thread per house (`trip_house_comments`; member_key = writer). Owner: the vote lives
   here, not in Polls. Editors Close voting and mark THE PICK (gold tag; plan doc `houses: {closed, pick}`). `#house-<id>` opens that house's
   comments (bell links from @mentions, migration 046 in the mentions thread).
+  The poster or an editor can Edit a house (the form opens in the card's place) and add / change its photo (upload to the 'uploads'
+  bucket; Vrbo blocks the preview read). Price typed as a number always shows as dollars with commas (`fmtPrice`). Area: Eastern PA /
+  Western PA buttons (league.js `TRIP.regions`) or "Another state" + a typed state (`region`, migration 047), a charcoal pill on the photo.
+  link-card tries link-preview crawler user agents first (facebookexternalhit, Twitterbot), then a browser one.
   No ideas box (owner: removed). Later (owner): live draft software (pick entry, turn alerts, everyone watching), its own thread.
   Flip clock = the owner's split-flap kickoff clock (`src/lib/flip-clock.js` + `src/styles/flip-clock.css`: a card per digit so nothing
   shifts, days get 3 cards when needed, labels in Laro Soft Bold `public/fonts/laro-soft-bold.woff2`). Meant for the home page too:

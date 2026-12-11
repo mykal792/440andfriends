@@ -537,3 +537,18 @@ button.dw-ck{cursor:pointer}
 @media (max-width:600px){.dw-hfs{grid-template-columns:minmax(0,1fr)}}
 .dw-hfb{display:flex;gap:8px;justify-content:flex-end}
 @media (max-width:600px){.dw-hph.none{aspect-ratio:3/1}.dw-hph.none .dw-ico{width:40px;height:40px}}
+.dw-hed{margin-left:auto;display:inline-flex;gap:10px}
+.dw-hed .dw-lnk{margin-left:0}
+.dw-hedit{grid-column:1/-1}
+.dw-hedit .dw-hform{max-width:none}
+.dw-hpic{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.dw-hpic .dw-hpv{flex-basis:100%}
+.dw-hpic .dw-lnk{margin-left:0}
+.dw-hfile{cursor:pointer}
+.dw-hreg{position:absolute;left:10px;bottom:10px;background:var(--char);color:#fff;border-radius:999px;padding:6px calc(11px - .04em) 6px 11px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
+.dw-hrg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dw-hr{border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px calc(14px - .04em) 7px 14px;font:400 12px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:background .15s,border-color .15s}
+.dw-hr.on{background:var(--mint);border-color:var(--mint)}
+@media (hover:hover){.dw-hr:not(.on):hover{background:var(--tint);border-color:var(--mint)}}
+.dw-hrg input{flex:1 1 160px;min-width:0;border:3px solid var(--line);border-radius:999px;padding:6px 14px;font:16px/1.3 var(--M);color:var(--ink)}
+.dw-hrg input:focus{outline:none;border-color:var(--char)}

@@ -8,6 +8,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { clockHtml, parts, setClock } from './flip-clock.js';
+import { TRIP } from '../data/league.js';
 
 const root = document.getElementById('dw');
 const BASE = root.dataset.base;
@@ -19,7 +20,7 @@ const TABS = ['draft', 'weekend', 'money'];
 const COMMISH = root.dataset.commish || '';
 const CROWN = '<svg class="dw-crown" viewBox="0 0 24 18" role="img" aria-label="Commish"><title>Commish</title><path d="M2.5 5.5 7.5 10 12 2.5 16.5 10l5-4.5-2 10h-15Z" fill="#f6c835" stroke="#333333" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="1.4" fill="#333333"/></svg>';
 const crown = (k) => k && k === COMMISH ? CROWN : '';
-const S = { houses: [], hvotes: [], hcomm: [], hAdd: false, hOpen: {}, hPrev: null, shirts: [], dues: [], claims: [], rsvp: [], guests: [], folds: {}, guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
+const S = { houses: [], hvotes: [], hcomm: [], hAdd: false, hEdit: null, hUp: false, hOpen: {}, hPrev: null, shirts: [], dues: [], claims: [], rsvp: [], guests: [], folds: {}, guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => { n = +n || 0; const r = Math.round(n * 100) / 100; return '$' + (Number.isInteger(r) ? r.toLocaleString('en-US') : r.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
@@ -315,6 +316,13 @@ const I_TALK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10a1
 const I_UP = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5h2.5V14H2Z" fill="currentColor"/><path d="M6 14h5.6a1.6 1.6 0 0 0 1.55-1.2l1.1-4.3A1.5 1.5 0 0 0 12.8 6.6H9.6l.5-2.6A1.5 1.5 0 0 0 7.5 3L6 7.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 const SRC = { airbnb: 'Airbnb', vrbo: 'Vrbo', link: 'Link' };
 const srcOf = (url) => { try { const h = new URL(url).hostname; return /airbnb|abnb/i.test(h) ? 'airbnb' : /vrbo|homeaway/i.test(h) ? 'vrbo' : 'link'; } catch (_) { return 'link'; } };
+// a price typed as a number ("3751", "3751.5", "$3,751 for 3 nights") always shows as dollars with commas
+function fmtPrice(v) {
+  const t = String(v || '').trim(); if (!t) return '';
+  const m = t.match(/^\$?\s*(\d[\d,]*(?:\.\d+)?)(.*)$/); if (!m) return t;
+  const n = +m[1].replace(/,/g, ''); if (!Number.isFinite(n)) return t;
+  return money(n) + m[2].replace(/^\s*/, m[2].trim() ? ' ' : '');
+}
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
 const hVotes = (id) => S.hvotes.filter((v) => v.house_id === id);
 const myVote = () => S.hvotes.find((v) => v.member_key === S.me?.key);
@@ -328,32 +336,32 @@ function housesSection(d) {
   const sub = closed ? (hs.pick ? 'Voting’s closed. The pick is marked.' : 'Voting’s closed.')
     : list.length ? `Everyone gets one vote. ${mine ? 'Tap another house to move yours.' : 'Tap Vote on the one you want.'}` : 'Found a place? Paste the Airbnb or Vrbo link here so it doesn’t get lost in the group chat.';
   const ctl = S.editor && list.length ? `<button class="dw-lnk" data-hclose>${closed ? 'Reopen voting' : 'Close voting'}</button>` : '';
-  const cards = list.map((h) => houseOption(h, { closed, pick: hs.pick === h.id, lead: !closed && leaders.length === 1 && leaders[0].id === h.id, mine: mine?.house_id === h.id })).join('');
+  const cards = list.map((h) => S.hEdit === h.id ? `<div class="dw-hedit">${houseForm()}</div>` : houseOption(h, { closed, pick: hs.pick === h.id, lead: !closed && leaders.length === 1 && leaders[0].id === h.id, mine: mine?.house_id === h.id })).join('');
   return `<span id="dw-houses" class="dw-anchor"></span><div class="dw-card dw-houses${closed ? ' closed' : ''}">
     ${h2(I_KEY + 'Houses to consider', ctl)}
     <p class="dw-hint dw-gh">${esc(sub)}</p>
     ${list.length ? `<div class="dw-hl">${cards}</div>` : ''}
-    ${S.hAdd ? houseForm() : `<button class="dw-btn dw-d sm dw-hadd" data-hadd>${PLUS}Post a house</button>`}
+    ${S.hAdd && !S.hEdit ? houseForm() : `<button class="dw-btn dw-d sm dw-hadd" data-hadd>${PLUS}Post a house</button>`}
   </div>`;
 }
 function houseOption(h, o) {
   const vs = hVotes(h.id), talk = hTalk(h.id), open = !!S.hOpen[h.id];
   const canEdit = S.editor || h.added_by === S.me?.key;
-  const facts = [h.place, h.sleeps, h.price].filter(Boolean).map(esc).join('<i>·</i>');
+  const facts = [h.place, h.sleeps, fmtPrice(h.price)].filter(Boolean).map(esc).join('<i>·</i>');
   const tag = o.pick ? '<span class="dw-tag dw-hpick">The pick</span>' : o.lead ? '<span class="dw-tag ok">Leading</span>' : '';
   const vote = o.closed ? `<span class="dw-hv-n">${vs.length} vote${vs.length === 1 ? '' : 's'}</span>`
     : `<button class="dw-hvote${o.mine ? ' on' : ''}" data-hvote="${h.id}" aria-pressed="${o.mine}">${I_UP}<span>${o.mine ? 'Your vote' : 'Vote'}</span>${vs.length ? `<b>${vs.length}</b>` : ''}</button>`;
   return `<article id="house-${h.id}" class="dw-ho${o.pick ? ' pick' : ''}${o.closed && !o.pick ? ' dim' : ''}">
     <a class="dw-hph${h.image ? '' : ' none'}" href="${esc(h.url)}" target="_blank" rel="noopener">
       ${h.image ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : HOUSE}
-      <span class="dw-hsrc ${h.source}">${SRC[h.source] || 'Link'}</span>${tag ? `<span class="dw-htag">${tag}</span>` : ''}
+      <span class="dw-hsrc ${h.source}">${SRC[h.source] || 'Link'}</span>${h.region ? `<span class="dw-hreg">${esc(h.region)}</span>` : ''}${tag ? `<span class="dw-htag">${tag}</span>` : ''}
     </a>
     <div class="dw-hb">
       <a class="dw-ht" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title || `${SRC[h.source] === 'Link' ? hostOf(h.url) : SRC[h.source] + ' listing'}`)}</a>
       ${facts ? `<p class="dw-hf">${facts}</p>` : ''}
       ${h.note ? `<p class="dw-hn2">${esc(h.note)}</p>` : ''}
       <div class="dw-hby">${face(h.added_by, nameOf(S.doc, h.added_by), 'xs')}<span>${esc(nameOf(S.doc, h.added_by))} · ${esc(shortDate(h.created_at))}</span>
-        ${canEdit ? `<button class="dw-lnk" data-hdel="${h.id}">Remove</button>` : ''}</div>
+        ${canEdit ? `<span class="dw-hed"><button class="dw-lnk" data-hedit="${h.id}">Edit</button><button class="dw-lnk" data-hdel="${h.id}">Remove</button></span>` : ''}</div>
       <div class="dw-hact">${vote}
         ${vs.length ? `<span class="dw-faces">${vs.slice(0, 6).map((v) => face(v.member_key, nameOf(S.doc, v.member_key), 'xs')).join('')}</span>` : ''}
         <button class="dw-htalk${open ? ' on' : ''}" data-htalk="${h.id}" aria-expanded="${open}">${I_TALK}<span>${talk.length || ''}</span></button>
@@ -369,15 +377,21 @@ function houseForm() {
   return `<div class="dw-hform">
     <div class="dw-addgrab"><input id="dwHUrl" type="url" inputmode="url" placeholder="Paste the Airbnb or Vrbo link" value="${esc(p.url || '')}"></div>
     ${p.busy ? '<p class="dw-hint">Reading the listing…</p>' : ''}
-    ${p.image ? `<img class="dw-hpv" src="${esc(p.image)}" alt="" referrerpolicy="no-referrer">` : ''}
+    <div class="dw-hpic">${p.image ? `<img class="dw-hpv" src="${esc(p.image)}" alt="" referrerpolicy="no-referrer">` : ''}
+      <label class="dw-btn dw-d ghost sm dw-hfile">${S.hUp ? 'Uploading…' : p.image ? 'Change photo' : 'Add a photo'}<input type="file" id="dwHFile" accept="image/*" hidden${S.hUp ? ' disabled' : ''}></label>
+      ${p.image ? '<button class="dw-lnk" data-hnopic>Remove photo</button>' : ''}</div>
+    <div class="dw-hrg" role="radiogroup" aria-label="Where is it?">${[...TRIP.regions, 'Another state'].map((r) => {
+      const other = r === 'Another state', on = other ? p.regOther : p.region === r;
+      return `<button type="button" role="radio" aria-checked="${!!on}" class="dw-hr${on ? ' on' : ''}" data-hreg="${esc(r)}">${esc(r)}</button>`;
+    }).join('')}${p.regOther ? `<input id="dwHState" maxlength="40" placeholder="Which state?" value="${esc(p.region || '')}">` : ''}</div>
     <div class="dw-hfs">
       <input id="dwHTitle" maxlength="120" placeholder="Name (optional)" value="${esc(p.title || '')}">
       <input id="dwHPlace" maxlength="80" placeholder="Where" value="${esc(p.place || '')}">
       <input id="dwHSleeps" maxlength="40" placeholder="Sleeps / bedrooms" value="${esc(p.sleeps || '')}">
-      <input id="dwHPrice" maxlength="60" placeholder="Price" value="${esc(p.price || '')}">
+      <input id="dwHPrice" maxlength="60" inputmode="decimal" placeholder="Price (whole trip)" value="${esc(p.price || '')}">
       <input id="dwHNote" class="w" maxlength="300" placeholder="Why this one? (optional)" value="${esc(p.note || '')}">
     </div>
-    <div class="dw-hfb"><button class="dw-btn dw-d ghost sm" data-hcancel>Cancel</button><button class="dw-btn dw-d sm" data-hpost>Post it</button></div>
+    <div class="dw-hfb"><button class="dw-btn dw-d ghost sm" data-hcancel>Cancel</button><button class="dw-btn dw-d sm" data-hpost${S.hUp ? ' disabled' : ''}>${S.hEdit ? 'Save' : 'Post it'}</button></div>
   </div>`;
 }
 // keep what's typed in the form across a redraw
@@ -385,6 +399,7 @@ function readForm() {
   const v = (id) => root.querySelector('#' + id)?.value.trim() || '';
   if (!root.querySelector('#dwHUrl')) return;
   S.hPrev = { ...(S.hPrev || {}), url: v('dwHUrl'), title: v('dwHTitle'), place: v('dwHPlace'), sleeps: v('dwHSleeps'), price: v('dwHPrice'), note: v('dwHNote') };
+  if (S.hPrev.regOther && root.querySelector('#dwHState')) S.hPrev.region = v('dwHState');
 }
 // Airbnb's preview title reads "Home in Lake George · ★4.92 · 4 bedrooms · 7 beds · 3 baths" (the listing's name is the
 // description); Vrbo's ends in " | Vrbo"
@@ -715,7 +730,7 @@ async function loadShirts() {
 }
 async function loadHouses() {
   const [h, v] = await Promise.all([
-    sb.from('trip_houses').select('id, url, source, title, place, sleeps, price, note, image, added_by, created_at').eq('year', S.year).order('id'),
+    sb.from('trip_houses').select('*').eq('year', S.year).order('id'),
     sb.from('trip_house_votes').select('member_key, house_id').eq('year', S.year),
   ]);
   S.houses = h.data || []; S.hvotes = v.data || [];
@@ -796,17 +811,30 @@ root.addEventListener('click', async (e) => {
     toast(k === S.me?.key ? (go === '1' ? 'See you there' : 'Got it, you’re out') : 'Saved');
     return;
   }
-  if (t.dataset.hadd !== undefined) { S.hAdd = true; S.hPrev = null; draw(); root.querySelector('#dwHUrl')?.focus(); return; }
-  if (t.dataset.hcancel !== undefined) { S.hAdd = false; S.hPrev = null; draw(); return; }
+  if (t.dataset.hedit) {
+    const h = S.houses.find((x) => x.id === +t.dataset.hedit); if (!h) return;
+    S.hAdd = true; S.hEdit = h.id; S.hPrev = { url: h.url, title: h.title || '', place: h.place || '', sleeps: h.sleeps || '', price: fmtPrice(h.price), note: h.note || '', image: h.image || '', region: h.region || '', regOther: !!h.region && !TRIP.regions.includes(h.region) };
+    draw(); root.querySelector('#dwHTitle')?.focus({ preventScroll: true }); return;
+  }
+  if (t.dataset.hreg) {
+    readForm(); const r = t.dataset.hreg, p = S.hPrev || {};
+    if (TRIP.regions.includes(r)) S.hPrev = { ...p, region: p.region === r && !p.regOther ? '' : r, regOther: false };
+    else S.hPrev = { ...p, regOther: !p.regOther, region: '' };
+    draw(); if (S.hPrev.regOther) root.querySelector('#dwHState')?.focus({ preventScroll: true }); return;
+  }
+  if (t.dataset.hnopic !== undefined) { readForm(); S.hPrev = { ...S.hPrev, image: '' }; draw(); return; }
+  if (t.dataset.hadd !== undefined) { S.hEdit = null; S.hAdd = true; S.hPrev = null; draw(); root.querySelector('#dwHUrl')?.focus(); return; }
+  if (t.dataset.hcancel !== undefined) { S.hAdd = false; S.hEdit = null; S.hPrev = null; draw(); return; }
   if (t.dataset.hpost !== undefined) {
     readForm(); const p = S.hPrev || {};
     let url = (p.url || '').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
     try { new URL(url); } catch (_) { toast('Paste the listing’s link first'); root.querySelector('#dwHUrl')?.focus(); return; }
     t.disabled = true;
-    const row = { year: S.year, url, source: srcOf(url), title: p.title || null, place: p.place || null, sleeps: p.sleeps || null, price: p.price || null, note: p.note || null, image: p.image || null };
-    const { error } = await sb.from('trip_houses').insert(row);
+    const row = { url, source: srcOf(url), title: p.title || null, place: p.place || null, sleeps: p.sleeps || null, price: fmtPrice(p.price) || null, note: p.note || null, image: p.image || null, region: p.region || null };
+    const ed = S.hEdit;
+    const { error } = ed ? await sb.from('trip_houses').update(row).eq('id', ed) : await sb.from('trip_houses').insert({ ...row, year: S.year });
     if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
-    S.hAdd = false; S.hPrev = null; await loadHouses(); draw(); toast('Posted');
+    S.hAdd = false; S.hEdit = null; S.hPrev = null; await loadHouses(); draw(); toast(ed ? 'Saved' : 'Posted');
     return;
   }
   if (t.dataset.hdel) {
@@ -1005,6 +1033,20 @@ root.addEventListener('change', async (e) => {
     return;
   }
   if (el.id === 'dwHUrl') { preview(el.value.trim()); return; }
+  if (el.id === 'dwHPrice') { el.value = fmtPrice(el.value); return; }
+  if (el.id === 'dwHFile') {
+    const f = el.files?.[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) { toast('Pick a photo'); return; }
+    if (f.size > 20 * 1048576) { toast('Photos must be under 20 MB'); return; }
+    readForm(); S.hUp = true; draw();
+    const ext = (f.name.match(/\.(\w{1,8})$/) || [, 'jpg'])[1].toLowerCase();
+    const path = `${S.me.key}/house-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const { error } = await sb.storage.from('uploads').upload(path, f, { contentType: f.type, upsert: false });
+    readForm(); S.hUp = false;
+    if (error) { draw(); toast('Couldn’t upload: ' + error.message); return; }
+    S.hPrev = { ...S.hPrev, image: sb.storage.from('uploads').getPublicUrl(path).data.publicUrl }; draw();
+    return;
+  }
   if (el.id === 'dwYear') { view.innerHTML = '<div class="dw-empty">Loading…</div>'; await loadYear(+el.value); draw(); return; }
   if (el.tagName === 'SELECT' && el.dataset.p && S.edit) { set(S.draft, el.dataset.p, el.value); S.dirty = true; if (/\.auto$/.test(el.dataset.p)) draw(); else bar(); }
 });

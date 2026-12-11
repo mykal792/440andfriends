@@ -81,3 +81,9 @@ export const DUES = {
   now:  { label: '2026', teams: 10, dues: 210, playoffs: [500, 300, 200], bonus: { amt: 25, weeks: 15 }, high: { amt: 15, weeks: 15 },
           dot: { amt: 5, weeks: 15 }, squid: 100, tg: [75, 25] },
 };
+
+// Draft Weekend "Houses to consider": the areas a house can be in (picked as buttons when posting; "Another state" lets
+// the poster type one). This league moves between the two ends of Pennsylvania.
+export const TRIP = {
+  regions: ['Eastern PA', 'Western PA'],
+};
