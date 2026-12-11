@@ -61,7 +61,9 @@
 /* with the episode's loudness saved, the script moves the bars (scaleY of a full-height bar) */
 .pc .wave.sync i{height:100%;animation:none!important;transform:scaleY(calc(.12 + .5 * var(--h)))}
 .pc .ctl{grid-area:ctl}
-.pc .bar{position:relative;height:26px;cursor:pointer;touch-action:none;outline:none}
+.pc .bar{position:relative;height:26px;cursor:pointer;touch-action:pan-y;outline:none}
+/* the football: a bigger hit area than the drawing, and no scrolling while you hold it */
+.pc .knob{touch-action:none}.pc .knob::before{content:'';position:absolute;inset:-14px -12px}
 .pc .bar::before{content:"";position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:var(--lt)}
 .pc .fill{position:absolute;left:0;top:11px;height:4px;border-radius:2px 0 0 2px;background:var(--ink);width:0}
 .pc .knob{position:absolute;top:2px;width:44px;height:22px;margin-left:-22px;left:0;transition:transform .12s}

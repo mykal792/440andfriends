@@ -513,8 +513,18 @@ function seekTo(clientX) {
 }
 let drag = false;
 // the drag ends on ANY let-go, wherever it happens (it used to stick to the cursor when the button came up somewhere else)
-view?.addEventListener('pointerdown', (ev) => { const bar = ev.target.closest('#bar'); if (!bar || ev.button) return; drag = true; try { bar.setPointerCapture(ev.pointerId); } catch {} seekTo(ev.clientX); });
-addEventListener('pointermove', (ev) => { if (!drag) return; if (ev.pointerType === 'mouse' && !ev.buttons) { drag = false; return; } seekTo(ev.clientX); });
+// touch: only the football itself moves it (a thumb scrolling past the line jumped the episode, owner); it moves by how far
+// you pull, so grabbing it doesn't jump. A mouse can still click anywhere on the line.
+let grab = 0;
+view?.addEventListener('pointerdown', (ev) => {
+  const bar = ev.target.closest('#bar'); if (!bar || ev.button) return;
+  const touch = ev.pointerType !== 'mouse', knob = ev.target.closest('#knob');
+  if (touch && !knob) return;
+  drag = true; try { bar.setPointerCapture(ev.pointerId); } catch {}
+  if (touch) { const r = $('#knob').getBoundingClientRect(); grab = ev.clientX - (r.left + r.width / 2); ev.preventDefault(); }
+  else { grab = 0; seekTo(ev.clientX); }
+});
+addEventListener('pointermove', (ev) => { if (!drag) return; if (ev.pointerType === 'mouse' && !ev.buttons) { drag = false; return; } seekTo(ev.clientX - grab); });
 ['pointerup', 'pointercancel', 'blur'].forEach((t) => addEventListener(t, () => { drag = false; }));
 view?.addEventListener('lostpointercapture', () => { drag = false; });
 view?.addEventListener('keydown', (ev) => {
