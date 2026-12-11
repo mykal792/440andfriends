@@ -59,6 +59,9 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 
 .dr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
 .dr-panel[hidden]{display:none}
+/* Overall drafts: All time | each season (one row of years, scrolls sideways where it doesn't fit) */
+.dr-yseg button{flex:1 0 auto}
+.dr-ypanel{margin-top:-4px}
 .dr-colh{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:400 12px/1 var(--R);letter-spacing:.07em;text-transform:uppercase}
 .dr-colh i{width:9px;height:9px;border-radius:50%;flex:none}
 .dr-colh i.up{background:var(--mint)}.dr-colh i.dn{background:var(--loss)}
@@ -103,7 +106,6 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-seg button.on{color:#fff}   /* the sliding pill takes the position's color, white letters on every one (owner's call) */
 .dr-seg .full{display:none}
 @media (min-width:1100px) and (hover:hover) and (pointer:fine){.dr-seg .full{display:inline}.dr-seg .abbr{display:none}}
-.dr-tally{margin-top:8px;padding-top:22px;border-top:2px solid var(--panel)}
 
 /* ---- a year's board ---- */
 .dr-yearpg .df{margin-bottom:26px}
@@ -273,6 +275,13 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-more svg path{fill:var(--mute)}
 .dr-more[aria-expanded=true] svg{transform:rotate(90deg)}
 @media (hover:hover){.dr-more:hover{background:var(--mint)}}
+/* Draft selections: all 10 on iPad/desktop; phones show 5 per list + a Top 10 button each */
+.dr-more10{display:none}
+@media (max-width:600px){
+  .dr-more10{display:flex;margin:12px auto 4px}
+  .dr-card:not(.more-best) .dr-panel>div:first-child .dr-picks li:nth-child(n+6),
+  .dr-card:not(.more-worst) .dr-panel>div:last-child .dr-picks li:nth-child(n+6){display:none}
+}
 
 /* ---- Draft Home header: the owner's lockup (title + laptop), centered, no rule under it ---- */
 .dr-hero{display:flex;justify-content:center;align-items:flex-end;gap:.26em;margin:0 0 36px;font-size:clamp(30px,4.4vw,51px)}
@@ -335,3 +344,10 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
    white (cross-document view transitions; browsers without them just load as before) */
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
+
+@media (max-width:600px){
+  .dr-yseg button{flex:0 0 auto;padding:12px calc(14px - .05em) 12px 14px}
+  .dr-ypanel>div+div{margin-top:0}
+  .dr-ypanel>div+div .dr-list li:first-child{border-top:1px solid var(--panel)}
+  .dr-ypanel>div:first-child .dr-list{margin-bottom:0}
+}

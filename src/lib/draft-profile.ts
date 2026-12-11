@@ -124,6 +124,9 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   // where each of his drafts ranked in the league that season (#1 = the best draft that year)
   const seasonRank = (y: number) => { const t = SG.totals.filter((x: { year: number }) => x.year === y).sort((a: { grade: number }, b: { grade: number }) => b.grade - a.grade);
     return { r: t.findIndex((x: { who: string }) => x.who === who) + 1, n: t.length }; };
+  // the seasons his draft was the league's best (#1 of the year), for the Draft Scores callout
+  const no1Years = myScores.filter((x) => seasonRank(x.y).r === 1).map((x) => x.y).sort((a, b) => a - b);
+  const bestRank = myScores.reduce<{ r: number; y: number } | null>((a, x) => { const r = seasonRank(x.y).r; return !a || r < a.r || (r === a.r && x.y > a.y) ? { r, y: x.y } : a; }, null);
   const bestScore = myScores.length ? myScores.reduce((a, x) => (x.g > a.g || (x.g === a.g && x.y > a.y) ? x : a)) : null;
 
   // most drafted player, most drafted NFL team, medalists
@@ -185,8 +188,11 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <h2 class="dp-sec">DRAFT SCORES</h2>
       <div class="dp-card dp-scores">
         <div class="dp-schd"><h3>BY SEASON</h3><span class="dp-tsw dp-sort" role="group" aria-label="Sort by"><i class="dp-tswk" aria-hidden="true"></i><button type="button" data-v="year" aria-pressed="true">YEAR</button><button type="button" data-v="score" aria-pressed="false">SCORE</button></span></div>
+        <div class="dp-sc1${no1Years.length ? '' : ' none'}"><span class="dp-sc1n">#1</span><p>${no1Years.length
+          ? `<b>Best draft in the league ${no1Years.length === 1 ? 'once' : `${no1Years.length} times`}</b><span class="dp-sc1y">${no1Years.map((y) => `<i>${y}</i>`).join('')}</span>`
+          : `<b>Never the league's best draft yet</b><span class="dp-sc1t">Closest: #${bestRank!.r} in ${bestRank!.y}</span>`}</p></div>
         <ol class="dp-sclist" style="--rows:${Math.ceil(myScores.length / 2)}">${myScores.map((x) => { const k = seasonRank(x.y);
-          return `<li data-y="${x.y}" data-g="${x.g}"><b class="dp-scy">${x.y}</b>${MEDAL[finish[x.y]] ? `<i class="dp-scm" style="background:${MEDAL[finish[x.y]]}"></i>` : '<i class="dp-scm"></i>'}<span class="dp-scbar"><span class="${gradeTone(x.g)}" style="width:${Math.max(3, x.g)}%"></span></span><small class="dp-scr">#${k.r} of ${k.n}</small><em class="dp-grade ${gradeTone(x.g)}">${x.g}</em></li>`; }).join('')}</ol>
+          return `<li data-y="${x.y}" data-g="${x.g}"><b class="dp-scy">${x.y}</b>${MEDAL[finish[x.y]] ? `<i class="dp-scm" style="background:${MEDAL[finish[x.y]]}"></i>` : '<i class="dp-scm"></i>'}<span class="dp-scbar"><span class="${gradeTone(x.g)}" style="width:${Math.max(3, x.g)}%"></span></span><small class="dp-scr${k.r === 1 ? ' top' : ''}">#${k.r} of ${k.n}</small><em class="dp-grade ${gradeTone(x.g)}">${x.g}</em></li>`; }).join('')}</ol>
         ${myScores.length > 5 ? more('scores', `All ${myScores.length} seasons`, 'Last 5') : ''}
       </div>
     </section>` : ''}

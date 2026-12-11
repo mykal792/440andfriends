@@ -2,8 +2,7 @@
 // history/drafts.json (every pick of every season, with its Draft Value Score) and
 // history/seasons.json (which seasons are finished). Both are cached in src/data/live.
 //
-//   draftHome()   Draft Home: top 5 overall drafts, best/worst picks per position, and who has
-//                 the most top-5 / bottom-5 picks (counted over the six position lists)
+//   draftHome()   Draft Home: top 5 overall drafts, top 10 best/worst picks per position
 //   draftYear(y)  one year's board: every round, pick by pick
 //
 // Grades are the profile DRAFT drawer's 0-100 grade (src/lib/draft-value.js), so a pick shows the
@@ -28,7 +27,7 @@ const teamsIn = (s) => new Set(s.picks.filter((p) => p.round === 1).map((p) => p
 // "10.9" = round 10, 9th pick of the round
 const slot = (p, teams) => p.round + '.' + (((p.pick - 1) % teams) + 1);
 
-export function draftHome(topN = 5) {
+export function draftHome(topN = 5, picksN = 10) {
   const grade = pickGrade(drafts, isFinished);
   const done = SEASONS.filter((s) => isFinished(s.season));
 
@@ -46,8 +45,8 @@ export function draftHome(topN = 5) {
   for (const pos of ['ALL', ...POS_ORDER]) {
     const mine = pos === 'ALL' ? all : all.filter((x) => x.pos === pos);
     lists[pos] = {
-      best: mine.slice().sort((a, b) => b.best - a.best).slice(0, topN).map((x) => ({ ...x, grade: grade(x.best) })),
-      worst: mine.filter((x) => x.ok).sort((a, b) => a.worst - b.worst).slice(0, topN).map((x) => ({ ...x, grade: grade(x.worst) })),
+      best: mine.slice().sort((a, b) => b.best - a.best).slice(0, picksN).map((x) => ({ ...x, grade: grade(x.best) })),
+      worst: mine.filter((x) => x.ok).sort((a, b) => a.worst - b.worst).slice(0, picksN).map((x) => ({ ...x, grade: grade(x.worst) })),
     };
   }
 
@@ -58,14 +57,11 @@ export function draftHome(topN = 5) {
     worst: totals.slice().sort((a, b) => a.v - b.v).slice(0, topN),
   };
 
-  // most appearances across the six position lists (not ALL, which would count twice)
-  const tally = (side) => {
-    const n = {};
-    for (const pos of POS_ORDER) for (const x of lists[pos][side]) n[x.who] = (n[x.who] || 0) + 1;
-    return Object.entries(n).map(([who, c]) => ({ who, n: c })).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)).slice(0, topN);
-  };
+  // every finished season, newest first: each team's draft that year, best first (Overall drafts' year switch)
+  const years = [...new Set(totals.map((x) => x.year))].sort((a, b) => b - a)
+    .map((year) => ({ year, rows: totals.filter((x) => x.year === year).sort((a, b) => b.v - a.v) }));
 
-  return { lists, overall, tally: { best: tally('best'), worst: tally('worst') }, seasons: done.length };
+  return { lists, overall, years, seasons: done.length };
 }
 
 export function draftYear(year) {
