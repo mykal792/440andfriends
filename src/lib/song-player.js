@@ -64,7 +64,7 @@ if (shellParent) {
   let last = '';
   try { if (window.parent.document.documentElement.classList.contains('s4-mp-up')) document.documentElement.classList.add('s4-mp-up'); } catch (e) {}
   const tell = () => {
-    const now = { href: location.href, title: document.title, profile: window.S4_PROFILE || null, modal: modal() };
+    const now = { href: location.href, title: document.title, profile: window.S4_PROFILE || null, podcast: !!document.getElementById('pc'), modal: modal() };
     const k = JSON.stringify(now);
     if (k !== last) { last = k; try { shellParent.sync(now); } catch (x) {} }
   };
@@ -81,7 +81,7 @@ if (shellParent) {
 } else if (S) {
   // ---- the outer page: the mini player, saving a paused song, the frame ---------------
   const KEY = 's4-song';
-  let frame = null, here = { profile: window.S4_PROFILE || null, modal: false };
+  let frame = null, here = { profile: window.S4_PROFILE || null, podcast: !!document.getElementById('pc'), modal: false };
   try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (v && v.who && !S.state().who) S.cue(v.who, v.t, v.dur, v.track, v.radio); } catch (e) {}
 
   const songName = (k) => S.titleFor(k).then((n) => (n || 'Team song').replace('  ·  ', ' · '));
@@ -91,6 +91,8 @@ if (shellParent) {
   const NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 6.6v10.8c0 .8.9 1.3 1.6.8l8-5.4c.6-.4.6-1.3 0-1.7l-8-5.4c-.7-.4-1.6 0-1.6.9z" fill="currentColor"/><rect x="16" y="5.5" width="3.2" height="13" rx="1.4" fill="currentColor"/></svg>';
   const X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.6 3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="2.8" y="7.6" width="18.4" height="12.6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="13.9" r="3" fill="currentColor"/><path d="M14.2 11.8h3.8M14.2 15.9h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  // the podcast's mic, drawn in lines (the menu tile's mic, simplified)
+  const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.6" y="2.6" width="6.8" height="11.8" rx="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 9.6h6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M5.3 11.4v.7a6.7 6.7 0 0 0 13.4 0v-.7M12 18.8v2.6M8.6 21.4h6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const MIN = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.4 2.6 4 6l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const css = document.createElement('style');
   css.textContent = `
@@ -100,6 +102,11 @@ if (shellParent) {
 .s4-mp[hidden]{display:flex;opacity:0;transform:translateY(calc(100% + 30px));pointer-events:none;visibility:hidden;transition:transform .25s,opacity .2s,visibility 0s .25s}
 .s4-mp-av{flex:none;display:block;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#e4e4e4}
 .s4-mp-av img{display:block;width:100%;height:100%}
+.s4-mp-mic{display:none}
+.s4-mp.s4-mp-p .s4-mp-av{background:#333;color:#8aebc1;display:grid;place-items:center}
+.s4-mp.s4-mp-p .s4-mp-av img{display:none}
+.s4-mp.s4-mp-p .s4-mp-mic{display:block;width:26px;height:26px}
+.s4-mp.s4-mp-p .s4-mp-mic svg{display:block;width:100%;height:100%}
 .s4-mp-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:#333}
 .s4-mp-nm{font:400 14px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s4-mp-sg{font:400 10.5px/1.2 'Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#6f6f6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -174,7 +181,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
   const el = document.createElement('div');
   el.className = 's4-mp'; el.hidden = true;
   el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Team song player');
-  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><span class="s4-mp-rb" aria-hidden="true">${RADIO}</span><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-mn" aria-label="Minimize player">${MIN}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button><button type="button" class="s4-mp-ball" aria-label="Open player" tabindex="-1">${RADIO}</button><svg class="s4-mp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="tr" cx="32" cy="32" r="30.5"/><circle class="pg" cx="32" cy="32" r="30.5" pathLength="100" stroke-dasharray="0 100"/></svg>`;
+  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"><span class="s4-mp-mic">${MIC}</span></a><span class="s4-mp-rb" aria-hidden="true">${RADIO}</span><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-mn" aria-label="Minimize player">${MIN}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button><button type="button" class="s4-mp-ball" aria-label="Open player" tabindex="-1">${RADIO}</button><svg class="s4-mp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="tr" cx="32" cy="32" r="30.5"/><circle class="pg" cx="32" cy="32" r="30.5" pathLength="100" stroke-dasharray="0 100"/></svg>`;
   document.body.append(el);
   const av = el.querySelector('.s4-mp-av'), img = av.querySelector('img'), nm = el.querySelector('.s4-mp-nm'), sg = el.querySelector('.s4-mp-sg');
   const bar = el.querySelector('.s4-mp-bar'), fill = bar.querySelector('i'), pp = el.querySelector('.s4-mp-pp');
@@ -200,10 +207,22 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
 
   let shown = null, isOn = null, saved = 0;
   const draw = (st) => {
-    const tid = st.who && (S.track()?.id || st.who);
+    const tid = st.who && (st.pod ? 'pod:' + st.pod.id : S.track()?.id || st.who);
     if (tid !== shown) {
       shown = tid;
-      if (st.who) {
+      el.classList.toggle('s4-mp-p', !!st.pod);
+      ball.innerHTML = st.pod ? MIC : RADIO;
+      if (st.pod) {
+        // an episode of the podcast: the mic, "Episode N", the title rolling under it
+        const href = BASE + 'podcast/#ep-' + st.pod.id;
+        av.href = href; nm.href = href; img.removeAttribute('src');
+        nm.querySelector('b').textContent = st.pod.num != null ? 'Episode ' + st.pod.num : 'The Podcast';
+        sg.innerHTML = '<span>' + esc(st.pod.title || '') + '</span>'; sg.classList.remove('run');
+        requestAnimationFrame(() => {
+          const over = sg.firstChild.offsetWidth - sg.clientWidth;
+          if (over > 2) { sg.style.setProperty('--rd', -(over + 24) + 'px'); sg.style.setProperty('--rt', Math.max(6, (over + 24) / 18 + 4) + 's'); sg.classList.add('run'); }
+        });
+      } else if (st.who) {
         const href = BASE + 'profiles/' + st.who + '/';
         av.href = href; nm.href = href;
         img.src = DATA_URL + 'avatars/' + encodeURIComponent(st.who) + '.svg';
@@ -222,14 +241,15 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     }
     el.classList.toggle('s4-mp-r', !!st.radio);
     el.classList.toggle('s4-mp-on', !!st.playing);
-    ball.setAttribute('aria-label', (st.radio ? 'Open 440 Radio' : 'Open player') + (st.playing ? ' (playing)' : ''));
-    el.setAttribute('aria-label', st.radio ? '440 Radio' : 'Team song player');
+    ball.setAttribute('aria-label', (st.pod ? 'Open the podcast player' : st.radio ? 'Open 440 Radio' : 'Open player') + (st.playing ? ' (playing)' : ''));
+    el.setAttribute('aria-label', st.pod ? 'Podcast player' : st.radio ? '440 Radio' : 'Team song player');
     if (st.playing !== isOn) { isOn = st.playing; pp.innerHTML = isOn ? PAUSE : PLAY; pp.setAttribute('aria-label', isOn ? 'Pause' : 'Play'); }
     fill.style.width = (st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0) + '%';
     { const pc = st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0; ring.setAttribute('stroke-dasharray', pc.toFixed(2) + ' 100'); ring.style.opacity = pc < 0.3 ? 0 : 1; }
     // hidden: no song, on that member's own profile (its header has the player), or a full-screen pop-up is open
     if (!st.who && el.classList.contains('s4-mp-min')) setMin(false);
-    el.hidden = !st.who || (here.profile === st.who && !st.radio) || here.modal;
+    // (and on the Podcast page while an episode is loaded: that page has the big player)
+    el.hidden = !st.who || (here.profile === st.who && !st.radio) || (st.pod && here.podcast) || here.modal;
     // remember it for the next page (a paused song comes back there, paused)
     const now = Date.now();
     if (now - saved > 1000 || !st.playing) {
@@ -277,7 +297,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     sync(v) {
       if (!frame) return;
       window.S4Shell._show?.();
-      here = { profile: v.profile, modal: v.modal };
+      here = { profile: v.profile, podcast: !!v.podcast, modal: v.modal };
       if (v.href && v.href !== location.href) history.replaceState(history.state, '', v.href);
       if (v.title) document.title = v.title;
       draw(S.state());

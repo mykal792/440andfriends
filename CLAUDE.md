@@ -253,6 +253,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Base.astro sets a stand-in `window.S4Song` in <head> (the outer page's player when in the frame; else it queues calls
   until song.js hands over via `_attach`): widgets draw from inline scripts that can run before song.js, and a profile that
   found no S4Song made its own player (its song + the radio played at once).
+  The mini player sits level with the chat button (song-player.js `place()` copies .lc-fab's bottom, so it rides up over
+  the Touchdown Syndicate pick bar too; with no chat button a page can set `--s4-lift` on body, td.css does). While it shows,
+  html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
@@ -506,7 +509,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Latest / Keep listening / Now playing tag, hosts, notes folded to 3 lines, seek bar, -15 / +30, speed 1-2x kept per device
   `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
   pencil). Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
-  Media Session. Plays on this page only (not yet in the site-wide mini player). `/podcast/#ep-<id>` opens an episode.
+  Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
+  going across pages in the mini player (charcoal circle + mint lined mic instead of a face, "Episode N", the title rolling; minimized
+  = the lined mic in the ring; hidden on the Podcast page itself, which has the big player). song.js saves the listener's place
+  (podcast_listens, every 15 s / pause / end / pagehide), not podcast.js. A team song or the radio takes over the same player. `/podcast/#ep-<id>` opens an episode.
   Header = the owner's Wix art (`src/components/podcast-art/header.svg`: PODCAST + boombox, Schilling + Scarpitti in headphones;
   no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.

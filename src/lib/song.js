@@ -32,6 +32,13 @@
 //   S4Song.radio()             start the radio, or play / pause it when it's on
 //   S4Song.next()              skip to the next song on the radio
 //   state().radio              true while the radio is on
+//
+// The Podcast shares the player (src/lib/podcast.js), so an episode keeps going from page to page too:
+//   S4Song.pod({id, title, num, season, url, start, dur, rate, member})   load and play an episode (inside the tap)
+//   S4Song.toggle('pod')       play / pause it; seek('pod', t), skip(s), rate(r) as usual
+//   state().pod                {id, title, num, season, rate} while an episode is loaded (who = 'pod')
+// A signed-in listener's place is saved to podcast_listens every 15 s, on pause and at the end, here
+// (not on the podcast page), so it is kept while they browse other pages.
 import { DATA_URL } from '../data/pages.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
@@ -88,9 +95,10 @@ const nameOf = (t) => (t && t.title ? t.title + (t.artist ? '  ·  ' + t.artist 
 const off = () => (trk && !trk.site ? trk.start : 0);
 
 function state() {
+  const pod = trk && trk.pod ? { id: trk.epId, title: trk.title, num: trk.num, season: trk.season, rate: full.playbackRate || 1 } : null;
   const raw = pendingT != null ? pendingT : mode === 'intro' ? intro.currentTime : full.currentTime;
   const d = (trk && !trk.site && trk.dur) || dur || full.duration || 0;
-  return { who, playing, radio: !!radio, t: Math.max(0, (raw || 0) - off()), dur: Math.max(0, d - off()) };
+  return { who, playing, radio: !!radio, pod, t: Math.max(0, (raw || 0) - off()), dur: Math.max(0, d - off()) };
 }
 function emit() { const s = state(); fns.forEach((f) => { try { f(s); } catch (e) {} }); }
 function tick() { cancelAnimationFrame(raf); let last = 0; const go = (now) => { if (!playing) return; if (now - last > 90) { last = now; emit(); } raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); }
@@ -156,6 +164,7 @@ function swap() {
 }
 intro.addEventListener('ended', () => { if (mode === 'intro') swap(); });
 full.addEventListener('ended', () => {
+  if (trk && trk.pod) { podSave(true, true); playing = false; mode = null; emit(); return; }
   if (radio) { advance(false); return; }
   playing = false; mode = null; try { full.currentTime = 0; } catch (e) {} emit();
 });
@@ -163,7 +172,7 @@ full.addEventListener('ended', () => {
 let fails = 0;
 full.addEventListener('error', () => { if (!radio || !playing || mode !== 'full') return; if (++fails >= 3) { fails = 0; stop(); return; } setTimeout(() => radio && advance(false), 600); });
 full.addEventListener('playing', () => { fails = 0; });
-full.addEventListener('pause', () => { if (mode === 'full' && playing) { playing = false; emit(); } });  // paused from the lock screen etc.
+full.addEventListener('pause', () => { if (mode === 'full' && playing) { playing = false; emit(); } podSave(true); });  // paused from the lock screen etc.
 full.addEventListener('play', () => { if (mode === 'full' && !playing) { playing = true; emit(); tick(); } });
 full.addEventListener('loadedmetadata', () => {
   if (pendingT != null) { try { full.currentTime = pendingT; } catch (x) {} pendingT = null; }
@@ -171,6 +180,8 @@ full.addEventListener('loadedmetadata', () => {
 });
 
 function load1(t) {
+  if (trk && trk.pod) podSave(true);
+  full.defaultPlaybackRate = 1;
   full.pause(); intro.pause(); syncId++; full.playbackRate = 1; pendingT = null;
   trk = t; who = t.who; mode = null; dur = 0;
   const k = t.who;
@@ -218,7 +229,10 @@ function seek(k, t) {
   if (playing && full.paused) full.play().catch(() => {});
   emit();
 }
-function toggle(k) { if (who === k && playing) stop(); else start(k); }
+function toggle(k) {
+  if (k === 'pod') { if (!trk || !trk.pod) return; if (playing) stop(); else { const r = trk.rate || 1; play1(false, false); full.playbackRate = r; } return; }
+  if (who === k && playing) stop(); else start(k);
+}
 // a song that was paused on the last page: set it up at t, paused, so play carries on there
 function cue(k, t, d, track, rad) {
   if (!k || who) return;
@@ -230,7 +244,37 @@ function cue(k, t, d, track, rad) {
   meta(); emit();
 }
 // the mini player's X: stop and forget the song
-function close() { stop(); syncId++; radio = null; who = null; trk = null; mode = null; dur = 0; pendingT = null; meta(); emit(); }
+function close() { if (trk && trk.pod) podSave(true); stop(); syncId++; radio = null; who = null; trk = null; mode = null; dur = 0; pendingT = null; meta(); emit(); }
+
+// ---- the Podcast ----
+function pod(e) {
+  if (!e || !e.url) return;
+  if (trk && trk.pod && trk.epId === e.id) { if (e.rate) trk.rate = e.rate; if (!playing) toggle('pod'); return; }
+  radio = null;
+  load1({ id: 'pod:' + e.id, pod: true, who: 'pod', epId: e.id, url: e.url, start: 0, dur: +e.dur || 0, title: e.title || '', num: e.num ?? null, season: e.season ?? null, rate: +e.rate || 1, member: e.member || null });
+  dur = +e.dur || 0;
+  full.src = trk.url; full.dataset.k = trk.id;
+  mode = 'full'; playing = true; hush(full, false); hush(intro, false);
+  if (e.start > 0) pendingT = e.start;
+  full.playbackRate = trk.rate; full.defaultPlaybackRate = trk.rate;
+  full.play().catch(() => stop());
+  emit(); tick();
+}
+function rate(r) { if (!trk || !trk.pod || !(r > 0)) return; trk.rate = r; full.defaultPlaybackRate = r; full.playbackRate = r; emit(); }
+function skipBy(s) { if (!trk || !trk.pod) return; const st = state(); seek('pod', Math.max(0, Math.min(st.dur || 1e9, st.t + s))); }
+// the listener's place in the episode (podcast_listens), saved from here so it keeps saving on other pages
+let podAt = 0;
+function podSave(force, ended) {
+  if (!trk || !trk.pod || !trk.member) return;
+  const now = Date.now(); if (!force && now - podAt < 15000) return; podAt = now;
+  const t = full.currentTime || 0, d = full.duration || trk.dur || 0;
+  const done = !!(ended || (d && t > d - 30));
+  const row = { member_key: trk.member, episode_id: trk.epId, pos_s: done ? 0 : Math.floor(t), done, updated_at: new Date().toISOString() };
+  trk.saved = row;
+  import('./supabase.js').then((m) => m.sb.from('podcast_listens').upsert(row)).then(() => {}, () => {});
+}
+full.addEventListener('timeupdate', () => { if (playing && trk && trk.pod) podSave(false); });
+addEventListener('pagehide', () => podSave(true));
 
 // ---- 440 Radio ----
 function allSongs() {
@@ -312,6 +356,15 @@ function meta() {
   const ms = navigator.mediaSession; if (!ms) return;
   try {
     if (!trk) { ms.metadata = null; return; }
+    if (trk.pod) {
+      if (window.MediaMetadata) ms.metadata = new MediaMetadata({ title: trk.title || 'The Podcast', artist: 'The 440 & Friends Podcast', album: trk.num != null ? 'Episode ' + trk.num : String(trk.season || '') });
+      ms.setActionHandler('play', () => toggle('pod'));
+      ms.setActionHandler('pause', () => stop());
+      ms.setActionHandler('nexttrack', null);
+      try { ms.setActionHandler('seekbackward', () => skipBy(-15)); ms.setActionHandler('seekforward', () => skipBy(30)); ms.setActionHandler('seekto', (d) => seek('pod', d.seekTime)); } catch (x) {}
+      return;
+    }
+    try { ms.setActionHandler('seekbackward', null); ms.setActionHandler('seekforward', null); ms.setActionHandler('seekto', null); } catch (x) {}
     const team = (window.S4_PROFILE_NAMES || {})[trk.who] || trk.who;
     const set = (n) => { if (trk && window.MediaMetadata) { const [title, artist] = (n || '').split('  ·  '); ms.metadata = new MediaMetadata({ title: title || team + ' team song', artist: artist || team, album: radio ? '440 Radio' : '440 & Friends' }); } };
     set(nameOf(trk));
@@ -333,7 +386,7 @@ const siteName = (k) => (SITE_NAMES = SITE_NAMES || realFetch(DATA_URL + S + 'so
   .then((all) => nameOf(all[k]));
 function refresh() { load(); return LIB; }
 
-const local = { _dbg: () => ({ src: full.src.slice(0, 40), mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+const local = { _dbg: () => ({ src: full.src.slice(0, 40), mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, pod, rate, skip: skipBy, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
 
 // A page shown inside the site's keep-playing frame (src/lib/song-player.js) uses the
 // player of the page around it, so the song carries on when this page is left. Its
