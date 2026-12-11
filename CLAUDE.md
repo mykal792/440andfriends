@@ -220,7 +220,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget turns the rule under the team name into a progress bar with a football. The hand-over
   never pauses anything: the full song runs silent next to the intro, its speed is nudged until
   the two line up, then only the volume flips (a 0.0001 "whisper", not mute/0: Chrome stalls ~50ms
-  when a muted element is turned back on = the old skip; iOS can't set volume, so mute there).
+  when a muted element is turned back on = the old skip; iOS can't set volume, so mute there; any iPhone/iPad is treated as iOS
+  even if it reads back the volume it ignores, which played both copies at once = the echo on long songs like Coyne's and Cam's).
   `src/lib/song-player.js` (every page, from Base.astro) keeps it playing across pages: a mini player
   bottom-left (face, name, song title rolling if long, bar, play/pause, X; hidden on that member's
   own profile and while a drawer/dialog locks the page). While a song PLAYS, a tap on a site link

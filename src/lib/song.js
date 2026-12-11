@@ -49,7 +49,10 @@ full.preload = 'auto'; intro.preload = 'auto';
 // muted (or volume 0) element, and opening it again stalls both songs for ~0.05 s (the
 // skip). A whisper (0.0001) keeps it open. iPhones and iPads don't let pages set the
 // volume, so there it has to be mute.
-const canVol = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume === 0.5; } catch (e) { return false; } })();
+// (iPadOS can read back a volume it then ignores, so the full song played out loud next to the intro,
+// a split second apart: the echo on long songs. Any iPhone / iPad (incl. iPad "desktop" Safari) mutes.)
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canVol = !iOS && (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume === 0.5; } catch (e) { return false; } })();
 const hush = (a, on) => { if (canVol) { a.muted = false; a.volume = on ? 0.0001 : 1; } else a.muted = on; };
 let INDEX = null;
 const index = () => (INDEX = INDEX || fetch(DATA_URL + S + 'fast/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
