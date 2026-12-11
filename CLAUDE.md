@@ -489,17 +489,28 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `GRADE_KEY` (draft-value.js: what green / yellow / red mean). Name links' hover = a rounded mint box a bit bigger than the name (Base.astro).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
-  Members only, three tabs (#weekend / #money open one): THE DRAFT = flip-clock countdown to draft night, the draft order with each
+  Members only, three tabs (#weekend / #money open one). THE DRAFT = the landing page: hero card (the page lockup's laptop + cans art,
+  read from a hidden #dwArt copy, its 12 draft-board bars fill in one by one, 9 s loop, `.dw-pick`; "The 2027 draft" pill, the date big,
+  time + house small; the flip clock sits midway: 40px above / between / below on desktop, 24px phones; phones keep art beside the words,
+  weekday on its own line), then two quick hits: WHERE (house, address, dates, doors open, Directions + "The weekend" button) and YOU
+  (Coming? in/out buttons, what you're bringing, your share; buttons jump to the tab, `data-jump`), then the draft order with each
   team's league dues on the right of its row (own row: Pay $X = PayPal link, amount added to a paypal.me link, + "I paid"; the commish
-  gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise), T-shirt sizes
-  (pick + Submit, names grouped by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google /
-  Apple Maps links), Who's coming (league names for members: Panty = Anthony, Spanier = Graham), Schedule by day (calendar icon), Bring
-  your own, Supplies (Up for grabs / Still need / Packed), notes. MONEY = the trip's cost split (house, supplies, food) + who's paid.
+  gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise; hidden as
+  "Set in March" until an editor ticks Edit > "Show the draft order + dues", `orderOpen`), T-shirt sizes (pick + Submit, names grouped
+  by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google / Apple Maps links), Who's coming
+  (names only; each member says in / out, `trip_rsvp` migration 040, editors "Set for others"; league names for members: Panty =
+  Anthony, Spanier = Graham), WHO'S BRINGING WHAT (Up for grabs on top: open supplies + open meals nobody took, editors write in new
+  ones; then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
+  burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 041; editors "Add for others"); a job of
+  "Commish" isn't listed), Schedule by day, Bring your own, Supplies (Still need = nobody on it; "On Coyne's list" = packed, he buys and
+  splits it), Notes. MONEY = the trip's cost split (house, supplies, food) + who's paid. Every section title has a small icon (consts
+  near CAL in draft-weekend.js; owner may swap them). The commish (COMMISH in league.js) gets a gold crown by his name.
   Up for grabs: editors tick "Up for grabs" on a meal or supply in Edit; a member takes it with one tap (`trip_claims`, one taker
   each; the taker or an editor lets it go). Plan = one JSON doc per year in Supabase `trip_plans` (migration 035; also trip_editors,
   is_trip_editor(), trip_claims, league_dues + dues_claim/dues_unclaim/dues_confirm, trip_shirts). Editors (Schilling, Coyne; the
   commish adds more in trip_editors) get Edit: the open tab becomes a form, Save writes the doc (warns if someone saved in between),
-  "Start <next year>" copies the plan forward. No ideas box (owner: removed).
+  "Start <next year>" copies the plan forward. Draft time (`draftAt`) and house opening (`arriveAt`) are set separately in Edit.
+  No ideas box (owner: removed). Later (owner): live draft software (pick entry, turn alerts, everyone watching), its own thread.
   Flip clock = the owner's split-flap kickoff clock (`src/lib/flip-clock.js` + `src/styles/flip-clock.css`: a card per digit so nothing
   shifts, days get 3 cards when needed, labels in Laro Soft Bold `public/fonts/laro-soft-bold.woff2`). Meant for the home page too:
   owner's plan = home page stages (in-season live > playoffs bracket wk 16 > championship wk 17 > champion homage ~a month >

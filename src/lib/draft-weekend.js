@@ -105,7 +105,7 @@ function clock(target, kicker, sub, live, until, art) {
   const time = esc(target.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
   const date = esc(target.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }));
   const top = art ? `<div class="dw-hrow"><div class="dw-hart" aria-hidden="true">${laptopArt()}</div>
-      <div class="dw-htx"><span class="dw-kick dw-d">${esc(kicker)}</span><div class="dw-when dw-d">${date}</div><div class="dw-hsub">${time}${sub ? ` · ${sub}` : ''}</div></div></div>`
+      <div class="dw-htx"><span class="dw-kick dw-d">${esc(kicker)}</span><div class="dw-when dw-d"><span class="dw-wd">${esc(target.toLocaleDateString('en-US', { weekday: 'long' }))}<i>,</i> </span>${esc(target.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))}</div><div class="dw-hsub">${time}${sub ? ` · ${sub}` : ''}</div></div></div>`
     : `<div class="dw-cl dw-d">${esc(kicker)}</div>
     <div class="dw-when dw-d">${date}<span class="dw-wt"><i> · </i>${time}</span></div>`;
   return `<div class="dw-card dw-clock${art ? ' dw-hero2' : ''}" data-at="${+target}" data-until="${+(until || target) + 6 * 36e5}" data-live="${esc(live)}">

@@ -376,7 +376,7 @@
 .dw-bp.me .dw-bin input{border-color:#fff}
 
 /* Draft tab hero: the laptop + cans beside the date, then the flip clock */
-.dw-hero2{padding-top:36px}
+.dw-hero2{padding:40px 24px}
 .dw-hrow{display:flex;align-items:center;justify-content:center;gap:28px;margin:0 auto}
 .dw-hart{flex:none;width:250px}
 .dw-hart svg{width:100%;height:auto;display:block;overflow:visible}
@@ -384,16 +384,21 @@
 .dw-kick{display:inline-block;background:var(--char);color:var(--mint);border-radius:999px;padding:6px calc(14px - .05em) 6px 14px;font-size:13px;line-height:1;letter-spacing:.05em;text-transform:uppercase}
 .dw-hero2 .dw-when{margin:12px 0 0;font-size:clamp(24px,3.4vw,38px);line-height:1.05;text-align:left}
 .dw-hsub{margin-top:8px;font:600 16px/1.3 var(--M);color:var(--mute)}
-.dw-hero2 .dw-units{margin-top:34px}
+/* the clock sits midway: header -> clock = clock (with its labels) -> card bottom = the top padding */
+.dw-hero2 .dw-units{margin:40px 0 0}
+.dw-pick{transform-box:fill-box;transform-origin:left center;animation:dwPick 9s calc(var(--i) * .32s) infinite both}
+@keyframes dwPick{0%{transform:scaleX(0)}4%,88%{transform:scaleX(1)}96%,100%{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.dw-pick{animation:none}}
+/* phones: a small laptop beside the words (one row, like desktop), same 24px above, between and below */
 @media (max-width:700px){
-  /* phones: a small laptop (centered on the laptop, the cans hang off to the right), the pill, then the date */
-  .dw-hrow{flex-direction:column;gap:14px}
-  .dw-htx{text-align:center}
-  .dw-hart{width:140px;transform:translateX(14%)}
-  .dw-kick{font-size:11px;padding:5px calc(11px - .05em) 5px 11px}
-  .dw-hero2 .dw-when{margin-top:8px}
-  .dw-hero2 .dw-when{text-align:center;margin:8px 0 0;font-size:clamp(22px,7vw,30px)}
-  .dw-hero2{padding-top:28px}
+  .dw-hero2{padding:24px 12px}
+  .dw-hrow{gap:14px}
+  .dw-hart{width:96px}
+  .dw-kick{font-size:10px;padding:4px calc(9px - .05em) 4px 9px}
+  .dw-hero2 .dw-when{margin:7px 0 0;font-size:clamp(17px,5.3vw,22px);line-height:1.08}
+  .dw-hsub{margin-top:4px;font-size:13px}
+  .dw-wd{display:block}.dw-wd i{display:none}
+  .dw-hero2 .dw-when{font-size:clamp(20px,6.2vw,26px)}
   .dw-hero2 .dw-units{margin-top:24px}
 }
 
@@ -423,11 +428,8 @@
 .dw-qv{flex-wrap:nowrap}
 .dw-qtx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1000px){.dw-ql{grid-template-columns:minmax(0,1fr);gap:6px}}
-@media (max-width:700px){.dw-hsub{font-size:14px}.dw-qbig{font-size:20px}}
+@media (max-width:700px){.dw-qbig{font-size:20px}}
 
-.dw-pick{transform-box:fill-box;transform-origin:left center;animation:dwPick 9s calc(var(--i) * .32s) infinite both}
-@keyframes dwPick{0%{transform:scaleX(0)}4%,88%{transform:scaleX(1)}96%,100%{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){.dw-pick{animation:none}}
 /* a small icon before every section title */
 .dw-h h2 .dw-ico{width:20px;height:20px;flex:none}
 .dw-crown{display:inline-block;width:17px;height:13px;margin-left:6px;vertical-align:-1px;flex:none}
