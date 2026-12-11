@@ -389,19 +389,21 @@
 .dw-pick{transform-box:fill-box;transform-origin:left center;animation:dwPick 9s calc(var(--i) * .32s) infinite both}
 @keyframes dwPick{0%{transform:scaleX(0)}4%,88%{transform:scaleX(1)}96%,100%{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.dw-pick{animation:none}}
-/* phones (owner's mock, Dec 2026): a wide pill across the top, then the laptop beside the date (weekday on its own
-   line), time + house small caps under it, then the clock; 20px between the parts, 24px to the card edges */
+/* phones = the owner's Header.svg (Dec 2026), placed in its own units: 1u = 1/181.19 of the card's inner width.
+   Wide pill on top (30.25u tall), laptop 71.4u wide at the left, FRIDAY starting just right of the cans,
+   AUGUST 27 + the time/house line ranged right, the small line's bottom level with the laptop's base. */
 @media (max-width:700px){
-  .dw-hero2{padding:24px 14px}
-  .dw-hrow{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-areas:"kick kick" "art when" "art sub";column-gap:12px;row-gap:0;align-items:center}
+  .dw-hero2{padding:24px 14px;container-type:inline-size}
+  .dw-hrow{display:block;position:relative;--u:calc(100cqw / 181.19);height:calc(var(--u) * 70.2);gap:0}
   .dw-htx{display:contents}
-  .dw-kick{grid-area:kick;display:block;text-align:center;margin-bottom:20px;font-size:clamp(18px,6.4vw,26px);padding:12px calc(14px - .05em) 12px 14px}
-  .dw-hart{grid-area:art;width:100%;align-self:center}
-  .dw-hero2 .dw-when{grid-area:when;align-self:end;margin:0;font-size:clamp(20px,6.5vw,30px);line-height:1}
-  .dw-md{white-space:nowrap}
-  .dw-wd{display:block}.dw-wd i{display:none}
-  .dw-hsub{grid-area:sub;align-self:start;margin-top:6px;font-size:12px;line-height:1.25;text-transform:uppercase;letter-spacing:.02em;color:var(--ink);font-weight:500}
+  .dw-kick{position:absolute;left:0;top:0;width:100%;height:calc(var(--u) * 30.25);display:flex;align-items:center;justify-content:center;padding:0;margin:0;font-size:calc(var(--u) * 14.6);letter-spacing:.005em}
+  .dw-hart{position:absolute;left:calc(var(--u) * 6.97);top:calc(var(--u) * 39.9);width:calc(var(--u) * 71.4);transform:none}
+  .dw-hero2 .dw-when{position:absolute;inset:0;margin:0;font-size:calc(var(--u) * 13);line-height:1;text-align:left;letter-spacing:.015em}
+  .dw-wd{position:absolute;left:calc(var(--u) * 77.3);top:calc(var(--u) * var(--wdT, 35.9));white-space:nowrap}.dw-wd i{display:none}
+  .dw-md{position:absolute;right:calc(var(--u) * 7.7);top:calc(var(--u) * var(--mdT, 48.7));white-space:nowrap}
+  .dw-hsub{position:absolute;right:calc(var(--u) * 8.2);top:calc(var(--u) * var(--sbT, 64.4));margin:0;font-size:calc(var(--u) * 6.1);line-height:1;white-space:nowrap;text-transform:uppercase;letter-spacing:0;color:var(--ink);font-weight:500;transform-origin:right top}
   .dw-hero2 .dw-units{margin-top:22px}
+}
 }
 }
 

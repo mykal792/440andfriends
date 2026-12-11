@@ -115,6 +115,22 @@ function clock(target, kicker, sub, live, until, art) {
     ${sub && !art ? `<div class="dw-csub">${sub}</div>` : ''}
   </div>`;
 }
+// phones: the hero follows the owner's Header.svg in its own units; a line longer than the mock's room
+// (a long house name, SEPTEMBER, WEDNESDAY) shrinks to fit instead of running into the cans
+const PHONE = matchMedia('(max-width:700px)');
+function fitHero() {
+  const row = root.querySelector('.dw-hero2 .dw-hrow'); if (!row) return;
+  const u = row.clientWidth / 181.19;
+  [['.dw-hsub', 82.5, 4.4], ['.dw-md', 94, 9], ['.dw-wd', 98, 9]].forEach(([sel, room, min]) => {
+    const el = row.querySelector(sel); if (!el) return;
+    el.style.fontSize = '';
+    if (!PHONE.matches) return;
+    const w = el.scrollWidth, max = room * u;
+    if (w > max) el.style.fontSize = Math.max(min * u, parseFloat(getComputedStyle(el).fontSize) * max / w) + 'px';
+  });
+}
+addEventListener('resize', fitHero);
+document.fonts?.ready.then(fitHero);
 function tick() {
   root.querySelectorAll('.dw-clock[data-at]').forEach((c) => {
     const ms = +c.dataset.at - Date.now();
@@ -495,6 +511,7 @@ function draw() {
   if (S.edit) view.innerHTML = `<div class="dw-grid dw-eg">${editForm(d)}</div>`;
   else view.innerHTML = `<div class="dw-grid dw-${S.tab}">${S.tab === 'weekend' ? weekendTab(d) : S.tab === 'money' ? moneyTab(d) : draftTab(d)}</div>`;
   tick();
+  fitHero();
   bar();
 }
 function bar() {
