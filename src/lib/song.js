@@ -256,8 +256,7 @@ function pod(e) {
   radio = null;
   load1({ id: 'pod:' + e.id, pod: true, who: 'pod', epId: e.id, url: e.url, start: 0, dur: +e.dur || 0, title: e.title || '', num: e.num ?? null, season: e.season ?? null, rate: +e.rate || 1, member: e.member || null });
   dur = +e.dur || 0;
-  // a resume asks the file from that spot right away (#t=), instead of loading the start and then seeking
-  full.src = trk.url + (e.start > 0 ? '#t=' + (+e.start).toFixed(1) : ''); full.dataset.k = trk.id;
+  full.src = trk.url; full.dataset.k = trk.id;
   mode = 'full'; playing = true; hush(full, false); hush(intro, false);
   if (e.start > 0) pendingT = e.start;
   full.playbackRate = trk.rate; full.defaultPlaybackRate = trk.rate;

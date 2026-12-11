@@ -1,34 +1,30 @@
 ---
-// Profiles: every current manager (the same grid as the home page), each linking
-// to /profiles/<key>/.
+// Profiles: every current manager, each linking to /profiles/<key>/. The grid is the
+// home page's, same sizes and gaps (src/styles/profiles-grid.css, owner Dec 2026).
 import Base from '../../layouts/Base.astro';
 import Widget from '../../components/Widget.astro';
+import '../../styles/profiles-grid.css';
 ---
 <Base title="Profiles">
+  <script is:inline>
+  {
+    // Phones: laid out at 290px and scaled up to the screen, 16px from each edge (as on the home page).
+    const r = document.documentElement;
+    const set = () => {
+      const w = r.clientWidth;
+      const z = w <= 600 ? Math.min(2, Math.max(1, (w - 32) / 290)) : 1;
+      r.style.setProperty('--mz', z.toFixed(4)); r.style.setProperty('--mzi', (1 / z).toFixed(4));
+    };
+    set(); addEventListener('resize', set);
+  }
+  </script>
   <div class="s4-profiles">
     <Widget file="site-player-profiles.html" id="profiles" label="Player profiles" width={980} />
   </div>
 </Base>
 <style is:global>
   .s4-profiles{padding:12px 0 72px}
-  html .s4-profiles [data-widget=profiles] .pp{padding-left:0;padding-right:0}
-  /* even rows: iPads/tablets 4 rows of 3 (faces capped so the grid suits a tablet screen),
-     laptops/desktops (a mouse and 1101px+) 2 rows of 6 across the page */
-  @media (min-width:601px){
-    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:min(100%,560px)}
-    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 2*var(--gap)) / 3);width:auto}
-    html .s4-profiles [data-widget=profiles] .pp-card img{width:100%;height:auto}
-  }
-  @media (min-width:1101px) and (hover:hover) and (pointer:fine){
-    html .s4-profiles [data-widget=profiles]{--gap:24px}
-    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:none}
-    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 5*var(--gap)) / 6)}
-    html .s4-profiles [data-widget=profiles] .pp-name{font-size:16px;height:42px;line-height:42px;margin-top:12px}
-  }
-  /* phones: two columns that reach the 16px page margins */
   @media (max-width:600px){
-    html .s4-profiles [data-widget=profiles]{--gap:14px;--row-gap:18px}
-    html .s4-profiles [data-widget=profiles] .pp-grid{max-width:none}
-    html .s4-profiles [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - var(--gap)) / 2);width:auto}
+    .s4-profiles{width:290px;margin:0 auto;zoom:var(--mz,1);padding-bottom:48px}
   }
 </style>

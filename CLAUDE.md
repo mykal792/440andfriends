@@ -176,8 +176,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   data-quick; `window.S4Rps.open(id)`). Other notices save the read before leaving the page. The header remembers the
   signed-in member per device (localStorage `s4-me`, inline script after the header) so LOG IN doesn't flash.
   The bell list has a 6px white gap between rows so the mint (new) rows stand apart.
-- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
-  4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
+- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid, the SAME sizes, gaps and margins as the home page's
+  (owner, Dec 2026): one stylesheet `src/styles/profiles-grid.css` for both; 6 across on laptops/desktops (mouse + 1101px+), 4 on
+  tablets, 2 on phones in the home page's 290px column scaled up by zoom (--mz)) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
   `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
   rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.
@@ -565,7 +566,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   comment count + play count (shows on the next page load; no live bump, owner) before the play button; the playing row shows pause. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
   Under the player, a "Call the show" box for every member (mint phone circle right, a line saying it is not live and only the hosts hear it); hosts get the inbox under it; player / call box / inbox gaps equal. Controls sit centered between the seek line and the rule under them. Phones show the sound bars in the reactions/comments row (a second .wave.wm; only the one on screen moves; hidden while the reactions are open). Sound bars are script-driven and quick (per-bar flicker, fast attack/release); no peaks = a made-up voice. Header art: the mic wires
   sit behind the boombox (moved to the back of header.svg), art up to 880px wide. Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
-  Media Session. Faster start: Base.astro preconnects to `PODCAST.audioUrl`; a resume loads the file from the saved spot (`#t=` on the src in song.js pod()).
+  Media Session. Faster start: Base.astro preconnects to `PODCAST.audioUrl`; no `#t=` on the src (it broke skip/seek on iPhone) (song.js play code is back to how it was; owner: a little start delay is fine, skip/seek must work).
   Later (launch day): a custom Cloudflare domain on the bucket instead of r2.dev would start faster still.
   Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
   going across pages in the mini player (charcoal circle + mint lined mic instead of a face, "Episode N", the title rolling; minimized
@@ -579,8 +580,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   pages less than 30 min apart, `s4-ses`), phone/tablet/desktop, where it came from (referrer site or utm_source, first page only),
   rough area, and seconds on screen (`visit_time()`, sent on hide/pagehide + every minute; not while the keep-playing frame covers
   the page). Rough area = Edge Function `supabase/functions/where/index.ts` (owner deploys by pasting, Verify JWT OFF, no secrets):
-  the caller's IP -> GeoJS (ipwho.is fallback) -> city/region/country + point rounded to ~10 km, cached 6 h per browser. The IP is
-  never stored. Skipped: bots, automated browsers, localhost, localStorage `s4-notrack`=1. Podcast plays log a 'podcast' row too
+  the caller's IP -> GeoJS (ipwho.is fallback) -> city/region/country + point rounded to ~10 km, cached 6 h per browser. No guesses (owner):
+  a place is kept only when the lookup gives town + state + country + point and the network isn't a data center/VPN/proxy
+  (`HOSTING` in where/index.ts); otherwise the visit counts with no place. The IP is never stored. Skipped: bots, automated browsers, localhost, localStorage `s4-notrack`=1. Podcast plays log a 'podcast' row too
   (podcast.js, next to podcast_play) = league vs outside listeners. `src/lib/analytics.js` + `src/styles/analytics.css` draw
   `site_stats(days)` (commish only): 7/30/90/All switch, tiles with change vs the period before, visitors by day (by week past 60
   days; members charcoal, guests mint), US/World dot map (tap a dot = zoom in on it, + / − / whole-map buttons, drag to move while zoomed, town names show from 2.5x;
