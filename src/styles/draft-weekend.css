@@ -185,18 +185,14 @@
 @media (hover:hover){.dw-size:not(.on):hover{background:var(--tint);border-color:var(--mint)}}
 
 /* the big countdown: the focal point at the top of The Draft + The Weekend. Light (owner: charcoal was too heavy);
-   every digit sits in a fixed-width cell so nothing shifts as it ticks */
+   the owner's split-flap clock, src/lib/flip-clock.js */
 .dw-clock{text-align:center;padding:24px 20px 22px}
 .dw-cl{font-size:14px;color:var(--ink);letter-spacing:.08em}
-.dw-units{display:flex;justify-content:center;gap:clamp(8px,2.4vw,22px);margin:14px 0 4px}
-.dw-u{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto}
-.dw-u b{display:flex;justify-content:center;font-size:clamp(34px,8.4vw,92px);line-height:1;color:var(--ink);background:var(--soft);border-radius:18px;padding:.2em .22em .16em}
-.dw-u b i{display:block;width:.74em;text-align:center;font-style:normal}
-.dw-u span{font:600 12px/1 var(--M);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.dw-units{margin:18px 0 4px}
 .dw-now{font-size:clamp(32px,7vw,64px);line-height:1.1;color:var(--ink);margin:16px 0 8px}
 .dw-soon{font-size:28px;margin-top:10px}
 .dw-csub{font-size:15px;color:var(--mute);margin-top:12px}
-@media (max-width:600px){.dw-clock{padding:18px 10px}.dw-u b{border-radius:12px}.dw-u span{font-size:10px;letter-spacing:.06em}.dw-csub{font-size:13px}}
+@media (max-width:600px){.dw-clock{padding:18px 8px}.dw-csub{font-size:13px}}
 
 /* draft order, each team's dues on the right */
 .dw-order .dw-h{flex-wrap:wrap}

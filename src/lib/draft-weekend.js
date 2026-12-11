@@ -7,6 +7,7 @@
 // into a form; Save writes the whole plan back. Editors tick "Up for grabs" on a meal or supply; members take one with a tap.
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
+import { clockHtml, parts, setClock } from './flip-clock.js';
 
 const root = document.getElementById('dw');
 const BASE = root.dataset.base;
@@ -84,26 +85,21 @@ function grab(ref, verb, bare) {
 // ---------- the big countdown (draft night / the house opening) ----------
 // Drawn once; tick() only rewrites the four numbers each second. Stand-alone on purpose: the home page can show it in the
 // off-season later (owner's plan: home page stages in-season > playoffs > champion > off-season with the draft countdown).
-const UNITS = [['d', 'Days'], ['h', 'Hours'], ['m', 'Minutes'], ['s', 'Seconds']];
 function clock(target, label, when, live, until) {
   if (!target) return `<div class="dw-card dw-clock"><div class="dw-cl dw-d">${esc(label)}</div><div class="dw-soon dw-d">Date to come</div></div>`;
   return `<div class="dw-card dw-clock" data-at="${+target}" data-until="${+(until || target) + 6 * 36e5}" data-live="${esc(live)}">
     <div class="dw-cl dw-d">${esc(label)}</div>
-    <div class="dw-units">${UNITS.map(([u, t]) => `<div class="dw-u"><b class="dw-d" data-u="${u}">${digits(u === 'd' ? '0' : '00')}</b><span>${t}</span></div>`).join('')}</div>
+    <div class="dw-units">${clockHtml(parts(+target - Date.now()))}</div>
     <div class="dw-now dw-d" hidden></div>
     ${when ? `<div class="dw-csub">${when}</div>` : ''}
   </div>`;
 }
-// each digit in its own fixed-width cell, so Rotundo's narrow 1 doesn't make the numbers (or their boxes) shift every second
-const digits = (t) => [...t].map((c) => `<i>${c}</i>`).join('');
 function tick() {
   root.querySelectorAll('.dw-clock[data-at]').forEach((c) => {
     const ms = +c.dataset.at - Date.now();
     const units = c.querySelector('.dw-units'), now = c.querySelector('.dw-now');
     if (ms <= 0) { units.hidden = true; now.hidden = false; now.textContent = Date.now() < +c.dataset.until ? c.dataset.live : 'See you next year'; return; }
-    const s = Math.floor(ms / 1000);
-    const v = { d: String(Math.floor(s / 86400)), h: String(Math.floor(s / 3600) % 24).padStart(2, '0'), m: String(Math.floor(s / 60) % 60).padStart(2, '0'), s: String(s % 60).padStart(2, '0') };
-    c.querySelectorAll('[data-u]').forEach((el) => { if (el.dataset.v !== v[el.dataset.u]) { el.dataset.v = v[el.dataset.u]; el.innerHTML = digits(v[el.dataset.u]); } });
+    setClock(units.firstElementChild, ms);
   });
 }
 setInterval(tick, 1000);
