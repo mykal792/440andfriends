@@ -481,3 +481,59 @@ button.dw-ck{cursor:pointer}
 .dw-crow .dw-cost-n{flex:none;min-width:48px;text-align:right}
 .dw-cadd{margin:14px 0 0;align-items:center}
 .dw-cadd .dw-pr{padding:9px 12px}
+
+/* Houses to consider (migration 045): a card per listing, one vote each, a comment thread per house */
+.dw-houses{grid-column:1/-1}
+.dw-houses .dw-h .dw-lnk{margin-left:auto}
+.dw-hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:4px 0 16px;align-items:start}
+@media (max-width:1000px){.dw-hl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.dw-hl{grid-template-columns:minmax(0,1fr);gap:12px}}
+.dw-ho{border:3px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.dw-ho.pick{border-color:var(--char)}
+.dw-ho.dim .dw-hph,.dw-ho.dim .dw-ht,.dw-ho.dim .dw-hf{opacity:.55}
+.dw-hph{position:relative;display:block;aspect-ratio:16/9;background:var(--soft);color:var(--panel)}
+.dw-hph img{width:100%;height:100%;object-fit:cover;display:block}
+.dw-hph.none{display:grid;place-items:center}
+.dw-hph.none .dw-ico{width:56px;height:56px;color:#bababa;margin:0}
+.dw-hsrc{position:absolute;left:10px;top:10px;background:#fff;color:var(--ink);border-radius:999px;padding:6px calc(11px - .04em) 6px 11px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.dw-htag{position:absolute;right:10px;top:10px}
+.dw-tag.dw-hpick{background:#f6c835;color:var(--ink)}
+.dw-hb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.dw-ht{font:600 16px/1.25 var(--M);color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (hover:hover){.dw-ht:hover{text-decoration:underline}}
+.dw-hf{margin:0;font-size:13px;color:var(--mute)}
+.dw-hf i{font-style:normal;margin:0 6px}
+.dw-hn2{margin:0;font-size:14px;line-height:1.35}
+.dw-hby{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:2px}
+.dw-hby .dw-lnk{font-size:12px}
+.dw-hact{display:flex;align-items:center;gap:10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.dw-hvote{display:inline-flex;align-items:center;gap:6px;border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px 6px 10px;font:600 13px/1 var(--M);cursor:pointer}
+.dw-hvote svg{width:15px;height:15px}
+.dw-hvote b{font:400 13px/1 var(--R);background:var(--soft);border-radius:999px;min-width:20px;padding:4px 6px;text-align:center}
+.dw-hvote.on{background:var(--mint);border-color:var(--mint)}
+.dw-hvote.on b{background:#fff}
+@media (hover:hover){.dw-hvote:not(.on):hover{border-color:var(--mint);background:var(--tint)}}
+.dw-hv-n{font:400 13px/1 var(--R);letter-spacing:.03em}
+.dw-htalk{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:0;background:var(--soft);color:var(--ink);border-radius:999px;padding:7px 11px;font:600 13px/1 var(--M);cursor:pointer}
+.dw-htalk svg{width:16px;height:16px}
+.dw-htalk span:empty{display:none}
+.dw-htalk.on{background:var(--char);color:#fff}
+@media (hover:hover){.dw-htalk:not(.on):hover{background:var(--tint)}}
+.dw-hmark{margin:0;align-self:flex-start}
+.dw-hc{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.dw-hcm{display:flex;align-items:flex-start;gap:8px;background:var(--soft);border-radius:14px;padding:8px 8px 8px 10px}
+.dw-hcm p{margin:0;flex:1;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.dw-hcm p span{color:var(--mute);font-size:12px;margin-left:2px}
+.dw-hcin{margin:0}
+.dw-hadd{align-self:flex-start}
+.dw-hadd svg{width:12px;height:12px;margin-right:6px}
+.dw-hform{border:3px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+.dw-hform .dw-addgrab{margin:0}
+.dw-hpv{width:100%;max-width:320px;aspect-ratio:16/9;object-fit:cover;border-radius:12px}
+.dw-hfs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dw-hfs input{min-width:0;border:3px solid var(--line);border-radius:999px;padding:8px 14px;font:16px/1.3 var(--M);color:var(--ink);background:#fff}
+.dw-hfs input:focus{outline:none;border-color:var(--char)}
+.dw-hfs .w{grid-column:1/-1}
+@media (max-width:600px){.dw-hfs{grid-template-columns:minmax(0,1fr)}}
+.dw-hfb{display:flex;gap:8px;justify-content:flex-end}
+@media (max-width:600px){.dw-hph.none{aspect-ratio:3/1}.dw-hph.none .dw-ico{width:40px;height:40px}}

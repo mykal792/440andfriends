@@ -19,7 +19,7 @@ const TABS = ['draft', 'weekend', 'money'];
 const COMMISH = root.dataset.commish || '';
 const CROWN = '<svg class="dw-crown" viewBox="0 0 24 18" role="img" aria-label="Commish"><title>Commish</title><path d="M2.5 5.5 7.5 10 12 2.5 16.5 10l5-4.5-2 10h-15Z" fill="#f6c835" stroke="#333333" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="1.4" fill="#333333"/></svg>';
 const crown = (k) => k && k === COMMISH ? CROWN : '';
-const S = { shirts: [], dues: [], claims: [], rsvp: [], guests: [], folds: {}, guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
+const S = { houses: [], hvotes: [], hcomm: [], hAdd: false, hOpen: {}, hPrev: null, shirts: [], dues: [], claims: [], rsvp: [], guests: [], folds: {}, guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => { n = +n || 0; const r = Math.round(n * 100) / 100; return '$' + (Number.isInteger(r) ? r.toLocaleString('en-US') : r.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
@@ -299,10 +299,115 @@ function weekendTab(d) {
   const head = (t, ico = '') => `<h3 class="dw-sh dw-d">${ico}${t}</h3>`;
   // one countdown everywhere (owner): the draft itself, not the house opening
   return clock(draftDate(d), `The ${d.year || ''} draft`, esc(datesText(d)), 'It’s draft night', draftDate(d))
-    + houseCard(d) + crew
+    + houseCard(d) + housesSection(d) + crew
     + `<span id="dw-bring" class="dw-anchor"></span>` + head('Who’s bringing what', BAG) + bringSection(d)
     + head('Schedule', CAL) + days
     + (notesCard ? head('Notes', I_NOTE) + notesCard : '');
+}
+
+// ---------- HOUSES TO CONSIDER (owner): members post Airbnb / VRBO links for next year's house (trip_houses, migration 045),
+// each card says where it's from + who posted it; ONE vote per member a year (trip_house_votes; tap another house to move
+// it, tap yours again to take it back) and a short comment thread per house (trip_house_comments). Editors close the vote
+// and mark the pick (plan doc: houses = { closed, pick }). Previews (photo, title) come from the Edge Function link-card
+// when it's deployed; without it the card shows what the poster typed.
+const I_KEY = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="2.6" fill="#8aebc1"/></svg>';
+const I_TALK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 13 11.5H8l-3.5 2.5v-2.5H3A1.5 1.5 0 0 1 1.5 10V5A1.5 1.5 0 0 1 3 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const I_UP = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5h2.5V14H2Z" fill="currentColor"/><path d="M6 14h5.6a1.6 1.6 0 0 0 1.55-1.2l1.1-4.3A1.5 1.5 0 0 0 12.8 6.6H9.6l.5-2.6A1.5 1.5 0 0 0 7.5 3L6 7.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const SRC = { airbnb: 'Airbnb', vrbo: 'Vrbo', link: 'Link' };
+const srcOf = (url) => { try { const h = new URL(url).hostname; return /airbnb|abnb/i.test(h) ? 'airbnb' : /vrbo|homeaway/i.test(h) ? 'vrbo' : 'link'; } catch (_) { return 'link'; } };
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+const hVotes = (id) => S.hvotes.filter((v) => v.house_id === id);
+const myVote = () => S.hvotes.find((v) => v.member_key === S.me?.key);
+const hTalk = (id) => S.hcomm.filter((c) => c.house_id === id);
+const ago = (ts) => { const m = (Date.now() - new Date(ts)) / 6e4; return m < 1 ? 'now' : m < 60 ? Math.round(m) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : shortDate(ts); };
+function housesSection(d) {
+  const hs = d.houses || {}, closed = !!hs.closed, list = S.houses;
+  const top = Math.max(0, ...list.map((h) => hVotes(h.id).length));
+  const leaders = list.filter((h) => top && hVotes(h.id).length === top);
+  const mine = myVote();
+  const sub = closed ? (hs.pick ? 'Voting’s closed. The pick is marked.' : 'Voting’s closed.')
+    : list.length ? `Everyone gets one vote. ${mine ? 'Tap another house to move yours.' : 'Tap Vote on the one you want.'}` : 'Found a place? Paste the Airbnb or Vrbo link here so it doesn’t get lost in the group chat.';
+  const ctl = S.editor && list.length ? `<button class="dw-lnk" data-hclose>${closed ? 'Reopen voting' : 'Close voting'}</button>` : '';
+  const cards = list.map((h) => houseOption(h, { closed, pick: hs.pick === h.id, lead: !closed && leaders.length === 1 && leaders[0].id === h.id, mine: mine?.house_id === h.id })).join('');
+  return `<span id="dw-houses" class="dw-anchor"></span><div class="dw-card dw-houses${closed ? ' closed' : ''}">
+    ${h2(I_KEY + 'Houses to consider', ctl)}
+    <p class="dw-hint dw-gh">${esc(sub)}</p>
+    ${list.length ? `<div class="dw-hl">${cards}</div>` : ''}
+    ${S.hAdd ? houseForm() : `<button class="dw-btn dw-d sm dw-hadd" data-hadd>${PLUS}Post a house</button>`}
+  </div>`;
+}
+function houseOption(h, o) {
+  const vs = hVotes(h.id), talk = hTalk(h.id), open = !!S.hOpen[h.id];
+  const canEdit = S.editor || h.added_by === S.me?.key;
+  const facts = [h.place, h.sleeps, h.price].filter(Boolean).map(esc).join('<i>·</i>');
+  const tag = o.pick ? '<span class="dw-tag dw-hpick">The pick</span>' : o.lead ? '<span class="dw-tag ok">Leading</span>' : '';
+  const vote = o.closed ? `<span class="dw-hv-n">${vs.length} vote${vs.length === 1 ? '' : 's'}</span>`
+    : `<button class="dw-hvote${o.mine ? ' on' : ''}" data-hvote="${h.id}" aria-pressed="${o.mine}">${I_UP}<span>${o.mine ? 'Your vote' : 'Vote'}</span>${vs.length ? `<b>${vs.length}</b>` : ''}</button>`;
+  return `<article id="house-${h.id}" class="dw-ho${o.pick ? ' pick' : ''}${o.closed && !o.pick ? ' dim' : ''}">
+    <a class="dw-hph${h.image ? '' : ' none'}" href="${esc(h.url)}" target="_blank" rel="noopener">
+      ${h.image ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : HOUSE}
+      <span class="dw-hsrc ${h.source}">${SRC[h.source] || 'Link'}</span>${tag ? `<span class="dw-htag">${tag}</span>` : ''}
+    </a>
+    <div class="dw-hb">
+      <a class="dw-ht" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title || `${SRC[h.source] === 'Link' ? hostOf(h.url) : SRC[h.source] + ' listing'}`)}</a>
+      ${facts ? `<p class="dw-hf">${facts}</p>` : ''}
+      ${h.note ? `<p class="dw-hn2">${esc(h.note)}</p>` : ''}
+      <div class="dw-hby">${face(h.added_by, nameOf(S.doc, h.added_by), 'xs')}<span>${esc(nameOf(S.doc, h.added_by))} · ${esc(shortDate(h.created_at))}</span>
+        ${canEdit ? `<button class="dw-lnk" data-hdel="${h.id}">Remove</button>` : ''}</div>
+      <div class="dw-hact">${vote}
+        ${vs.length ? `<span class="dw-faces">${vs.slice(0, 6).map((v) => face(v.member_key, nameOf(S.doc, v.member_key), 'xs')).join('')}</span>` : ''}
+        <button class="dw-htalk${open ? ' on' : ''}" data-htalk="${h.id}" aria-expanded="${open}">${I_TALK}<span>${talk.length || ''}</span></button>
+      </div>
+      ${S.editor && o.closed ? `<button class="dw-lnk dw-hmark" data-hpick="${h.id}">${o.pick ? 'Unmark the pick' : 'Make it the pick'}</button>` : ''}
+      ${open ? `<div class="dw-hc">${talk.map((c) => `<div class="dw-hcm">${face(c.member_key, nameOf(S.doc, c.member_key), 'xs')}<p><b>${esc(nameOf(S.doc, c.member_key))}</b> ${esc(c.body)} <span>${esc(ago(c.created_at))}</span></p>${c.member_key === S.me?.key || S.editor ? `<button class="dw-bx" data-hcdel="${c.id}" aria-label="Delete">${X}</button>` : ''}</div>`).join('')}
+        <div class="dw-addgrab dw-hcin"><input data-hcin="${h.id}" maxlength="500" placeholder="Say something about it"><button class="dw-btn dw-d sm" data-hcsend="${h.id}">Send</button></div></div>` : ''}
+    </div>
+  </article>`;
+}
+function houseForm() {
+  const p = S.hPrev || {};
+  return `<div class="dw-hform">
+    <div class="dw-addgrab"><input id="dwHUrl" type="url" inputmode="url" placeholder="Paste the Airbnb or Vrbo link" value="${esc(p.url || '')}"></div>
+    ${p.busy ? '<p class="dw-hint">Reading the listing…</p>' : ''}
+    ${p.image ? `<img class="dw-hpv" src="${esc(p.image)}" alt="" referrerpolicy="no-referrer">` : ''}
+    <div class="dw-hfs">
+      <input id="dwHTitle" maxlength="120" placeholder="Name (optional)" value="${esc(p.title || '')}">
+      <input id="dwHPlace" maxlength="80" placeholder="Where" value="${esc(p.place || '')}">
+      <input id="dwHSleeps" maxlength="40" placeholder="Sleeps / bedrooms" value="${esc(p.sleeps || '')}">
+      <input id="dwHPrice" maxlength="60" placeholder="Price" value="${esc(p.price || '')}">
+      <input id="dwHNote" class="w" maxlength="300" placeholder="Why this one? (optional)" value="${esc(p.note || '')}">
+    </div>
+    <div class="dw-hfb"><button class="dw-btn dw-d ghost sm" data-hcancel>Cancel</button><button class="dw-btn dw-d sm" data-hpost>Post it</button></div>
+  </div>`;
+}
+// keep what's typed in the form across a redraw
+function readForm() {
+  const v = (id) => root.querySelector('#' + id)?.value.trim() || '';
+  if (!root.querySelector('#dwHUrl')) return;
+  S.hPrev = { ...(S.hPrev || {}), url: v('dwHUrl'), title: v('dwHTitle'), place: v('dwHPlace'), sleeps: v('dwHSleeps'), price: v('dwHPrice'), note: v('dwHNote') };
+}
+// Airbnb's preview title reads "Home in Lake George · ★4.92 · 4 bedrooms · 7 beds · 3 baths" (the listing's name is the
+// description); Vrbo's ends in " | Vrbo"
+function fromPreview(r) {
+  const o = {}; let t = String(r.title || '').replace(/\s*[|\-–]\s*(Vrbo|Airbnb)\s*$/i, '').trim();
+  if (t.includes('·')) {
+    const bits = t.split('·').map((x) => x.trim());
+    const m = bits[0].match(/ in (.+)$/i); if (m) o.place = m[1];
+    const rooms = bits.filter((b) => /bedroom|bed\b|beds\b|guests?/i.test(b)); if (rooms.length) o.sleeps = rooms.slice(0, 2).join(', ');
+    o.title = r.description && r.description.length <= 120 && !/·/.test(r.description) ? r.description : bits[0];
+  } else if (t) o.title = t.slice(0, 120);
+  if (r.image) o.image = r.image;
+  return o;
+}
+async function preview(url) {
+  if (!/^https?:\/\//i.test(url)) return;
+  readForm(); S.hPrev = { ...S.hPrev, url, busy: true }; draw();
+  let got = {};
+  try { const { data } = await sb.functions.invoke('link-card', { body: { url } }); if (data) got = fromPreview(data); } catch (_) { /* not deployed */ }
+  readForm(); const p = S.hPrev || {};
+  if (p.url !== url) return;
+  S.hPrev = { ...p, busy: false, image: got.image || p.image, title: p.title || got.title || '', place: p.place || got.place || '', sleeps: p.sleeps || got.sleeps || '' };
+  draw();
 }
 
 // ---------- WHO'S COMING: every member says in / out (trip_rsvp); the editors can set anyone ----------
@@ -550,6 +655,7 @@ function editForm(d) {
 
 // ---------- drawing ----------
 function draw() {
+  if (S.hAdd) readForm();
   const d = S.edit ? S.draft : S.doc;
   $('#dwTitle').innerHTML = `Draft Weekend <span class="dw-yr">${esc(d.year || S.year)}</span>`;
   $('#dwSub').innerHTML = `${esc(datesText(d))}${d.tagline ? ` · ${esc(d.tagline)}` : ''}${S.years.length > 1 && !S.edit ? ` <select class="dw-ysel" id="dwYear" aria-label="Year">${S.years.map((y) => `<option${y === S.year ? ' selected' : ''}>${y}</option>`).join('')}</select>` : ''}`;
@@ -607,11 +713,21 @@ async function loadShirts() {
   const { data } = await sb.from('trip_shirts').select('member_key, size').eq('year', S.year);
   S.shirts = data || [];
 }
+async function loadHouses() {
+  const [h, v] = await Promise.all([
+    sb.from('trip_houses').select('id, url, source, title, place, sleeps, price, note, image, added_by, created_at').eq('year', S.year).order('id'),
+    sb.from('trip_house_votes').select('member_key, house_id').eq('year', S.year),
+  ]);
+  S.houses = h.data || []; S.hvotes = v.data || [];
+  const ids = S.houses.map((x) => x.id);
+  const { data: c } = ids.length ? await sb.from('trip_house_comments').select('id, house_id, member_key, body, created_at').in('house_id', ids).order('id') : { data: [] };
+  S.hcomm = c || [];
+}
 async function loadYear(y) {
   const { data, error } = await sb.from('trip_plans').select('year, doc, updated_at, updated_by').eq('year', y).maybeSingle();
   if (error) throw error;
   S.year = y; S.doc = data?.doc || { year: y }; S.doc.year = S.doc.year || y; S.stamp = data?.updated_at || null; S.by = data?.updated_by || null;
-  S.size = ''; await Promise.all([loadClaims(), loadDues(), loadShirts(), loadRsvp(), loadGuests(), loadBring()]);
+  S.size = ''; await Promise.all([loadClaims(), loadDues(), loadShirts(), loadRsvp(), loadGuests(), loadBring(), loadHouses().catch(() => {})]);
 }
 async function save(force) {
   if (S.busy) return;
@@ -678,6 +794,58 @@ root.addEventListener('click', async (e) => {
     if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
     await loadRsvp(); draw();
     toast(k === S.me?.key ? (go === '1' ? 'See you there' : 'Got it, you’re out') : 'Saved');
+    return;
+  }
+  if (t.dataset.hadd !== undefined) { S.hAdd = true; S.hPrev = null; draw(); root.querySelector('#dwHUrl')?.focus(); return; }
+  if (t.dataset.hcancel !== undefined) { S.hAdd = false; S.hPrev = null; draw(); return; }
+  if (t.dataset.hpost !== undefined) {
+    readForm(); const p = S.hPrev || {};
+    let url = (p.url || '').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { new URL(url); } catch (_) { toast('Paste the listing’s link first'); root.querySelector('#dwHUrl')?.focus(); return; }
+    t.disabled = true;
+    const row = { year: S.year, url, source: srcOf(url), title: p.title || null, place: p.place || null, sleeps: p.sleeps || null, price: p.price || null, note: p.note || null, image: p.image || null };
+    const { error } = await sb.from('trip_houses').insert(row);
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    S.hAdd = false; S.hPrev = null; await loadHouses(); draw(); toast('Posted');
+    return;
+  }
+  if (t.dataset.hdel) {
+    t.disabled = true;
+    const { error } = await sb.from('trip_houses').delete().eq('id', +t.dataset.hdel);
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    await loadHouses(); draw(); toast('Removed');
+    return;
+  }
+  if (t.dataset.hvote) {
+    const id = +t.dataset.hvote, mine = myVote(); t.disabled = true;
+    const { error } = mine?.house_id === id ? await sb.from('trip_house_votes').delete().eq('year', S.year).eq('member_key', S.me.key)
+      : await sb.from('trip_house_votes').upsert({ year: S.year, member_key: S.me.key, house_id: id, voted_at: new Date().toISOString() });
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    await loadHouses(); draw(); toast(mine?.house_id === id ? 'Vote taken back' : mine ? 'Vote moved' : 'Voted');
+    return;
+  }
+  if (t.dataset.htalk) { S.hOpen[t.dataset.htalk] = !S.hOpen[t.dataset.htalk]; readForm(); draw(); if (S.hOpen[t.dataset.htalk]) root.querySelector(`[data-hcin="${t.dataset.htalk}"]`)?.focus({ preventScroll: true }); return; }
+  if (t.dataset.hcsend) {
+    const id = t.dataset.hcsend, inp = root.querySelector(`[data-hcin="${id}"]`), body = inp?.value.trim();
+    if (!body) { inp?.focus(); return; }
+    t.disabled = true;
+    const { error } = await sb.from('trip_house_comments').insert({ house_id: +id, body });
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    readForm(); await loadHouses(); draw(); root.querySelector(`[data-hcin="${id}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  if (t.dataset.hcdel) {
+    t.disabled = true;
+    const { error } = await sb.from('trip_house_comments').delete().eq('id', +t.dataset.hcdel);
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    readForm(); await loadHouses(); draw();
+    return;
+  }
+  if (t.dataset.hclose !== undefined || t.dataset.hpick) {
+    const d = structuredClone(S.doc), hs = d.houses = { ...(d.houses || {}) };
+    if (t.dataset.hpick) hs.pick = hs.pick === +t.dataset.hpick ? null : +t.dataset.hpick; else hs.closed = !hs.closed;
+    t.disabled = true; readForm();
+    if (await saveDoc(d)) { draw(); toast(t.dataset.hpick ? (hs.pick ? 'Marked as the pick' : 'Unmarked') : hs.closed ? 'Voting closed' : 'Voting’s open again'); } else t.disabled = false;
     return;
   }
   if (t.dataset.guestadd !== undefined) { S.guestAdd = !S.guestAdd; draw(); if (S.guestAdd) root.querySelector('[data-guestin]')?.focus(); return; }
@@ -836,12 +1004,15 @@ root.addEventListener('change', async (e) => {
     }
     return;
   }
+  if (el.id === 'dwHUrl') { preview(el.value.trim()); return; }
   if (el.id === 'dwYear') { view.innerHTML = '<div class="dw-empty">Loading…</div>'; await loadYear(+el.value); draw(); return; }
   if (el.tagName === 'SELECT' && el.dataset.p && S.edit) { set(S.draft, el.dataset.p, el.value); S.dirty = true; if (/\.auto$/.test(el.dataset.p)) draw(); else bar(); }
 });
 root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'dwCItem' || e.target.id === 'dwCCost') { e.preventDefault(); root.querySelector('[data-addpacked]')?.click(); }
+  if (e.target.dataset?.hcin) { e.preventDefault(); root.querySelector(`[data-hcsend="${e.target.dataset.hcin}"]`)?.click(); }
+  if (e.target.id === 'dwHUrl') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'dwByo') { e.preventDefault(); root.querySelector('[data-addbyo]')?.click(); }
   if (e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); }
   if (e.target.dataset?.guestin !== undefined) { e.preventDefault(); root.querySelector('[data-guestsave]')?.click(); }
@@ -854,6 +1025,8 @@ addEventListener('resize', () => slide($('#dwTabs'), true));
 (async () => {
   const h = location.hash.slice(1);
   if (TABS.includes(h)) S.tab = h;
+  // a bell link to a house (#house-<id>, e.g. an @mention in its comments) opens the Weekend tab with that house's talk open
+  const hm = h.match(/^house-(\d+)$/); if (hm) { S.tab = 'weekend'; S.hOpen[hm[1]] = true; }
   try {
     S.me = await currentMember();
     if (!S.me) {
@@ -875,6 +1048,7 @@ addEventListener('resize', () => slide($('#dwTabs'), true));
       if (!S.editor) { view.innerHTML = '<div class="dw-empty">No trip planned yet.</div>'; $('#dwCtl').hidden = true; return; }
     } else await loadYear(y);
     draw();
+    if (hm) requestAnimationFrame(() => { const el = root.querySelector('#house-' + hm[1]); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 140 }); });
   } catch (e) {
     view.innerHTML = `<div class="dw-empty">Couldn’t load the trip. ${esc(e.message || '')}</div>`;
   }
