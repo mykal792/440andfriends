@@ -377,6 +377,7 @@ function rpsLine(n, who) {
   if (b.startsWith('answered round')) return b.includes('you took it') ? `You won round ${rd} vs ${who}` : b.includes('he took it') ? `${who} won round ${rd}` : `Round ${rd} vs ${who}: tie`;
   if (b.startsWith('beat you')) return `${who} beat you`;
   if (b.startsWith('lost to you')) return `You beat ${who}!`;
+  if (b.startsWith('didn')) return `Challenge to ${who} expired`;
   if (b.startsWith('wins your')) return `${who} wins by forfeit`;
   if (b.startsWith('forfeited')) return `You win by forfeit vs ${who}`;
   if (b.startsWith('started a public')) return `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
