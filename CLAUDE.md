@@ -242,7 +242,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   have played, never one team twice in a row; a song that ends starts the next. Started by any `[data-radio]` button
   (song-player.js wires them), members only: a round button before the flag in the header (701px+, hidden when logged out) and
   "440 Radio" in the avatar menu (the way in on phones; owner: not in the MENU panel). Avatar menu = Profile / 440 Radio /
-  Settings / Log out, each with a small icon in a white circle (Updates dropped). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Tapping another
+  Settings / Log out, each with a small icon in a white circle (Updates dropped). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Minimize (‹ button before the X): the bar rolls into a circle
+  (radio icon on the radio, else the team's face), mint ring + a gentle bop/pulse while playing (none for reduced motion), tap to
+  open; kept per tab (sessionStorage `s4-mp-min`). Phones show a small radio badge on the face instead of the RADIO tag (no room). Tapping another
   team's song leaves the radio; X stops it. A paused radio comes back on the next page with its queue (sessionStorage).
   Skips on iPad Safari (songs streamed while frame pages load): the radio downloads the NEXT song whole as a blob ~6 s into
   the current one (`whole`, only current + next kept) and plays it from memory; the first song streams (preload auto).
