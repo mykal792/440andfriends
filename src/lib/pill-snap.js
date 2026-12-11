@@ -36,15 +36,15 @@ function snap() {
     if (Math.abs(dy) > 0.01) { if (getComputedStyle(e).position === 'static') e.style.setProperty('position', 'relative'); e.style.setProperty('top', dy.toFixed(3) + 'px'); }
   });
   // pass 2: where the letters sit now, and the shift that centers the capitals on a whole-pixel baseline
-  // the letters go in a span with a zero-size mark on their baseline, so the browser tells us where it put them
+  // the letters go in a <ps-t> (its own tag, so page rules for span/i/b never restyle it: one turned the score pill Madefor) with a zero-size mark on their baseline, so the browser tells us where it put them
   const info = els.map((e) => {
-    let w = e.querySelector(':scope > .ps-t');
+    let w = e.querySelector(':scope > ps-t');
     if (!w) {
       const t = [...e.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!t) return null;
-      w = document.createElement('span'); w.className = 'ps-t'; t.replaceWith(w); w.append(t);
-      const m = document.createElement('i'); m.className = 'ps-m'; m.setAttribute('aria-hidden', 'true'); w.append(m);
+      w = document.createElement('ps-t'); t.replaceWith(w); w.append(t);
+      const m = document.createElement('ps-m'); m.setAttribute('aria-hidden', 'true'); w.append(m);
     }
-    const m = w.querySelector('.ps-m'), br = e.getBoundingClientRect(); if (!m || !br.height) return null;
+    const m = w.querySelector('ps-m'), br = e.getBoundingClientRect(); if (!m || !br.height) return null;
     const cs = getComputedStyle(e), fs = parseFloat(cs.fontSize);
     const base = m.getBoundingClientRect().bottom - br.top;                     // baseline, from the pill's top
     const k = ink(w.textContent.trim(), `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`, fs, dpr); if (!k) return null;
@@ -65,7 +65,7 @@ const later = () => { if (!busy) busy = requestAnimationFrame(() => requestAnima
 if (typeof window !== 'undefined' && !window.__pillSnap) {
   window.__pillSnap = true;
   const css = document.createElement('style');
-  css.textContent = '.ps-t{display:inline;font:inherit;letter-spacing:inherit}.ps-m{display:inline-block;width:0;height:0;vertical-align:baseline;margin:0;padding:0}';
+  css.textContent = 'ps-t{display:inline;font:inherit;letter-spacing:inherit;color:inherit}ps-m{display:inline-block;width:0;height:0;vertical-align:baseline;margin:0;padding:0}';
   document.head.append(css);
   later(); document.fonts?.ready.then(later);
   addEventListener('resize', later); addEventListener('load', later);

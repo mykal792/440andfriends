@@ -173,8 +173,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     <h2 class="dp-sec">DRAFT STATS</h2>
     <div class="dp-stats">
       ${avgScore != null
-        ? card('DRAFT SCORE', '', `<div class="dp-num"><span class="dp-gbig ${gradeTone(avgScore)}">${avgScore}</span></div>`, `Best: ${bestScore!.y} &middot; ${bestScore!.g}`, ' dp-scorec')
-        : card('DRAFT SCORE', '', '<div class="dp-num"><span>-</span></div>', 'After his first season', ' dp-scorec')}
+        ? card('DRAFT SCORE', '', `<div class="dp-num"><span class="dp-gbig ${gradeTone(avgScore)}">${avgScore}</span></div><p class="dp-scap">Best: ${bestScore!.y} &middot; ${bestScore!.g}</p>`, '', ' dp-scorec')
+        : card('DRAFT SCORE', '', '<div class="dp-num"><span>-</span></div><p class="dp-scap">After his first season</p>', '', ' dp-scorec')}
       ${rankCard}
       ${top ? card('MOST DRAFTED', posPill(top[1].pos), `<b class="dp-name">${esc(top[0])}</b>`, `${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}`, ' dp-most') : card('MOST DRAFTED', '', '-', '', ' dp-most')}
       ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`, ' dp-teamc') : card('MOST DRAFTED TEAM', '', '-', '', ' dp-teamc')}

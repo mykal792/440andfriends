@@ -72,7 +72,8 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-haspos li{grid-template-columns:20px 40px minmax(0,1fr) auto}
 /* Draft Selections rows = the profile DRAFT drawer's Best/Worst rows (both in Madefor caps): pill, name, the pick line,
    the "RB4 -> RB1" note (drafted -> finished at his position), the grade */
-.dr-picks li{grid-template-columns:20px 40px minmax(0,1fr) auto auto}
+.dr-picks li{grid-template-columns:20px 40px 34px minmax(0,1fr) auto auto}
+.dr-face-pk{width:34px}   /* who made the pick, right after the position pill */
 .dr-tag{color:inherit}
 .dr-who b.wrap{white-space:normal}
 /* the pick line wraps rather than cut off where the column is narrow */
@@ -175,7 +176,8 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* phones */
 @media (max-width:1100px){
   /* phones + iPad (two narrow columns): no place numbers (the order says it), the note tucks under the grade so the name keeps the room */
-.dr-picks li{grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"pos who grade" "pos who mv";gap:5px 10px;padding:10px 0}
+.dr-picks li{grid-template-columns:40px 34px minmax(0,1fr) auto;grid-template-areas:"pos face who grade" "pos face who mv";gap:5px 10px;padding:10px 0}
+.dr-picks .dr-face-pk{grid-area:face}
 .dr-picks .dr-rk{display:none}
 .dr-picks .dr-pos{grid-area:pos}.dr-picks .dr-who{grid-area:who}
 .dr-picks .dr-grade{grid-area:grade;justify-self:end;align-self:end}
@@ -192,12 +194,13 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-two>div+div{margin-top:14px}
   .dr-who b{font-size:14px}
   /* phones: smaller type in the Best / Worst rows so they breathe (owner, Dec 2026) */
-  .dr-picks li{grid-template-columns:34px minmax(0,1fr) auto;column-gap:9px;row-gap:4px}
+  .dr-picks li{grid-template-columns:34px 28px minmax(0,1fr) auto;column-gap:8px;row-gap:4px}
+  .dr-face-pk{width:28px}
   .dr-picks .dr-pos{width:34px;height:19px;font-size:9px}
-  .dr-picks .dr-who{gap:3px}
-  .dr-picks .dr-who b{font-size:12.5px}
-  .dr-picks .dr-who small{font-size:10px}
-  .dr-picks .dr-mv{font-size:10px}
+  .dr-picks .dr-who{gap:3px;padding-right:8px}   /* owner: room before the RB9 -> RB1 note */
+  .dr-picks .dr-who b{font-size:12px;letter-spacing:.02em}
+  .dr-picks .dr-who small{font-size:9.5px;letter-spacing:.02em}
+  .dr-picks .dr-mv{font-size:9.5px;letter-spacing:.02em}
   .dr-picks .dr-grade{min-width:38px;height:22px;font-size:11.5px}
   .dr-rounds{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
   .dr-round{border-radius:20px}
