@@ -114,8 +114,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const lists = POS_TABS.map((pos) => {
     const mine = pos === 'ALL' ? vals : vals.filter((v) => posKey(v.p.pos) === pos);
     return { pos,
-      best: mine.slice().sort((a, b) => b.best - a.best).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.dvs!) })),
-      worst: mine.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 5).map((v) => ({ ...v, gain: grade(v.p.adj ?? v.p.dvs!) })) };
+      best: mine.slice().sort((a, b) => b.best - a.best).slice(0, 10).map((v) => ({ ...v, gain: grade(v.p.dvs!) })),
+      worst: mine.filter((v) => v.ok).sort((a, b) => a.worst - b.worst).slice(0, 10).map((v) => ({ ...v, gain: grade(v.p.adj ?? v.p.dvs!) })) };
   }).filter((l) => l.pos === 'ALL' || l.best.length);
   // his draft score each season (0-100, the whole draft) and the average over his finished drafts
   const SG = seasonGrades(drafts, (y: number) => !!finished[y]);
@@ -151,7 +151,11 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     : card('DRAFT RANK', '', '<div class="dp-num"><span>-</span></div>', 'Not ranked yet', ' dp-rankc');
 
   const N = years.length;
-  const tile = (v: V & { gain: number }) => `<li>
+  // Show more / less: the site's one drop-down arrow (DESIGN.md > Drop-down arrows)
+  const ARROW = '<svg class="dp-moreA" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
+  const more = (what: string, closed: string, open: string) => `<button type="button" class="dp-more" data-more="${what}" aria-expanded="false" data-closed="${closed}" data-open="${open}"><span>${closed}</span>${ARROW}</button>`;
+  const anyX = lists.some((l) => l.best.length > 5 || l.worst.length > 5);
+  const tile = (v: V & { gain: number }, i = 0) => `<li${i >= 5 ? ' data-x' : ''}>
       ${posPill(v.p.pos)}
       <div class="dp-who"><b data-full="${esc(v.p.player)}" data-short="${esc(shortName(v.p.player))}">${esc(v.p.player)}</b><small>${v.year} &middot; PICK ${v.slot}${v.p.nfl ? ` &middot; <span class="dp-tag">${esc(v.p.nfl)}</span>` : ''}</small></div>
       <span class="dp-mv">${posKey(v.p.pos)}${v.dr} <i aria-hidden="true">&rarr;</i> ${posKey(v.p.pos)}${v.fr}</span>
@@ -174,8 +178,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     ${lists.length > 1 ? `<div class="dp-pos" role="group" aria-label="Best and worst picks at"><span class="dp-posk" aria-hidden="true"></span>${lists.map((l, i) =>
       `<button type="button" data-pos="${l.pos}" aria-pressed="${i === 0}" style="--pc:${l.pos === 'ALL' ? '#333' : POS_COLOR[l.pos]}">${l.pos === 'DEF' ? 'DST' : l.pos}</button>`).join('')}</div>` : ''}
     <div class="dp-two">
-      <section class="dp-card"><h3>BEST PICKS</h3>${info('best', INFO_BEST)}${lists.map((l, i) => `<ol class="dp-list" data-pos="${l.pos}"${i ? ' hidden' : ''}>${l.best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol>`).join('')}</section>
-      <section class="dp-card"><h3>WORST PICKS</h3>${info('worst', INFO_WORST)}${lists.map((l, i) => `<ol class="dp-list" data-pos="${l.pos}"${i ? ' hidden' : ''}>${l.worst.map(tile).join('') || '<li class="dp-none">None with 4+ games yet</li>'}</ol>`).join('')}</section>
+      <section class="dp-card"><h3>BEST PICKS</h3>${info('best', INFO_BEST)}${lists.map((l, i) => `<ol class="dp-list" data-pos="${l.pos}"${i ? ' hidden' : ''}>${l.best.map((v, i) => tile(v, i)).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol>`).join('')}${anyX ? more('picks', 'Top 10', 'Top 5') : ''}</section>
+      <section class="dp-card"><h3>WORST PICKS</h3>${info('worst', INFO_WORST)}${lists.map((l, i) => `<ol class="dp-list" data-pos="${l.pos}"${i ? ' hidden' : ''}>${l.worst.map((v, i) => tile(v, i)).join('') || '<li class="dp-none">None with 4+ games yet</li>'}</ol>`).join('')}${anyX ? more('picks', 'Top 10', 'Top 5') : ''}</section>
     </div>
     ${myScores.length ? `<section class="dp-scwrap">
       <h2 class="dp-sec">DRAFT SCORES</h2>
@@ -183,6 +187,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
         <div class="dp-schd"><h3>BY SEASON</h3><span class="dp-tsw dp-sort" role="group" aria-label="Sort by"><i class="dp-tswk" aria-hidden="true"></i><button type="button" data-v="year" aria-pressed="true">YEAR</button><button type="button" data-v="score" aria-pressed="false">SCORE</button></span></div>
         <ol class="dp-sclist" style="--rows:${Math.ceil(myScores.length / 2)}">${myScores.map((x) => { const k = seasonRank(x.y);
           return `<li data-y="${x.y}" data-g="${x.g}"><b class="dp-scy">${x.y}</b>${MEDAL[finish[x.y]] ? `<i class="dp-scm" style="background:${MEDAL[finish[x.y]]}"></i>` : '<i class="dp-scm"></i>'}<span class="dp-scbar"><span class="${gradeTone(x.g)}" style="width:${Math.max(3, x.g)}%"></span></span><small class="dp-scr">#${k.r} of ${k.n}</small><em class="dp-grade ${gradeTone(x.g)}">${x.g}</em></li>`; }).join('')}</ol>
+        ${myScores.length > 5 ? more('scores', `All ${myScores.length} seasons`, 'Last 5') : ''}
       </div>
     </section>` : ''}
     <section class="dp-selwrap">
@@ -195,6 +200,15 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     </section>`;
 
   const box = el.querySelector('.dp-year') as HTMLElement;
+  // Top 10 / All seasons: both Best + Worst open together; the score list's button label follows the sort
+  el.querySelectorAll<HTMLButtonElement>('.dp-more').forEach((b) => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    const host = (b.dataset.more === 'picks' ? el.querySelector('.dp-two') : b.closest('.dp-scores')) as HTMLElement;
+    host.classList.toggle('more', open);
+    host.querySelectorAll<HTMLButtonElement>(`.dp-more[data-more="${b.dataset.more}"]`).forEach((x) => {
+      x.setAttribute('aria-expanded', String(open)); x.querySelector('span')!.textContent = open ? x.dataset.open! : x.dataset.closed!; });
+    if (!open) { const r = host.getBoundingClientRect(); if (r.top < 0) host.scrollIntoView({ block: 'start' }); }
+  }));
   // Draft scores: Year | Score sorts the season rows (newest first / best first), the pill slides
   const srt = el.querySelector<HTMLElement>('.dp-sort');
   if (srt) {
@@ -206,6 +220,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       k.style.width = b.offsetWidth + 'px'; k.style.transform = `translateX(${b.offsetLeft}px)`;
       if (!slide) { void k.offsetWidth; k.style.transition = ''; }
       const rows = Array.from(list.children) as HTMLElement[];
+      const mb = el.querySelector<HTMLButtonElement>('.dp-more[data-more="scores"]');
+      if (mb) { mb.dataset.open = v === 'score' ? 'Top 5' : 'Last 5'; if (mb.getAttribute('aria-expanded') === 'true') mb.querySelector('span')!.textContent = mb.dataset.open; }
       rows.sort((a, c) => v === 'score' ? (+c.dataset.g! - +a.dataset.g!) || (+c.dataset.y! - +a.dataset.y!) : +c.dataset.y! - +a.dataset.y!).forEach((r) => list.appendChild(r));
     };
     bs.forEach((b) => b.addEventListener('click', () => put(b.dataset.v!, true)));

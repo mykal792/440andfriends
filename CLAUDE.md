@@ -469,7 +469,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "RB2 -> RB7" (posRanks) before POS from a 500px box up, never on phones. The score tile's caption is just "Best: year · score".
   DRAFT SCORES section (between Best/Worst and Draft Selections): every finished season's score as a row (year, finish dot,
   bar in the grade tone, "#N of M" = his draft's rank in the league that year, pill), a Year | Score switch sorts it (`.dp-sort`;
-  the Team | Score switch is found as `.dp-key .dp-tsw`), two columns from a 700px box up. Round-box player names: Madefor
+  the Team | Score switch is found as `.dp-key .dp-tsw`), two columns from a 700px box up (under 700px: taller rows, last 5 / top 5 then "All N seasons"). Best/Worst list 10 each: 5 show, a "Top 10" pill opens both boxes (`.dp-more`, the one drop-down arrow). Round-box player names: Madefor
   400, 12px (11px phones).
   A Team | Score switch (year rounds + the drawer's Draft Selections, finished seasons only; localStorage `dr-show`) swaps the
   NFL team for that pick's colored score, so score pills never sit beside position pills. On year pages it sits right of the

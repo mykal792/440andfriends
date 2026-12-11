@@ -185,3 +185,19 @@
 }
 .dp-sclist li:last-child{border-bottom:0}
 @container (min-width:700px){.dp-sclist li:nth-child(n){border-bottom:calc(1.5*var(--u)) solid var(--div)}}
+
+/* Top 10 (Best + Worst open together) and All seasons (Draft Scores on phones): the site's gray pill + one arrow */
+.dp-two:not(.more) .dp-list li[data-x]{display:none}
+.dp-two:not(.more) .dp-list li:nth-child(5){border-bottom:0}
+.dp-more{display:flex;align-items:center;gap:7px;margin:calc(5*var(--u)) auto calc(2*var(--u));border:0;background:#f2f2f1;border-radius:999px;padding:8px calc(15px - .05em) 8px 15px;font:400 max(calc(5*var(--u)),10px)/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dp-moreA{width:6px;height:10px;color:#c4c4c4;transform:rotate(-90deg);transition:transform .25s}
+.dp-more[aria-expanded=true] .dp-moreA{transform:rotate(90deg)}
+@media (hover:hover){.dp-more:hover{background:#8aebc1}}
+.dp-more:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.dp-two>.dp-card{display:flex;flex-direction:column}.dp-two>.dp-card>.dp-more{margin-top:auto}
+@container (max-width:699.9px){
+  .dp-scores:not(.more) .dp-sclist li:nth-child(n+6){display:none}
+  .dp-scores:not(.more) .dp-sclist li:nth-child(5){border-bottom:0}
+  .dp-sclist li{min-height:max(calc(30*var(--u)),52px)}
+}
+@container (min-width:700px){.dp-scores .dp-more{display:none}}
