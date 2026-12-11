@@ -23,6 +23,7 @@ document.querySelectorAll('.dr-seg').forEach((seg) => {
   btns.forEach((b) => b.addEventListener('click', () => {
     btns.forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
     card.querySelectorAll('.dr-panel').forEach((p) => { p.hidden = p.dataset.pos !== b.dataset.pos; });
+    const sm = card.querySelector('.dr-ovs'); if (sm && b.dataset.small) sm.textContent = b.dataset.small;
     place(b, true);
   }));
   const now = () => place(btns.find((x) => x.classList.contains('on')) || btns[0], false);
@@ -40,8 +41,20 @@ fit(); document.fonts?.ready.then(fit);
 document.addEventListener('click', (e) => { if (e.target.closest('.dr-seg')) requestAnimationFrame(fit); });
 let ft = 0; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(fit, 120); });
 
+// Draft selections on phones: 5 rows, "Top 10" opens the other 5 (CSS hides the button from 601px up).
+// The open state is per side on the card, so it holds when the position switch changes.
+document.querySelectorAll('.dr-more10').forEach((b) => b.addEventListener('click', () => {
+  const card = b.closest('.dr-card'), side = b.dataset.side, cls = 'more-' + side;
+  const open = !card.classList.contains(cls);
+  card.classList.toggle(cls, open);
+  card.querySelectorAll(`.dr-more10[data-side=${side}]`).forEach((x) => {
+    x.setAttribute('aria-expanded', String(open)); x.querySelector('span').textContent = open ? 'Top 5' : 'Top 10';
+  });
+  fit();
+}));
+
 // No. 1 picks: Show all / Show fewer
-document.querySelectorAll('.dr-more').forEach((b) => {
+document.querySelectorAll('.dr-more:not(.dr-more10)').forEach((b) => {
   const rows = [...b.closest('.dr-card').querySelectorAll('.dr-1')];
   const label = b.querySelector('span'), all = label.textContent;
   b.addEventListener('click', () => {

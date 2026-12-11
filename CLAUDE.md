@@ -442,8 +442,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   /draft/team/<key>/ = `src/pages/draft/team/[key].astro`: the drawer's draft profile on its own page, on a gray panel, with a face
   strip (DRAFT HOME first) + ◀ ▶ arrows that swap managers in place, no reload, the address follows; never sends you to the profile;
   draft-profile CSS lives in `src/styles/draft-profile.css`, shared with the drawer; Draft Selections names link there too), then Draft Selections (best/worst picks, sliding ALL/QB/../DST
-  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; titles just "Best picks" / "Worst picks" (drawer too); rows = the drawer's Best/Worst rows, both in Madefor caps (owner: less Rotundo): pill, name ("C. McCaffrey" when tight), manager (charcoal, semibold) · year · pick · team (lighter gray #8a8a87), "RB4 -> RB1" note (posRanks in draft-value.js, shared; finish = points over the fantasy weeks only, ppg x g from draft_value.py, never week 18), grade; iPad/phones tuck the note under the grade and drop the place numbers (the drawer does the same under a 1000px box); phones: smaller row type (name 12.5px, lines 10px, pill 34x19, grade 38x22) on both; a name too long even as "C. McCaffrey" wraps to two lines (tiny phones), never cut; the pick line wraps; mint dot = best, loss-red = worst; most top-5/bottom-5 picks over the six position lists), Overall Drafts (top/bottom 5 season drafts = sum of a season's
-  injury-adjusted DVS, graded 0-100 on the best/worst season), No. 1 Picks (title just "No. 1 picks", the (i) centered on it; tiles two across, gray-50 #fafaf9 with a 3px #e4e4e4
+  switch whose pill takes the position's color, charcoal letters on WR/TE, and the rows' 1px rules too; titles just "Best picks" / "Worst picks" (drawer too); rows = the drawer's Best/Worst rows, both in Madefor caps (owner: less Rotundo): pill, name ("C. McCaffrey" when tight), manager (charcoal, semibold) · year · pick · team (lighter gray #8a8a87), "RB4 -> RB1" note (posRanks in draft-value.js, shared; finish = points over the fantasy weeks only, ppg x g from draft_value.py, never week 18), grade; iPad/phones tuck the note under the grade and drop the place numbers (the drawer does the same under a 1000px box); phones: smaller row type (name 12.5px, lines 10px, pill 34x19, grade 38x22) on both; a name too long even as "C. McCaffrey" wraps to two lines (tiny phones), never cut; the pick line wraps; mint dot = best, loss-red = worst; top 10 per list: iPad/desktop show all 10, phones 5 + a Top 10 button per list (`.dr-more10`, open state per side on the card); the
+  old most top-5/bottom-5 tally is gone (owner)), Overall Drafts (top/bottom 5 season drafts = sum of a season's
+  injury-adjusted DVS, graded 0-100 on the best/worst season; an All time | 2025 | 2024 ... switch (`.dr-yseg`) shows one season's
+  every team ranked 1-10, two columns of 5 on iPad/desktop), No. 1 Picks (title just "No. 1 picks", the (i) centered on it; tiles two across, gray-50 #fafaf9 with a 3px #e4e4e4
   edge, #bababa rule under the year, "RB1 -> RB18" note (posRanks, same as Draft Selections) + PICK GRADE pill top right; the drawing's gray square (measured from the SVG's
   clip path by `src/lib/svg-box.js`, head may rise above it, jersey cut at its rounded bottom) centered on one tight text block: first
   name, last name in Rotundo + NFL team in a small white pill, position in a long pill, MANAGER + name. Each card is a button with a
@@ -470,7 +472,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "RB2 -> RB7" (posRanks) before POS from a 500px box up, never on phones. The score tile's caption is just "Best: year · score".
   DRAFT SCORES section (between Best/Worst and Draft Selections): every finished season's score as a row (year, finish dot,
   bar in the grade tone, "#N of M" = his draft's rank in the league that year, pill), a Year | Score switch sorts it (`.dp-sort`;
-  the Team | Score switch is found as `.dp-key .dp-tsw`), two columns from a 700px box up (under 700px: taller rows, last 5 / top 5 then "All N seasons"). Best/Worst list 10 each: 5 show, a "Top 10" pill opens both boxes (`.dp-more`, the one drop-down arrow). Round-box player names: Madefor
+  the Team | Score switch is found as `.dp-key .dp-tsw`); a #1 callout under its header (charcoal #1 circle with mint text, owner: mint sparingly, "Best draft in the league N times" + year chips; never = "Closest: #N in year"), "#1 of M" rows in charcoal; roomier rows from 700px, two columns from a 700px box up (under 700px: taller rows, last 5 / top 5 then "All N seasons"). Best/Worst list 10 each: 5 show, a "Top 10" pill opens both boxes (`.dp-more`, the one drop-down arrow). Round-box player names: Madefor
   400, 12px (11px phones).
   A Team | Score switch (year rounds + the drawer's Draft Selections, finished seasons only; localStorage `dr-show`) swaps the
   NFL team for that pick's colored score, so score pills never sit beside position pills. On year pages it sits right of the
@@ -479,7 +481,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the bare lockup and each round / flip card has the site's thin box (3px #e4e4e4, like Bonus). The drawer's Best/Worst picks have an
   ALL/QB/../DST switch (top 5 each per position). DRAFT HOME on the team-page face strip is a folder (`src/lib/draft-folder.js`). The folder strip keeps its scroll
   (sessionStorage `df-x`) and draft pages cross-fade (`@view-transition` in draft.css, no white flash where the browser has it).
-  Pick numbers stay Madefor. Pill text nudges live in draft.css / draft-profile.css (per size / container width).
+  Pick numbers stay Madefor. Draft pills (position, grade, score) center on the capitals with `text-box:trim-both cap alphabetic`;
+  the old per-size padding nudges were dropped (they sat low in Safari, owner Dec 2026). Every (i) that shows grades ends with
+  `GRADE_KEY` (draft-value.js: what green / yellow / red mean). Name links' hover = a rounded mint box a bit bigger than the name (Base.astro).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
   Members only, three tabs (#weekend / #money open one): THE DRAFT = flip-clock countdown to draft night, the draft order with each
