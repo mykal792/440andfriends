@@ -12,6 +12,7 @@
 //   Constitution text  the words of every article (src/lib/constitution-text.js): one row per changed
 //               part in league_settings 'constitution:<part>'; the page shows them at once and the next
 //               build bakes them in (the Football Gods read them from then on). "Go back" deletes the row.
+//   Analytics   the site's own visit counts (src/lib/analytics.js, migration 039), first fold; drawn when it opens.
 //   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
@@ -23,6 +24,7 @@ import { CONSTITUTION } from '../data/constitution.js';
 import { drawDues } from './dues-calc.js';
 import { EDIT_PREFIX, FORMAT, htmlToText, loadEdits, sectionKey } from './constitution-text.js';
 import { I_MARK } from './info-mark.js';
+import { startAnalytics } from './analytics.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const POS = DOT_POT.positions;
@@ -61,7 +63,8 @@ export async function startCommish() {
   root.innerHTML = '<p class="cm-no">Loading…</p>';
   const me = await currentMember().catch(() => null);
   if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This part is for the commissioner.</p>'; started = false; return; }
-  root.innerHTML = `<section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
+  root.innerHTML = `<section class="cm-card cm-an" id="cmAn">${fold('an', 'Analytics', '<span id="cmAnNote">Visits, pages, map</span>')}${body('an', `<div id="an" data-base="${esc(document.getElementById('st')?.dataset.base || '')}"></div>`)}</section>
+    <section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
     <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
     <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
     <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>
@@ -73,6 +76,8 @@ export async function startCommish() {
     root.addEventListener('submit', onSubmit);
     root.addEventListener('input', onInput);
   }
+  root.addEventListener('an-totals', (e) => { const n = document.getElementById('cmAnNote'), d = e.detail; if (n && d) n.textContent = `${d.now ? `${d.now} on now · ` : ''}${(d.totals?.visitors || 0).toLocaleString()} visitors, ${d.days ? `${d.days} days` : 'all time'}`; });
+  if (OPEN.an) startAnalytics(document.getElementById('an'));
   loadDots();
   loadSq();
   loadScore();
@@ -413,13 +418,16 @@ async function saveAi(form, msg) {
 
 /* ------------------------------------------------------------------ events */
 async function onClick(e) {
+  if (e.target.closest('#an')) return;   // Analytics handles its own taps
   const ib = e.target.closest('.ib');
   if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.fold) {
     const k = b.dataset.fold, o = !OPEN[k]; OPEN[k] = o;
     try { localStorage.setItem('cm-open', JSON.stringify(OPEN)); } catch {}
-    b.setAttribute('aria-expanded', o); document.getElementById(`cmb-${k}`).hidden = !o; return;
+    b.setAttribute('aria-expanded', o); document.getElementById(`cmb-${k}`).hidden = !o;
+    if (k === 'an' && o) startAnalytics(document.getElementById('an'));
+    return;
   }
   // Dot Pot
   if (b.dataset.dw) { const i = D.weeks.indexOf(D.week) + +b.dataset.dw; if (D.weeks[i]) { D.week = D.weeks[i]; D.open = null; drawDots(); loadCands(D.week); } return; }

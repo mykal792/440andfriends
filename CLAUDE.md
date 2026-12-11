@@ -563,12 +563,28 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   comment count + play count (shows on the next page load; no live bump, owner) before the play button; the playing row shows pause. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
   Under the player, a "Call the show" box for every member (mint phone circle right, a line saying it is not live and only the hosts hear it); hosts get the inbox under it; player / call box / inbox gaps equal. Controls sit centered between the seek line and the rule under them. Phones show the sound bars in the reactions/comments row (a second .wave.wm; only the one on screen moves; hidden while the reactions are open). Sound bars are script-driven and quick (per-bar flicker, fast attack/release); no peaks = a made-up voice. Header art: the mic wires
   sit behind the boombox (moved to the back of header.svg), art up to 880px wide. Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
-  Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
+  Media Session. Faster start: Base.astro preconnects to `PODCAST.audioUrl`; a resume loads the file from the saved spot (`#t=` on the src in song.js pod()).
+  Later (launch day): a custom Cloudflare domain on the bucket instead of r2.dev would start faster still.
+  Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
   going across pages in the mini player (charcoal circle + mint lined mic instead of a face, "Episode N", the title rolling; minimized
   = the lined mic in the ring; hidden on the Podcast page itself, which has the big player). song.js saves the listener's place
   (podcast_listens, every 15 s / pause / end / pagehide), not podcast.js. A team song or the radio takes over the same player. `/podcast/#ep-<id>` opens an episode.
   Header = the owner's Wix art (`src/components/podcast-art/header.svg`: PODCAST + boombox, Schilling + Scarpitti in headphones;
   no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
+- Analytics (owner, Dec 2026: our own, no Google) = the first fold in Settings > Commissioner (commish only; `#analytics` opens
+  the Commissioner tab; the fold's note = visitors for the picked range; drawn when opened). `src/lib/track.js` (every page, from Base.astro) logs one row per page in Supabase
+  `site_visits` (migration 039) through `log_visit()`: page, member or guest (guest = random id in localStorage `s4-vid`; a visit =
+  pages less than 30 min apart, `s4-ses`), phone/tablet/desktop, where it came from (referrer site or utm_source, first page only),
+  rough area, and seconds on screen (`visit_time()`, sent on hide/pagehide + every minute; not while the keep-playing frame covers
+  the page). Rough area = Edge Function `supabase/functions/where/index.ts` (owner deploys by pasting, Verify JWT OFF, no secrets):
+  the caller's IP -> GeoJS (ipwho.is fallback) -> city/region/country + point rounded to ~10 km, cached 6 h per browser. The IP is
+  never stored. Skipped: bots, automated browsers, localhost, localStorage `s4-notrack`=1. Podcast plays log a 'podcast' row too
+  (podcast.js, next to podcast_play) = league vs outside listeners. `src/lib/analytics.js` + `src/styles/analytics.css` draw
+  `site_stats(days)` (commish only): 7/30/90/All switch, tiles with change vs the period before, visitors by day (by week past 60
+  days; members charcoal, guests mint), US/World dot map (tap a dot = zoom in on it, + / − / whole-map buttons, drag to move while zoomed, town names show from 2.5x;
+  dots + names keep their screen size, smaller on a small map; base maps built at build time: `/analytics-maps.json` from
+  `src/lib/analytics-maps.js`, us-atlas + world-atlas, d3-geo projects the dots), top places (towns/states), top pages, time of day,
+  devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

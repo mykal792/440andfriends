@@ -5,6 +5,7 @@ import Footer from '../components/Footer.astro';
 import Chat from '../components/Chat.astro';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
+import { PODCAST } from '../data/league.js';
 
 // theme: a page's own look for the whole page, header included (e.g. 'squid' = dark, Squid Game page)
 interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean; theme?: string }
@@ -26,6 +27,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   <link rel="icon" href={`${base}/favicon.ico`} sizes="48x48" />
   <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
   <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+  {PODCAST?.audioUrl && <link rel="preconnect" href={PODCAST.audioUrl} />}
   <link rel="preload" href={`${base}/fonts/rotundo.otf`} as="font" type="font/otf" crossorigin />
   <style is:global set:html={`
     @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -140,6 +142,6 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   </main>
   <Footer />
   <Chat />
-  <script>import '../lib/even-rows.js'; import '../lib/profile-pop.js'; import '../lib/song-player.js';</script>
+  <script>import '../lib/even-rows.js'; import '../lib/profile-pop.js'; import '../lib/song-player.js'; import '../lib/track.js';</script>
 </body>
 </html>
