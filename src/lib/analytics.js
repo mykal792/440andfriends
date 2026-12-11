@@ -1,4 +1,4 @@
-// Settings > Analytics (commish only): the site's own visit counts, from Supabase `site_visits` (migration 037,
+// Settings > Commissioner > Analytics (commish only): the site's own visit counts, from Supabase `site_visits` (migration 037,
 // logged by src/lib/track.js) through `site_stats(days)`. Totals, visits by day, a US / world map with a dot per
 // town, top pages, hours, devices, where visits came from, the podcast (league vs outside listeners), members.
 // Base maps: /analytics-maps.json (src/lib/analytics-maps.js), projected here with the same d3-geo numbers.
@@ -39,8 +39,9 @@ const face = (k) => {
 };
 
 export function startAnalytics(el) {
+  if (!el) return;
+  if (root === el && data) { slideAll(false); sizeDots(); return; }   // opened again: keep what's there
   root = el;
-  if (!root) return;
   try { days = Number(localStorage.getItem('an-days') ?? 30); if (!RANGES.some(([d]) => d === days)) days = 30; } catch {}
   document.getElementById('cmFaces')?.content.querySelectorAll('[data-k]').forEach((f) => { FACES[f.dataset.k] = f.innerHTML; NAMES[f.dataset.k] = f.dataset.n; });
   if (!wired) {
@@ -68,6 +69,7 @@ async function load() {
     return;
   }
   data = d;
+  root.dispatchEvent(new CustomEvent('an-totals', { detail: d, bubbles: true }));
   box.innerHTML = body(d);
   root.querySelector('#anNow').innerHTML = `<i></i>${num(d.now)} on the site now`;
   drawMap();
@@ -244,6 +246,12 @@ function peopleCard(d) {
 }
 
 // ---------------------------------------------------------------- the map ---
+// Tap a dot to zoom in on it (towns close together split apart, names show), + / − buttons, drag to move
+// around while zoomed, the round arrow goes back to the whole map. Dots and names keep their screen size.
+let view = null, full = null, anim = 0;
+const PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MINUS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const RESET = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3.2 2.6v2.6h2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function drawMap() {
   const box = root?.querySelector('#anMap');
   if (!box || !maps || !data?.places?.length) return;
@@ -251,16 +259,74 @@ function drawMap() {
   const pr = (M.proj.kind === 'albersUsa' ? geoAlbersUsa() : geoNaturalEarth1()).scale(M.proj.scale).translate(M.proj.translate);
   const P = data.places.map((p, i) => ({ p, i, xy: pr([p.lon, p.lat]) })).filter((x) => x.xy).sort((a, b) => b.p.visitors - a.p.visitors);
   const max = Math.max(1, ...P.map((x) => x.p.visitors));
+  full = { x: 0, y: 0, w: M.w, h: M.h }; view = { ...full };
+  const outside = mapKind === 'us' ? data.places.filter((p) => !US(p.country)).reduce((a, p) => a + p.visitors, 0) : 0;
   box.innerHTML = `<svg viewBox="0 0 ${M.w} ${M.h}" role="img" aria-label="Map of visitors"><path class="land" d="${M.land}"/><path class="lines" d="${M.lines}"/>
-    ${P.map((x) => `<circle data-pl="${x.i}" data-r="${(4 + 9 * Math.sqrt(x.p.visitors / max)).toFixed(1)}" cx="${x.xy[0].toFixed(1)}" cy="${x.xy[1].toFixed(1)}" r="5"><title>${esc(place(x.p))}: ${x.p.visitors} visitor${x.p.visitors === 1 ? '' : 's'}</title></circle>`).join('')}</svg>
-    ${mapKind === 'us' && data.places.some((p) => !US(p.country)) ? `<span class="an-mnote">+ ${data.places.filter((p) => !US(p.country)).reduce((a, p) => a + p.visitors, 0)} from outside the US</span>` : ''}`;
+    <g class="dots">${P.map((x) => `<circle data-pl="${x.i}" data-r="${(4 + 9 * Math.sqrt(x.p.visitors / max)).toFixed(1)}" cx="${x.xy[0].toFixed(1)}" cy="${x.xy[1].toFixed(1)}" r="5"><title>${esc(place(x.p))}: ${x.p.visitors} visitor${x.p.visitors === 1 ? '' : 's'}</title></circle>`).join('')}</g>
+    <g class="names">${P.map((x) => `<text data-r="${(4 + 9 * Math.sqrt(x.p.visitors / max)).toFixed(1)}" x="${x.xy[0].toFixed(1)}" y="${x.xy[1].toFixed(1)}">${esc(x.p.city || x.p.region || '')}</text>`).join('')}</g></svg>
+    <div class="an-zoom"><button type="button" data-zoom="in" aria-label="Zoom in">${PLUS}</button><button type="button" data-zoom="out" aria-label="Zoom out" disabled>${MINUS}</button><button type="button" data-zoom="reset" aria-label="Whole map" hidden>${RESET}</button></div>
+    ${outside ? `<button type="button" class="an-mnote" data-map="world">+ ${outside} from outside the US</button>` : ''}`;
+  wirePan(box.querySelector('svg'));
   sizeDots();
 }
-// dots are sized in screen pixels, so they read the same on a phone and a big screen
+const zk = () => (full ? full.w / view.w : 1);
+// dots, rings and names are sized in screen pixels, so they read the same on a phone and a big screen, zoomed or not
 function sizeDots() {
-  const svg = root?.querySelector('#anMap svg'); if (!svg) return;
-  const k = svg.viewBox.baseVal.width / Math.max(1, svg.clientWidth);
-  svg.querySelectorAll('circle').forEach((c) => { c.setAttribute('r', (c.dataset.r * k).toFixed(1)); c.style.strokeWidth = (1.6 * k).toFixed(2); });
+  const svg = root?.querySelector('#anMap svg'); if (!svg || !view) return;
+  const k = view.w / Math.max(1, svg.clientWidth);
+  const z = zk(), names = z >= 2.5, small = Math.min(1, Math.max(0.5, svg.clientWidth / 640));   // smaller dots on a small map
+  svg.querySelectorAll('circle').forEach((c) => { c.setAttribute('r', (c.dataset.r * k * small * (z > 1 ? 0.8 : 1)).toFixed(2)); c.style.strokeWidth = (1.6 * k).toFixed(3); });
+  svg.classList.toggle('named', names);
+  svg.style.touchAction = z > 1.01 ? 'none' : 'pan-y';   // zoomed in: one finger moves the map, not the page
+  if (names) svg.querySelectorAll('text').forEach((t) => { t.setAttribute('dx', ((Number(t.dataset.r) * small * 0.8 + 4) * k).toFixed(2)); t.style.fontSize = (11.5 * k).toFixed(3) + 'px'; t.style.strokeWidth = (3 * k).toFixed(3) + 'px'; });
+  const zb = root.querySelector('.an-zoom');
+  if (zb) { zb.querySelector('[data-zoom=out]').disabled = z <= 1.01; zb.querySelector('[data-zoom=reset]').hidden = z <= 1.01; zb.querySelector('[data-zoom=in]').disabled = z >= maxZ() - 0.01; }
+}
+const maxZ = () => (mapKind === 'us' ? 14 : 30);
+// keep the view on the map
+function clampV(v) {
+  const w = Math.min(full.w, Math.max(full.w / maxZ(), v.w)), h = w * (full.h / full.w);
+  return { w, h, x: Math.min(full.x + full.w - w, Math.max(full.x, v.x)), y: Math.min(full.y + full.h - h, Math.max(full.y, v.y)) };
+}
+function setView(v) {
+  view = v;
+  root.querySelector('#anMap svg')?.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
+  sizeDots();
+}
+function zoomTo(cx, cy, z) {
+  const w = full.w / z, to = clampV({ x: cx - w / 2, y: cy - (w * full.h / full.w) / 2, w });
+  const from = { ...view }, t0 = performance.now(), T = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 380;
+  cancelAnimationFrame(anim);
+  const step = (t) => {
+    const p = T ? Math.min(1, (t - t0) / T) : 1, e = 1 - Math.pow(1 - p, 3);
+    // zoom in log space so it feels even
+    const w2 = Math.exp(Math.log(from.w) + (Math.log(to.w) - Math.log(from.w)) * e), h2 = w2 * full.h / full.w;
+    const cx2 = from.x + from.w / 2 + (to.x + to.w / 2 - from.x - from.w / 2) * e, cy2 = from.y + from.h / 2 + (to.y + to.h / 2 - from.y - from.h / 2) * e;
+    setView({ x: cx2 - w2 / 2, y: cy2 - h2 / 2, w: w2, h: h2 });
+    if (p < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function zoomBy(f) { zoomTo(view.x + view.w / 2, view.y + view.h / 2, Math.min(maxZ(), Math.max(1, zk() * f))); }
+// drag to move around while zoomed in (one finger / mouse); the page still scrolls when the map is not zoomed
+function wirePan(svg) {
+  let drag = null;
+  svg.addEventListener('pointerdown', (e) => {
+    if (zk() <= 1.01 || e.button > 0) return;
+    drag = { x: e.clientX, y: e.clientY, v: { ...view }, moved: false, id: e.pointerId };
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    if (!drag.moved) { drag.moved = true; svg.setPointerCapture?.(e.pointerId); svg.classList.add('drag'); }
+    const k = view.w / svg.clientWidth;
+    cancelAnimationFrame(anim);
+    setView(clampV({ x: drag.v.x - dx * k, y: drag.v.y - dy * k, w: drag.v.w }));
+  });
+  const end = () => { if (drag?.moved) { svg._dragged = Date.now(); svg.classList.remove('drag'); } drag = null; };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.classList.toggle('pan', true);
 }
 
 // ---------------------------------------------------------------- doing things ---
@@ -281,12 +347,13 @@ function readout(el) {
 }
 
 function onClick(e) {
-  const b = e.target.closest('button');
+  let b = e.target.closest('button');
   const dot = e.target.closest('circle[data-pl]');
   if (dot) {
     const p = data.places[dot.dataset.pl], r = root.querySelector('#anPlace');
     root.querySelectorAll('#anMap circle.on').forEach((c) => c.classList.remove('on')); dot.classList.add('on');
     r.textContent = `${place(p)}: ${p.visitors} visitor${p.visitors === 1 ? '' : 's'}${p.guests ? ` (${p.guests} guest${p.guests === 1 ? '' : 's'})` : ''}, ${num(p.views)} page view${p.views === 1 ? '' : 's'}`;
+    if (Date.now() - (dot.ownerSVGElement._dragged || 0) > 300 && zk() < 4) zoomTo(Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy')), Math.min(maxZ(), Math.max(4, zk() * 2.5)));
     return;
   }
   const bar = e.target.closest('[data-bar],[data-hr]');
@@ -297,6 +364,8 @@ function onClick(e) {
     days = Number(b.dataset.days); try { localStorage.setItem('an-days', days); } catch {}
     pick(b.parentElement, b); pagesAll = false; load(); return;
   }
+  if (b.dataset.zoom) { if (b.dataset.zoom === 'reset') zoomTo(full.x + full.w / 2, full.y + full.h / 2, 1); else zoomBy(b.dataset.zoom === 'in' ? 2 : 0.5); return; }
+  if (b.dataset.map && b.classList.contains('an-mnote')) { const w = root.querySelector('#anMapSw [data-map=world]'); if (w) b = w; }
   if (b.dataset.map) { if (b.dataset.map === mapKind) return; mapKind = b.dataset.map; root._mapPicked = true; pick(b.parentElement, b); drawMap(); return; }
   if (b.dataset.by) { if (b.dataset.by === placeBy) return; placeBy = b.dataset.by; pick(b.parentElement, b); root.querySelector('#anPlaces').innerHTML = placesList(data); return; }
   if (b.dataset.more === 'pages') {

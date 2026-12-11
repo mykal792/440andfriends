@@ -181,3 +181,35 @@
   .an-hbars{height:110px;gap:2px;padding:10px 10px 0}
   .an-hd .an-key{margin-left:0;width:100%}
 }
+
+/* map zoom: + / − / whole map, top right of the map; names show once zoomed in */
+.an-zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.an-zoom button{box-shadow:0 1px 4px rgba(0,0,0,.18);width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:#e4e4e4;color:var(--ink);cursor:pointer;transition:background .15s,opacity .15s}
+.an-zoom button svg{width:15px;height:15px}
+.an-zoom button:disabled{opacity:.35;cursor:default}
+.an-zoom button[hidden]{display:none}
+@media (hover:hover){.an-zoom button:not(:disabled):hover{background:#8aebc1}}
+.an-mapbox svg.pan{touch-action:pan-y}
+.an-mapbox svg.drag{cursor:grabbing}
+.an-mapbox .names text{display:none;font-family:'Madefor 440',sans-serif;font-weight:600;fill:var(--ink);stroke:#fff;paint-order:stroke;stroke-linejoin:round;dominant-baseline:middle;pointer-events:none}
+.an-mapbox svg.named .names text{display:block}
+.an-mapbox{overflow:hidden}
+button.an-mnote{border:0;background:#fff;border-radius:999px;padding:5px 10px;cursor:pointer;font:inherit;font-size:11px;color:#6f6f6c}
+@media (hover:hover){button.an-mnote:hover{background:#8aebc166;color:var(--ink)}}
+
+/* inside the Commissioner fold (a gray panel): the cards go white, their inner boxes a light gray */
+.cm-an .an-card{background:#fff}
+.cm-an .an-list,.cm-an .an-chart,.cm-an .an-mapbox,.cm-an .an-hbars,.cm-an .an-hx,.cm-an .an-pt,.cm-an .an-more,.cm-an .an-seg.sm{background:#f0f0ee}
+.cm-an .an-mapbox .land{fill:#fff}
+.cm-an .an-mapbox .lines{stroke:#e4e4e4}
+.cm-an .an-zoom button{background:#fff}
+.cm-an .an-seg:not(.sm){background:#fff}
+.cm-an .an-now{border-color:#fff}
+.cm-an #an .ib{background:#fff}
+.cm-an .an-ibox{border-color:#fff}
+.cm-an .an-split{background:#f0f0ee}
+.cm-an .an-mapbox .names text{stroke:#fff}
+
+/* the map fills its box (no gray frame round it) */
+.an-mapbox{padding:0}
+@container (max-width:560px){.an-zoom{top:8px;right:8px;gap:5px}.an-zoom button{width:30px;height:30px}.an-zoom button svg{width:13px;height:13px}}
