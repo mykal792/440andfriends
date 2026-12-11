@@ -506,9 +506,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (names only; each member says in / out, `trip_rsvp` migration 041, editors "Set for others"; guests (not in the league) =
   the plan's no-key people + any a member adds with "+ Add a guest" (`trip_guests`, migration 043, starts In; the adder or an editor sets
   In / Out / ? or removes; a sheet guest hasn't said until someone sets him, matched by name); league names for members: Panty =
-  Anthony, Spanier = Graham), WHO'S BRINGING WHAT (owner's order: Bring your own (d.byo, "everyone brings his own"; editors add / x right on the card,
-  saved to the plan), Up for grabs (open supplies + open meals nobody took, editors write in new ones), "<buyer>'s got these" (packed
-  supplies, mint-tint card with his face + total, he buys and splits it; buyer = money.payTo), Still need; then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
+  Anthony, Spanier = Graham), WHO'S BRINGING WHAT (owner's order: Bring your own (d.byo, "everyone brings his own"; ANY member adds, through `trip_add()`
+  migration 044, which appends one line to the plan; editors x them), Up for grabs (open supplies + open meals nobody took; any member
+  adds through trip_add), "<buyer>'s list" (packed supplies, mint-tint card with his face + total, he buys and splits it; buyer =
+  money.payTo), Still need. Phones: Up for grabs + the buyer's list fold, closed by default (`S.folds`, round arrow button); then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
   burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 042; editors "Add for others"); a job of
   "Commish" isn't listed), Schedule by day, Notes. MONEY = the trip's cost split (house, supplies, food) + who's paid. Every section title has a small icon (consts
   near CAL in draft-weekend.js; owner may swap them). The commish (COMMISH in league.js) gets a gold crown by his name.

@@ -453,3 +453,14 @@
 .dw-coyne{display:flex;align-items:center;gap:12px;margin:0 0 10px}
 .dw-coyne h2{margin:0;font-size:15px;line-height:1.2;display:flex;align-items:center;gap:8px}
 .dw-coyne .dw-hint{margin:4px 0 0}
+/* phones: Up for grabs + the buyer's list fold (closed by default); the round arrow button opens them */
+.dw-ftg{display:none;margin-left:auto;flex:none;width:32px;height:32px;border-radius:50%;border:0;padding:0;background:var(--soft);color:var(--ink);place-items:center;cursor:pointer}
+.dw-ftg .dw-arr{width:9px;height:14px;transform:rotate(-90deg);transition:transform .2s}
+.dw-fold.open .dw-ftg .dw-arr{transform:rotate(90deg)}
+.dw-sup-packed .dw-ftg{background:#fff}
+.dw-coyne>div{min-width:0}
+@media (max-width:600px){
+  .dw-ftg{display:grid}
+  .dw-fold:not(.open) .dw-fb{display:none}
+  .dw-fold:not(.open) .dw-h,.dw-fold:not(.open) .dw-coyne{margin-bottom:0}
+}

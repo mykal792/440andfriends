@@ -19,7 +19,7 @@ const TABS = ['draft', 'weekend', 'money'];
 const COMMISH = root.dataset.commish || '';
 const CROWN = '<svg class="dw-crown" viewBox="0 0 24 18" role="img" aria-label="Commish"><title>Commish</title><path d="M2.5 5.5 7.5 10 12 2.5 16.5 10l5-4.5-2 10h-15Z" fill="#f6c835" stroke="#333333" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="1.4" fill="#333333"/></svg>';
 const crown = (k) => k && k === COMMISH ? CROWN : '';
-const S = { shirts: [], dues: [], claims: [], rsvp: [], guests: [], guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
+const S = { shirts: [], dues: [], claims: [], rsvp: [], guests: [], folds: {}, guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => { n = +n || 0; const r = Math.round(n * 100) / 100; return '$' + (Number.isInteger(r) ? r.toLocaleString('en-US') : r.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
@@ -394,12 +394,12 @@ function bringSection(d) {
   // up for grabs: open supplies + open meals nobody has taken yet
   const grabs = [...(d.supplies || []).filter((x) => x.open && x.status !== 'packed' && !x.who && !claimOf('supply:' + x.id)).map((x) => ({ ref: 'supply:' + x.id, t: esc(x.item), note: x.note, cost: x.cost, verb: 'bring it' })),
     ...meals.filter((m) => m.open && !m.who && !claimOf('meal:' + m.id)).map((m) => ({ ref: 'meal:' + m.id, t: `Cook ${mealName(m)}`, note: m.text, verb: 'take it' }))];
-  const add = S.editor ? `<div class="dw-addgrab"><input id="dwGrab" maxlength="80" placeholder="Add something we need someone to bring"><button class="dw-btn dw-d sm" data-addgrab>Add</button></div>` : '';
-  const grabCard = grabs.length || S.editor ? `<div class="dw-card dw-sup dw-sup-grab">
-      ${h2(`${I_TAG}Up for grabs <span class="dw-n">${grabs.length}</span>`)}
-      <p class="dw-hint dw-gh">${grabs.length ? 'Nobody has these yet. Take one and it lands on your list below.' : 'Everything’s taken.'}</p>${add}
+  const add = me ? `<div class="dw-addgrab"><input id="dwGrab" maxlength="80" placeholder="Something we need brought"><button class="dw-btn dw-d sm" data-addgrab>Add</button></div>` : '';
+  const grabCard = `<div class="dw-card dw-sup dw-sup-grab${foldCls('grab')}">
+      ${h2(`${I_TAG}Up for grabs <span class="dw-n">${grabs.length}</span>`, foldBtn('grab'))}
+      <div class="dw-fb"><p class="dw-hint dw-gh">${grabs.length ? 'Nobody has these yet. Take one and it lands on your list below.' : 'Everything’s taken.'}</p>${add}
       ${grabs.length ? `<ul class="dw-rows">${grabs.map((g) => `<li class="dw-row"><div class="dw-ri"><b>${g.t}</b>${g.note ? `<small>${esc(g.note)}</small>` : ''}</div>
-        <div class="dw-rr"><span class="dw-ra">${grab(g.ref, g.verb, true)}</span><span class="dw-cost-n">${+g.cost ? money(g.cost) : ''}</span></div></li>`).join('')}</ul>` : ''}</div>` : '';
+        <div class="dw-rr"><span class="dw-ra">${grab(g.ref, g.verb, true)}</span><span class="dw-cost-n">${+g.cost ? money(g.cost) : ''}</span></div></li>`).join('')}</ul>` : ''}</div></div>`;
   return byoCard(d) + grabCard + suppliesTab(d) + `<div class="dw-card dw-bring">
       ${h2(I_LIST + 'Each guy’s list', S.editor ? `<button class="dw-lnk" data-bringedit>${S.bringEdit ? 'Done' : 'Add for others'}</button>` : '')}
       <div class="dw-bps">${cards}</div></div>`;
@@ -440,14 +440,16 @@ function moneyTab(d) {
   return `<p class="dw-hint dw-mhint">The house, food and supplies, split between everyone coming. League dues are on The Draft.</p>` + top + tiles + who;
 }
 
+// phones: long cards fold (owner: too much scroll); closed by default, the header opens them. iPad/desktop always open.
+const foldBtn = (k) => `<button class="dw-ftg" data-fold="${k}" aria-expanded="${!!S.folds[k]}" aria-label="Show or hide">${ARROW}</button>`;
+const foldCls = (k) => ` dw-fold${S.folds[k] ? ' open' : ''}`;
 // ---------- SUPPLIES (owner): three kinds, in this order on the Weekend tab:
 // 1. Bring your own = everyone brings his own (beer, chips...): d.byo, editors add / remove right here (saves the plan)
 // 2. Up for grabs (in bringSection) = pick one if nobody has it
 // 3. Coyne's list = he buys these and splits the cost (status 'packed'); Still need = nobody on it yet
 function byoCard(d) {
   const list = d.byo || [];
-  if (!list.length && !S.editor) return '';
-  const add = S.editor ? `<div class="dw-addgrab dw-byoadd"><input id="dwByo" maxlength="60" placeholder="Add something everyone brings"><button class="dw-btn dw-d sm" data-addbyo>Add</button></div>` : '';
+  const add = S.me?.key ? `<div class="dw-addgrab dw-byoadd"><input id="dwByo" maxlength="60" placeholder="Something everyone brings"><button class="dw-btn dw-d sm" data-addbyo>Add</button></div>` : '';
   return `<div class="dw-card dw-byo">
     ${h2(I_COOLER + 'Bring your own')}
     <p class="dw-hint dw-gh">Everyone brings his own.</p>
@@ -467,10 +469,10 @@ function suppliesTab(d) {
   const need = all.filter((s) => !packed(s) && !s.open && !s.who);
   const have = all.filter(packed);
   const total = have.reduce((a, s) => a + (+s.cost || 0), 0);
-  return (have.length ? `<div class="dw-card dw-sup dw-sup-packed">
-      <div class="dw-coyne">${face(bkey, buyer, 's')}<div><h2 class="dw-d">${esc(buyer)}’s got these <span class="dw-n">${have.length}</span></h2>
-        <p class="dw-hint">${esc(buyer)} buys them${total ? ` (${money(total)})` : ''} and splits the cost. Nothing for you to bring.</p></div></div>
-      <ul class="dw-rows">${have.map(row).join('')}</ul></div>` : '')
+  return (have.length ? `<div class="dw-card dw-sup dw-sup-packed${foldCls('packed')}">
+      <div class="dw-coyne">${face(bkey, buyer, 's')}<div><h2 class="dw-d">${esc(buyer)}’s list <span class="dw-n">${have.length}</span></h2>
+        <p class="dw-hint">${esc(buyer)} buys them${total ? ` (${money(total)})` : ''} and splits the cost. Nothing for you to bring.</p></div>${foldBtn('packed')}</div>
+      <div class="dw-fb"><ul class="dw-rows">${have.map(row).join('')}</ul></div></div>` : '')
     + (need.length ? `<div class="dw-card dw-sup dw-sup-need">${h2(`${I_CART}Still need <span class="dw-n">${need.length}</span>`, info('need', '<ul><li>Nobody’s on these yet. The trip editors can put one up for grabs or give it to someone in Edit.</li></ul>'))}
       <ul class="dw-rows">${need.map(row).join('')}</ul></div>` : '');
 }
@@ -707,30 +709,35 @@ root.addEventListener('click', async (e) => {
     await loadBring(); draw(); toast('Taken off');
     return;
   }
-  if (t.dataset.addbyo !== undefined || t.dataset.delbyo !== undefined) {
-    const d = structuredClone(S.doc); let msg;
-    if (t.dataset.addbyo !== undefined) {
-      const inp = root.querySelector('#dwByo'), item = inp?.value.trim();
-      if (!item) { inp?.focus(); return; }
-      if ((d.byo || []).some((x) => gkey(x) === gkey(item))) { toast(`${item} is already on the list`); return; }
-      d.byo = [...(d.byo || []), item]; msg = `${item} added`;
-    } else { d.byo = (d.byo || []).filter((_, i) => i !== +t.dataset.delbyo); msg = 'Removed'; }
+  if (t.dataset.fold) { S.folds[t.dataset.fold] = !S.folds[t.dataset.fold]; draw(); return; }
+  // adding to Bring your own / Up for grabs: any member, through trip_add() (migration 044); editors fall back to a
+  // plain save if that function isn't in the database yet. Removing a Bring your own line stays with the editors.
+  if (t.dataset.addbyo !== undefined || t.dataset.addgrab !== undefined) {
+    const kind = t.dataset.addbyo !== undefined ? 'byo' : 'grab', inp = root.querySelector(kind === 'byo' ? '#dwByo' : '#dwGrab');
+    const item = inp?.value.trim().replace(/\s+/g, ' ');
+    if (!item) { inp?.focus(); return; }
+    if (kind === 'byo' && (S.doc.byo || []).some((x) => gkey(x) === gkey(item))) { toast(`${item} is already on the list`); return; }
     t.disabled = true;
-    const { data, error } = await sb.from('trip_plans').upsert({ year: S.year, doc: d }).select('updated_at').single();
+    let { data, error } = await sb.rpc('trip_add', { p_year: S.year, p_kind: kind, p_item: item });
+    if (error && S.editor && /trip_add|function/i.test(error.message)) {
+      const d = structuredClone(S.doc);
+      if (kind === 'byo') d.byo = [...(d.byo || []), item];
+      else d.supplies = [...(d.supplies || []), { id: uid('s'), item, status: 'need', who: '', cost: 0, note: '', open: true }];
+      const r = await sb.from('trip_plans').upsert({ year: S.year, doc: d }).select('updated_at').single();
+      error = r.error; data = r.data && { doc: d, at: r.data.updated_at };
+    }
     if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
-    S.doc = d; S.stamp = data.updated_at; draw(); toast(msg);
-    if (t.dataset.addbyo !== undefined) root.querySelector('#dwByo')?.focus();
+    S.doc = data.doc; S.stamp = data.at; if (kind === 'grab') S.folds.grab = true; draw();
+    toast(kind === 'byo' ? `${item} added` : `${item} is up for grabs`);
+    root.querySelector(kind === 'byo' ? '#dwByo' : '#dwGrab')?.focus();
     return;
   }
-  if (t.dataset.addgrab !== undefined) {
-    const inp = root.querySelector('#dwGrab'), item = inp?.value.trim();
-    if (!item) { inp?.focus(); return; }
+  if (t.dataset.delbyo !== undefined) {
+    const d = structuredClone(S.doc); d.byo = (d.byo || []).filter((_, i) => i !== +t.dataset.delbyo);
     t.disabled = true;
-    const d = structuredClone(S.doc);
-    d.supplies = [...(d.supplies || []), { id: uid('s'), item, status: 'need', who: '', cost: 0, note: '', open: true }];
     const { data, error } = await sb.from('trip_plans').upsert({ year: S.year, doc: d }).select('updated_at').single();
     if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
-    S.doc = d; S.stamp = data.updated_at; draw(); toast(`${item} is up for grabs`);
+    S.doc = d; S.stamp = data.updated_at; draw(); toast('Removed');
     return;
   }
   if (t.dataset.claim) {
