@@ -245,15 +245,21 @@ function callBox() {
 }
 // a title too long for one line on a phone rolls sideways to show the rest, then back (like the mini player's song title)
 function rollTitle() {
-  const h = $('#ttl'); if (!h) return;
-  h.classList.remove('run');
+  const h = $('#ttl'); if (!h || !CUR) return;
+  h.classList.remove('run'); h.innerHTML = `<span>${esc(CUR.title)}</span>`;
   if (!matchMedia('(max-width:600px)').matches) return;
-  const over = h.firstElementChild.offsetWidth - h.clientWidth;
-  if (over > 2) { h.style.setProperty('--rd', -(over + 24) + 'px'); h.style.setProperty('--rt', Math.max(6, (over + 24) / 18 + 4) + 's'); h.classList.add('run'); }
+  const w = h.firstElementChild.offsetWidth;
+  if (w - h.clientWidth > 2) {
+    // a continuous loop: two copies side by side slide left by one copy's width, so it never stops or jumps back
+    const gap = 48;
+    h.innerHTML = `<span class="rl"><span>${esc(CUR.title)}</span><span aria-hidden="true">${esc(CUR.title)}</span></span>`;
+    h.style.setProperty('--gap', gap + 'px'); h.style.setProperty('--rd', -(w + gap) + 'px'); h.style.setProperty('--rt', ((w + gap) / 40).toFixed(2) + 's');
+    h.classList.add('run');
+  }
 }
 let rsz = 0;
 addEventListener('resize', () => { rollTitle(); fitHosts(); clearTimeout(rsz); rsz = setTimeout(() => paint(), 200); });
-document.fonts?.ready.then(() => rollTitle());
+document.fonts?.ready.then(() => { rollTitle(); fitHosts(); });
 
 // ---------- the hosts' call-in inbox ----------
 function inbox() {
