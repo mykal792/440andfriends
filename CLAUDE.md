@@ -28,6 +28,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
+  No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
   Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 6.
   A short last row is fine (left-aligned, like a phone home screen).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
