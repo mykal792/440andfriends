@@ -1,9 +1,9 @@
-/* Split-flap countdown (src/lib/flip-clock.js). One knob: --cw, the card width. Official grays only. */
+/* Split-flap countdown (src/lib/flip-clock.js). One knob: --cw, the card width. Official grays only. Labels in Laro Soft Bold (public/fonts/laro-soft-bold.woff2; the page loads it). */
 .fc{--cw:clamp(40px,7.4vw,84px);--ch:calc(var(--cw) * 1.34);--r:calc(var(--cw) * .12);
   display:flex;align-items:flex-start;justify-content:center;gap:clamp(8px,1.6vw,20px);color:#333333}
 .fc-group{display:flex;flex-direction:column;align-items:center}
 .fc-cards{display:flex;gap:calc(var(--cw) * .07)}
-.fc-cap{margin-top:calc(var(--cw) * .22);font:600 clamp(9.5px,1.1vw,13px)/1 'Madefor 440','Madefor',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6f6f6c;white-space:nowrap}
+.fc-cap{margin-top:calc(var(--cw) * .22);font:700 clamp(9.5px,1.1vw,13px)/1 'Laro Soft 440','Madefor 440','Madefor',system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#6f6f6c;white-space:nowrap}
 .fc-sep{font:400 calc(var(--ch) * .42)/1 'Rotundo 440','Rotundo',system-ui,sans-serif;color:#bababa;padding-top:calc(var(--ch) * .28)}
 .fc-card{position:relative;width:var(--cw);height:var(--ch);perspective:calc(var(--ch) * 2.2);font:400 calc(var(--ch) * .72)/1 'Rotundo 440','Rotundo',system-ui,sans-serif}
 .fc-half{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#e4e4e4}

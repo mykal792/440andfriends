@@ -14,6 +14,7 @@ const files = import.meta.glob('../../data/live/avatars/*.svg', { eager: true, q
 const avatars = Object.keys(files).map((f) => f.split('/').pop().replace('.svg', ''));
 ---
 <Base title="Draft Weekend">
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-bold.woff2) format('woff2');font-weight:700;font-display:swap}`}></style>
   <div class="dr">
     <div class="dr-hero"><span class="dr-h1">The Draft</span><span class="dr-hero-art" aria-hidden="true" set:html={laptop} /></div>
     <DraftSwitch active="weekend" />
