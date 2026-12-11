@@ -8,6 +8,8 @@
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { clockHtml, parts, setClock } from './flip-clock.js';
+import { mentionsOn, atText } from './mentions.js';
+mentionsOn('input[data-hcin]');   // @name in a house comment bells that member (migration 046)
 
 const root = document.getElementById('dw');
 const BASE = root.dataset.base;
@@ -359,7 +361,7 @@ function houseOption(h, o) {
         <button class="dw-htalk${open ? ' on' : ''}" data-htalk="${h.id}" aria-expanded="${open}">${I_TALK}<span>${talk.length || ''}</span></button>
       </div>
       ${S.editor && o.closed ? `<button class="dw-lnk dw-hmark" data-hpick="${h.id}">${o.pick ? 'Unmark the pick' : 'Make it the pick'}</button>` : ''}
-      ${open ? `<div class="dw-hc">${talk.map((c) => `<div class="dw-hcm">${face(c.member_key, nameOf(S.doc, c.member_key), 'xs')}<p><b>${esc(nameOf(S.doc, c.member_key))}</b> ${esc(c.body)} <span>${esc(ago(c.created_at))}</span></p>${c.member_key === S.me?.key || S.editor ? `<button class="dw-bx" data-hcdel="${c.id}" aria-label="Delete">${X}</button>` : ''}</div>`).join('')}
+      ${open ? `<div class="dw-hc">${talk.map((c) => `<div class="dw-hcm">${face(c.member_key, nameOf(S.doc, c.member_key), 'xs')}<p><b>${esc(nameOf(S.doc, c.member_key))}</b> ${atText(esc(c.body))} <span>${esc(ago(c.created_at))}</span></p>${c.member_key === S.me?.key || S.editor ? `<button class="dw-bx" data-hcdel="${c.id}" aria-label="Delete">${X}</button>` : ''}</div>`).join('')}
         <div class="dw-addgrab dw-hcin"><input data-hcin="${h.id}" maxlength="500" placeholder="Say something about it"><button class="dw-btn dw-d sm" data-hcsend="${h.id}">Send</button></div></div>` : ''}
     </div>
   </article>`;
