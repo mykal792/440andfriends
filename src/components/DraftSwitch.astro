@@ -1,7 +1,7 @@
 ---
 // The Draft's two halves: History (results, picks, No. 1s: /draft/) | Draft Weekend (the in-person
 // draft trip: draft order, dues, the house, meals, supplies, money: /draft/weekend/).
-// A sliding switch made of two links; on arrival the pill slides over from the other side.
+// A sliding switch made of two links; the pill slides on this page, then the other page opens.
 interface Props { active: 'history' | 'weekend' }
 const { active } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -12,10 +12,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <a href={`${base}/draft/weekend/`} class:list={[{ on: active === 'weekend' }]} aria-current={active === 'weekend' ? 'page' : undefined}>Draft Weekend</a>
 </nav>
 <script is:inline>
+  // The two halves are separate pages. So the pill doesn't stutter while the next page loads, it slides HERE first
+  // (this page is idle), then we go; the next page draws it already in place (the view transition keeps it still).
+  // The other page is prefetched so the swap is quick. Coming back with the browser's Back resets the pill.
   (function () {
-    var n = document.currentScript.previousElementSibling;
-    try { if (sessionStorage.getItem('dsw') === '1') { n.classList.add('slide'); sessionStorage.removeItem('dsw'); } } catch (e) {}
-    n.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a && !a.classList.contains('on')) try { sessionStorage.setItem('dsw', '1'); } catch (x) {} });
+    var n = document.currentScript.previousElementSibling, home = n.dataset.on;
+    var other = n.querySelector('a:not(.on)');
+    if (other) {
+      try {
+        if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+          var sr = document.createElement('script'); sr.type = 'speculationrules';
+          sr.textContent = JSON.stringify({ prefetch: [{ source: 'list', urls: [other.href], eagerness: 'eager' }] });
+          document.head.appendChild(sr);
+        } else { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = other.href; document.head.appendChild(l); }
+      } catch (e) {}
+    }
+    var set = function (on) {
+      n.dataset.on = on;
+      n.querySelectorAll('a').forEach(function (a, i) { a.classList.toggle('on', (i ? 'weekend' : 'history') === on); });
+    };
+    n.addEventListener('click', function (e) {
+      var a = e.target.closest('a');
+      if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      var go = function () { if (window.S4Go) window.S4Go(a.href); else location.href = a.href; };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { set(a === other ? (home === 'history' ? 'weekend' : 'history') : home); go(); return; }
+      n.classList.add('slide'); set(home === 'history' ? 'weekend' : 'history');
+      setTimeout(go, 300);
+    });
+    addEventListener('pageshow', function (e) { if (e.persisted) { n.classList.remove('slide'); set(home); } });
   })();
 </script>
 <style>
@@ -26,11 +51,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
      heavier History page is still loading; no overshoot (it used to poke past the track's ends) */
   .dsw-thumb{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333;will-change:transform}
   .dsw[data-on="weekend"] .dsw-thumb{transform:translateX(100%)}
-  .dsw.slide[data-on="weekend"] .dsw-thumb{animation:dsw-r .32s cubic-bezier(.25,.8,.25,1) both}
-  .dsw.slide[data-on="history"] .dsw-thumb{animation:dsw-l .32s cubic-bezier(.25,.8,.25,1) both}
-  @keyframes dsw-r{from{transform:translateX(0)}to{transform:translateX(100%)}}
-  @keyframes dsw-l{from{transform:translateX(100%)}to{transform:translateX(0)}}
+  .dsw.slide .dsw-thumb{transition:transform .28s cubic-bezier(.25,.8,.25,1)}
   @media (hover:hover){.dsw a:not(.on):hover{background:#e9fbf3}}
   @media (max-width:600px){.dsw{width:100%;margin-bottom:24px}}
-  @media (prefers-reduced-motion:reduce){.dsw-thumb{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){.dsw-thumb{transition:none!important}}
 </style>

@@ -490,7 +490,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `GRADE_KEY` (draft-value.js: what green / yellow / red mean). Name links' hover = a rounded mint box a bit bigger than the name (Base.astro).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`;
-  the thumb slides by transform, no overshoot, and is kept out of the page cross-fade with `view-transition-name: dsw` in draft.css, so it doesn't jump).
+  two pages: a tap slides the pill on the page you're on (transform, no overshoot), THEN opens the other page (300 ms), which draws it
+  already in place and is kept out of the cross-fade (`view-transition-name: dsw` in draft.css); the other page is prefetched (speculation
+  rules, else link prefetch, no prerender so no fake visits); Back from bfcache resets the pill).
   Members only, three tabs (#weekend / #money open one). THE DRAFT = the landing page: hero card (the page lockup's laptop + cans art,
   read from a hidden #dwArt copy, its 12 draft-board bars fill in one by one, 9 s loop, `.dw-pick`; "The 2027 draft" pill, the date big,
   time + house small; the flip clock sits midway: 40px above / between / below on desktop; phones = the owner's Header.svg, placed in its units
