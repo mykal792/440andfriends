@@ -1,4 +1,4 @@
-// Settings > Commissioner > Analytics (commish only): the site's own visit counts, from Supabase `site_visits` (migration 037,
+// Settings > Commissioner > Analytics (commish only): the site's own visit counts, from Supabase `site_visits` (migration 039,
 // logged by src/lib/track.js) through `site_stats(days)`. Totals, visits by day, a US / world map with a dot per
 // town, top pages, hours, devices, where visits came from, the podcast (league vs outside listeners), members.
 // Base maps: /analytics-maps.json (src/lib/analytics-maps.js), projected here with the same d3-geo numbers.
@@ -64,7 +64,7 @@ async function load() {
   if (error) {
     const missing = /site_stats|PGRST202|does not exist/i.test(`${error.code} ${error.message}`);
     box.innerHTML = `<div class="an-card an-span"><p class="an-empty">${missing
-      ? 'Analytics isn’t switched on yet. Run migration 037 (Actions &gt; Database update &gt; apply), then deploy the <b>where</b> Edge Function for the map.'
+      ? 'Analytics isn’t switched on yet. Run migration 039 (Actions &gt; Database update &gt; apply), then deploy the <b>where</b> Edge Function for the map.'
       : 'Couldn’t load the numbers. Try again in a minute.'}</p></div>`;
     return;
   }

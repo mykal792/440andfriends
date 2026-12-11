@@ -462,6 +462,24 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
   where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
+  Draft scores (owner, Dec 2026): every grade pill is colored by `gradeTone` (draft-value.js GRADE_BANDS: red/loss <40, yellow
+  #f6c835 40-59, green 60+). `seasonGrades()` = one 0-100 score per manager per season (Overall Drafts, the drawer's DRAFT SCORE
+  tile = career average + "Best: year · score" (replaced Season Medalists; top row order DRAFT SCORE / DRAFT RANK / MOST DRAFTED /
+  MOST DRAFTED TEAM; phones: score + rank side by side, the other two full width), and a "Draft score" pill top right of each year
+  box over the SCORE column, its small label above it). No trophies in the year boxes (owner: the year dots say it). Year rows show
+  "RB2 -> RB7" (posRanks) before POS from a 500px box up, never on phones. The score tile's caption is just "Best: year · score".
+  DRAFT SCORES section (between Best/Worst and Draft Selections): every finished season's score as a row (year, finish dot,
+  bar in the grade tone, "#N of M" = his draft's rank in the league that year, pill), a Year | Score switch sorts it (`.dp-sort`;
+  the Team | Score switch is found as `.dp-key .dp-tsw`), two columns from a 700px box up (under 700px: taller rows, last 5 / top 5 then "All N seasons"). Best/Worst list 10 each: 5 show, a "Top 10" pill opens both boxes (`.dp-more`, the one drop-down arrow). Round-box player names: Madefor
+  400, 12px (11px phones).
+  A Team | Score switch (year rounds + the drawer's Draft Selections, finished seasons only; localStorage `dr-show`) swaps the
+  NFL team for that pick's colored score, so score pills never sit beside position pills. On year pages it sits right of the
+  header lockup (`.dr-hd`: 1fr | lockup | 1fr; the flip-card years get it through Widget `replace` into the widget's
+  .db-header); phones: centered under the lockup, laptop kept. Year pages have no gray boxes (owner, Dec 2026): the header is
+  the bare lockup and each round / flip card has the site's thin box (3px #e4e4e4, like Bonus). The drawer's Best/Worst picks have an
+  ALL/QB/../DST switch (top 5 each per position). DRAFT HOME on the team-page face strip is a folder (`src/lib/draft-folder.js`). The folder strip keeps its scroll
+  (sessionStorage `df-x`) and draft pages cross-fade (`@view-transition` in draft.css, no white flash where the browser has it).
+  Pick numbers stay Madefor. Pill text nudges live in draft.css / draft-profile.css (per size / container width).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
   Members only, three tabs (#weekend / #money open one): THE DRAFT = flip-clock countdown to draft night, the draft order with each
@@ -533,12 +551,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the hosts' "Build sound lines" button (reads the R2 file, needs GET in the bucket's CORS); bar i = loudness around the playhead; no peaks = bars just bob.
   Mint football knob on a charcoal/light-gray bar, elapsed | total, 15/30 arcs. NO speed control (owner). Phones: small cover, tag + hosts
   (small faces, one line) beside it, title full width under. Under the controls: a heart that rolls out heart/fire/laugh/up/down
-  (`podcast_reactions`, one per member per episode) + Comments fold (`podcast_comments`).
+  (`podcast_reactions`, one per member per episode) + Comments fold (`podcast_comments`; a heart on each comment, `podcast_comment_likes`, migration 038). Picking an episode / reacting / commenting redraws only the player card (redrawPlayer; a full redraw flashed the faces). Hosts stay on one line: names drop to faces only when they would wrap (fitHosts, re-run once fonts load); phones always show faces only. Phones: 96px cover, a long title loops sideways without a stop (rollTitle: two copies in .rl, edges faded). The seek drag ends on any let-go anywhere (it stuck to the cursor).
   Migration 036: `plays` (every start of an episode counts once per page visit, `podcast_play()`; old Wix numbers set by hand),
   comments, reactions, `podcast_talk()` counts for everyone, call-in questions (`podcast_questions`: a member records up to 2 min in the
   browser, MediaRecorder -> r2-file kind 'question' -> 440-podcast bucket podcast/questions/; hosts get a bell kind 'podcast-q' and a
   Call-in inbox on the page (#inbox): play, mark used, delete). Rows: hover = charcoal bar round the whole row, mint number + play;
-  comment count + play count (ticks up on tap) before the play button; the playing row shows pause. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
+  comment count + play count (shows on the next page load; no live bump, owner) before the play button; the playing row shows pause. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
   Under the player, a "Call the show" box for every member (mint phone circle right, a line saying it is not live and only the hosts hear it); hosts get the inbox under it; player / call box / inbox gaps equal. Controls sit centered between the seek line and the rule under them. Phones show the sound bars in the reactions/comments row (a second .wave.wm; only the one on screen moves; hidden while the reactions are open). Sound bars are script-driven and quick (per-bar flicker, fast attack/release); no peaks = a made-up voice. Header art: the mic wires
   sit behind the boombox (moved to the back of header.svg), art up to 880px wide. Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
   Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
@@ -549,7 +567,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
 - Analytics (owner, Dec 2026: our own, no Google) = the first fold in Settings > Commissioner (commish only; `#analytics` opens
   the Commissioner tab; the fold's note = visitors for the picked range; drawn when opened). `src/lib/track.js` (every page, from Base.astro) logs one row per page in Supabase
-  `site_visits` (migration 037) through `log_visit()`: page, member or guest (guest = random id in localStorage `s4-vid`; a visit =
+  `site_visits` (migration 039) through `log_visit()`: page, member or guest (guest = random id in localStorage `s4-vid`; a visit =
   pages less than 30 min apart, `s4-ses`), phone/tablet/desktop, where it came from (referrer site or utm_source, first page only),
   rough area, and seconds on screen (`visit_time()`, sent on hide/pagehide + every minute; not while the keep-playing frame covers
   the page). Rough area = Edge Function `supabase/functions/where/index.ts` (owner deploys by pasting, Verify JWT OFF, no secrets):

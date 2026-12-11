@@ -104,6 +104,11 @@ async function loadComments(id) {
   if (!ME) return;
   const { data } = await sb.from('podcast_comments').select('*').eq('episode_id', id).order('created_at');
   COMMENTS[id] = data || [];
+  const ids = COMMENTS[id].map((c) => c.id);
+  if (ids.length) {   // hearts on the comments (migration 038; until it runs, none)
+    const { data: lk } = await sb.from('podcast_comment_likes').select('comment_id, member_key').in('comment_id', ids);
+    COMMENTS[id].forEach((c) => { c.likes = (lk || []).filter((l) => l.comment_id === c.id).map((l) => l.member_key); });
+  }
 }
 
 // ---------- drawing ----------
@@ -130,8 +135,17 @@ function draw() {
   loadPeaks(CUR);
   paint();
   rollTitle();
+  fitHosts();
 }
-const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${callBox()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); rollTitle(); loadPeaks(CUR); });
+// redraw just the player card (picking an episode, reactions, comments): the list and inbox stay put, so nothing flashes
+const redrawPlayer = () => {
+  const n = $('.now'); if (!n) { redraw(); return; }
+  keepPlace(() => {
+    n.outerHTML = player(); paint(); notesFold(); rollTitle(); fitHosts(); loadPeaks(CUR);
+    document.querySelectorAll('.ep').forEach((li) => li.classList.toggle('cur', li.id === 'ep-' + CUR.id));
+  });
+};
+const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${callBox()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); rollTitle(); fitHosts(); loadPeaks(CUR); });
 
 function hostsLine(e) {
   const hs = (e.hosts || []).filter(Boolean);
@@ -194,10 +208,24 @@ function talk(e) {
   }
   return `<div class="talk">${rx}${waveBox(' wm')}${head}${TALK_OPEN ? `<div class="cmt-b">${body}</div>` : ''}</div>`;
 }
+function likeBtn(c) {
+  const n = (c.likes || []).length, mine = ME && (c.likes || []).includes(ME.key);
+  return `<button class="clk${mine ? ' mine' : ''}${n ? ' has' : ''}" data-clike="${c.id}" aria-pressed="${!!mine}" aria-label="Heart${n ? ` (${n})` : ''}">${RX.heart.svg}${n ? `<b>${n}</b>` : ''}</button>`;
+}
+async function likeComment(id) {
+  const c = (COMMENTS[CUR.id] || []).find((x) => x.id === id); if (!c || !ME) return;
+  const had = (c.likes ||= []).includes(ME.key);
+  c.likes = had ? c.likes.filter((k) => k !== ME.key) : [...c.likes, ME.key];
+  const b = view.querySelector(`[data-clike="${id}"]`); if (b) b.outerHTML = likeBtn(c);
+  const { error } = had
+    ? await sb.from('podcast_comment_likes').delete().eq('comment_id', id).eq('member_key', ME.key)
+    : await sb.from('podcast_comment_likes').insert({ comment_id: id, member_key: ME.key });
+  if (error) { c.likes = had ? [...c.likes, ME.key] : c.likes.filter((k) => k !== ME.key); const b2 = view.querySelector(`[data-clike="${id}"]`); if (b2) b2.outerHTML = likeBtn(c); toast('Could not save that.'); }
+}
 function comment(c) {
   const del = ME && (c.author === ME.key || ME.is_commish);
   return `<li class="cmt" data-c="${c.id}">${pFace(c.author, `<span class="avw">${face(c.author)}</span>`)}<div class="cb">
-    <div class="ch">${pName(c.author, `<span class="cn d">${esc(NAMES[c.author] || c.author)}</span>`)}<span class="cw">${ago(c.created_at)}</span>${del ? `<button class="cdel" data-cdel="${c.id}" aria-label="Delete comment">${ICON.trash}</button>` : ''}</div>
+    <div class="ch">${pName(c.author, `<span class="cn d">${esc(NAMES[c.author] || c.author)}</span>`)}<span class="cw">${ago(c.created_at)}</span>${likeBtn(c)}${del ? `<button class="cdel" data-cdel="${c.id}" aria-label="Delete comment">${ICON.trash}</button>` : ''}</div>
     <p>${esc(c.body)}</p></div></li>`;
 }
 const ago = (d) => {
@@ -218,15 +246,21 @@ function callBox() {
 }
 // a title too long for one line on a phone rolls sideways to show the rest, then back (like the mini player's song title)
 function rollTitle() {
-  const h = $('#ttl'); if (!h) return;
-  h.classList.remove('run');
+  const h = $('#ttl'); if (!h || !CUR) return;
+  h.classList.remove('run'); h.innerHTML = `<span>${esc(CUR.title)}</span>`;
   if (!matchMedia('(max-width:600px)').matches) return;
-  const over = h.firstElementChild.offsetWidth - h.clientWidth;
-  if (over > 2) { h.style.setProperty('--rd', -(over + 24) + 'px'); h.style.setProperty('--rt', Math.max(6, (over + 24) / 18 + 4) + 's'); h.classList.add('run'); }
+  const w = h.firstElementChild.offsetWidth;
+  if (w - h.clientWidth > 2) {
+    // a continuous loop: two copies side by side slide left by one copy's width, so it never stops or jumps back
+    const gap = 48;
+    h.innerHTML = `<span class="rl"><span>${esc(CUR.title)}</span><span aria-hidden="true">${esc(CUR.title)}</span></span>`;
+    h.style.setProperty('--gap', gap + 'px'); h.style.setProperty('--rd', -(w + gap) + 'px'); h.style.setProperty('--rt', ((w + gap) / 40).toFixed(2) + 's');
+    h.classList.add('run');
+  }
 }
 let rsz = 0;
-addEventListener('resize', () => { rollTitle(); clearTimeout(rsz); rsz = setTimeout(() => paint(), 200); });
-document.fonts?.ready.then(() => rollTitle());
+addEventListener('resize', () => { rollTitle(); fitHosts(); clearTimeout(rsz); rsz = setTimeout(() => paint(), 200); });
+document.fonts?.ready.then(() => { rollTitle(); fitHosts(); });
 
 // ---------- the hosts' call-in inbox ----------
 function inbox() {
@@ -264,11 +298,17 @@ function row(e) {
   </li>`;
 }
 
-// redraw one row's count line in place (no full redraw while an episode starts)
-function showPlays(e) {
-  const li = document.querySelector(`[data-pick="${e.id}"]`)?.closest('li'); if (!li) return;
-  const tmp = document.createElement('ul'); tmp.innerHTML = row(e);
-  const m = li.querySelector('.m'), m2 = tmp.querySelector('.m'); if (m && m2) m.innerHTML = m2.innerHTML;
+// a row's comment count, in place
+function updateCC(e) {
+  const b = document.querySelector(`#ep-${e.id} .cc`); if (!b) return;
+  const c = (COMMENTS[e.id] ? COMMENTS[e.id].length : TALK[e.id]?.comments) || 0;
+  b.classList.toggle('none', !c); b.querySelector('b').textContent = c || '';
+}
+// hosts stay on one line: when the names don't fit, show faces only
+function fitHosts() {
+  const h = $('.now .hosts'); if (!h) return;
+  h.classList.remove('faces');
+  if (h.scrollWidth > h.clientWidth + 1) h.classList.add('faces');
 }
 function list() {
   const by = {};
@@ -404,8 +444,7 @@ async function play(e, from) {
   const url = await signedUrl(e);
   if (!counted.has(e.id)) {
     counted.add(e.id);
-    e.plays = (e.plays || 0) + 1; showPlays(e);   // the count ticks up right away
-    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number' && data !== e.plays) { e.plays = data; showPlays(e); } }, () => {});
+    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number') e.plays = data; }, () => {});   // the row shows it on the next page load (owner: no flash)
     track('podcast', e.id);   // member or guest + rough area, for Settings > Analytics (src/lib/track.js)
   }
   const l = LISTEN[e.id];
@@ -426,9 +465,9 @@ function pick(id) {
   if (CUR?.id === id) { toggle(); return; }
   CUR = e;
   history.replaceState(null, '', `#ep-${id}`);
-  redraw();
+  redrawPlayer();
   toggle();
-  if (TALK_OPEN && ME && !COMMENTS[id]) loadComments(id).then(redraw);
+  if (TALK_OPEN && ME && !COMMENTS[id]) loadComments(id).then(redrawPlayer);
 }
 
 // the player's news: redraw the moving parts, keep your place in the list, flip the row's play / bars
@@ -459,9 +498,11 @@ function seekTo(clientX) {
   else { LISTEN[CUR.id] = { ...(LISTEN[CUR.id] || {}), pos_s: t, done: false }; paint(); }
 }
 let drag = false;
-view?.addEventListener('pointerdown', (ev) => { if (ev.target.closest('#bar')) { drag = true; ev.target.closest('#bar').setPointerCapture(ev.pointerId); seekTo(ev.clientX); } });
-view?.addEventListener('pointermove', (ev) => { if (drag) seekTo(ev.clientX); });
-view?.addEventListener('pointerup', () => { drag = false; });
+// the drag ends on ANY let-go, wherever it happens (it used to stick to the cursor when the button came up somewhere else)
+view?.addEventListener('pointerdown', (ev) => { const bar = ev.target.closest('#bar'); if (!bar || ev.button) return; drag = true; try { bar.setPointerCapture(ev.pointerId); } catch {} seekTo(ev.clientX); });
+addEventListener('pointermove', (ev) => { if (!drag) return; if (ev.pointerType === 'mouse' && !ev.buttons) { drag = false; return; } seekTo(ev.clientX); });
+['pointerup', 'pointercancel', 'blur'].forEach((t) => addEventListener(t, () => { drag = false; }));
+view?.addEventListener('lostpointercapture', () => { drag = false; });
 view?.addEventListener('keydown', (ev) => {
   if (!ev.target.closest('#bar') || !mineOn(CUR)) return;
   if (ev.key === 'ArrowLeft') { SP().skip(-15); ev.preventDefault(); }
@@ -474,9 +515,10 @@ view?.addEventListener('click', (ev) => {
   if (b.id === 'pp') toggle();
   else if (b.id === 'call') callSheet();
   else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
-  else if (b.id === 'rxT') { RX_OPEN = true; redraw(); }
+  else if (b.id === 'rxT') { RX_OPEN = true; redrawPlayer(); }
   else if (b.dataset.rx) { RX_OPEN = false; react(b.dataset.rx); }
-  else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redraw(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redraw); }
+  else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redrawPlayer(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redrawPlayer); }
+  else if (b.dataset.clike) likeComment(b.dataset.clike);
   else if (b.dataset.cdel) delComment(b.dataset.cdel, b);
   else if (b.dataset.qplay) playQ(b.dataset.qplay, b);
   else if (b.dataset.qused) markQ(b.dataset.qused);
@@ -486,7 +528,7 @@ view?.addEventListener('click', (ev) => {
   else if (b.dataset.edit) sheet(EPS.find((e) => e.id === b.dataset.edit));
 });
 
-addEventListener('click', (e) => { if (RX_OPEN && e.target.isConnected && !e.target.closest('.rxs')) { RX_OPEN = false; redraw(); } });
+addEventListener('click', (e) => { if (RX_OPEN && e.target.isConnected && !e.target.closest('.rxs')) { RX_OPEN = false; redrawPlayer(); } });
 
 // ---------- reactions + comments ----------
 async function react(k) {
@@ -494,7 +536,7 @@ async function react(k) {
   const id = CUR.id, had = RXN.find((r) => r.episode_id === id && r.member_key === ME.key);
   RXN = RXN.filter((r) => r !== had);
   if (!had || had.reaction !== k) RXN.push({ episode_id: id, member_key: ME.key, reaction: k });
-  redraw();
+  redrawPlayer();
   const q = had && had.reaction === k
     ? sb.from('podcast_reactions').delete().eq('episode_id', id).eq('member_key', ME.key)
     : sb.from('podcast_reactions').upsert({ episode_id: id, member_key: ME.key, reaction: k });
@@ -511,7 +553,7 @@ view?.addEventListener('submit', async (ev) => {
   if (error) { toast('Could not post that comment.'); return; }
   (COMMENTS[CUR.id] ||= []).push(data);
   TALK[CUR.id] = { ...(TALK[CUR.id] || {}), comments: COMMENTS[CUR.id].length };
-  redraw();
+  redrawPlayer(); updateCC(CUR);
 });
 view?.addEventListener('keydown', (ev) => {
   const t = ev.target; if (t.form?.id !== 'cmtF' || t.name !== 'body') return;
@@ -524,7 +566,7 @@ async function delComment(id, b) {
   if (error) { toast('Could not delete that comment.'); return; }
   COMMENTS[CUR.id] = (COMMENTS[CUR.id] || []).filter((c) => c.id !== id);
   TALK[CUR.id] = { ...(TALK[CUR.id] || {}), comments: COMMENTS[CUR.id].length };
-  redraw();
+  redrawPlayer(); updateCC(CUR);
 }
 
 // ---------- the call-in inbox (hosts) ----------

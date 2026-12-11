@@ -1,4 +1,4 @@
-// The site's own analytics (no Google): every page logs one row in Supabase `site_visits` (migration 037) with
+// The site's own analytics (no Google): every page logs one row in Supabase `site_visits` (migration 039) with
 // the page, member or guest, phone / tablet / desktop, where the visit came from (site name only), the visitor's
 // rough area (city / region / country from the Edge Function `where`; NO IP is ever stored) and how long the page
 // was on screen. The commish reads it all in Settings > Analytics (src/lib/analytics.js).

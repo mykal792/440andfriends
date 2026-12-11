@@ -1,4 +1,4 @@
-// where: the visitor's ROUGH area for the site's analytics (Settings > Analytics, migration 037).
+// where: the visitor's ROUGH area for the site's analytics (Settings > Analytics, migration 039).
 // Takes the IP the request came from, asks a free look-up service for the city / region / country, and sends back
 // only those plus a point rounded to ~10 km. The IP is never stored, logged or sent back.
 // Deploy: Supabase > Edge Functions > Deploy a new function > name it `where`, paste this file, and turn OFF

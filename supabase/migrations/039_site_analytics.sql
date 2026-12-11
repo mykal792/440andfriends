@@ -1,4 +1,4 @@
--- 037: the site's own analytics (Settings > Analytics, commish only). Run after 036. Running it again is harmless.
+-- 039: the site's own analytics (Settings > Analytics, commish only). Run after 038. Running it again is harmless.
 -- One row per page view (and per podcast play): which page, member or guest, rough area, time on the page.
 -- NO IP address is ever stored: the Edge Function `where` turns the visitor's IP into a city / region / country
 -- and a point rounded to ~10 km, and only those come here. A guest is a random id kept in their browser.

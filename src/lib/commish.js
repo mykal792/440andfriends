@@ -12,7 +12,7 @@
 //   Constitution text  the words of every article (src/lib/constitution-text.js): one row per changed
 //               part in league_settings 'constitution:<part>'; the page shows them at once and the next
 //               build bakes them in (the Football Gods read them from then on). "Go back" deletes the row.
-//   Analytics   the site's own visit counts (src/lib/analytics.js, migration 037), first fold; drawn when it opens.
+//   Analytics   the site's own visit counts (src/lib/analytics.js, migration 039), first fold; drawn when it opens.
 //   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';

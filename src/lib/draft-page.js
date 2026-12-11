@@ -11,7 +11,8 @@
 import drafts from '../data/live/drafts.json';
 import seasonsJson from '../data/live/seasons.json';
 import no1Stats from '../data/live/no1-stats.json';   // 440-data pull_no1_stats.py: each No. 1 pick's season, fantasy weeks only
-import { posKey, pickGrade, scale, posRanks } from './draft-value.js';
+import { posKey, pickGrade, posRanks, gradeTone, seasonGrades } from './draft-value.js';
+export { gradeTone };
 
 export const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const POS_NAME = { ALL: 'All', QB: 'Quarterback', RB: 'Running Back', WR: 'Wide Receiver', TE: 'Tight End', K: 'Kicker', DEF: 'Defense' };
@@ -50,17 +51,11 @@ export function draftHome(topN = 5) {
     };
   }
 
-  // a season's draft = the sum of its picks' injury-adjusted DVS (the profile's Draft Rank)
-  const totals = [];
-  for (const s of done) {
-    const t = {};
-    for (const p of s.picks) { const v = p.adj ?? p.dvs; if (v != null && p.manager) t[p.manager] = (t[p.manager] || 0) + v; }
-    for (const [who, v] of Object.entries(t)) totals.push({ who, year: s.season, v });
-  }
-  const g2 = scale(Math.max(1, ...totals.map((x) => x.v)), Math.min(-1, ...totals.map((x) => x.v)));
+  // a season's draft = the sum of its picks' injury-adjusted DVS (the profile's Draft Rank), graded 0-100 (draft-value.js)
+  const { totals } = seasonGrades(drafts, isFinished);
   const overall = {
-    best: totals.slice().sort((a, b) => b.v - a.v).slice(0, topN).map((x) => ({ ...x, grade: g2(x.v) })),
-    worst: totals.slice().sort((a, b) => a.v - b.v).slice(0, topN).map((x) => ({ ...x, grade: g2(x.v) })),
+    best: totals.slice().sort((a, b) => b.v - a.v).slice(0, topN),
+    worst: totals.slice().sort((a, b) => a.v - b.v).slice(0, topN),
   };
 
   // most appearances across the six position lists (not ALL, which would count twice)
@@ -77,10 +72,11 @@ export function draftYear(year) {
   const s = SEASONS.find((x) => x.season === year);
   if (!s) return null;
   const teams = teamsIn(s);
+  const grade = pickGrade(drafts, isFinished), done = isFinished(year);
   const rounds = [];
   for (const p of s.picks.slice().sort((a, b) => a.pick - b.pick)) {
     (rounds[p.round - 1] = rounds[p.round - 1] || []).push({ n: ((p.pick - 1) % teams) + 1, who: p.manager || '', player: p.player,
-      pos: posKey(p.pos), nfl: p.nfl || '', star: !!p.star });
+      pos: posKey(p.pos), nfl: p.nfl || '', star: !!p.star, grade: done && p.dvs != null ? grade(p.dvs) : null });
   }
   return { year, teams, finished: isFinished(year), rounds: rounds.filter(Boolean) };
 }

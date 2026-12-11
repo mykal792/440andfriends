@@ -3,12 +3,12 @@
 // Draft Home lays them out as a grid; a year page puts a DRAFT HOME folder first, marks its own
 // year (charcoal, mint letters, not a link) and scrolls it into view.
 import { YEARS } from '../lib/draft-page.js';
+import { folderSvg } from '../lib/draft-folder.js';
 
 interface Props { current?: number; grid?: boolean }
 const { current, grid = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const FOLDER = 'M64.29,5.43l14.63,21.71c2.3,3.41,5.98,5.43,9.9,5.43h132.59c6.75,0,12.23,5.88,12.23,13.14v112.18c0,8.01-6.04,14.5-13.5,14.5H13.5c-7.45,0-13.5-6.49-13.5-14.5V13.14C0,5.88,5.47,0,12.23,0h42.16c3.92,0,7.6,2.02,9.9,5.43Z';
-const shape = `<svg viewBox="0 0 233.64 172.39" aria-hidden="true"><path d="${FOLDER}"/></svg>`;
+const shape = folderSvg();
 ---
 <nav class:list={['df', { 'df-grid': grid }]} aria-label="Draft years">
   {current != null && <a class="df-f df-home" href={`${base}/draft/`}><Fragment set:html={shape} /><span>DRAFT<br />HOME</span></a>}
@@ -22,8 +22,18 @@ const shape = `<svg viewBox="0 0 233.64 172.39" aria-hidden="true"><path d="${FO
   (function () {
     var strip = document.currentScript.previousElementSibling;
     if (!strip || !strip.classList.contains('df')) return;
-    var now = strip.querySelector('.df-now');
-    if (now && now.offsetLeft + now.offsetWidth > strip.clientWidth) strip.scrollLeft = now.offsetLeft - now.offsetWidth;
+    // the strip opens where it was on the last page, saved on the tap, so stepping through the years
+    // never jumps it; then the current folder is nudged fully into view only if it is cut off
+    var now = strip.querySelector('.df-now'), saved = null;
+    try { saved = sessionStorage.getItem('df-x'); sessionStorage.removeItem('df-x'); } catch (e) {}
+    if (saved != null) strip.scrollLeft = +saved;
+    else if (now && now.offsetLeft + now.offsetWidth > strip.clientWidth) strip.scrollLeft = now.offsetLeft - now.offsetWidth;
+    if (now) {
+      var l = now.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft, pad = 40;
+      if (strip.scrollLeft + pad > l) strip.scrollLeft = Math.max(0, l - pad);
+      else if (l + now.offsetWidth > strip.scrollLeft + strip.clientWidth - pad) strip.scrollLeft = l + now.offsetWidth - strip.clientWidth + pad;
+    }
+    strip.addEventListener('click', function (e) { if (e.target.closest('a')) try { sessionStorage.setItem('df-x', String(strip.scrollLeft)); } catch (x) {} });
     function edges() {
       var more = strip.scrollWidth - strip.clientWidth;
       strip.classList.toggle('df-l', strip.scrollLeft > 2 && strip.scrollLeft < more - 2);

@@ -40,12 +40,13 @@
 .pc .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .pc .tag{background:var(--ink);color:var(--mint);border-radius:999px;font-size:13px;line-height:1;padding:7px 18px 6px;letter-spacing:.06em;font-style:italic}
 .pc .when{font-family:var(--M);font-size:13px;letter-spacing:.06em;color:#fff}
-.pc .now h2{margin:12px 0 0;font-size:clamp(22px,3vw,33px);line-height:1.05;letter-spacing:.04em;color:#fff}
-.pc .hosts{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px}
-.pc .hosts .h{display:inline-flex;align-items:center;gap:12px;font:400 clamp(13px,1.6vw,18px)/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.pc .now h2{margin:12px 0 0;font-size:clamp(20px,2.4vw,28px);line-height:1.05;letter-spacing:.04em;color:#fff}
+.pc .hosts{display:flex;flex-wrap:nowrap;gap:8px 14px;margin-top:14px;overflow:hidden}
+.pc .hosts.faces{gap:6px}.pc .hosts.faces .h > :last-child{display:none}
+.pc .hosts .h{flex:none;display:inline-flex;align-items:center;gap:6px;font:400 clamp(11px,1.05vw,13px)/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#fff}
 .pc .hosts .h a{color:inherit;text-decoration:none}
 .pc .avw{display:block;flex:none;width:30px;height:30px;border-radius:50%;background:var(--lt);overflow:hidden}
-.pc .hosts .avw{width:clamp(30px,3.4vw,42px);height:clamp(30px,3.4vw,42px)}
+.pc .hosts .avw{width:clamp(22px,2.1vw,26px);height:clamp(22px,2.1vw,26px)}
 .pc .avw .av{width:100%;height:100%;background:none}
 .pc .av{width:26px;height:26px;border-radius:50%;display:block;flex:none;background:#fff}
 .pc .notes{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--lt);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:60ch}
@@ -140,6 +141,7 @@
 }
 .pc .no{width:38px;height:38px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:14px;line-height:1;padding-top:1px;transition:background .15s,color .15s}
 .pc .ep.cur .no{background:var(--ink);color:var(--mint)}
+@media (hover:hover){.pc .ep.cur .row:hover .no{background:var(--mint);color:var(--ink)}}
 .pc .tx{display:block}
 .pc .t{display:block;font-size:16px;font-weight:600;line-height:1.3}
 .pc .new{display:inline-block;vertical-align:2px;margin-right:8px;background:var(--mint);color:var(--ink);border-radius:999px;font-size:10px;line-height:1;padding:5px 8px 4px;letter-spacing:.06em}
@@ -167,17 +169,17 @@
 /* ---- phones ---- */
 @media (max-width:600px){
   /* small cover top left, tag + hosts beside it, the title on its own full-width line under them */
-  .pc .now{grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"cover meta" "cover hosts" "title title" "notes notes" "ctl ctl" "talk talk";gap:0 14px;padding:18px 18px 16px;border-radius:24px}
+  .pc .now{grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"cover meta" "cover hosts" "title title" "notes notes" "ctl ctl" "talk talk";gap:0 16px;padding:22px 18px 16px;border-radius:24px}
   .pc .info{display:contents}
   .pc .meta{grid-area:meta;align-self:end;margin-bottom:8px}
   .pc .hosts{grid-area:hosts;align-self:start;flex-wrap:nowrap;margin:0!important}
-  .pc .now h2{grid-area:title;margin:14px 0 0!important}
+  .pc .now h2{grid-area:title;margin:20px 0 0!important}
   .pc .notes,.pc .more{grid-column:1/-1}
   .pc .notes{margin-top:8px}
-  .pc .ctl{margin-top:18px}
+  .pc .ctl{margin-top:28px}
   .pc .talk{margin-top:38px}
   .pc .cover{border-radius:13px;box-shadow:3px 3px 8px rgba(0,0,0,.15)}
-  .pc .cover .brand{font-size:7px}
+  .pc .cover .brand{font-size:8.5px}
   .pc .bar{margin:0 6px}
   .pc .knob{width:30px;height:15px;margin-left:-15px;top:5.5px}
   .pc .pp{width:60px;height:60px}
@@ -323,8 +325,9 @@ html.pc-lock{overflow:hidden}
 .pc .now h2 span{display:inline-block}
 @media (max-width:600px){
   .pc .now h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pc .now h2.run{text-overflow:clip;-webkit-mask:linear-gradient(90deg,#000 88%,#0000);mask:linear-gradient(90deg,#000 88%,#0000)}
-  .pc .now h2.run span{padding-right:24px;animation:pcRun var(--rt,10s) linear infinite}
+  .pc .now h2.run{text-overflow:clip;-webkit-mask:linear-gradient(90deg,#0000,#000 4%,#000 90%,#0000);mask:linear-gradient(90deg,#0000,#000 4%,#000 90%,#0000)}
+  .pc .now h2.run .rl{display:inline-flex;gap:var(--gap);animation:pcRun var(--rt,10s) linear infinite}
+  .pc .now h2.run .rl span{flex:none}
   .pc .hosts{gap:6px}
   .pc .hosts .h > :last-child{display:none}
   .pc .hosts .avw{width:26px;height:26px}
@@ -333,8 +336,8 @@ html.pc-lock{overflow:hidden}
   .pc .cbt .d{font-size:16px}.pc .cbd{font-size:13px}
   .pc .cbi{width:48px;height:48px}
 }
-@keyframes pcRun{0%,18%{transform:none}82%,100%{transform:translateX(var(--rd))}}
-@media (prefers-reduced-motion:reduce){.pc .now h2.run span{animation:none}}
+@keyframes pcRun{from{transform:none}to{transform:translateX(var(--rd))}}
+@media (prefers-reduced-motion:reduce){.pc .now h2.run .rl{animation:none}}
 
 /* the second set of sound bars lives in the reactions/comments row, for phones only */
 .pc .wave.wm{display:none}
@@ -344,3 +347,13 @@ html.pc-lock{overflow:hidden}
   .pc .rxs.open ~ .wave.wm{display:none}
   .pc .talk{flex-wrap:wrap}
 }
+
+/* a small heart on each comment: gray outline until someone hearts it, your own = mint chip */
+.pc .clk{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:26px;min-width:26px;justify-content:center;border:0;border-radius:999px;background:none;padding:0 6px;cursor:pointer;transition:background .15s;opacity:.55}
+.pc .clk svg{width:16px;height:16px;display:block}
+.pc .clk b{font:400 11px/1 var(--R);color:#fff;padding-top:1px}
+.pc .clk.has,.pc .clk.mine{opacity:1}
+.pc .clk.mine{background:var(--mint)}.pc .clk.mine b{color:var(--ink)}
+.pc .clk + .cdel{margin-left:0}
+@media (hover:hover){.pc .clk:hover{opacity:1;background:#4a4b4d}.pc .clk.mine:hover{background:var(--mint)}}
+@media (min-width:601px) and (max-width:1100px){.pc .hosts{gap:6px 10px}.pc .hosts .h{font-size:10.5px;gap:5px;letter-spacing:.02em}.pc .hosts .avw{width:20px;height:20px}}
