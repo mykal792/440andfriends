@@ -220,7 +220,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget turns the rule under the team name into a progress bar with a football. The hand-over
   never pauses anything: the full song runs silent next to the intro, its speed is nudged until
   the two line up, then only the volume flips (a 0.0001 "whisper", not mute/0: Chrome stalls ~50ms
-  when a muted element is turned back on = the old skip; iOS can't set volume, so mute there).
+  when a muted element is turned back on = the old skip; iOS can't set volume, so mute there; any iPhone/iPad is treated as iOS
+  even if it reads back the volume it ignores, which played both copies at once = the echo on long songs like Coyne's and Cam's).
   `src/lib/song-player.js` (every page, from Base.astro) keeps it playing across pages: a mini player
   bottom-left (face, name, song title rolling if long, bar, play/pause, X; hidden on that member's
   own profile and while a drawer/dialog locks the page). While a song PLAYS, a tap on a site link
@@ -242,7 +243,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   have played, never one team twice in a row; a song that ends starts the next. Started by any `[data-radio]` button
   (song-player.js wires them), members only: a round button before the flag in the header (701px+, hidden when logged out) and
   "440 Radio" in the avatar menu (the way in on phones; owner: not in the MENU panel). Avatar menu = Profile / 440 Radio /
-  Settings / Log out, each with a small icon in a white circle (Updates dropped). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Tapping another
+  Settings / Log out, each with a small icon in a white circle (Updates dropped). The mini player then shows a RADIO tag + next button (lock screen next too, Media Session). Minimize (‹ button before the X): the bar rolls into a circle
+  (always the radio icon, owner: not the face), the ring is the song's clock (charcoal sweeps round from the top over a mint track while playing, gray when paused; an SVG ring `.s4-mp-ring`, round line ends), icon bops while playing (none for reduced motion), tap to
+  open; kept per tab (sessionStorage `s4-mp-min`). Phones show a small radio badge on the face instead of the RADIO tag (no room). Tapping another
   team's song leaves the radio; X stops it. A paused radio comes back on the next page with its queue (sessionStorage).
   Skips on iPad Safari (songs streamed while frame pages load): the radio downloads the NEXT song whole as a blob ~6 s into
   the current one (`whole`, only current + next kept) and plays it from memory; the first song streams (preload auto).
@@ -251,6 +254,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Base.astro sets a stand-in `window.S4Song` in <head> (the outer page's player when in the frame; else it queues calls
   until song.js hands over via `_attach`): widgets draw from inline scripts that can run before song.js, and a profile that
   found no S4Song made its own player (its song + the radio played at once).
+  The mini player sits level with the chat button (song-player.js `place()` copies .lc-fab's bottom, so it rides up over
+  the Touchdown Syndicate pick bar too; with no chat button a page can set `--s4-lift` on body, td.css does). While it shows,
+  html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
@@ -504,7 +510,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Latest / Keep listening / Now playing tag, hosts, notes folded to 3 lines, seek bar, -15 / +30, speed 1-2x kept per device
   `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
   pencil). Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
-  Media Session. Plays on this page only (not yet in the site-wide mini player). `/podcast/#ep-<id>` opens an episode.
+  Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
+  going across pages in the mini player (charcoal circle + mint lined mic instead of a face, "Episode N", the title rolling; minimized
+  = the lined mic in the ring; hidden on the Podcast page itself, which has the big player). song.js saves the listener's place
+  (podcast_listens, every 15 s / pause / end / pagehide), not podcast.js. A team song or the radio takes over the same player. `/podcast/#ep-<id>` opens an episode.
   Header = the owner's Wix art (`src/components/podcast-art/header.svg`: PODCAST + boombox, Schilling + Scarpitti in headphones;
   no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.

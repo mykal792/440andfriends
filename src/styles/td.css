@@ -189,6 +189,7 @@
 .tds .toast{z-index:70;top:96px;opacity:0;visibility:hidden;transform:translate(-50%,-16px);transition:opacity .25s,transform .25s,visibility .25s}
 .tds .toast.in{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .tds .bar{z-index:44}
+body.td-bar{--s4-lift:72px}   /* the mini player rides up too (song-player.js) */
 body.td-bar .lc-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 
 /* Touchdown leaders: the quick hit list above the games */

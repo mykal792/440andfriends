@@ -12,13 +12,17 @@ const root = document.getElementById('pc');
 const view = document.getElementById('view');
 const BASE = root?.dataset.base || '';
 const NEW_DAYS = +(root?.dataset.newDays || 30);
-const aud = document.getElementById('aud');
+// the episode plays in the site's one player (window.S4Song, src/lib/song.js), so it keeps going on other
+// pages in the mini player (src/lib/song-player.js); that player also saves your place
+const SP = () => window.S4Song;
+const now = () => SP()?.state?.() || {};
+const mineOn = (e) => { const s = now(); return !!(e && s.pod && s.pod.id === e.id); };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let ME = null, HOST = false, HOSTS = [], EPS = [], LISTEN = {}, COUNTS = {}, NAMES = {}, MEMBERS = [];
 let CUR = null;            // the episode in the player
-let urlFor = null, urlAt = 0;
+let urlFor = null, urlAt = 0, urlLast = '';
 const SPEEDS = [1, 1.25, 1.5, 2];
 let speed = +(localStorage.getItem('pc-speed') || 1);
 
@@ -86,7 +90,8 @@ function draw() {
   }
   if (!CUR || !EPS.some((e) => e.id === CUR.id)) {
     const fromHash = location.hash.startsWith('#ep-') && EPS.find((e) => e.id === location.hash.slice(4));
-    CUR = fromHash || (isNew(EPS[0]) ? EPS[0] : EPS.find((e) => left(e))) || EPS[0];
+    const inPlayer = now().pod && EPS.find((e) => e.id === now().pod.id);
+    CUR = fromHash || inPlayer || (isNew(EPS[0]) ? EPS[0] : EPS.find((e) => left(e))) || EPS[0];
   } else CUR = EPS.find((e) => e.id === CUR.id);
   view.innerHTML = `${player()}${list()}`;
   paint();
@@ -99,7 +104,7 @@ function hostsLine(e) {
 }
 
 function player() {
-  const e = CUR, playingThis = !aud.paused && aud.dataset.id === e.id;
+  const e = CUR, playingThis = mineOn(e) && now().playing;
   const label = playingThis ? 'Now playing' : e.id === EPS[0].id ? 'Latest' : left(e) ? 'Keep listening' : 'Episode';
   return `<section class="now" aria-label="Player">
     <div class="cover"><span class="mic"></span><span class="d num">${e.number != null ? `EP ${esc(e.number)}` : esc(e.season)}</span></div>
@@ -124,7 +129,7 @@ function player() {
 }
 
 function row(e) {
-  const l = LISTEN[e.id], on = CUR && e.id === CUR.id, playing = on && !aud.paused;
+  const l = LISTEN[e.id], on = CUR && e.id === CUR.id, playing = mineOn(e) && now().playing;
   const pct = l && e.dur ? Math.min(100, (l.done ? e.dur : l.pos_s) / e.dur * 100) : 0;
   const n = COUNTS[e.id] || 0;
   const status = l?.done ? '<span class="st">Played</span>' : left(e) ? `<span class="st">${mins(left(e))} left</span>` : '';
@@ -152,48 +157,39 @@ function list() {
 // the moving parts of the player (no redraw: a redraw would restart the knob drag)
 function paint() {
   const e = CUR; if (!e || !$('#pp')) return;
-  const mine = aud.dataset.id === e.id;
-  const dur = (mine && isFinite(aud.duration) && aud.duration) || e.dur || 0;
-  const t = mine ? aud.currentTime : (LISTEN[e.id] && !LISTEN[e.id].done ? LISTEN[e.id].pos_s : 0);
+  const s = now(), mine = mineOn(e);
+  const dur = (mine && s.dur) || e.dur || 0;
+  const t = mine ? s.t : (LISTEN[e.id] && !LISTEN[e.id].done ? LISTEN[e.id].pos_s : 0);
   const pct = dur ? Math.min(100, t / dur * 100) : 0;
   $('#fill').style.width = pct + '%'; $('#knob').style.left = pct + '%';
   $('#bar').setAttribute('aria-valuemax', Math.round(dur)); $('#bar').setAttribute('aria-valuenow', Math.round(t));
   $('#tNow').textContent = clock(t); $('#tLeft').textContent = dur ? '-' + clock(dur - t) : '';
-  const playing = mine && !aud.paused;
-  const pp = $('#pp'); pp.innerHTML = playing ? ICON.pause : ICON.play; pp.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-  pp.classList.toggle('wait', mine && !aud.paused && aud.readyState < 3);
+  const playing = mine && s.playing;
+  const pp = $('#pp'); if (pp.dataset.on !== String(playing)) { pp.dataset.on = String(playing); pp.innerHTML = playing ? ICON.pause : ICON.play; pp.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
 }
 const notesFold = () => { const n = $('#notes'), m = $('#more'); if (n && m) { m.hidden = n.scrollHeight <= n.clientHeight + 2; } };
 
 // ---------- playing ----------
 async function signedUrl(e) {
   if (OPEN) { urlFor = e.id; urlAt = Date.now(); return `${PODCAST.audioUrl.replace(/\/$/, '')}/${e.file_key.split('/').map(encodeURIComponent).join('/')}`; }
-  if (urlFor === e.id && Date.now() - urlAt < 5 * 3600e3) return aud.src;
+  if (urlFor === e.id && urlLast && Date.now() - urlAt < 5 * 3600e3) return urlLast;
   const { data, error } = await sb.functions.invoke('r2-file', { body: { kind: 'podcast', action: 'play', id: e.id } });
   if (error || !data?.url) throw new Error(data?.error || 'Could not open that episode.');
-  urlFor = e.id; urlAt = Date.now();
+  urlFor = e.id; urlAt = Date.now(); urlLast = data.url;
   return data.url;
 }
 
 async function play(e, from) {
-  if (window.S4Song?.state?.().playing) window.S4Song.toggle(window.S4Song.state().who);   // one thing playing at a time
-  if (aud.dataset.id !== e.id || urlFor !== e.id || Date.now() - urlAt > 5 * 3600e3) {
-    const url = await signedUrl(e);
-    const l = LISTEN[e.id];
-    const start = from ?? (l && !l.done ? l.pos_s : 0);
-    aud.dataset.id = e.id; aud.src = url; aud.preload = 'auto';
-    await new Promise((ok) => { aud.addEventListener('loadedmetadata', ok, { once: true }); aud.load(); });
-    if (start > 0 && start < aud.duration - 5) aud.currentTime = start;
-  }
-  aud.playbackRate = speed;
-  await aud.play();
-  media(e);
+  const url = await signedUrl(e);
+  const l = LISTEN[e.id];
+  const start = from ?? (l && !l.done ? l.pos_s : 0);
+  SP().pod({ id: e.id, title: e.title, num: e.number, season: e.season, url, start, dur: e.dur || 0, rate: speed, member: ME?.key || null });
 }
 
 async function toggle() {
   if (!CUR) return;
   try {
-    if (aud.dataset.id === CUR.id && !aud.paused) { aud.pause(); return; }
+    if (mineOn(CUR)) { SP().toggle('pod'); return; }
     await play(CUR);
   } catch (err) { toast(err.message || 'Could not play that episode.'); paint(); }
 }
@@ -201,59 +197,37 @@ async function toggle() {
 function pick(id) {
   const e = EPS.find((x) => x.id === id); if (!e) return;
   if (CUR?.id === id) { toggle(); return; }
-  if (!aud.paused) aud.pause();
   CUR = e;
   history.replaceState(null, '', `#ep-${id}`);
   keepPlace(() => { view.innerHTML = `${player()}${list()}`; paint(); notesFold(); });
   toggle();
 }
 
-// lock screen / headphones
-function media(e) {
-  if (!('mediaSession' in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: e.title, artist: 'The 440 & Friends Podcast', album: e.number != null ? `Episode ${e.number}` : String(e.season), artwork: [{ src: `${BASE}/apple-touch-icon.png`, type: 'image/png', sizes: '180x180' }] });
-  const ms = navigator.mediaSession;
-  ms.setActionHandler('play', () => aud.play());
-  ms.setActionHandler('pause', () => aud.pause());
-  ms.setActionHandler('seekbackward', () => { aud.currentTime = Math.max(0, aud.currentTime - 15); });
-  ms.setActionHandler('seekforward', () => { aud.currentTime = Math.min(aud.duration || 1e9, aud.currentTime + 30); });
-  try { ms.setActionHandler('seekto', (d) => { aud.currentTime = d.seekTime; }); } catch (x) { /* older Safari */ }
-}
-
-// ---------- your place in each episode ----------
-let savedAt = 0;
-async function save(force) {
-  const id = aud.dataset.id; if (!id || !ME) return;
-  const now = Date.now(); if (!force && now - savedAt < 15000) return;
-  savedAt = now;
-  const done = aud.ended || (aud.duration && aud.currentTime > aud.duration - 30);
-  const row = { member_key: ME.key, episode_id: id, pos_s: done ? 0 : Math.floor(aud.currentTime), done: !!(done || LISTEN[id]?.done), updated_at: new Date().toISOString() };
-  LISTEN[id] = row;
-  await sb.from('podcast_listens').upsert(row).then(() => {}, () => {});
-}
-
-aud.addEventListener('timeupdate', () => { paint(); if (!aud.paused) save(false); });
-['play', 'pause', 'waiting', 'playing', 'loadedmetadata'].forEach((ev) => aud.addEventListener(ev, () => {
-  paint();
-  if (ev === 'pause') save(true);
-  if (ev === 'play' || ev === 'pause') {           // the row's play / bars and the player's label
-    const r = document.querySelector('.ep.cur .go'); if (r) { const on = !aud.paused; r.classList.toggle('on', on); r.innerHTML = on ? ICON.bars : ICON.play; }
-    const tag = $('.now .tag'); if (tag && !aud.paused) tag.textContent = 'Now playing';
+// the player's news: redraw the moving parts, keep your place in the list, flip the row's play / bars
+let wasOn = null, wasId = null;
+SP()?.on?.((s) => {
+  if (s.pod && ME) {
+    const id = s.pod.id, done = !!(s.dur && s.t > s.dur - 30);
+    LISTEN[id] = { ...(LISTEN[id] || {}), episode_id: id, pos_s: done ? 0 : Math.floor(s.t), done: !!(done || LISTEN[id]?.done) };
   }
-}));
-aud.addEventListener('ended', () => { save(true); const r = $(`#ep-${aud.dataset.id} .m`); if (r) r.dataset.done = '1'; });
-aud.addEventListener('error', () => { if (aud.dataset.id) { urlAt = 0; toast('The episode stopped loading. Tap play to pick it back up.'); paint(); } });
-addEventListener('pagehide', () => save(true));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
-// a team song starting stops the podcast
-window.S4Song?.on?.((st) => { if (st.playing && !aud.paused) aud.pause(); });
+  if (!view || !CUR) return;
+  paint();
+  const on = !!(s.playing && s.pod), id = s.pod?.id || null;
+  if (on === wasOn && id === wasId) return;
+  wasOn = on; wasId = id;
+  document.querySelectorAll('.ep .go').forEach((g) => {
+    const me = on && g.closest('.ep')?.id === 'ep-' + id;
+    if (g.classList.contains('on') !== me) { g.classList.toggle('on', me); g.innerHTML = me ? ICON.bars : ICON.play; }
+  });
+  const tag = $('.now .tag'); if (tag && on && id === CUR.id) tag.textContent = 'Now playing';
+});
 
 // ---------- seeking ----------
 function seekTo(clientX) {
   const bar = $('#bar'); const r = bar.getBoundingClientRect();
-  const dur = (aud.dataset.id === CUR.id && aud.duration) || CUR.dur || 0; if (!dur) return;
+  const mine = mineOn(CUR), dur = (mine && now().dur) || CUR.dur || 0; if (!dur) return;
   const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * dur;
-  if (aud.dataset.id === CUR.id) aud.currentTime = t;
+  if (mine) SP().seek('pod', t);
   else { LISTEN[CUR.id] = { ...(LISTEN[CUR.id] || {}), pos_s: t, done: false }; paint(); }
 }
 let drag = false;
@@ -261,17 +235,17 @@ view?.addEventListener('pointerdown', (ev) => { if (ev.target.closest('#bar')) {
 view?.addEventListener('pointermove', (ev) => { if (drag) seekTo(ev.clientX); });
 view?.addEventListener('pointerup', () => { drag = false; });
 view?.addEventListener('keydown', (ev) => {
-  if (!ev.target.closest('#bar') || aud.dataset.id !== CUR?.id) return;
-  if (ev.key === 'ArrowLeft') { aud.currentTime = Math.max(0, aud.currentTime - 15); ev.preventDefault(); }
-  if (ev.key === 'ArrowRight') { aud.currentTime += 30; ev.preventDefault(); }
+  if (!ev.target.closest('#bar') || !mineOn(CUR)) return;
+  if (ev.key === 'ArrowLeft') { SP().skip(-15); ev.preventDefault(); }
+  if (ev.key === 'ArrowRight') { SP().skip(30); ev.preventDefault(); }
 });
 
 view?.addEventListener('click', (ev) => {
   noteTap(ev);
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'pp') toggle();
-  else if (b.dataset.skip) { if (aud.dataset.id === CUR.id) aud.currentTime = Math.max(0, Math.min(aud.duration || 1e9, aud.currentTime + +b.dataset.skip)); }
-  else if (b.id === 'speed') { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('pc-speed', speed); aud.playbackRate = speed; b.textContent = speed + '×'; }
+  else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
+  else if (b.id === 'speed') { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; localStorage.setItem('pc-speed', speed); if (mineOn(CUR)) SP().rate(speed); b.textContent = speed + '×'; }
   else if (b.id === 'more') { $('#notes').classList.toggle('open'); b.textContent = $('#notes').classList.contains('open') ? 'Less' : 'More'; }
   else if (b.dataset.pick) pick(b.dataset.pick);
   else if (b.dataset.edit) sheet(EPS.find((e) => e.id === b.dataset.edit));
@@ -334,7 +308,7 @@ function sheet(e) {
       const { error } = await sb.from('podcast_episodes').delete().eq('id', e.id);
       if (error) { err.textContent = error.message; return; }
       sb.functions.invoke('r2-file', { body: { kind: 'podcast', action: 'delete', key: e.file_key } }).catch(() => {});
-      if (aud.dataset.id === e.id) { aud.pause(); aud.removeAttribute('src'); delete aud.dataset.id; }
+      if (mineOn(e)) SP().close();
       close(); toast('Episode deleted.'); await refresh();
     };
   }
