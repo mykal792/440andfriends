@@ -138,6 +138,8 @@ function hostsLine(e) {
   return `<div class="hosts">${hs.map((k) => `<span class="h">${pFace(k, `<span class="avw">${face(k)}</span>`)}${pName(k, `<span class="hn">${esc(NAMES[k] || k)}</span>`)}</span>`).join('')}</div>`;
 }
 
+// the sound bars: beside the title on iPad/desktop, in the reactions/comments row on phones (only the one on screen moves)
+const waveBox = (cls) => `<div class="wave${cls}" aria-hidden="true">${WAVE.map((h, i) => `<i style="--h:${(h / 56).toFixed(3)};--d:${(i * 0.13 % 0.9).toFixed(2)}s"></i>`).join('')}</div>`;
 function player() {
   const e = CUR, playingThis = mineOn(e) && now().playing;
   const label = playingThis ? 'Now playing' : isNew(e) ? 'New' : e.id === EPS[0].id ? 'Latest' : left(e) ? 'Keep listening' : 'Episode';
@@ -149,7 +151,7 @@ function player() {
       ${hostsLine(e)}
       ${e.notes ? `<p class="notes" id="notes">${esc(e.notes)}</p><button class="more" id="more" hidden>More</button>` : ''}
     </div>
-    <div class="wave" aria-hidden="true">${WAVE.map((h, i) => `<i style="--h:${(h / 56).toFixed(3)};--d:${(i * 0.13 % 0.9).toFixed(2)}s"></i>`).join('')}</div>
+    ${waveBox('')}
     <div class="ctl">
       <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0"><div class="fill" id="fill"></div><div class="knob" id="knob">${BALL}</div></div>
       <div class="times d"><span id="tNow">0:00</span><span id="tAll">${e.dur ? clock(e.dur) : ''}</span></div>
@@ -189,7 +191,7 @@ function talk(e) {
     else body = `${cs.length ? `<ul class="cmts">${cs.map(comment).join('')}</ul>` : '<p class="cmt-none">No comments yet. Get it started.</p>'}
       <form class="cmt-f" id="cmtF"><span class="avw">${face(ME.key)}</span><textarea name="body" rows="1" maxlength="2000" placeholder="Say something about this one…" aria-label="Your comment"></textarea><button class="btn d" type="submit">Post</button></form>`;
   }
-  return `<div class="talk">${rx}${head}${TALK_OPEN ? `<div class="cmt-b">${body}</div>` : ''}</div>`;
+  return `<div class="talk">${rx}${waveBox(' wm')}${head}${TALK_OPEN ? `<div class="cmt-b">${body}</div>` : ''}</div>`;
 }
 function comment(c) {
   const del = ME && (c.author === ME.key || ME.is_commish);
@@ -221,7 +223,8 @@ function rollTitle() {
   const over = h.firstElementChild.offsetWidth - h.clientWidth;
   if (over > 2) { h.style.setProperty('--rd', -(over + 24) + 'px'); h.style.setProperty('--rt', Math.max(6, (over + 24) / 18 + 4) + 's'); h.classList.add('run'); }
 }
-addEventListener('resize', () => rollTitle());
+let rsz = 0;
+addEventListener('resize', () => { rollTitle(); clearTimeout(rsz); rsz = setTimeout(() => paint(), 200); });
 document.fonts?.ready.then(() => rollTitle());
 
 // ---------- the hosts' call-in inbox ----------
@@ -299,8 +302,8 @@ const unpack = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const pack = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const PRATE = 10, LAG = 0.18;   // readings a second; how far apart (s) the bars sit in time
 function wave(on) {
-  const box = $('.now .wave'), pk = CUR && PEAKS[CUR.id];
-  box?.classList.add('sync');
+  const box = [...document.querySelectorAll('.now .wave')].find((b) => b.offsetParent), pk = CUR && PEAKS[CUR.id];
+  document.querySelectorAll('.now .wave').forEach((b) => b.classList.add('sync'));
   cancelAnimationFrame(waveRaf); waveRaf = 0;
   if (!box) return;
   const bars = [...box.children], mid = (bars.length - 1) / 2, rest = (el) => 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4);

@@ -335,3 +335,12 @@ html.pc-lock{overflow:hidden}
 }
 @keyframes pcRun{0%,18%{transform:none}82%,100%{transform:translateX(var(--rd))}}
 @media (prefers-reduced-motion:reduce){.pc .now h2.run span{animation:none}}
+
+/* the second set of sound bars lives in the reactions/comments row, for phones only */
+.pc .wave.wm{display:none}
+@media (max-width:600px){
+  .pc .wave.wm{display:flex;grid-area:auto;flex:1;justify-content:center;height:30px;gap:5px;padding:0;min-width:0}
+  .pc .wave.wm i{width:2.5px}
+  .pc .rxs.open ~ .wave.wm{display:none}
+  .pc .talk{flex-wrap:wrap}
+}
