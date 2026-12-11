@@ -461,6 +461,23 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
   where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
+- `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
+  from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
+  Members only, three tabs (#weekend / #money open one): THE DRAFT = flip-clock countdown to draft night, the draft order with each
+  team's league dues on the right of its row (own row: Pay $X = PayPal link, amount added to a paypal.me link, + "I paid"; the commish
+  gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise), T-shirt sizes
+  (pick + Submit, names grouped by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google /
+  Apple Maps links), Who's coming (league names for members: Panty = Anthony, Spanier = Graham), Schedule by day (calendar icon), Bring
+  your own, Supplies (Up for grabs / Still need / Packed), notes. MONEY = the trip's cost split (house, supplies, food) + who's paid.
+  Up for grabs: editors tick "Up for grabs" on a meal or supply in Edit; a member takes it with one tap (`trip_claims`, one taker
+  each; the taker or an editor lets it go). Plan = one JSON doc per year in Supabase `trip_plans` (migration 035; also trip_editors,
+  is_trip_editor(), trip_claims, league_dues + dues_claim/dues_unclaim/dues_confirm, trip_shirts). Editors (Schilling, Coyne; the
+  commish adds more in trip_editors) get Edit: the open tab becomes a form, Save writes the doc (warns if someone saved in between),
+  "Start <next year>" copies the plan forward. No ideas box (owner: removed).
+  Flip clock = the owner's split-flap kickoff clock (`src/lib/flip-clock.js` + `src/styles/flip-clock.css`: a card per digit so nothing
+  shifts, days get 3 cards when needed, labels in Laro Soft Bold `public/fonts/laro-soft-bold.woff2`). Meant for the home page too:
+  owner's plan = home page stages (in-season live > playoffs bracket wk 16 > championship wk 17 > champion homage ~a month >
+  off-season with the draft countdown + draft order (set in March) > preseason).
 - `src/pages/constitution.astro` + `src/data/constitution.js` (the owner's words, verbatim from Wix, Wix typos kept until
   he says otherwise; `season` = the year being signed) + `src/lib/constitution.js` + `src/styles/constitution.css` —
   Constitution: the owner's scripted title (`src/components/constitution-art/title.svg`), "N of 12 signed" pill, search box,
