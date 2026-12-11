@@ -34,3 +34,25 @@ export function posRanks(season) {
   });
   return out;
 }
+
+// a grade's color: red = bad (under 40), yellow = okay (40-59, around the 50 a slot usually brings), green = good (60+).
+// One place for the bands, used by every grade pill (Draft page, profile drawer, team pages).
+export const GRADE_BANDS = { low: 40, high: 60 };
+export const gradeTone = (g) => (g >= GRADE_BANDS.high ? 'up' : g >= GRADE_BANDS.low ? 'mid' : 'dn');
+
+// a whole draft's grade (one manager, one season): the sum of his picks' injury-adjusted DVS, on a 0-100 scale
+// from the best (100) to the worst (0) season draft in league history; 50 = a draft that got what its slots usually
+// bring. Overall Drafts (Draft Home), the profile's Draft Score box and each year's "Draft score" pill all use it.
+// Returns { grade(year, who) -> 0-100 | null, totals: [{ who, year, v }] }. Finished seasons only.
+export function seasonGrades(drafts, isFinished) {
+  const totals = [];
+  for (const s of drafts.seasons || []) {
+    if (!isFinished(s.season)) continue;
+    const t = {};
+    for (const p of s.picks) { const v = p.adj ?? p.dvs; if (v != null && p.manager) t[p.manager] = (t[p.manager] || 0) + v; }
+    for (const [who, v] of Object.entries(t)) totals.push({ who, year: s.season, v });
+  }
+  const g = scale(Math.max(1, ...totals.map((x) => x.v)), Math.min(-1, ...totals.map((x) => x.v)));
+  const by = new Map(totals.map((x) => [x.year + ':' + x.who, g(x.v)]));
+  return { grade: (year, who) => by.get(year + ':' + who) ?? null, totals: totals.map((x) => ({ ...x, grade: g(x.v) })) };
+}

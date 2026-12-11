@@ -9,6 +9,7 @@ import { avatarSvg } from '../../../lib/avatars.js';
 import { allMembers } from '../../../data/members.js';
 import season from '../../../data/live/season.json';
 import { DATA_URL } from '../../../data/pages.js';
+import { folderSvg } from '../../../lib/draft-folder.js';
 import '../../../styles/draft.css';
 import '../../../styles/rivalry.css';
 import '../../../styles/draft-profile.css';
@@ -34,7 +35,7 @@ const arrow = (d) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d <
   <script is:inline define:vars={{ list, DATA_URL, base }}>window.S4_MEMBERS = list; window.S4_DATA = DATA_URL; window.S4_BASE = base;</script>
   <div class="dr drt" data-who={key}>
     <nav class="drt-strip" aria-label="Managers">
-      <a class="drt-home" href={`${base}/draft/`}><span>DRAFT<br />HOME</span></a>
+      <a class="drt-home" href={`${base}/draft/`}><Fragment set:html={folderSvg()} /><span>DRAFT<br />HOME</span></a>
       {members.map((m) => (
         <a class="drt-m" href={`${base}/draft/team/${m.key}/`} data-k={m.key} aria-current={m.key === key ? 'page' : undefined} aria-label={`${m.name}'s drafts`}>
           <Fragment set:html={face(m.key, m.name)} /><span>{m.name}</span>
@@ -147,15 +148,17 @@ const arrow = (d) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d <
   .drt-strip.df-l{mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
   .drt-strip.df-end{mask-image:linear-gradient(90deg,transparent,#000 40px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px)}
   @media (min-width:1100px){.drt-strip{justify-content:space-between;mask-image:none;-webkit-mask-image:none}}
-  .drt-home{flex:none;width:64px;height:64px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;font:400 10.5px/1.05 var(--R);letter-spacing:.05em;transition:background .2s}
-  .drt-home>span{padding-left:.05em}
+  /* DRAFT HOME = the year folders' shape (owner), as tall as a face, its middle level with the faces' */
+  .drt-home{position:relative;flex:none;width:80px;aspect-ratio:233.64/172.39;align-self:flex-start;margin-top:calc((64px - 80px / 1.3553) / 2);color:var(--ink)}
+  .drt-home svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--panel);transition:fill .2s}
+  .drt-home>span{position:absolute;left:0;right:0;top:19%;bottom:0;display:grid;place-items:center;text-align:center;padding-left:.05em;font:400 10.5px/1.05 var(--R);letter-spacing:.05em}
   .drt-m{flex:none;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:8px;-webkit-tap-highlight-color:transparent}
   .drt-m .dr-face{width:64px;border-radius:50%;transition:box-shadow .25s}
   .drt-m>span:last-child{font:400 10.5px/1 var(--R);letter-spacing:.05em;color:var(--mute);transition:color .2s}
   .drt-m[aria-current] .dr-face{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
   .drt-m[aria-current]>span:last-child{color:var(--ink)}
   @media (hover:hover){
-    .drt-home:hover{background:var(--mint)}
+    .drt-home:hover svg{fill:var(--mint)}
     .drt-m .dr-face svg{transition:transform .2s}.drt-m:not([aria-current]):hover .dr-face svg{transform:translateY(-3px)}
     .drt-m:not([aria-current]):hover>span:last-child{color:var(--ink)}
   }
@@ -179,7 +182,7 @@ const arrow = (d) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d <
   .drt .dp-years{position:static}
   @media (max-width:600px){
     .drt-strip{gap:10px;margin-bottom:16px}
-    .drt-home,.drt-m .dr-face{width:54px}.drt-m{min-width:54px}.drt-home{height:54px;font-size:9.5px}
+    .drt-m .dr-face{width:54px}.drt-m{min-width:54px}.drt-home{width:68px;margin-top:calc((54px - 68px / 1.3553) / 2)}.drt-home>span{font-size:9px}
     .drt-m>span:last-child{font-size:9.5px}
     .drt-av .dr-face{width:46px}
     .drt-hd{gap:10px;margin-bottom:14px}

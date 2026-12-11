@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import Base from '../../layouts/Base.astro';
 import Widget from '../../components/Widget.astro';
 import DraftFolders from '../../components/DraftFolders.astro';
-import { YEARS, draftYear, POS_COLOR, posLabel } from '../../lib/draft-page.js';
+import { YEARS, draftYear, POS_COLOR, posLabel, gradeTone } from '../../lib/draft-page.js';
 import { allMembers } from '../../data/members.js';
 import season from '../../data/live/season.json';
 import '../../styles/draft.css';
@@ -29,6 +29,8 @@ const first = cards ? 2 : 1;
 const NAMES = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
 const nameOf = (k) => NAMES[k] || String(k || '').toUpperCase();
 const STAR = '<svg class="dr-star" viewBox="0 0 16.92 16.92" role="img" aria-label="Season Medalist"><circle cx="8.46" cy="8.46" r="8.46" fill="currentColor"/><path d="M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z" fill="#fff"/></svg>';
+// Team | Score switch: sits right of the header's laptop (phones: centered under it)
+const SW = D.finished ? '<div class="dr-hd-r"><div class="dr-tsw" role="group" aria-label="Last column shows"><span class="dr-tsw-k" aria-hidden="true"></span><button type="button" data-v="team" aria-pressed="true">Team</button><button type="button" data-v="score" aria-pressed="false">Score</button></div></div>' : '<div class="dr-hd-r"></div>';
 const anyStar = D.rounds.some((r) => r.some((p) => p.star));
 ---
 <Base title={`${year} Draft`}>
@@ -36,15 +38,15 @@ const anyStar = D.rounds.some((r) => r.some((p) => p.star));
     <DraftFolders current={year} />
 
     {cards
-      ? <div class="dr-cards"><Widget file={`draft-${year}-first-round.html`} id="dr-first" label={`${year} first round`} replace={[['>YEAR DRAFT RESULTS<', `>${year} DRAFT RESULTS<`]]} /></div>
-      : <div class="dr-board"><div class="dr-bt"><div class="dr-lock"><h1>{year} Draft Results</h1><span class="dr-lock-art" aria-hidden="true" set:html={laptop} /><i class="dr-lock-rule" aria-hidden="true"></i></div></div></div>}
+      ? <div class="dr-cards"><Widget file={`draft-${year}-first-round.html`} id="dr-first" label={`${year} first round`} replace={[['>YEAR DRAFT RESULTS<', `>${year} DRAFT RESULTS<`], ['<header class="db-header">', '<header class="db-header dr-hd"><span class="dr-hd-l"></span>'], ['</header>', SW + '</header>']]} /></div>
+      : <div class="dr-board"><div class="dr-hd"><span class="dr-hd-l"></span><div class="dr-lock"><h1>{year} Draft Results</h1><span class="dr-lock-art" aria-hidden="true" set:html={laptop} /><i class="dr-lock-rule" aria-hidden="true"></i></div><Fragment set:html={SW} /></div></div>}
     {cards && <h1 class="s4-vh">{year} Draft Results</h1>}
 
-    <div class="dr-rounds">
+    <div class="dr-rounds" data-show="team">
       {rounds.map((r, i) => (
         <section class="dr-round" aria-label={`Round ${first + i}`}>
           <div class="dr-rin">
-            <div class="dr-rrow dr-rhead"><h2>Round {first + i}</h2><span class="c-pl">Player</span><span class="c-pos"><span class="full">Position</span><span class="abbr">Pos</span></span><span class="c-tm">Team</span></div>
+            <div class="dr-rrow dr-rhead"><h2>Round {first + i}</h2><span class="c-pl">Player</span><span class="c-pos"><span class="full">Position</span><span class="abbr">Pos</span></span><span class="c-tm"><span class="tm">Team</span><span class="sc">Score</span></span></div>
             <ol>
               {r.map((p) => (
                 <li class="dr-rrow">
@@ -52,7 +54,7 @@ const anyStar = D.rounds.some((r) => r.some((p) => p.star));
                   <span class="c-mgr"><span class="dr-chip">{nameOf(p.who)}</span></span>
                   <span class="c-pl" data-full={p.player} data-abbr={p.player.split(' ').length > 1 ? p.player.split(' ')[0][0] + '. ' + p.player.split(' ').slice(1).join(' ') : p.player}><span class="nm">{p.player}</span>{p.star && <span style={`color:${POS_COLOR[p.pos]}`} set:html={STAR} />}</span>
                   <span class="c-pos"><span class="dr-pos" style={`background:${POS_COLOR[p.pos] || '#989898'}`}>{posLabel(p.pos)}</span></span>
-                  <span class="c-tm">{p.nfl || '-'}</span>
+                  <span class="c-tm"><span class="tm">{p.nfl || '-'}</span>{p.grade != null && <em class={`dr-grade sc ${gradeTone(p.grade)}`}>{p.grade}</em>}</span>
                 </li>
               ))}
             </ol>
@@ -71,10 +73,48 @@ const anyStar = D.rounds.some((r) => r.some((p) => p.star));
     if (nm.scrollWidth > nm.clientWidth + 1) nm.textContent = c.dataset.abbr!;
   });
   fit(); document.fonts?.ready.then(fit);
+  // Team | Score: the last column of every round shows the NFL team or the pick's 0-100 grade (kept per device)
+  const sw = document.querySelector<HTMLElement>('.dr-tsw'), rounds = document.querySelector<HTMLElement>('.dr-rounds')!;
+  if (sw) {
+    const knob = sw.querySelector<HTMLElement>('.dr-tsw-k')!, bs = [...sw.querySelectorAll<HTMLButtonElement>('button')];
+    const set = (v: string, slide: boolean) => {
+      rounds.dataset.show = v;
+      bs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+      const b = bs.find((x) => x.dataset.v === v)!;
+      if (!slide) knob.style.transition = 'none';
+      knob.style.width = b.offsetWidth + 'px'; knob.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+      if (!slide) { void knob.offsetWidth; knob.style.transition = ''; }
+      try { localStorage.setItem('dr-show', v); } catch {}
+    };
+    let v0 = 'team'; try { v0 = localStorage.getItem('dr-show') === 'score' ? 'score' : 'team'; } catch {}
+    set(v0, false); document.fonts?.ready.then(() => set(rounds.dataset.show!, false));
+    bs.forEach((b) => b.addEventListener('click', () => set(b.dataset.v!, true)));
+  }
   let t = 0; addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(fit, 120); });
 </script>
 <style is:global>
   /* the flip cards' own folder strip: the page draws one (with every year) above them */
   html .dr-cards .yr-nav{display:none}
   html .dr-cards [data-widget=dr-first]{padding:0;background:none}
+  /* the owner's flip-card header, matched to the plain header above (owner: laptop a touch smaller, centered on the title, a little lower) */
+  html .dr-cards .db-lockup{align-items:center;row-gap:calc(5 * var(--lu))}
+  html .dr-cards .db-title{margin-top:0}
+  html .dr-cards .db-illus{width:calc(173.625 * .86 * var(--lu));height:calc(70.5 * .86 * var(--lu));transform:translateY(calc(5 * var(--lu)))}
+  html .dr-cards .db-rule{margin-top:0}
+  /* owner, Dec 2026: no gray board or white header box; the header matches a plain year's (.dr-hd in draft.css) */
+  html .dr-cards .draft-board{background:none;padding:0;border-radius:0}
+  html .dr-cards .db-header{height:auto;background:none;border-radius:0;overflow:visible}
+  html .dr-cards .db-lockup{position:static;transform:none;--lu:calc(100cqw / 1226.98 * .9)}
+  html .dr-cards .db-illus,html .dr-cards .db-rule{display:block}
+  html .dr-cards .db-grid{margin-top:22px}
+  @container (min-width:601px) and (max-width:999px){html .dr-cards .db-lockup{--lu:calc(100cqw / 1226.98 * .8)}}
+  @container (max-width:600px){
+    html .dr-cards .db-header{grid-template-columns:minmax(0,1fr);row-gap:14px;justify-items:center}
+    html .dr-cards .dr-hd-l{display:none}
+    html .dr-cards .dr-hd-r{justify-self:center}
+    html .dr-cards .db-lockup{--lu:calc(100cqw / 1000)}
+    html .dr-cards .db-grid{margin-top:18px}
+  }
+  /* the cards sit on white now: the site's thin box stroke round each face */
+  html .dr-cards .draft-card-front::after,html .dr-cards .draft-card-back::after{content:"";position:absolute;inset:0;border:3px solid #e4e4e4;border-radius:calc(25.16 * var(--u));pointer-events:none}
 </style>

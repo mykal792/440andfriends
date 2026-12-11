@@ -9,6 +9,7 @@ import season from '../data/live/season.json';
 import { avatarSvg } from '../lib/avatars.js';
 import { allMembers } from '../data/members.js';
 import '../styles/commish.css';
+import '../styles/analytics.css';   // Commissioner > Analytics
 import { SONGS } from '../data/league.js';
 const MEMBERS = season.managers.map((m) => ({ key: m.key, name: m.name }));   // this season's teams
 const TEAMS = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));  // Team songs: the commish picks any team
@@ -141,6 +142,8 @@ const ROWS = [
 @media (hover:hover){.st-tabs button:not(.on):hover{color:#000;background:#8aebc166}}
 @media (prefers-reduced-motion:reduce){.st-tabs .thumb{transition:none}}
 @media (max-width:480px){
+  .st-tabs{max-width:100%}
+  .st-tabs button{padding:10px calc(11px - .06em) 10px 11px;font-size:11px;white-space:nowrap}
   .st-row{grid-template-columns:minmax(0,1fr) 54px 54px;font-size:14px}
 }
 </style>
@@ -265,7 +268,7 @@ async function load() {
   ME = await currentMember({ fresh: true });
   $('#stOut').hidden = !!ME; $('#stIn').hidden = !ME;
   tabs.hidden = !ME?.is_commish;
-  if (!tabs.hidden) { thumb.style.transition = 'none'; tab(location.hash === '#commish' ? 'commish' : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
+  if (!tabs.hidden) { thumb.style.transition = 'none'; tab(['#commish', '#analytics'].includes(location.hash) ? 'commish' : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
   else $('#cm').hidden = true;
   if (!ME) return;
   if (!songsOn) { songsOn = true; startTeamSongs(document.getElementById('ts'), ME); }

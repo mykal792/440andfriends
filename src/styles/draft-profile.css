@@ -59,7 +59,7 @@
 .dp-mv{flex:none}
 .dp-mv i{font-style:normal}
 .dp-grade{flex:none;display:grid;place-items:center;width:max(calc(25*var(--u)),46px);height:max(calc(11.5*var(--u)),22px);box-sizing:border-box;padding-left:calc(.2*var(--u));font:400 max(calc(6.6*var(--u)),11px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));border-radius:999px;color:var(--ink)}
-.dp-grade.up{background:#8aebc1}.dp-grade.dn{background:#ff697b}
+.dp-grade.up{background:#8aebc1}.dp-grade.mid{background:#f6c835}.dp-grade.dn{background:#ff697b}
 .dp-two>.dp-card{position:relative}
 .dp-info{--b:max(calc(9.5*var(--u)),20px);position:absolute;top:calc(9*var(--u) + max(calc(7*var(--u)),11px)/2 - var(--b)/2);right:calc(7.6*var(--u));width:var(--b);height:var(--b);display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dp-info svg{width:50%;height:50%}
@@ -89,19 +89,24 @@
 .dp-yknob{position:absolute;z-index:1;left:0;top:0;border-radius:999px;background:#333;pointer-events:none}
 @media (hover:hover){.dp-years button[aria-pressed=false]:hover{background:#8aebc1}}
 .dp-card.dp-year{--in:calc(7.6*var(--u));padding:calc(12*var(--u)) 0 calc(3*var(--u));overflow:hidden;position:relative}
-/* 1st / 2nd / 3rd: a trophy top right, centered over the TEAM column; the header rule stops short of it */
-.dp-troph{position:absolute;top:calc(6*var(--u));right:calc(30.6*var(--u) - 9*var(--u));width:calc(18*var(--u));height:calc(22.5*var(--u))}
-.dp-year.has-troph .dp-yhd::after{flex-basis:calc(100% + 4*var(--u) - 35*var(--u))}
 .dp-yhd{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(5*var(--u));margin:0 var(--in);padding:0 calc(2*var(--u))}
 .dp-yhd b{font:400 max(calc(9.2*var(--u)),15px)/.8 var(--display);letter-spacing:calc(.25*var(--u))}
 .dp-yhd span{font:500 max(calc(5.1*var(--u)),10px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
 .dp-yhd em{align-self:center;margin:calc(-3.2*var(--u)) 0 calc(-3.2*var(--u)) auto;font:400 max(calc(5.3*var(--u)),9.5px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));padding:calc(3.2*var(--u)) calc(5.5*var(--u) - calc(.2*var(--u))) calc(3.2*var(--u)) calc(5.5*var(--u));border-radius:999px;background:#8aebc1}
 .dp-colhd,.dp-picks li{display:grid;grid-template-columns:calc(9*var(--u)) minmax(0,1fr) calc(22*var(--u)) calc(28*var(--u));align-items:center;gap:calc(4*var(--u));margin:0 var(--in);padding:0 calc(9*var(--u)) 0 calc(2*var(--u))}
-.dp-colhd span:nth-child(3),.dp-picks li>.dp-pill{margin-right:calc(16*var(--u))}
+.dp-colhd>span:nth-child(4),.dp-picks li>.dp-pill{margin-right:calc(16*var(--u))}
 .dp-colhd{padding-top:calc(10*var(--u));padding-bottom:calc(3*var(--u));font:500 max(calc(4.9*var(--u)),9.5px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
-.dp-colhd span:nth-child(3),.dp-colhd span:nth-child(4){text-align:center}
-.dp-colhd span:nth-child(3){justify-self:center;width:max(calc(21*var(--u)),36px);box-sizing:border-box;padding-left:.1em}
+.dp-colhd>span:nth-child(4),.dp-colhd>span:nth-child(5){text-align:center}
+.dp-colhd>span:nth-child(4){justify-self:center;width:max(calc(21*var(--u)),36px);box-sizing:border-box;padding-left:.1em}
 .dp-picks{list-style:none;margin:0;padding:0}
+/* drafted -> finished at his position ("RB2 -> RB7"): iPad/desktop only (owner: phones are full already) */
+.dp-ymv{display:none}
+@container (min-width:500px){
+  .dp-colhd,.dp-picks li{grid-template-columns:calc(9*var(--u)) minmax(0,1fr) calc(40*var(--u)) max(calc(24*var(--u)),38px) calc(28*var(--u));column-gap:calc(6*var(--u))}
+  .dp-colhd>span:nth-child(4),.dp-picks li>.dp-pill{margin-right:0}
+  .dp-ymv{display:block;text-align:right;font:400 max(calc(5.4*var(--u)),10.5px)/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase;color:#6f6f6c;white-space:nowrap}
+  .dp-ymv i{font-style:normal}
+}
 .dp-picks li{min-height:max(calc(22*var(--u)),40px);border-bottom:calc(1.5*var(--u)) solid var(--div)}
 .dp-picks li:last-child{border-bottom:0}
 .dp-rd{font:600 max(calc(5.6*var(--u)),11px)/1 var(--txt);color:#6f6f6c}
@@ -109,8 +114,8 @@
 .dp-picks .dp-pill{--h:max(calc(12.5*var(--u)),22px);width:max(calc(21*var(--u)),36px);font-size:max(calc(5.8*var(--u)),10px);justify-self:center}
 .dp-tm{font:400 max(calc(6*var(--u)),11px)/1 var(--display);color:#6f6f6c;text-align:center;letter-spacing:calc(.3*var(--u))}
 @media (max-width:760px){
-  .dp-stats{grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto)}.dp-most,.dp-rankc{grid-column:1/-1}
-  .dp-top~.dp-top{margin-top:calc(10.4*var(--u))}
+  .dp-stats{grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto)}.dp-most,.dp-teamc{grid-column:1/-1}
+  .dp-top~.dp-top{margin-top:calc(10.4*var(--u))}.dp-scorec+.dp-rankc{margin-top:0}
   .dp-two,.dp-sel{grid-template-columns:1fr}.dp-two>*,.dp-sel>.dp-year{grid-column:auto}
   .dp-years{position:sticky;top:-6px;z-index:2;padding:calc(4*var(--u)) 0;background:var(--panel);border-radius:0}
   .dp-years h3{display:none}
@@ -119,3 +124,80 @@
   .dp-years button{flex:none;font-size:max(calc(7*var(--u)),11px)}
   .dp-years button::before{content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;background:#fff}
 }
+
+/* Draft Score box (replaced Season Medalists): his average draft grade, big, in its grade color */
+.dp-gbig{display:inline-grid!important;place-items:center;transform:none!important;min-width:1.9em;padding:.14em .32em .1em .36em;border-radius:999px;font-size:.78em;line-height:1}
+.dp-gbig.up{background:#8aebc1}.dp-gbig.mid{background:#f6c835}.dp-gbig.dn{background:#ff697b}
+
+/* Best / Worst at one position: a sliding pill in the position's color (charcoal on ALL) */
+.dp-pos{position:relative;isolation:isolate;display:flex;gap:2px;padding:4px;border-radius:999px;background:#f2f2f1;overflow-x:auto;scrollbar-width:none;margin-bottom:calc(-2*var(--u))}
+.dp-pos::-webkit-scrollbar{display:none}
+.dp-posk{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:#333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1),background-color .32s}
+.dp-pos button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:max(calc(5*var(--u)),10px) calc(max(calc(6*var(--u)),12px) - .05em) max(calc(5*var(--u)),10px) max(calc(6*var(--u)),12px);font:400 max(calc(5.4*var(--u)),11px)/1 var(--display);letter-spacing:.05em;color:#6f6f6c;cursor:pointer;white-space:nowrap;transition:color .25s;-webkit-tap-highlight-color:transparent}
+.dp-pos button[aria-pressed=true]{color:#fff}
+@media (hover:hover){.dp-pos button[aria-pressed=false]:hover{color:#333}}
+.dp-pos button:focus-visible,.dp-tsw button:focus-visible{outline:2px solid #8aebc1;outline-offset:1px}
+.dp-list[hidden]{display:none}
+
+/* the key bar's Team | Score switch (what the picks' last column shows) */
+.dp-key{align-items:center}
+.dp-key .dp-tsw{position:relative;isolation:isolate;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f2f2f1;margin-left:calc(4*var(--u))}
+.dp-key .dp-tswk{position:absolute;top:3px;bottom:3px;left:0;width:0;height:auto;display:block;border-radius:999px;background:#333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dp-tsw button{border:0;background:none;border-radius:999px;padding:6px calc(11px - .05em) 6px 11px;font:400 max(calc(4.9*var(--u)),9.5px)/1 var(--display);letter-spacing:.05em;color:#6f6f6c;cursor:pointer;transition:color .25s;-webkit-tap-highlight-color:transparent}
+.dp-tsw button[aria-pressed=true]{color:#fff}
+@media (hover:hover){.dp-tsw button[aria-pressed=false]:hover{color:#333}}
+.dp-year[data-show=team] .sc,.dp-year[data-show=score] .tm{display:none}
+.dp-tm{display:grid;place-items:center}
+.dp-picks .dp-grade{width:100%;max-width:max(calc(24*var(--u)),36px);height:max(calc(11*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10px);padding-top:1px}
+.dp-nog{color:#bababa}
+
+/* the year's draft score, in the year header after the pick */
+.dp-yhd .dp-sg{align-self:center;position:relative;display:block;margin:0 calc(11*var(--u)) calc(-4*var(--u)) auto}   /* owner: top right, over the SCORE column; the small label sits above the pill so the pill stays on the year's line */
+.dp-sg small{position:absolute;left:50%;bottom:calc(100% + 2.5*var(--u));transform:translateX(-50%);white-space:nowrap}
+.dp-sg[hidden]{display:none!important}
+.dp-sg small{font:500 max(calc(4*var(--u)),8px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
+.dp-sg .dp-grade{display:grid;width:max(calc(20*var(--u)),38px);height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
+/* text centering (scripts/pill-check.cjs): Rotundo caps sat ~1px high in these pills; phone list pills were already low */
+@container (max-width:499.9px){.dp-list .dp-grade{padding-top:2px}.dp-list li .dp-pill{padding-bottom:1.5px}}
+@container (min-width:500px) and (max-width:999.9px){.dp-list .dp-grade{padding-top:.75px}.dp-list .dp-pill{padding-top:2px}.dp-picks .dp-pill{padding-top:2.75px}.dp-picks .dp-grade,.dp-sg .dp-grade{padding-top:2.25px}.dp-pre .dp-pill{padding-top:3px}}
+@container (min-width:1000px){.dp-pill{padding-top:1.5px}.dp-picks .dp-grade{padding-bottom:1.5px}.dp-list .dp-grade{padding-top:1px}}
+
+/* the DRAFT SCORE tile: just "Best: year · score", right under the number */
+.dp-stats .dp-scorec p.dp-cap{align-self:start;padding-top:calc(2*var(--u))}
+/* DRAFT SCORES (owner, Dec 2026): every season's draft score, Year | Score sort; two columns from a 700px box up */
+.dp-scwrap{display:grid;gap:calc(10.4*var(--u))}
+.dp-scores{padding:calc(9*var(--u)) calc(9*var(--u)) calc(5*var(--u))}
+.dp-schd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:calc(5*var(--u));border-bottom:calc(1.5*var(--u)) solid var(--div)}
+.dp-schd h3{margin:0}.dp-schd h3::after{display:none}
+.dp-sort{position:relative;isolation:isolate;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f2f2f1}
+.dp-sort .dp-tswk{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:#333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dp-sclist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:calc(16*var(--u))}
+.dp-sclist li{display:grid;grid-template-columns:max(calc(22*var(--u)),40px) max(calc(5*var(--u)),9px) minmax(0,1fr) max(calc(26*var(--u)),52px) max(calc(20*var(--u)),38px);align-items:center;column-gap:max(calc(5*var(--u)),9px);min-height:max(calc(18*var(--u)),36px);border-bottom:calc(1.5*var(--u)) solid var(--div)}
+.dp-scy{font:400 max(calc(7*var(--u)),13px)/1 var(--display);letter-spacing:calc(.25*var(--u))}
+.dp-scm{width:max(calc(5*var(--u)),9px);height:max(calc(5*var(--u)),9px);border-radius:50%}
+.dp-scbar{height:max(calc(4*var(--u)),7px);border-radius:999px;background:#f2f2f1;overflow:hidden}
+.dp-scbar>span{display:block;height:100%;border-radius:999px;transition:width .4s}
+.dp-scbar>.up{background:#8aebc1}.dp-scbar>.mid{background:#f6c835}.dp-scbar>.dn{background:#ff697b}
+.dp-scr{font:500 max(calc(5*var(--u)),10px)/1 var(--txt);letter-spacing:.06em;color:#6f6f6c;text-align:right;white-space:nowrap}
+.dp-sclist .dp-grade{width:100%;height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
+@container (min-width:700px){
+  .dp-sclist{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto)}
+}
+.dp-sclist li:last-child{border-bottom:0}
+@container (min-width:700px){.dp-sclist li:nth-child(n){border-bottom:calc(1.5*var(--u)) solid var(--div)}}
+
+/* Top 10 (Best + Worst open together) and All seasons (Draft Scores on phones): the site's gray pill + one arrow */
+.dp-two:not(.more) .dp-list li[data-x]{display:none}
+.dp-two:not(.more) .dp-list li:nth-child(5){border-bottom:0}
+.dp-more{display:flex;align-items:center;gap:7px;margin:calc(5*var(--u)) auto calc(2*var(--u));border:0;background:#f2f2f1;border-radius:999px;padding:8px calc(15px - .05em) 8px 15px;font:400 max(calc(5*var(--u)),10px)/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dp-moreA{width:6px;height:10px;color:#c4c4c4;transform:rotate(-90deg);transition:transform .25s}
+.dp-more[aria-expanded=true] .dp-moreA{transform:rotate(90deg)}
+@media (hover:hover){.dp-more:hover{background:#8aebc1}}
+.dp-more:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.dp-two>.dp-card{display:flex;flex-direction:column}.dp-two>.dp-card>.dp-more{margin-top:auto}
+@container (max-width:699.9px){
+  .dp-scores:not(.more) .dp-sclist li:nth-child(n+6){display:none}
+  .dp-scores:not(.more) .dp-sclist li:nth-child(5){border-bottom:0}
+  .dp-sclist li{min-height:max(calc(30*var(--u)),52px)}
+}
+@container (min-width:700px){.dp-scores .dp-more{display:none}}
