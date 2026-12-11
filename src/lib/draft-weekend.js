@@ -468,15 +468,29 @@ function suppliesTab(d) {
   // things with a name on them live on that guy's list; open ones are in Up for grabs
   const need = all.filter((s) => !packed(s) && !s.open && !s.who);
   const have = all.filter(packed);
-  const total = have.reduce((a, s) => a + (+s.cost || 0), 0);
+  // a checklist for the buyer (owner): the trip editors tick what he has and type each price (he hunts for sales);
+  // everyone else sees the ticks + prices. Saved on the plan (supply.got, supply.cost).
+  const total = have.reduce((a, s) => a + (+s.cost || 0), 0), got = have.filter((s) => s.got).length;
+  const ed = S.editor;
+  const check = (s) => ed ? `<button class="dw-ck${s.got ? ' on' : ''}" data-got="${esc(s.id)}" aria-pressed="${!!s.got}" aria-label="${s.got ? 'Got it' : 'Not yet'}: ${esc(s.item)}">${CHECK}</button>`
+    : `<span class="dw-ck${s.got ? ' on' : ''}" aria-label="${s.got ? 'Got it' : 'Not yet'}">${CHECK}</span>`;
+  const price = (s) => ed ? `<label class="dw-pr"><span>$</span><input type="number" inputmode="decimal" min="0" step="0.01" data-cost="${esc(s.id)}" value="${+s.cost ? +s.cost : ''}" placeholder="0" aria-label="Price of ${esc(s.item)}"></label>`
+    : `<span class="dw-cost-n">${+s.cost ? money(s.cost) : ''}</span>`;
+  const crow = (s) => `<li class="dw-row dw-crow${s.got ? ' got' : ''}">${check(s)}<div class="dw-ri"><b>${esc(s.item)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>${price(s)}</li>`;
   return (have.length ? `<div class="dw-card dw-sup dw-sup-packed${foldCls('packed')}">
-      <div class="dw-coyne">${face(bkey, buyer, 's')}<div><h2 class="dw-d">${esc(buyer)}’s list <span class="dw-n">${have.length}</span></h2>
-        <p class="dw-hint">${esc(buyer)} buys them${total ? ` (${money(total)})` : ''} and splits the cost. Nothing for you to bring.</p></div>${foldBtn('packed')}</div>
-      <div class="dw-fb"><ul class="dw-rows">${have.map(row).join('')}</ul></div></div>` : '')
+      <div class="dw-coyne">${face(bkey, buyer, 's')}<div><h2 class="dw-d">${esc(buyer)}’s list <span class="dw-n">${got}/${have.length}</span></h2>
+        <p class="dw-hint">${esc(buyer)} buys them (<span data-ctotal>${money(total)}</span>) and splits the cost. Nothing for you to bring.</p></div>${foldBtn('packed')}</div>
+      <div class="dw-fb"><ul class="dw-rows">${have.map(crow).join('')}</ul></div></div>` : '')
     + (need.length ? `<div class="dw-card dw-sup dw-sup-need">${h2(`${I_CART}Still need <span class="dw-n">${need.length}</span>`, info('need', '<ul><li>Nobody’s on these yet. The trip editors can put one up for grabs or give it to someone in Edit.</li></ul>'))}
       <ul class="dw-rows">${need.map(row).join('')}</ul></div>` : '');
 }
 
+// a small change from the page itself (a tick, a price): write the whole plan, keep the page as it is
+async function saveDoc(d) {
+  const { data, error } = await sb.from('trip_plans').upsert({ year: S.year, doc: d }).select('updated_at').single();
+  if (error) { toast('Couldn’t save: ' + error.message); return false; }
+  S.doc = d; S.stamp = data.updated_at; return true;
+}
 // ---------- EDIT MODE: the open tab becomes a form ----------
 const get = (o, path) => path.split('.').reduce((a, k) => a?.[k], o);
 function set(o, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
@@ -709,6 +723,12 @@ root.addEventListener('click', async (e) => {
     await loadBring(); draw(); toast('Taken off');
     return;
   }
+  if (t.dataset.got) {
+    const d = structuredClone(S.doc), it = (d.supplies || []).find((x) => x.id === t.dataset.got); if (!it) return;
+    it.got = !it.got; t.disabled = true;
+    const ok = await saveDoc(d); t.disabled = false; if (ok) draw();
+    return;
+  }
   if (t.dataset.fold) { S.folds[t.dataset.fold] = !S.folds[t.dataset.fold]; draw(); return; }
   // adding to Bring your own / Up for grabs: any member, through trip_add() (migration 044); editors fall back to a
   // plain save if that function isn't in the database yet. Removing a Bring your own line stays with the editors.
@@ -793,6 +813,17 @@ root.addEventListener('input', (e) => {
 });
 root.addEventListener('change', async (e) => {
   const el = e.target;
+  if (el.dataset?.cost) {
+    const d = structuredClone(S.doc), it = (d.supplies || []).find((x) => x.id === el.dataset.cost); if (!it) return;
+    const v = Math.max(0, Math.round((+el.value || 0) * 100) / 100); if (v === (+it.cost || 0)) return;
+    it.cost = v;
+    if (await saveDoc(d)) {
+      const tot = (S.doc.supplies || []).filter((x) => x.status === 'packed').reduce((a, x) => a + (+x.cost || 0), 0);
+      const tEl = root.querySelector('[data-ctotal]'); if (tEl) tEl.textContent = money(tot);
+      toast('Price saved');
+    }
+    return;
+  }
   if (el.id === 'dwYear') { view.innerHTML = '<div class="dw-empty">Loading…</div>'; await loadYear(+el.value); draw(); return; }
   if (el.tagName === 'SELECT' && el.dataset.p && S.edit) { set(S.draft, el.dataset.p, el.value); S.dirty = true; if (/\.auto$/.test(el.dataset.p)) draw(); else bar(); }
 });

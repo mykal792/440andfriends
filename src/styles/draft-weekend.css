@@ -464,3 +464,18 @@
   .dw-fold:not(.open) .dw-fb{display:none}
   .dw-fold:not(.open) .dw-h,.dw-fold:not(.open) .dw-coyne{margin-bottom:0}
 }
+/* the buyer's list as a checklist: tick = the site's mint circle + charcoal check; editors type a price per item */
+.dw-crow{justify-content:flex-start}
+.dw-crow .dw-ri{flex:1;min-width:0}
+.dw-ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #bababa;background:#fff;color:transparent;display:grid;place-items:center;padding:0}
+button.dw-ck{cursor:pointer}
+.dw-ck svg{width:13px;height:13px}
+.dw-ck.on{background:var(--mint);border-color:var(--mint);color:var(--ink)}
+@media (hover:hover){button.dw-ck:not(.on):hover{border-color:var(--ink)}}
+.dw-crow.got .dw-ri b{color:var(--mute)}
+.dw-pr{flex:none;display:flex;align-items:center;gap:2px;width:84px;border:2px solid rgba(51,51,51,.12);border-radius:999px;background:#fff;padding:5px 10px;font:600 14px/1 var(--M);color:var(--mute)}
+.dw-pr:focus-within{border-color:var(--ink)}
+.dw-pr input{width:100%;min-width:0;border:0;padding:0;background:none;font:600 16px/1.2 var(--M);color:var(--ink);text-align:right;-moz-appearance:textfield;appearance:textfield}
+.dw-pr input::-webkit-outer-spin-button,.dw-pr input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dw-pr input:focus{outline:none}
+.dw-crow .dw-cost-n{flex:none;min-width:48px;text-align:right}
