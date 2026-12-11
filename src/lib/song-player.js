@@ -126,7 +126,7 @@ if (shellParent) {
 .s4-mp-x svg{width:11px;height:11px}
 
 /* minimized: the bar rolls into a circle with the radio icon (owner: never the face), tap it to open again */
-.s4-mp>:not(.s4-mp-ball){transition:opacity .2s .18s}
+.s4-mp>:not(.s4-mp-ball):not(.s4-mp-ring){transition:opacity .2s .18s}
 .s4-mp-mn{flex:none;width:28px;height:28px;margin-left:-4px;border-radius:50%;border:0;padding:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center}
 .s4-mp-mn svg{width:12px;height:12px}
 .s4-mp-mn:focus-visible,.s4-mp-ball:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
@@ -135,14 +135,16 @@ if (shellParent) {
 .s4-mp-ball>*{grid-area:1/1}
 .s4-mp-ball svg{width:28px;height:28px}
 .s4-mp.s4-mp-min{width:var(--mph,58px)!important;padding:0;overflow:visible}
-.s4-mp.s4-mp-min>:not(.s4-mp-ball){opacity:0;pointer-events:none;transition:opacity .12s}
+.s4-mp.s4-mp-min>:not(.s4-mp-ball):not(.s4-mp-ring){opacity:0;pointer-events:none;transition:opacity .12s}
 .s4-mp.s4-mp-min .s4-mp-ball{opacity:1;pointer-events:auto;transform:none;transition:opacity .15s .22s,transform .55s .12s cubic-bezier(.3,1.3,.5,1)}
 /* the ring is the song's clock: charcoal sweeps round from the top as it plays (mint track while playing, gray when paused) */
 .s4-mp.s4-mp-min{box-shadow:0 8px 22px #0002}
-.s4-mp.s4-mp-min::after{content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
-  background:conic-gradient(#333 var(--mpp,0%),#e4e4e4 0);
-  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px))}
-.s4-mp.s4-mp-min.s4-mp-on::after{background:conic-gradient(#333 var(--mpp,0%),#8aebc1 0)}
+.s4-mp-ring{position:absolute;left:-3px;top:-3px;width:calc(var(--mph,58px) + 6px);height:calc(var(--mph,58px) + 6px);transform:rotate(-90deg);pointer-events:none;display:none;overflow:visible}
+.s4-mp.s4-mp-min .s4-mp-ring{display:block;opacity:1}
+.s4-mp-ring circle{fill:none;stroke-width:3}
+.s4-mp-ring .tr{stroke:#e4e4e4;transition:stroke .3s}
+.s4-mp.s4-mp-on .s4-mp-ring .tr{stroke:#8aebc1}
+.s4-mp-ring .pg{stroke:#333;stroke-linecap:round}
 .s4-mp.s4-mp-min.s4-mp-on .s4-mp-ball>*{animation:s4mpBop .9s ease-in-out infinite}
 @keyframes s4mpBop{0%,100%{transform:none}30%{transform:translateY(-2px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg) scale(1.04,.96)}}
 @media (hover:hover){.s4-mp-mn:hover,.s4-mp-x:hover{background:#8aebc1;color:#333}.s4-mp.s4-mp-min .s4-mp-ball:hover{background:#8aebc1}}
@@ -171,7 +173,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
   const el = document.createElement('div');
   el.className = 's4-mp'; el.hidden = true;
   el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Team song player');
-  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><span class="s4-mp-rb" aria-hidden="true">${RADIO}</span><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-mn" aria-label="Minimize player">${MIN}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button><button type="button" class="s4-mp-ball" aria-label="Open player" tabindex="-1">${RADIO}</button>`;
+  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><span class="s4-mp-rb" aria-hidden="true">${RADIO}</span><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-mn" aria-label="Minimize player">${MIN}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button><button type="button" class="s4-mp-ball" aria-label="Open player" tabindex="-1">${RADIO}</button><svg class="s4-mp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="tr" cx="32" cy="32" r="30.5"/><circle class="pg" cx="32" cy="32" r="30.5" pathLength="100" stroke-dasharray="0 100"/></svg>`;
   document.body.append(el);
   const av = el.querySelector('.s4-mp-av'), img = av.querySelector('img'), nm = el.querySelector('.s4-mp-nm'), sg = el.querySelector('.s4-mp-sg');
   const bar = el.querySelector('.s4-mp-bar'), fill = bar.querySelector('i'), pp = el.querySelector('.s4-mp-pp');
@@ -180,7 +182,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
   pp.addEventListener('click', () => { const w = S.state().who; if (w) S.toggle(w); });
   el.querySelector('.s4-mp-x').addEventListener('click', () => { S.close(); try { sessionStorage.removeItem(KEY); } catch (e) {} });
   // minimize: kept per tab, so it stays small on the next page
-  const MINK = 's4-mp-min', ball = el.querySelector('.s4-mp-ball');
+  const MINK = 's4-mp-min', ball = el.querySelector('.s4-mp-ball'), ring = el.querySelector('.s4-mp-ring .pg');
   const setMin = (on) => {
     el.classList.toggle('s4-mp-min', on);
     ball.tabIndex = on ? 0 : -1;
@@ -223,7 +225,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     el.setAttribute('aria-label', st.radio ? '440 Radio' : 'Team song player');
     if (st.playing !== isOn) { isOn = st.playing; pp.innerHTML = isOn ? PAUSE : PLAY; pp.setAttribute('aria-label', isOn ? 'Pause' : 'Play'); }
     fill.style.width = (st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0) + '%';
-    el.style.setProperty('--mpp', (st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0).toFixed(2) + '%');
+    { const pc = st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0; ring.setAttribute('stroke-dasharray', pc.toFixed(2) + ' 100'); ring.style.opacity = pc < 0.3 ? 0 : 1; }
     // hidden: no song, on that member's own profile (its header has the player), or a full-screen pop-up is open
     if (!st.who && el.classList.contains('s4-mp-min')) setMin(false);
     el.hidden = !st.who || (here.profile === st.who && !st.radio) || here.modal;
