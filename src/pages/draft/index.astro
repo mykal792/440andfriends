@@ -46,11 +46,12 @@ const short = (n) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[
 const pill = (pos) => `<span class="dr-pos" style="background:${POS_COLOR[pos] || '#989898'}">${posLabel(pos)}</span>`;
 const grade = (g) => `<em class="dr-grade ${gradeTone(g)}">${g}</em>`;
 
-// the profile DRAFT drawer's row: position pill, name (drops to "C. McCaffrey" when tight), manager ·
+// the profile DRAFT drawer's row: position pill, the manager's face (owner: see who at a glance), name (drops to "C. McCaffrey" when tight), manager ·
 // year · pick · NFL team under it, the "RB4 -> RB1" note (drafted -> finished at his position), the grade
 const pickRow = (x, i) => `<li>
   <span class="dr-rk">${i + 1}</span>
   ${pill(x.pos)}
+  ${face(x.who, 'dr-face dr-face-pk')}
   <div class="dr-who"><b class="dr-fit" data-full="${esc(x.player)}" data-abbr="${esc(short(x.player))}"><span class="nm">${esc(x.player)}</span></b><small>${who(x.who)} &middot; <a href="${base}/draft/${x.year}/">${x.year}</a> &middot; PICK ${x.slot}${x.nfl ? ` &middot; <span class="dr-tag">${esc(x.nfl)}</span>` : ''}</small></div>
   <span class="dr-mv">${posLabel(x.pos)}${x.dr} <i aria-hidden="true">&rarr;</i> ${posLabel(x.pos)}${x.fr}</span>
   ${grade(x.grade)}

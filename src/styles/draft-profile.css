@@ -153,18 +153,22 @@
 .dp-nog{color:#bababa}
 
 /* the year's draft score, in the year header after the pick */
-.dp-yhd .dp-sg{align-self:center;position:relative;display:block;margin:0 calc(11*var(--u)) calc(-4*var(--u)) auto}   /* owner: top right, over the SCORE column; the small label sits above the pill so the pill stays on the year's line */
-.dp-sg small{position:absolute;left:50%;bottom:calc(100% + 2.5*var(--u));transform:translateX(-50%);white-space:nowrap}
+.dp-yhd .dp-sg{align-self:center;position:relative;display:flex;align-items:center;gap:max(calc(4*var(--u)),8px);margin:0 calc(11*var(--u)) 0 auto}   /* owner: "DRAFT SCORE" then a big pill, top right of the year box */   /* owner: top right, over the SCORE column; the small label sits above the pill so the pill stays on the year's line */
+.dp-sg small{white-space:nowrap}
 .dp-sg[hidden]{display:none!important}
-.dp-sg small{font:500 max(calc(4*var(--u)),8px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
-.dp-sg .dp-grade{display:grid;width:max(calc(20*var(--u)),38px);height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
+.dp-sg small{font:500 max(calc(4.6*var(--u)),9px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
+.dp-sg .dp-grade{display:grid;width:max(calc(27*var(--u)),50px);height:max(calc(13.5*var(--u)),26px);font-size:max(calc(7.6*var(--u)),14px)}
 /* text centering (scripts/pill-check.cjs): Rotundo caps sat ~1px high in these pills; phone list pills were already low */
 @container (max-width:499.9px){.dp-list .dp-grade{padding-top:2px}.dp-list li .dp-pill{padding-bottom:1.5px}}
 @container (min-width:500px) and (max-width:999.9px){.dp-list .dp-grade{padding-top:.75px}.dp-list .dp-pill{padding-top:2px}.dp-picks .dp-pill{padding-top:2.75px}.dp-picks .dp-grade,.dp-sg .dp-grade{padding-top:2.25px}.dp-pre .dp-pill{padding-top:3px}}
 @container (min-width:1000px){.dp-pill{padding-top:1.5px}.dp-picks .dp-grade{padding-bottom:1.5px}.dp-list .dp-grade{padding-top:1px}}
 
 /* the DRAFT SCORE tile: just "Best: year · score", right under the number */
-.dp-stats .dp-scorec p.dp-cap{align-self:start;padding-top:calc(2*var(--u))}
+/* number + caption are one block, centered across the big-number and caption rows, so it sits level with
+   the DRAFT RANK box beside it however many lines that one's caption takes (owner: it sat high) */
+.dp-stats .dp-scorec>.dp-mid{grid-row:2/4;align-self:center;gap:0}
+.dp-stats .dp-scorec>p.dp-cap{display:none}
+.dp-stats .dp-scorec p.dp-scap{margin:calc(3*var(--u)) 0 0;text-align:center}
 /* DRAFT SCORES (owner, Dec 2026): every season's draft score, Year | Score sort; two columns from a 700px box up */
 .dp-scwrap{display:grid;gap:calc(10.4*var(--u))}
 .dp-scores{padding:calc(9*var(--u)) calc(9*var(--u)) calc(5*var(--u))}
