@@ -8,7 +8,7 @@ import '../../styles/draft.css';
 import '../../styles/draft-weekend.css';
 import '../../styles/flip-clock.css';
 import laptop from '../../components/draft-art/laptop.svg?raw';
-import { DUES } from '../../data/league.js';
+import { DUES, COMMISH } from '../../data/league.js';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const files = import.meta.glob('../../data/live/avatars/*.svg', { eager: true, query: '?url', import: 'default' });
 const avatars = Object.keys(files).map((f) => f.split('/').pop().replace('.svg', ''));
@@ -18,7 +18,7 @@ const avatars = Object.keys(files).map((f) => f.split('/').pop().replace('.svg',
   <div class="dr">
     <div class="dr-hero"><span class="dr-h1">The Draft</span><span class="dr-hero-art" aria-hidden="true" set:html={laptop} /></div>
     <DraftSwitch active="weekend" />
-    <div class="dw" id="dw" data-base={base} data-avatars={JSON.stringify(avatars)} data-dues={DUES?.now?.dues || 0}>
+    <div class="dw" id="dw" data-base={base} data-avatars={JSON.stringify(avatars)} data-dues={DUES?.now?.dues || 0} data-commish={COMMISH || ''}>
       <div class="dw-top">
         <div class="dw-ttl">
           <h1 class="dw-d" id="dwTitle">Draft Weekend</h1>

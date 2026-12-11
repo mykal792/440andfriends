@@ -15,6 +15,10 @@ const HAS_AV = new Set(JSON.parse(root.dataset.avatars || '[]'));
 const $ = (s) => root.querySelector(s);
 const view = $('#dwView');
 const TABS = ['draft', 'weekend', 'money'];
+// the commish gets a little crown by his name (he plans the whole thing; nothing on him to bring)
+const COMMISH = root.dataset.commish || '';
+const CROWN = '<svg class="dw-crown" viewBox="0 0 24 18" role="img" aria-label="Commish"><title>Commish</title><path d="M2.5 5.5 7.5 10 12 2.5 16.5 10l5-4.5-2 10h-15Z" fill="#f6c835" stroke="#333333" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="1.4" fill="#333333"/></svg>';
+const crown = (k) => k && k === COMMISH ? CROWN : '';
 const S = { shirts: [], dues: [], claims: [], rsvp: [], bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,7 +91,7 @@ function grab(ref, verb, bare) {
 // off-season later (owner's plan: home page stages in-season > playoffs > champion > off-season with the draft countdown).
 // kicker ("The draft"), then the date + time big (owner: people forget the date), the flip clock, then a small line
 const bigWhen = (t) => t ? t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
-// the laptop + cans from the page's lockup, its draft-board bars filling in one by one like picks coming in
+// the owner's laptop + cans (the page lockup's art), its draft-board bars filling in one by one like picks coming in
 let ART = '';
 function laptopArt() {
   if (ART) return ART;
@@ -143,7 +147,7 @@ function dueCell(d, k) {
 function orderCard(d) {
   // the order + dues wait until an editor opens them (Edit > The draft), e.g. in March once the order is set
   if (!d.orderOpen) return `<div class="dw-card dw-order dw-later">
-    <div class="dw-h"><h2 class="dw-d">Draft order</h2><span class="dw-tag part">Set in March</span></div>
+    <div class="dw-h"><h2 class="dw-d">${I_ORDER}Draft order</h2><span class="dw-tag part">Set in March</span></div>
     <p>The ${esc(d.year || '')} order and dues show up here once the order is set.</p>
   </div>`;
   const keys = Object.keys(NAMES());
@@ -152,11 +156,11 @@ function orderCard(d) {
   const paidN = keys.filter((k) => duesRow(k).confirmed_at).length;
   const half = Math.ceil(list.length / 2);
   return `<div class="dw-card dw-order">
-    <div class="dw-h"><h2 class="dw-d">Draft order</h2>${info('dues', `<ul><li>Dues are ${money(duesAmt(d))}. Tap Pay to send it to the commish on PayPal.</li><li>Then tap I paid. The commish gets a notice.</li><li>Once the commish sees the money, you show as paid, with the date.</li></ul>`)}
+    <div class="dw-h"><h2 class="dw-d">${I_ORDER}Draft order</h2>${info('dues', `<ul><li>Dues are ${money(duesAmt(d))}. Tap Pay to send it to the commish on PayPal.</li><li>Then tap I paid. The commish gets a notice.</li><li>Once the commish sees the money, you show as paid, with the date.</li></ul>`)}
       <span class="dw-dsum"><span>Dues ${money(duesAmt(d))}</span><b>${paidN} of ${keys.length} paid</b></span></div>
     ${order.length ? '' : '<p class="dw-hint dw-ohint">Order to come. A to Z for now.</p>'}
     <ol class="dw-ol" style="--half:${half}">${list.map((k, i) => `<li class="${S.me?.key === k ? 'me' : ''}${duesRow(k).confirmed_at ? ' paid' : ''}">
-      <span class="rk dw-d">${order.length && i < order.length ? i + 1 : '–'}</span>${face(k, NAMES()[k] || k, 's')}<b class="dw-on">${esc(cap(NAMES()[k] || k))}</b>
+      <span class="rk dw-d">${order.length && i < order.length ? i + 1 : '–'}</span>${face(k, NAMES()[k] || k, 's')}<b class="dw-on">${esc(cap(NAMES()[k] || k))}${crown(k)}</b>
       <span class="dw-due">${dueCell(d, k)}</span></li>`).join('')}</ol>
   </div>`;
 }
@@ -172,7 +176,7 @@ function shirtsCard() {
   const by = SIZES.map((z) => [z, keys.filter((k) => sz(k) === z)]).filter(([, l]) => l.length);
   const missing = keys.filter((k) => !sz(k));
   return `<div class="dw-card dw-shirts">
-    ${h2('T-shirt sizes', `<span class="dw-n">${keys.length - missing.length} of ${keys.length}</span>`)}
+    ${h2(I_SHIRT + 'T-shirt sizes', `<span class="dw-n">${keys.length - missing.length} of ${keys.length}</span>`)}
     ${pick}
     <div class="dw-szl">${by.map(([z, l]) => `<div class="dw-szb"><b class="dw-d">${z}</b><span class="dw-szn">${l.map(nm).join(', ')}</span></div>`).join('')}
       ${missing.length ? `<div class="dw-szb none"><b class="dw-d">?</b><span class="dw-szn">${missing.map(nm).join(', ')}</span></div>` : ''}</div>
@@ -227,7 +231,7 @@ function houseCard(d) {
   const a = h.address ? `https://maps.apple.com/?q=${q}` : '';
   return `<div class="dw-card dw-house">
     <div class="dw-hi">
-      ${h2('The house')}
+      ${h2(HOUSE + 'The house')}
       ${h.name ? `<p class="dw-hn">${esc(h.name)}</p>` : ''}
       ${h.address ? `<p class="dw-addr">${esc(h.address)}</p>` : `<p class="dw-addr dw-mute">${esc(h.note || 'House not booked yet')}</p>`}
       ${(g || h.link) ? `<div class="dw-links">${g ? `<a class="dw-pill" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="dw-pill" href="${a}" target="_blank" rel="noopener">Apple Maps</a>` : ''}${h.link ? `<a class="dw-pill" href="${esc(h.link)}" target="_blank" rel="noopener">Listing</a>` : ''}</div>` : ''}
@@ -244,6 +248,15 @@ function houseCard(d) {
   </div>`;
 }
 const HOUSE = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 21v-5.5h4V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="11" r="1.5" fill="#8aebc1"/></svg>';
+const I_PEOPLE = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="9" r="2.6" fill="#8aebc1"/><path d="M16.5 14.2c2.7.2 4.5 2.4 4.5 5.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const I_SHIRT = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 3 6.5l2 4.5 2.5-1V20.5h9V10l2.5 1 2-4.5-5.5-3c-.6 1.7-1.9 2.6-3.5 2.6S9.1 5.2 8.5 3.5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13" r="1.6" fill="#8aebc1"/></svg>';
+const I_ORDER = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1.8" fill="#8aebc1"/><path d="M10 6h10M10 12h10M10 18h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="5" cy="18" r="1.5" fill="currentColor"/></svg>';
+const I_TAG = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.3" cy="8.3" r="1.8" fill="#8aebc1"/></svg>';
+const I_LIST = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.8 9l1.4 1.4 2.4-2.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#2eb57b"/><path d="M13.5 9.2H17M8 15h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const I_COOLER = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12.5h18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 8V5.5h6V8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="14.5" width="4" height="2.4" rx="1.2" fill="#8aebc1"/></svg>';
+const I_NOTE = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h10l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11h8M8 15h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="7" r="1.5" fill="#8aebc1"/></svg>';
+const I_CASH = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="#8aebc1"/><path d="M6 9.5v5M18 9.5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const I_CART = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6l2-8H7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="#8aebc1"/></svg>';
 const CAL = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 10h18" stroke="currentColor" stroke-width="2.2"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="8.5" cy="14.5" r="1.4" fill="#8aebc1"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="14.5" r="1.4" fill="currentColor"/></svg>';
 const BOX = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
 const BAG = '<svg class="dw-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14.5" r="1.6" fill="#8aebc1"/></svg>';
@@ -264,7 +277,7 @@ function weekendTab(d) {
     }).join('')}</ol>
   </div>`).join('');
   const byo = `<div class="dw-card dw-byo">
-    ${h2('Bring your own')}
+    ${h2(I_COOLER + 'Bring your own')}
     <ul class="dw-chips">${(d.byo || []).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
     ${d.byoNote ? `<p class="dw-note">${esc(d.byoNote)}</p>` : ''}
   </div>`;
@@ -277,7 +290,7 @@ function weekendTab(d) {
     + `<span id="dw-bring" class="dw-anchor"></span>` + head('Who’s bringing what', BAG) + bringSection(d)
     + head('Schedule', CAL) + days + byo
     + (suppliesTab(d) ? head('Supplies', BOX) + suppliesTab(d) : '')
-    + (notesCard ? head('Notes') + notesCard : '');
+    + (notesCard ? head('Notes', I_NOTE) + notesCard : '');
 }
 
 // ---------- WHO'S COMING: every member says in / out (trip_rsvp); the editors can set anyone ----------
@@ -293,9 +306,9 @@ function crewCard(d) {
   const ask = me && keys.includes(me) ? `<div class="dw-you dw-rsvp"><span class="dw-k">${mine ? (mine.going ? 'You’re in' : 'You’re out') : 'Are you coming?'}</span>
     <div class="dw-rb2"><button class="dw-btn dw-d sm${mine?.going === true ? ' on' : ' ghost'}" data-rsvp="${me}" data-go="1">${mine?.going === true ? CHECK : ''}I’m in</button><button class="dw-btn dw-d sm${mine?.going === false ? ' on' : ' ghost'}" data-rsvp="${me}" data-go="0">Can’t make it</button></div></div>` : '';
   return `<div class="dw-card dw-crew">
-    ${h2(`Who’s coming <span class="dw-n">${ins.length + guests.length}</span>`, S.editor ? `<button class="dw-lnk" data-rsvpedit>${S.rsvpEdit ? 'Done' : 'Set for others'}</button>` : '')}
+    ${h2(`${I_PEOPLE}Who’s coming <span class="dw-n">${ins.length + guests.length}</span>`, S.editor ? `<button class="dw-lnk" data-rsvpedit>${S.rsvpEdit ? 'Done' : 'Set for others'}</button>` : '')}
     ${ask}
-    <div class="dw-ppl">${ins.map((k) => `<div class="dw-p${k === me ? ' me' : ''}">${face(k, NAMES()[k])}<div><b>${nm(k)}</b>${set(k)}</div></div>`).join('')}
+    <div class="dw-ppl">${ins.map((k) => `<div class="dw-p${k === me ? ' me' : ''}">${face(k, NAMES()[k])}<div><b>${nm(k)}${crown(k)}</b>${set(k)}</div></div>`).join('')}
       ${guests.map((p) => `<div class="dw-p">${face('', p.name)}<div><b>${esc(p.name)}</b><span class="dw-job">Guest</span></div></div>`).join('')}</div>
     ${!ins.length && !guests.length ? '<p class="dw-mute dw-pad">Nobody yet. Be the first.</p>' : ''}
     ${unsure.length ? `<div class="dw-rl"><span class="dw-k">Haven’t said</span><div>${unsure.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}</div></div>` : ''}
@@ -319,7 +332,7 @@ function bringCtx(d) {
   const mealName = (m) => `${m.day ? esc(m.day) + ' ' : ''}${esc(String(m.title || '').toLowerCase())}`;
   const items = (f) => {
     const out = [];
-    if (f.job) out.push({ t: esc(f.job) });
+    if (f.job && !/^commish(ioner)?$/i.test(f.job.trim())) out.push({ t: esc(f.job) });
     for (const sp of d.supplies || []) if (sp.status !== 'packed' && sp.who && hits(f, sp.who)) out.push({ t: esc(sp.item) + (part(f, sp.who) ? ` <small>${esc(part(f, sp.who))}</small>` : '') });
     for (const m of meals) if (m.who && hits(f, m.who)) out.push({ t: `Cooking ${mealName(m)}` + (part(f, m.who) ? ` <small>${esc(part(f, m.who))}</small>` : '') });
     for (const c of S.claims) if (f.key && c.member_key === f.key) {
@@ -345,8 +358,8 @@ function bringSection(d) {
   const nm = (f) => esc(f.key && NAMES()[f.key] ? cap(NAMES()[f.key]) : f.names.find(Boolean));
   const input = (f) => f.id === me || (S.editor && S.bringEdit) ? `<div class="dw-addgrab dw-bin"><input data-bringin="${esc(f.id)}" maxlength="80" placeholder="${f.id === me ? 'I’m bringing…' : `Add for ${nm(f)}`}"><button class="dw-btn dw-d sm" data-bring="${esc(f.id)}">Add</button></div>` : '';
   const cards = list.map(({ f, it }) => `<div class="dw-bp${f.id === me ? ' me' : ''}">
-      <div class="dw-bph">${face(f.key, f.names.find(Boolean), 's')}<b>${nm(f)}</b>${f.id === me ? '<span class="dw-tag">You</span>' : ''}${out(f) ? '<span class="dw-tag due">Can’t make it</span>' : ''}</div>
-      ${it.length ? `<ul class="dw-bl">${it.map((i) => `<li><span>${i.t}</span>${i.x ? `<button class="dw-bx" ${i.x} aria-label="Remove">${X}</button>` : ''}</li>`).join('')}</ul>` : `<p class="dw-mute dw-bnone">${f.id === me ? 'Nothing yet. Grab something above or add your own.' : 'Nothing yet'}</p>`}
+      <div class="dw-bph">${face(f.key, f.names.find(Boolean), 's')}<b>${nm(f)}${crown(f.key)}</b>${f.id === me ? '<span class="dw-tag">You</span>' : ''}${out(f) ? '<span class="dw-tag due">Can’t make it</span>' : ''}</div>
+      ${it.length ? `<ul class="dw-bl">${it.map((i) => `<li><span>${i.t}</span>${i.x ? `<button class="dw-bx" ${i.x} aria-label="Remove">${X}</button>` : ''}</li>`).join('')}</ul>` : `<p class="dw-mute dw-bnone">${f.key && f.key === COMMISH ? 'The commish. Nothing he has to bring.' : f.id === me ? 'Nothing yet. Grab something above or add your own.' : 'Nothing yet'}</p>`}
       ${input(f)}
     </div>`).join('');
   // up for grabs: open supplies + open meals nobody has taken yet
@@ -354,12 +367,12 @@ function bringSection(d) {
     ...meals.filter((m) => m.open && !m.who && !claimOf('meal:' + m.id)).map((m) => ({ ref: 'meal:' + m.id, t: `Cook ${mealName(m)}`, note: m.text, verb: 'take it' }))];
   const add = S.editor ? `<div class="dw-addgrab"><input id="dwGrab" maxlength="80" placeholder="Add something we need someone to bring"><button class="dw-btn dw-d sm" data-addgrab>Add</button></div>` : '';
   const grabCard = grabs.length || S.editor ? `<div class="dw-card dw-sup dw-sup-grab">
-      ${h2(`Up for grabs <span class="dw-n">${grabs.length}</span>`)}
+      ${h2(`${I_TAG}Up for grabs <span class="dw-n">${grabs.length}</span>`)}
       <p class="dw-hint dw-gh">${grabs.length ? 'Nobody has these yet. Take one and it lands on your list below.' : 'Everything’s taken.'}</p>${add}
       ${grabs.length ? `<ul class="dw-rows">${grabs.map((g) => `<li class="dw-row"><div class="dw-ri"><b>${g.t}</b>${g.note ? `<small>${esc(g.note)}</small>` : ''}</div>
         <div class="dw-rr"><span class="dw-ra">${grab(g.ref, g.verb, true)}</span><span class="dw-cost-n">${+g.cost ? money(g.cost) : ''}</span></div></li>`).join('')}</ul>` : ''}</div>` : '';
   return grabCard + `<div class="dw-card dw-bring">
-      ${h2('Each guy’s list', S.editor ? `<button class="dw-lnk" data-bringedit>${S.bringEdit ? 'Done' : 'Add for others'}</button>` : '')}
+      ${h2(I_LIST + 'Each guy’s list', S.editor ? `<button class="dw-lnk" data-bringedit>${S.bringEdit ? 'Done' : 'Add for others'}</button>` : '')}
       <div class="dw-bps">${cards}</div></div>`;
 }
 
@@ -391,7 +404,7 @@ function moneyTab(d) {
       <span class="dw-pb"><i style="width:${w}%"></i></span><span class="dw-pd">${money(pd)}</span>${st}</li>`;
   }).join('');
   const who = `<div class="dw-card dw-paid">
-    ${h2('Who’s paid', rules)}
+    ${h2(I_CASH + 'Who’s paid', rules)}
     <div class="dw-coll"><span>${money(paid)} of ${money(owed)} in</span><span class="dw-pb big"><i style="width:${pct}%"></i></span>${m.payTo ? `<span class="dw-to">Pay ${esc(m.payTo)}</span>` : ''}</div>
     <ul class="dw-pays">${rows}</ul>
   </div>`;
@@ -406,7 +419,7 @@ function suppliesTab(d) {
   const row = (s) => `<li class="dw-row"><div class="dw-ri"><b>${esc(s.item)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>
       <div class="dw-rr"><span class="dw-ra"></span><span class="dw-cost-n">${+s.cost ? money(s.cost) : ''}</span></div></li>`;
   const card = (k, title, list, extra = '') => `<div class="dw-card dw-sup dw-sup-${k}">
-      ${h2(`${title} <span class="dw-n">${list.length}</span>`, extra)}
+      ${h2(`${k === 'need' ? I_CART : BOX}${title} <span class="dw-n">${list.length}</span>`, extra)}
       <ul class="dw-rows">${list.map(row).join('')}</ul></div>`;
   // things with a name on them live on that guy's list; open ones are in Up for grabs
   const need = all.filter((s) => !packed(s) && !s.open && !s.who);
