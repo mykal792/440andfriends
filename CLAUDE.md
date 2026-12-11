@@ -520,6 +520,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   is_trip_editor(), trip_claims, league_dues + dues_claim/dues_unclaim/dues_confirm, trip_shirts). Editors (Schilling, Coyne; the
   commish adds more in trip_editors) get Edit: the open tab becomes a form, Save writes the doc (warns if someone saved in between),
   "Start <next year>" copies the plan forward. Draft time (`draftAt`, both countdowns) and house opening (`arriveAt`) are set separately in Edit.
+  Houses to consider (Weekend tab, right under The house; owner, Dec 2026): any member posts an Airbnb / Vrbo (or any) link + where /
+  sleeps / price / why (`trip_houses`, migration 045); the card shows the photo + title when the Edge Function `link-card`
+  (supabase/functions/link-card, the owner pastes it, Verify JWT on; reads only Airbnb/Vrbo preview tags) is deployed, else what was typed,
+  a source pill (AIRBNB / VRBO / LINK), who posted it. ONE vote per member a year (`trip_house_votes`; tap another house = move it, tap yours =
+  take it back; LEADING tag on a sole leader), a comment thread per house (`trip_house_comments`; member_key = writer). Owner: the vote lives
+  here, not in Polls. Editors Close voting and mark THE PICK (gold tag; plan doc `houses: {closed, pick}`). `#house-<id>` opens that house's
+  comments (bell links from @mentions, migration 046 in the mentions thread).
   No ideas box (owner: removed). Later (owner): live draft software (pick entry, turn alerts, everyone watching), its own thread.
   Flip clock = the owner's split-flap kickoff clock (`src/lib/flip-clock.js` + `src/styles/flip-clock.css`: a card per digit so nothing
   shifts, days get 3 cards when needed, labels in Laro Soft Bold `public/fonts/laro-soft-bold.woff2`). Meant for the home page too:
