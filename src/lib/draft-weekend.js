@@ -292,11 +292,6 @@ function weekendTab(d) {
         </div></li>`;
     }).join('')}</ol>
   </div>`).join('');
-  const byo = `<div class="dw-card dw-byo">
-    ${h2(I_COOLER + 'Bring your own')}
-    <ul class="dw-chips">${(d.byo || []).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
-    ${d.byoNote ? `<p class="dw-note">${esc(d.byoNote)}</p>` : ''}
-  </div>`;
   const yr = (d.year || 0) - 1;
   const notes = [['lessons', `From ${yr}`], ['wishlist', `For ${d.year || ''}`], ['foodMath', 'Food math']].filter(([k]) => (d[k] || []).length);
   const notesCard = notes.length ? `<div class="dw-card dw-notes"><div class="dw-ng">${notes.map(([k, t]) => `<div>${h2(t)}<ul class="dw-bul">${d[k].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></div>` : '';
@@ -305,8 +300,7 @@ function weekendTab(d) {
   return clock(draftDate(d), `The ${d.year || ''} draft`, esc(datesText(d)), 'It’s draft night', draftDate(d))
     + houseCard(d) + crew
     + `<span id="dw-bring" class="dw-anchor"></span>` + head('Who’s bringing what', BAG) + bringSection(d)
-    + head('Schedule', CAL) + days + byo
-    + (suppliesTab(d) ? head('Supplies', BOX) + suppliesTab(d) : '')
+    + head('Schedule', CAL) + days
     + (notesCard ? head('Notes', I_NOTE) + notesCard : '');
 }
 
@@ -406,7 +400,7 @@ function bringSection(d) {
       <p class="dw-hint dw-gh">${grabs.length ? 'Nobody has these yet. Take one and it lands on your list below.' : 'Everything’s taken.'}</p>${add}
       ${grabs.length ? `<ul class="dw-rows">${grabs.map((g) => `<li class="dw-row"><div class="dw-ri"><b>${g.t}</b>${g.note ? `<small>${esc(g.note)}</small>` : ''}</div>
         <div class="dw-rr"><span class="dw-ra">${grab(g.ref, g.verb, true)}</span><span class="dw-cost-n">${+g.cost ? money(g.cost) : ''}</span></div></li>`).join('')}</ul>` : ''}</div>` : '';
-  return grabCard + `<div class="dw-card dw-bring">
+  return byoCard(d) + grabCard + suppliesTab(d) + `<div class="dw-card dw-bring">
       ${h2(I_LIST + 'Each guy’s list', S.editor ? `<button class="dw-lnk" data-bringedit>${S.bringEdit ? 'Done' : 'Add for others'}</button>` : '')}
       <div class="dw-bps">${cards}</div></div>`;
 }
@@ -446,21 +440,39 @@ function moneyTab(d) {
   return `<p class="dw-hint dw-mhint">The house, food and supplies, split between everyone coming. League dues are on The Draft.</p>` + top + tiles + who;
 }
 
-// ---------- SUPPLIES: up for grabs first, then still needed, then what Coyne already has ----------
+// ---------- SUPPLIES (owner): three kinds, in this order on the Weekend tab:
+// 1. Bring your own = everyone brings his own (beer, chips...): d.byo, editors add / remove right here (saves the plan)
+// 2. Up for grabs (in bringSection) = pick one if nobody has it
+// 3. Coyne's list = he buys these and splits the cost (status 'packed'); Still need = nobody on it yet
+function byoCard(d) {
+  const list = d.byo || [];
+  if (!list.length && !S.editor) return '';
+  const add = S.editor ? `<div class="dw-addgrab dw-byoadd"><input id="dwByo" maxlength="60" placeholder="Add something everyone brings"><button class="dw-btn dw-d sm" data-addbyo>Add</button></div>` : '';
+  return `<div class="dw-card dw-byo">
+    ${h2(I_COOLER + 'Bring your own')}
+    <p class="dw-hint dw-gh">Everyone brings his own.</p>
+    ${list.length ? `<ul class="dw-chips">${list.map((b, i) => `<li>${esc(b)}${S.editor ? `<button class="dw-bx" data-delbyo="${i}" aria-label="Remove ${esc(b)}">${X}</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${d.byoNote ? `<p class="dw-note">${esc(d.byoNote)}</p>` : ''}
+    ${add}
+  </div>`;
+}
 function suppliesTab(d) {
   const all = d.supplies || [];
   const packed = (s) => s.status === 'packed';
   const buyer = d.money?.payTo || 'Coyne';
+  const bkey = Object.keys(NAMES()).find((k) => gkey(NAMES()[k]) === gkey(buyer)) || people(d).find((p) => gkey(p.name) === gkey(buyer))?.key || '';
   const row = (s) => `<li class="dw-row"><div class="dw-ri"><b>${esc(s.item)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>
       <div class="dw-rr"><span class="dw-ra"></span><span class="dw-cost-n">${+s.cost ? money(s.cost) : ''}</span></div></li>`;
-  const card = (k, title, list, extra = '') => `<div class="dw-card dw-sup dw-sup-${k}">
-      ${h2(`${k === 'need' ? I_CART : BOX}${title} <span class="dw-n">${list.length}</span>`, extra)}
-      <ul class="dw-rows">${list.map(row).join('')}</ul></div>`;
   // things with a name on them live on that guy's list; open ones are in Up for grabs
   const need = all.filter((s) => !packed(s) && !s.open && !s.who);
   const have = all.filter(packed);
-  return (need.length ? card('need', 'Still need', need, info('need', '<ul><li>Nobody’s on these yet. The trip editors can put one up for grabs or give it to someone in Edit.</li></ul>')) : '')
-    + (have.length ? card('packed', `On ${esc(buyer)}’s list`, have, info('packed', `<ul><li>${esc(buyer)} buys all of these and splits the cost between everyone (Supplies on the Money tab).</li><li>Nothing to bring here.</li></ul>`)) : '');
+  const total = have.reduce((a, s) => a + (+s.cost || 0), 0);
+  return (have.length ? `<div class="dw-card dw-sup dw-sup-packed">
+      <div class="dw-coyne">${face(bkey, buyer, 's')}<div><h2 class="dw-d">${esc(buyer)}’s got these <span class="dw-n">${have.length}</span></h2>
+        <p class="dw-hint">${esc(buyer)} buys them${total ? ` (${money(total)})` : ''} and splits the cost. Nothing for you to bring.</p></div></div>
+      <ul class="dw-rows">${have.map(row).join('')}</ul></div>` : '')
+    + (need.length ? `<div class="dw-card dw-sup dw-sup-need">${h2(`${I_CART}Still need <span class="dw-n">${need.length}</span>`, info('need', '<ul><li>Nobody’s on these yet. The trip editors can put one up for grabs or give it to someone in Edit.</li></ul>'))}
+      <ul class="dw-rows">${need.map(row).join('')}</ul></div>` : '');
 }
 
 // ---------- EDIT MODE: the open tab becomes a form ----------
@@ -695,6 +707,21 @@ root.addEventListener('click', async (e) => {
     await loadBring(); draw(); toast('Taken off');
     return;
   }
+  if (t.dataset.addbyo !== undefined || t.dataset.delbyo !== undefined) {
+    const d = structuredClone(S.doc); let msg;
+    if (t.dataset.addbyo !== undefined) {
+      const inp = root.querySelector('#dwByo'), item = inp?.value.trim();
+      if (!item) { inp?.focus(); return; }
+      if ((d.byo || []).some((x) => gkey(x) === gkey(item))) { toast(`${item} is already on the list`); return; }
+      d.byo = [...(d.byo || []), item]; msg = `${item} added`;
+    } else { d.byo = (d.byo || []).filter((_, i) => i !== +t.dataset.delbyo); msg = 'Removed'; }
+    t.disabled = true;
+    const { data, error } = await sb.from('trip_plans').upsert({ year: S.year, doc: d }).select('updated_at').single();
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    S.doc = d; S.stamp = data.updated_at; draw(); toast(msg);
+    if (t.dataset.addbyo !== undefined) root.querySelector('#dwByo')?.focus();
+    return;
+  }
   if (t.dataset.addgrab !== undefined) {
     const inp = root.querySelector('#dwGrab'), item = inp?.value.trim();
     if (!item) { inp?.focus(); return; }
@@ -764,6 +791,7 @@ root.addEventListener('change', async (e) => {
 });
 root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
+  if (e.target.id === 'dwByo') { e.preventDefault(); root.querySelector('[data-addbyo]')?.click(); }
   if (e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); }
   if (e.target.dataset?.guestin !== undefined) { e.preventDefault(); root.querySelector('[data-guestsave]')?.click(); }
   if (e.target.dataset?.bringin) { e.preventDefault(); e.target.nextElementSibling?.click(); }

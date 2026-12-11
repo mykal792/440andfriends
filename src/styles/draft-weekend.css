@@ -443,3 +443,13 @@
 /* a small icon before every section title */
 .dw-h h2 .dw-ico{width:20px;height:20px;flex:none}
 .dw-crown{display:inline-block;width:17px;height:13px;margin-left:6px;vertical-align:-1px;flex:none}
+/* Supplies groups (owner): Bring your own (editors add / remove here), Up for grabs, the buyer's list (highlighted) */
+.dw-byo .dw-gh{margin-top:-4px}
+.dw-chips li{display:inline-flex;align-items:center;gap:6px}
+.dw-chips .dw-bx{width:20px;height:20px;margin:-2px -6px -2px 0;background:#fff}
+.dw-byoadd{margin:14px 0 0}
+.dw-sup-packed{background:var(--tint);border-color:var(--mint)}
+.dw-sup-packed .dw-rows li{border-color:rgba(51,51,51,.08)}
+.dw-coyne{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.dw-coyne h2{margin:0;font-size:15px;line-height:1.2;display:flex;align-items:center;gap:8px}
+.dw-coyne .dw-hint{margin:4px 0 0}

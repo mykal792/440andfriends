@@ -506,11 +506,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (names only; each member says in / out, `trip_rsvp` migration 041, editors "Set for others"; guests (not in the league) =
   the plan's no-key people + any a member adds with "+ Add a guest" (`trip_guests`, migration 043, starts In; the adder or an editor sets
   In / Out / ? or removes; a sheet guest hasn't said until someone sets him, matched by name); league names for members: Panty =
-  Anthony, Spanier = Graham), WHO'S BRINGING WHAT (Up for grabs on top: open supplies + open meals nobody took, editors write in new
-  ones; then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
+  Anthony, Spanier = Graham), WHO'S BRINGING WHAT (owner's order: Bring your own (d.byo, "everyone brings his own"; editors add / x right on the card,
+  saved to the plan), Up for grabs (open supplies + open meals nobody took, editors write in new ones), "<buyer>'s got these" (packed
+  supplies, mint-tint card with his face + total, he buys and splits it; buyer = money.payTo), Still need; then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
   burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 042; editors "Add for others"); a job of
-  "Commish" isn't listed), Schedule by day, Bring your own, Supplies (Still need = nobody on it; "On Coyne's list" = packed, he buys and
-  splits it), Notes. MONEY = the trip's cost split (house, supplies, food) + who's paid. Every section title has a small icon (consts
+  "Commish" isn't listed), Schedule by day, Notes. MONEY = the trip's cost split (house, supplies, food) + who's paid. Every section title has a small icon (consts
   near CAL in draft-weekend.js; owner may swap them). The commish (COMMISH in league.js) gets a gold crown by his name.
   Up for grabs: editors tick "Up for grabs" on a meal or supply in Edit; a member takes it with one tap (`trip_claims`, one taker
   each; the taker or an editor lets it go). Plan = one JSON doc per year in Supabase `trip_plans` (migration 035; also trip_editors,
