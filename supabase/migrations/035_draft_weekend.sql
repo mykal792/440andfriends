@@ -1,9 +1,12 @@
--- 032: Draft Weekend, the in-person draft trip (the house, meals, supplies, who pays what).
+-- 035: Draft Weekend, the in-person draft (The Draft: countdown, league dues, draft order; The Weekend: the house,
+-- meals, supplies, who pays what).
 -- One plan per year (trip_plans.doc, a JSON document the page draws). Only the trip editors
 -- (trip_editors: Schilling + Coyne to start; the commish can add more) change the plan.
 -- Signed-in members read it and send ideas / "I'll bring it" claims (trip_ideas), which the
 -- editors take or pass on. Nothing here is public: the house address and money stay members-only.
--- Run after 031. Running it again is harmless.
+-- League dues: members tap "I paid" after paying the commish on PayPal (dues_claim); the commish gets a bell notice
+-- (kind 'dues'; bell only: emailed_at is filled in so the email alerts skip it) and confirms it (dues_confirm), which marks them paid with the date.
+-- Run after 034. Running it again is harmless.
 
 create table if not exists public.trip_editors (
   member_key text primary key references public.members(key) on delete cascade
@@ -92,6 +95,9 @@ insert into public.trip_plans (year, doc) values (2027, $json${
   "start": "2027-08-27",
   "end": "2027-08-29",
   "tagline": "The in-person draft",
+  "draftAt": "2027-08-28T20:30",
+  "dues": {"amount": 210, "payLink": ""},
+  "draftOrder": [],
   "house": {
     "name": "",
     "address": "",
@@ -122,8 +128,8 @@ insert into public.trip_plans (year, doc) values (2027, $json${
     {"id": "p4", "name": "Mykal", "key": "schilling", "job": "Commish", "bed": "", "paid": 0},
     {"id": "p5", "name": "Greg", "key": "greg", "job": "Firewood", "bed": "", "paid": 0},
     {"id": "p6", "name": "Scottie", "key": "scotty", "job": "Breakfast", "bed": "", "paid": 0},
-    {"id": "p7", "name": "Spanier", "key": "", "job": "Air mattress", "bed": "Bringing an air mattress", "paid": 0},
-    {"id": "p8", "name": "Panty", "key": "", "job": "Toilet paper", "bed": "", "paid": 0},
+    {"id": "p7", "name": "Spanier", "key": "graham", "job": "Air mattress", "bed": "Bringing an air mattress", "paid": 0},
+    {"id": "p8", "name": "Panty", "key": "anthony", "job": "Toilet paper", "bed": "", "paid": 0},
     {"id": "p9", "name": "Jeremy", "key": "", "job": "Air mattress", "bed": "Bringing an air mattress", "paid": 0},
     {"id": "p10", "name": "Carone", "key": "cam", "job": "Air mattress", "bed": "Bringing an air mattress", "paid": 0}
   ],
@@ -198,3 +204,79 @@ insert into public.trip_plans (year, doc) values (2027, $json${
   ]
 }$json$::jsonb)
 on conflict (year) do nothing;
+
+-- ---------------------------------------------------------------- league dues
+create table if not exists public.league_dues (
+  year          int not null,
+  member_key    text not null references public.members(key) on delete cascade,
+  claimed_at    timestamptz,           -- the member tapped "I paid"
+  confirmed_at  timestamptz,           -- the commish saw the money (= paid, with this date)
+  confirmed_by  text references public.members(key),
+  primary key (year, member_key)
+);
+alter table public.league_dues enable row level security;
+revoke all on public.league_dues from anon;
+grant select on public.league_dues to authenticated;
+drop policy if exists "members read dues" on public.league_dues;
+create policy "members read dues" on public.league_dues for select to authenticated using (public.my_key() is not null);
+-- changes only through the functions below
+
+-- a member says they paid: the commish gets a bell notice (kind 'dues', no email)
+create or replace function public.dues_claim(y int) returns void
+language plpgsql security definer set search_path = public as $$
+declare me text := public.my_key();
+begin
+  if me is null then raise exception 'Log in first'; end if;
+  insert into public.league_dues (year, member_key, claimed_at) values (y, me, now())
+  on conflict (year, member_key) do update set claimed_at = now() where league_dues.confirmed_at is null;
+  insert into public.notifications (member_key, kind, actor, body, emailed_at)
+  select m.key, 'dues', me, 'paid ' || y || ' dues. Check PayPal and confirm.', now()
+  from public.members m where m.is_commish and m.active and m.key <> me;
+end $$;
+
+-- take back an "I paid" that isn't confirmed yet
+create or replace function public.dues_unclaim(y int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.league_dues where year = y and member_key = public.my_key() and confirmed_at is null;
+end $$;
+
+-- the commish confirms (paid = true, dated now) or takes it back (paid = false); works without a claim too (cash)
+create or replace function public.dues_confirm(y int, who text, paid boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_commish() then raise exception 'Only the commish confirms dues'; end if;
+  if paid then
+    insert into public.league_dues (year, member_key, confirmed_at, confirmed_by) values (y, who, now(), public.my_key())
+    on conflict (year, member_key) do update set confirmed_at = now(), confirmed_by = public.my_key();
+    if who <> public.my_key() then
+      insert into public.notifications (member_key, kind, actor, body, emailed_at) values (who, 'dues', public.my_key(), 'confirmed your ' || y || ' dues. You’re paid up.', now());
+    end if;
+  else
+    update public.league_dues set confirmed_at = null, confirmed_by = null where year = y and member_key = who;
+    delete from public.league_dues where year = y and member_key = who and claimed_at is null;
+  end if;
+end $$;
+revoke all on function public.dues_claim(int), public.dues_unclaim(int), public.dues_confirm(int, text, boolean) from public, anon;
+grant execute on function public.dues_claim(int), public.dues_unclaim(int), public.dues_confirm(int, text, boolean) to authenticated;
+
+
+
+-- ---------------------------------------------------------------- T-shirt sizes (we usually make shirts)
+-- each member sets their own size for the year; the commish can set anyone's
+create table if not exists public.trip_shirts (
+  year        int not null,
+  member_key  text not null references public.members(key) on delete cascade,
+  size        text not null check (size in ('S', 'M', 'L', 'XL', '2XL', '3XL', '4XL')),
+  updated_at  timestamptz not null default now(),
+  primary key (year, member_key)
+);
+alter table public.trip_shirts enable row level security;
+revoke all on public.trip_shirts from anon;
+grant select, insert, update, delete on public.trip_shirts to authenticated;
+drop policy if exists "members read shirts" on public.trip_shirts;
+create policy "members read shirts" on public.trip_shirts for select to authenticated using (public.my_key() is not null);
+drop policy if exists "own shirt" on public.trip_shirts;
+create policy "own shirt" on public.trip_shirts for all to authenticated
+  using (member_key = public.my_key() or public.is_commish())
+  with check (member_key = public.my_key() or public.is_commish());

@@ -364,7 +364,7 @@ let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 const wanted = (n) => !(n.kind === 'rps' && String(n.body || '').startsWith('said:')) && PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'squid' ? `${base}/squid-game/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'squid' ? `${base}/squid-game/` : n.kind === 'dues' ? `${base}/draft/weekend/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 // RPS notices: a quick hit, not the play-by-play. The database writes the long
 // version; the bell boils it down by what kind of notice it is.
 
@@ -391,6 +391,7 @@ const text = (n) => {
   if (n.kind === 'reply') return `${who} replied to your comment: “${esc(n.body)}”`;
   if (n.kind === 'rps') return rpsText(n, who);
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
+  if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   return `${who}: ${esc(n.body)}`;

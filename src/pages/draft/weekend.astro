@@ -1,7 +1,7 @@
 ---
 // The Draft > Draft Weekend: the in-person draft trip (draft order, league dues, the house, schedule +
 // meals, supplies, who pays what, ideas). Members only, drawn in the browser by src/lib/draft-weekend.js
-// from Supabase (migration 032). Only the trip editors (Schilling + Coyne; table trip_editors) change it.
+// from Supabase (migration 035). Only the trip editors (Schilling + Coyne; table trip_editors) change it.
 import Base from '../../layouts/Base.astro';
 import DraftSwitch from '../../components/DraftSwitch.astro';
 import '../../styles/draft.css';
@@ -25,7 +25,7 @@ const avatars = Object.keys(files).map((f) => f.split('/').pop().replace('.svg',
         <button class="dw-btn dw-d dw-edit" id="dwEdit" hidden>Edit</button>
       </div>
       <div class="dw-ctl" id="dwCtl" hidden>
-        <div class="dw-seg dw-d" id="dwTabs"><span class="thumb"></span><button data-t="weekend" class="on">Weekend</button><button data-t="money">Money</button><button data-t="supplies">Supplies</button><button data-t="ideas">Ideas</button></div>
+        <div class="dw-seg dw-d" id="dwTabs"><span class="thumb"></span><button data-t="draft" class="on">The Draft</button><button data-t="weekend">The Weekend</button></div>
       </div>
       <div id="dwView"><div class="dw-empty">Loading…</div></div>
       <div class="dw-bar" id="dwBar" hidden></div>
