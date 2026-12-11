@@ -19,7 +19,7 @@ const TABS = ['draft', 'weekend', 'money'];
 const COMMISH = root.dataset.commish || '';
 const CROWN = '<svg class="dw-crown" viewBox="0 0 24 18" role="img" aria-label="Commish"><title>Commish</title><path d="M2.5 5.5 7.5 10 12 2.5 16.5 10l5-4.5-2 10h-15Z" fill="#f6c835" stroke="#333333" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="1.4" fill="#333333"/></svg>';
 const crown = (k) => k && k === COMMISH ? CROWN : '';
-const S = { shirts: [], dues: [], claims: [], rsvp: [], bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
+const S = { shirts: [], dues: [], claims: [], rsvp: [], guests: [], guestAdd: false, bring: [], bringEdit: false, size: '', tab: 'draft', me: null, editor: false, years: [], year: null, doc: null, stamp: null, by: null, edit: false, draft: null, dirty: false, warn: false, busy: false };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => { n = +n || 0; const r = Math.round(n * 100) / 100; return '$' + (Number.isInteger(r) ? r.toLocaleString('en-US') : r.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
@@ -311,24 +311,42 @@ function weekendTab(d) {
 
 // ---------- WHO'S COMING: every member says in / out (trip_rsvp); the editors can set anyone ----------
 const rsvpOf = (k) => S.rsvp.find((r) => r.member_key === k);
+// guests: the plan's (Coyne's sheet, no league key) + any a member added (trip_guests, migration 043); a sheet guest's in/out
+// lives in a trip_guests row with his name, made the first time someone sets him. No row / going null = hasn't said.
+const gkey = (n) => String(n || '').trim().toLowerCase();
+function guestList(d) {
+  const rows = S.guests.slice(), out = [];
+  for (const p of people(d).filter((p) => !p.key && p.name)) {
+    const i = rows.findIndex((r) => gkey(r.name) === gkey(p.name)), row = i >= 0 ? rows.splice(i, 1)[0] : null;
+    out.push({ name: p.name, sheet: true, row, going: row ? row.going : null });
+  }
+  for (const r of rows) out.push({ name: r.name, row: r, going: r.going });
+  return out;
+}
+const guestGoing = (d, name) => guestList(d).find((g) => gkey(g.name) === gkey(name))?.going;
 function crewCard(d) {
   const keys = Object.keys(NAMES()), me = S.me?.key;
   const nm = (k) => esc(cap(NAMES()[k]));
   const set = (k, cls = '') => S.editor && S.rsvpEdit && k !== me ? `<span class="dw-set ${cls}">${[['1', 'In'], ['0', 'Out'], ['', '?']].map(([v, t]) => `<button class="dw-lnk" data-rsvp="${k}" data-go="${v}">${t}</button>`).join('')}</span>` : '';
   const ins = keys.filter((k) => rsvpOf(k)?.going === true), outs = keys.filter((k) => rsvpOf(k)?.going === false);
   const unsure = keys.filter((k) => !rsvpOf(k));
-  const guests = people(d).filter((p) => !p.key && p.name);
+  const gs = guestList(d), gIn = gs.filter((g) => g.going === true), gOut = gs.filter((g) => g.going === false), gUn = gs.filter((g) => g.going == null);
+  const canG = (g) => S.editor || (g.row && g.row.added_by === me);
+  const gset = (g) => S.rsvpEdit && canG(g) ? `<span class="dw-set">${[['1', 'In'], ['0', 'Out'], ['', '?']].map(([v, t]) => `<button class="dw-lnk" data-gname="${esc(g.name)}" data-ggo="${v}">${t}</button>`).join('')}${g.row && !g.sheet ? `<button class="dw-lnk" data-gdel="${g.row.id}">Remove</button>` : ''}</span>` : '';
+  const gpill = (g) => `<span class="dw-rn">${esc(g.name)}<small class="dw-gt">Guest</small>${gset(g)}</span>`;
   const mine = me && keys.includes(me) ? rsvpOf(me) : undefined;
   const ask = me && keys.includes(me) ? `<div class="dw-you dw-rsvp"><span class="dw-k">${mine ? (mine.going ? 'You’re in' : 'You’re out') : 'Are you coming?'}</span>
     <div class="dw-rb2"><button class="dw-btn dw-d sm${mine?.going === true ? ' on' : ' ghost'}" data-rsvp="${me}" data-go="1">${mine?.going === true ? CHECK : ''}I’m in</button><button class="dw-btn dw-d sm${mine?.going === false ? ' on' : ' ghost'}" data-rsvp="${me}" data-go="0">Can’t make it</button></div></div>` : '';
   return `<div class="dw-card dw-crew">
-    ${h2(`${I_PEOPLE}Who’s coming <span class="dw-n">${ins.length + guests.length}</span>`, S.editor ? `<button class="dw-lnk" data-rsvpedit>${S.rsvpEdit ? 'Done' : 'Set for others'}</button>` : '')}
+    ${h2(`${I_PEOPLE}Who’s coming <span class="dw-n">${ins.length + gIn.length}</span>`, S.editor || gs.some((g) => g.row && g.row.added_by === me) ? `<button class="dw-lnk" data-rsvpedit>${S.rsvpEdit ? 'Done' : 'Set for others'}</button>` : '')}
     ${ask}
     <div class="dw-ppl">${ins.map((k) => `<div class="dw-p${k === me ? ' me' : ''}">${face(k, NAMES()[k])}<div><b>${nm(k)}${crown(k)}</b>${set(k)}</div></div>`).join('')}
-      ${guests.map((p) => `<div class="dw-p">${face('', p.name)}<div><b>${esc(p.name)}</b><span class="dw-job">Guest</span></div></div>`).join('')}</div>
-    ${!ins.length && !guests.length ? '<p class="dw-mute dw-pad">Nobody yet. Be the first.</p>' : ''}
-    ${unsure.length ? `<div class="dw-rl"><span class="dw-k">Haven’t said</span><div>${unsure.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}</div></div>` : ''}
-    ${outs.length ? `<div class="dw-rl out"><span class="dw-k">Can’t make it</span><div>${outs.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}</div></div>` : ''}
+      ${gIn.map((g) => `<div class="dw-p">${face('', g.name)}<div><b>${esc(g.name)}</b><span class="dw-job">Guest</span>${g.row && !g.sheet && NAMES()[g.row.added_by] ? `<span class="dw-gof">with ${esc(cap(NAMES()[g.row.added_by]))}</span>` : ''}${gset(g)}</div></div>`).join('')}</div>
+    ${!ins.length && !gIn.length ? '<p class="dw-mute dw-pad">Nobody yet. Be the first.</p>' : ''}
+    ${unsure.length || gUn.length ? `<div class="dw-rl"><span class="dw-k">Haven’t said</span><div>${unsure.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}${gUn.map(gpill).join('')}</div></div>` : ''}
+    ${outs.length || gOut.length ? `<div class="dw-rl out"><span class="dw-k">Can’t make it</span><div>${outs.map((k) => `<span class="dw-rn">${nm(k)}${set(k)}</span>`).join('')}${gOut.map(gpill).join('')}</div></div>` : ''}
+    ${me ? (S.guestAdd ? `<div class="dw-addgrab dw-gadd"><input data-guestin maxlength="40" placeholder="Guest’s name"><button class="dw-btn dw-d sm" data-guestsave>Add</button><button class="dw-lnk" data-guestadd>Cancel</button></div>`
+      : `<button class="dw-gplus" data-guestadd><span aria-hidden="true">+</span>Add a guest</button>`) : ''}
   </div>`;
 }
 
@@ -366,8 +384,8 @@ function bringCtx(d) {
 function bringSection(d) {
   const me = S.me?.key, keys = Object.keys(NAMES());
   const { folks, items, meals, mealName } = bringCtx(d);
-  const going = (f) => f.guest || rsvpOf(f.key)?.going === true;
-  const out = (f) => !f.guest && rsvpOf(f.key)?.going === false;
+  const going = (f) => (f.guest ? guestGoing(d, f.names[0]) : rsvpOf(f.key)?.going) === true;
+  const out = (f) => (f.guest ? guestGoing(d, f.names[0]) : rsvpOf(f.key)?.going) === false;
   const list = folks.map((f) => ({ f, it: items(f) }))
     .filter(({ f, it }) => f.id === me ? keys.includes(me) && !out(f) || it.length : going(f) || it.length)
     .sort((a, b) => (b.f.id === me) - (a.f.id === me) || String(a.f.names.find(Boolean)).localeCompare(String(b.f.names.find(Boolean))));
@@ -538,6 +556,10 @@ async function loadRsvp() {
   const { data } = await sb.from('trip_rsvp').select('member_key, going').eq('year', S.year);
   S.rsvp = data || [];
 }
+async function loadGuests() {
+  const { data } = await sb.from('trip_guests').select('id, name, going, added_by').eq('year', S.year).order('id');
+  S.guests = data || [];
+}
 async function loadBring() {
   const { data } = await sb.from('trip_bring').select('id, who, item, added_by').eq('year', S.year).order('id');
   S.bring = data || [];
@@ -558,7 +580,7 @@ async function loadYear(y) {
   const { data, error } = await sb.from('trip_plans').select('year, doc, updated_at, updated_by').eq('year', y).maybeSingle();
   if (error) throw error;
   S.year = y; S.doc = data?.doc || { year: y }; S.doc.year = S.doc.year || y; S.stamp = data?.updated_at || null; S.by = data?.updated_by || null;
-  S.size = ''; await Promise.all([loadClaims(), loadDues(), loadShirts(), loadRsvp(), loadBring()]);
+  S.size = ''; await Promise.all([loadClaims(), loadDues(), loadShirts(), loadRsvp(), loadGuests(), loadBring()]);
 }
 async function save(force) {
   if (S.busy) return;
@@ -625,6 +647,33 @@ root.addEventListener('click', async (e) => {
     if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
     await loadRsvp(); draw();
     toast(k === S.me?.key ? (go === '1' ? 'See you there' : 'Got it, you’re out') : 'Saved');
+    return;
+  }
+  if (t.dataset.guestadd !== undefined) { S.guestAdd = !S.guestAdd; draw(); if (S.guestAdd) root.querySelector('[data-guestin]')?.focus(); return; }
+  if (t.dataset.guestsave !== undefined) {
+    const inp = root.querySelector('[data-guestin]'), name = inp?.value.trim().replace(/\s+/g, ' ');
+    if (!name) { inp?.focus(); return; }
+    if (guestList(S.doc).some((g) => gkey(g.name) === gkey(name)) || Object.values(NAMES()).some((n) => gkey(n) === gkey(name))) { toast(`${name} is already on the list`); return; }
+    t.disabled = true;
+    const { error } = await sb.from('trip_guests').insert({ year: S.year, name, going: true });
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    S.guestAdd = false; await loadGuests(); draw(); toast(`${name} added`);
+    return;
+  }
+  if (t.dataset.gname !== undefined) {
+    const name = t.dataset.gname, v = t.dataset.ggo, going = v === '' ? null : v === '1';
+    const row = guestList(S.doc).find((g) => gkey(g.name) === gkey(name))?.row; t.disabled = true;
+    const { error } = row ? await sb.from('trip_guests').update({ going }).eq('id', row.id)
+      : await sb.from('trip_guests').insert({ year: S.year, name, going });
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    await loadGuests(); draw(); toast('Saved');
+    return;
+  }
+  if (t.dataset.gdel) {
+    t.disabled = true;
+    const { error } = await sb.from('trip_guests').delete().eq('id', t.dataset.gdel);
+    if (error) { t.disabled = false; toast('Couldn’t save: ' + error.message); return; }
+    await loadGuests(); draw(); toast('Removed');
     return;
   }
   if (t.dataset.bringedit !== undefined) { S.bringEdit = !S.bringEdit; draw(); return; }
@@ -715,6 +764,7 @@ root.addEventListener('change', async (e) => {
 root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); }
+  if (e.target.dataset?.guestin !== undefined) { e.preventDefault(); root.querySelector('[data-guestsave]')?.click(); }
   if (e.target.dataset?.bringin) { e.preventDefault(); e.target.nextElementSibling?.click(); }
 });
 addEventListener('beforeunload', (e) => { if (S.edit && S.dirty) { e.preventDefault(); e.returnValue = ''; } });

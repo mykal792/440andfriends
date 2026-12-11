@@ -22,12 +22,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .dsw{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;width:min(100%,380px);margin:0 auto 32px;background:#e4e4e4;border-radius:999px;padding:4px}
   .dsw a{position:relative;z-index:1;text-align:center;text-decoration:none;color:#333;border-radius:999px;padding:12px calc(14px - .04em) 12px 14px;font:400 13px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transition:color .25s}
   .dsw a.on{color:#fff}
-  .dsw-thumb{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333}
-  .dsw[data-on="weekend"] .dsw-thumb{left:50%}
-  .dsw.slide[data-on="weekend"] .dsw-thumb{animation:dsw-r .34s cubic-bezier(.3,1.2,.5,1)}
-  .dsw.slide[data-on="history"] .dsw-thumb{animation:dsw-l .34s cubic-bezier(.3,1.2,.5,1)}
-  @keyframes dsw-r{from{left:4px}to{left:50%}}
-  @keyframes dsw-l{from{left:50%}to{left:4px}}
+  /* the pill moves by transform (not left), so it slides on the compositor and stays smooth while the
+     heavier History page is still loading; no overshoot (it used to poke past the track's ends) */
+  .dsw-thumb{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333;will-change:transform}
+  .dsw[data-on="weekend"] .dsw-thumb{transform:translateX(100%)}
+  .dsw.slide[data-on="weekend"] .dsw-thumb{animation:dsw-r .32s cubic-bezier(.25,.8,.25,1) both}
+  .dsw.slide[data-on="history"] .dsw-thumb{animation:dsw-l .32s cubic-bezier(.25,.8,.25,1) both}
+  @keyframes dsw-r{from{transform:translateX(0)}to{transform:translateX(100%)}}
+  @keyframes dsw-l{from{transform:translateX(100%)}to{transform:translateX(0)}}
   @media (hover:hover){.dsw a:not(.on):hover{background:#e9fbf3}}
   @media (max-width:600px){.dsw{width:100%;margin-bottom:24px}}
   @media (prefers-reduced-motion:reduce){.dsw-thumb{animation:none!important}}

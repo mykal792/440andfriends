@@ -330,6 +330,13 @@
 .dw-rn{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:5px 12px;font:600 13px/1.2 var(--M);text-transform:uppercase;letter-spacing:.03em}
 .dw-rl.out .dw-rn{color:var(--mute)}
 .dw-rn .dw-set{margin:0 0 0 4px}
+.dw-gt{font:600 10px/1 var(--M);color:var(--mute);letter-spacing:.04em;margin-left:2px}
+.dw-gplus{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:0;border:0;background:none;font:600 13px/1 var(--M);text-transform:uppercase;letter-spacing:.03em;color:var(--ink);cursor:pointer}
+.dw-gplus span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);font:400 20px/1 var(--R);padding-top:2px}
+@media (hover:hover){.dw-gplus:hover span{background:var(--mint)}}
+.dw-addgrab.dw-gadd{margin:16px 0 0;align-items:center}
+.dw-p .dw-gof{display:block;margin-top:2px;font:12px/1.3 var(--M);color:var(--mute)}
+.dw-set{flex-wrap:wrap}
 @media (max-width:600px){.dw-rl{grid-template-columns:minmax(0,1fr);gap:6px}.dw-rsvp .dw-rb2{width:100%}.dw-rsvp .dw-btn{flex:1}}
 .dw-gh{margin:-4px 0 12px}
 .dw-addgrab{display:flex;gap:8px;margin:0 0 12px}

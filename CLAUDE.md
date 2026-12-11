@@ -489,7 +489,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   high in some rows). text-box trim does nothing on grid pills, don't rely on it there. Every (i) that shows grades ends with
   `GRADE_KEY` (draft-value.js: what green / yellow / red mean). Name links' hover = a rounded mint box a bit bigger than the name (Base.astro).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
-  from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
+  from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`;
+  the thumb slides by transform, no overshoot, and is kept out of the page cross-fade with `view-transition-name: dsw` in draft.css, so it doesn't jump).
   Members only, three tabs (#weekend / #money open one). THE DRAFT = the landing page: hero card (the page lockup's laptop + cans art,
   read from a hidden #dwArt copy, its 12 draft-board bars fill in one by one, 9 s loop, `.dw-pick`; "The 2027 draft" pill, the date big,
   time + house small; the flip clock sits midway: 40px above / between / below on desktop; phones = the owner's Header.svg, placed in its units
@@ -500,7 +501,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise; hidden as
   "Set in March" until an editor ticks Edit > "Show the draft order + dues", `orderOpen`), T-shirt sizes (pick + Submit, names grouped
   by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google / Apple Maps links), Who's coming
-  (names only; each member says in / out, `trip_rsvp` migration 041, editors "Set for others"; league names for members: Panty =
+  (names only; each member says in / out, `trip_rsvp` migration 041, editors "Set for others"; guests (not in the league) =
+  the plan's no-key people + any a member adds with "+ Add a guest" (`trip_guests`, migration 043, starts In; the adder or an editor sets
+  In / Out / ? or removes; a sheet guest hasn't said until someone sets him, matched by name); league names for members: Panty =
   Anthony, Spanier = Graham), WHO'S BRINGING WHAT (Up for grabs on top: open supplies + open meals nobody took, editors write in new
   ones; then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
   burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 042; editors "Add for others"); a job of

@@ -341,6 +341,11 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
    white (cross-document view transitions; browsers without them just load as before) */
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
+/* History | Draft Weekend switch: kept out of the page cross-fade, so the old page's pill doesn't ghost
+   over the new one while it slides (it looked like a jump) */
+.dsw{view-transition-name:dsw}
+::view-transition-old(dsw){display:none}
+::view-transition-new(dsw){animation:none}
 
 @media (max-width:600px){
   .dr-yseg button{flex:0 0 auto;padding:12px calc(14px - .05em) 12px 14px}
