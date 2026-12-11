@@ -59,10 +59,13 @@ function stateOf(m) {
 }
 const roundNo = (m) => { const l = m.rounds[m.rounds.length - 1]; return l && (!l.me || !l.opp) ? l.n : (l ? l.n + 1 : 1); };
 const daysLeft = (m) => 7 - (Date.now() - Date.parse(m.last)) / DAY;
+// a challenge the other guy hasn't answered yet: it expires (no result) instead of forfeiting
+const fresh = (m) => m.rounds.length === 1 && !(m.iStarted ? m.rounds[0].opp : m.rounds[0].me);
 function clock(m) {
   const left = daysLeft(m), d = Math.max(0, Math.ceil(left));
-  if (left <= 2) return `<span class="clock hot">${d === 1 ? '1 day' : d + ' days'} left to throw</span>`;
-  return `<span class="clock">${d} days left to throw</span>`;
+  const what = fresh(m) ? (m.iStarted ? ' left for him to answer' : ' left to answer') : ' left to throw';
+  if (left <= 2) return `<span class="clock hot">${d === 1 ? '1 day' : d + ' days'}${what}</span>`;
+  return `<span class="clock">${d} days${what}</span>`;
 }
 const canNudge = (m) => !m.nudged || Date.now() - Date.parse(m.nudged) >= DAY;
 
@@ -75,7 +78,7 @@ function card(m) {
     waiting: m.rounds.length === 1 && m.iStarted ? `You challenged ${o}` : `Round ${n} · you threw first`,
     'waiting-lead': `Round ${n} · ${o} throws first`,
   }[s];
-  const left = daysLeft(m), hot = left <= 2 ? `<span class="hot">${my ? 'You forfeit' : o + ' forfeits'} in ${Math.max(0, Math.ceil(left))}d</span>` : '';
+  const left = daysLeft(m), hot = left <= 2 ? `<span class="hot">${fresh(m) ? 'Expires' : my ? 'You forfeit' : o + ' forfeits'} in ${Math.max(0, Math.ceil(left))}d</span>` : '';
   const btn = my ? `<button class="btn d play" data-open="${m.id}">Throw</button>`
     : `<button class="btn d nudge" data-nudge="${m.id}" ${canNudge(m) ? '' : 'disabled'}>${canNudge(m) ? 'Nudge' : 'Nudged'}</button>`;
   return `<div class="gc ${my ? "go" : "their"}" data-open="${m.id}" role="button" tabindex="0">
@@ -123,7 +126,7 @@ function play() {
       Whoever answered throws first next round, so it goes back and forth. Ties replay. First to 2, 3 or 4 round wins takes the match.
       The big numbers on a card are round wins.<br><br>
       <b>Alerts.</b> Site bell: challenged, your turn, match over, nudges (one nudge a day per match).
-      One email if a throw has sat for 5 days. After 7 days with no throw, the guy who was waiting wins by forfeit.<br><br>
+      One email if a throw has sat for 5 days. A challenge nobody answers in 7 days just goes away (no result). Once a match has started, 7 days with no throw and the guy who was waiting wins by forfeit.<br><br>
       <b>Public matches.</b> Flip a match to Public when it's settling something (a tie in the Dot Pot, a bet). The whole league gets a bell notice,
       it shows under Live for the league, and anyone can tap in and watch it round by round. A throw stays hidden until it's answered.
       Everything else stays between the two of you until it's over; then anyone can tap a result to see the throws.</div></details>

@@ -158,7 +158,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/pages/rps.astro` + `src/lib/rps.js` + `src/styles/rps.css` — Rock Paper Scissors
   (migration 018: rps_matches/rps_rounds, throws only via rps_throw/rps_challenge/rps_nudge,
   read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
-  7-day forfeit). Bell notices are kind 'rps'. Home "What's new" shows a "Your turn" reminder
+  7-day forfeit; migration 040: a challenge never answered (no throw from the other guy) is deleted after 7 days instead, no result,
+  and old forfeits like that were cleared). Bell notices are kind 'rps'. Home "What's new" shows a "Your turn" reminder
   (key 'r'); `/rps/#m-<id>` opens that match. Hand art: `src/components/rps/`.
   Match pop-up: the face row, the rounds and the reveal share one column grid (`--side`/`--mid` on .sh), so each hand sits
   under the face that threw it; round results are symbols only (the owner's check/X from updates/icons.js, `MARK`; tie = on a
