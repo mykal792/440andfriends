@@ -125,7 +125,7 @@ if (shellParent) {
 .s4-mp-x{flex:none;width:28px;height:28px;border-radius:50%;border:0;padding:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center}
 .s4-mp-x svg{width:11px;height:11px}
 
-/* minimized: the bar rolls into a circle (radio icon, or the team's face), tap it to open again */
+/* minimized: the bar rolls into a circle with the radio icon (owner: never the face), tap it to open again */
 .s4-mp>:not(.s4-mp-ball){transition:opacity .2s .18s}
 .s4-mp-mn{flex:none;width:28px;height:28px;margin-left:-4px;border-radius:50%;border:0;padding:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center}
 .s4-mp-mn svg{width:12px;height:12px}
@@ -134,8 +134,6 @@ if (shellParent) {
   display:grid;place-items:center;opacity:0;pointer-events:none;transform:rotate(200deg) scale(.6);transition:opacity .2s,transform .5s cubic-bezier(.3,1.3,.5,1)}
 .s4-mp-ball>*{grid-area:1/1}
 .s4-mp-ball svg{width:28px;height:28px}
-.s4-mp-ball img{width:46px;height:46px;border-radius:50%;display:none}
-.s4-mp-ball.face img{display:block}.s4-mp-ball.face svg{display:none}
 .s4-mp.s4-mp-min{width:var(--mph,58px)!important;padding:0;overflow:visible}
 .s4-mp.s4-mp-min>:not(.s4-mp-ball){opacity:0;pointer-events:none;transition:opacity .12s}
 .s4-mp.s4-mp-min .s4-mp-ball{opacity:1;pointer-events:auto;transform:none;transition:opacity .15s .22s,transform .55s .12s cubic-bezier(.3,1.3,.5,1)}
@@ -170,7 +168,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
   const el = document.createElement('div');
   el.className = 's4-mp'; el.hidden = true;
   el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Team song player');
-  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><span class="s4-mp-rb" aria-hidden="true">${RADIO}</span><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-mn" aria-label="Minimize player">${MIN}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button><button type="button" class="s4-mp-ball" aria-label="Open player" tabindex="-1">${RADIO}<img alt="" width="46" height="46"></button>`;
+  el.innerHTML = `<a class="s4-mp-av" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44"></a><span class="s4-mp-rb" aria-hidden="true">${RADIO}</span><div class="s4-mp-tx"><a class="s4-mp-nm"><span class="s4-mp-tag">Radio</span><b></b></a><span class="s4-mp-sg"></span><span class="s4-mp-bar" role="slider" aria-label="Song position" tabindex="-1"><i></i></span></div><button type="button" class="s4-mp-pp" aria-label="Play">${PLAY}</button><button type="button" class="s4-mp-nx" aria-label="Next song">${NEXT}</button><button type="button" class="s4-mp-mn" aria-label="Minimize player">${MIN}</button><button type="button" class="s4-mp-x" aria-label="Close player">${X}</button><button type="button" class="s4-mp-ball" aria-label="Open player" tabindex="-1">${RADIO}</button>`;
   document.body.append(el);
   const av = el.querySelector('.s4-mp-av'), img = av.querySelector('img'), nm = el.querySelector('.s4-mp-nm'), sg = el.querySelector('.s4-mp-sg');
   const bar = el.querySelector('.s4-mp-bar'), fill = bar.querySelector('i'), pp = el.querySelector('.s4-mp-pp');
@@ -218,8 +216,6 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     }
     el.classList.toggle('s4-mp-r', !!st.radio);
     el.classList.toggle('s4-mp-on', !!st.playing);
-    ball.classList.toggle('face', !st.radio);
-    if (!st.radio && st.who) { const u = DATA_URL + 'avatars/' + encodeURIComponent(st.who) + '.svg'; const bi = ball.querySelector('img'); if (bi.getAttribute('src') !== u) bi.src = u; }
     ball.setAttribute('aria-label', (st.radio ? 'Open 440 Radio' : 'Open player') + (st.playing ? ' (playing)' : ''));
     el.setAttribute('aria-label', st.radio ? '440 Radio' : 'Team song player');
     if (st.playing !== isOn) { isOn = st.playing; pp.innerHTML = isOn ? PAUSE : PLAY; pp.setAttribute('aria-label', isOn ? 'Pause' : 'Play'); }
