@@ -28,6 +28,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   MENU) and the drop-down menu panel. Logo folds to the flag on scroll.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
+  No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
   Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 6.
   A short last row is fine (left-aligned, like a phone home screen).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
@@ -461,6 +462,23 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
   where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
+- `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
+  from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
+  Members only, three tabs (#weekend / #money open one): THE DRAFT = flip-clock countdown to draft night, the draft order with each
+  team's league dues on the right of its row (own row: Pay $X = PayPal link, amount added to a paypal.me link, + "I paid"; the commish
+  gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise), T-shirt sizes
+  (pick + Submit, names grouped by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google /
+  Apple Maps links), Who's coming (league names for members: Panty = Anthony, Spanier = Graham), Schedule by day (calendar icon), Bring
+  your own, Supplies (Up for grabs / Still need / Packed), notes. MONEY = the trip's cost split (house, supplies, food) + who's paid.
+  Up for grabs: editors tick "Up for grabs" on a meal or supply in Edit; a member takes it with one tap (`trip_claims`, one taker
+  each; the taker or an editor lets it go). Plan = one JSON doc per year in Supabase `trip_plans` (migration 035; also trip_editors,
+  is_trip_editor(), trip_claims, league_dues + dues_claim/dues_unclaim/dues_confirm, trip_shirts). Editors (Schilling, Coyne; the
+  commish adds more in trip_editors) get Edit: the open tab becomes a form, Save writes the doc (warns if someone saved in between),
+  "Start <next year>" copies the plan forward. No ideas box (owner: removed).
+  Flip clock = the owner's split-flap kickoff clock (`src/lib/flip-clock.js` + `src/styles/flip-clock.css`: a card per digit so nothing
+  shifts, days get 3 cards when needed, labels in Laro Soft Bold `public/fonts/laro-soft-bold.woff2`). Meant for the home page too:
+  owner's plan = home page stages (in-season live > playoffs bracket wk 16 > championship wk 17 > champion homage ~a month >
+  off-season with the draft countdown + draft order (set in March) > preseason).
 - `src/pages/constitution.astro` + `src/data/constitution.js` (the owner's words, verbatim from Wix, Wix typos kept until
   he says otherwise; `season` = the year being signed) + `src/lib/constitution.js` + `src/styles/constitution.css` —
   Constitution: the owner's scripted title (`src/components/constitution-art/title.svg`), "N of 12 signed" pill, search box,
@@ -511,12 +529,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
   pencil). Player = the owner's comp (Media Player Comp_1, Dec 2026): dark #58595b card, cover with shadow (mint/gray mic, "440 PODCAST",
   episode number in a gray circle), charcoal NEW/LATEST pill with mint italic text, white Rotundo, sound bars right (iPad/desktop) that follow
-  the episode's loudness: `podcast_peaks` (035; 10 bytes a second, base64) worked out in the host's browser at upload (`peaksOf`), old ones via
+  the episode's loudness: `podcast_peaks` (036; 10 bytes a second, base64) worked out in the host's browser at upload (`peaksOf`), old ones via
   gear > Build sound lines (reads the R2 file, needs GET in the bucket's CORS); bar i = loudness around the playhead; no peaks = bars just bob.
   Mint football knob on a charcoal/light-gray bar, elapsed | total, 15/30 arcs. NO speed control (owner). Phones: small cover, tag + hosts
   (small faces, one line) beside it, title full width under. Under the controls: a heart that rolls out heart/fire/laugh/up/down
   (`podcast_reactions`, one per member per episode) + Comments fold (`podcast_comments`).
-  Migration 035: `plays` (every start of an episode counts once per page visit, `podcast_play()`; old Wix numbers set by hand),
+  Migration 036: `plays` (every start of an episode counts once per page visit, `podcast_play()`; old Wix numbers set by hand),
   comments, reactions, `podcast_talk()` counts for everyone, call-in questions (`podcast_questions`: a member records up to 2 min in the
   browser, MediaRecorder -> r2-file kind 'question' -> 440-podcast bucket podcast/questions/; hosts get a bell kind 'podcast-q' and a
   Call-in inbox on the page (#inbox): play, mark used, delete). Rows: hover = charcoal bar round the whole row, mint number + play;

@@ -11,6 +11,7 @@
 // history/drafts.json, so each finished season joins on its own.
 import Base from '../../layouts/Base.astro';
 import DraftFolders from '../../components/DraftFolders.astro';
+import DraftSwitch from '../../components/DraftSwitch.astro';
 import { clipBox } from '../../lib/svg-box.js';
 import { draftHome, firstPicks, POS_ORDER, POS_NAME, POS_COLOR, posLabel } from '../../lib/draft-page.js';
 import { avatarSvg } from '../../lib/avatars.js';
@@ -95,6 +96,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
 <Base title="The Draft">
   <div class="dr">
     <div class="dr-hero"><h1>The Draft</h1><span class="dr-hero-art" aria-hidden="true" set:html={laptop} /></div>
+    <DraftSwitch active="history" />
 
     <section class="dr-sec">
       <h2 class="dr-lbl">Results by year</h2>

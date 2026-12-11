@@ -1,4 +1,4 @@
--- 035: the podcast gets play counts, comments, reactions and call-in questions. Run after 031. Running it again is harmless.
+-- 036: the podcast gets play counts, comments, reactions and call-in questions. Run after 031. Running it again is harmless.
 
 -- ---------------------------------------------------------------- play counts ---
 -- every press of play on an episode counts (not unique listeners); old Wix numbers are set by hand

@@ -75,7 +75,7 @@ async function load() {
   const [eps, ls, tk, hs, rx] = await Promise.all([
     sb.from('podcast_episodes').select('*').order('published_at', { ascending: false }),
     ME ? sb.from('podcast_listens').select('episode_id, pos_s, done').eq('member_key', ME.key) : { data: [] },
-    sb.rpc('podcast_talk'),     // migration 035; until it runs, no counts
+    sb.rpc('podcast_talk'),     // migration 036; until it runs, no counts
     ME ? sb.rpc('podcast_is_host') : { data: false },
     ME ? sb.from('podcast_reactions').select('episode_id, member_key, reaction') : { data: [] },
   ]);

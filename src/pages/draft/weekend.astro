@@ -1,0 +1,41 @@
+---
+// The Draft > Draft Weekend: the in-person draft trip (draft order, league dues, the house, schedule +
+// meals, supplies, who pays what, ideas). Members only, drawn in the browser by src/lib/draft-weekend.js
+// from Supabase (migration 035). Only the trip editors (Schilling + Coyne; table trip_editors) change it.
+import Base from '../../layouts/Base.astro';
+import DraftSwitch from '../../components/DraftSwitch.astro';
+import '../../styles/draft.css';
+import '../../styles/draft-weekend.css';
+import '../../styles/flip-clock.css';
+import laptop from '../../components/draft-art/laptop.svg?raw';
+import { DUES } from '../../data/league.js';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const files = import.meta.glob('../../data/live/avatars/*.svg', { eager: true, query: '?url', import: 'default' });
+const avatars = Object.keys(files).map((f) => f.split('/').pop().replace('.svg', ''));
+---
+<Base title="Draft Weekend">
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-bold.woff2) format('woff2');font-weight:700;font-display:swap}`}></style>
+  <div class="dr">
+    <div class="dr-hero"><span class="dr-h1">The Draft</span><span class="dr-hero-art" aria-hidden="true" set:html={laptop} /></div>
+    <DraftSwitch active="weekend" />
+    <div class="dw" id="dw" data-base={base} data-avatars={JSON.stringify(avatars)} data-dues={DUES?.now?.dues || 0}>
+      <div class="dw-top">
+        <div class="dw-ttl">
+          <h1 class="dw-d" id="dwTitle">Draft Weekend</h1>
+          <p class="dw-sub" id="dwSub"></p>
+        </div>
+        <button class="dw-btn dw-d dw-edit" id="dwEdit" hidden>Edit</button>
+      </div>
+      <div class="dw-ctl" id="dwCtl" hidden>
+        <div class="dw-seg dw-d" id="dwTabs"><span class="thumb"></span><button data-t="draft" class="on">The Draft</button><button data-t="weekend">The Weekend</button><button data-t="money">Money</button></div>
+      </div>
+      <div id="dwView"><div class="dw-empty">Loading…</div></div>
+      <div class="dw-bar" id="dwBar" hidden></div>
+      <div class="dw-toast" id="dwToast" role="status"></div>
+    </div>
+  </div>
+</Base>
+
+<script>
+import '../../lib/draft-weekend.js';
+</script>
