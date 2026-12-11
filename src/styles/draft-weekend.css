@@ -389,17 +389,20 @@
 .dw-pick{transform-box:fill-box;transform-origin:left center;animation:dwPick 9s calc(var(--i) * .32s) infinite both}
 @keyframes dwPick{0%{transform:scaleX(0)}4%,88%{transform:scaleX(1)}96%,100%{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.dw-pick{animation:none}}
-/* phones: a small laptop beside the words (one row, like desktop), same 24px above, between and below */
+/* phones (owner's mock, Dec 2026): a wide pill across the top, then the laptop beside the date (weekday on its own
+   line), time + house small caps under it, then the clock; 20px between the parts, 24px to the card edges */
 @media (max-width:700px){
-  .dw-hero2{padding:24px 12px}
-  .dw-hrow{gap:14px}
-  .dw-hart{width:96px}
-  .dw-kick{font-size:10px;padding:4px calc(9px - .05em) 4px 9px}
-  .dw-hero2 .dw-when{margin:7px 0 0;font-size:clamp(17px,5.3vw,22px);line-height:1.08}
-  .dw-hsub{margin-top:4px;font-size:13px}
+  .dw-hero2{padding:24px 14px}
+  .dw-hrow{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-areas:"kick kick" "art when" "art sub";column-gap:12px;row-gap:0;align-items:center}
+  .dw-htx{display:contents}
+  .dw-kick{grid-area:kick;display:block;text-align:center;margin-bottom:20px;font-size:clamp(18px,6.4vw,26px);padding:12px calc(14px - .05em) 12px 14px}
+  .dw-hart{grid-area:art;width:100%;align-self:center}
+  .dw-hero2 .dw-when{grid-area:when;align-self:end;margin:0;font-size:clamp(20px,6.5vw,30px);line-height:1}
+  .dw-md{white-space:nowrap}
   .dw-wd{display:block}.dw-wd i{display:none}
-  .dw-hero2 .dw-when{font-size:clamp(20px,6.2vw,26px)}
-  .dw-hero2 .dw-units{margin-top:24px}
+  .dw-hsub{grid-area:sub;align-self:start;margin-top:6px;font-size:12px;line-height:1.25;text-transform:uppercase;letter-spacing:.02em;color:var(--ink);font-weight:500}
+  .dw-hero2 .dw-units{margin-top:22px}
+}
 }
 
 /* quick hits: Where + You side by side, under the clock */

@@ -492,8 +492,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
   Members only, three tabs (#weekend / #money open one). THE DRAFT = the landing page: hero card (the page lockup's laptop + cans art,
   read from a hidden #dwArt copy, its 12 draft-board bars fill in one by one, 9 s loop, `.dw-pick`; "The 2027 draft" pill, the date big,
-  time + house small; the flip clock sits midway: 40px above / between / below on desktop, 24px phones; phones keep art beside the words,
-  weekday on its own line), then two quick hits: WHERE (house, address, dates, doors open, Directions + "The weekend" button) and YOU
+  time + house small; the flip clock sits midway: 40px above / between / below on desktop; phones = the owner's mock: a wide pill across the top,
+  then the laptop (40%) beside the date (weekday on its own line), time + house in small caps under it), then two quick hits: WHERE (house, address, dates, doors open, Directions + "The weekend" button) and YOU
   (Coming? in/out buttons, what you're bringing, your share; buttons jump to the tab, `data-jump`), then the draft order with each
   team's league dues on the right of its row (own row: Pay $X = PayPal link, amount added to a paypal.me link, + "I paid"; the commish
   gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise; hidden as
