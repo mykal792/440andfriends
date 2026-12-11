@@ -13,7 +13,7 @@ type Pick = { pick: number; round: number; manager: string | null; player: strin
   g?: number; vorp?: number; exp?: number; dvs?: number; adj?: number };
 type DSeason = { season: number; picks: Pick[] };
 
-import { pickGrade, posRanks, gradeTone, seasonGrades } from './draft-value.js';
+import { pickGrade, posRanks, gradeTone, seasonGrades, GRADE_KEY } from './draft-value.js';
 import { I_PATH } from './info-mark.js';
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
@@ -39,8 +39,8 @@ const MEDAL: Record<number, string> = { 1: '#f6c835', 2: '#e2e2e2', 3: '#cd905e'
 // a long name that won't fit beside the grade: first initial + last name ("C. McCaffrey")
 const shortName = (n: string) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
 // the (i) note on Best / Worst Draft Picks
-const INFO_BEST = `<b>How picks are graded</b><p>How much he outscored a replacement player at his position, compared with what that draft slot usually brings in this league.</p><p><b>50</b> = what the slot usually brings. <b>100</b> = the best pick in league history.</p><p>RB9 &rarr; RB1 = drafted as the 9th RB, finished 1st.</p>`;
-const INFO_WORST = `<b>How picks are graded</b><p>Same 0 to 100 grade. <b>50</b> = what the slot usually brings. <b>0</b> = the worst pick in league history.</p><p>Games missed hurt don't count against him. Players with 4+ games only.</p><p>WR9 &rarr; WR27 = drafted as the 9th WR, finished 27th.</p>`;
+const INFO_BEST = `<b>How picks are graded</b><p>How much he outscored a replacement player at his position, compared with what that draft slot usually brings in this league.</p><p><b>50</b> = what the slot usually brings. <b>100</b> = the best pick in league history.</p><p>RB9 &rarr; RB1 = drafted as the 9th RB, finished 1st.</p>${GRADE_KEY}`;
+const INFO_WORST = `<b>How picks are graded</b><p>Same 0 to 100 grade. <b>50</b> = what the slot usually brings. <b>0</b> = the worst pick in league history.</p><p>Games missed hurt don't count against him. Players with 4+ games only.</p><p>WR9 &rarr; WR27 = drafted as the 9th WR, finished 27th.</p>${GRADE_KEY}`;
 const info = (k: string, html: string) => `<button type="button" class="dp-info" aria-label="What this means" aria-expanded="false" aria-controls="dp-tip-${k}"><svg viewBox="0 0 10 10" aria-hidden="true">${I_PATH}</svg></button><div class="dp-tip" id="dp-tip-${k}" role="note" hidden>${html}</div>`;
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -124,6 +124,9 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   // where each of his drafts ranked in the league that season (#1 = the best draft that year)
   const seasonRank = (y: number) => { const t = SG.totals.filter((x: { year: number }) => x.year === y).sort((a: { grade: number }, b: { grade: number }) => b.grade - a.grade);
     return { r: t.findIndex((x: { who: string }) => x.who === who) + 1, n: t.length }; };
+  // the seasons his draft was the league's best (#1 of the year), for the Draft Scores callout
+  const no1Years = myScores.filter((x) => seasonRank(x.y).r === 1).map((x) => x.y).sort((a, b) => a - b);
+  const bestRank = myScores.reduce<{ r: number; y: number } | null>((a, x) => { const r = seasonRank(x.y).r; return !a || r < a.r || (r === a.r && x.y > a.y) ? { r, y: x.y } : a; }, null);
   const bestScore = myScores.length ? myScores.reduce((a, x) => (x.g > a.g || (x.g === a.g && x.y > a.y) ? x : a)) : null;
 
   // most drafted player, most drafted NFL team, medalists
@@ -185,8 +188,11 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <h2 class="dp-sec">DRAFT SCORES</h2>
       <div class="dp-card dp-scores">
         <div class="dp-schd"><h3>BY SEASON</h3><span class="dp-tsw dp-sort" role="group" aria-label="Sort by"><i class="dp-tswk" aria-hidden="true"></i><button type="button" data-v="year" aria-pressed="true">YEAR</button><button type="button" data-v="score" aria-pressed="false">SCORE</button></span></div>
+        <div class="dp-sc1${no1Years.length ? '' : ' none'}"><span class="dp-sc1n">#1</span><p>${no1Years.length
+          ? `<b>Best draft in the league ${no1Years.length === 1 ? 'once' : `${no1Years.length} times`}</b><span class="dp-sc1y">${no1Years.map((y) => `<i>${y}</i>`).join('')}</span>`
+          : `<b>Never the league's best draft yet</b><span class="dp-sc1t">Closest: #${bestRank!.r} in ${bestRank!.y}</span>`}</p></div>
         <ol class="dp-sclist" style="--rows:${Math.ceil(myScores.length / 2)}">${myScores.map((x) => { const k = seasonRank(x.y);
-          return `<li data-y="${x.y}" data-g="${x.g}"><b class="dp-scy">${x.y}</b>${MEDAL[finish[x.y]] ? `<i class="dp-scm" style="background:${MEDAL[finish[x.y]]}"></i>` : '<i class="dp-scm"></i>'}<span class="dp-scbar"><span class="${gradeTone(x.g)}" style="width:${Math.max(3, x.g)}%"></span></span><small class="dp-scr">#${k.r} of ${k.n}</small><em class="dp-grade ${gradeTone(x.g)}">${x.g}</em></li>`; }).join('')}</ol>
+          return `<li data-y="${x.y}" data-g="${x.g}"><b class="dp-scy">${x.y}</b>${MEDAL[finish[x.y]] ? `<i class="dp-scm" style="background:${MEDAL[finish[x.y]]}"></i>` : '<i class="dp-scm"></i>'}<span class="dp-scbar"><span class="${gradeTone(x.g)}" style="width:${Math.max(3, x.g)}%"></span></span><small class="dp-scr${k.r === 1 ? ' top' : ''}">#${k.r} of ${k.n}</small><em class="dp-grade ${gradeTone(x.g)}">${x.g}</em></li>`; }).join('')}</ol>
         ${myScores.length > 5 ? more('scores', `All ${myScores.length} seasons`, 'Last 5') : ''}
       </div>
     </section>` : ''}
