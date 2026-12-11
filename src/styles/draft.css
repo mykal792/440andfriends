@@ -197,10 +197,10 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-picks li{grid-template-columns:34px 28px minmax(0,1fr) auto;column-gap:8px;row-gap:4px}
   .dr-face-pk{width:28px}
   .dr-picks .dr-pos{width:34px;height:19px;font-size:9px}
-  .dr-picks .dr-who{gap:3px}
-  .dr-picks .dr-who b{font-size:12.5px}
-  .dr-picks .dr-who small{font-size:10px}
-  .dr-picks .dr-mv{font-size:10px}
+  .dr-picks .dr-who{gap:3px;padding-right:8px}   /* owner: room before the RB9 -> RB1 note */
+  .dr-picks .dr-who b{font-size:12px;letter-spacing:.02em}
+  .dr-picks .dr-who small{font-size:9.5px;letter-spacing:.02em}
+  .dr-picks .dr-mv{font-size:9.5px;letter-spacing:.02em}
   .dr-picks .dr-grade{min-width:38px;height:22px;font-size:11.5px}
   .dr-rounds{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
   .dr-round{border-radius:20px}
