@@ -219,6 +219,6 @@
    heights). Where text-box works, the line is cut to cap height + baseline, so the grid centers the letters themselves
    and the old per-size padding nudges are dropped. */
 @supports (text-box:trim-both cap alphabetic){
-  .dp-pill,.dp-grade,.dp-gbig,.dp-sc1n,.dp-sc1y i,.dp-more,.dp-tsw button{text-box:trim-both cap alphabetic}
+  .dp-sc1y i,.dp-more,.dp-tsw button{text-box:trim-both cap alphabetic}
   html .dp-pill,html .dp-grade{padding-top:0!important;padding-bottom:0!important}
 }

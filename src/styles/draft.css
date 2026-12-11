@@ -93,7 +93,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-yr{font:400 13px/1 var(--M);color:var(--mute)!important}
 @media (hover:hover){.dr-yr:hover{background:var(--mintp);color:var(--ink)!important;border-radius:4px}}
 .dr-pos{display:inline-grid;place-items:center;width:40px;height:22px;border-radius:999px;color:#fff;font:400 10.5px/1 var(--R);letter-spacing:.06em;padding-left:.06em;box-sizing:border-box}
-@supports (text-box:trim-both cap alphabetic){.dr-pos,.dr-grade{text-box:trim-both cap alphabetic}}
+/* no text-box here: see pill-snap.js */
 .dr-grade{display:grid;place-items:center;min-width:46px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:999px;font:400 13px/1 var(--R);font-style:normal;letter-spacing:.04em;padding-left:calc(8px + .04em);color:var(--ink)}
 .dr-grade.up{background:var(--mint)}.dr-grade.mid{background:#f6c835}.dr-grade.dn{background:var(--loss)}
 
