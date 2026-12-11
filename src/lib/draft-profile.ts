@@ -14,10 +14,6 @@ type Pick = { pick: number; round: number; manager: string | null; player: strin
 type DSeason = { season: number; picks: Pick[] };
 
 import { pickGrade, posRanks, gradeTone, seasonGrades } from './draft-value.js';
-// the league's trophy-shelf cups (the Payouts pop-up's), year written on the plate
-import cup1 from '../components/icons/trophy-1.svg?raw';
-import cup2 from '../components/icons/trophy-2.svg?raw';
-import cup3 from '../components/icons/trophy-3.svg?raw';
 import { I_PATH } from './info-mark.js';
 export const POS_COLOR: Record<string, string> = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const STAR_D = 'M9.03,2.91l.96,2.96c.07.21.27.36.49.36h3.11c.5,0,.71.64.31.94l-2.52,1.83c-.18.13-.26.37-.19.58l.96,2.96c.16.48-.39.88-.8.58l-2.52-1.83c-.18-.13-.43-.13-.61,0l-2.52,1.83c-.41.3-.96-.1-.8-.58l.96-2.96c.07-.21,0-.45-.19-.58l-2.52-1.83c-.41-.3-.2-.94.31-.94h3.11c.23,0,.42-.14.49-.36l.96-2.96c.16-.48.83-.48.99,0Z';
@@ -40,12 +36,6 @@ const NFL_CITY: Record<string, string> = {
   TB: 'Tampa Bay', TEN: 'Tennessee', WAS: 'Washington',
 };
 const MEDAL: Record<number, string> = { 1: '#f6c835', 2: '#e2e2e2', 3: '#cd905e' };
-// the trophy in a year's box for a 1st / 2nd / 3rd place finish: the league's gold / silver / bronze cup
-// (the Payouts pop-up's art), with the year on its plate
-const CUPS: Record<number, string> = { 1: cup1, 2: cup2, 3: cup3 };
-const trophy = (place: number, year: number) => CUPS[place]
-  ? CUPS[place].replace(/<\?xml[^>]*>/, '').replace('<svg ', `<svg class="dp-troph dp-cup${place}" role="img" aria-label="${ord(place)} place" `).replace(/>YEAR</, `>${year}<`)
-  : '';
 // a long name that won't fit beside the grade: first initial + last name ("C. McCaffrey")
 const shortName = (n: string) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
 // the (i) note on Best / Worst Draft Picks
@@ -171,12 +161,12 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   el.innerHTML = `
     <h2 class="dp-sec">DRAFT STATS</h2>
     <div class="dp-stats">
-      ${rankCard}
-      ${top ? card('MOST DRAFTED', posPill(top[1].pos), `<b class="dp-name">${esc(top[0])}</b>`, `${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}`, ' dp-most') : card('MOST DRAFTED', '', '-', '', ' dp-most')}
       ${avgScore != null
         ? card('DRAFT SCORE', '', `<div class="dp-num"><span class="dp-gbig ${gradeTone(avgScore)}">${avgScore}</span></div>`, `Average of ${myScores.length} draft${myScores.length > 1 ? 's' : ''}<br>Best: ${bestScore!.y} &middot; ${bestScore!.g}`, ' dp-scorec')
         : card('DRAFT SCORE', '', '<div class="dp-num"><span>-</span></div>', 'After his first season', ' dp-scorec')}
-      ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`) : card('MOST DRAFTED TEAM', '', '-', '')}
+      ${rankCard}
+      ${top ? card('MOST DRAFTED', posPill(top[1].pos), `<b class="dp-name">${esc(top[0])}</b>`, `${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}`, ' dp-most') : card('MOST DRAFTED', '', '-', '', ' dp-most')}
+      ${fav ? card('MOST DRAFTED TEAM', `<span class="dp-city">${esc(teamCity[fav[0]] || '')}</span>`, `<div class="dp-num dp-team"><span>${esc(fav[0]).toUpperCase()}</span></div>`, `${fav[1]} players drafted`, ' dp-teamc') : card('MOST DRAFTED TEAM', '', '-', '', ' dp-teamc')}
     </div>
     ${lists.length > 1 ? `<div class="dp-pos" role="group" aria-label="Best and worst picks at"><span class="dp-posk" aria-hidden="true"></span>${lists.map((l, i) =>
       `<button type="button" data-pos="${l.pos}" aria-pressed="${i === 0}" style="--pc:${l.pos === 'ALL' ? '#333' : POS_COLOR[l.pos]}">${l.pos === 'DEF' ? 'DST' : l.pos}</button>`).join('')}</div>` : ''}
@@ -209,8 +199,8 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   };
   // the year's picks: the rows are filled in place (same elements), and the drawer's scroll is held
   // where it was, so switching years never moves the page
-  box.innerHTML = `<div class="dp-yhd"><b></b><span></span><div class="dp-sg" hidden><small>DRAFT SCORE</small><strong class="dp-grade"></strong></div><em hidden>IN PROGRESS</em></div><span class="dp-trw"></span>
-      <div class="dp-colhd"><span></span><span>PLAYER</span><span>POS</span><span><span class="tm">TEAM</span><span class="sc">SCORE</span></span></div><ol class="dp-picks"></ol>`;
+  box.innerHTML = `<div class="dp-yhd"><b></b><span></span><div class="dp-sg" hidden><small>DRAFT SCORE</small><strong class="dp-grade"></strong></div><em hidden>IN PROGRESS</em></div>
+      <div class="dp-colhd"><span></span><span>PLAYER</span><span class="dp-ymv"></span><span>POS</span><span><span class="tm">TEAM</span><span class="sc">SCORE</span></span></div><ol class="dp-picks"></ol>`;
   // Team | Score: the last column shows the NFL team or each pick's 0-100 grade (the same switch as the year pages, kept per device)
   const tsw = el.querySelector<HTMLElement>('.dp-tsw')!, tknob = tsw.querySelector<HTMLElement>('.dp-tswk')!, tbs = Array.from(tsw.querySelectorAll<HTMLElement>('button'));
   const setShow = (v: string, slide: boolean) => {
@@ -244,15 +234,13 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     (box.querySelector('.dp-yhd b') as HTMLElement).textContent = String(y);
     (box.querySelector('.dp-yhd span') as HTMLElement).textContent = ord(s.mine[0].pick).toUpperCase() + ' PICK';
     (box.querySelector('.dp-yhd em') as HTMLElement).hidden = !!finished[y];
-    const tr = trophy(finish[y], y);
     const sg = SG.grade(y, who), sgw = box.querySelector('.dp-sg') as HTMLElement, sgb = sgw.querySelector('strong') as HTMLElement;
     sgw.hidden = sg == null;
     if (sg != null) { sgb.textContent = String(sg); sgb.className = 'dp-grade ' + gradeTone(sg); }
-    (box.querySelector('.dp-trw') as HTMLElement).innerHTML = tr;
-    box.classList.toggle('has-troph', !!tr);
+    const rk = finished[y] ? posRanks(s) : null;   // "RB2 -> RB7" (iPad/desktop only; phones hide it)
     const pg = (p: Pick) => (finished[y] && p.dvs != null ? grade(p.dvs) : null);
     const rows = s.mine.map((p, i) => { const g = pg(p);
-      return `<span class="dp-rd">${i + 1}</span><span class="dp-nm">${esc(p.player)}${p.star ? star(p.pos) : ''}</span>${posPill(p.pos)}<span class="dp-tm"><span class="tm">${esc(p.nfl)}</span>${g == null ? '<span class="sc dp-nog">&ndash;</span>' : `<em class="dp-grade sc ${gradeTone(g)}">${g}</em>`}</span>`; });
+      return `<span class="dp-rd">${i + 1}</span><span class="dp-nm">${esc(p.player)}${p.star ? star(p.pos) : ''}</span><span class="dp-ymv">${(() => { const r = rk?.get(p); return r && r.fr ? `${posKey(p.pos)}${r.dr} <i aria-hidden="true">&rarr;</i> ${posKey(p.pos)}${r.fr}` : ''; })()}</span>${posPill(p.pos)}<span class="dp-tm"><span class="tm">${esc(p.nfl)}</span>${g == null ? '<span class="sc dp-nog">&ndash;</span>' : `<em class="dp-grade sc ${gradeTone(g)}">${g}</em>`}</span>`; });
     while (ol.children.length > rows.length) ol.lastElementChild!.remove();
     while (ol.children.length < rows.length) ol.appendChild(document.createElement('li'));
     rows.forEach((h, i) => { const li = ol.children[i] as HTMLElement; if (li.innerHTML !== h) li.innerHTML = h; });

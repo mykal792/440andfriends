@@ -463,11 +463,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
   Draft scores (owner, Dec 2026): every grade pill is colored by `gradeTone` (draft-value.js GRADE_BANDS: red/loss <40, yellow
   #f6c835 40-59, green 60+). `seasonGrades()` = one 0-100 score per manager per season (Overall Drafts, the drawer's DRAFT SCORE
-  tile = career average + "Best: year · score" (replaced Season Medalists), and a "Draft score" pill in each year box).
+  tile = career average + "Best: year · score" (replaced Season Medalists; top row order DRAFT SCORE / DRAFT RANK / MOST DRAFTED /
+  MOST DRAFTED TEAM; phones: score + rank side by side, the other two full width), and a "Draft score" pill top right of each year
+  box over the SCORE column, its small label above it). No trophies in the year boxes (owner: the year dots say it). Year rows show
+  "RB2 -> RB7" (posRanks) before POS from a 500px box up, never on phones.
   A Team | Score switch (year rounds + the drawer's Draft Selections, finished seasons only; localStorage `dr-show`) swaps the
-  NFL team for that pick's colored score, so score pills never sit beside position pills. The drawer's Best/Worst picks have an
-  ALL/QB/../DST switch (top 5 each per position). Year-box trophies = the payout cups (icons/trophy-1/2/3.svg, year on the
-  plate). DRAFT HOME on the team-page face strip is a folder (`src/lib/draft-folder.js`). The folder strip keeps its scroll
+  NFL team for that pick's colored score, so score pills never sit beside position pills. On year pages it sits right of the
+  header lockup (`.dr-hd`: 1fr | lockup | 1fr; the flip-card years get it through Widget `replace` into the widget's
+  .db-header); phones: centered under the lockup, laptop kept. Year pages have no gray boxes (owner, Dec 2026): the header is
+  the bare lockup and each round / flip card has the site's thin box (3px #e4e4e4, like Bonus). The drawer's Best/Worst picks have an
+  ALL/QB/../DST switch (top 5 each per position). DRAFT HOME on the team-page face strip is a folder (`src/lib/draft-folder.js`). The folder strip keeps its scroll
   (sessionStorage `df-x`) and draft pages cross-fade (`@view-transition` in draft.css, no white flash where the browser has it).
   Pick numbers stay Madefor. Pill text nudges live in draft.css / draft-profile.css (per size / container width).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,

@@ -89,19 +89,24 @@
 .dp-yknob{position:absolute;z-index:1;left:0;top:0;border-radius:999px;background:#333;pointer-events:none}
 @media (hover:hover){.dp-years button[aria-pressed=false]:hover{background:#8aebc1}}
 .dp-card.dp-year{--in:calc(7.6*var(--u));padding:calc(12*var(--u)) 0 calc(3*var(--u));overflow:hidden;position:relative}
-/* 1st / 2nd / 3rd: a trophy top right, centered over the TEAM column; the header rule stops short of it */
-.dp-troph{position:absolute;top:calc(6*var(--u));right:calc(30.6*var(--u) - 9*var(--u));width:calc(18*var(--u));height:calc(22.5*var(--u))}
-.dp-year.has-troph .dp-yhd::after{flex-basis:calc(100% + 4*var(--u) - 35*var(--u))}
 .dp-yhd{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(5*var(--u));margin:0 var(--in);padding:0 calc(2*var(--u))}
 .dp-yhd b{font:400 max(calc(9.2*var(--u)),15px)/.8 var(--display);letter-spacing:calc(.25*var(--u))}
 .dp-yhd span{font:500 max(calc(5.1*var(--u)),10px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
 .dp-yhd em{align-self:center;margin:calc(-3.2*var(--u)) 0 calc(-3.2*var(--u)) auto;font:400 max(calc(5.3*var(--u)),9.5px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));padding:calc(3.2*var(--u)) calc(5.5*var(--u) - calc(.2*var(--u))) calc(3.2*var(--u)) calc(5.5*var(--u));border-radius:999px;background:#8aebc1}
 .dp-colhd,.dp-picks li{display:grid;grid-template-columns:calc(9*var(--u)) minmax(0,1fr) calc(22*var(--u)) calc(28*var(--u));align-items:center;gap:calc(4*var(--u));margin:0 var(--in);padding:0 calc(9*var(--u)) 0 calc(2*var(--u))}
-.dp-colhd span:nth-child(3),.dp-picks li>.dp-pill{margin-right:calc(16*var(--u))}
+.dp-colhd>span:nth-child(4),.dp-picks li>.dp-pill{margin-right:calc(16*var(--u))}
 .dp-colhd{padding-top:calc(10*var(--u));padding-bottom:calc(3*var(--u));font:500 max(calc(4.9*var(--u)),9.5px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
-.dp-colhd span:nth-child(3),.dp-colhd span:nth-child(4){text-align:center}
-.dp-colhd span:nth-child(3){justify-self:center;width:max(calc(21*var(--u)),36px);box-sizing:border-box;padding-left:.1em}
+.dp-colhd>span:nth-child(4),.dp-colhd>span:nth-child(5){text-align:center}
+.dp-colhd>span:nth-child(4){justify-self:center;width:max(calc(21*var(--u)),36px);box-sizing:border-box;padding-left:.1em}
 .dp-picks{list-style:none;margin:0;padding:0}
+/* drafted -> finished at his position ("RB2 -> RB7"): iPad/desktop only (owner: phones are full already) */
+.dp-ymv{display:none}
+@container (min-width:500px){
+  .dp-colhd,.dp-picks li{grid-template-columns:calc(9*var(--u)) minmax(0,1fr) calc(40*var(--u)) max(calc(24*var(--u)),38px) calc(28*var(--u));column-gap:calc(6*var(--u))}
+  .dp-colhd>span:nth-child(4),.dp-picks li>.dp-pill{margin-right:0}
+  .dp-ymv{display:block;text-align:right;font:400 max(calc(5.4*var(--u)),10.5px)/1.2 var(--txt);letter-spacing:.03em;text-transform:uppercase;color:#6f6f6c;white-space:nowrap}
+  .dp-ymv i{font-style:normal}
+}
 .dp-picks li{min-height:max(calc(22*var(--u)),40px);border-bottom:calc(1.5*var(--u)) solid var(--div)}
 .dp-picks li:last-child{border-bottom:0}
 .dp-rd{font:600 max(calc(5.6*var(--u)),11px)/1 var(--txt);color:#6f6f6c}
@@ -109,8 +114,8 @@
 .dp-picks .dp-pill{--h:max(calc(12.5*var(--u)),22px);width:max(calc(21*var(--u)),36px);font-size:max(calc(5.8*var(--u)),10px);justify-self:center}
 .dp-tm{font:400 max(calc(6*var(--u)),11px)/1 var(--display);color:#6f6f6c;text-align:center;letter-spacing:calc(.3*var(--u))}
 @media (max-width:760px){
-  .dp-stats{grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto)}.dp-most,.dp-rankc{grid-column:1/-1}
-  .dp-top~.dp-top{margin-top:calc(10.4*var(--u))}
+  .dp-stats{grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto)}.dp-most,.dp-teamc{grid-column:1/-1}
+  .dp-top~.dp-top{margin-top:calc(10.4*var(--u))}.dp-scorec+.dp-rankc{margin-top:0}
   .dp-two,.dp-sel{grid-template-columns:1fr}.dp-two>*,.dp-sel>.dp-year{grid-column:auto}
   .dp-years{position:sticky;top:-6px;z-index:2;padding:calc(4*var(--u)) 0;background:var(--panel);border-radius:0}
   .dp-years h3{display:none}
@@ -147,15 +152,11 @@
 .dp-nog{color:#bababa}
 
 /* the year's draft score, in the year header after the pick */
-.dp-yhd .dp-sg{align-self:center;display:inline-flex;align-items:center;gap:calc(3*var(--u));margin:calc(-3*var(--u)) 0}
+.dp-yhd .dp-sg{align-self:center;position:relative;display:block;margin:calc(-3*var(--u)) calc(11*var(--u)) calc(-3*var(--u)) auto}   /* owner: top right, over the SCORE column; the small label sits above the pill so the pill stays on the year's line */
+.dp-sg small{position:absolute;left:50%;bottom:calc(100% + 2.5*var(--u));transform:translateX(-50%);white-space:nowrap}
 .dp-sg[hidden]{display:none!important}
-.dp-sg small{font:500 max(calc(4.9*var(--u)),9.5px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
-.dp-sg .dp-grade{width:max(calc(20*var(--u)),38px);height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
-/* the cups: gold > silver > bronze, standing on the header line */
-.dp-troph{height:calc(24*var(--u));width:calc(20*var(--u));top:calc(4*var(--u))}
-.dp-cup2{height:calc(21*var(--u));top:calc(7*var(--u))}
-.dp-cup3{height:calc(18*var(--u));top:calc(10*var(--u))}
-.dp-troph .tr-yr{font-family:var(--display);letter-spacing:.02em}
+.dp-sg small{font:500 max(calc(4*var(--u)),8px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
+.dp-sg .dp-grade{display:grid;width:max(calc(20*var(--u)),38px);height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
 /* text centering (scripts/pill-check.cjs): Rotundo caps sat ~1px high in these pills; phone list pills were already low */
 @container (max-width:499.9px){.dp-list .dp-grade{padding-top:2px}.dp-list li .dp-pill{padding-bottom:1.5px}}
 @container (min-width:500px) and (max-width:999.9px){.dp-list .dp-grade{padding-top:.75px}.dp-list .dp-pill{padding-top:2px}.dp-picks .dp-pill{padding-top:2.75px}.dp-picks .dp-grade,.dp-sg .dp-grade{padding-top:2.25px}.dp-pre .dp-pill{padding-top:3px}}

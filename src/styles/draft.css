@@ -108,21 +108,28 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* ---- a year's board ---- */
 .dr-yearpg .df{margin-bottom:26px}
 .dr-cards{margin:0}
-.dr-board{background:var(--panel);border-radius:clamp(20px,3vw,38px);padding:clamp(12px,2.4vw,28px)}
-/* a year without flip cards: the flip-card board's header (title + laptop + gray rule), same sizes, in its units */
+/* a year's header (owner, Dec 2026): no gray box, just the lockup (title + laptop + gray rule) centered, the
+   Team | Score switch to its right; phones: laptop kept (smaller), the switch centered under it.
+   Plain years draw it here; flip-card years restyle the owner's widget header the same way ([year].astro). */
 .dr-board{container-type:inline-size}
-.dr-bt{--u:calc(100cqw / 1162.65);background:#fff;border-radius:calc(23 * var(--u));height:calc(147.79 * var(--u));display:grid;place-items:center}
-.dr-lock{display:grid;grid-template-columns:auto auto;column-gap:calc(13 * var(--u));row-gap:calc(5 * var(--u));align-items:center}   /* owner: laptop a touch smaller, centered on the title, sitting a little lower */
+.dr-hd{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px}
+.dr-hd-r{justify-self:end;display:flex}
+.dr-lock{--u:calc(100cqw / 1226.98 * .9);display:grid;grid-template-columns:auto auto;column-gap:calc(13 * var(--u));row-gap:calc(5 * var(--u));align-items:center}   /* owner: laptop a touch smaller, centered on the title, sitting a little lower */
 .dr-lock h1{margin:0;font:400 calc(50.95 * var(--u))/1 var(--R);letter-spacing:.028em;text-transform:uppercase;white-space:nowrap}
 @supports (text-box:trim-both cap alphabetic){.dr-lock h1{text-box:trim-both cap alphabetic}}
 .dr-lock-art{display:block;width:calc(173.6 * .86 * var(--u));height:calc(70.5 * .86 * var(--u));transform:translateY(calc(5 * var(--u)))}
 .dr-lock-art svg{display:block;width:100%;height:100%}
 .dr-lock-rule{grid-column:1/-1;height:calc(3.73 * var(--u));margin:0 calc(-10 * var(--u));border-radius:9px;background:#bababa}
-@container (max-width:719px){.dr-bt{--u:calc(100cqw / 695.67 * .77);height:calc(110 * 100cqw / 695.67)}}
-@container (max-width:479px){.dr-bt{--u:calc(100cqw / 455.67 * .6);height:calc(60 * 100cqw / 455.67)}.dr-lock-art,.dr-lock-rule{display:none}}
-.dr-rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}
-.dr-round{background:var(--panel);border-radius:34px;padding:14px}
-.dr-rin{background:#fff;border-radius:22px;padding:14px 18px 10px}
+@container (min-width:601px) and (max-width:999px){.dr-lock{--u:calc(100cqw / 1226.98 * .8)}}   /* iPad: room for the switch */
+@container (max-width:600px){
+  .dr-hd{grid-template-columns:minmax(0,1fr);row-gap:14px;justify-items:center}
+  .dr-hd-l{display:none}.dr-hd-r{justify-self:center}
+  .dr-lock{--u:calc(100cqw / 1000)}
+}
+/* round boxes: the site's thin box (3px #e4e4e4 stroke, like Bonus), no gray frame */
+.dr-rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:22px}
+.dr-round{border:3px solid var(--panel);border-radius:22px;padding:0}
+.dr-rin{border-radius:19px;padding:14px 18px 10px}
 .dr-rin ol{list-style:none;margin:0;padding:0}
 .dr-rrow{display:grid;grid-template-columns:22px 76px minmax(0,1fr) 56px 40px;align-items:center;column-gap:12px}
 .dr-rhead{padding:4px 0 10px;border-bottom:2px solid var(--panel)}
@@ -143,21 +150,19 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-rrow .c-tm{display:grid;place-items:center}
 .dr-rrow .dr-grade{min-width:0;width:100%;max-width:38px;height:20px;padding:1px 0 0;font-size:10.5px;letter-spacing:.03em}
 /* Team | Score: what the last column of the round boxes shows (sliding, like every switch) */
-.dr-tbar{display:flex;justify-content:flex-end;margin:22px 0 -10px}
 .dr-tsw{position:relative;isolation:isolate;display:flex;gap:2px;padding:4px;border-radius:999px;background:#f2f2f1}
 .dr-tsw-k{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
 .dr-tsw button{border:0;background:none;border-radius:999px;padding:9px calc(16px - .05em) 9px 16px;font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:color .25s}
 .dr-tsw button[aria-pressed=true]{color:#fff}
 @media (hover:hover){.dr-tsw button[aria-pressed=false]:hover{color:var(--ink)}}
 .dr-tsw button:focus-visible{outline:3px solid var(--mint);outline-offset:1px}
-@media (max-width:600px){.dr-tbar{margin:16px 0 -6px}.dr-tsw button{padding:8px calc(13px - .05em) 8px 13px;font-size:10px}.dr-rhead .c-tm .sc{font-size:8.5px;letter-spacing:.04em}}
+@media (max-width:600px){.dr-tsw button{padding:8px calc(13px - .05em) 8px 13px;font-size:10px}.dr-rhead .c-tm .sc{font-size:8.5px;letter-spacing:.04em}}
 .dr-key{display:flex;align-items:center;gap:8px;margin:20px 0 0;font-size:13px;color:var(--mute)}
 
 /* iPad: the round boxes a touch tighter */
 @media (max-width:1099px){
   .dr-rounds{gap:20px}
-  .dr-round{padding:10px;border-radius:28px}
-  .dr-rin{padding:12px 14px 8px;border-radius:20px}
+  .dr-rin{padding:12px 14px 8px}
   .dr-rrow{grid-template-columns:18px 64px minmax(0,1fr) 40px 32px;column-gap:8px}
   .dr-rrow .dr-pos{width:36px;height:20px;font-size:9.5px}
   .dr-rhead .c-pos .full{display:none}.dr-rhead .c-pos .abbr{display:inline}
@@ -192,10 +197,14 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-picks .dr-who small{font-size:10px}
   .dr-picks .dr-mv{font-size:10px}
   .dr-picks .dr-grade{min-width:38px;height:22px;font-size:11.5px}
-  .dr-rounds{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}
-  .dr-round{padding:8px;border-radius:24px}
+  .dr-rounds{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
+  .dr-round{border-radius:20px}
   .dr-rin{padding:10px 12px 6px;border-radius:17px}
-  .dr-rrow{grid-template-columns:16px 62px minmax(0,1fr) 36px 34px;column-gap:8px}
+  /* owner: chips nearer the round numbers, names left with them, position and team spread apart */
+  .dr-rrow{grid-template-columns:12px 66px minmax(0,1fr) 34px 36px;column-gap:7px}
+  .dr-rrow .c-n{text-align:left}
+  .dr-rrow .c-pos{margin-right:3px}
+  .dr-chip{font-size:8.5px;padding:6px calc(3px - .05em) 6px 3px}
   .dr-rrow .c-pl .nm{font-size:12px}
   .dr-rhead h2{font-size:15px}
   .dr-seg button{flex:1 1 auto;padding:12px 0}
