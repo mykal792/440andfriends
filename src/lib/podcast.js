@@ -330,7 +330,21 @@ function paint() {
   const playing = mine && s.playing;
   $('.now')?.classList.toggle('live', !!playing);
   wave(!!playing);
+  syncRow(e);
   const pp = $('#pp'); if (pp.dataset.on !== String(playing)) { pp.dataset.on = String(playing); pp.innerHTML = playing ? ICON.pause : ICON.play; pp.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+}
+// keep a list row's progress line (and "N left") with the football: drag it back to the start and the row follows
+function syncRow(e) {
+  const li = e && document.getElementById('ep-' + e.id); if (!li) return;
+  const l = LISTEN[e.id], tx = li.querySelector('.tx'); if (!tx) return;
+  const pct = l && !l.done && e.dur ? Math.min(100, l.pos_s / e.dur * 100) : 0;
+  let pr = tx.querySelector('.prog');
+  if (!pct) { pr?.remove(); }
+  else {
+    if (!pr) { pr = document.createElement('span'); pr.className = 'prog'; pr.innerHTML = '<i></i>'; tx.appendChild(pr); }
+    const w = pct.toFixed(1) + '%'; if (pr.firstChild.style.width !== w) pr.firstChild.style.width = w;
+  }
+  const st = tx.querySelector('.st'); if (st && !l?.done) { const m = left(e); if (m) st.textContent = `${mins(m)} left`; }
 }
 const notesFold = () => { const n = $('#notes'), m = $('#more'); if (n && m) { m.hidden = n.scrollHeight <= n.clientHeight + 2; } };
 
