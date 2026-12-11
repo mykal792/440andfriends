@@ -22,9 +22,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
               <div><h1 class="d">The Podcast</h1><p class="sub">{PODCAST.tagline}</p></div>
             </div>}
         <div class="tools">
-          <button class="btn d add" id="add" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>New episode</span></button>
-          <button class="btn d ghost tb" id="edit" aria-pressed="false" hidden>Edit</button>
-          <button class="btn d call" id="call" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3" width="7" height="11.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Call in a question</span></button>
+          <button class="btn d call" id="call" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.8c.6-.4 1.4-.3 1.9.3l2.3 3c.5.6.4 1.5-.1 2l-1.4 1.4c.9 2 2.4 3.7 4.4 4.7l1.5-1.4c.6-.5 1.4-.6 2-.1l3 2.3c.6.5.7 1.3.3 1.9l-1.3 2c-.7 1-2 1.5-3.2 1.1C10.4 18.2 5.8 13.6 4 7.9c-.4-1.2.1-2.5 1.1-3.2z" fill="currentColor"/></svg><span>Call the show</span></button>
+          <button class="btn d ghost tb done" id="done" hidden>Done editing</button>
+          <div class="hw" id="hw" hidden>
+            <button class="gear" id="gear" aria-label="Host tools" aria-expanded="false" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.6h3.4l.5 2.6 1.7.9 2.4-1.1 2.4 2.4-1.1 2.4.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.1 2.4-2.4 2.4-2.4-1.1-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.4 1.1-2.4-2.4 1.1-2.4-.7-1.7-2.6-.5v-3.4l2.6-.5.7-1.7-1.1-2.4 2.4-2.4 2.4 1.1 1.7-.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <div class="hm" id="hm" role="menu" hidden>
+              <button class="hm-i d" id="add" role="menuitem"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>New episode</span></button>
+              <button class="hm-i d" id="edit" role="menuitem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>Edit episodes</span></button>
+            </div>
+          </div>
         </div>
       </div>
       {PODCAST.on

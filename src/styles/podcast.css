@@ -74,17 +74,25 @@
 .pc .skip svg{width:100%;height:100%;overflow:visible}
 .pc .skip .sn{font:400 13px var(--R);letter-spacing:.04em;fill:var(--lt)}
 @media (hover:hover){.pc .skip:hover{color:var(--mint)}}
-/* speed: a slider with four stops; the knob slides to the one you pick */
-.pc .spd{--i:0;justify-self:start;position:relative;width:clamp(150px,19vw,214px);height:36px;touch-action:none}
+/* speed: a slider with three stops (1, 1.5, 2); the knob slides to the one you pick */
+.pc .spd{--i:0;justify-self:start;position:relative;width:clamp(130px,15vw,170px);height:36px;touch-action:none}
 .pc .spd .trk{position:absolute;left:0;right:0;top:16px;height:4px;border-radius:2px;background:var(--ink)}
-.pc .spd .stop{position:absolute;top:0;width:36px;height:36px;margin-left:-18px;left:calc((16% + var(--p) * 22.5%));border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.pc .spd .stop{position:absolute;top:0;width:36px;height:36px;margin-left:-18px;left:calc(16% + var(--p) * 68% / var(--n,3));border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .pc .spd .stop i{width:3px;height:3px;border-radius:50%;background:#6f6f6c}
-.pc .spd .sk{position:absolute;top:2px;left:calc(16% + var(--i) * 22.5%);transform:translateX(-50%);min-width:32px;height:32px;padding:1px 7px 0;border-radius:16px;background:#bababa;color:var(--ink);display:grid;place-items:center;font-size:12px;line-height:1;pointer-events:none;transition:left .22s cubic-bezier(.3,.7,.3,1);white-space:nowrap}
+.pc .spd .sk{position:absolute;top:2px;left:calc(16% + var(--i) * 68% / var(--n,3));transform:translateX(-50%);min-width:32px;height:32px;padding:1px 7px 0;border-radius:16px;background:#bababa;color:var(--ink);display:grid;place-items:center;font-size:12px;line-height:1;pointer-events:none;transition:left .22s cubic-bezier(.3,.7,.3,1);white-space:nowrap}
 .pc .spd .stop:focus-visible{outline:none}.pc .spd:has(.stop:focus-visible) .sk{box-shadow:0 0 0 3px var(--mint)}
 @media (hover:hover){.pc .spd:hover .sk{background:var(--mint)}}
 /* reactions + comments, at the bottom of the card */
 .pc .talk{grid-area:talk;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 18px;border-top:2px solid #6a6b6d;padding-top:20px;margin-top:2px}
-.pc .rxs{display:flex;flex-wrap:wrap;gap:6px}
+.pc .rxs{display:flex;align-items:center;gap:6px}
+/* the heart shows; a tap rolls the other reactions out beside it */
+.pc .rxm{display:flex;gap:6px;overflow:hidden;max-width:0;opacity:0;transition:max-width .3s cubic-bezier(.3,.7,.3,1),opacity .2s}
+.pc .rxs.open .rxm{max-width:260px;opacity:1}
+.pc .rxm .rx{transform:translateX(-10px) scale(.6);transition:transform .25s cubic-bezier(.3,1.4,.5,1) calc(var(--k) * 35ms),background .15s}
+.pc .rxs.open .rxm .rx{transform:none}
+.pc .rxs.open .rx0{background:var(--ink);box-shadow:inset 0 0 0 2px var(--lt)}
+.pc .rxs.open .rx0 b{color:#fff}
+@media (prefers-reduced-motion:reduce){.pc .rxm,.pc .rxm .rx{transition:none}}
 .pc .rx{display:inline-flex;align-items:center;gap:5px;height:34px;min-width:34px;justify-content:center;border:0;border-radius:999px;background:var(--lt);padding:0 8px;cursor:pointer;transition:background .15s}
 .pc .rx svg{width:20px;height:20px;display:block}
 .pc .rx b{font:400 12px/1 var(--R);color:var(--ink);padding-top:1px}
@@ -168,18 +176,32 @@
 
 /* ---- phones ---- */
 @media (max-width:600px){
-  .pc .now{grid-template-columns:104px minmax(0,1fr);grid-template-areas:"cover info" "ctl ctl" "talk talk";gap:20px 16px;padding:20px 18px 18px;border-radius:24px}
+  /* small cover top left, tag + hosts beside it, the title on its own full-width line under them */
+  .pc .now{grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"cover meta" "cover hosts" "title title" "notes notes" "ctl ctl" "talk talk";gap:0 14px;padding:18px 18px 16px;border-radius:24px}
+  .pc .info{display:contents}
+  .pc .meta{grid-area:meta;align-self:end;margin-bottom:8px}
+  .pc .hosts{grid-area:hosts;align-self:start;flex-wrap:nowrap;margin:0!important}
+  .pc .now h2{grid-area:title;margin:14px 0 0!important}
+  .pc .notes,.pc .more{grid-column:1/-1}
+  .pc .notes{margin-top:8px}
+  .pc .ctl{margin-top:18px}
+  .pc .talk{margin-top:16px}
+  .pc .cover{border-radius:13px;box-shadow:3px 3px 8px rgba(0,0,0,.15)}
+  .pc .cover .brand{font-size:7px}
+  .pc .bar{margin:0 6px}
+  .pc .knob{width:30px;height:15px;margin-left:-15px;top:5.5px}
+  .pc .pp{width:60px;height:60px}
+  .pc .skip{width:48px;height:48px}
+  .pc .spd{width:120px}
   .pc .wave{display:none}
-  .pc .cover{border-radius:16px}
-  .pc .cover .brand{font-size:9px}
-  .pc .cover .epn{font-size:8px;width:17%}
+  .pc .cover .epn{font-size:7px;width:19%}
   .pc .tag{font-size:11px;padding:6px 12px 5px}
   .pc .when{font-size:11px}
-  .pc .now h2{font-size:20px;margin-top:8px}
+  .pc .now h2{font-size:20px}
   .pc .notes{font-size:13px}
-  .pc .btns{grid-template-columns:1fr auto auto auto 1fr;gap:18px;margin-top:16px}
+  .pc .btns{grid-template-columns:1fr auto auto auto 1fr;gap:22px;margin-top:4px}
   .pc .btns>span:last-child{display:none}
-  .pc .spd{grid-column:1/-1;grid-row:2;justify-self:center;width:200px;margin-top:6px}
+  .pc .spd{grid-column:1/-1;grid-row:2;justify-self:center;margin-top:4px}
   .pc .btns .skip:first-of-type{grid-column:2}
   .pc .talk{padding-top:16px}
   .pc .rx{height:32px;min-width:32px;padding:0 7px}
@@ -231,7 +253,7 @@ html.pc-lock{overflow:hidden}
 .pc .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media (max-width:600px){.pc .two{grid-template-columns:1fr 1fr}.pc .two .f:last-child{grid-column:1/-1}.pc .acts .btn{font-size:12px}}
 .pc [hidden]{display:none!important}
-@media (max-width:600px){.pc .hosts{gap:6px 14px;margin-top:10px}.pc .hosts .h{font-size:12px;gap:7px}.pc .hosts .avw{width:26px;height:26px}}
+@media (max-width:600px){.pc .hosts{gap:6px 14px;margin-top:10px}.pc .hosts .h{font-size:11px;gap:6px;white-space:nowrap}.pc .hosts .avw{width:22px;height:22px}}
 /* the owner's header art (src/components/podcast-art/header.svg): centered, tagline + New episode under it */
 .pc .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pc .top.hero{flex-direction:column;align-items:center;text-align:center;gap:16px;margin-bottom:30px}
@@ -280,3 +302,19 @@ html.pc-lock{overflow:hidden}
 .pc .rmeter i{display:block;height:100%;width:0;background:var(--mint);transition:width .08s}
 .pc #rplay{width:100%;margin:14px 0 6px}
 .pc #rnoteF{margin-top:10px}
+
+/* host tools: one gear button opens a small menu (New episode / Edit episodes) */
+.pc .tools{align-items:center}
+.pc .hw{position:relative}
+.pc .gear{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,color .15s}
+.pc .gear svg{width:22px;height:22px}
+.pc .gear[aria-expanded="true"]{background:var(--ink);color:var(--mint)}
+@media (hover:hover){.pc .gear:hover{background:var(--ink);color:#fff}}
+.pc .hm{position:absolute;right:0;top:calc(100% + 8px);z-index:20;background:#fff;border:3px solid var(--panel);border-radius:18px;padding:6px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.pc .hm[hidden]{display:none}
+.pc .hm-i{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:12px;padding:11px 12px 10px;font-size:13px;line-height:1;cursor:pointer;text-align:left;white-space:nowrap}
+.pc .hm-i svg{width:15px;height:15px;flex:none}
+.pc .hm-i[aria-pressed="true"]{background:var(--tint)}
+@media (hover:hover){.pc .hm-i:hover{background:var(--mint)}}
+.pc .done{background:var(--ink)!important;color:var(--mint)!important}
+@media (max-width:600px){.pc .gear{width:40px;height:40px}}

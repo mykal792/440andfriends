@@ -28,8 +28,12 @@ let CUR = null;            // the episode in the player
 let EDITING = false;       // hosts: the Edit button shows the pencils
 let TALK_OPEN = false;     // the comments under the player are open
 let urlFor = null, urlAt = 0, urlLast = '';
-const SPEEDS = [1, 1.25, 1.5, 2];
+const SPEEDS = [1, 1.5, 2];
+// the five reactions the player offers (owner): the heart shows, tapping it rolls out the rest
+const PRX = ['heart', 'fire', 'laugh', 'up', 'down'];
+let RX_OPEN = false;
 let speed = +(localStorage.getItem('pc-speed') || 1);
+speed = SPEEDS.reduce((a, v) => Math.abs(v - speed) < Math.abs(a - speed) ? v : a, SPEEDS[0]);   // an old 1.25 snaps to a stop
 
 // ---------- little helpers ----------
 const face = (k) => `<img class="av" src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
@@ -53,7 +57,7 @@ const BALL = '<svg viewBox="201.5 164.6 23.4 14.6" aria-hidden="true"><path d="M
 const WAVE = [11.4, 18.9, 37.8, 18.9, 28.8, 18.9, 44.8, 18.9, 30.3, 56, 18.9, 30.9];
 const ICON = {
   talk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.6 3.6V17.5h-.9A1.5 1.5 0 0 1 3 16V7a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
-  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3" width="7" height="11.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 2.8c.6-.4 1.4-.3 1.9.3l2.3 3c.5.6.4 1.5-.1 2l-1.4 1.4c.9 2 2.4 3.7 4.4 4.7l1.5-1.4c.6-.5 1.4-.6 2-.1l3 2.3c.6.5.7 1.3.3 1.9l-1.3 2c-.7 1-2 1.5-3.2 1.1C10.4 18.2 5.8 13.6 4 7.9c-.4-1.2.1-2.5 1.1-3.2z" fill="currentColor"/></svg>',
   trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" fill="currentColor"/></svg>',
@@ -103,9 +107,9 @@ async function loadComments(id) {
 // ---------- drawing ----------
 function draw() {
   if (!view) return;
-  $('#add').hidden = !HOST;
-  $('#edit').hidden = !HOST || !EPS.length;
-  $('#edit').textContent = EDITING ? 'Done' : 'Edit';
+  $('#hw').hidden = !HOST;
+  $('#edit').hidden = !EPS.length;
+  $('#done').hidden = !HOST || !EDITING;
   $('#call').hidden = !ME;
   if (!ME && !OPEN) {
     view.innerHTML = `<div class="empty">The podcast is for league members. <a href="${BASE}/login/">Log in</a> with your league email to listen.</div>`;
@@ -149,7 +153,7 @@ function player() {
       <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0"><div class="fill" id="fill"></div><div class="knob" id="knob">${BALL}</div></div>
       <div class="times d"><span id="tNow">0:00</span><span id="tAll">${e.dur ? clock(e.dur) : ''}</span></div>
       <div class="btns">
-        <div class="spd" role="radiogroup" aria-label="Playback speed" style="--i:${si}">
+        <div class="spd" role="radiogroup" aria-label="Playback speed" style="--i:${si};--n:${SPEEDS.length - 1}">
           <span class="trk"></span>${SPEEDS.map((v, i) => `<button class="stop" role="radio" aria-checked="${i === si}" data-speed="${v}" aria-label="${v} times speed" style="--p:${i}"><i></i></button>`).join('')}
           <span class="sk d" aria-hidden="true">${speed}×</span>
         </div>
@@ -169,9 +173,14 @@ function talk(e) {
   const n = cs ? cs.length : (t.comments || 0);
   const mine = ME && RXN.find((r) => r.episode_id === e.id && r.member_key === ME.key)?.reaction;
   const count = {}; RXN.forEach((r) => { if (r.episode_id === e.id) count[r.reaction] = (count[r.reaction] || 0) + 1; });
+  const total = PRX.reduce((a, k) => a + (count[k] || 0), 0);
+  const show = mine && PRX.includes(mine) ? mine : 'heart';
   const rx = ME
-    ? `<div class="rxs" role="group" aria-label="React">${RX_KEYS.map((k) => `<button class="rx${mine === k ? ' mine' : ''}${count[k] ? ' has' : ''}" data-rx="${k}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}">${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')}</div>`
-    : (t.reactions ? `<div class="rxs"><span class="rxn">${t.reactions} reaction${t.reactions > 1 ? 's' : ''}</span></div>` : '');
+    ? `<div class="rxs${RX_OPEN ? ' open' : ''}" role="group" aria-label="React">
+        <button class="rx rx0${mine ? ' mine' : ''}" id="rxT" aria-expanded="${RX_OPEN}" aria-label="React${total ? ` (${total})` : ''}">${RX[show].svg}${total ? `<b>${total}</b>` : ''}</button>
+        <span class="rxm">${PRX.map((k, i) => `<button class="rx${mine === k ? ' mine' : ''}" data-rx="${k}" style="--k:${i}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}" ${RX_OPEN ? '' : 'tabindex="-1"'}>${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')}</span>
+      </div>`
+    : (total ? `<div class="rxs"><span class="rx rx0">${RX.heart.svg}<b>${total}</b></span></div>` : '');
   const head = `<button class="cmt-t" id="cmtT" aria-expanded="${TALK_OPEN}">${ICON.talk}<span class="d">Comments</span>${n ? `<b>${n}</b>` : ''}<span class="car" aria-hidden="true"></span></button>`;
   let body = '';
   if (TALK_OPEN) {
@@ -339,7 +348,8 @@ view?.addEventListener('click', (ev) => {
   if (b.id === 'pp') toggle();
   else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
   else if (b.dataset.speed) setSpeed(+b.dataset.speed);
-  else if (b.dataset.rx) react(b.dataset.rx);
+  else if (b.id === 'rxT') { RX_OPEN = !RX_OPEN; const g = b.parentElement; g.classList.toggle('open', RX_OPEN); b.setAttribute('aria-expanded', RX_OPEN); g.querySelectorAll('.rxm .rx').forEach((x) => RX_OPEN ? x.removeAttribute('tabindex') : x.setAttribute('tabindex', '-1')); }
+  else if (b.dataset.rx) { RX_OPEN = false; react(b.dataset.rx); }
   else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redraw(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redraw); }
   else if (b.dataset.cdel) delComment(b.dataset.cdel, b);
   else if (b.dataset.qplay) playQ(b.dataset.qplay, b);
@@ -360,7 +370,7 @@ function setSpeed(v) {
 // the speed knob can be dragged along its track too (it snaps to the nearest stop)
 view?.addEventListener('pointerdown', (ev) => {
   const g = ev.target.closest('.spd'); if (!g) return;
-  const at = (x) => { const r = $('.trk', g).getBoundingClientRect(); const f = (x - r.left) / r.width; const i = Math.round((f - 0.16) / 0.225); return SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))]; };
+  const at = (x) => { const r = $('.trk', g).getBoundingClientRect(); const f = (x - r.left) / r.width; const i = Math.round((f - 0.16) / (0.68 / (SPEEDS.length - 1))); return SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))]; };
   g.setPointerCapture(ev.pointerId);
   const mv = (e) => { const v = at(e.clientX); if (v !== speed) setSpeed(v); };
   const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); };
@@ -439,8 +449,8 @@ const Q_SECS = 120;
 function callSheet() {
   if (!ME) { location.href = `${BASE}/login/`; return; }
   sh.innerHTML = `<button class="x" id="shX" aria-label="Close">${ICON.x}</button>
-    <h2 class="d">Call in a question</h2>
-    <p class="lede">Record a question for the show (up to 2 minutes). It goes to the hosts' inbox, and they may play it on the next episode.</p>
+    <h2 class="d">Call the show</h2>
+    <p class="lede">Leave a message for the show, up to 2 minutes. Only the hosts hear it, and they may play it on the next episode.</p>
     <div class="rec" id="rec">
       <button class="recb" id="recb" aria-label="Start recording">${ICON.phone}</button>
       <div class="rect"><span class="d" id="rclock">0:00</span><span id="rhint">Tap to start recording</span></div>
@@ -508,7 +518,15 @@ function callSheet() {
   };
 }
 $('#call')?.addEventListener('click', callSheet);
-$('#edit')?.addEventListener('click', () => { EDITING = !EDITING; $('#edit').textContent = EDITING ? 'Done' : 'Edit'; $('#edit').setAttribute('aria-pressed', EDITING); view.classList.toggle('editing', EDITING); });
+// host tools sit behind one gear button: New episode, Edit episodes (pencils on); "Done editing" shows while editing
+const hm = $('#hm'), gear = $('#gear');
+const menu = (on) => { if (!hm) return; hm.hidden = !on; gear.setAttribute('aria-expanded', on); };
+gear?.addEventListener('click', (e) => { e.stopPropagation(); menu(hm.hidden); });
+addEventListener('click', (e) => { if (hm && !hm.hidden && !e.target.closest('#hw')) menu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
+const setEditing = (on) => { EDITING = on; $('#done').hidden = !on; view.classList.toggle('editing', on); menu(false); };
+$('#edit')?.addEventListener('click', () => setEditing(!EDITING));
+$('#done')?.addEventListener('click', () => setEditing(false));
 
 // ---------- hosts: add / edit / delete ----------
 const ov = $('#ov'), sh = $('#sh');
@@ -623,7 +641,7 @@ function put(url, f, type, onp) {
   });
 }
 
-$('#add')?.addEventListener('click', () => sheet(null));
+$('#add')?.addEventListener('click', () => { menu(false); sheet(null); });
 
 // ---------- start ----------
 async function refresh() {
