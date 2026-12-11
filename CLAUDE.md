@@ -547,6 +547,19 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (podcast_listens, every 15 s / pause / end / pagehide), not podcast.js. A team song or the radio takes over the same player. `/podcast/#ep-<id>` opens an episode.
   Header = the owner's Wix art (`src/components/podcast-art/header.svg`: PODCAST + boombox, Schilling + Scarpitti in headphones;
   no file = plain mic + title), tagline + New episode centered under it. Header menu tile count = `countPodcast`. Settings: `PODCAST` in src/data/league.js.
+- Analytics (owner, Dec 2026: our own, no Google) = a third tab in Settings (My settings | Commissioner | Analytics, commish only,
+  `#analytics`; the page goes full width there). `src/lib/track.js` (every page, from Base.astro) logs one row per page in Supabase
+  `site_visits` (migration 037) through `log_visit()`: page, member or guest (guest = random id in localStorage `s4-vid`; a visit =
+  pages less than 30 min apart, `s4-ses`), phone/tablet/desktop, where it came from (referrer site or utm_source, first page only),
+  rough area, and seconds on screen (`visit_time()`, sent on hide/pagehide + every minute; not while the keep-playing frame covers
+  the page). Rough area = Edge Function `supabase/functions/where/index.ts` (owner deploys by pasting, Verify JWT OFF, no secrets):
+  the caller's IP -> GeoJS (ipwho.is fallback) -> city/region/country + point rounded to ~10 km, cached 6 h per browser. The IP is
+  never stored. Skipped: bots, automated browsers, localhost, localStorage `s4-notrack`=1. Podcast plays log a 'podcast' row too
+  (podcast.js, next to podcast_play) = league vs outside listeners. `src/lib/analytics.js` + `src/styles/analytics.css` draw
+  `site_stats(days)` (commish only): 7/30/90/All switch, tiles with change vs the period before, visitors by day (by week past 60
+  days; members charcoal, guests mint), US/World dot map (base maps built at build time: `/analytics-maps.json` from
+  `src/lib/analytics-maps.js`, us-atlas + world-atlas, d3-geo projects the dots), top places (towns/states), top pages, time of day,
+  devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -4,11 +4,13 @@
 // tap (the email job in the database reads it: migration 009).
 // The commish also gets a Commissioner tab here (src/lib/commish.js): Dot Pot fixes and the
 // Squid Game overrides. /commish/ just sends him to /settings/#commish.
+// And an Analytics tab (src/lib/analytics.js, #analytics): the site's own visit counts, wider than the rest.
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import { avatarSvg } from '../lib/avatars.js';
 import { allMembers } from '../data/members.js';
 import '../styles/commish.css';
+import '../styles/analytics.css';
 import { SONGS } from '../data/league.js';
 const MEMBERS = season.managers.map((m) => ({ key: m.key, name: m.name }));   // this season's teams
 const TEAMS = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));  // Team songs: the commish picks any team
@@ -24,7 +26,7 @@ const ROWS = [
 <Base title="Settings">
   <section class="st" id="st" data-base={base}>
     <h1 class="s4-page-title">Settings</h1>
-    <div class="st-tabs" id="stTabs" role="tablist" aria-label="Settings" hidden><span class="thumb"></span><button type="button" role="tab" class="s4-label on" data-tab="me">My settings</button><button type="button" role="tab" class="s4-label" data-tab="commish">Commissioner</button></div>
+    <div class="st-tabs" id="stTabs" role="tablist" aria-label="Settings" hidden><span class="thumb"></span><button type="button" role="tab" class="s4-label on" data-tab="me">My settings</button><button type="button" role="tab" class="s4-label" data-tab="commish">Commissioner</button><button type="button" role="tab" class="s4-label" data-tab="analytics">Analytics</button></div>
 
     <div class="st-card st-out" id="stOut" hidden>
       <p>Log in to change your team song and alerts.</p>
@@ -91,12 +93,14 @@ const ROWS = [
       <p class="st-saved" id="stSaved" aria-live="polite"></p>
     </div>
     <div id="cm" hidden></div>
+    <div id="an" hidden data-base={base}></div>
     <template id="cmFaces">{MEMBERS.map((m) => <span data-k={m.key} data-n={m.name} set:html={avatarSvg(m.key, 'avatars')} />)}</template>
   </section>
 </Base>
 
 <style>
 .st{max-width:680px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.st.wide{max-width:none}
 #stIn{display:flex;flex-direction:column;gap:18px}
 #stIn[hidden],.st-card[hidden]{display:none}
 .st-card{background:var(--panel);border-radius:26px;padding:26px clamp(18px,5vw,32px)}
@@ -141,6 +145,8 @@ const ROWS = [
 @media (hover:hover){.st-tabs button:not(.on):hover{color:#000;background:#8aebc166}}
 @media (prefers-reduced-motion:reduce){.st-tabs .thumb{transition:none}}
 @media (max-width:480px){
+  .st-tabs{max-width:100%}
+  .st-tabs button{padding:10px calc(11px - .06em) 10px 11px;font-size:11px;white-space:nowrap}
   .st-row{grid-template-columns:minmax(0,1fr) 54px 54px;font-size:14px}
 }
 </style>
@@ -213,6 +219,7 @@ const ROWS = [
 <script>
 import { sb, currentMember } from '../lib/supabase.js';
 import { startCommish } from '../lib/commish.js';
+import { startAnalytics } from '../lib/analytics.js';
 import { startTeamSongs } from '../lib/team-songs.js';
 let songsOn = false;
 const $ = (s) => document.querySelector(s);
@@ -253,10 +260,12 @@ const slide = () => { const on = tabs.querySelector('button.on'); thumb.style.le
 function tab(t, push = true) {
   if (!ME?.is_commish) t = 'me';
   tabs.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
-  $('#stIn').hidden = !ME || t !== 'me'; $('#cm').hidden = t !== 'commish';
+  $('#stIn').hidden = !ME || t !== 'me'; $('#cm').hidden = t !== 'commish'; $('#an').hidden = t !== 'analytics';
+  $('#st').classList.toggle('wide', t === 'analytics');
   if (!tabs.hidden) slide();
-  if (push) history.replaceState(null, '', t === 'commish' ? '#commish' : location.pathname);
+  if (push) history.replaceState(null, '', t === 'me' ? location.pathname : '#' + t);
   if (t === 'commish') startCommish();
+  if (t === 'analytics') startAnalytics($('#an'));
 }
 tabs.addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });
 addEventListener('resize', () => { if (!tabs.hidden) slide(); });
@@ -265,8 +274,8 @@ async function load() {
   ME = await currentMember({ fresh: true });
   $('#stOut').hidden = !!ME; $('#stIn').hidden = !ME;
   tabs.hidden = !ME?.is_commish;
-  if (!tabs.hidden) { thumb.style.transition = 'none'; tab(location.hash === '#commish' ? 'commish' : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
-  else $('#cm').hidden = true;
+  if (!tabs.hidden) { thumb.style.transition = 'none'; tab(['#commish', '#analytics'].includes(location.hash) ? location.hash.slice(1) : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
+  else { $('#cm').hidden = true; $('#an').hidden = true; $('#st').classList.remove('wide'); }
   if (!ME) return;
   if (!songsOn) { songsOn = true; startTeamSongs(document.getElementById('ts'), ME); }
   const [{ data: st }, { data: ses }] = await Promise.all([

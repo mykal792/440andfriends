@@ -8,6 +8,7 @@ import { noteTap, keepPlace } from './keep-place.js';
 import { PODCAST } from '../data/league.js';
 import { RX, RX_KEYS } from './updates/reactions.js';
 import { pFace, pName } from './profile-link.js';
+import { track } from './track.js';
 const OPEN = !!PODCAST.audioUrl;   // anyone can listen (public bucket); else members only
 
 const root = document.getElementById('pc');
@@ -357,6 +358,7 @@ async function play(e, from) {
   if (!counted.has(e.id)) {
     counted.add(e.id);
     sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number') { e.plays = data; } }, () => {});
+    track('podcast', e.id);   // member or guest + rough area, for Settings > Analytics (src/lib/track.js)
   }
   const l = LISTEN[e.id];
   const start = from ?? (l && !l.done ? l.pos_s : 0);
