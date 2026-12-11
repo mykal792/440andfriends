@@ -34,7 +34,8 @@ const CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.4
 
 // ---------- the plan's numbers ----------
 const people = (d) => d.people || [];
-const supplyTotal = (d) => (d.supplies || []).reduce((a, s) => a + (+s.cost || 0), 0);
+// the shared supplies cost = only what the buyer buys and splits (his list, status 'packed'); things a guy takes himself aren't split
+const supplyTotal = (d) => (d.supplies || []).filter((s) => s.status === 'packed').reduce((a, s) => a + (+s.cost || 0), 0);
 const costTotal = (d, c) => c.auto === 'supplies' ? supplyTotal(d) : (+c.total || 0);
 // each guy's share of a cost: split evenly, rounded up to the dollar (the sheet's way)
 const share = (d, c) => people(d).length ? Math.ceil(costTotal(d, c) / people(d).length) : 0;
@@ -480,7 +481,8 @@ function suppliesTab(d) {
   return (have.length ? `<div class="dw-card dw-sup dw-sup-packed${foldCls('packed')}">
       <div class="dw-coyne">${face(bkey, buyer, 's')}<div><h2 class="dw-d">${esc(buyer)}’s list <span class="dw-n">${got}/${have.length}</span></h2>
         <p class="dw-hint">${esc(buyer)} buys them (<span data-ctotal>${money(total)}</span>) and splits the cost. Nothing for you to bring.</p></div>${foldBtn('packed')}</div>
-      <div class="dw-fb"><ul class="dw-rows">${have.map(crow).join('')}</ul></div></div>` : '')
+      <div class="dw-fb"><ul class="dw-rows">${have.map(crow).join('')}</ul>
+      ${ed ? `<div class="dw-addgrab dw-cadd"><input id="dwCItem" maxlength="80" placeholder="Add an item"><label class="dw-pr"><span>$</span><input type="number" inputmode="decimal" min="0" step="0.01" id="dwCCost" placeholder="0" aria-label="Price"></label><button class="dw-btn dw-d sm" data-addpacked>Add</button></div>` : ''}</div></div>` : '')
     + (need.length ? `<div class="dw-card dw-sup dw-sup-need">${h2(`${I_CART}Still need <span class="dw-n">${need.length}</span>`, info('need', '<ul><li>Nobody’s on these yet. The trip editors can put one up for grabs or give it to someone in Edit.</li></ul>'))}
       <ul class="dw-rows">${need.map(row).join('')}</ul></div>` : '');
 }
@@ -527,7 +529,7 @@ function editForm(d) {
     sec('Draft order', `<div class="dw-er" style="--cols:1fr 64px">${(d.draftOrder || []).map((_, i) => `<div class="dw-erow">${sel(`draftOrder.${i}`, i ? '' : 'Pick 1 first', [['', 'Pick a team'], ...Object.entries(NAMES()).map(([k, n]) => [k, `${cap(n)}`])])}${rowBtns('draftOrder', i)}</div>`).join('')}<button class="dw-add" data-add="draftOrder">${PLUS}<span>Add a pick</span></button>${(d.draftOrder || []).length ? '' : `<button class="dw-add ghost" data-fill="order">Add every team A-Z, then move them</button>`}</div>`),
   ].join('');
   if (S.tab === 'money') return [
-    sec('Trip costs', `<p class="dw-hint">Split evenly between everyone coming, rounded up to the dollar. “From the supply list” uses the supplies total.</p>` +
+    sec('Trip costs', `<p class="dw-hint">Split evenly between everyone coming, rounded up to the dollar. “From the supply list” uses the total of the buyer’s list (the supplies marked Packed).</p>` +
       rows('money.costs', [{ k: 'label', label: 'Cost' }, { k: 'total', label: 'Total $', type: 'number', w: '.7fr' }, { k: 'auto', label: 'Amount', opts: [['', 'Typed in'], ['supplies', 'From the supply list']] }, { k: 'note', label: 'Note', w: '1.4fr' }], 'Add a cost') +
       `<div class="dw-fg">${fld('money.payTo', 'Pay who')}</div>`),
     sec('Paid so far', `<div class="dw-fg dw-paidg">${people(d).map((p, i) => fld(`people.${i}.paid`, esc(pname(p) || 'Guy ' + (i + 1)), 'number')).join('')}</div>`),
@@ -723,6 +725,16 @@ root.addEventListener('click', async (e) => {
     await loadBring(); draw(); toast('Taken off');
     return;
   }
+  if (t.dataset.addpacked !== undefined) {
+    const inp = root.querySelector('#dwCItem'), item = inp?.value.trim().replace(/\s+/g, ' ');
+    if (!item) { inp?.focus(); return; }
+    const cost = Math.max(0, Math.round((+root.querySelector('#dwCCost')?.value || 0) * 100) / 100);
+    const d = structuredClone(S.doc);
+    d.supplies = [...(d.supplies || []), { id: uid('s'), item, status: 'packed', who: '', cost, note: '', open: false }];
+    t.disabled = true;
+    if (await saveDoc(d)) { S.folds.packed = true; draw(); toast(`${item} added`); root.querySelector('#dwCItem')?.focus(); } else t.disabled = false;
+    return;
+  }
   if (t.dataset.got) {
     const d = structuredClone(S.doc), it = (d.supplies || []).find((x) => x.id === t.dataset.got); if (!it) return;
     it.got = !it.got; t.disabled = true;
@@ -829,6 +841,7 @@ root.addEventListener('change', async (e) => {
 });
 root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
+  if (e.target.id === 'dwCItem' || e.target.id === 'dwCCost') { e.preventDefault(); root.querySelector('[data-addpacked]')?.click(); }
   if (e.target.id === 'dwByo') { e.preventDefault(); root.querySelector('[data-addbyo]')?.click(); }
   if (e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); }
   if (e.target.dataset?.guestin !== undefined) { e.preventDefault(); root.querySelector('[data-guestsave]')?.click(); }

@@ -510,7 +510,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   migration 044, which appends one line to the plan; editors x them), Up for grabs (open supplies + open meals nobody took; any member
   adds through trip_add), "<buyer>'s list" (packed supplies, mint-tint card with his face + total, he buys and splits it; buyer =
   money.payTo; a CHECKLIST: editors tick what he has (`supply.got`, mint circle check, "N/M" in the title) and type each price in a
-  $ box (`supply.cost`, saved on change, total updates); others see ticks + prices; `saveDoc()` writes the plan), Still need. Phones: Up for grabs + the buyer's list fold, closed by default (`S.folds`, round arrow button); then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
+  $ box (`supply.cost`, saved on change, total updates); others see ticks + prices; editors add items right there (name + $ + Add = a new packed supply); `saveDoc()` writes the
+  plan; the Money tab's Supplies cost (auto 'supplies', `supplyTotal`) = the buyer's list only, so his prices flow into the split), Still need. Phones: Up for grabs + the buyer's list fold, closed by default (`S.folds`, round arrow button); then "Each guy's list": one card per guy gathering his job, supplies/meals whose who-line names him ("Cam (burgers)" = just
   burgers), what he took, and his own "I'm bringing..." lines (`trip_bring`, migration 042; editors "Add for others"); a job of
   "Commish" isn't listed), Schedule by day, Notes. MONEY = the trip's cost split (house, supplies, food) + who's paid. Every section title has a small icon (consts
   near CAL in draft-weekend.js; owner may swap them). The commish (COMMISH in league.js) gets a gold crown by his name.

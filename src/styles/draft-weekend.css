@@ -479,3 +479,5 @@ button.dw-ck{cursor:pointer}
 .dw-pr input::-webkit-outer-spin-button,.dw-pr input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .dw-pr input:focus{outline:none}
 .dw-crow .dw-cost-n{flex:none;min-width:48px;text-align:right}
+.dw-cadd{margin:14px 0 0;align-items:center}
+.dw-cadd .dw-pr{padding:9px 12px}
