@@ -28,12 +28,13 @@ let CUR = null;            // the episode in the player
 let EDITING = false;       // hosts: the Edit button shows the pencils
 let TALK_OPEN = false;     // the comments under the player are open
 let urlFor = null, urlAt = 0, urlLast = '';
-const SPEEDS = [1, 1.5, 2];
 // the five reactions the player offers (owner): the heart shows, tapping it rolls out the rest
 const PRX = ['heart', 'fire', 'laugh', 'up', 'down'];
 let RX_OPEN = false;
-let speed = +(localStorage.getItem('pc-speed') || 1);
-speed = SPEEDS.reduce((a, v) => Math.abs(v - speed) < Math.abs(a - speed) ? v : a, SPEEDS[0]);   // an old 1.25 snaps to a stop
+const PEAKS = {};          // episode id -> Uint8Array of loudness (10 a second), or null = none saved
+let waveRaf = 0;
+const speed = 1;   // no speed control (owner, Dec 2026)
+localStorage.removeItem('pc-speed');
 
 // ---------- little helpers ----------
 const face = (k) => `<img class="av" src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
@@ -46,7 +47,7 @@ const mins = (s) => s ? (s >= 3600 ? `${Math.floor(s / 3600)} hr ${Math.round((s
 const day = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const isNew = (e) => !LISTEN[e.id] && Date.now() - new Date(e.published_at) < NEW_DAYS * 864e5 && e.created_by !== ME?.key;
 const left = (e) => { const l = LISTEN[e.id]; return l && !l.done && l.pos_s > 5 && e.dur ? Math.max(0, e.dur - l.pos_s) : 0; };
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms); }
 
 // the cover's mic, the skip arrows and the football knob come from the owner's player comp (Media Player Comp_1)
 const MIC = `<svg class="mic" viewBox="76 42 31 66" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="2.77"><path d="M99.56 55.38c-2.08-2.08-4.96-3.37-8.14-3.37s-6.06 1.29-8.14 3.37M104.74 50.2c-3.41-3.4-8.12-5.52-13.33-5.52s-9.91 2.11-13.33 5.52" stroke="#8aebc1"/><g stroke="#e4e4e4"><path d="M104.25 78.69v3.51c0 7.27-5.75 13.17-12.83 13.17h0c-7.09 0-12.83-5.9-12.83-13.17v-3.51M91.41 95.86v8.83M84.68 104.69h13.47M83.91 76.9h15"/><rect x="83.24" y="59.09" width="16.35" height="31.28" rx="8.18"/></g></g><g fill="#8aebc1">${[[91.4,63.12],[93.83,65.54],[88.98,65.54],[91.4,67.97],[86.55,67.97],[96.25,67.97],[88.98,70.39],[93.83,70.39],[86.55,72.82],[91.4,72.82],[96.25,72.82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8"/>`).join('')}</g></svg>`;
@@ -126,9 +127,10 @@ function draw() {
   } else CUR = EPS.find((e) => e.id === CUR.id);
   view.innerHTML = `${player()}${inbox()}${list()}`;
   view.classList.toggle('editing', EDITING);
+  loadPeaks(CUR);
   paint();
 }
-const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); });
+const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); loadPeaks(CUR); });
 
 function hostsLine(e) {
   const hs = (e.hosts || []).filter(Boolean);
@@ -139,7 +141,6 @@ function hostsLine(e) {
 function player() {
   const e = CUR, playingThis = mineOn(e) && now().playing;
   const label = playingThis ? 'Now playing' : isNew(e) ? 'New' : e.id === EPS[0].id ? 'Latest' : left(e) ? 'Keep listening' : 'Episode';
-  const si = Math.max(0, SPEEDS.indexOf(speed));
   return `<section class="now${playingThis ? ' live' : ''}" aria-label="Player">
     <div class="cover">${MIC}<span class="brand d">440 Podcast</span>${e.number != null ? `<span class="epn d" aria-label="Episode ${esc(e.number)}">${esc(e.number)}</span>` : ''}</div>
     <div class="info">
@@ -153,10 +154,7 @@ function player() {
       <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0"><div class="fill" id="fill"></div><div class="knob" id="knob">${BALL}</div></div>
       <div class="times d"><span id="tNow">0:00</span><span id="tAll">${e.dur ? clock(e.dur) : ''}</span></div>
       <div class="btns">
-        <div class="spd" role="radiogroup" aria-label="Playback speed" style="--i:${si};--n:${SPEEDS.length - 1}">
-          <span class="trk"></span>${SPEEDS.map((v, i) => `<button class="stop" role="radio" aria-checked="${i === si}" data-speed="${v}" aria-label="${v} times speed" style="--p:${i}"><i></i></button>`).join('')}
-          <span class="sk d" aria-hidden="true">${speed}×</span>
-        </div>
+        <span aria-hidden="true"></span>
         <button class="skip" data-skip="-15" aria-label="Back 15 seconds">${ICON.back}</button>
         <button class="pp" id="pp" aria-label="Play">${ICON.play}</button>
         <button class="skip" data-skip="30" aria-label="Forward 30 seconds">${ICON.fwd}</button>
@@ -261,9 +259,87 @@ function paint() {
   $('#tNow').textContent = clock(t); $('#tAll').textContent = dur ? clock(dur) : '';
   const playing = mine && s.playing;
   $('.now')?.classList.toggle('live', !!playing);
+  wave(!!playing);
   const pp = $('#pp'); if (pp.dataset.on !== String(playing)) { pp.dataset.on = String(playing); pp.innerHTML = playing ? ICON.pause : ICON.play; pp.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
 }
 const notesFold = () => { const n = $('#notes'), m = $('#more'); if (n && m) { m.hidden = n.scrollHeight <= n.clientHeight + 2; } };
+
+
+// ---------- the sound lines: the bars follow the episode's loudness ----------
+// Each bar is a slice of time around the playhead (the middle bar = now), so the lines move with the voices.
+// The loudness is worked out once, in the host's browser at upload (peaksOf), and saved in podcast_peaks.
+// No peaks saved yet = the bars just bob while it plays.
+async function loadPeaks(e) {
+  if (!e || e.id in PEAKS) return;
+  PEAKS[e.id] = null;
+  const { data } = await sb.from('podcast_peaks').select('peaks').eq('episode_id', e.id).maybeSingle();
+  if (data?.peaks) { PEAKS[e.id] = unpack(data.peaks); if (CUR?.id === e.id) paint(); }
+}
+const unpack = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const pack = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const PRATE = 10, LAG = 0.18;   // readings a second; how far apart (s) the bars sit in time
+function wave(on) {
+  const box = $('.now .wave'), pk = CUR && PEAKS[CUR.id];
+  box?.classList.toggle('sync', !!pk);
+  cancelAnimationFrame(waveRaf); waveRaf = 0;
+  if (!box || !pk) return;
+  const bars = [...box.children], mid = (bars.length - 1) / 2, cur = bars.map(() => 0.12);
+  const at = (t) => { const x = t * PRATE, i = Math.floor(x), f = x - i; const a = pk[i] || 0, b = pk[i + 1] || 0; return (a + (b - a) * f) / 255; };
+  const step = () => {
+    const t = on && mineOn(CUR) ? now().t : 0;
+    let still = true;
+    bars.forEach((el, i) => {
+      const goal = on ? 0.12 + 0.88 * at(Math.max(0, t + (i - mid) * LAG)) * (1 - Math.abs(i - mid) / (mid + 2) * 0.35) : 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4);
+      cur[i] += (goal - cur[i]) * (goal > cur[i] ? 0.55 : 0.22);   // quick up, slower down, like a meter
+      if (Math.abs(goal - cur[i]) > 0.003) still = false;
+      el.style.transform = `scaleY(${cur[i].toFixed(3)})`;
+    });
+    if (on || !still) waveRaf = requestAnimationFrame(step);
+  };
+  // start from where the bars are drawn now
+  bars.forEach((el, i) => { const m = /scaleY\(([\d.]+)\)/.exec(el.style.transform); cur[i] = m ? +m[1] : 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4); });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  waveRaf = requestAnimationFrame(step);
+}
+// loudness of an audio file, 10 readings a second, 0-255 (decoded at a low sample rate so a long episode fits in memory)
+async function peaksOf(blob) {
+  const buf = await blob.arrayBuffer();
+  let ab = null;
+  for (const sr of [3000, 8000, 22050]) {
+    try { ab = await new OfflineAudioContext(1, sr, sr).decodeAudioData(buf.slice(0)); break; } catch (e) { ab = null; }
+  }
+  if (!ab) throw new Error('Could not read the sound.');
+  const n = Math.ceil(ab.duration * PRATE), win = Math.max(1, Math.floor(ab.sampleRate / PRATE)), ch = [];
+  for (let c = 0; c < Math.min(2, ab.numberOfChannels); c++) ch.push(ab.getChannelData(c));
+  const rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0, k = 0;
+    for (const d of ch) for (let j = i * win, e = Math.min(d.length, j + win); j < e; j++) { sum += d[j] * d[j]; k++; }
+    rms[i] = k ? Math.sqrt(sum / k) : 0;
+  }
+  const sorted = Float32Array.from(rms).sort(), top = sorted[Math.floor(sorted.length * 0.98)] || 1;
+  return Uint8Array.from(rms, (v) => Math.round(255 * Math.min(1, Math.sqrt(v / top))));
+}
+async function savePeaks(id, u8) {
+  const { error } = await sb.from('podcast_peaks').upsert({ episode_id: id, rate: PRATE, peaks: pack(u8) });
+  if (!error) PEAKS[id] = u8;
+  return !error;
+}
+// hosts: work out the sound lines for episodes uploaded before they existed (reads each file from R2)
+async function buildPeaks() {
+  const { data } = await sb.from('podcast_peaks').select('episode_id');
+  const have = new Set((data || []).map((r) => r.episode_id)), todo = EPS.filter((e) => !have.has(e.id));
+  if (!todo.length) { toast('Every episode has its sound lines.'); return; }
+  let done = 0;
+  for (const e of todo) {
+    toast(`Sound lines: ${done + 1} of ${todo.length}…`, 60000);
+    try {
+      const r = await fetch(await signedUrl(e)); if (!r.ok) throw new Error(r.status);
+      if (await savePeaks(e.id, await peaksOf(await r.blob()))) done++;
+    } catch (x) { toast(`Could not read “${e.title}”. The R2 bucket may need to allow the site to read it (CORS).`, 8000); return; }
+  }
+  toast(`Sound lines done for ${done} episode${done === 1 ? '' : 's'}.`); paint();
+}
 
 // ---------- playing ----------
 async function signedUrl(e) {
@@ -347,7 +423,6 @@ view?.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'pp') toggle();
   else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
-  else if (b.dataset.speed) setSpeed(+b.dataset.speed);
   else if (b.id === 'rxT') { RX_OPEN = !RX_OPEN; const g = b.parentElement; g.classList.toggle('open', RX_OPEN); b.setAttribute('aria-expanded', RX_OPEN); g.querySelectorAll('.rxm .rx').forEach((x) => RX_OPEN ? x.removeAttribute('tabindex') : x.setAttribute('tabindex', '-1')); }
   else if (b.dataset.rx) { RX_OPEN = false; react(b.dataset.rx); }
   else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redraw(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redraw); }
@@ -358,23 +433,6 @@ view?.addEventListener('click', (ev) => {
   else if (b.id === 'more') { $('#notes').classList.toggle('open'); b.textContent = $('#notes').classList.contains('open') ? 'Less' : 'More'; }
   else if (b.dataset.pick) pick(b.dataset.pick);
   else if (b.dataset.edit) sheet(EPS.find((e) => e.id === b.dataset.edit));
-});
-
-function setSpeed(v) {
-  speed = v; localStorage.setItem('pc-speed', speed); if (mineOn(CUR)) SP().rate(speed);
-  const g = $('.spd'); if (!g) return;
-  const i = SPEEDS.indexOf(v); g.style.setProperty('--i', i);
-  g.querySelectorAll('.stop').forEach((s, j) => s.setAttribute('aria-checked', j === i));
-  $('.sk', g).textContent = v + '×';
-}
-// the speed knob can be dragged along its track too (it snaps to the nearest stop)
-view?.addEventListener('pointerdown', (ev) => {
-  const g = ev.target.closest('.spd'); if (!g) return;
-  const at = (x) => { const r = $('.trk', g).getBoundingClientRect(); const f = (x - r.left) / r.width; const i = Math.round((f - 0.16) / (0.68 / (SPEEDS.length - 1))); return SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))]; };
-  g.setPointerCapture(ev.pointerId);
-  const mv = (e) => { const v = at(e.clientX); if (v !== speed) setSpeed(v); };
-  const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); };
-  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
 });
 
 // ---------- reactions + comments ----------
@@ -608,11 +666,14 @@ function sheet(e) {
         const f = file.files[0];
         if (!f) throw new Error('Choose the audio file first.');
         const dur = await duration(f);
+        $('#up', sh).hidden = false; $('#utx', sh).textContent = 'Reading the sound…';
+        const pk = await peaksOf(f).catch(() => null);
         const { data: up, error: ue } = await sb.functions.invoke('r2-file', { body: { kind: 'podcast', action: 'upload', name: f.name, type: f.type, size: f.size } });
         if (ue || !up?.url) throw new Error(up?.error || (await ue?.context?.json?.().catch(() => null))?.error || 'Could not start the upload.');
         $('#up', sh).hidden = false;
         await put(up.url, f, up.type, (p) => { $('#ubar', sh).style.width = (p * 100).toFixed(1) + '%'; $('#utx', sh).textContent = `Uploading… ${Math.round(p * 100)}%`; });
-        const { error } = await sb.from('podcast_episodes').insert({ ...fields, file_key: up.key, file_type: up.type, file_size: f.size, dur });
+        const { data: row, error } = await sb.from('podcast_episodes').insert({ ...fields, file_key: up.key, file_type: up.type, file_size: f.size, dur }).select('id').single();
+        if (!error && pk) await savePeaks(row.id, pk);
         if (error) { sb.functions.invoke('r2-file', { body: { kind: 'podcast', action: 'delete', key: up.key } }).catch(() => {}); throw error; }
         close(); toast('It’s up. Everyone got a bell.');
       }
@@ -642,6 +703,7 @@ function put(url, f, type, onp) {
 }
 
 $('#add')?.addEventListener('click', () => { menu(false); sheet(null); });
+$('#peaks')?.addEventListener('click', () => { menu(false); buildPeaks(); });
 
 // ---------- start ----------
 async function refresh() {

@@ -102,3 +102,19 @@ create trigger podcast_tell_hosts after insert on public.podcast_questions for e
 update public.podcast_episodes e set plays = greatest(e.plays, w.n)
 from (values (1, 8), (2, 10), (3, 3), (4, 3), (5, 14), (6, 1), (7, 7), (8, 11), (9, 34), (10, 24), (11, 43), (12, 61)) as w(num, n)
 where e.number = w.num;
+
+-- ---------------------------------------------------------------- sound lines ---
+-- each episode's loudness, 10 readings a second (one byte each, base64), worked out in the host's browser
+-- when the episode is uploaded; the player's sound bars follow it. Its own table so the episode list stays light.
+create table if not exists public.podcast_peaks (
+  episode_id uuid primary key references public.podcast_episodes(id) on delete cascade,
+  rate       int  not null default 10,
+  peaks      text not null check (length(peaks) <= 200000)
+);
+alter table public.podcast_peaks enable row level security;
+grant select on public.podcast_peaks to anon, authenticated;
+grant insert, update, delete on public.podcast_peaks to authenticated;
+drop policy if exists "read podcast peaks" on public.podcast_peaks;
+create policy "read podcast peaks" on public.podcast_peaks for select using (true);
+drop policy if exists "hosts write podcast peaks" on public.podcast_peaks;
+create policy "hosts write podcast peaks" on public.podcast_peaks for all to authenticated using (public.podcast_is_host()) with check (public.podcast_is_host());
