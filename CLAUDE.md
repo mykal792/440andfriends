@@ -133,6 +133,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Group info page (tap the group's name): members, add, rename, leave. Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
+- @mentions (migration 046; `src/lib/mentions.js`): typing @ in a comment box pops a name list (faces, league names from the
+  members table; arrows/Enter/Tab/Escape; "@Coyne " goes in the text). The DATABASE finds the names on insert (`mentioned()`:
+  key or league name, any case) and bells them (`notify_mentions(body, actor, link, ...)`, kind 'mention', `notifications.link`
+  = the path the notice opens). Hooked: Updates comments (notify_new_comment; someone mentioned gets the mention instead of
+  "commented on your post" / "replied"), podcast comments (opens `/podcast/?talk=1#ep-<id>` with comments open), Draft Weekend
+  house comments (trip_house_comments, link `/draft/weekend/#house-<id>`, hooked if 045 ran first; else re-run 046). Pages call
+  `mentionsOn(selector)` for the picker and `atText(html)` to tint @names (mint tint, links to the profile). Settings row
+  "When someone @mentions you": bell on, EMAIL OFF by default (notify.mention; email_alerts treats a missing setting as off).
 - `src/pages/settings.astro` — a member's settings (avatar menu > Settings): Team songs, then alerts:
   Bell / Email switches per kind, email "right away" or "once a day", pause.
   Saved on `member_settings` (notify, email_mode, pause_email). The header bell

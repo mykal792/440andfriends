@@ -8,6 +8,7 @@ import { noteTap, keepPlace } from './keep-place.js';
 import { PODCAST } from '../data/league.js';
 import { RX, RX_KEYS } from './updates/reactions.js';
 import { pFace, pName } from './profile-link.js';
+import { mentionsOn, atText } from './mentions.js';
 import { track } from './track.js';
 const OPEN = !!PODCAST.audioUrl;   // anyone can listen (public bucket); else members only
 
@@ -27,7 +28,7 @@ let ME = null, HOST = false, HOSTS = [], EPS = [], LISTEN = {}, NAMES = {}, MEMB
 let TALK = {}, RXN = [], COMMENTS = {}, QS = [];   // comment/reaction counts, everyone's reactions, comments per episode, call-in inbox
 let CUR = null;            // the episode in the player
 let EDITING = false;       // hosts: the Edit button shows the pencils
-let TALK_OPEN = false;     // the comments under the player are open
+let TALK_OPEN = new URLSearchParams(location.search).has('talk');     // the comments under the player are open (?talk = a bell @mention brought you here)
 let urlFor = null, urlAt = 0, urlLast = '';
 // the five reactions the player offers (owner): the heart shows, tapping it rolls out the rest
 const PRX = ['heart', 'fire', 'laugh', 'up', 'down'];
@@ -226,7 +227,7 @@ function comment(c) {
   const del = ME && (c.author === ME.key || ME.is_commish);
   return `<li class="cmt" data-c="${c.id}">${pFace(c.author, `<span class="avw">${face(c.author)}</span>`)}<div class="cb">
     <div class="ch">${pName(c.author, `<span class="cn d">${esc(NAMES[c.author] || c.author)}</span>`)}<span class="cw">${ago(c.created_at)}</span>${likeBtn(c)}${del ? `<button class="cdel" data-cdel="${c.id}" aria-label="Delete comment">${ICON.trash}</button>` : ''}</div>
-    <p>${esc(c.body)}</p></div></li>`;
+    <p>${atText(esc(c.body))}</p></div></li>`;
 }
 const ago = (d) => {
   const s = (Date.now() - new Date(d)) / 1000;
@@ -827,8 +828,11 @@ async function start() {
   ME = await currentMember().catch(() => null);
   if (!ME && !OPEN) { draw(); return; }
   await refresh();
+  if (TALK_OPEN && ME && CUR && !COMMENTS[CUR.id]) { await loadComments(CUR.id); redrawPlayer(); }
+  if (TALK_OPEN && location.hash.startsWith('#ep-')) { document.querySelector('.talk .cmts li:last-child, .talk')?.scrollIntoView({ block: 'center' }); return; }
   if (location.hash.startsWith('#ep-') || location.hash === '#inbox') document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: location.hash === '#inbox' ? 'start' : 'center' });
 }
 addEventListener('s4-auth', async () => { ME = await currentMember({ fresh: true }).catch(() => null); ME || OPEN ? refresh() : draw(); });
 addEventListener('resize', notesFold);
+mentionsOn('#cmtF textarea');   // @name in a comment bells that member (migration 046)
 start();

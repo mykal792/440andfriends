@@ -362,7 +362,7 @@ let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 const wanted = (n) => !(n.kind === 'rps' && String(n.body || '').startsWith('said:')) && PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const link = (n) => n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'podcast-q' ? `${base}/podcast/#inbox` : n.kind === 'squid' ? `${base}/squid-game/` : n.kind === 'dues' ? `${base}/draft/weekend/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+const link = (n) => n.link ? base + n.link : n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'podcast-q' ? `${base}/podcast/#inbox` : n.kind === 'squid' ? `${base}/squid-game/` : n.kind === 'dues' ? `${base}/draft/weekend/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 // RPS notices: a quick hit, not the play-by-play. The database writes the long
 // version; the bell boils it down by what kind of notice it is.
 
@@ -383,6 +383,7 @@ function rpsLine(n, who) {
   if (b.startsWith('started a public')) return `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
   return `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
 }
+const mentionPlace = (n) => { const l = n.link || ''; return l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
@@ -394,6 +395,7 @@ const text = (n) => {
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
+  if (n.kind === 'mention') return `${who} mentioned you${mentionPlace(n)}: “${esc(n.body)}”`;   // @name in a comment (migration 046)
   return `${who}: ${esc(n.body)}`;
 };
 // RPS matches waiting on MY throw (from rps_load): their notices get a Throw button
@@ -463,8 +465,10 @@ addEventListener('hashchange', readFromHash);
 const NCOLS = 'id, kind, actor, post_id, poll_id, body, created_at, read_at';
 async function notesQuery() {
   const q = (cols) => sb.from('notifications').select(cols).order('created_at', { ascending: false }).limit(30);
-  const r = await q(NCOLS + ', rps_match');
-  return r.error ? q(NCOLS) : r;                // before migration 026: no match on the notice
+  const r = await q(NCOLS + ', rps_match, link');
+  if (!r.error) return r;
+  const r2 = await q(NCOLS + ', rps_match');    // before migration 046: no link on the notice
+  return r2.error ? q(NCOLS) : r2;              // before migration 026: no match on the notice
 }
 async function loadNotes(me) {
   if (chan) { sb.removeChannel(chan); chan = null; }

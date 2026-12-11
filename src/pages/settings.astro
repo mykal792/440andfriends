@@ -19,6 +19,7 @@ const ROWS = [
   ['polls', 'New polls'],
   ['mycm', 'Comments on your posts and polls'],
   ['reply', 'Replies to your comments'],
+  ['mention', 'When someone @mentions you'],
   ['rps', 'RPS (Rock Paper Scissors)'],
 ];
 ---
@@ -219,7 +220,7 @@ import { startCommish } from '../lib/commish.js';
 import { startTeamSongs } from '../lib/team-songs.js';
 let songsOn = false;
 const $ = (s) => document.querySelector(s);
-const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true }, rps: { site: true, email: true } };
+const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true }, mention: { site: true, email: false }, rps: { site: true, email: true } };
 let ME = null, S = null, timer = 0;
 
 const paint = () => {

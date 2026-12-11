@@ -14,6 +14,8 @@ import { RX, RX_KEYS } from './reactions.js';
 import { initDrag } from './drag.js';
 import { rte, initEditor, closePops, resetEditor, syncTools, uploading, isEmpty } from './editor.js';
 import { pFace, pName } from '../profile-link.js';
+import { mentionsOn, atText } from '../mentions.js';
+mentionsOn('.cbox .edit');   // @name in a comment bells that member (migration 046)
 
 const root = document.getElementById('upd');
 const BASE = root.dataset.base;
@@ -425,7 +427,7 @@ async function setRx(key, kind) {
 }
 const byTime = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
 const cmRow = (c, replies = null) => { const top = replies !== null;
-  return `<div class="cm ${top ? '' : 'rep'}" data-cid="${c.id}">${pFace(c.author, av(c.author))}<div><strong>${pName(c.author, esc(name(c.author)))}</strong><span>${ago(c.created_at)}</span>${ME && (c.author === ME.key || isCommish()) ? `<button class="cmdel" data-delcm="${c.id}" title="Delete comment" aria-label="Delete comment">${I.trash}</button>` : ''}<div class="cmt">${clean(c.body_html)}</div>
+  return `<div class="cm ${top ? '' : 'rep'}" data-cid="${c.id}">${pFace(c.author, av(c.author))}<div><strong>${pName(c.author, esc(name(c.author)))}</strong><span>${ago(c.created_at)}</span>${ME && (c.author === ME.key || isCommish()) ? `<button class="cmdel" data-delcm="${c.id}" title="Delete comment" aria-label="Delete comment">${I.trash}</button>` : ''}<div class="cmt">${atText(clean(c.body_html))}</div>
     <div class="cmacts">${rxBar('comment', c.id, true)}<button class="cmrep" data-reply="${top ? c.id : c.parent_id}">Reply</button></div>
     ${top ? `<div class="replies">${replies.map((r) => cmRow(r)).join('')}</div>` : ''}</div></div>`; };
 const thread = (cms, newest) => { const ids = new Set(cms.map((c) => c.id)); const top = cms.filter((c) => !c.parent_id || !ids.has(c.parent_id)).sort(byTime); if (newest) top.reverse();
