@@ -59,7 +59,7 @@
 .dp-mv{flex:none}
 .dp-mv i{font-style:normal}
 .dp-grade{flex:none;display:grid;place-items:center;width:max(calc(25*var(--u)),46px);height:max(calc(11.5*var(--u)),22px);box-sizing:border-box;padding-left:calc(.2*var(--u));font:400 max(calc(6.6*var(--u)),11px)/1 var(--display);font-style:normal;letter-spacing:calc(.2*var(--u));border-radius:999px;color:var(--ink)}
-.dp-grade.up{background:#8aebc1}.dp-grade.dn{background:#ff697b}
+.dp-grade.up{background:#8aebc1}.dp-grade.mid{background:#f6c835}.dp-grade.dn{background:#ff697b}
 .dp-two>.dp-card{position:relative}
 .dp-info{--b:max(calc(9.5*var(--u)),20px);position:absolute;top:calc(9*var(--u) + max(calc(7*var(--u)),11px)/2 - var(--b)/2);right:calc(7.6*var(--u));width:var(--b);height:var(--b);display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dp-info svg{width:50%;height:50%}
@@ -119,3 +119,44 @@
   .dp-years button{flex:none;font-size:max(calc(7*var(--u)),11px)}
   .dp-years button::before{content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;background:#fff}
 }
+
+/* Draft Score box (replaced Season Medalists): his average draft grade, big, in its grade color */
+.dp-gbig{display:inline-grid!important;place-items:center;transform:none!important;min-width:1.9em;padding:.14em .32em .1em .36em;border-radius:999px;font-size:.78em;line-height:1}
+.dp-gbig.up{background:#8aebc1}.dp-gbig.mid{background:#f6c835}.dp-gbig.dn{background:#ff697b}
+
+/* Best / Worst at one position: a sliding pill in the position's color (charcoal on ALL) */
+.dp-pos{position:relative;isolation:isolate;display:flex;gap:2px;padding:4px;border-radius:999px;background:#f2f2f1;overflow-x:auto;scrollbar-width:none;margin-bottom:calc(-2*var(--u))}
+.dp-pos::-webkit-scrollbar{display:none}
+.dp-posk{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:#333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1),background-color .32s}
+.dp-pos button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:max(calc(5*var(--u)),10px) calc(max(calc(6*var(--u)),12px) - .05em) max(calc(5*var(--u)),10px) max(calc(6*var(--u)),12px);font:400 max(calc(5.4*var(--u)),11px)/1 var(--display);letter-spacing:.05em;color:#6f6f6c;cursor:pointer;white-space:nowrap;transition:color .25s;-webkit-tap-highlight-color:transparent}
+.dp-pos button[aria-pressed=true]{color:#fff}
+@media (hover:hover){.dp-pos button[aria-pressed=false]:hover{color:#333}}
+.dp-pos button:focus-visible,.dp-tsw button:focus-visible{outline:2px solid #8aebc1;outline-offset:1px}
+.dp-list[hidden]{display:none}
+
+/* the key bar's Team | Score switch (what the picks' last column shows) */
+.dp-key{align-items:center}
+.dp-key .dp-tsw{position:relative;isolation:isolate;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f2f2f1;margin-left:calc(4*var(--u))}
+.dp-key .dp-tswk{position:absolute;top:3px;bottom:3px;left:0;width:0;height:auto;display:block;border-radius:999px;background:#333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dp-tsw button{border:0;background:none;border-radius:999px;padding:6px calc(11px - .05em) 6px 11px;font:400 max(calc(4.9*var(--u)),9.5px)/1 var(--display);letter-spacing:.05em;color:#6f6f6c;cursor:pointer;transition:color .25s;-webkit-tap-highlight-color:transparent}
+.dp-tsw button[aria-pressed=true]{color:#fff}
+@media (hover:hover){.dp-tsw button[aria-pressed=false]:hover{color:#333}}
+.dp-year[data-show=team] .sc,.dp-year[data-show=score] .tm{display:none}
+.dp-tm{display:grid;place-items:center}
+.dp-picks .dp-grade{width:100%;max-width:max(calc(24*var(--u)),36px);height:max(calc(11*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10px);padding-top:1px}
+.dp-nog{color:#bababa}
+
+/* the year's draft score, in the year header after the pick */
+.dp-yhd .dp-sg{align-self:center;display:inline-flex;align-items:center;gap:calc(3*var(--u));margin:calc(-3*var(--u)) 0}
+.dp-sg[hidden]{display:none!important}
+.dp-sg small{font:500 max(calc(4.9*var(--u)),9.5px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
+.dp-sg .dp-grade{width:max(calc(20*var(--u)),38px);height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
+/* the cups: gold > silver > bronze, standing on the header line */
+.dp-troph{height:calc(24*var(--u));width:calc(20*var(--u));top:calc(4*var(--u))}
+.dp-cup2{height:calc(21*var(--u));top:calc(7*var(--u))}
+.dp-cup3{height:calc(18*var(--u));top:calc(10*var(--u))}
+.dp-troph .tr-yr{font-family:var(--display);letter-spacing:.02em}
+/* text centering (scripts/pill-check.cjs): Rotundo caps sat ~1px high in these pills; phone list pills were already low */
+@container (max-width:499.9px){.dp-list .dp-grade{padding-top:2px}.dp-list li .dp-pill{padding-bottom:1.5px}}
+@container (min-width:500px) and (max-width:999.9px){.dp-list .dp-grade{padding-top:.75px}.dp-list .dp-pill{padding-top:2px}.dp-picks .dp-pill{padding-top:2.75px}.dp-picks .dp-grade,.dp-sg .dp-grade{padding-top:2.25px}.dp-pre .dp-pill{padding-top:3px}}
+@container (min-width:1000px){.dp-pill{padding-top:1.5px}.dp-picks .dp-grade{padding-bottom:1.5px}.dp-list .dp-grade{padding-top:1px}}

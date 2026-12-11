@@ -461,6 +461,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
   where a year has them (else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
+  Draft scores (owner, Dec 2026): every grade pill is colored by `gradeTone` (draft-value.js GRADE_BANDS: red/loss <40, yellow
+  #f6c835 40-59, green 60+). `seasonGrades()` = one 0-100 score per manager per season (Overall Drafts, the drawer's DRAFT SCORE
+  tile = career average + "Best: year · score" (replaced Season Medalists), and a "Draft score" pill in each year box).
+  A Team | Score switch (year rounds + the drawer's Draft Selections, finished seasons only; localStorage `dr-show`) swaps the
+  NFL team for that pick's colored score, so score pills never sit beside position pills. The drawer's Best/Worst picks have an
+  ALL/QB/../DST switch (top 5 each per position). Year-box trophies = the payout cups (icons/trophy-1/2/3.svg, year on the
+  plate). DRAFT HOME on the team-page face strip is a folder (`src/lib/draft-folder.js`). The folder strip keeps its scroll
+  (sessionStorage `df-x`) and draft pages cross-fade (`@view-transition` in draft.css, no white flash where the browser has it).
+  Pick numbers stay Madefor. Pill text nudges live in draft.css / draft-profile.css (per size / container width).
 - `src/pages/draft/weekend.astro` + `src/lib/draft-weekend.js` + `src/styles/draft-weekend.css` — Draft Weekend (the in-person draft,
   from Coyne's trip sheet). /draft/ and /draft/weekend/ share a sliding History | Draft Weekend switch (`src/components/DraftSwitch.astro`).
   Members only, three tabs (#weekend / #money open one): THE DRAFT = flip-clock countdown to draft night, the draft order with each

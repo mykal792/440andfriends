@@ -13,7 +13,7 @@ import Base from '../../layouts/Base.astro';
 import DraftFolders from '../../components/DraftFolders.astro';
 import DraftSwitch from '../../components/DraftSwitch.astro';
 import { clipBox } from '../../lib/svg-box.js';
-import { draftHome, firstPicks, POS_ORDER, POS_NAME, POS_COLOR, posLabel } from '../../lib/draft-page.js';
+import { draftHome, firstPicks, POS_ORDER, POS_NAME, POS_COLOR, posLabel, gradeTone } from '../../lib/draft-page.js';
 import { avatarSvg } from '../../lib/avatars.js';
 import { allMembers } from '../../data/members.js';
 import season from '../../data/live/season.json';
@@ -43,7 +43,7 @@ const face = (k, cls = 'dr-face') => {
 const who = (k) => (HAS_PROFILE.has(k) ? `<a class="s4-pln" href="${base}/draft/team/${k}/">${esc(nameOf(k))}</a>` : esc(nameOf(k)));
 const short = (n) => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
 const pill = (pos) => `<span class="dr-pos" style="background:${POS_COLOR[pos] || '#989898'}">${posLabel(pos)}</span>`;
-const grade = (g) => `<em class="dr-grade ${g >= 50 ? 'up' : 'dn'}">${g}</em>`;
+const grade = (g) => `<em class="dr-grade ${gradeTone(g)}">${g}</em>`;
 
 // the profile DRAFT drawer's row: position pill, name (drops to "C. McCaffrey" when tight), manager ·
 // year · pick · NFL team under it, the "RB4 -> RB1" note (drafted -> finished at his position), the grade

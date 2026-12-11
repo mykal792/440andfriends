@@ -92,13 +92,14 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-pos{display:inline-grid;place-items:center;width:40px;height:22px;border-radius:999px;color:#fff;font:400 10.5px/1 var(--R);letter-spacing:.06em;padding-left:.06em;box-sizing:border-box}
 @supports (text-box:trim-both cap alphabetic){.dr-pos{text-box:trim-both cap alphabetic}}
 .dr-grade{display:grid;place-items:center;min-width:46px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:999px;font:400 13px/1 var(--R);font-style:normal;letter-spacing:.04em;padding-left:calc(8px + .04em);color:var(--ink)}
-.dr-grade.up{background:var(--mint)}.dr-grade.dn{background:var(--loss)}
+.dr-grade.up{background:var(--mint)}.dr-grade.mid{background:#f6c835}.dr-grade.dn{background:var(--loss)}
 
 /* the position switch: one charcoal pill slides behind the labels */
-.dr-seg{position:relative;isolation:isolate;display:flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
+.dr-seg{position:relative;isolation:isolate;display:flex;background:#f2f2f1;border-radius:999px;padding:4px;gap:2px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
 .dr-seg::-webkit-scrollbar{display:none}
 .dr-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1),background-color .32s}
-.dr-seg button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:12px calc(14px - .05em) 12px 14px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
+.dr-seg button{flex:1 0 auto;border:0;background:none;border-radius:999px;padding:12px calc(14px - .05em) 12px 14px;font:400 12px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);cursor:pointer;white-space:nowrap;transition:color .25s}
+@media (hover:hover){.dr-seg button:not(.on):hover{color:var(--ink)}}
 .dr-seg button.on{color:#fff}   /* the sliding pill takes the position's color, white letters on every one (owner's call) */
 .dr-seg .full{display:none}
 @media (min-width:1100px) and (hover:hover) and (pointer:fine){.dr-seg .full{display:inline}.dr-seg .abbr{display:none}}
@@ -111,10 +112,10 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* a year without flip cards: the flip-card board's header (title + laptop + gray rule), same sizes, in its units */
 .dr-board{container-type:inline-size}
 .dr-bt{--u:calc(100cqw / 1162.65);background:#fff;border-radius:calc(23 * var(--u));height:calc(147.79 * var(--u));display:grid;place-items:center}
-.dr-lock{display:grid;grid-template-columns:auto auto;column-gap:calc(13 * var(--u));align-items:end}
+.dr-lock{display:grid;grid-template-columns:auto auto;column-gap:calc(13 * var(--u));row-gap:calc(5 * var(--u));align-items:center}   /* owner: laptop a touch smaller, centered on the title, sitting a little lower */
 .dr-lock h1{margin:0;font:400 calc(50.95 * var(--u))/1 var(--R);letter-spacing:.028em;text-transform:uppercase;white-space:nowrap}
 @supports (text-box:trim-both cap alphabetic){.dr-lock h1{text-box:trim-both cap alphabetic}}
-.dr-lock-art{display:block;width:calc(173.6 * var(--u));height:calc(70.5 * var(--u))}
+.dr-lock-art{display:block;width:calc(173.6 * .86 * var(--u));height:calc(70.5 * .86 * var(--u));transform:translateY(calc(5 * var(--u)))}
 .dr-lock-art svg{display:block;width:100%;height:100%}
 .dr-lock-rule{grid-column:1/-1;height:calc(3.73 * var(--u));margin:0 calc(-10 * var(--u));border-radius:9px;background:#bababa}
 @container (max-width:719px){.dr-bt{--u:calc(100cqw / 695.67 * .77);height:calc(110 * 100cqw / 695.67)}}
@@ -138,6 +139,18 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-star{width:14px;height:14px;flex:none;display:block}
 .dr-rrow .c-pos{display:grid;place-items:center}
 .dr-rrow .c-tm{font:400 12px/1 var(--R);letter-spacing:.04em;text-align:center}
+.dr-rounds[data-show=team] .sc,.dr-rounds[data-show=score] .tm{display:none}
+.dr-rrow .c-tm{display:grid;place-items:center}
+.dr-rrow .dr-grade{min-width:0;width:100%;max-width:38px;height:20px;padding:1px 0 0;font-size:10.5px;letter-spacing:.03em}
+/* Team | Score: what the last column of the round boxes shows (sliding, like every switch) */
+.dr-tbar{display:flex;justify-content:flex-end;margin:22px 0 -10px}
+.dr-tsw{position:relative;isolation:isolate;display:flex;gap:2px;padding:4px;border-radius:999px;background:#f2f2f1}
+.dr-tsw-k{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dr-tsw button{border:0;background:none;border-radius:999px;padding:9px calc(16px - .05em) 9px 16px;font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);cursor:pointer;transition:color .25s}
+.dr-tsw button[aria-pressed=true]{color:#fff}
+@media (hover:hover){.dr-tsw button[aria-pressed=false]:hover{color:var(--ink)}}
+.dr-tsw button:focus-visible{outline:3px solid var(--mint);outline-offset:1px}
+@media (max-width:600px){.dr-tbar{margin:16px 0 -6px}.dr-tsw button{padding:8px calc(13px - .05em) 8px 13px;font-size:10px}.dr-rhead .c-tm .sc{font-size:8.5px;letter-spacing:.04em}}
 .dr-key{display:flex;align-items:center;gap:8px;margin:20px 0 0;font-size:13px;color:var(--mute)}
 
 /* iPad: the round boxes a touch tighter */
@@ -182,7 +195,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-rounds{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}
   .dr-round{padding:8px;border-radius:24px}
   .dr-rin{padding:10px 12px 6px;border-radius:17px}
-  .dr-rrow{grid-template-columns:16px 66px minmax(0,1fr) 38px 30px;column-gap:8px}
+  .dr-rrow{grid-template-columns:16px 62px minmax(0,1fr) 36px 34px;column-gap:8px}
   .dr-rrow .c-pl .nm{font-size:12px}
   .dr-rhead h2{font-size:15px}
   .dr-seg button{flex:1 1 auto;padding:12px 0}
@@ -226,7 +239,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-1first{font:400 12.5px/1.1 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
 .dr-1last{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:100%;margin-top:2px}   /* a long last name pushes the team pill under it, never cut */
 .dr-1last b{font:400 22px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
-.dr-1last i{flex:none;font:400 9.5px/1 var(--R);font-style:normal;letter-spacing:.06em;color:var(--ink);background:#fff;border:2px solid var(--panel);border-radius:99px;padding:3px calc(7px - .06em) 3px 7px}
+.dr-1last i{flex:none;font:400 9.5px/1 var(--R);font-style:normal;letter-spacing:.06em;color:var(--ink);background:#fff;border:2px solid var(--panel);border-radius:99px;padding:3.5px calc(7px - .06em) 2.5px 7px}   /* caps sat high: a touch lower */
 .dr-1pt{margin-top:10px;display:flex}
 .dr-pos-long{width:auto;height:24px;padding:0 calc(11px - .06em) 0 11px;font-size:10.5px;text-transform:uppercase}
 .dr-1mgr{margin-top:9px;display:flex;align-items:baseline;gap:6px;font:400 12.5px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
@@ -241,7 +254,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-1sh{display:flex;align-items:center;justify-content:center;height:22px;margin-bottom:6px;border-radius:99px;background:var(--panel);padding:0 calc(10px - .08em) 0 10px;font:400 9.5px/1 var(--R);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
 .dr-1r+.dr-1sh{margin-top:9px}
 .dr-1r{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 4px}
-.dr-1r small{flex:none;font:400 10.5px/1.25 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
+.dr-1r small{flex:none;font:400 10.5px/1.25 var(--M);letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}   /* owner: charcoal, gray was weak on the gray card */
 .dr-1r b{font:600 11.5px/1.25 var(--M);letter-spacing:.02em;text-transform:uppercase;text-align:right;min-width:0}
 .dr-1nost{display:flex;align-items:center;justify-content:center;font:400 13px/1.4 var(--M);color:var(--mute)}
 @media (max-width:700px){.dr-1list{grid-template-columns:minmax(0,1fr);gap:12px}}
@@ -270,8 +283,12 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-1sh{height:20px;font-size:9px}
 }
 /* Rotundo caps sat a touch high in these pills (measured with scripts/pill-check.cjs): nudge the letters down */
-.dr-pos-long{padding-top:2px}
+.dr-pos-long{padding-top:1px}
+.dr-1g{padding-bottom:1px}
 @media (min-width:601px){.dr-picks .dr-pos{padding-top:2px}}
+@media (min-width:1100px){.dr-rrow .dr-pos{padding-top:2px}}   /* desktop round boxes: caps sat 1px high */
+@media (min-width:1100px){.dr-grade:not(.dr-1g){padding-top:1px}}   /* desktop: digits sat a hair high */
+@media (max-width:600px){.dr-picks .dr-pos{padding-bottom:1px}}
 /* the front's contents grow with the card (owner: more focus on the drawing, use the room on the right); the card itself
    is as tall as the stats side, so this fills it instead of stretching it */
 @container (max-width:459.9px){
@@ -280,7 +297,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-1last b{font-size:min(6.6cqw,26px)}
   .dr-1last i{font-size:min(2.8cqw,11px)}
   .dr-1pt{margin-top:2.8cqw}
-  .dr-1pt .dr-pos-long{height:min(7.2cqw,28px);font-size:min(3.2cqw,12px);padding:2px calc(3.4cqw - .06em) 0 3.4cqw}
+  .dr-1pt .dr-pos-long{height:min(7.2cqw,28px);font-size:min(3.2cqw,12px);padding:1px calc(3.4cqw - .06em) 0 3.4cqw}
   .dr-1mgr{margin-top:2.6cqw;font-size:min(3.9cqw,15px)}
   .dr-1mgr small{font-size:min(2.8cqw,11px)}
 }
@@ -289,7 +306,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-1first{font-size:14px}
   .dr-1last b{font-size:26px}
   .dr-1last i{font-size:10.5px}
-  .dr-1pt .dr-pos-long{height:27px;font-size:11.5px;padding:2px calc(13px - .06em) 0 13px}
+  .dr-1pt .dr-pos-long{height:27px;font-size:11.5px;padding:1px calc(13px - .06em) 0 13px}
   .dr-1mgr{font-size:14px}
   .dr-1mgr small{font-size:10.5px}
 }
@@ -300,7 +317,12 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-1 .dr-1last b{font-size:30px}
   .dr-1 .dr-1last i{font-size:11.5px}
   .dr-1 .dr-1pt{margin-top:12px}
-  .dr-1 .dr-1pt .dr-pos-long{height:31px;font-size:13px;padding:2px calc(15px - .06em) 0 15px}
+  .dr-1 .dr-1pt .dr-pos-long{height:31px;font-size:13px;padding:0 calc(15px - .06em) 0 15px}
   .dr-1 .dr-1mgr{margin-top:12px;font-size:16px}
   .dr-1 .dr-1mgr small{font-size:11.5px}
 }
+
+/* moving between Draft pages (folders, faces, Draft Home): the browser cross-fades instead of flashing
+   white (cross-document view transitions; browsers without them just load as before) */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
