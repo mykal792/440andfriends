@@ -502,7 +502,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   team's league dues on the right of its row (own row: Pay $X = PayPal link, amount added to a paypal.me link, + "I paid"; the commish
   gets a bell notice kind 'dues' (bell only, no email) and Confirms = paid with the date; Says paid / Not yet otherwise; hidden as
   "Set in March" until an editor ticks Edit > "Show the draft order + dues", `orderOpen`), T-shirt sizes (pick + Submit, names grouped
-  by size, no faces). THE WEEKEND = countdown to the house opening (`arriveAt`), the house + map (Google / Apple Maps links), Who's coming
+  by size, no faces). THE WEEKEND = the same countdown to the draft (`draftAt`; owner: one clock everywhere; `arriveAt` = doors-open time only), the house + map (Google / Apple Maps links), Who's coming
   (names only; each member says in / out, `trip_rsvp` migration 041, editors "Set for others"; guests (not in the league) =
   the plan's no-key people + any a member adds with "+ Add a guest" (`trip_guests`, migration 043, starts In; the adder or an editor sets
   In / Out / ? or removes; a sheet guest hasn't said until someone sets him, matched by name); league names for members: Panty =
@@ -516,7 +516,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   each; the taker or an editor lets it go). Plan = one JSON doc per year in Supabase `trip_plans` (migration 035; also trip_editors,
   is_trip_editor(), trip_claims, league_dues + dues_claim/dues_unclaim/dues_confirm, trip_shirts). Editors (Schilling, Coyne; the
   commish adds more in trip_editors) get Edit: the open tab becomes a form, Save writes the doc (warns if someone saved in between),
-  "Start <next year>" copies the plan forward. Draft time (`draftAt`) and house opening (`arriveAt`) are set separately in Edit.
+  "Start <next year>" copies the plan forward. Draft time (`draftAt`, both countdowns) and house opening (`arriveAt`) are set separately in Edit.
   No ideas box (owner: removed). Later (owner): live draft software (pick entry, turn alerts, everyone watching), its own thread.
   Flip clock = the owner's split-flap kickoff clock (`src/lib/flip-clock.js` + `src/styles/flip-clock.css`: a card per digit so nothing
   shifts, days get 3 cards when needed, labels in Laro Soft Bold `public/fonts/laro-soft-bold.woff2`). Meant for the home page too:

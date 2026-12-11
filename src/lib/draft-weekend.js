@@ -301,7 +301,8 @@ function weekendTab(d) {
   const notes = [['lessons', `From ${yr}`], ['wishlist', `For ${d.year || ''}`], ['foodMath', 'Food math']].filter(([k]) => (d[k] || []).length);
   const notesCard = notes.length ? `<div class="dw-card dw-notes"><div class="dw-ng">${notes.map(([k, t]) => `<div>${h2(t)}<ul class="dw-bul">${d[k].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></div>` : '';
   const head = (t, ico = '') => `<h3 class="dw-sh dw-d">${ico}${t}</h3>`;
-  return clock(arrive, 'The house opens', esc(datesText(d)), 'It’s draft weekend', day(d.end) ? new Date(+day(d.end) + 12 * 36e5) : arrive)
+  // one countdown everywhere (owner): the draft itself, not the house opening
+  return clock(draftDate(d), `The ${d.year || ''} draft`, esc(datesText(d)), 'It’s draft night', draftDate(d))
     + houseCard(d) + crew
     + `<span id="dw-bring" class="dw-anchor"></span>` + head('Who’s bringing what', BAG) + bringSection(d)
     + head('Schedule', CAL) + days + byo
@@ -505,7 +506,7 @@ function editForm(d) {
     sec('Money rules (behind the i)', strs('money.rules', 'Add a rule')),
   ].join('');
   return [
-    sec('Trip', `<div class="dw-fg">${fld('year', 'Year', 'number')}${fld('start', 'First day', 'date')}${fld('end', 'Last day', 'date')}${fld('arriveAt', 'House opens (countdown)', 'datetime-local')}${fld('tagline', 'Tagline')}</div>`),
+    sec('Trip', `<div class="dw-fg">${fld('year', 'Year', 'number')}${fld('start', 'First day', 'date')}${fld('end', 'Last day', 'date')}${fld('arriveAt', 'House opens', 'datetime-local')}${fld('tagline', 'Tagline')}</div>`),
     sec('The house', `<div class="dw-fg">${fld('house.name', 'Name')}${fld('house.address', 'Address (for the map)')}${fld('house.link', 'Listing link', 'url')}${fld('house.bedrooms', 'Bedrooms / beds')}${fld('house.checkin', 'Check in')}${fld('house.checkout', 'Check out')}${fld('house.note', 'Note')}</div>`),
     sec('Who’s coming', `<p class="dw-hint">Pick the league member and the site shows their league name and face. Name is for guests.</p>` + rows('people', [{ k: 'name', label: 'Name' }, { k: 'key', label: 'League member', opts: memberOpts() }, { k: 'job', label: 'Job' }, { k: 'bed', label: 'Bed note' }], 'Add a guy')),
     sec('Schedule', `<p class="dw-hint">Tick Up for grabs and leave Who empty: anyone can take it with one tap.</p>` + (d.days || []).map((dd, i) => `<div class="dw-eday">${fld(`days.${i}.day`, 'Day')}${rows(`days.${i}.slots`, [{ k: 'time', label: 'Time', w: '.6fr' }, { k: 'title', label: 'What', w: '.9fr' }, { k: 'text', label: 'Details', w: '1.6fr' }, { k: 'who', label: 'Who', w: '1fr' }, { k: 'open', label: 'Up for grabs', type: 'checkbox', w: '.55fr' }], 'Add to ' + (dd.day || 'this day'))}<button class="dw-add ghost" data-del="days.${i}">Remove ${esc(dd.day || 'this day')}</button></div>`).join('') + `<button class="dw-add" data-add="days">${PLUS}<span>Add a day</span></button>`),
