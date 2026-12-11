@@ -1,0 +1,30 @@
+/* The 12-face Player Profiles grid, the SAME on the home page and the Profiles page (owner, Dec 2026).
+   Phones lay it out in the 290px column that the page scales up with zoom (--mz), the way the home page does. */
+/* 12 faces in even rows (never 5 + 5 + 2): 2 rows of 6 on laptops/desktops (a mouse and
+   1101px+), 3 rows of 4 on iPads/tablets, 6 rows of 2 on phones (the widget's own layout). */
+@media (min-width:601px){
+  html [data-widget=profiles] .pp-grid{max-width:940px!important}
+  html [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 3*var(--gap)) / 4);width:auto}
+  html [data-widget=profiles] .pp-card img{width:100%;height:auto}
+}
+@media (min-width:601px) and (max-width:1100px){
+  html [data-widget=profiles]{--gap:clamp(12px,2.2vw,28px)}
+  html [data-widget=profiles] .pp-grid{max-width:none}
+  html [data-widget=profiles] .pp-name{font-size:clamp(12px,1.75vw,17px);height:clamp(34px,4.4vw,44px);line-height:clamp(34px,4.4vw,44px);margin-top:clamp(8px,1.3vw,14px)}
+}
+@media (min-width:1101px){ html [data-widget=profiles] .pp-name{font-size:19px;height:50px;line-height:50px;margin-top:16px} }
+@media (min-width:1101px) and (hover:hover) and (pointer:fine){
+  html [data-widget=profiles]{--gap:24px}
+  html [data-widget=profiles] .pp-grid{max-width:none!important}
+  html [data-widget=profiles] .pp-grid li{flex:0 0 calc((100% - 5*var(--gap)) / 6)}
+  html [data-widget=profiles] .pp-name{font-size:16px;height:42px;line-height:42px;margin-top:12px}
+}
+@media (max-width:600px){
+  /* the profiles widget's small-phone layout, so it always fits 290px */
+  html [data-widget=profiles]{--col:138px;--gap:14px;--row-gap:10px}
+  html [data-widget=profiles] .pp{padding:10px 0}
+  html [data-widget=profiles] .pp-grid{max-width:calc(2 * 138px + 14px)}
+  html [data-widget=profiles] .pp-title{margin-bottom:14px;max-width:290px}
+  html [data-widget=profiles] .pp-card img{width:124px;margin:0 auto}
+  html [data-widget=profiles] .pp-name{margin-top:8px;height:32px;line-height:32px;font-size:13px}
+}

@@ -176,8 +176,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   data-quick; `window.S4Rps.open(id)`). Other notices save the read before leaving the page. The header remembers the
   signed-in member per device (localStorage `s4-me`, inline script after the header) so LOG IN doesn't flash.
   The bell list has a 6px white gap between rows so the mint (new) rows stand apart.
-- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid: 2 rows of 6 on laptops/desktops (mouse + 1101px+),
-  4 rows of 3 on tablets (capped 560px wide), 2 across on phones; the home page shows the same grid 6 / 4 / 2 across) and `[key].astro`
+- `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid, the SAME sizes, gaps and margins as the home page's
+  (owner, Dec 2026): one stylesheet `src/styles/profiles-grid.css` for both; 6 across on laptops/desktops (mouse + 1101px+), 4 on
+  tablets, 2 on phones in the home page's 290px column scaled up by zoom (--mz)) and `[key].astro`
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
   `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
   rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.
