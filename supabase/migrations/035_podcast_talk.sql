@@ -96,3 +96,9 @@ begin
 end $$;
 drop trigger if exists podcast_tell_hosts on public.podcast_questions;
 create trigger podcast_tell_hosts after insert on public.podcast_questions for each row execute function public.podcast_tell_hosts();
+
+-- ---------------------------------------------------------------- the old Wix play counts (Top Tracks, Jul 2021 - Dec 2026) ---
+-- by episode number; never lowers a count that has already grown on the new site
+update public.podcast_episodes e set plays = greatest(e.plays, w.n)
+from (values (1, 8), (2, 10), (3, 3), (4, 3), (5, 14), (6, 1), (7, 7), (8, 11), (9, 34), (10, 24), (11, 43), (12, 61)) as w(num, n)
+where e.number = w.num;
