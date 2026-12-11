@@ -62,6 +62,7 @@ if (window.S4Song) {
 if (shellParent) {
   // ---- a page inside the keep-playing frame: tell the outer page where we are ----------
   let last = '';
+  try { if (window.parent.document.documentElement.classList.contains('s4-mp-up')) document.documentElement.classList.add('s4-mp-up'); } catch (e) {}
   const tell = () => {
     const now = { href: location.href, title: document.title, profile: window.S4_PROFILE || null, modal: modal() };
     const k = JSON.stringify(now);
@@ -95,7 +96,7 @@ if (shellParent) {
   css.textContent = `
 .s4-mp{position:fixed;left:var(--gut,16px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:44;box-sizing:border-box;width:310px;height:58px;
   display:flex;align-items:center;gap:10px;padding:0 9px 0 6px;background:#fff;border-radius:999px;box-shadow:0 8px 22px #0002,0 0 0 3px #e4e4e4;
-  transition:transform .3s cubic-bezier(.2,.9,.3,1.1),opacity .25s,width .42s cubic-bezier(.5,0,.2,1),padding .42s,box-shadow .3s}
+  transition:transform .3s cubic-bezier(.2,.9,.3,1.1),opacity .25s,bottom .3s cubic-bezier(.2,.9,.3,1),width .42s cubic-bezier(.5,0,.2,1),padding .42s,box-shadow .3s}
 .s4-mp[hidden]{display:flex;opacity:0;transform:translateY(calc(100% + 30px));pointer-events:none;visibility:hidden;transition:transform .25s,opacity .2s,visibility 0s .25s}
 .s4-mp-av{flex:none;display:block;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#e4e4e4}
 .s4-mp-av img{display:block;width:100%;height:100%}
@@ -133,7 +134,7 @@ if (shellParent) {
 .s4-mp-ball{position:absolute;left:0;top:0;width:var(--mph,58px);height:var(--mph,58px);border-radius:50%;border:0;padding:0;background:#fff;color:#333;
   display:grid;place-items:center;opacity:0;pointer-events:none;transform:rotate(200deg) scale(.6);transition:opacity .2s,transform .5s cubic-bezier(.3,1.3,.5,1)}
 .s4-mp-ball>*{grid-area:1/1}
-.s4-mp-ball svg{width:28px;height:28px}
+.s4-mp-ball svg{width:32px;height:32px}
 .s4-mp.s4-mp-min{width:var(--mph,58px)!important;padding:0;overflow:visible}
 .s4-mp.s4-mp-min>:not(.s4-mp-ball):not(.s4-mp-ring){opacity:0;pointer-events:none;transition:opacity .12s}
 .s4-mp.s4-mp-min .s4-mp-ball{opacity:1;pointer-events:auto;transform:none;transition:opacity .15s .22s,transform .55s .12s cubic-bezier(.3,1.3,.5,1)}
@@ -237,6 +238,21 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     }
   };
   S.on(draw);
+  // sit level with the chat button (it rides up over bars at the bottom, e.g. the Syndicate's pick bar),
+  // and while the player shows, the header's round radio button steps aside (one radio on screen)
+  const pageDoc = () => { try { return frame && document.documentElement.classList.contains('s4-shell') ? frame.contentDocument : document; } catch (e) { return document; } };
+  const place = () => {
+    const d = pageDoc(); if (!d || !d.body) return;
+    const up = !el.hidden;
+    document.documentElement.classList.toggle('s4-mp-up', up);
+    if (d !== document) d.documentElement.classList.toggle('s4-mp-up', up);
+    let b = '';
+    const fab = d.querySelector('.lc-fab'), r = fab && fab.getBoundingClientRect();
+    if (r && r.height > 0) b = Math.round(d.defaultView.innerHeight - r.bottom) + 'px';
+    else { const l = parseFloat(getComputedStyle(d.body).getPropertyValue('--s4-lift')) || 0; if (l) b = `calc(${20 + l}px + env(safe-area-inset-bottom,0px))`; }
+    if (el.style.bottom !== b) el.style.bottom = b;
+  };
+  setInterval(place, 400); S.on(() => requestAnimationFrame(place));
   if (!frame) setInterval(() => { if (!frame) { const m = modal(); if (m !== here.modal) { here.modal = m; draw(S.state()); } } }, 400);
 
   // ---- the keep-playing frame ----
@@ -254,6 +270,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
       import('./supabase.js').then((m) => m.sb.removeAllChannels()).catch(() => {});
     };
     frame.addEventListener('load', show, { once: true });
+    frame.addEventListener('load', () => setTimeout(place, 50));
     window.S4Shell._show = show;
   };
   window.S4Shell = {
