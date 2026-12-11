@@ -559,7 +559,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   comment count + play count (shows on the next page load; no live bump, owner) before the play button; the playing row shows pause. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
   Under the player, a "Call the show" box for every member (mint phone circle right, a line saying it is not live and only the hosts hear it); hosts get the inbox under it; player / call box / inbox gaps equal. Controls sit centered between the seek line and the rule under them. Phones show the sound bars in the reactions/comments row (a second .wave.wm; only the one on screen moves; hidden while the reactions are open). Sound bars are script-driven and quick (per-bar flicker, fast attack/release); no peaks = a made-up voice. Header art: the mic wires
   sit behind the boombox (moved to the back of header.svg), art up to 880px wide. Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
-  Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
+  Media Session. Faster start: Base.astro preconnects to `PODCAST.audioUrl`; a resume loads the file from the saved spot (`#t=` on the src in song.js pod()).
+  Later (launch day): a custom Cloudflare domain on the bucket instead of r2.dev would start faster still.
+  Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
   going across pages in the mini player (charcoal circle + mint lined mic instead of a face, "Episode N", the title rolling; minimized
   = the lined mic in the ring; hidden on the Podcast page itself, which has the big player). song.js saves the listener's place
   (podcast_listens, every 15 s / pause / end / pagehide), not podcast.js. A team song or the radio takes over the same player. `/podcast/#ep-<id>` opens an episode.
