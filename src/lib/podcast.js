@@ -263,6 +263,12 @@ function row(e) {
   </li>`;
 }
 
+// redraw one row's count line in place (no full redraw while an episode starts)
+function showPlays(e) {
+  const li = document.querySelector(`[data-pick="${e.id}"]`)?.closest('li'); if (!li) return;
+  const tmp = document.createElement('ul'); tmp.innerHTML = row(e);
+  const m = li.querySelector('.m'), m2 = tmp.querySelector('.m'); if (m && m2) m.innerHTML = m2.innerHTML;
+}
 function list() {
   const by = {};
   EPS.forEach((e) => { (by[e.season] ||= []).push(e); });
@@ -397,7 +403,8 @@ async function play(e, from) {
   const url = await signedUrl(e);
   if (!counted.has(e.id)) {
     counted.add(e.id);
-    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number') { e.plays = data; } }, () => {});
+    e.plays = (e.plays || 0) + 1; showPlays(e);   // the count ticks up right away
+    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number' && data !== e.plays) { e.plays = data; showPlays(e); } }, () => {});
   }
   const l = LISTEN[e.id];
   const start = from ?? (l && !l.done ? l.pos_s : 0);
