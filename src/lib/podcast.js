@@ -111,7 +111,6 @@ function draw() {
   $('#hw').hidden = !HOST;
   $('#edit').hidden = !EPS.length;
   $('#done').hidden = !HOST || !EDITING;
-  $('#call').hidden = !ME;
   if (!ME && !OPEN) {
     view.innerHTML = `<div class="empty">The podcast is for league members. <a href="${BASE}/login/">Log in</a> with your league email to listen.</div>`;
     return;
@@ -125,17 +124,18 @@ function draw() {
     const inPlayer = now().pod && EPS.find((e) => e.id === now().pod.id);
     CUR = fromHash || inPlayer || (isNew(EPS[0]) ? EPS[0] : EPS.find((e) => left(e))) || EPS[0];
   } else CUR = EPS.find((e) => e.id === CUR.id);
-  view.innerHTML = `${player()}${inbox()}${list()}`;
+  view.innerHTML = `${player()}${callBox()}${inbox()}${list()}`;
   view.classList.toggle('editing', EDITING);
   loadPeaks(CUR);
   paint();
+  rollTitle();
 }
-const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); loadPeaks(CUR); });
+const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${callBox()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); rollTitle(); loadPeaks(CUR); });
 
 function hostsLine(e) {
   const hs = (e.hosts || []).filter(Boolean);
   if (!hs.length) return '';
-  return `<div class="hosts">${hs.map((k) => `<span class="h">${pFace(k, `<span class="avw">${face(k)}</span>`)}${pName(k, `<span>${esc(NAMES[k] || k)}</span>`)}</span>`).join('')}</div>`;
+  return `<div class="hosts">${hs.map((k) => `<span class="h">${pFace(k, `<span class="avw">${face(k)}</span>`)}${pName(k, `<span class="hn">${esc(NAMES[k] || k)}</span>`)}</span>`).join('')}</div>`;
 }
 
 function player() {
@@ -145,7 +145,7 @@ function player() {
     <div class="cover">${MIC}<span class="brand d">440 Podcast</span>${e.number != null ? `<span class="epn d" aria-label="Episode ${esc(e.number)}">${esc(e.number)}</span>` : ''}</div>
     <div class="info">
       <div class="meta"><span class="tag d">${label}</span><span class="when d">${day(e.published_at)}${e.dur ? ` · ${mins(e.dur)}` : ''}</span></div>
-      <h2 class="d">${esc(e.title)}</h2>
+      <h2 class="d" id="ttl"><span>${esc(e.title)}</span></h2>
       ${hostsLine(e)}
       ${e.notes ? `<p class="notes" id="notes">${esc(e.notes)}</p><button class="more" id="more" hidden>More</button>` : ''}
     </div>
@@ -174,9 +174,11 @@ function talk(e) {
   const total = PRX.reduce((a, k) => a + (count[k] || 0), 0);
   const show = mine && PRX.includes(mine) ? mine : 'heart';
   const rx = ME
-    ? `<div class="rxs${RX_OPEN ? ' open' : ''}" role="group" aria-label="React">
-        <button class="rx rx0${mine ? ' mine' : ''}" id="rxT" aria-expanded="${RX_OPEN}" aria-label="React${total ? ` (${total})` : ''}">${RX[show].svg}${total ? `<b>${total}</b>` : ''}</button>
-        <span class="rxm">${PRX.map((k, i) => `<button class="rx${mine === k ? ' mine' : ''}" data-rx="${k}" style="--k:${i}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}" ${RX_OPEN ? '' : 'tabindex="-1"'}>${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')}</span>
+    ? `<div class="rxs${RX_OPEN ? ' open' : ''}" role="group" aria-label="React">${RX_OPEN
+        // open: the heart itself is the first choice (tap it = heart, and the row folds back up); the rest roll out after it
+        ? PRX.map((k, i) => `<button class="rx${i ? '' : ' rx0'}${mine === k ? ' mine' : ''}" data-rx="${k}" style="--k:${i}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}">${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')
+        // closed: one button, your reaction (or the heart) + how many reacted
+        : `<button class="rx rx0${mine ? ' mine' : ''}" id="rxT" aria-expanded="false" aria-label="React${total ? ` (${total})` : ''}">${RX[show].svg}${total ? `<b>${total}</b>` : ''}</button>`}
       </div>`
     : (total ? `<div class="rxs"><span class="rx rx0">${RX.heart.svg}<b>${total}</b></span></div>` : '');
   const head = `<button class="cmt-t" id="cmtT" aria-expanded="${TALK_OPEN}">${ICON.talk}<span class="d">Comments</span>${n ? `<b>${n}</b>` : ''}<span class="car" aria-hidden="true"></span></button>`;
@@ -203,6 +205,24 @@ const ago = (d) => {
   if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
   return day(d);
 };
+
+// ---------- call the show (every member; the hosts also get the inbox under it) ----------
+function callBox() {
+  if (!ME) return '';
+  return `<section class="callbox" aria-label="Call the show"><button class="cbx" id="call">
+    <span class="cbt"><span class="d">Call the show</span><span class="cbd">Not live. Record a question, a take or a gripe (up to 2 minutes). Only the hosts hear it, and they may play it on the next episode.</span></span>
+    <span class="cbi" aria-hidden="true">${ICON.phone}</span></button></section>`;
+}
+// a title too long for one line on a phone rolls sideways to show the rest, then back (like the mini player's song title)
+function rollTitle() {
+  const h = $('#ttl'); if (!h) return;
+  h.classList.remove('run');
+  if (!matchMedia('(max-width:600px)').matches) return;
+  const over = h.firstElementChild.offsetWidth - h.clientWidth;
+  if (over > 2) { h.style.setProperty('--rd', -(over + 24) + 'px'); h.style.setProperty('--rt', Math.max(6, (over + 24) / 18 + 4) + 's'); h.classList.add('run'); }
+}
+addEventListener('resize', () => rollTitle());
+document.fonts?.ready.then(() => rollTitle());
 
 // ---------- the hosts' call-in inbox ----------
 function inbox() {
@@ -234,7 +254,7 @@ function row(e) {
         ${pct && !l?.done ? `<span class="prog"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}
       </span>
       <span class="cc${c ? '' : ' none'}" aria-label="${c} comment${c === 1 ? '' : 's'}">${ICON.talk}<b>${c || ''}</b></span>
-      <span class="go${playing ? ' on' : ''}">${playing ? ICON.bars : ICON.play}</span>
+      <span class="go${playing ? ' on' : ''}">${playing ? ICON.pause : ICON.play}</span>
     </button>
     ${HOST ? `<button class="ed" data-edit="${e.id}" aria-label="Edit ${esc(e.title)}">${ICON.edit}</button>` : ''}
   </li>`;
@@ -395,7 +415,7 @@ SP()?.on?.((s) => {
   wasOn = on; wasId = id;
   document.querySelectorAll('.ep .go').forEach((g) => {
     const me = on && g.closest('.ep')?.id === 'ep-' + id;
-    if (g.classList.contains('on') !== me) { g.classList.toggle('on', me); g.innerHTML = me ? ICON.bars : ICON.play; }
+    if (g.classList.contains('on') !== me) { g.classList.toggle('on', me); g.innerHTML = me ? ICON.pause : ICON.play; }
   });
   const tag = $('.now .tag'); if (tag && on && id === CUR.id) tag.textContent = 'Now playing';
 });
@@ -422,8 +442,9 @@ view?.addEventListener('click', (ev) => {
   noteTap(ev);
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'pp') toggle();
+  else if (b.id === 'call') callSheet();
   else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
-  else if (b.id === 'rxT') { RX_OPEN = !RX_OPEN; const g = b.parentElement; g.classList.toggle('open', RX_OPEN); b.setAttribute('aria-expanded', RX_OPEN); g.querySelectorAll('.rxm .rx').forEach((x) => RX_OPEN ? x.removeAttribute('tabindex') : x.setAttribute('tabindex', '-1')); }
+  else if (b.id === 'rxT') { RX_OPEN = true; redraw(); }
   else if (b.dataset.rx) { RX_OPEN = false; react(b.dataset.rx); }
   else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redraw(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redraw); }
   else if (b.dataset.cdel) delComment(b.dataset.cdel, b);
@@ -434,6 +455,8 @@ view?.addEventListener('click', (ev) => {
   else if (b.dataset.pick) pick(b.dataset.pick);
   else if (b.dataset.edit) sheet(EPS.find((e) => e.id === b.dataset.edit));
 });
+
+addEventListener('click', (e) => { if (RX_OPEN && e.target.isConnected && !e.target.closest('.rxs')) { RX_OPEN = false; redraw(); } });
 
 // ---------- reactions + comments ----------
 async function react(k) {
@@ -575,7 +598,6 @@ function callSheet() {
     } catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'Send it in'; }
   };
 }
-$('#call')?.addEventListener('click', callSheet);
 // host tools sit behind one gear button: New episode, Edit episodes (pencils on); "Done editing" shows while editing
 const hm = $('#hm'), gear = $('#gear');
 const menu = (on) => { if (!hm) return; hm.hidden = !on; gear.setAttribute('aria-expanded', on); };
@@ -707,7 +729,7 @@ $('#peaks')?.addEventListener('click', () => { menu(false); buildPeaks(); });
 
 // ---------- start ----------
 async function refresh() {
-  try { await load(); if (TALK_OPEN && ME && CUR) await loadComments(CUR.id); keepPlace(() => { draw(); notesFold(); }); }
+  try { await load(); if (TALK_OPEN && ME && CUR) await loadComments(CUR.id); keepPlace(() => { draw(); notesFold(); rollTitle(); }); }
   catch (x) { if (view) view.innerHTML = `<div class="empty">Couldn't load the episodes. ${esc(x.message || '')}</div>`; }
 }
 async function start() {

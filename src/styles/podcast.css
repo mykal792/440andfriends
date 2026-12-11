@@ -68,7 +68,7 @@
 .pc .bar:focus-visible .knob{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #8aebc1)}
 @media (hover:hover){.pc .bar:hover .knob{transform:scale(1.12)}}
 .pc .times{display:flex;justify-content:space-between;font-size:clamp(14px,1.6vw,18px);color:#fff;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:.06em}
-.pc .btns{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:clamp(18px,5vw,60px);margin-top:26px}
+.pc .btns{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:clamp(30px,7vw,84px);margin-top:30px}
 .pc .pp{width:clamp(72px,8.6vw,100px);height:clamp(72px,8.6vw,100px);border-radius:50%;border:0;background:var(--lt);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,transform .12s}
 .pc .pp svg{width:44%;height:44%}
 @media (hover:hover){.pc .pp:hover{background:var(--mint)}}
@@ -80,13 +80,9 @@
 .pc .talk{grid-area:talk;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 18px;border-top:2px solid #6a6b6d;padding-top:20px;margin-top:2px}
 .pc .rxs{display:flex;align-items:center;gap:6px}
 /* the heart shows; a tap rolls the other reactions out beside it */
-.pc .rxm{display:flex;gap:6px;overflow:hidden;max-width:0;opacity:0;transition:max-width .3s cubic-bezier(.3,.7,.3,1),opacity .2s}
-.pc .rxs.open .rxm{max-width:260px;opacity:1}
-.pc .rxm .rx{transform:translateX(-10px) scale(.6);transition:transform .25s cubic-bezier(.3,1.4,.5,1) calc(var(--k) * 35ms),background .15s}
-.pc .rxs.open .rxm .rx{transform:none}
-.pc .rxs.open .rx0{background:var(--ink);box-shadow:inset 0 0 0 2px var(--lt)}
-.pc .rxs.open .rx0 b{color:#fff}
-@media (prefers-reduced-motion:reduce){.pc .rxm,.pc .rxm .rx{transition:none}}
+.pc .rxs.open .rx:not(.rx0){animation:pcRxOut .28s cubic-bezier(.3,1.4,.5,1) calc(var(--k) * 40ms) backwards}
+@keyframes pcRxOut{from{opacity:0;transform:translateX(calc(var(--k) * -40px)) scale(.6)}}
+@media (prefers-reduced-motion:reduce){.pc .rxs.open .rx{animation:none}}
 .pc .rx{display:inline-flex;align-items:center;gap:5px;height:34px;min-width:34px;justify-content:center;border:0;border-radius:999px;background:var(--lt);padding:0 8px;cursor:pointer;transition:background .15s}
 .pc .rx svg{width:20px;height:20px;display:block}
 .pc .rx b{font:400 12px/1 var(--R);color:var(--ink);padding-top:1px}
@@ -179,7 +175,7 @@
   .pc .notes,.pc .more{grid-column:1/-1}
   .pc .notes{margin-top:8px}
   .pc .ctl{margin-top:18px}
-  .pc .talk{margin-top:16px}
+  .pc .talk{margin-top:20px}
   .pc .cover{border-radius:13px;box-shadow:3px 3px 8px rgba(0,0,0,.15)}
   .pc .cover .brand{font-size:7px}
   .pc .bar{margin:0 6px}
@@ -192,7 +188,7 @@
   .pc .when{font-size:11px}
   .pc .now h2{font-size:20px}
   .pc .notes{font-size:13px}
-  .pc .btns{grid-template-columns:1fr auto auto auto 1fr;gap:22px;margin-top:4px}
+  .pc .btns{grid-template-columns:1fr auto auto auto 1fr;gap:36px;margin-top:20px}
   .pc .btns>span:last-child{display:none}
   .pc .btns .skip:first-of-type{grid-column:2}
   .pc .talk{padding-top:16px}
@@ -257,9 +253,7 @@ html.pc-lock{overflow:hidden}
 .pc .tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .pc .tools .btn{height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 20px}
 .pc .tb[aria-pressed="true"]{background:var(--ink);color:var(--mint)}
-.pc .call{background:var(--mint);color:var(--ink)}
-.pc .call svg{width:18px;height:18px}
-@media (hover:hover){.pc .tb:hover{background:var(--ink);color:#fff}.pc .call:hover{background:var(--ink);color:var(--mint)}}
+@media (hover:hover){.pc .tb:hover{background:var(--ink);color:#fff}}
 @media (max-width:600px){.pc .top.hero{margin-bottom:24px}.pc .tools .btn{height:40px;padding:0 16px;font-size:12px}}
 /* the hosts' call-in inbox */
 .pc .inbox{background:var(--tile);border-radius:24px;padding:18px 20px 10px;margin:-14px 0 40px}
@@ -310,3 +304,34 @@ html.pc-lock{overflow:hidden}
 @media (hover:hover){.pc .hm-i:hover{background:var(--mint)}}
 .pc .done{background:var(--ink)!important;color:var(--mint)!important}
 @media (max-width:600px){.pc .gear{width:40px;height:40px}}
+
+/* call the show: a box like the hosts' inbox, the whole box is the button */
+.pc .callbox{margin:-14px 0 40px}
+.pc .cbx{display:flex;align-items:center;gap:16px;width:100%;border:0;background:var(--tile);border-radius:24px;padding:18px 18px 18px 22px;text-align:left;cursor:pointer;transition:background .15s}
+.pc .cbt{flex:1;display:flex;flex-direction:column;gap:4px}
+.pc .cbt .d{font-size:18px;letter-spacing:.04em;line-height:1.1}
+.pc .cbd{font-size:14px;line-height:1.4;color:var(--mute)}
+.pc .cbi{flex:none;width:52px;height:52px;border-radius:50%;background:var(--mint);color:var(--ink);display:grid;place-items:center;transition:background .15s,color .15s}
+.pc .cbi svg{width:24px;height:24px}
+@media (hover:hover){.pc .cbx:hover{background:var(--ink)}.pc .cbx:hover .d{color:#fff}.pc .cbx:hover .cbd{color:#bababa}}
+.pc .inbox{margin-top:0}
+.pc .callbox + .inbox{margin-top:-24px}
+/* host tools: the gear sits at the right, under the tagline */
+.pc .top.hero .tools{width:100%;justify-content:flex-end;min-height:0}
+.pc .top.hero .tools:not(:has(:not([hidden]))){display:none}
+/* the title on one line on phones; too long = it rolls (rollTitle) */
+.pc .now h2 span{display:inline-block}
+@media (max-width:600px){
+  .pc .now h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc .now h2.run{text-overflow:clip;-webkit-mask:linear-gradient(90deg,#000 88%,#0000);mask:linear-gradient(90deg,#000 88%,#0000)}
+  .pc .now h2.run span{padding-right:24px;animation:pcRun var(--rt,10s) linear infinite}
+  .pc .hosts{gap:6px}
+  .pc .hosts .h > :last-child{display:none}
+  .pc .hosts .avw{width:26px;height:26px}
+  .pc .callbox{margin:-10px 0 32px}
+  .pc .cbx{padding:16px 16px 16px 18px}
+  .pc .cbt .d{font-size:16px}.pc .cbd{font-size:13px}
+  .pc .cbi{width:48px;height:48px}
+}
+@keyframes pcRun{0%,18%{transform:none}82%,100%{transform:translateX(var(--rd))}}
+@media (prefers-reduced-motion:reduce){.pc .now h2.run span{animation:none}}
