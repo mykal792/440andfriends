@@ -466,7 +466,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   tile = career average + "Best: year · score" (replaced Season Medalists; top row order DRAFT SCORE / DRAFT RANK / MOST DRAFTED /
   MOST DRAFTED TEAM; phones: score + rank side by side, the other two full width), and a "Draft score" pill top right of each year
   box over the SCORE column, its small label above it). No trophies in the year boxes (owner: the year dots say it). Year rows show
-  "RB2 -> RB7" (posRanks) before POS from a 500px box up, never on phones.
+  "RB2 -> RB7" (posRanks) before POS from a 500px box up, never on phones. The score tile's caption is just "Best: year · score".
+  DRAFT SCORES section (between Best/Worst and Draft Selections): every finished season's score as a row (year, finish dot,
+  bar in the grade tone, "#N of M" = his draft's rank in the league that year, pill), a Year | Score switch sorts it (`.dp-sort`;
+  the Team | Score switch is found as `.dp-key .dp-tsw`), two columns from a 700px box up. Round-box player names: Madefor
+  400, 12px (11px phones).
   A Team | Score switch (year rounds + the drawer's Draft Selections, finished seasons only; localStorage `dr-show`) swaps the
   NFL team for that pick's colored score, so score pills never sit beside position pills. On year pages it sits right of the
   header lockup (`.dr-hd`: 1fr | lockup | 1fr; the flip-card years get it through Widget `replace` into the widget's

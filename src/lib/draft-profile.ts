@@ -121,6 +121,9 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   const SG = seasonGrades(drafts, (y: number) => !!finished[y]);
   const myScores = years.map((s) => ({ y: s.season, g: SG.grade(s.season, who) })).filter((x): x is { y: number; g: number } => x.g != null);
   const avgScore = myScores.length ? Math.round(myScores.reduce((a, x) => a + x.g, 0) / myScores.length) : null;
+  // where each of his drafts ranked in the league that season (#1 = the best draft that year)
+  const seasonRank = (y: number) => { const t = SG.totals.filter((x: { year: number }) => x.year === y).sort((a: { grade: number }, b: { grade: number }) => b.grade - a.grade);
+    return { r: t.findIndex((x: { who: string }) => x.who === who) + 1, n: t.length }; };
   const bestScore = myScores.length ? myScores.reduce((a, x) => (x.g > a.g || (x.g === a.g && x.y > a.y) ? x : a)) : null;
 
   // most drafted player, most drafted NFL team, medalists
@@ -162,7 +165,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     <h2 class="dp-sec">DRAFT STATS</h2>
     <div class="dp-stats">
       ${avgScore != null
-        ? card('DRAFT SCORE', '', `<div class="dp-num"><span class="dp-gbig ${gradeTone(avgScore)}">${avgScore}</span></div>`, `Average of ${myScores.length} draft${myScores.length > 1 ? 's' : ''}<br>Best: ${bestScore!.y} &middot; ${bestScore!.g}`, ' dp-scorec')
+        ? card('DRAFT SCORE', '', `<div class="dp-num"><span class="dp-gbig ${gradeTone(avgScore)}">${avgScore}</span></div>`, `Best: ${bestScore!.y} &middot; ${bestScore!.g}`, ' dp-scorec')
         : card('DRAFT SCORE', '', '<div class="dp-num"><span>-</span></div>', 'After his first season', ' dp-scorec')}
       ${rankCard}
       ${top ? card('MOST DRAFTED', posPill(top[1].pos), `<b class="dp-name">${esc(top[0])}</b>`, `${top[1].n}&times; &middot; ${top[1].yrs.sort().join(' &middot; ')}`, ' dp-most') : card('MOST DRAFTED', '', '-', '', ' dp-most')}
@@ -174,6 +177,14 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
       <section class="dp-card"><h3>BEST PICKS</h3>${info('best', INFO_BEST)}${lists.map((l, i) => `<ol class="dp-list" data-pos="${l.pos}"${i ? ' hidden' : ''}>${l.best.map(tile).join('') || '<li class="dp-none">Not enough seasons yet</li>'}</ol>`).join('')}</section>
       <section class="dp-card"><h3>WORST PICKS</h3>${info('worst', INFO_WORST)}${lists.map((l, i) => `<ol class="dp-list" data-pos="${l.pos}"${i ? ' hidden' : ''}>${l.worst.map(tile).join('') || '<li class="dp-none">None with 4+ games yet</li>'}</ol>`).join('')}</section>
     </div>
+    ${myScores.length ? `<section class="dp-scwrap">
+      <h2 class="dp-sec">DRAFT SCORES</h2>
+      <div class="dp-card dp-scores">
+        <div class="dp-schd"><h3>BY SEASON</h3><span class="dp-tsw dp-sort" role="group" aria-label="Sort by"><i class="dp-tswk" aria-hidden="true"></i><button type="button" data-v="year" aria-pressed="true">YEAR</button><button type="button" data-v="score" aria-pressed="false">SCORE</button></span></div>
+        <ol class="dp-sclist" style="--rows:${Math.ceil(myScores.length / 2)}">${myScores.map((x) => { const k = seasonRank(x.y);
+          return `<li data-y="${x.y}" data-g="${x.g}"><b class="dp-scy">${x.y}</b>${MEDAL[finish[x.y]] ? `<i class="dp-scm" style="background:${MEDAL[finish[x.y]]}"></i>` : '<i class="dp-scm"></i>'}<span class="dp-scbar"><span class="${gradeTone(x.g)}" style="width:${Math.max(3, x.g)}%"></span></span><small class="dp-scr">#${k.r} of ${k.n}</small><em class="dp-grade ${gradeTone(x.g)}">${x.g}</em></li>`; }).join('')}</ol>
+      </div>
+    </section>` : ''}
     <section class="dp-selwrap">
       <h2 class="dp-sec">DRAFT SELECTIONS</h2>
       <p class="dp-key"><span><i style="background:${MEDAL[1]}"></i>League Champion</span><span><i style="background:${MEDAL[2]}"></i>2nd Place</span><span><i style="background:${MEDAL[3]}"></i>3rd Place</span><span>${star('QB')}${STAR_NAME} (position's top scorer)</span><span class="dp-tsw" role="group" aria-label="Last column shows"><i class="dp-tswk" aria-hidden="true"></i><button type="button" data-v="team" aria-pressed="true">TEAM</button><button type="button" data-v="score" aria-pressed="false">SCORE</button></span></p>
@@ -184,6 +195,22 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
     </section>`;
 
   const box = el.querySelector('.dp-year') as HTMLElement;
+  // Draft scores: Year | Score sorts the season rows (newest first / best first), the pill slides
+  const srt = el.querySelector<HTMLElement>('.dp-sort');
+  if (srt) {
+    const k = srt.querySelector<HTMLElement>('.dp-tswk')!, bs = Array.from(srt.querySelectorAll<HTMLElement>('button')), list = el.querySelector<HTMLElement>('.dp-sclist')!;
+    const put = (v: string, slide: boolean) => {
+      bs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+      const b = bs.find((x) => x.dataset.v === v)!;
+      if (!slide) k.style.transition = 'none';
+      k.style.width = b.offsetWidth + 'px'; k.style.transform = `translateX(${b.offsetLeft}px)`;
+      if (!slide) { void k.offsetWidth; k.style.transition = ''; }
+      const rows = Array.from(list.children) as HTMLElement[];
+      rows.sort((a, c) => v === 'score' ? (+c.dataset.g! - +a.dataset.g!) || (+c.dataset.y! - +a.dataset.y!) : +c.dataset.y! - +a.dataset.y!).forEach((r) => list.appendChild(r));
+    };
+    bs.forEach((b) => b.addEventListener('click', () => put(b.dataset.v!, true)));
+    new ResizeObserver(() => put(bs.find((b) => b.getAttribute('aria-pressed') === 'true')!.dataset.v!, false)).observe(srt);
+  }
   // move only the chip row sideways (element.scrollTo smooth can scroll the drawer too on iPhone)
   let slideRaf = 0;
   const slideTo = (list: HTMLElement, to: number) => {
@@ -202,7 +229,7 @@ export function draftProfile(who: string, drafts: { seasons: DSeason[] }, season
   box.innerHTML = `<div class="dp-yhd"><b></b><span></span><div class="dp-sg" hidden><small>DRAFT SCORE</small><strong class="dp-grade"></strong></div><em hidden>IN PROGRESS</em></div>
       <div class="dp-colhd"><span></span><span>PLAYER</span><span class="dp-ymv"></span><span>POS</span><span><span class="tm">TEAM</span><span class="sc">SCORE</span></span></div><ol class="dp-picks"></ol>`;
   // Team | Score: the last column shows the NFL team or each pick's 0-100 grade (the same switch as the year pages, kept per device)
-  const tsw = el.querySelector<HTMLElement>('.dp-tsw')!, tknob = tsw.querySelector<HTMLElement>('.dp-tswk')!, tbs = Array.from(tsw.querySelectorAll<HTMLElement>('button'));
+  const tsw = el.querySelector<HTMLElement>('.dp-key .dp-tsw')!, tknob = tsw.querySelector<HTMLElement>('.dp-tswk')!, tbs = Array.from(tsw.querySelectorAll<HTMLElement>('button'));
   const setShow = (v: string, slide: boolean) => {
     box.dataset.show = v;
     tbs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));

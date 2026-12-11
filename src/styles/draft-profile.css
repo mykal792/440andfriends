@@ -152,7 +152,7 @@
 .dp-nog{color:#bababa}
 
 /* the year's draft score, in the year header after the pick */
-.dp-yhd .dp-sg{align-self:center;position:relative;display:block;margin:calc(-3*var(--u)) calc(11*var(--u)) calc(-3*var(--u)) auto}   /* owner: top right, over the SCORE column; the small label sits above the pill so the pill stays on the year's line */
+.dp-yhd .dp-sg{align-self:center;position:relative;display:block;margin:0 calc(11*var(--u)) calc(-4*var(--u)) auto}   /* owner: top right, over the SCORE column; the small label sits above the pill so the pill stays on the year's line */
 .dp-sg small{position:absolute;left:50%;bottom:calc(100% + 2.5*var(--u));transform:translateX(-50%);white-space:nowrap}
 .dp-sg[hidden]{display:none!important}
 .dp-sg small{font:500 max(calc(4*var(--u)),8px)/1 var(--txt);letter-spacing:.1em;color:#6f6f6c}
@@ -161,3 +161,27 @@
 @container (max-width:499.9px){.dp-list .dp-grade{padding-top:2px}.dp-list li .dp-pill{padding-bottom:1.5px}}
 @container (min-width:500px) and (max-width:999.9px){.dp-list .dp-grade{padding-top:.75px}.dp-list .dp-pill{padding-top:2px}.dp-picks .dp-pill{padding-top:2.75px}.dp-picks .dp-grade,.dp-sg .dp-grade{padding-top:2.25px}.dp-pre .dp-pill{padding-top:3px}}
 @container (min-width:1000px){.dp-pill{padding-top:1.5px}.dp-picks .dp-grade{padding-bottom:1.5px}.dp-list .dp-grade{padding-top:1px}}
+
+/* the DRAFT SCORE tile: just "Best: year · score", right under the number */
+.dp-stats .dp-scorec p.dp-cap{align-self:start;padding-top:calc(2*var(--u))}
+/* DRAFT SCORES (owner, Dec 2026): every season's draft score, Year | Score sort; two columns from a 700px box up */
+.dp-scwrap{display:grid;gap:calc(10.4*var(--u))}
+.dp-scores{padding:calc(9*var(--u)) calc(9*var(--u)) calc(5*var(--u))}
+.dp-schd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:calc(5*var(--u));border-bottom:calc(1.5*var(--u)) solid var(--div)}
+.dp-schd h3{margin:0}.dp-schd h3::after{display:none}
+.dp-sort{position:relative;isolation:isolate;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f2f2f1}
+.dp-sort .dp-tswk{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:#333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.dp-sclist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:calc(16*var(--u))}
+.dp-sclist li{display:grid;grid-template-columns:max(calc(22*var(--u)),40px) max(calc(5*var(--u)),9px) minmax(0,1fr) max(calc(26*var(--u)),52px) max(calc(20*var(--u)),38px);align-items:center;column-gap:max(calc(5*var(--u)),9px);min-height:max(calc(18*var(--u)),36px);border-bottom:calc(1.5*var(--u)) solid var(--div)}
+.dp-scy{font:400 max(calc(7*var(--u)),13px)/1 var(--display);letter-spacing:calc(.25*var(--u))}
+.dp-scm{width:max(calc(5*var(--u)),9px);height:max(calc(5*var(--u)),9px);border-radius:50%}
+.dp-scbar{height:max(calc(4*var(--u)),7px);border-radius:999px;background:#f2f2f1;overflow:hidden}
+.dp-scbar>span{display:block;height:100%;border-radius:999px;transition:width .4s}
+.dp-scbar>.up{background:#8aebc1}.dp-scbar>.mid{background:#f6c835}.dp-scbar>.dn{background:#ff697b}
+.dp-scr{font:500 max(calc(5*var(--u)),10px)/1 var(--txt);letter-spacing:.06em;color:#6f6f6c;text-align:right;white-space:nowrap}
+.dp-sclist .dp-grade{width:100%;height:max(calc(10*var(--u)),20px);font-size:max(calc(5.6*var(--u)),10.5px);padding-top:1px}
+@container (min-width:700px){
+  .dp-sclist{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto)}
+}
+.dp-sclist li:last-child{border-bottom:0}
+@container (min-width:700px){.dp-sclist li:nth-child(n){border-bottom:calc(1.5*var(--u)) solid var(--div)}}

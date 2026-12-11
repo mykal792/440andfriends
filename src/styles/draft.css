@@ -142,7 +142,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-rrow .c-n{font:400 11px/1 var(--R);text-align:center}
 .dr-chip{display:block;background:var(--panel);border-radius:999px;padding:6px calc(4px - .05em) 6px 4px;text-align:center;font:400 9px/1 var(--R);letter-spacing:.05em;white-space:nowrap;overflow:hidden}
 .dr-rrow .c-pl{display:flex;align-items:center;gap:6px;min-width:0}
-.dr-rrow .c-pl .nm{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase}
+.dr-rrow .c-pl .nm{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 12px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase}   /* owner: lighter + smaller, the rows breathe */
 .dr-star{width:14px;height:14px;flex:none;display:block}
 .dr-rrow .c-pos{display:grid;place-items:center}
 .dr-rrow .c-tm{font:400 12px/1 var(--R);letter-spacing:.04em;text-align:center}
@@ -205,7 +205,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-rrow .c-n{text-align:left}
   .dr-rrow .c-pos{margin-right:3px}
   .dr-chip{font-size:8.5px;padding:6px calc(3px - .05em) 6px 3px}
-  .dr-rrow .c-pl .nm{font-size:12px}
+  .dr-rrow .c-pl .nm{font-size:11px}
   .dr-rhead h2{font-size:15px}
   .dr-seg button{flex:1 1 auto;padding:12px 0}
   .dr-rrow .dr-pos{width:36px;height:20px;font-size:9.5px}
