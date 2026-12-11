@@ -137,13 +137,16 @@ if (shellParent) {
 .s4-mp.s4-mp-min{width:var(--mph,58px)!important;padding:0;overflow:visible}
 .s4-mp.s4-mp-min>:not(.s4-mp-ball){opacity:0;pointer-events:none;transition:opacity .12s}
 .s4-mp.s4-mp-min .s4-mp-ball{opacity:1;pointer-events:auto;transform:none;transition:opacity .15s .22s,transform .55s .12s cubic-bezier(.3,1.3,.5,1)}
-.s4-mp.s4-mp-min.s4-mp-on{box-shadow:0 8px 22px #0002,0 0 0 3px #8aebc1}
+/* the ring is the song's clock: charcoal sweeps round from the top as it plays (mint track while playing, gray when paused) */
+.s4-mp.s4-mp-min{box-shadow:0 8px 22px #0002}
+.s4-mp.s4-mp-min::after{content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#333 var(--mpp,0%),#e4e4e4 0);
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px))}
+.s4-mp.s4-mp-min.s4-mp-on::after{background:conic-gradient(#333 var(--mpp,0%),#8aebc1 0)}
 .s4-mp.s4-mp-min.s4-mp-on .s4-mp-ball>*{animation:s4mpBop .9s ease-in-out infinite}
-.s4-mp.s4-mp-min.s4-mp-on::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid #8aebc1;animation:s4mpRing 1.8s ease-out infinite;pointer-events:none}
 @keyframes s4mpBop{0%,100%{transform:none}30%{transform:translateY(-2px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg) scale(1.04,.96)}}
-@keyframes s4mpRing{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
 @media (hover:hover){.s4-mp-mn:hover,.s4-mp-x:hover{background:#8aebc1;color:#333}.s4-mp.s4-mp-min .s4-mp-ball:hover{background:#8aebc1}}
-@media (prefers-reduced-motion:reduce){.s4-mp.s4-mp-min.s4-mp-on .s4-mp-ball>*,.s4-mp.s4-mp-min.s4-mp-on::after{animation:none}.s4-mp,.s4-mp-ball{transition:none}}
+@media (prefers-reduced-motion:reduce){.s4-mp.s4-mp-min.s4-mp-on .s4-mp-ball>*{animation:none}.s4-mp,.s4-mp-ball{transition:none}}
 @media (max-width:767px){
   .s4-mp{--mph:54px;left:16px;width:calc(100vw - 16px - 16px - 54px - 12px);max-width:330px;height:54px;gap:8px;padding:0 7px 0 5px}
   .s4-mp-av{width:40px;height:40px}
@@ -220,6 +223,7 @@ html.s4-shell .s4-mp{z-index:2147483001}`;
     el.setAttribute('aria-label', st.radio ? '440 Radio' : 'Team song player');
     if (st.playing !== isOn) { isOn = st.playing; pp.innerHTML = isOn ? PAUSE : PLAY; pp.setAttribute('aria-label', isOn ? 'Pause' : 'Play'); }
     fill.style.width = (st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0) + '%';
+    el.style.setProperty('--mpp', (st.dur ? Math.min(100, (st.t / st.dur) * 100) : 0).toFixed(2) + '%');
     // hidden: no song, on that member's own profile (its header has the player), or a full-screen pop-up is open
     if (!st.who && el.classList.contains('s4-mp-min')) setMin(false);
     el.hidden = !st.who || (here.profile === st.who && !st.radio) || here.modal;
