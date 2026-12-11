@@ -573,8 +573,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   pages less than 30 min apart, `s4-ses`), phone/tablet/desktop, where it came from (referrer site or utm_source, first page only),
   rough area, and seconds on screen (`visit_time()`, sent on hide/pagehide + every minute; not while the keep-playing frame covers
   the page). Rough area = Edge Function `supabase/functions/where/index.ts` (owner deploys by pasting, Verify JWT OFF, no secrets):
-  the caller's IP -> GeoJS (ipwho.is fallback) -> city/region/country + point rounded to ~10 km, cached 6 h per browser. The IP is
-  never stored. Skipped: bots, automated browsers, localhost, localStorage `s4-notrack`=1. Podcast plays log a 'podcast' row too
+  the caller's IP -> GeoJS (ipwho.is fallback) -> city/region/country + point rounded to ~10 km, cached 6 h per browser. No guesses (owner):
+  a place is kept only when the lookup gives town + state + country + point and the network isn't a data center/VPN/proxy
+  (`HOSTING` in where/index.ts); otherwise the visit counts with no place. The IP is never stored. Skipped: bots, automated browsers, localhost, localStorage `s4-notrack`=1. Podcast plays log a 'podcast' row too
   (podcast.js, next to podcast_play) = league vs outside listeners. `src/lib/analytics.js` + `src/styles/analytics.css` draw
   `site_stats(days)` (commish only): 7/30/90/All switch, tiles with change vs the period before, visitors by day (by week past 60
   days; members charcoal, guests mint), US/World dot map (tap a dot = zoom in on it, + / − / whole-map buttons, drag to move while zoomed, town names show from 2.5x;
