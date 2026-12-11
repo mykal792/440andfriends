@@ -89,11 +89,13 @@ function clock(target, label, when, live, until) {
   if (!target) return `<div class="dw-card dw-clock"><div class="dw-cl dw-d">${esc(label)}</div><div class="dw-soon dw-d">Date to come</div></div>`;
   return `<div class="dw-card dw-clock" data-at="${+target}" data-until="${+(until || target) + 6 * 36e5}" data-live="${esc(live)}">
     <div class="dw-cl dw-d">${esc(label)}</div>
-    <div class="dw-units">${UNITS.map(([u, t]) => `<div class="dw-u"><b class="dw-d" data-u="${u}">${u === 'd' ? '0' : '00'}</b><span>${t}</span></div>`).join('')}</div>
+    <div class="dw-units">${UNITS.map(([u, t]) => `<div class="dw-u"><b class="dw-d" data-u="${u}">${digits(u === 'd' ? '0' : '00')}</b><span>${t}</span></div>`).join('')}</div>
     <div class="dw-now dw-d" hidden></div>
     ${when ? `<div class="dw-csub">${when}</div>` : ''}
   </div>`;
 }
+// each digit in its own fixed-width cell, so Rotundo's narrow 1 doesn't make the numbers (or their boxes) shift every second
+const digits = (t) => [...t].map((c) => `<i>${c}</i>`).join('');
 function tick() {
   root.querySelectorAll('.dw-clock[data-at]').forEach((c) => {
     const ms = +c.dataset.at - Date.now();
@@ -101,7 +103,7 @@ function tick() {
     if (ms <= 0) { units.hidden = true; now.hidden = false; now.textContent = Date.now() < +c.dataset.until ? c.dataset.live : 'See you next year'; return; }
     const s = Math.floor(ms / 1000);
     const v = { d: String(Math.floor(s / 86400)), h: String(Math.floor(s / 3600) % 24).padStart(2, '0'), m: String(Math.floor(s / 60) % 60).padStart(2, '0'), s: String(s % 60).padStart(2, '0') };
-    c.querySelectorAll('[data-u]').forEach((el) => { if (el.textContent !== v[el.dataset.u]) el.textContent = v[el.dataset.u]; });
+    c.querySelectorAll('[data-u]').forEach((el) => { if (el.dataset.v !== v[el.dataset.u]) { el.dataset.v = v[el.dataset.u]; el.innerHTML = digits(v[el.dataset.u]); } });
   });
 }
 setInterval(tick, 1000);
