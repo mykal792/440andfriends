@@ -109,10 +109,9 @@ async function loadComments(id) {
 // ---------- drawing ----------
 function draw() {
   if (!view) return;
-  $('#hw').hidden = !HOST;
+  $('#tools').hidden = !HOST;
   $('#edit').hidden = !EPS.length;
-  $('#done').hidden = !HOST || !EDITING;
-  $('#call').hidden = !ME;
+  if (HOST) peaksMissing().then((n) => { $('#peaks').hidden = !n; });
   if (!ME && !OPEN) {
     view.innerHTML = `<div class="empty">The podcast is for league members. <a href="${BASE}/login/">Log in</a> with your league email to listen.</div>`;
     return;
@@ -126,19 +125,22 @@ function draw() {
     const inPlayer = now().pod && EPS.find((e) => e.id === now().pod.id);
     CUR = fromHash || inPlayer || (isNew(EPS[0]) ? EPS[0] : EPS.find((e) => left(e))) || EPS[0];
   } else CUR = EPS.find((e) => e.id === CUR.id);
-  view.innerHTML = `${player()}${inbox()}${list()}`;
+  view.innerHTML = `${player()}${callBox()}${inbox()}${list()}`;
   view.classList.toggle('editing', EDITING);
   loadPeaks(CUR);
   paint();
+  rollTitle();
 }
-const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); loadPeaks(CUR); });
+const redraw = () => keepPlace(() => { view.innerHTML = `${player()}${callBox()}${inbox()}${list()}`; view.classList.toggle('editing', EDITING); paint(); notesFold(); rollTitle(); loadPeaks(CUR); });
 
 function hostsLine(e) {
   const hs = (e.hosts || []).filter(Boolean);
   if (!hs.length) return '';
-  return `<div class="hosts">${hs.map((k) => `<span class="h">${pFace(k, `<span class="avw">${face(k)}</span>`)}${pName(k, `<span>${esc(NAMES[k] || k)}</span>`)}</span>`).join('')}</div>`;
+  return `<div class="hosts">${hs.map((k) => `<span class="h">${pFace(k, `<span class="avw">${face(k)}</span>`)}${pName(k, `<span class="hn">${esc(NAMES[k] || k)}</span>`)}</span>`).join('')}</div>`;
 }
 
+// the sound bars: beside the title on iPad/desktop, in the reactions/comments row on phones (only the one on screen moves)
+const waveBox = (cls) => `<div class="wave${cls}" aria-hidden="true">${WAVE.map((h, i) => `<i style="--h:${(h / 56).toFixed(3)};--d:${(i * 0.13 % 0.9).toFixed(2)}s"></i>`).join('')}</div>`;
 function player() {
   const e = CUR, playingThis = mineOn(e) && now().playing;
   const label = playingThis ? 'Now playing' : isNew(e) ? 'New' : e.id === EPS[0].id ? 'Latest' : left(e) ? 'Keep listening' : 'Episode';
@@ -146,11 +148,11 @@ function player() {
     <div class="cover">${MIC}<span class="brand d">440 Podcast</span>${e.number != null ? `<span class="epn d" aria-label="Episode ${esc(e.number)}">${esc(e.number)}</span>` : ''}</div>
     <div class="info">
       <div class="meta"><span class="tag d">${label}</span><span class="when d">${day(e.published_at)}${e.dur ? ` · ${mins(e.dur)}` : ''}</span></div>
-      <h2 class="d">${esc(e.title)}</h2>
+      <h2 class="d" id="ttl"><span>${esc(e.title)}</span></h2>
       ${hostsLine(e)}
       ${e.notes ? `<p class="notes" id="notes">${esc(e.notes)}</p><button class="more" id="more" hidden>More</button>` : ''}
     </div>
-    <div class="wave" aria-hidden="true">${WAVE.map((h, i) => `<i style="--h:${(h / 56).toFixed(3)};--d:${(i * 0.13 % 0.9).toFixed(2)}s"></i>`).join('')}</div>
+    ${waveBox('')}
     <div class="ctl">
       <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0"><div class="fill" id="fill"></div><div class="knob" id="knob">${BALL}</div></div>
       <div class="times d"><span id="tNow">0:00</span><span id="tAll">${e.dur ? clock(e.dur) : ''}</span></div>
@@ -175,9 +177,11 @@ function talk(e) {
   const total = PRX.reduce((a, k) => a + (count[k] || 0), 0);
   const show = mine && PRX.includes(mine) ? mine : 'heart';
   const rx = ME
-    ? `<div class="rxs${RX_OPEN ? ' open' : ''}" role="group" aria-label="React">
-        <button class="rx rx0${mine ? ' mine' : ''}" id="rxT" aria-expanded="${RX_OPEN}" aria-label="React${total ? ` (${total})` : ''}">${RX[show].svg}${total ? `<b>${total}</b>` : ''}</button>
-        <span class="rxm">${PRX.map((k, i) => `<button class="rx${mine === k ? ' mine' : ''}" data-rx="${k}" style="--k:${i}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}" ${RX_OPEN ? '' : 'tabindex="-1"'}>${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')}</span>
+    ? `<div class="rxs${RX_OPEN ? ' open' : ''}" role="group" aria-label="React">${RX_OPEN
+        // open: the heart itself is the first choice (tap it = heart, and the row folds back up); the rest roll out after it
+        ? PRX.map((k, i) => `<button class="rx${i ? '' : ' rx0'}${mine === k ? ' mine' : ''}" data-rx="${k}" style="--k:${i}" aria-pressed="${mine === k}" aria-label="${esc(RX[k].label)}${count[k] ? ` (${count[k]})` : ''}" title="${esc(RX[k].label)}">${RX[k].svg}${count[k] ? `<b>${count[k]}</b>` : ''}</button>`).join('')
+        // closed: one button, your reaction (or the heart) + how many reacted
+        : `<button class="rx rx0${mine ? ' mine' : ''}" id="rxT" aria-expanded="false" aria-label="React${total ? ` (${total})` : ''}">${RX[show].svg}${total ? `<b>${total}</b>` : ''}</button>`}
       </div>`
     : (total ? `<div class="rxs"><span class="rx rx0">${RX.heart.svg}<b>${total}</b></span></div>` : '');
   const head = `<button class="cmt-t" id="cmtT" aria-expanded="${TALK_OPEN}">${ICON.talk}<span class="d">Comments</span>${n ? `<b>${n}</b>` : ''}<span class="car" aria-hidden="true"></span></button>`;
@@ -188,7 +192,7 @@ function talk(e) {
     else body = `${cs.length ? `<ul class="cmts">${cs.map(comment).join('')}</ul>` : '<p class="cmt-none">No comments yet. Get it started.</p>'}
       <form class="cmt-f" id="cmtF"><span class="avw">${face(ME.key)}</span><textarea name="body" rows="1" maxlength="2000" placeholder="Say something about this one…" aria-label="Your comment"></textarea><button class="btn d" type="submit">Post</button></form>`;
   }
-  return `<div class="talk">${rx}${head}${TALK_OPEN ? `<div class="cmt-b">${body}</div>` : ''}</div>`;
+  return `<div class="talk">${rx}${waveBox(' wm')}${head}${TALK_OPEN ? `<div class="cmt-b">${body}</div>` : ''}</div>`;
 }
 function comment(c) {
   const del = ME && (c.author === ME.key || ME.is_commish);
@@ -204,6 +208,25 @@ const ago = (d) => {
   if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
   return day(d);
 };
+
+// ---------- call the show (every member; the hosts also get the inbox under it) ----------
+function callBox() {
+  if (!ME) return '';
+  return `<section class="callbox" aria-label="Call the show"><button class="cbx" id="call">
+    <span class="cbt"><span class="d">Call the show</span><span class="cbd">Not live. Record a question or make a comment, up to 2 minutes. Only the hosts hear it, and if it’s worth it, it could make the next episode.</span></span>
+    <span class="cbi" aria-hidden="true">${ICON.phone}</span></button></section>`;
+}
+// a title too long for one line on a phone rolls sideways to show the rest, then back (like the mini player's song title)
+function rollTitle() {
+  const h = $('#ttl'); if (!h) return;
+  h.classList.remove('run');
+  if (!matchMedia('(max-width:600px)').matches) return;
+  const over = h.firstElementChild.offsetWidth - h.clientWidth;
+  if (over > 2) { h.style.setProperty('--rd', -(over + 24) + 'px'); h.style.setProperty('--rt', Math.max(6, (over + 24) / 18 + 4) + 's'); h.classList.add('run'); }
+}
+let rsz = 0;
+addEventListener('resize', () => { rollTitle(); clearTimeout(rsz); rsz = setTimeout(() => paint(), 200); });
+document.fonts?.ready.then(() => rollTitle());
 
 // ---------- the hosts' call-in inbox ----------
 function inbox() {
@@ -235,12 +258,18 @@ function row(e) {
         ${pct && !l?.done ? `<span class="prog"><i style="width:${pct.toFixed(1)}%"></i></span>` : ''}
       </span>
       <span class="cc${c ? '' : ' none'}" aria-label="${c} comment${c === 1 ? '' : 's'}">${ICON.talk}<b>${c || ''}</b></span>
-      <span class="go${playing ? ' on' : ''}">${playing ? ICON.bars : ICON.play}</span>
+      <span class="go${playing ? ' on' : ''}">${playing ? ICON.pause : ICON.play}</span>
     </button>
     ${HOST ? `<button class="ed" data-edit="${e.id}" aria-label="Edit ${esc(e.title)}">${ICON.edit}</button>` : ''}
   </li>`;
 }
 
+// redraw one row's count line in place (no full redraw while an episode starts)
+function showPlays(e) {
+  const li = document.querySelector(`[data-pick="${e.id}"]`)?.closest('li'); if (!li) return;
+  const tmp = document.createElement('ul'); tmp.innerHTML = row(e);
+  const m = li.querySelector('.m'), m2 = tmp.querySelector('.m'); if (m && m2) m.innerHTML = m2.innerHTML;
+}
 function list() {
   const by = {};
   EPS.forEach((e) => { (by[e.season] ||= []).push(e); });
@@ -280,27 +309,38 @@ const unpack = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const pack = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const PRATE = 10, LAG = 0.18;   // readings a second; how far apart (s) the bars sit in time
 function wave(on) {
-  const box = $('.now .wave'), pk = CUR && PEAKS[CUR.id];
-  box?.classList.toggle('sync', !!pk);
+  const box = [...document.querySelectorAll('.now .wave')].find((b) => b.offsetParent), pk = CUR && PEAKS[CUR.id];
+  document.querySelectorAll('.now .wave').forEach((b) => b.classList.add('sync'));
   cancelAnimationFrame(waveRaf); waveRaf = 0;
-  if (!box || !pk) return;
-  const bars = [...box.children], mid = (bars.length - 1) / 2, cur = bars.map(() => 0.12);
+  if (!box) return;
+  const bars = [...box.children], mid = (bars.length - 1) / 2, rest = (el) => 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4);
+  const cur = bars.map((el) => { const m = /scaleY\(([\d.]+)\)/.exec(el.style.transform); return m ? +m[1] : rest(el); });
   const at = (t) => { const x = t * PRATE, i = Math.floor(x), f = x - i; const a = pk[i] || 0, b = pk[i + 1] || 0; return (a + (b - a) * f) / 255; };
-  const step = () => {
-    const t = on && mineOn(CUR) ? now().t : 0;
+  // no saved loudness: a made-up voice (syllables ~5 a second, short pauses between phrases)
+  let talk = true, until = 0, syl = 0, sylAt = 0, sylLen = 0.2;
+  const fake = (t) => {
+    if (t > until) { talk = !talk; until = t + (talk ? 0.8 + Math.random() * 2.2 : 0.12 + Math.random() * 0.45); }
+    if (!talk) return 0.04;
+    if (t > sylAt + sylLen) { sylAt = t; sylLen = 0.12 + Math.random() * 0.16; syl = 0.45 + Math.random() * 0.55; }
+    return syl * Math.sin(Math.PI * Math.min(1, (t - sylAt) / sylLen));
+  };
+  const jit = bars.map(() => 1), jitAt = { t: 0 };
+  const step = (ms) => {
+    const sec = ms / 1000, t = on && mineOn(CUR) ? now().t : 0;
+    if (sec - jitAt.t > 0.06) { jitAt.t = sec; bars.forEach((_, i) => { jit[i] = 0.55 + Math.random() * 0.45; }); }   // every bar flickers on its own, like a meter
+    const lvl = on ? (pk ? null : fake(sec)) : 0;
     let still = true;
     bars.forEach((el, i) => {
-      const goal = on ? 0.12 + 0.88 * at(Math.max(0, t + (i - mid) * LAG)) * (1 - Math.abs(i - mid) / (mid + 2) * 0.35) : 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4);
-      cur[i] += (goal - cur[i]) * (goal > cur[i] ? 0.55 : 0.22);   // quick up, slower down, like a meter
+      const shape = 1 - Math.abs(i - mid) / (mid + 1) * 0.45;   // a little taller in the middle
+      const goal = on ? 0.08 + 0.92 * (pk ? at(Math.max(0, t + (i - mid) * 0.04)) : lvl) * jit[i] * shape : rest(el);
+      cur[i] += (goal - cur[i]) * (goal > cur[i] ? 0.75 : 0.4);   // snaps up, drops fast
       if (Math.abs(goal - cur[i]) > 0.003) still = false;
-      el.style.transform = `scaleY(${cur[i].toFixed(3)})`;
+      el.style.transform = `scaleY(${Math.max(0.04, cur[i]).toFixed(3)})`;
     });
     if (on || !still) waveRaf = requestAnimationFrame(step);
   };
-  // start from where the bars are drawn now
-  bars.forEach((el, i) => { const m = /scaleY\(([\d.]+)\)/.exec(el.style.transform); cur[i] = m ? +m[1] : 0.12 + 0.5 * (+el.style.getPropertyValue('--h') || 0.4); });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  waveRaf = requestAnimationFrame(step);
+  if (on || cur.some((c, i) => Math.abs(c - rest(bars[i])) > 0.003)) waveRaf = requestAnimationFrame(step);
 }
 // loudness of an audio file, 10 readings a second, 0-255 (decoded at a low sample rate so a long episode fits in memory)
 async function peaksOf(blob) {
@@ -320,6 +360,13 @@ async function peaksOf(blob) {
   }
   const sorted = Float32Array.from(rms).sort(), top = sorted[Math.floor(sorted.length * 0.98)] || 1;
   return Uint8Array.from(rms, (v) => Math.round(255 * Math.min(1, Math.sqrt(v / top))));
+}
+// hosts: how many episodes still have no sound lines (the "Build sound lines" button shows only then)
+async function peaksMissing() {
+  const { data, error } = await sb.from('podcast_peaks').select('episode_id');
+  if (error || !Array.isArray(data)) return 0;   // table not there yet (migration not run)
+  const have = new Set(data.map((r) => r.episode_id));
+  return EPS.filter((e) => !have.has(e.id)).length;
 }
 async function savePeaks(id, u8) {
   const { error } = await sb.from('podcast_peaks').upsert({ episode_id: id, rate: PRATE, peaks: pack(u8) });
@@ -357,7 +404,8 @@ async function play(e, from) {
   const url = await signedUrl(e);
   if (!counted.has(e.id)) {
     counted.add(e.id);
-    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number') { e.plays = data; } }, () => {});
+    e.plays = (e.plays || 0) + 1; showPlays(e);   // the count ticks up right away
+    sb.rpc('podcast_play', { ep: e.id }).then(({ data }) => { if (typeof data === 'number' && data !== e.plays) { e.plays = data; showPlays(e); } }, () => {});
     track('podcast', e.id);   // member or guest + rough area, for Settings > Analytics (src/lib/track.js)
   }
   const l = LISTEN[e.id];
@@ -397,7 +445,7 @@ SP()?.on?.((s) => {
   wasOn = on; wasId = id;
   document.querySelectorAll('.ep .go').forEach((g) => {
     const me = on && g.closest('.ep')?.id === 'ep-' + id;
-    if (g.classList.contains('on') !== me) { g.classList.toggle('on', me); g.innerHTML = me ? ICON.bars : ICON.play; }
+    if (g.classList.contains('on') !== me) { g.classList.toggle('on', me); g.innerHTML = me ? ICON.pause : ICON.play; }
   });
   const tag = $('.now .tag'); if (tag && on && id === CUR.id) tag.textContent = 'Now playing';
 });
@@ -424,8 +472,9 @@ view?.addEventListener('click', (ev) => {
   noteTap(ev);
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'pp') toggle();
+  else if (b.id === 'call') callSheet();
   else if (b.dataset.skip) { if (mineOn(CUR)) SP().skip(+b.dataset.skip); }
-  else if (b.id === 'rxT') { RX_OPEN = !RX_OPEN; const g = b.parentElement; g.classList.toggle('open', RX_OPEN); b.setAttribute('aria-expanded', RX_OPEN); g.querySelectorAll('.rxm .rx').forEach((x) => RX_OPEN ? x.removeAttribute('tabindex') : x.setAttribute('tabindex', '-1')); }
+  else if (b.id === 'rxT') { RX_OPEN = true; redraw(); }
   else if (b.dataset.rx) { RX_OPEN = false; react(b.dataset.rx); }
   else if (b.id === 'cmtT') { TALK_OPEN = !TALK_OPEN; redraw(); if (TALK_OPEN && ME && !COMMENTS[CUR.id]) loadComments(CUR.id).then(redraw); }
   else if (b.dataset.cdel) delComment(b.dataset.cdel, b);
@@ -436,6 +485,8 @@ view?.addEventListener('click', (ev) => {
   else if (b.dataset.pick) pick(b.dataset.pick);
   else if (b.dataset.edit) sheet(EPS.find((e) => e.id === b.dataset.edit));
 });
+
+addEventListener('click', (e) => { if (RX_OPEN && e.target.isConnected && !e.target.closest('.rxs')) { RX_OPEN = false; redraw(); } });
 
 // ---------- reactions + comments ----------
 async function react(k) {
@@ -577,16 +628,9 @@ function callSheet() {
     } catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'Send it in'; }
   };
 }
-$('#call')?.addEventListener('click', callSheet);
 // host tools sit behind one gear button: New episode, Edit episodes (pencils on); "Done editing" shows while editing
-const hm = $('#hm'), gear = $('#gear');
-const menu = (on) => { if (!hm) return; hm.hidden = !on; gear.setAttribute('aria-expanded', on); };
-gear?.addEventListener('click', (e) => { e.stopPropagation(); menu(hm.hidden); });
-addEventListener('click', (e) => { if (hm && !hm.hidden && !e.target.closest('#hw')) menu(false); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
-const setEditing = (on) => { EDITING = on; $('#done').hidden = !on; view.classList.toggle('editing', on); menu(false); };
+const setEditing = (on) => { EDITING = on; const b = $('#edit'); b.textContent = on ? 'Done' : 'Edit'; b.setAttribute('aria-pressed', on); view.classList.toggle('editing', on); };
 $('#edit')?.addEventListener('click', () => setEditing(!EDITING));
-$('#done')?.addEventListener('click', () => setEditing(false));
 
 // ---------- hosts: add / edit / delete ----------
 const ov = $('#ov'), sh = $('#sh');
@@ -704,12 +748,12 @@ function put(url, f, type, onp) {
   });
 }
 
-$('#add')?.addEventListener('click', () => { menu(false); sheet(null); });
-$('#peaks')?.addEventListener('click', () => { menu(false); buildPeaks(); });
+$('#add')?.addEventListener('click', () => sheet(null));
+$('#peaks')?.addEventListener('click', () => buildPeaks().then(() => peaksMissing().then((n) => { $('#peaks').hidden = !n; })));
 
 // ---------- start ----------
 async function refresh() {
-  try { await load(); if (TALK_OPEN && ME && CUR) await loadComments(CUR.id); keepPlace(() => { draw(); notesFold(); }); }
+  try { await load(); if (TALK_OPEN && ME && CUR) await loadComments(CUR.id); keepPlace(() => { draw(); notesFold(); rollTitle(); }); }
   catch (x) { if (view) view.innerHTML = `<div class="empty">Couldn't load the episodes. ${esc(x.message || '')}</div>`; }
 }
 async function start() {
