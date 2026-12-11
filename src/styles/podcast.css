@@ -40,12 +40,13 @@
 .pc .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .pc .tag{background:var(--ink);color:var(--mint);border-radius:999px;font-size:13px;line-height:1;padding:7px 18px 6px;letter-spacing:.06em;font-style:italic}
 .pc .when{font-family:var(--M);font-size:13px;letter-spacing:.06em;color:#fff}
-.pc .now h2{margin:12px 0 0;font-size:clamp(22px,3vw,33px);line-height:1.05;letter-spacing:.04em;color:#fff}
-.pc .hosts{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px}
-.pc .hosts .h{display:inline-flex;align-items:center;gap:12px;font:400 clamp(13px,1.6vw,18px)/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.pc .now h2{margin:12px 0 0;font-size:clamp(20px,2.4vw,28px);line-height:1.05;letter-spacing:.04em;color:#fff}
+.pc .hosts{display:flex;flex-wrap:nowrap;gap:8px 18px;margin-top:14px;overflow:hidden}
+.pc .hosts.faces{gap:6px}.pc .hosts.faces .h > :last-child{display:none}
+.pc .hosts .h{flex:none;display:inline-flex;align-items:center;gap:8px;font:400 clamp(12px,1.3vw,15px)/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#fff}
 .pc .hosts .h a{color:inherit;text-decoration:none}
 .pc .avw{display:block;flex:none;width:30px;height:30px;border-radius:50%;background:var(--lt);overflow:hidden}
-.pc .hosts .avw{width:clamp(30px,3.4vw,42px);height:clamp(30px,3.4vw,42px)}
+.pc .hosts .avw{width:clamp(26px,2.6vw,32px);height:clamp(26px,2.6vw,32px)}
 .pc .avw .av{width:100%;height:100%;background:none}
 .pc .av{width:26px;height:26px;border-radius:50%;display:block;flex:none;background:#fff}
 .pc .notes{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--lt);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:60ch}
@@ -140,6 +141,7 @@
 }
 .pc .no{width:38px;height:38px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:14px;line-height:1;padding-top:1px;transition:background .15s,color .15s}
 .pc .ep.cur .no{background:var(--ink);color:var(--mint)}
+@media (hover:hover){.pc .ep.cur .row:hover .no{background:var(--mint);color:var(--ink)}}
 .pc .tx{display:block}
 .pc .t{display:block;font-size:16px;font-weight:600;line-height:1.3}
 .pc .new{display:inline-block;vertical-align:2px;margin-right:8px;background:var(--mint);color:var(--ink);border-radius:999px;font-size:10px;line-height:1;padding:5px 8px 4px;letter-spacing:.06em}
@@ -344,3 +346,12 @@ html.pc-lock{overflow:hidden}
   .pc .rxs.open ~ .wave.wm{display:none}
   .pc .talk{flex-wrap:wrap}
 }
+
+/* a small heart on each comment: gray outline until someone hearts it, your own = mint chip */
+.pc .clk{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:26px;min-width:26px;justify-content:center;border:0;border-radius:999px;background:none;padding:0 6px;cursor:pointer;transition:background .15s;opacity:.55}
+.pc .clk svg{width:16px;height:16px;display:block}
+.pc .clk b{font:400 11px/1 var(--R);color:#fff;padding-top:1px}
+.pc .clk.has,.pc .clk.mine{opacity:1}
+.pc .clk.mine{background:var(--mint)}.pc .clk.mine b{color:var(--ink)}
+.pc .clk + .cdel{margin-left:0}
+@media (hover:hover){.pc .clk:hover{opacity:1;background:#4a4b4d}.pc .clk.mine:hover{background:var(--mint)}}
