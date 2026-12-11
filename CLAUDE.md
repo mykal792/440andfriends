@@ -510,14 +510,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Latest / Keep listening / Now playing tag, hosts, notes folded to 3 lines, seek bar, -15 / +30, speed 1-2x kept per device
   `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
   pencil). Player = the owner's comp (Media Player Comp_1, Dec 2026): dark #58595b card, cover with shadow (mint/gray mic, "440 PODCAST",
-  episode number in a gray circle), charcoal NEW/LATEST pill with mint italic text, white Rotundo, sound bars right (move while playing),
-  mint football knob on a charcoal/light-gray bar, elapsed | total, speed = a slider with 4 stops (1/1.25/1.5/2, knob slides), 15/30 arcs.
-  Under the controls: reactions (the site's one set, `podcast_reactions`, one per member per episode) + Comments fold (`podcast_comments`).
+  episode number in a gray circle), charcoal NEW/LATEST pill with mint italic text, white Rotundo, sound bars right (iPad/desktop) that follow
+  the episode's loudness: `podcast_peaks` (035; 10 bytes a second, base64) worked out in the host's browser at upload (`peaksOf`), old ones via
+  gear > Build sound lines (reads the R2 file, needs GET in the bucket's CORS); bar i = loudness around the playhead; no peaks = bars just bob.
+  Mint football knob on a charcoal/light-gray bar, elapsed | total, 15/30 arcs. NO speed control (owner). Phones: small cover, tag + hosts
+  (small faces, one line) beside it, title full width under. Under the controls: a heart that rolls out heart/fire/laugh/up/down
+  (`podcast_reactions`, one per member per episode) + Comments fold (`podcast_comments`).
   Migration 035: `plays` (every start of an episode counts once per page visit, `podcast_play()`; old Wix numbers set by hand),
   comments, reactions, `podcast_talk()` counts for everyone, call-in questions (`podcast_questions`: a member records up to 2 min in the
   browser, MediaRecorder -> r2-file kind 'question' -> 440-podcast bucket podcast/questions/; hosts get a bell kind 'podcast-q' and a
   Call-in inbox on the page (#inbox): play, mark used, delete). Rows: hover = charcoal bar round the whole row, mint number + play;
-  comment count before the play button. Pencils only after the hosts tap Edit (one button by New episode). Header art: the mic wires
+  comment count before the play button. Host tools sit behind a gear (hosts only): New episode, Edit episodes (pencils on; "Done editing" shows), Build sound lines.
+  Everyone else sees one mint "Call the show" button (phone icon); only the hosts hear the messages. Header art: the mic wires
   sit behind the boombox (moved to the back of header.svg), art up to 880px wide. Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
   Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
   going across pages in the mini player (charcoal circle + mint lined mic instead of a face, "Episode N", the title rolling; minimized
