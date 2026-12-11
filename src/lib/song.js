@@ -228,7 +228,10 @@ function seek(k, t) {
   if (mode !== 'full') { intro.pause(); syncId++; full.playbackRate = 1; mode = 'full'; }
   pendingT = null;
   hush(full, false);
-  try { full.currentTime = Math.max(0, t) + off(); } catch (e) {}
+  const to = Math.max(0, t) + off();
+  // before the file's start is in (readyState 0) a phone ignores the jump: hold it and land it on loadedmetadata
+  if (full.readyState < 1) pendingT = to;
+  else { try { full.currentTime = to; } catch (e) { pendingT = to; } }
   if (playing && full.paused) full.play().catch(() => {});
   emit();
 }
@@ -256,8 +259,8 @@ function pod(e) {
   radio = null;
   load1({ id: 'pod:' + e.id, pod: true, who: 'pod', epId: e.id, url: e.url, start: 0, dur: +e.dur || 0, title: e.title || '', num: e.num ?? null, season: e.season ?? null, rate: +e.rate || 1, member: e.member || null });
   dur = +e.dur || 0;
-  // a resume asks the file from that spot right away (#t=), instead of loading the start and then seeking
-  full.src = trk.url + (e.start > 0 ? '#t=' + (+e.start).toFixed(1) : ''); full.dataset.k = trk.id;
+  // no #t= on the src: iPhone Safari then wouldn't let the skip buttons or the football move the episode
+  full.src = trk.url; full.dataset.k = trk.id;
   mode = 'full'; playing = true; hush(full, false); hush(intro, false);
   if (e.start > 0) pendingT = e.start;
   full.playbackRate = trk.rate; full.defaultPlaybackRate = trk.rate;
