@@ -525,12 +525,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `supabase/functions/r2-file/index.ts`: upload = 30-minute presigned PUT for a host, browser PUTs straight to R2 with a progress bar; delete. The same function has kind 'song' for team songs in the
   public bucket `440-songs` (R2_PUBLIC_URL). Secrets (owner sets, never in chat/repo): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
   R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BUCKET, R2_PUBLIC_URL. Page: player card (cover = mint mic on charcoal + EP n,
-  Latest / Keep listening / Now playing tag, hosts, notes folded to 3 lines, seek bar, -15 / +30, speed 1-2x kept per device
-  `pc-speed`), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
+  Latest / Keep listening / Now playing tag, hosts, notes folded to 3 lines, seek bar, -15 / +30
+  ), then episodes by season (NEW pill = not started, last `PODCAST.newDays` days; progress line; hosts get an edit
   pencil). Player = the owner's comp (Media Player Comp_1, Dec 2026): dark #58595b card, cover with shadow (mint/gray mic, "440 PODCAST",
   episode number in a gray circle), charcoal NEW/LATEST pill with mint italic text, white Rotundo, sound bars right (iPad/desktop) that follow
   the episode's loudness: `podcast_peaks` (036; 10 bytes a second, base64) worked out in the host's browser at upload (`peaksOf`), old ones via
-  gear > Build sound lines (reads the R2 file, needs GET in the bucket's CORS); bar i = loudness around the playhead; no peaks = bars just bob.
+  the hosts' "Build sound lines" button (reads the R2 file, needs GET in the bucket's CORS); bar i = loudness around the playhead; no peaks = bars just bob.
   Mint football knob on a charcoal/light-gray bar, elapsed | total, 15/30 arcs. NO speed control (owner). Phones: small cover, tag + hosts
   (small faces, one line) beside it, title full width under. Under the controls: a heart that rolls out heart/fire/laugh/up/down
   (`podcast_reactions`, one per member per episode) + Comments fold (`podcast_comments`).
@@ -538,7 +538,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   comments, reactions, `podcast_talk()` counts for everyone, call-in questions (`podcast_questions`: a member records up to 2 min in the
   browser, MediaRecorder -> r2-file kind 'question' -> 440-podcast bucket podcast/questions/; hosts get a bell kind 'podcast-q' and a
   Call-in inbox on the page (#inbox): play, mark used, delete). Rows: hover = charcoal bar round the whole row, mint number + play;
-  comment count before the play button. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
+  comment count + play count (ticks up on tap) before the play button; the playing row shows pause. Hosts only, centered under the tagline: New episode + Edit (pencils on; reads Done) + "Build sound lines" (only while some episode has none).
   Under the player, a "Call the show" box for every member (mint phone circle right, a line saying it is not live and only the hosts hear it); hosts get the inbox under it; player / call box / inbox gaps equal. Controls sit centered between the seek line and the rule under them. Phones show the sound bars in the reactions/comments row (a second .wave.wm; only the one on screen moves; hidden while the reactions are open). Sound bars are script-driven and quick (per-bar flicker, fast attack/release); no peaks = a made-up voice. Header art: the mic wires
   sit behind the boombox (moved to the back of header.svg), art up to 880px wide. Hosts: "+ New episode" sheet (file, episode/season/date, title, notes, who was on the mic). Lock-screen controls via
   Media Session. Plays through the site's one player (song.js `S4Song.pod()`, who = 'pod', `state().pod`), so an episode keeps
