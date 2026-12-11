@@ -34,7 +34,6 @@ const UI = {
 ---
 <header class="s4-hdr s4-sub" id="s4-hdr">
   <div class="s4-hdr-bg" aria-hidden="true"></div>
-  <div class="s4-hdr-sh" aria-hidden="true"></div>
   <div class="s4-bar">
     <div class="s4-left">
       <a class="s4-login s4-press s4-label" id="s4Login" href={href('login')}><span>Log in</span><span class="s4-tri" aria-hidden="true"></span></a>
@@ -108,7 +107,6 @@ try {
 }
 .s4-hdr{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:50;height:var(--H);pointer-events:none}
 .s4-hdr-bg{position:absolute;left:0;right:0;top:0;height:var(--H);background:#fff;transform:translate3d(0,calc((var(--C) - var(--H))*var(--p)),0);will-change:transform}
-.s4-hdr-sh{position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(rgb(0 0 0/.10),rgb(0 0 0/0));transform:translate3d(0,calc(var(--H) - (var(--H) - var(--C))*var(--p)),0);opacity:var(--p);will-change:transform,opacity}
 .s4-hdr-space{height:var(--H)}
 /* home wordmark: part of the page, scrolls away under the bar */
 .s4-word{width:var(--lw);margin:clamp(4px,1.5vw,14px) auto clamp(6px,2.5vw,20px)}
@@ -119,7 +117,6 @@ try {
 .s4-hdr.s4-sub .s4-logo{width:var(--fw,74px);transform:none!important}
 .s4-hdr.s4-sub .s4-left,.s4-hdr.s4-sub .s4-right{transform:none!important}
 .s4-hdr.s4-sub .s4-hdr-bg{transform:none!important}
-.s4-hdr.s4-sub .s4-hdr-sh{transform:translate3d(0,var(--C),0)!important}
 html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr.s4-open{--p:1}
 .s4-hdr.s4-open,.s4-hdr.s4-closing{transition:--p .45s ease}
