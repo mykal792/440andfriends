@@ -48,7 +48,8 @@ function geo() {
   if (c && Date.now() - c.at < (c.city || c.country ? GEO_FOR : 3600e3)) return (geoP = Promise.resolve(c));
   geoP = fetch(`${SUPABASE_URL}/functions/v1/where`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY }, signal: AbortSignal.timeout?.(4000) })
     .then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-    .then((g) => { const v = { at: Date.now(), city: g.city || null, region: g.region || null, country: g.country || null, lat: g.lat ?? null, lon: g.lon ?? null }; ls.set('s4-geo', v); return v; });
+    // no town = a country-only answer (servers, some VPNs): its point is the middle of the country, so no dot for it
+    .then((g) => { const v = { at: Date.now(), city: g.city || null, region: g.region || null, country: g.country || null, lat: g.city ? g.lat ?? null : null, lon: g.city ? g.lon ?? null : null }; ls.set('s4-geo', v); return v; });
   return geoP;
 }
 
