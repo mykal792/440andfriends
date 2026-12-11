@@ -126,7 +126,8 @@
 }
 
 /* Draft Score box (replaced Season Medalists): his average draft grade, big, in its grade color */
-.dp-gbig{display:inline-grid!important;place-items:center;transform:none!important;min-width:1.9em;padding:.14em .32em .1em .36em;border-radius:999px;font-size:.78em;line-height:1}
+.dp-gbig{display:inline-grid!important;place-items:center;transform:none!important;min-width:2.3em;padding:.3em .5em .26em .54em;box-sizing:border-box;border-radius:999px;font-size:.78em;line-height:1}   /* owner: roomier pill round the number */
+@supports (text-box:trim-both cap alphabetic){.dp-gbig{padding:.3em .5em .3em .54em}}
 .dp-gbig.up{background:#8aebc1}.dp-gbig.mid{background:#f6c835}.dp-gbig.dn{background:#ff697b}
 
 /* Best / Worst at one position: a sliding pill in the position's color (charcoal on ALL) */
@@ -189,7 +190,7 @@
 .dp-scr.top{color:var(--ink);font-weight:600}
 /* #1 callout: how many seasons his draft was the league's best, and which */
 .dp-sc1{display:flex;align-items:center;gap:max(calc(6*var(--u)),11px);padding:max(calc(7*var(--u)),13px) 0;border-bottom:calc(1.5*var(--u)) solid var(--div)}
-.dp-sc1n{flex:none;display:grid;place-items:center;width:max(calc(19*var(--u)),36px);height:max(calc(19*var(--u)),36px);border-radius:50%;background:#8aebc1;color:var(--ink);font:400 max(calc(7*var(--u)),13px)/1 var(--display);letter-spacing:.03em;padding-right:.03em}
+.dp-sc1n{flex:none;display:grid;place-items:center;width:max(calc(19*var(--u)),36px);height:max(calc(19*var(--u)),36px);border-radius:50%;background:var(--ink);color:#8aebc1;font:400 max(calc(7*var(--u)),13px)/1 var(--display);letter-spacing:.03em;padding-right:.03em}
 .dp-sc1.none .dp-sc1n{background:#f2f2f1;color:#6f6f6c}
 .dp-sc1 p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:max(calc(3*var(--u)),6px) max(calc(6*var(--u)),10px)}
 .dp-sc1 b{font:500 max(calc(6*var(--u)),12px)/1.2 var(--txt);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
@@ -213,3 +214,11 @@
   .dp-sclist li{min-height:max(calc(30*var(--u)),52px)}
 }
 @container (min-width:700px){.dp-scores .dp-more{display:none}}
+
+/* Pill text centered on the capitals, the same in every browser (owner: caps sat low; Safari reads the font's own
+   heights). Where text-box works, the line is cut to cap height + baseline, so the grid centers the letters themselves
+   and the old per-size padding nudges are dropped. */
+@supports (text-box:trim-both cap alphabetic){
+  .dp-pill,.dp-grade,.dp-gbig,.dp-sc1n,.dp-sc1y i,.dp-more,.dp-tsw button{text-box:trim-both cap alphabetic}
+  html .dp-pill,html .dp-grade{padding-top:0!important;padding-bottom:0!important}
+}

@@ -14,6 +14,7 @@ import DraftFolders from '../../components/DraftFolders.astro';
 import DraftSwitch from '../../components/DraftSwitch.astro';
 import { clipBox } from '../../lib/svg-box.js';
 import { draftHome, firstPicks, POS_ORDER, POS_NAME, POS_COLOR, posLabel, gradeTone } from '../../lib/draft-page.js';
+import { GRADE_KEY } from '../../lib/draft-value.js';
 import { avatarSvg } from '../../lib/avatars.js';
 import { allMembers } from '../../data/members.js';
 import season from '../../data/live/season.json';
@@ -122,6 +123,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
         <p><b>How picks are graded</b></p>
         <p>How much the player outscored a replacement player at his position, compared with what that draft slot usually brings in this league.</p>
         <p><b>50</b> = what the slot usually brings. <b>100</b> = the best pick in league history, <b>0</b> = the worst. Worst picks: games missed hurt don't count against him, and only players with 4+ games. The same grade as the DRAFT drawer on each profile.</p>
+        <Fragment set:html={GRADE_KEY} />
       </div>
       <div class="dr-seg" role="tablist" aria-label="Position">
         <i class="dr-thumb" aria-hidden="true"></i>
@@ -140,6 +142,7 @@ const colTitle = (good, text) => `<h3 class="dr-colh"><i class="${good ? 'up' : 
         <p><b>How a draft is graded</b></p>
         <p>Every pick's value added up for the season: how much each player outscored a replacement player at his position, compared with what that draft slot usually brings. Games missed hurt don't count against him.</p>
         <p><b>50</b> = an average draft. <b>100</b> = the best draft in league history, <b>0</b> = the worst. Finished seasons only. Pick a year to see every team's draft that season, best first.</p>
+        <Fragment set:html={GRADE_KEY} />
       </div>
       <div class="dr-seg dr-yseg" role="tablist" aria-label="Season">
         <i class="dr-thumb" aria-hidden="true"></i>

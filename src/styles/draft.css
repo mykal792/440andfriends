@@ -93,7 +93,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 .dr-yr{font:400 13px/1 var(--M);color:var(--mute)!important}
 @media (hover:hover){.dr-yr:hover{background:var(--mintp);color:var(--ink)!important;border-radius:4px}}
 .dr-pos{display:inline-grid;place-items:center;width:40px;height:22px;border-radius:999px;color:#fff;font:400 10.5px/1 var(--R);letter-spacing:.06em;padding-left:.06em;box-sizing:border-box}
-@supports (text-box:trim-both cap alphabetic){.dr-pos{text-box:trim-both cap alphabetic}}
+@supports (text-box:trim-both cap alphabetic){.dr-pos,.dr-grade{text-box:trim-both cap alphabetic}}
 .dr-grade{display:grid;place-items:center;min-width:46px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:999px;font:400 13px/1 var(--R);font-style:normal;letter-spacing:.04em;padding-left:calc(8px + .04em);color:var(--ink)}
 .dr-grade.up{background:var(--mint)}.dr-grade.mid{background:#f6c835}.dr-grade.dn{background:var(--loss)}
 
@@ -300,13 +300,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
   .dr-1r b{font-size:11px}
   .dr-1sh{height:20px;font-size:9px}
 }
-/* Rotundo caps sat a touch high in these pills (measured with scripts/pill-check.cjs): nudge the letters down */
-.dr-pos-long{padding-top:1px}
-.dr-1g{padding-bottom:1px}
-@media (min-width:601px){.dr-picks .dr-pos{padding-top:2px}}
-@media (min-width:1100px){.dr-rrow .dr-pos{padding-top:2px}}   /* desktop round boxes: caps sat 1px high */
-@media (min-width:1100px){.dr-grade:not(.dr-1g){padding-top:1px}}   /* desktop: digits sat a hair high */
-@media (max-width:600px){.dr-picks .dr-pos{padding-bottom:1px}}
+/* pill letters are centered on the capitals by text-box (see .dr-pos above); the old per-size nudges pushed them low in Safari (owner) */
 /* the front's contents grow with the card (owner: more focus on the drawing, use the room on the right); the card itself
    is as tall as the stats side, so this fills it instead of stretching it */
 @container (max-width:459.9px){

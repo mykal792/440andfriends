@@ -38,6 +38,9 @@ export function posRanks(season) {
 // a grade's color: red = bad (under 40), yellow = okay (40-59, around the 50 a slot usually brings), green = good (60+).
 // One place for the bands, used by every grade pill (Draft page, profile drawer, team pages).
 export const GRADE_BANDS = { low: 40, high: 60 };
+// one line for every (i) that shows grades: what the pill colors mean (owner)
+const dot = (c) => `<i style="display:inline-block;width:.75em;height:.75em;border-radius:50%;background:${c};vertical-align:-.05em;margin:0 .3em 0 0"></i>`;
+export const GRADE_KEY = `<p><b>Pill colors:</b> ${dot('#8aebc1')}green = ${GRADE_BANDS.high} and up, ${dot('#f6c835')}yellow = ${GRADE_BANDS.low}&ndash;${GRADE_BANDS.high - 1}, ${dot('#ff697b')}red = under ${GRADE_BANDS.low}.</p>`;
 export const gradeTone = (g) => (g >= GRADE_BANDS.high ? 'up' : g >= GRADE_BANDS.low ? 'mid' : 'dn');
 
 // a whole draft's grade (one manager, one season): the sum of his picks' injury-adjusted DVS, on a 0-100 scale
