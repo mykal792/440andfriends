@@ -421,3 +421,4 @@
 .mdv-bar{position:relative;z-index:2}
 .sd-panel.sd-board{padding-top:22px}
 @media (max-width:600px){.sd-panel.sd-board{padding-top:16px}}
+.md-seasons{overflow-anchor:none}

@@ -210,9 +210,18 @@ function card(m) {
       thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft - 4}px)`;
       if (!slide) { void thumb.offsetWidth; thumb.style.transition = ''; }
     };
+    let hold = 0;
     btns.forEach((b) => b.addEventListener('click', () => {
       btns.forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      // hold the switch where it is on screen while the cards under it change (the page jumped, owner Dec 2026)
+      // Safari has no scroll anchoring and can drop the cards' height for a moment while they re-lay out, so the
+      // section keeps its old height until the new cards have settled
+      const y0 = seg.getBoundingClientRect().top;
+      box.style.minHeight = box.offsetHeight + 'px';
+      clearTimeout(hold); hold = setTimeout(() => { box.style.minHeight = ''; fix(); }, 700);
       box.dataset.pos = b.dataset.pos!;
+      const fix = () => { const d = seg.getBoundingClientRect().top - y0; if (Math.abs(d) > 0.5) scrollBy(0, d); };
+      fix(); requestAnimationFrame(() => { fix(); requestAnimationFrame(fix); });
       place(b, true);
     }));
     const now = () => place(btns.find((x) => x.classList.contains('on')) || btns[0], false);
