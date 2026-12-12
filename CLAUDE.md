@@ -222,8 +222,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   line under). The banner sits flush with the card's left edge (the card's edge is drawn on top by ::after). Card dots are `calm` (still:
   one hello hop when shown, then only when played with); super-dots.js `poke`: tap = hop, quick taps go higher (3rd flips), press and hold
   = squash then a big flipping hop, mouse over = glance + blink; a tap on a dot never opens the card. Only the big dot moves on its own. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), recolored to the position (`--dc`), each of a member's
-  medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. The /medals/ page
-  ("Super Dots") uses the same view. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
+  medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
+  MEDALS in league.js, name 'Big Dots') = the Dot Pot page's 4th tab (`src/components/BigDots.astro`, `#bigdots`): the page title art
+  swaps to BIG DOTS (`src/components/icons/big-dots-title.svg`, `#dp[data-tab=bigdots]`), All-time leaderboard (styled like the Dot Pot
+  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch;
+  restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" strip
+  (top season points per position from drafts.json `pts`, as of drafts.updated) with an "All Big Dots" button. /medals/ forwards to
+  /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
