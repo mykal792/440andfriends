@@ -8,6 +8,7 @@ import Widget from '../../components/Widget.astro';
 import season from '../../data/live/season.json';
 import { DATA_URL } from '../../data/pages.js';
 import { allMembers } from '../../data/members.js';
+import { NET_BANK_JS } from '../../lib/profile-net-bank.js';
 import '../../styles/rivalry.css';
 import '../../styles/draft-profile.css';
 import '../../styles/medals.css';
@@ -25,7 +26,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   <script>import '../../lib/song.js';</script>
   <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}@font-face{font-family:'MadeforV';src:url(${base}/fonts/madefor-var.woff) format('woff');font-weight:400 800;font-display:swap}`}></style>
   <div class="s4-prof">
-    <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={960} />
+    <Widget file="profile-stats.html" id="profile" label={`${name} profile`} width={960} replaceJs={NET_BANK_JS} />
   </div>
   <!-- the profile buttons' pop-ups (Shelf, Draft, Rivalry, Medals): a drawer that slides up
        from the bottom and fills the screen; its inside scrolls. Shelf draws the trophy shelf
