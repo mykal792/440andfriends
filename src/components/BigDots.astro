@@ -225,7 +225,8 @@ function card(m) {
       place(b, true);
     }));
     const now = () => place(btns.find((x) => x.classList.contains('on')) || btns[0], false);
-    now(); addEventListener('resize', now); document.fonts?.ready.then(now);
+    // the tab starts hidden (0 width), so the pill is placed again whenever the switch gets its size
+    now(); new ResizeObserver(now).observe(seg); document.fonts?.ready.then(now);
     more?.addEventListener('click', () => {
       const open = more.getAttribute('aria-expanded') !== 'true';
       more.setAttribute('aria-expanded', String(open));

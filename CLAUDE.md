@@ -225,7 +225,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
   MEDALS in league.js, name 'Big Dots') = the Dot Pot page's 4th tab (`src/components/BigDots.astro`, `#bigdots`): the page title art
   swaps to BIG DOTS (`src/components/icons/big-dots-title.svg`, `#dp[data-tab=bigdots]`), All-time leaderboard (styled like the Dot Pot
-  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped);
+  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
   restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" strip
   (top season points per position from drafts.json `pts`, as of drafts.updated) with an "All Big Dots" button. /medals/ forwards to
   /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
