@@ -10,6 +10,11 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const out = (body: unknown) => new Response(JSON.stringify(body), { headers: { ...CORS, 'Content-Type': 'application/json' } });
+const UAS = [
+  'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+  'Twitterbot/1.0',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+];
 const OK = /(^|\.)(airbnb\.[a-z.]{2,6}|abnb\.me|vrbo\.com|homeaway\.com)$/i;
 const source = (h: string) => /airbnb|abnb/i.test(h) ? 'airbnb' : /vrbo|homeaway/i.test(h) ? 'vrbo' : 'link';
 const dec = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -18,7 +23,7 @@ function meta(html: string, name: string) {
   const re = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*>`, 'i');
   const tag = html.match(re)?.[0]; if (!tag) return null;
   const c = tag.match(/content=["']([^"']*)["']/i)?.[1];
-  return c ? dec(c).slice(0, 300) : null;
+  return c ? dec(c).slice(0, 1500) : null;
 }
 
 Deno.serve(async (req) => {
@@ -27,21 +32,27 @@ Deno.serve(async (req) => {
   try { url = String((await req.json()).url || ''); } catch (_) { return out({}); }
   let u: URL; try { u = new URL(url); } catch (_) { return out({}); }
   if (u.protocol !== 'https:' || !OK.test(u.hostname)) return out({ source: 'link' });
-  try {
-    const r = await fetch(u.href, {
-      redirect: 'follow', signal: AbortSignal.timeout(6000),
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LinkPreview/1.0; +https://www.440andfriends.com)', 'Accept': 'text/html', 'Accept-Language': 'en-US' },
-    });
-    const end = new URL(r.url || u.href);
-    if (!OK.test(end.hostname) || !r.ok) return out({ source: source(u.hostname) });
-    const html = (await r.text()).slice(0, 400000);
-    const img = meta(html, 'og:image');
-    return out({
-      source: source(end.hostname),
-      url: end.href.split('?')[0],
-      title: meta(html, 'og:title') || html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || null,
-      description: meta(html, 'og:description'),
-      image: img && /^https:\/\//i.test(img) ? img : null,
-    });
-  } catch (_) { return out({ source: source(u.hostname) }); }
+  // Vrbo (Expedia) turns away most robots but lets link-preview crawlers read its share tags, so try as one of those first
+  for (const ua of UAS) {
+    try {
+      const r = await fetch(u.href, {
+        redirect: 'follow', signal: AbortSignal.timeout(6000),
+        headers: { 'User-Agent': ua, 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' },
+      });
+      const end = new URL(r.url || u.href);
+      if (!OK.test(end.hostname) || !r.ok) continue;
+      const html = (await r.text()).slice(0, 600000);
+      const img = meta(html, 'og:image') || meta(html, 'twitter:image');
+      const title = meta(html, 'og:title') || meta(html, 'twitter:title') || html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || null;
+      if (!img && !title) continue;
+      return out({
+        source: source(end.hostname),
+        url: end.href.split('?')[0],
+        title,
+        description: meta(html, 'og:description'),
+        image: img && /^https:\/\//i.test(img) ? img : null,
+      });
+    } catch (_) { /* next */ }
+  }
+  return out({ source: source(u.hostname) });
 });
