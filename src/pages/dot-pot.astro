@@ -9,6 +9,12 @@ import { avatarSvg } from '../lib/avatars.js';
 import { DATA_URL } from '../data/pages.js';
 import title from '../components/icons/dot-pot-logo.svg?raw';
 import { I_MARK } from '../lib/info-mark.js';
+import BigDots from '../components/BigDots.astro';
+import { MEDALS } from '../data/league.js';
+import { superDot, POS_COLOR } from '../lib/medals.js';
+import drafts from '../data/live/drafts.json';
+import medals from '../data/live/medals.json';
+import sdList from '../data/live/super-dots/dots.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const face = (k, cls = 'dp-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} dp-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
 const href = (k) => `${base}/profiles/${k}/`;
@@ -18,12 +24,25 @@ const nLink = (k, html) => (PROFILE_KEYS.has(k) ? `<a class="s4-pln" href="${hre
 
 const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
 const left = META.weeks - META.settled;
+// Big Dots (MEDALS in league.js): its own tab (the history, 440-data history/medals.json) + on Live, this season's race =
+// the top-scoring drafted QB / RB / WR / TE so far (season points from 440-data history/drafts.json, pull_drafts.py)
+const BD_ON = MEDALS.on && Object.keys((medals as any).seasons || {}).length > 0;
+const rs: any = ((drafts as any).seasons || []).find((x: any) => +x.season === +META.year);
+const SD = (sdList as any[]).map((d) => d.name);
+const RACE = !BD_ON || !rs ? [] : POS.map((p: string, i: number) => {
+  const t = rs.picks.filter((x: any) => x.pos === p && x.pts != null).sort((a: any, b: any) => b.pts - a.pts);
+  return t[0] ? { pos: p, lead: t[0], next: t[1], dot: SD.length ? SD[(i * 3 + 1) % SD.length] : '' } : null;
+}).filter(Boolean) as any[];
+const RACE_AS = (drafts as any).updated ? new Date((drafts as any).updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
+const lastName = (n: string) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w.slice(1).join(' ') : w[0]; };
+const firstName = (n: string) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] : ''; };
+const pts1 = (v: number) => (+v).toFixed(1);
 ---
 <Base title="Dot Pot">
   <div class="dp" id="dp">
     <div class="dp-top">
       <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} /><button type="button" class="dp-shake" aria-label="Pour the dots (tilt or shake your phone)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="3.2" fill="#ed402e"/><circle cx="4.5" cy="10" r="3.2" fill="#0c9bd7"/><circle cx="15.5" cy="10" r="3.2" fill="#2eb57b"/><circle cx="10" cy="15.5" r="3.2" fill="#f4862c"/></svg></button></h1>
-      <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button></div>
+      <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button>{BD_ON && <button data-tab="bigdots">Big Dots</button>}</div>
     </div>
 
     <section class="dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)} data-settled={JSON.stringify(Object.fromEntries(WEEKS.map((w) => [w.week, Object.fromEntries(w.cells.map((c) => [c.pos, c.keys]))])))}>
@@ -39,7 +58,20 @@ const left = META.weeks - META.settled;
       </div>
       <ol class="dpl-list"></ol>
       </div>
+      {RACE.length > 0 && <div class="dp-card dpl-box bdr">
+        <div class="bdr-hd"><h2 class="dp-h2">{META.year} Big Dots race</h2><span class="bdr-as">{RACE_AS && `Season points as of ${RACE_AS}`}</span><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
+        <ol class="bdr-list">{RACE.map((r) => (
+          <li style={`--pc:${POS_COLOR[r.pos]}`}>
+            <span class="bdr-dot" set:html={superDot({ year: META.year, pos: r.pos, player: r.lead.player, dot: r.dot }, 'sdot calm')} />
+            <span class="bdr-pos">{r.pos}</span>
+            <span class="bdr-pl"><small>{firstName(r.lead.player)}</small><b>{lastName(r.lead.player)}</b></span>
+            <span class="bdr-pts"><span><b>{pts1(r.lead.pts)}</b> pts</span>{r.next && <em>+{pts1(r.lead.pts - r.next.pts)} on {lastName(r.next.player)}</em>}</span>
+            <span class="bdr-mg"><Fragment set:html={face(r.lead.manager, 'bdr-av')} /><b>{NAMES[r.lead.manager] || String(r.lead.manager).toUpperCase()}</b></span>
+          </li>))}</ol>
+      </div>}
     </section>
+
+    {BD_ON && <BigDots />}
 
     <section class="dp-card dp-board" data-pane="board" hidden>
       <div class="dp-bhd">
@@ -114,7 +146,15 @@ const left = META.weeks - META.settled;
   </div>
 </Base>
 
-<script>import '../lib/dot-pot-live.js'; import '../lib/dot-shaker.js';</script>
+<script>import '../lib/dot-pot-live.js'; import '../lib/dot-shaker.js';
+  import { liveDots } from '../lib/super-dots.js';
+  liveDots(document.querySelector('.bdr') || document.createElement('div'));
+  // "All Big Dots" on the race strip opens the Big Dots tab
+  document.querySelector('.bdr-all')?.addEventListener('click', () => {
+    (document.querySelector('.dp-seg [data-tab="bigdots"]') as HTMLElement | null)?.click();
+    document.getElementById('dp')?.scrollIntoView({ block: 'start' });
+  });
+</script>
 <script>
   const root = document.getElementById('dp')!;
   const rowsBox = root.querySelector('.dp-rows') as HTMLElement;
@@ -181,6 +221,39 @@ const left = META.weeks - META.settled;
 </script>
 
 <style is:global>
+  /* Big Dots race (Live, under Top 10): this season's leader at each position so far, his dot, his manager */
+  .bdr{margin-top:14px}
+  .bdr-hd{display:flex;align-items:center;gap:12px;margin:0 12px 12px;flex-wrap:wrap}
+  .bdr-hd .dp-h2{margin:0}
+  .bdr-as{font:500 12px/1.2 var(--M);color:var(--mute)}
+  .bdr-all{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px 0 16px;border:0;border-radius:99px;background:var(--panel);color:var(--ink);font:600 12.5px/1 var(--M);cursor:pointer}
+  .bdr-all svg{width:8px;height:12px;transform:rotate(180deg)}
+  .bdr-all svg path{fill:#6f6f6c}
+  @media (hover:hover){.bdr-all:hover{background:var(--mint)}.bdr-all:hover svg path{fill:var(--ink)}}
+  .bdr-list{list-style:none;margin:0;padding:0 4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .bdr-list li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#f4f4f3;border-radius:16px;padding:12px 10px 14px;border-top:4px solid var(--pc)}
+  .bdr-dot{width:84px;height:84px;margin:-4px 0 0;line-height:0}
+  .bdr-dot .sdot{width:100%;height:100%;overflow:visible}
+  .bdr-pos{margin:2px 0 8px;min-width:38px;padding:5px calc(9px - .04em) 4px 9px;border-radius:99px;background:var(--pc);color:#fff;font:400 11px/1 var(--R);letter-spacing:.04em}
+  .bdr-pl{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%}
+  .bdr-pl small{font:500 11px/1 var(--M);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .bdr-pl b{font:400 19px/1.05 var(--R);letter-spacing:.03em;text-transform:uppercase;font-weight:400;max-width:100%;overflow-wrap:anywhere}
+  .bdr-pts{margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 12px/1 var(--M);color:var(--mute)}
+  .bdr-pts b{font:400 16px/1 var(--R);color:var(--ink);font-weight:400}
+  .bdr-pts em{font-style:normal;font-size:11px;color:#8a8a87}
+  .bdr-mg{margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:#fff}
+  .bdr-mg b{font:600 11.5px/1 var(--M);letter-spacing:.03em;text-transform:uppercase}
+  .bdr-av{width:24px;height:24px;display:block;border-radius:50%}
+  @media (max-width:600px){
+    .bdr{margin-top:10px}
+    .bdr-hd{margin:2px 6px 10px;gap:6px 10px}
+    .bdr-as{order:3;flex-basis:100%;font-size:11px}
+    .bdr-all{height:30px;font-size:11.5px;padding:0 11px 0 13px}
+    .bdr-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
+    .bdr-dot{width:70px;height:70px}
+    .bdr-pl b{font-size:16px}
+  }
+
   .dp{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;
     --R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif;color:var(--ink);font-family:var(--M);margin:0 auto 96px}
   .dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
@@ -409,7 +482,9 @@ const left = META.weeks - META.settled;
     .dp-logo svg{height:30px;margin:4px 0 0}
     .dp-top{gap:14px}
     .dp-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%}
+    .dp-seg:has([data-tab=bigdots]){grid-template-columns:.75fr 1.45fr 1fr 1.25fr}
     .dp-seg button{padding:12px 0;font-size:12px}
+    .dp-seg:has([data-tab=bigdots]) button{font-size:11px;letter-spacing:.02em}
     .ph-only{display:inline}.no-ph{display:none}
     .dp-bhd{gap:8px}
     .dp-bhd .dp-h2{margin:0 4px;white-space:nowrap}
