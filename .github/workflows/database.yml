@@ -58,11 +58,14 @@ jobs:
         run: |
           # Safety: never re-run the early updates on the live database. If 001 shows as
           # waiting, first-time setup hasn't been done, so stop here.
-          supabase db push --dry-run --remote -p "$SUPABASE_DB_PASSWORD" 2>&1 | tee plan.txt
+          # --include-all: two threads can land numbers out of order (047 applied before 046); still run the gap.
+          # Errors are copied into ::error:: lines so they show in the run's annotations (readable through the API).
+          set -o pipefail
+          supabase db push --dry-run --include-all --remote -p "$SUPABASE_DB_PASSWORD" 2>&1 | tee plan.txt || { tail -n 15 plan.txt | sed 's/^/::error::/'; exit 1; }
           if grep -q '001_updates_setup' plan.txt; then
             echo "::error::Run 'first-time setup' first. Nothing was changed."; exit 1
           fi
-          supabase db push --remote -p "$SUPABASE_DB_PASSWORD" --yes
+          supabase db push --include-all --remote -p "$SUPABASE_DB_PASSWORD" --yes 2>&1 | tee push.txt || { tail -n 15 push.txt | sed 's/^/::error::/'; exit 1; }
 
       - name: Where things stand
         if: always()

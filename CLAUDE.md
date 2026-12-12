@@ -711,4 +711,6 @@ domain's DNS (at Whois) at GitHub Pages.
 - Secrets SUPABASE_ACCESS_TOKEN (scoped, read-only + migrations) and SUPABASE_DB_PASSWORD are set by the owner in GitHub; never ask for them.
 - `apply` refuses if 001 shows as waiting (setup not done), so the early files can never re-run on the live DB.
 - Supabase CLI 3.x: commands target LOCAL unless `--remote`; keep `--remote -p` on every db command.
-- Claude can't read Actions logs or secrets through the proxy: the owner presses Run and reports what it says.
+- Owner (Dec 2026): Claude may run `apply` itself after a "push it" (`gh api -X POST .../actions/workflows/database.yml/dispatches
+  -f ref=main -f 'inputs[step]=apply'`), then check the run went green. Claude can't read Actions logs, but failed apply lines are
+  copied into the run's annotations (check-runs/<job id>/annotations). `--include-all` runs a file numbered below one already applied.
