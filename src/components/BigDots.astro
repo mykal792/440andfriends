@@ -1,4 +1,5 @@
 ---
+import bdTitle from './icons/big-dots-title.svg?raw';
 // Medals: every season's medalists, the top-scoring QB / RB / WR / TE over the fantasy weeks.
 // Shown as "Big Dots" (MEDALS.name in league.js): a season-long Dot Pot, the Dot Pot page's Big Dots tab
 // (owner, Dec 2026: moved off its own page; /medals/ forwards to /dot-pot/#bigdots).
@@ -75,6 +76,7 @@ function card(m) {
 
   {MEDALS.on && LIST.length > 0 &&
   <div class="md bd-pane" id="md" data-pane="bigdots" hidden>
+    <h2 class="bd-title" role="img" aria-label={NAME} set:html={bdTitle} />
 
     <section class="sd-panel sd-board" aria-labelledby="sd-board-h">
       <div class="sd-bhd">
@@ -226,3 +228,9 @@ function card(m) {
     });
   }
 </script>
+
+<style is:global>
+  .bd-title{margin:28px 0 28px;display:flex;justify-content:center}
+  .bd-title svg{display:block;height:34px;width:auto;max-width:100%}
+  @media (max-width:600px){.bd-title{margin:4px 0 16px}.bd-title svg{height:26px}}
+</style>
