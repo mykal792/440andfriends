@@ -326,7 +326,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   flips; the place numbers on the left stay 1-10 = place in the current sort; the playoff line shows only in rank
   order; open row: no rule above it; arrow = the home scoreboard week arrow, light gray); headers centered over their numbers, team column capped so the
   stats spread out. A row opens into (owner-approved Dec 2026): Bank strip (title + total left, the profile's bar with
-  the amounts inside and a small one-line key of the parts won, profile colors: bonuses #ed402e, high score #0c9bd7, Dot Pot
+  the amounts inside and a small one-line key of the parts won, profile colors: bonuses violet #7b6ef6 (site only; Wix keeps red), high score #0c9bd7, Dot Pot
   #f6c835, Squid #fb287e, DK #f4862c, playoffs #2eb57b; dark Full Profile button, mint text, level with the bar), then money
   tiles (#f4f4f3, even 12px gaps, equal columns): High scores + Weekly bonuses (4 places: badges then empty rings, 3 where the
   box is narrow via a container query, more slide sideways with an edge fade; bonus names always on two lines `two()`),
@@ -646,7 +646,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
 ## Design rules the owner set
 - Follow `DESIGN.md` (official palette + rules; full design system linked there). Official
   colors only, plus tints of the greens and grays. Charcoal #333333, panel gray #e4e4e4, mint #8aebc1, loss red #ff697b (losing; #ed402e is only for QB / position pills and errors)
-  (the code was moved to the official colors in Dec 2026). Kicker purple #A55CEC = K position pill only.
+  (the code was moved to the official colors in Dec 2026). Kicker purple #A55CEC = K position pill only. Bonus violet #7b6ef6 = Weekly Bonus money only (owner, Dec 2026).
   Close X everywhere: a circle one step off its ground (white on gray panels, #e4e4e4 on white), gray
   #6f6f6c X, no outline (mint ring only for keyboard focus) - DESIGN.md > Close buttons.
   Strokes: three weights, all #e4e4e4 - thin 1px row rules (inset, never edge to edge), medium 2px

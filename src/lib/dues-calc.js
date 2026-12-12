@@ -21,7 +21,7 @@ const PLAN = { label: `${YEAR} plan`, season: YEAR, teams: MONEY.teams, dues: MO
 const NPOS = DOT_POT.positions.length;
 const PLACE = ['1st', '2nd', '3rd'];
 // the profile money colors, so a part of the money wears the same color everywhere
-const C = { playoffs: '#2eb57b', bonus: '#ed402e', high: '#0c9bd7', dot: '#f6c835', squid: '#fb287e', tg: '#f4862c' };
+const C = { playoffs: '#2eb57b', bonus: '#7b6ef6', high: '#0c9bd7', dot: '#f6c835', squid: '#fb287e', tg: '#f4862c' };
 const MEDAL = ['#f6c835', '#e2e2e2', '#cd905e'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n, cents) => {

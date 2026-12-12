@@ -28,6 +28,7 @@ Also official (owner, Dec 2026):
 | bronze | `#CD905E` | 3rd place |
 | squid pink | `#FB287E` | Squid Game only |
 | kicker purple | `#A55CEC` | K position pill only |
+| bonus violet | `#7B6EF6` | Weekly Bonus money only (bank bars, payout/dues keys); owner chose it over red, which read as money lost |
 
 Gold, bronze and pink are fills and marks (medals, dots, badges), never small text on white
 (gold 1.6:1, silver 1.3:1, bronze 2.7:1, pink 3.7:1). Charcoal text on gold is 8.0:1, on silver 9.8:1, on bronze 4.7:1.

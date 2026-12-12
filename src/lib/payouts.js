@@ -12,7 +12,7 @@ import { DOT_POT } from '../data/league.js';
 export const PAYOUT_KEY = 'payouts';
 
 // the profile money colors, so a part of the money wears the same color everywhere
-export const MONEY_COLORS = { playoffs: '#2eb57b', bonus: '#ed402e', high: '#0c9bd7', dot: '#f6c835', squid: '#fb287e', tg: '#f4862c' };
+export const MONEY_COLORS = { playoffs: '#2eb57b', bonus: '#7b6ef6', high: '#0c9bd7', dot: '#f6c835', squid: '#fb287e', tg: '#f4862c' };
 // the commish's own prizes take the official colors the money doesn't use yet, in order
 const EXTRA_COLORS = ['#8aebc1', '#333333', '#bababa', '#5fd9a4', '#7a7a78'];
 export const extraColor = (i) => EXTRA_COLORS[i % EXTRA_COLORS.length];

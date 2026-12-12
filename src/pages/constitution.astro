@@ -57,7 +57,7 @@ const weekArt = (wk) => uid(catIcons[`../components/bonus-art/week-${wk}-icon.sv
 // colors = the profile money bar's (playoffs green, bonuses red, high score blue, Dot Pot gold,
 // Squid pink, DraftKings orange), so a part of the money wears the same color everywhere
 const DUES = [
-  { k: 'Playoffs', amt: POTS.playoffs, c: '#2eb57b' }, { k: 'Weekly Bonus', amt: POTS.bonus, c: '#ed402e' }, { k: 'Dot Pot', amt: POTS.dot, c: '#f6c835' },
+  { k: 'Playoffs', amt: POTS.playoffs, c: '#2eb57b' }, { k: 'Weekly Bonus', amt: POTS.bonus, c: '#7b6ef6' }, { k: 'Dot Pot', amt: POTS.dot, c: '#f6c835' },
   { k: 'High Score', amt: POTS.high, c: '#0c9bd7' }, { k: 'Squid Game', amt: POTS.squid, c: '#fb287e' }, { k: 'Thanksgiving DK', amt: POTS.tg, c: '#f4862c' },
   ...(MONEY.extra || []).map((x, i) => ({ k: x.name, amt: x.amt * x.n, c: extraColor(i) })),
 ];

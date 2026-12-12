@@ -70,4 +70,9 @@ const NET_BANK = `function seasonBank(g, x, y, w, s, live, p){
 }
 function seasonBankWix(g, x, y, w, s, live, p){`;
 
-export const NET_BANK_JS = [[ANCHOR, NET_BANK]];
+// Weekly Bonus money is violet on this site (owner, Dec 2026: red read as money lost); Wix keeps red
+const BONUS_VIOLET = [['bonus: "#ed402e"', 'bonus: "#7b6ef6"'], ['category: "#ed402e"', 'category: "#7b6ef6"'],
+  // the Career Bank's dues row reads the same as the season box's
+  ['label: "DUES/TAX PAID"', 'label: "DUES PAID"']];
+
+export const NET_BANK_JS = [[ANCHOR, NET_BANK], ...BONUS_VIOLET];
