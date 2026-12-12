@@ -1,5 +1,4 @@
 ---
-import bdTitle from './icons/big-dots-title.svg?raw';
 // Medals: every season's medalists, the top-scoring QB / RB / WR / TE over the fantasy weeks.
 // Shown as "Big Dots" (MEDALS.name in league.js): a season-long Dot Pot, the Dot Pot page's Big Dots tab
 // (owner, Dec 2026: moved off its own page; /medals/ forwards to /dot-pot/#bigdots).
@@ -76,13 +75,11 @@ function card(m) {
 
   {MEDALS.on && LIST.length > 0 &&
   <div class="md bd-pane" id="md" data-pane="bigdots" hidden>
-    <h2 class="bd-title" role="img" aria-label={NAME} set:html={bdTitle} />
 
     <section class="sd-panel sd-board" aria-labelledby="sd-board-h">
       <div class="sd-bhd">
         <h2 class="md-h2" id="sd-board-h">All-time leaderboard</h2>
         <div class="sd-potrow">
-          <span class="sd-pot">{!MEDALS.approved && <em>Proposed</em>}<b>${MEDALS.value}</b> a dot</span>
           <button class="md-ib" type="button" aria-expanded="false" aria-controls="md-how" aria-label={`How ${NAME} work`} set:html={I_MARK} />
         </div>
       </div>
@@ -95,7 +92,7 @@ function card(m) {
         <button type="button" class="c-rk on" data-sort="n" aria-label={`Sort by most ${NAME}`}>#</button>
         <button type="button" class="c-team" data-sort="name">Team</button>
         {POS.map((p) => <button type="button" class="c-p" data-sort={p} aria-label={`Sort by ${p}`}><i class="pc" style={`background:${POS_COLOR[p]}`}>{p}</i></button>)}
-        <button type="button" class="c-n" data-sort="n">Total</button>
+        <button type="button" class="c-n" data-sort="n">Dots</button>
         <button type="button" class="c-last" data-sort="last">Latest</button>
         <span></span>
       </div>
@@ -229,8 +226,3 @@ function card(m) {
   }
 </script>
 
-<style is:global>
-  .bd-title{margin:28px 0 28px;display:flex;justify-content:center}
-  .bd-title svg{display:block;height:34px;width:auto;max-width:100%}
-  @media (max-width:600px){.bd-title{margin:4px 0 16px}.bd-title svg{height:26px}}
-</style>

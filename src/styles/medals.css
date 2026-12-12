@@ -25,13 +25,9 @@
 /* the owner's SUPER DOTS lettering (440-data medals/super-dots-title.svg), left edge in line with the board title, like the Dot Pot page */
 .sd-h1{margin:6px 0 22px;line-height:0}
 .sd-h1 img{display:block;height:36px;width:auto;max-width:calc(100% - 39px);margin-left:39px}
-.sd-panel{border:3px solid var(--panel);border-radius:22px;padding:14px 24px 14px;margin-bottom:48px;background:#fff}
+.sd-panel{border:3px solid var(--panel);border-radius:22px;padding:10px 24px 18px;margin-bottom:48px;background:#fff}
 .sd-bhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
 .sd-bhd .md-h2{margin:0 12px;font-size:20px}
-.sd-potrow{display:flex;align-items:center;gap:10px}
-.sd-pot{display:inline-flex;align-items:center;gap:8px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--panel);border-radius:999px;padding:12px calc(18px - .04em) 12px 18px}
-.sd-pot b{font-weight:400;color:var(--ink);font-size:16px;margin-right:-4px}
-.sd-pot em{font-style:normal;font-size:10px;background:#fff;color:var(--mute);border-radius:999px;padding:5px calc(8px - .04em) 5px 8px;margin:-4px 2px -4px -8px}
 .sd-board .md-tip{margin:12px 12px 4px auto;max-width:560px}
 .pc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font:400 11px/1 var(--R);font-style:normal;letter-spacing:.04em;flex:none}
 .sd-grid{display:grid;grid-template-columns:34px minmax(170px,1.6fr) repeat(4,minmax(44px,1fr)) minmax(52px,1fr) minmax(64px,1fr) 28px;align-items:center;column-gap:12px}
@@ -65,8 +61,7 @@
 .sd-main .c-p{justify-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
 .sd-main .c-p.top{background:#e9fbf3;box-shadow:inset 0 0 0 2px var(--mint)}
 .sd-main .z{color:#c4c4c1}
-.sd-main .c-n{justify-self:center;display:grid;place-items:center;min-width:36px;height:36px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--ink);color:#fff;font-size:18px}
-.sd-main .c-n.z{background:var(--soft);color:#a7a8aa}
+.sd-main .c-n{font-size:20px}
 .sd-main .c-last{font:500 15px/1 var(--M);color:var(--mute)}
 .c-chev{justify-self:end;display:grid;place-items:center;width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
 .c-chev svg{width:9px;height:15px;display:block}
@@ -251,13 +246,11 @@
 }
 @media (max-width:600px){
   .sd-h1{margin-bottom:16px}.sd-h1 img{height:auto;width:min(100%,300px);max-width:none;margin:0 auto}
-  .sd-panel{padding:8px 8px 8px;border-radius:18px;margin-bottom:36px}
-  .sd-bhd{flex-wrap:wrap;row-gap:10px}
-  .sd-bhd .md-h2{margin:4px 4px 0;font-size:17px}
-  .sd-pot{padding:9px calc(14px - .04em) 9px 14px;font-size:11px}
-  .sd-pot b{font-size:14px}
+  .sd-panel{padding:6px 8px 14px;border-radius:18px;margin-bottom:36px}
+  .sd-bhd{gap:8px}
+  .sd-bhd .md-h2{margin:0 4px;white-space:nowrap}
   .sd-board .md-tip{margin:10px 4px 4px}
-  .sd-grid{grid-template-columns:16px minmax(0,1fr) repeat(4,26px) 30px;column-gap:6px}
+  .sd-grid{grid-template-columns:16px minmax(0,116px) repeat(5,minmax(26px,1fr));column-gap:6px}
   .sd-grid>.c-chev,.sd-head>span:last-child,.sd-grid>.c-last{display:none}
   .sd-head{padding:10px 6px 6px}
   .sd-head .c-n{font-size:9px}
@@ -266,11 +259,14 @@
   .sd-head .c-p.on .pc{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
   .sd-main{padding:8px 6px;font-size:14px}
   .sd-main .c-rk{font-size:14px}
-  .sd-main .c-team{gap:8px}
-  .sd-main .c-team b{font-size:14px}
-  .sd-av{width:30px;height:30px}
+  .sd-main .c-team{gap:6px}
+  .sd-main .c-team b{font-size:12px}
+  .sd-av{width:26px;height:26px}
   .sd-main .c-p{width:26px;height:26px;font-size:14px}
-  .sd-main .c-n{min-width:30px;height:30px;font-size:15px}
+  .sd-main .c-n{font-size:15px}
+  .sd-main .c-p{font:600 14px/1 var(--M);color:#6f6f6c}
+  .sd-main .c-p.top{color:var(--ink)}
+  .sd-main .c-p.z{font-family:var(--R);color:#c4c4c1}
   .sd-row+.sd-row::before{left:6px;right:6px}
   .sd-more-in{padding:0 8px}
   .sd-row.open .sd-more-in{padding-bottom:12px}
@@ -423,3 +419,5 @@
 .sdot.calm *{animation:none!important}
 .mdv-face img,.mdc-face img{pointer-events:none}
 .mdv-bar{position:relative;z-index:2}
+.sd-panel.sd-board{padding-top:22px}
+@media (max-width:600px){.sd-panel.sd-board{padding-top:16px}}

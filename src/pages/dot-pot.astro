@@ -8,6 +8,7 @@ import { ROWS, WEEKS, META, POS, NAMES, PROFILE_KEYS } from '../lib/dot-pot.js';
 import { avatarSvg } from '../lib/avatars.js';
 import { DATA_URL } from '../data/pages.js';
 import title from '../components/icons/dot-pot-logo.svg?raw';
+import bdTitle from '../components/icons/big-dots-title.svg?raw';
 import { I_MARK } from '../lib/info-mark.js';
 import BigDots from '../components/BigDots.astro';
 import { MEDALS } from '../data/league.js';
@@ -41,7 +42,7 @@ const pts1 = (v: number) => (+v).toFixed(1);
 <Base title="Dot Pot">
   <div class="dp" id="dp">
     <div class="dp-top">
-      <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} /><button type="button" class="dp-shake" aria-label="Pour the dots (tilt or shake your phone)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="3.2" fill="#ed402e"/><circle cx="4.5" cy="10" r="3.2" fill="#0c9bd7"/><circle cx="15.5" cy="10" r="3.2" fill="#2eb57b"/><circle cx="10" cy="15.5" r="3.2" fill="#f4862c"/></svg></button></h1>
+      <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} />{BD_ON && <span class="dp-logo dp-bdlogo" role="img" aria-label={MEDALS.name} set:html={bdTitle} />}<button type="button" class="dp-shake" aria-label="Pour the dots (tilt or shake your phone)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="3.2" fill="#ed402e"/><circle cx="4.5" cy="10" r="3.2" fill="#0c9bd7"/><circle cx="15.5" cy="10" r="3.2" fill="#2eb57b"/><circle cx="10" cy="15.5" r="3.2" fill="#f4862c"/></svg></button></h1>
       <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button>{BD_ON && <button data-tab="bigdots">Big Dots</button>}</div>
     </div>
 
@@ -282,6 +283,9 @@ const pts1 = (v: number) => (+v).toFixed(1);
   /* just the DOT POT lettering, a little shorter than the switch beside it; its left edge lines up with the card titles
      (card border 3 + padding 24 + title inset 12) */
   .dp-logo svg{display:block;height:36px;width:auto;margin-left:39px}
+  /* the Big Dots tab swaps the title art (one header on the page, owner Dec 2026) */
+  .dp-bdlogo,#dp[data-tab=bigdots] .dp-logo:not(.dp-bdlogo){display:none}
+  #dp[data-tab=bigdots] .dp-bdlogo{display:block}
   [data-pos=QB]{--c:#ed402e;--rgb:237,64,46}[data-pos=RB]{--c:#0c9bd7;--rgb:12,155,215}[data-pos=WR]{--c:#2eb57b;--rgb:46,181,123}[data-pos=TE]{--c:#f4862c;--rgb:244,134,44}
   .dp-potrow{display:flex;align-items:center;gap:10px}
   .dp-seg{position:relative;isolation:isolate;display:inline-flex;background:var(--panel);border-radius:999px;padding:4px;gap:2px}
