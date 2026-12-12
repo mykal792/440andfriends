@@ -191,6 +191,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (one page per manager in season.json, the 440-data `profile-stats.html` widget with
   `window.S4_PROFILE`/`S4_DATA` set, so it draws every section for that player). Widget.astro
   rewrites old Wix links (www.440andfriends.com/<key>) to `/profiles/<key>/`.
+  Season History BANK (site only, owner Dec 2026): the big number = the season's net (won minus dues + waiver tax, loss red when
+  negative), the winnings bar, then a two-column Rotundo key with a black DUES PAID row (never in the bar); Career Bank's row reads
+  DUES PAID too; Weekly Bonus money is violet #7b6ef6. Laid over the Wix-shared widget's code at build time by
+  `src/lib/profile-net-bank.js` (Widget `replaceJs`: string swaps on the widget's script; a swap that finds nothing warns in the build).
   Profile buttons SHELF / DRAFT / RIVALRY / MEDALS (drawn in the widget) send `s4-profile-pop`;
   `[key].astro` opens a full-screen drawer from the bottom (scrolls inside; pull the bar down,
   X or Escape to close; no EXIT button). SHELF stacks the pieces in 440-data `docs/shelves/<key>/shelf.json`
