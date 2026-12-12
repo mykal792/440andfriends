@@ -12,7 +12,7 @@ const ANCHOR = 'function seasonBank(g, x, y, w, s, live, p){';
 const NET_BANK = `function seasonBank(g, x, y, w, s, live, p){
   // Live season: the ledger. Past seasons: prize-history.json (dues + tax = buy_in).
   // Layout (site): title + rank; the net number with DUES/TAX PAID beside it; the
-  // winnings bar; then the prizes as a two-column key in Madefor under the bar.
+  // winnings bar; then the prizes as a two-column key under the bar.
   card(g, x, y, w, 94.05, 10.8);
   txt(g, "lab", x + 14.12, y + 13.13, "s", "BANK");
   var buyIn = live ? p.season.buy_in : s.buy_in;
@@ -30,8 +30,7 @@ const NET_BANK = `function seasonBank(g, x, y, w, s, live, p){
                {k: "PLAYOFF",      v: sum("playoff"),  c: BANK_C.playoff}]
               .filter(function(pt){ return !pt.from || yr >= pt.from || pt.v; });
   var cash = function(v){ return "$" + (v % 1 ? v.toFixed(2) : String(v)); };
-  // a style attribute: the widget's CSS sets Rotundo on every <text>, which beats a font-family attribute
-  var MF = {style: "font-family:'Madefor 440','Wix Made for Text',sans-serif;font-weight:500", "font-size": 4.7, "letter-spacing": 0.15};
+  var MF = {"font-size": 4.3, "letter-spacing": 0.05};   // Rotundo, a touch smaller than the widget's 4.85 legend
   var L = x + 13.2, R = x + w - 13.2;            // the bar's and the key's edges
   // DUES/TAX PAID: a black dot, right-aligned on the number's line (never in the bar)
   var dl = R;
