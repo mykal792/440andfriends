@@ -1,12 +1,15 @@
--- 048: Texas Hold'em. A live no-limit table for the league, PLAY CHIPS ONLY (no money,
--- no dues, nothing that can be cashed out; the leaderboard is bragging rights).
+-- 048: Texas Hold'em. A live no-limit table for the league. Chips are counted in dollars
+-- (CENTS in every column: buy_in 2000 = $20) so the guys can settle up on Venmo on their
+-- own; the site never takes or holds money. It only keeps the score: poker_buyins logs every
+-- buy-in and cash-out, and poker_load() gives each night's and all-time money.
 --
 --   * Everything runs here, in the database: the deck is shuffled and dealt by
 --     poker_start(), bets go in through poker_act(), and nobody can read the deck or
 --     another player's cards. poker_hands / poker_players have no grants at all; the
 --     page reads through poker_load(), which shows your own two cards, the board cards
 --     turned so far, and other players' cards only when they're shown down.
---   * Sit at an empty seat with the table's buy-in. Run out of chips = Rebuy (free).
+--   * Sit at an empty seat with the table's buy-in ($20). Run out of chips = Rebuy (another $20).
+--     Stand up = cash out what's in front of you. A night runs 8 AM to 8 AM Eastern (poker_night).
 --     Hands start on their own while 2+ players with chips are sitting in.
 --   * Each turn has a clock (turn_s). Time runs out = check if you can, else fold, and
 --     you're set to "away" (dealt out) until you tap I'm back. Nothing runs on a timer
@@ -19,9 +22,9 @@
 create table if not exists public.poker_tables (
   id         bigint generated always as identity primary key,
   name       text not null,
-  sb         int  not null default 5   check (sb > 0),
-  bb         int  not null default 10  check (bb >= sb),
-  buy_in     int  not null default 1000 check (buy_in >= bb * 10),
+  sb         int  not null default 10  check (sb > 0),       -- cents: $0.10
+  bb         int  not null default 20  check (bb >= sb),     -- $0.20
+  buy_in     int  not null default 2000 check (buy_in >= bb * 10),  -- $20 = 100 big blinds
   seats      int  not null default 10  check (seats between 2 and 10),
   turn_s     int  not null default 30  check (turn_s between 10 and 300),
   hand_id    bigint,                    -- the hand being played, or the last one
@@ -87,6 +90,23 @@ create table if not exists public.poker_stats (
   best_pot   int    not null default 0,
   updated_at timestamptz not null default now()
 );
+
+-- the money: every buy-in ('buy') and every cash-out ('cash'), in cents
+create table if not exists public.poker_buyins (
+  id         bigint generated always as identity primary key,
+  table_id   bigint not null references public.poker_tables(id) on delete cascade,
+  member_key text not null references public.members(key),
+  kind       text not null check (kind in ('buy', 'cash')),
+  amt        int  not null check (amt >= 0),
+  at         timestamptz not null default now()
+);
+create index if not exists poker_buyins_at on public.poker_buyins (table_id, at);
+alter table public.poker_buyins enable row level security;
+revoke all on public.poker_buyins from public, anon, authenticated;
+
+-- which night a moment belongs to: 8 AM to 8 AM Eastern, so a game past midnight stays one night
+create or replace function public.poker_night(ts timestamptz) returns date
+language sql immutable as $$ select ((ts at time zone 'America/New_York') - interval '8 hours')::date $$;
 
 alter table public.poker_tables  enable row level security;
 alter table public.poker_seats   enable row level security;
@@ -249,6 +269,8 @@ begin
       from public.poker_players where hand_id = hid and won > 0))
     where id = hid;
 
+  insert into public.poker_buyins (table_id, member_key, kind, amt)
+    select t.id, member_key, 'cash', stack from public.poker_seats where table_id = t.id and leaving;
   delete from public.poker_seats where table_id = t.id and leaving;
 end $$;
 
@@ -399,6 +421,13 @@ language sql stable security definer set search_path = public as $$
                                 then public.poker_hand_name(public.poker_score(p.hole || h.board[1 : h.shown])) end
                  ) order by p.seat) from public.poker_players p where p.hand_id = h.id))
               from h),
+    'night', (select coalesce(max(public.poker_night(at)), public.poker_night(now())) from public.poker_buyins where table_id = tid),
+    'money', (select coalesce(jsonb_agg(jsonb_build_object('key', k, 'night', night, 'in', bought, 'out', cashed + coalesce(
+                 case when night = public.poker_night(now()) then (select stack from public.poker_seats where table_id = tid and member_key = k) end, 0))
+                 order by night desc, k), '[]'::jsonb)
+              from (select member_key k, public.poker_night(at) night,
+                      coalesce(sum(amt) filter (where kind = 'buy'), 0) bought, coalesce(sum(amt) filter (where kind = 'cash'), 0) cashed
+                    from public.poker_buyins where table_id = tid group by 1, 2) m),
     'stats', (select coalesce(jsonb_agg(jsonb_build_object('key', member_key, 'hands', hands, 'won', won, 'net', net, 'best', best_pot)
                 order by net desc), '[]'::jsonb) from public.poker_stats where hands > 0)
   ) end
@@ -464,6 +493,7 @@ begin
   if exists (select 1 from public.poker_seats where table_id = tid and member_key = me) then raise exception 'You''re already sitting.'; end if;
   if exists (select 1 from public.poker_seats where table_id = tid and seat = s) then raise exception 'Someone just took that seat.'; end if;
   insert into public.poker_seats (table_id, seat, member_key, stack) values (tid, s, me, t.buy_in);
+  insert into public.poker_buyins (table_id, member_key, kind, amt) values (tid, me, 'buy', t.buy_in);
   perform public.poker_bump(tid);
 end $$;
 
@@ -484,6 +514,8 @@ begin
       perform public.poker_advance(h.id);
     end if;
   else
+    insert into public.poker_buyins (table_id, member_key, kind, amt)
+      select tid, me, 'cash', stack from public.poker_seats where table_id = tid and seat = mine;
     delete from public.poker_seats where table_id = tid and seat = mine;
   end if;
   perform public.poker_bump(tid);
@@ -499,7 +531,7 @@ begin
   perform public.poker_bump(tid);
 end $$;
 
--- Out of chips (less than a big blind, between hands or folded): back up to the buy-in. Free.
+-- Out of chips (less than a big blind, between hands or folded): another buy-in on top of what's left.
 create or replace function public.poker_rebuy(tid bigint) returns void
 language plpgsql security definer set search_path = public as $$
 declare me text := public.my_key(); t public.poker_tables; h public.poker_hands; mine public.poker_seats;
@@ -513,7 +545,25 @@ begin
      and exists (select 1 from public.poker_players where hand_id = h.id and seat = mine.seat and member_key = me and not folded) then
     raise exception 'Wait for this hand to finish.';
   end if;
-  update public.poker_seats set stack = t.buy_in, away = false where table_id = tid and seat = mine.seat;
+  update public.poker_seats set stack = stack + t.buy_in, away = false where table_id = tid and seat = mine.seat;
+  insert into public.poker_buyins (table_id, member_key, kind, amt) values (tid, me, 'buy', t.buy_in);
+  perform public.poker_bump(tid);
+end $$;
+
+-- Change the buy-in (cents). Blinds follow it: big blind = 1/100 of the buy-in, small = half.
+-- The commish any time (takes effect next hand); anyone while nobody is sitting.
+create or replace function public.poker_stakes(tid bigint, cents int) returns void
+language plpgsql security definer set search_path = public as $$
+declare me text := public.my_key(); bbv int;
+begin
+  perform 1 from public.poker_tables where id = tid for update;
+  if me is null then raise exception 'Log in first.'; end if;
+  if not public.is_commish() and exists (select 1 from public.poker_seats where table_id = tid) then
+    raise exception 'Only the commish can change the buy-in while guys are sitting.';
+  end if;
+  if cents is null or cents < 100 or cents > 1000000 then raise exception 'Pick a buy-in from $1 to $10,000.'; end if;
+  bbv := greatest(2, round(cents / 100.0)::int);
+  update public.poker_tables set buy_in = cents, bb = bbv, sb = greatest(1, bbv / 2) where id = tid;
   perform public.poker_bump(tid);
 end $$;
 
@@ -523,10 +573,10 @@ insert into public.poker_tables (name) select 'The 440 Room' where not exists (s
 revoke execute on function public.poker_bump(bigint), public.poker_finish(bigint), public.poker_advance(bigint),
   public.poker_start(bigint) from public, anon, authenticated;
 revoke execute on function public.poker_tick(bigint), public.poker_load(bigint), public.poker_act(bigint, text, int),
-  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint)
+  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint), public.poker_stakes(bigint, int)
   from public, anon;
 grant execute on function public.poker_tick(bigint), public.poker_load(bigint), public.poker_act(bigint, text, int),
-  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint)
+  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint), public.poker_stakes(bigint, int)
   to authenticated;
 
 do $$ begin

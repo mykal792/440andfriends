@@ -3,7 +3,7 @@
 // ?demo=watch = not sitting. Nothing here talks to the database.
 export const ME = 'schilling';
 export const NAMES = {};
-const T = { id: 1, name: 'The 440 Room', sb: 5, bb: 10, buy_in: 1000, seats: 10, turn_s: 30, ver: 1 };
+const T = { id: 1, name: 'The 440 Room', sb: 10, bb: 20, buy_in: 2000, seats: 10, turn_s: 30, ver: 1 };
 const SEATS = [
   ['coyne', 0, 1460], ['greg', 1, 820], ['hayden', 2, 2210], ['scarpitti', 4, 640], ['schilling', 5, 930],
   ['gangus', 6, 1105], ['garrett', 8, 0], ['scotty', 9, 1290],
@@ -14,7 +14,7 @@ export function state(kind) {
   const seats = SEATS.map(([key, seat, stack]) => ({ seat, key, stack, away: key === 'garrett', leaving: false }));
   const pl = (key, seat, bet, total, o = {}) => ({ seat, key, bet, total, folded: false, all_in: false, last: null, won: 0, cards: null, hand: null, ...o });
   let hand = {
-    id: 7, n: 7, street: 'flop', button: 2, sb: 4, bb: 5, cur_bet: 60, min_raise: 60, to_act: 5, deadline: dl, result: null,
+    id: 7, n: 7, street: 'flop', button: 2, sb: 4, bb: 5, cur_bet: 60, min_raise: 40, to_act: 5, deadline: dl, result: null,
     board: ['Kh', '9d', '4c'], pot: 230,
     players: [
       pl('coyne', 0, 0, 20, { folded: true, last: 'fold' }),
@@ -35,9 +35,15 @@ export function state(kind) {
         : p.key === 'schilling' ? { ...p, bet: 0, total: 310, last: 'raise to 230', won: 640, hand: 'Two pair, kings and queens' } : { ...p, bet: 0 }) };
     seats.find((s) => s.key === 'schilling').stack = 1260;
   }
-  if (kind === 'watch') return { now: now.toISOString(), me: null, table: T, seats: seats.filter((s) => s.key !== 'schilling'), hand: { ...hand, to_act: 1, players: hand.players.filter((p) => p.key !== 'schilling').map((p) => ({ ...p, cards: null, hand: null })) }, stats: STATS };
-  return { now: now.toISOString(), me: ME, table: T, seats, hand, stats: STATS, raise: kind === 'raise' };
+  const night = new Date(now.getTime() - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const money = MONEY.map(([key, i, o]) => ({ key, night, in: i, out: o })).concat(MONEY.map(([key, i, o]) => ({ key, night: '2026-12-05', in: i, out: Math.max(0, i * 2 - o) })));
+  if (kind === 'watch') return { now: now.toISOString(), night, money, me: null, table: T, seats: seats.filter((s) => s.key !== 'schilling'), hand: { ...hand, to_act: 1, players: hand.players.filter((p) => p.key !== 'schilling').map((p) => ({ ...p, cards: null, hand: null })) }, stats: STATS };
+  return { now: now.toISOString(), night, money, me: ME, table: T, seats, hand, stats: STATS, raise: kind === 'raise' };
 }
+const MONEY = [
+  ['coyne', 2000, 1460], ['greg', 4000, 820], ['hayden', 2000, 4700], ['scarpitti', 2000, 640], ['schilling', 2000, 930 + 2300],
+  ['gangus', 2000, 1105], ['garrett', 2000, 0], ['scotty', 2000, 6045],
+];
 const STATS = [
   { key: 'hayden', hands: 212, won: 41, net: 3420, best: 2210 },
   { key: 'schilling', hands: 198, won: 37, net: 1180, best: 1640 },

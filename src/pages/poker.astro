@@ -5,7 +5,12 @@
 import Base from '../layouts/Base.astro';
 import { POKER } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
+import logoSvg from '../components/logo.svg?raw';
 import '../styles/poker.css';
+// the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
+const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
+const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
+const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace('<svg', '<svg aria-hidden="true" focusable="false"');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name}>
@@ -13,22 +18,27 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-top">
       <div class="pk-tt">
         <h1 class="pk-d">Hold'em</h1>
+        <button class="pk-snd" id="pkSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
-      <p class="pk-sub">No-limit Texas Hold'em. Play chips only, for bragging rights.</p>
+      <p class="pk-sub">No-limit Texas Hold'em for the league.</p>
+      <div class="pk-stakes" id="pkStakes"></div>
       <div class="pk-how" id="pkHow" hidden>
         <ul>
           <li>Tap an empty seat to sit down with the table's buy-in. Hands start on their own when two or more guys are sitting in.</li>
-          <li>Play chips only. There's no money in this and nothing to cash out. Out of chips? Rebuy for free.</li>
+          <li>Chips count as dollars so you can settle up after (Venmo, cash). The site never takes money: it only keeps score.</li>
+          <li>Out of chips? Rebuy for another buy-in. Standing up cashes out what's in front of you.</li>
+          <li>The buy-in can be changed (the commish any time; anyone while the table is empty). Blinds follow it: 1/200 and 1/100 of the buy-in, so $20 plays $0.10/$0.20.</li>
           <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
           <li>Your two cards are dealt by the site's server: nobody else can see them until a showdown.</li>
-          <li>Chip leaders count every hand you play: chips won minus chips put in.</li>
+          <li>The money board shows each night (8 AM to 8 AM Eastern) and all time, plus who pays whom to settle up.</li>
         </ul>
       </div>
     </div>
     <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>
     <div class="pk-bar" id="pkBar"></div>
     <section class="pk-lb" id="pkLb"></section>
+    <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div></template>
     <div class="pk-toast" id="pkToast" role="status"></div>
   </div>
 </Base>
