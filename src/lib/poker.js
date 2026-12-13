@@ -20,7 +20,8 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // chips are dollars, kept in cents: 2000 = $20, 10 = $0.10
 const usd = (c) => { c = Math.round(Number(c || 0)); const d = Math.abs(c) / 100;
   return (c < 0 ? '−' : '') + '$' + d.toLocaleString('en-US', c % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); };
-const lastLbl = (t) => String(t || '').replace(/^(call|bet|raise to|small blind|big blind) ?(\d*)$/, (_, w, n) => n ? `${w} ${usd(+n)}` : w);
+// seat tag = the move word only (the chip in front of the seat already shows the amount)
+const lastLbl = (t) => ({ 'raise to': 'raise', 'small blind': 'SB', 'big blind': 'BB' })[String(t || '').replace(/ ?\d*$/, '')] ?? String(t || '').replace(/ ?\d*$/, '');
 const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
 const errMsg = (e) => (e?.message || 'Something went wrong. Try again.').replace(/^.*?ERROR:\s*/, '');
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -38,8 +39,7 @@ let busy = false;
 const nm = (k) => NAMES[k] || cap(k);
 // a computer player's face: a little robot on the usual gray circle
 const ROBOT = '<svg class="pk-bot" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><path d="M50 16v10" stroke="#333" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="14" r="5" fill="#8aebc1"/><rect x="24" y="28" width="52" height="44" rx="12" fill="#333"/><circle cx="39" cy="47" r="7" fill="#8aebc1"/><circle cx="61" cy="47" r="7" fill="#8aebc1"/><rect x="38" y="60" width="24" height="5" rx="2.5" fill="#bababa"/><rect x="17" y="42" width="7" height="14" rx="3" fill="#333"/><rect x="76" y="42" width="7" height="14" rx="3" fill="#333"/><path d="M34 72h32v10a16 16 0 0 1-32 0z" fill="#333"/></svg>';
-const MIC = '<svg class="m" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const vCls = (k) => { const v = V.people[k]; return v ? ' vc' + (v.muted ? ' vm' : '') + (v.talk ? ' vt' : '') : ''; };
+const vCls = (k) => { const v = V.people[k]; return v?.talk && !v.muted ? ' vt' : ''; };   // voice shows on a seat only as the talking ring
 const face = (k) => isBot(k) ? ROBOT : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 
 function toast(t) {
@@ -125,14 +125,13 @@ function seatHtml(s, p, h) {
   const cards = showCards ? `<span class="pk-hole n${n}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
   const tag = win ? `<span class="pk-tag win pk-d">+${usd(win.amt)}</span>`
     : s.leaving ? '<span class="pk-tag pk-d">Leaving</span>'
-    : s.away && !p ? '<span class="pk-tag pk-d">Away</span>'
-    : p?.last ? `<span class="pk-tag pk-d ${p.last === 'fold' ? 'fold' : ''} ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';
+    : p?.last && p.last !== 'fold' ? `<span class="pk-tag pk-d ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';   // folded = the seat fades, no tag
   const hn = h?.street === 'done' && h.result?.showdown && p && !p.folded && p.hand ? `<span class="pk-hn">${esc(p.hand)}</span>` : '';
   return `<div class="pk-who ${mine ? 'me' : ''}">
-      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><span class="pk-mic" aria-hidden="true">${MIC}</span></span>
+      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>
       ${cards}
     </div>
-    <div class="pk-plate"><b>${esc(nm(s.key))}</b><span>${s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span></div>
+    <div class="pk-plate"><b>${esc(nm(s.key))}</b><span>${s.away && !p ? 'Away' : s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span></div>
     ${tag}${hn}`;
 }
 
@@ -574,7 +573,7 @@ function drawVoice() {
   const el = $('#pkVoice'); if (!el) return;
   if (PRACTICE || !S || !(ME || DEMO) || (!VC && !DEMO)) { el.innerHTML = ''; return; }
   const others = Object.keys(V.people).filter((k) => k !== ME);
-  const who = others.length ? others.map((k) => esc(nm(k))).join(', ') : '';
+  const who = others.length ? others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ') : '';
   const html = V.on
     ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
       <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
@@ -588,7 +587,7 @@ function onVoice(v) {
   V = v;
   if (S) stage.querySelectorAll('.pk-seat[data-k]').forEach((el) => {
     const k = el.dataset.k; if (!k) return;
-    el.classList.toggle('vc', !!V.people[k]); el.classList.toggle('vm', !!V.people[k]?.muted); el.classList.toggle('vt', !!V.people[k]?.talk);
+    el.classList.toggle('vt', !!V.people[k]?.talk && !V.people[k]?.muted);
   });
   drawVoice();
 }
