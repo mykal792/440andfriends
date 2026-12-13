@@ -8,7 +8,7 @@
 //   Items    kind 'shelf' sits flush on a shelf (bottom minus `base` on the shelf top); slides along it,
 //            never off the end, never through a neighbour (trophy shadows may overlap: rules.overlap).
 //            'hang' (medals) tucks behind a shelf's front edge. 'wall' hangs on the wood back.
-//   Layers   back, wall items, shadows, lights, medals, shelves, shelf items, front (the frame).
+//   Layers   back, wall items, shadows, lights, frame side lines, medals, shelves, shelf items, front (the frame).
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
@@ -52,10 +52,15 @@ async function load() {
   svg.appendChild(L.back = el('g', {}, [nest(inline.back, kit.case.back)]));
   svg.appendChild(L.wall = el('g'));
   svg.appendChild(el('g', { 'clip-path': 'url(#sk-inside)' }, [L.shadow = el('g'), L.light = el('g')]));
+  // The frame's two side lines (#cj) sit under the shelves; the rest of the frame stays on top.
+  const front = nest(inline.front, kit.case.front), sides = front.cloneNode(true);
+  front.querySelector('[id$="cj"]')?.remove();
+  const keep = sides.querySelector('[id$="cj"]');
+  if (keep) { sides.replaceChildren(keep); svg.appendChild(el('g', { 'pointer-events': 'none' }, [sides])); }
   svg.appendChild(L.hang = el('g'));
   svg.appendChild(L.shelf = el('g'));
   svg.appendChild(L.item = el('g'));
-  svg.appendChild(L.front = el('g', { 'pointer-events': 'none' }, [nest(inline.front, kit.case.front)]));
+  svg.appendChild(L.front = el('g', { 'pointer-events': 'none' }, [front]));
   svg.appendChild(L.ui = el('g'));
   $('skLoad').remove();
   stage.prepend(svg);
