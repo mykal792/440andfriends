@@ -7,6 +7,7 @@
 //            something would no longer fit (an item too tall for its cubby, shelves closer than minGap).
 //   Items    kind 'shelf' sits flush on a shelf (bottom minus `base` on the shelf top); slides along it,
 //            never off the end, never through a neighbour (trophy shadows may overlap: rules.overlap).
+//            An item with `top` in the kit has a flat top other things can stand on (they ride along with it).
 //            'hang' (medals) drapes over a shelf's front: ribbon top under the shelf's top stroke (`tuck` above the top). 'wall' hangs on the wood back.
 //   Layers   back, wall items, shadows, lights, frame side lines, shelves, shelf items, medals, front (the frame).
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
@@ -89,12 +90,35 @@ function fit() {
 // ---------- geometry ----------
 const T = (s) => kit.shelves[s.type];
 const shelfBox = (s) => { const t = T(s); return { x0: s.x, x1: s.x + (t.x1 - t.x0), top: s.top, bottom: s.top + (t.bottom - t.top) }; };
-function surfaces(st) {
-  const out = st.shelves.map((s) => { const b = shelfBox(s); return { id: s.sid, y: b.top + 1, x0: Math.max(b.x0, IN.x0), x1: Math.min(b.x1, IN.x1), ref: s.x, shelf: s }; });
-  out.push({ id: 'base', y: IN.bottom + 0.5, x0: IN.x0, x1: IN.x1, ref: IN.x0 });
+// Surfaces things stand on: shelves, the base, and the flat top of a placed item that has `top` in the kit
+// ([x0, x1, y] in its own box: board games, the TV, the tape rack). An item on an item rides along with it.
+const shelfSurf = (s) => { const b = shelfBox(s); return { id: s.sid, y: b.top + 1, x0: Math.max(b.x0, IN.x0), x1: Math.min(b.x1, IN.x1), ref: s.x, shelf: s, root: b.top + 1, lvl: 0 }; };
+const BASE = () => ({ id: 'base', y: IN.bottom + 0.5, x0: IN.x0, x1: IN.x1, ref: IN.x0, root: IN.bottom + 0.5, lvl: 0 });
+function surf(st, id, depth = 0) {
+  if (id === 'base') return BASE();
+  if (!id.startsWith('i:')) { const s = st.shelves.find((o) => o.sid === id); return s ? shelfSurf(s) : null; }
+  if (depth > 8) return null;
+  const p = st.items.find((o) => o.uid === id.slice(2)), it = p && ITEM[p.id];
+  if (!it || !it.top || it.kind !== 'shelf') return null;
+  const q = placeOf(st, p, depth + 1); if (!q) return null;
+  return { id, y: q.y + it.top[2], x0: q.x + it.top[0], x1: q.x + it.top[1], ref: q.x, item: p.uid, root: q.f.root, lvl: q.f.lvl + 1 };
+}
+function surfaces(st, shelvesOnly) {
+  const out = st.shelves.map(shelfSurf); out.push(BASE());
+  if (!shelvesOnly) st.items.forEach((p) => { if (ITEM[p.id].top) { const f = surf(st, 'i:' + p.uid); if (f) out.push(f); } });
   return out;
 }
-const surf = (st, id) => surfaces(st).find((f) => f.id === id);
+// everything standing on an item (and on those), by uid
+function deps(st, id) {
+  const out = [], walk = (u) => st.items.forEach((o) => { if (o.on === 'i:' + u && !out.includes(o.uid)) { out.push(o.uid); walk(o.uid); } });
+  walk(id); return out;
+}
+// after a move: anything that no longer fits goes back to the tray
+function settle(st) {
+  let n = 0, again = true;
+  while (again) { again = false; for (const p of st.items) if (!itemOK(st, p)) { st.items = st.items.filter((o) => o !== p); n++; again = true; break; } }
+  return n;
+}
 // the lowest shelf bottom above line y over [a, b] (or the crown)
 function ceiling(st, a, b, y) {
   let c = IN.top;
@@ -104,14 +128,14 @@ function ceiling(st, a, b, y) {
 // the highest surface below line y over [a, b]
 function floor(st, a, b, y) {
   let f = IN.bottom;
-  surfaces(st).forEach((s) => { if (s.y > y && s.x1 > a && s.x0 < b) f = Math.min(f, s.y); });
+  surfaces(st, true).forEach((s) => { if (s.y > y && s.x1 > a && s.x0 < b) f = Math.min(f, s.y); });
   return f;
 }
 // where an item is drawn (bbox top-left) + its solid footprint
-function placeOf(st, p) {
+function placeOf(st, p, depth = 0) {
   const it = ITEM[p.id];
   if (p.on === 'wall') return { x: p.x, y: p.y, a: p.x, b: p.x + it.w };
-  const f = surf(st, p.on); if (!f) return null;
+  const f = surf(st, p.on, depth); if (!f) return null;
   const x = f.ref + p.dx, fo = it.foot || [0, it.w];
   if (it.kind === 'hang') { const k = shelfBox(f.shelf); return { x, y: k.top - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
   return { x, y: f.y - (it.h - it.base), a: x + fo[0], b: x + fo[1], f };
@@ -203,7 +227,8 @@ function render() {
   L.light.appendChild(S.lights ? use('crown-on', fx.lightOn) : use('crown-off', fx.lightOff));
   S.shelves.forEach((s) => drawShelf(s, L));
   const placed = S.items.map((p) => ({ p, q: placeOf(S, p), it: ITEM[p.id] })).filter((r) => r.q);
-  placed.sort((a, b) => (a.q.f?.y || 0) - (b.q.f?.y || 0) || a.q.x - b.q.x);
+  // draw order: Forward/Back (z) first, then shelf by shelf, things stacked on top after what they stand on
+  placed.sort((a, b) => (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
     const layer = it.kind === 'wall' ? L.wall : it.kind === 'hang' ? L.hang : L.item;
     layer.appendChild(el('g', { 'data-uid': p.uid }, [use('i-' + it.id, { x: q.x, y: q.y, w: it.w, h: it.h })]));
@@ -224,7 +249,7 @@ function drawSel() {
   pop.style.left = clamp(px, 70, r.width - 70) + 'px'; pop.style.top = Math.max(py, 48) + 'px';
   pop.replaceChildren();
   const btn = (t, f) => { const x = document.createElement('button'); x.textContent = t; x.onclick = f; pop.appendChild(x); };
-  if (sel.uid) btn('Put away', () => { commit(() => { S.items = S.items.filter((o) => o.uid !== sel.uid); }); select(null); });
+  if (sel.uid) { btn('Forward', () => restack(sel.uid, 1)); btn('Back', () => restack(sel.uid, -1)); btn('Put away', () => putAway(sel.uid)); }
   else btn('Remove shelf', () => removeShelf(sel.sid));
   btn('Done', () => select(null));
   pop.hidden = false;
@@ -264,10 +289,24 @@ function drawTray() {
 
 // ---------- changes ----------
 function commit(f) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); f(); save(); render(); drawTray(); }
+const backMsg = (n) => n && say(n === 1 ? '1 item went back to the tray' : `${n} items went back to the tray`, 2200);
 function removeShelf(sid) {
-  const n = S.items.filter((p) => p.on === sid).length;
-  commit(() => { S.items = S.items.filter((p) => p.on !== sid); S.shelves = S.shelves.filter((s) => s.sid !== sid); });
-  select(null); if (n) say(n === 1 ? 'Its item went back to the tray' : `Its ${n} items went back to the tray`, 2200);
+  const gone = S.items.filter((p) => p.on === sid).map((p) => p.uid); gone.slice().forEach((u) => gone.push(...deps(S, u)));
+  commit(() => { S.items = S.items.filter((p) => !gone.includes(p.uid)); S.shelves = S.shelves.filter((s) => s.sid !== sid); });
+  select(null); backMsg(gone.length);
+}
+function putAway(id) {
+  const d = deps(S, id);
+  commit(() => { S.items = S.items.filter((o) => o.uid !== id && !d.includes(o.uid)); });
+  select(null); backMsg(d.length);
+}
+// Forward / Back: in front of or behind the other pieces of its kind (what stands on it moves with it)
+function restack(id, dir) {
+  const p = S.items.find((o) => o.uid === id); if (!p) return;
+  const k = ITEM[p.id].kind, d = deps(S, id), zs = S.items.filter((o) => o !== p && !d.includes(o.uid) && ITEM[o.id].kind === k).map((o) => o.z || 0);
+  const z = dir > 0 ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
+  commit(() => { S.items.forEach((o) => { if (o.uid === id || d.includes(o.uid)) o.z = z; }); });
+  say(dir > 0 ? 'Moved to the front' : 'Moved to the back', 1200);
 }
 function select(t) { sel = t; pop.hidden = !t; render(); }
 let sayT;
@@ -311,14 +350,15 @@ function land(e) {
     if (d.moved) { hist.push(d.before); save(); }
     render(); return;
   }
-  if (d.uid && toBin) { S = JSON.parse(d.before); commit(() => { S.items = S.items.filter((o) => o.uid !== d.uid); }); return; }
+  if (d.uid && toBin) { S = JSON.parse(d.before); putAway(d.uid); return; }
   if (!d.spot) { if (d.uid) { S = JSON.parse(d.before); render(); say("That doesn't fit there", 1600); } else if (inStage(e)) say("That doesn't fit there", 1600); return; }
   const before = d.uid ? d.before : JSON.stringify(S);
   if (d.uid) S = JSON.parse(d.before);
   hist.push(before);
   if (d.kind === 'shelf') S.shelves.push({ ...d.spot, sid: uid() });
-  else { const q = { ...d.spot, uid: d.uid || uid() }; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); }
-  armed = null; save(); render(); drawTray(); say('');
+  else { const old = d.uid && S.items.find((o) => o.uid === d.uid), q = { ...d.spot, uid: d.uid || uid() }; if (old && old.z) q.z = old.z; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); }
+  const n = settle(S);
+  armed = null; save(); render(); drawTray(); say(''); backMsg(n);
 }
 function startDrag(d, e, capEl) {
   drag = d; select(null); armed = null; say('');
@@ -368,7 +408,7 @@ function wire() {
     const P = pt({ clientX: down.x, clientY: down.y }), before = JSON.stringify(S);
     if (down.g.dataset.uid) {
       const p = S.items.find((o) => o.uid === down.g.dataset.uid), q = placeOf(S, p);
-      S.items = S.items.filter((o) => o !== p); render();
+      const dd = deps(S, p.uid); S.items = S.items.filter((o) => o !== p && !dd.includes(o.uid)); render();
       startDrag({ kind: 'item', key: p.id, uid: p.uid, ox: P.x - q.x, oy: P.y - q.y, before }, e, svg);
     } else {
       const s = S.shelves.find((o) => o.sid === down.g.dataset.sid);
@@ -383,7 +423,7 @@ function wire() {
     if (armed) {
       const P = pt(e);
       if (armed.kind === 'shelf') { const t = kit.shelves[armed.key]; const c = shelfAt({ sid: 'new', type: armed.key, top: 0, x: t.x0 }, P.y - 6, P.x - (t.x1 - t.x0) / 2); if (c) commit(() => S.shelves.push({ ...c, sid: uid() })); else say("No room for a shelf there", 1600); }
-      else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : P.y - it.h + it.base); if (q) { armed = null; commit(() => S.items.push({ ...q, uid: uid() })); say(''); } else say("That doesn't fit there", 1600); }
+      else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : it.kind === 'wall' ? P.y - it.h / 2 : P.y - it.h + (it.base || 0)); if (q) { armed = null; commit(() => S.items.push({ ...q, uid: uid() })); say(''); } else say("That doesn't fit there", 1600); }
       return;
     }
     select(null);

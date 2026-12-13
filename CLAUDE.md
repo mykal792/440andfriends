@@ -643,7 +643,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (kit.json + case/shelves/items SVGs cut from the owner's master file). Only the center tower is editable (side shelves are
   decoration). Shelves: add from the tray's Shelves tab, move up/down (short ones slide sideways too), shadow + light ride along,
   Lights switch; remove = tap > Remove shelf or drag to the bin (its items go back to the tray). Items: kind shelf (flush on a
-  shelf top, slides along it, small overlap allowed), hang (medals drape over a shelf's front, in front of the shelf and its items, like the current shelves), wall (under the shelf shadow + light).
+  shelf top, slides along it, small overlap allowed), hang (medals drape over a shelf's front, in front of the shelf and its items, like the current shelves), wall (under the shelf shadow + light). Items with `top` in the kit (board games, TV, tape rack, cube) are
+  surfaces too: things stack on them and ride along; moving/putting away the base carries them, anything that no longer fits
+  goes back to the tray. Tap menu: Forward / Back (per-item `z` within its kind, stacked items follow) / Put away.
   Layers back > wall > shadow > light > frame side lines > shelf > item > medals > rest of the frame. Saved per device (localStorage `shelf-lab`), Undo + Reset.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
