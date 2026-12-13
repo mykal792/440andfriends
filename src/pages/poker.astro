@@ -23,7 +23,7 @@ const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace(
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name}>
-  <div class="pk" id="pk" data-base={base} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-back={POKER.defaultBack}>
+  <div class="pk" id="pk" data-base={base} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-back={POKER.defaultBack}>
     <div class="pk-top">
       <div class="pk-tt">
         <span class="pk-beat" set:html={beat}></span>
@@ -31,18 +31,47 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <button class="pk-snd" id="pkSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
-      <p class="pk-sub">No-limit Texas Hold'em for the league.</p>
+      <p class="pk-sub">Poker night for the league: Hold'em, Omaha or 5-Card Draw.</p>
       <div class="pk-stakes" id="pkStakes"></div>
       <div class="pk-how" id="pkHow" hidden>
-        <ul>
-          <li>Tap an empty seat to sit down with the table's buy-in. Hands start on their own when two or more guys are sitting in.</li>
-          <li>Chips count as dollars so you can settle up after (Venmo, cash). The site never takes money: it only keeps score.</li>
-          <li>Out of chips? Rebuy for another buy-in. Standing up cashes out what's in front of you.</li>
-          <li>The buy-in can be changed (the commish any time; anyone while the table is empty). Blinds follow it: 1/200 and 1/100 of the buy-in, so $20 plays $0.10/$0.20.</li>
-          <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
-          <li>Your two cards are dealt by the site's server: nobody else can see them until a showdown.</li>
-          <li>The money board shows each night (8 AM to 8 AM Eastern) and all time, plus who pays whom to settle up.</li>
-        </ul>
+        <details class="pk-rule" data-rule="holdem">
+          <summary class="pk-d">How to play Hold'em</summary>
+          <ul>
+            <li>You get 2 cards face down. Five cards are dealt face up in the middle for everyone to share: 3 (the flop), then 1 (the turn), then 1 (the river).</li>
+            <li>There's a round of betting before the flop and after each new card. Best five-card hand from your 2 + the 5 in the middle wins.</li>
+            <li>No limit: you can bet everything you have at any time.</li>
+          </ul>
+        </details>
+        <details class="pk-rule" data-rule="omaha">
+          <summary class="pk-d">How to play Omaha</summary>
+          <ul>
+            <li>Like Hold'em, with 5 shared cards in the middle and the same betting rounds, but you get <b>4</b> cards instead of 2.</li>
+            <li>The big rule: your hand must use <b>exactly 2</b> of your 4 cards and <b>exactly 3</b> from the middle. Not 1, not 3, not 4.</li>
+            <li>So four hearts in your hand and one heart on the board is NOT a flush (you can only use 2 of your hearts). And with an ace in your hand and three aces on the board you have trips, not four of a kind.</li>
+            <li>Pot limit: the most you can raise is the size of the pot (the Pot button). Hands run bigger than in Hold'em, so a pair alone rarely wins.</li>
+            <li>The site works out your best legal hand for you; it shows under your cards once the flop is out.</li>
+          </ul>
+        </details>
+        <details class="pk-rule" data-rule="draw">
+          <summary class="pk-d">How to play 5-Card Draw</summary>
+          <ul>
+            <li>You get 5 cards face down. Nothing is shared in the middle.</li>
+            <li>A round of betting, then the draw: going around the table, tap up to 3 of your cards to throw away and you get new ones (or stand pat and keep all 5). Everyone sees how many cards you drew.</li>
+            <li>One more round of betting, then the best five-card hand wins.</li>
+          </ul>
+        </details>
+        <details class="pk-rule" open>
+          <summary class="pk-d">The table</summary>
+          <ul>
+            <li>Tap an empty seat to sit down with the buy-in. Hands start on their own when two or more guys are sitting in.</li>
+            <li>Chips count as dollars so you can settle up after (Venmo, cash). The site never takes money: it only keeps score.</li>
+            <li>Out of chips? Rebuy for another buy-in. Standing up cashes out what's in front of you.</li>
+            <li>Table settings: the game, buy-in, table color and card backs (the commish any time; anyone while the table is empty). Blinds are 1/200 and 1/100 of the buy-in, so $20 plays $0.10/$0.20. A change starts with the next hand.</li>
+            <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
+            <li>Your cards are dealt by the site's server: nobody else can see them until a showdown.</li>
+            <li>The money board shows each night (8 AM to 8 AM Eastern) and all time, plus who pays whom to settle up.</li>
+          </ul>
+        </details>
       </div>
     </div>
     <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>

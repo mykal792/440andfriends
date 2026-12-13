@@ -19,7 +19,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // chips are dollars, kept in cents: 2000 = $20, 10 = $0.10
 const usd = (c) => { c = Math.round(Number(c || 0)); const d = Math.abs(c) / 100;
   return (c < 0 ? '−' : '') + '$' + d.toLocaleString('en-US', c % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); };
-const lastLbl = (t) => String(t || '').replace(/\d+$/, (n) => usd(+n));
+const lastLbl = (t) => String(t || '').replace(/^(call|bet|raise to|small blind|big blind) ?(\d*)$/, (_, w, n) => n ? `${w} ${usd(+n)}` : w);
 const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
 const errMsg = (e) => (e?.message || 'Something went wrong. Try again.').replace(/^.*?ERROR:\s*/, '');
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -51,6 +51,10 @@ const ART = document.getElementById('pkArt')?.content;
 const FLAG = ART?.querySelector('.pk-flag')?.innerHTML || '';
 const FELT_LOGO = ART?.querySelector('.pk-flogo')?.innerHTML || '';
 // table colors (league.js POKER.felts; first = default) and card backs ('flag' built in + src/components/poker-backs/)
+// the games (league.js POKER.games): hold'em, Pot-Limit Omaha, 5-card draw
+const GAMES = (() => { try { return JSON.parse(root.dataset.games || '[]'); } catch (e) { return []; } })();
+const gameOf = (k) => GAMES.find((g) => g.key === k) || GAMES[0] || { key: 'holdem', name: "Hold'em" };
+let DISCARD = new Set();     // draw: the cards I've picked to throw away (positions 0-4)
 const FELTS = (() => { try { return JSON.parse(root.dataset.felts || '[]'); } catch (e) { return []; } })();
 const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.querySelectorAll('.pk-back') || [])].map((e) => ({ key: e.dataset.key, name: e.dataset.name, svg: e.innerHTML })));
 const backOf = () => BACKS.find((b) => b.key === S?.table?.back) || BACKS.find((b) => b.key === root.dataset.back) || BACKS[0];
@@ -100,7 +104,8 @@ function seatHtml(s, p, h) {
   const mine = s.key === ME;
   const win = h?.street === 'done' ? h.result?.winners?.find((w) => w.seat === s.seat) : null;
   const showCards = p && !p.folded;
-  const cards = showCards ? `<span class="pk-hole">${card(p.cards?.[0], 'sm')}${card(p.cards?.[1], 'sm')}</span>` : '';
+  const n = { omaha: 4, draw: 5 }[h?.game] || 2;
+  const cards = showCards ? `<span class="pk-hole n${n}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
   const tag = win ? `<span class="pk-tag win pk-d">+${usd(win.amt)}</span>`
     : s.leaving ? '<span class="pk-tag pk-d">Leaving</span>'
     : s.away && !p ? '<span class="pk-tag pk-d">Away</span>'
@@ -159,10 +164,12 @@ function draw() {
   } else d.hidden = true;
   // board + pot
   const board = h?.board || [];
-  const bEl = $('#pkBoard'), want = board.join(',') + '|' + (h?.id || '');
+  const bEl = $('#pkBoard'), want = board.join(',') + '|' + (h?.id || '') + '|' + (h?.game || S.table.game) + (h?.street === 'draw' ? 'd' : '');
   if (bEl.dataset.v !== want) {
     const had = bEl.dataset.v && bEl.dataset.v.split('|')[1] === String(h?.id) ? bEl.dataset.v.split('|')[0].split(',').filter(Boolean).length : 0;
-    bEl.innerHTML = Array.from({ length: 5 }, (_, i) => board[i] ? card(board[i], i >= had ? 'deal' : '') : '<span class="pk-c slot"></span>').join('');
+    bEl.innerHTML = (h?.game || S.table.game) === 'draw'
+      ? `<span class="pk-gl pk-d">${h?.street === 'draw' ? 'The draw' : esc(gameOf('draw').name)}</span>`
+      : Array.from({ length: 5 }, (_, i) => board[i] ? card(board[i], i >= had ? 'deal' : '') : '<span class="pk-c slot"></span>').join('');
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
@@ -183,22 +190,33 @@ function drawBar() {
   const h = live(), m = mySeat(), p = myPlayer();
   if (!ME) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
   if (!m) { bar.innerHTML = `<div class="pk-note">Tap an empty seat to buy in for ${usd(S.table.buy_in)}.</div>`; return; }
-  const hole = p && !p.folded && p.cards ? `<div class="pk-mine"><div class="pk-mc">${card(p.cards[0], 'lg')}${card(p.cards[1], 'lg')}</div>${p.hand ? `<span class="pk-mh">${esc(p.hand)}</span>` : ''}</div>` : '';
+  const drawing = myTurn() && h.street === 'draw';
+  if (!drawing) DISCARD = new Set();
+  const hole = p && !p.folded && p.cards ? `<div class="pk-mine n${p.cards.length}"><div class="pk-mc">${p.cards.map((c, i) => drawing
+      ? `<button class="pk-pick ${DISCARD.has(i) ? 'on' : ''}" data-dc="${i}" aria-pressed="${DISCARD.has(i)}" aria-label="Throw away card ${i + 1}">${card(c, 'lg')}<span class="pk-x pk-d">Toss</span></button>`
+      : card(c, 'lg')).join('')}</div>${p.hand ? `<span class="pk-mh">${esc(p.hand)}</span>` : ''}</div>` : '';
   let main = '';
-  if (myTurn()) {
-    const toCall = Math.max(0, h.cur_bet - p.bet), stack = m.stack, maxTo = p.bet + stack;
+  if (drawing) {
+    const k = DISCARD.size;
+    main = `<div class="pk-your pk-d"><span class="pk-dot"></span>The draw <span class="pk-left" id="pkLeft"></span></div>
+      <div class="pk-wait">Tap up to 3 cards to throw away.</div>
+      <div class="pk-acts"><button class="pk-b ${k ? 'mint' : ''} pk-d" data-x="draw">${k ? `Draw ${k}` : 'Stand pat'}</button></div>`;
+  } else if (myTurn()) {
+    const toCall = Math.max(0, h.cur_bet - p.bet), stack = m.stack, allIn = p.bet + stack;
+    // Pot-Limit Omaha: a raise tops out at the pot (after your call), on top of the call
+    const maxTo = h.game === 'omaha' ? Math.min(allIn, h.cur_bet + h.pot + toCall) : allIn;
     const minTo = Math.min(maxTo, h.cur_bet + h.min_raise), canRaise = stack > toCall;
     const word = h.cur_bet === 0 ? 'Bet' : 'Raise';
     if (RAISE != null && canRaise) {
       RAISE = Math.max(minTo, Math.min(maxTo, RAISE));
       const potAfter = h.pot + toCall;
-      const pre = [['Min', minTo], ['½ Pot', h.cur_bet + Math.floor(potAfter / 2)], ['Pot', h.cur_bet + potAfter], ['All in', maxTo]]
+      const pre = [['Min', minTo], ['½ Pot', h.cur_bet + Math.floor(potAfter / 2)], ['Pot', h.cur_bet + potAfter]].concat(maxTo === allIn ? [['All in', maxTo]] : [])
         .map(([l, v]) => [l, Math.max(minTo, Math.min(maxTo, v))]);
       main = `<div class="pk-raise">
           <div class="pk-pre">${pre.map(([l, v]) => `<button class="pk-chip pk-d ${v === RAISE ? 'on' : ''}" data-pre="${v}">${l}</button>`).join('')}</div>
           <div class="pk-sl"><input type="range" id="pkRange" min="${minTo}" max="${maxTo}" step="${S.table.sb}" value="${RAISE}" aria-label="${word} amount">
             <span class="pk-amt pk-d" id="pkAmt">${usd(RAISE)}</span></div>
-          <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="cancel">Back</button><button class="pk-b pk-d" data-x="raise">${RAISE === maxTo ? 'All in' : `${word} ${h.cur_bet ? 'to ' : ''}${usd(RAISE)}`}</button></div>
+          <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="cancel">Back</button><button class="pk-b pk-d" data-x="raise">${RAISE === allIn ? 'All in' : `${word} ${h.cur_bet ? 'to ' : ''}${usd(RAISE)}`}</button></div>
         </div>`;
     } else {
       main = `<div class="pk-acts">
@@ -291,7 +309,9 @@ function sounds(a, b) {
   for (const p of h.players) {
     const q = ah.players.find((x) => x.seat === p.seat);
     if (!q || p.last === q.last || !p.last) continue;
-    if (p.last === 'fold') snd.play.fold();
+    if (/^drew (\d)/.test(p.last)) snd.play.card(+p.last.slice(5), 0.09);
+    else if (p.last === 'stands pat') snd.play.check();
+    else if (p.last === 'fold') snd.play.fold();
     else if (p.last === 'check') snd.play.check();
     else snd.play.chips(/all in/.test(p.last) ? 7 : 3);
   }
@@ -381,9 +401,11 @@ function drawStakes() {
   const t = S.table, can = DEMO || (ME && (IS_COMMISH || !S.seats.length));
   const opts = [500, 1000, 2000, 5000, 10000];
   const felt = (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back = backOf().key;
-  el.innerHTML = `<span class="pk-st"><b>${usd(t.buy_in)}</b> buy-in · blinds ${usd(t.sb)}/${usd(t.bb)}</span>
+  const g = gameOf(t.game);
+  el.innerHTML = `<span class="pk-st"><b>${esc(g.name)}</b> · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)}</span>
     ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
     ${STAKES_OPEN ? `<div class="pk-set">
+      <div class="pk-sr"><span class="pk-sl2 pk-d">Game</span><div class="pk-sto">${GAMES.map((x) => `<button class="pk-chip pk-d ${x.key === g.key ? 'on' : ''}" data-game="${x.key}">${esc(x.name)}</button>`).join('')}</div></div>
       <div class="pk-sr"><span class="pk-sl2 pk-d">Buy-in</span><div class="pk-sto">${opts.map((c) => `<button class="pk-chip pk-d ${c === t.buy_in ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')}
         <label class="pk-own">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other"></label></div></div>
       <div class="pk-sr"><span class="pk-sl2 pk-d">Table</span><div class="pk-sto">${FELTS.map((f) => `<button class="pk-sw ${f.key === felt ? 'on' : ''}" data-felt="${f.key}" aria-label="${esc(f.name)} table" title="${esc(f.name)}"><i style="background:${f.felt}"></i></button>`).join('')}</div></div>
@@ -396,18 +418,26 @@ function drawStakes() {
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'pkSound') { setSound(!SOUND); return; }
-  if (t.id === 'pkInfo') { const o = $('#pkHow').hidden; $('#pkHow').hidden = !o; t.setAttribute('aria-expanded', String(o)); return; }
+  if (t.id === 'pkInfo') {
+    const o = $('#pkHow').hidden; $('#pkHow').hidden = !o; t.setAttribute('aria-expanded', String(o));
+    // the game being played opens first
+    if (o) root.querySelectorAll('.pk-rule[data-rule]').forEach((d) => { d.open = d.dataset.rule === (S?.table?.game || 'holdem'); });
+    return;
+  }
   if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
   if (t.dataset.mv) { MV = t.dataset.mv; lb(); return; }
   if (t.dataset.stake) { rpc('poker_stakes', { cents: +t.dataset.stake }); return; }
   if (t.dataset.felt) { if (DEMO) { S.table.felt = t.dataset.felt; draw(); return; } rpc('poker_look', { felt_key: t.dataset.felt, back_key: null }); return; }
   if (t.dataset.cback) { if (DEMO) { S.table.back = t.dataset.cback; stage.querySelectorAll('[data-seat]').forEach((e) => { e.dataset.h = ''; }); draw(); return; } rpc('poker_look', { felt_key: null, back_key: t.dataset.cback }); return; }
+  if (t.dataset.dc != null) { const i = +t.dataset.dc; if (DISCARD.has(i)) DISCARD.delete(i); else if (DISCARD.size < 3) DISCARD.add(i); else toast('Up to 3 cards.'); drawBar(); return; }
+  if (t.dataset.game) { if (DEMO) { S.table.game = t.dataset.game; draw(); return; } rpc('poker_game', { g: t.dataset.game }); return; }
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   const x = t.dataset.x; if (!x) return;
   if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; drawStakes(); return; }
   if (x === 'open') { const h = live(), p = myPlayer(); RAISE = Math.min(p.bet + mySeat().stack, h.cur_bet + h.min_raise); drawBar(); return; }
   if (x === 'cancel') { RAISE = null; drawBar(); return; }
   if (x === 'raise') { const v = RAISE; RAISE = null; rpc('poker_act', { act: 'raise', amt: v }); return; }
+  if (x === 'draw') { const idx = [...DISCARD].map((i) => i + 1); DISCARD = new Set(); rpc('poker_draw', { idx }); return; }
   if (['fold', 'check', 'call'].includes(x)) { rpc('poker_act', { act: x, amt: null }); return; }
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
@@ -420,7 +450,7 @@ root.addEventListener('change', (e) => {
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'pkRange') return;
   RAISE = +e.target.value;
-  const h = live(), p = myPlayer(), maxTo = p.bet + mySeat().stack;
+  const h = live(), p = myPlayer(), maxTo = p.bet + mySeat().stack;      // all in
   $('#pkAmt').textContent = usd(RAISE);
   const go = bar.querySelector('[data-x="raise"]');
   if (go) go.textContent = RAISE === maxTo ? 'All in' : `${h.cur_bet === 0 ? 'Bet' : 'Raise to'} ${usd(RAISE)}`;

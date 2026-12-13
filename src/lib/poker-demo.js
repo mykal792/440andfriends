@@ -1,6 +1,6 @@
 // /poker/?demo: a made-up hand so the table can be seen without logging in (and before migration 048
 // runs). ?demo = your turn on the flop, ?demo=raise = the raise panel open, ?demo=done = a showdown,
-// ?demo=watch = not sitting. Nothing here talks to the database.
+// ?demo=watch = not sitting, ?demo=omaha / ?demo=draw = the other games (draw = your turn to throw away). Nothing here talks to the database.
 export const ME = 'schilling';
 export const NAMES = {};
 const T = { id: 1, name: 'The 440 Room', sb: 10, bb: 20, buy_in: 2000, seats: 10, turn_s: 30, ver: 1 };
@@ -37,6 +37,18 @@ export function state(kind) {
   }
   const night = new Date(now.getTime() - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const money = MONEY.map(([key, i, o]) => ({ key, night, in: i, out: o })).concat(MONEY.map(([key, i, o]) => ({ key, night: '2026-12-05', in: i, out: Math.max(0, i * 2 - o) })));
+  if (kind === 'omaha') {
+    hand = { ...hand, game: 'omaha', players: hand.players.map((p) => p.key === 'schilling' ? { ...p, cards: ['Ks', 'Qs', 'Jh', 'Td'], hand: 'Straight, king high' } : p) };
+    hand.board = ['Kh', '9d', '4c'];
+    hand.players = hand.players.map((p) => p.key === 'schilling' ? { ...p, hand: 'Pair of kings' } : p);
+    return { now: now.toISOString(), night, money, me: ME, table: { ...T, game: 'omaha' }, seats, hand, stats: STATS };
+  }
+  if (kind === 'draw') {
+    hand = { ...hand, game: 'draw', street: 'draw', cur_bet: 0, board: [], players: hand.players.map((p) => ({ ...p, bet: 0,
+      last: p.folded ? 'fold' : p.key === 'greg' ? 'drew 2' : p.key === 'hayden' ? 'stands pat' : null,
+      ...(p.key === 'schilling' ? { cards: ['Ks', 'Kd', '7c', '4h', '2s'], hand: 'Pair of kings' } : {}) })) };
+    return { now: now.toISOString(), night, money, me: ME, table: { ...T, game: 'draw' }, seats, hand, stats: STATS };
+  }
   if (kind === 'watch') return { now: now.toISOString(), night, money, me: null, table: T, seats: seats.filter((s) => s.key !== 'schilling'), hand: { ...hand, to_act: 1, players: hand.players.filter((p) => p.key !== 'schilling').map((p) => ({ ...p, cards: null, hand: null })) }, stats: STATS };
   return { now: now.toISOString(), night, money, me: ME, table: T, seats, hand, stats: STATS, raise: kind === 'raise' };
 }

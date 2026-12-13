@@ -104,6 +104,24 @@
 .pk-seat.won .pk-face{box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--mint)}
 .pk-hole{position:absolute;left:62%;top:-10%;display:flex;transform:rotate(6deg)}
 .pk-hole .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.45);transform:rotate(8deg) translateY(2px)}
+.pk-hole.n4 .pk-c+.pk-c,.pk-hole.n5 .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.68);transform:rotate(5deg) translateY(1px)}
+.pk-hole.n4,.pk-hole.n5{left:50%}
+.pk-gl{background:rgba(255,255,255,.9);color:var(--ink);border-radius:999px;padding:6px 14px 5px;font-size:13px;white-space:nowrap}
+/* draw: my cards are buttons; a tossed one lifts and gets a TOSS tag */
+.pk .pk-pick{border:0;background:none;padding:0;cursor:pointer;position:relative;transition:transform .15s;line-height:0;border-radius:10px}
+.pk .pk-pick.on{transform:translateY(-12px)}
+.pk .pk-pick.on .pk-c{opacity:.55}
+.pk-x{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;border-radius:999px;font-size:10px;padding:3px 7px 2px;line-height:1;opacity:0;transition:opacity .15s}
+.pk .pk-pick.on .pk-x{opacity:1}
+@media (hover:hover){.pk .pk-pick:not(.on):hover{transform:translateY(-4px)}}
+.pk-mine.n4 .pk-c.lg,.pk-mine.n5 .pk-c.lg{--w:56px}
+.pk-rule{border-top:1px solid #e4e4e4;padding:8px 0}
+.pk-rule:first-child{border-top:0;padding-top:0}
+.pk-rule summary{cursor:pointer;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px}
+.pk-rule summary::-webkit-details-marker{display:none}
+.pk-rule summary::before{content:'';width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;border-radius:1px;transition:transform .2s}
+.pk-rule[open] summary::before{transform:rotate(90deg)}
+.pk-rule ul{margin:8px 0 2px}
 .pk-seat.mine .pk-hole,.pk-seat.mine .pk-hn{display:none}            /* yours are big, under the table */
 .pk-plate{margin-top:8px;background:#fff;border-radius:12px;padding:4px 10px 3px;display:flex;flex-direction:column;align-items:center;line-height:1.15;
   box-shadow:0 1px 3px rgba(0,0,0,.18);min-width:76px;max-width:110px}
@@ -209,6 +227,8 @@
   .pk-c{--w:34px}
   .pk-board{gap:4px}
   .pk-c.lg{--w:52px}
+  .pk-mine.n4 .pk-c.lg{--w:54px}.pk-mine.n5 .pk-c.lg{--w:50px}
+  .pk-mc{gap:5px}
   .pk-seat{width:76px}
   .pk-plate{min-width:60px;max-width:76px;padding:3px 6px 2px;margin-top:6px;border-radius:9px}
   .pk-plate b{font-size:10px}.pk-plate span{font-size:11px}

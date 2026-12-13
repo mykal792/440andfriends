@@ -667,7 +667,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Venmos, poker.js settle()). Table settings (commish any time, anyone while the table is empty): buy-in, felt color
   (league.js POKER.felts, green default), card back (built-in skull flag, or any SVG in `src/components/poker-backs/`, README there;
   poker_look). Title art = the Bad Beat bonus icon. Four-color deck (owner OK'd). Sounds are Web Audio, no files, mute per device
-  (`pk-sound`). `/poker/?demo` (=raise/done/watch) = a made-up hand from poker-demo.js, no log in. Voice chat: later.
+  (`pk-sound`). `/poker/?demo` (=raise/done/watch/omaha/draw) = a made-up hand from poker-demo.js, no log in. Voice chat: later.
+  Games (migration 049, league.js POKER.games, Table settings > Game, poker_game; each hand keeps its own `game`): holdem; omaha =
+  Pot-Limit Omaha (4 cards, exactly 2 + 3 board, poker_score_omaha; raise capped at the pot in poker_act and the slider); draw =
+  5-Card Draw (5 cards, street 'draw' between two betting rounds: poker_draw(tid, idx[]) tosses up to 3, new cards off the rest of
+  the deck kept in poker_hands.board (never shown; reshuffles the muck if it runs out), timeout = stands pat). poker_best(game, hole,
+  board) scores any game. How-to-play rules per game sit behind the (i), the table's game opens first. Owner, on blackjack: he wants
+  to bet against friends, not a house (a rotating-banker version is the idea if it comes back).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
