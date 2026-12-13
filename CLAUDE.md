@@ -656,6 +656,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Stuff tab: a row of category chips (kit `subs`, item `sub`; All first; wraps on desktop, scrolls sideways on iPad/phone).
   Blank trophies/medals (kit `label` + `many`): placing one opens its tap menu with a Year box; the year is drawn as Rotundo text on
   the plate / medal (p.label), squeezed if wider than `max`. Saved per device (localStorage `shelf-lab`), Undo + Reset.
+- `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — Hold'em (/poker/, owner calls it
+  "Hold'em"; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
+  (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
+  all-in run-outs), poker_finish (uncalled bet back, side pots, poker_score/poker_hand_name ranking, stats). poker_load(tid) shows
+  your cards, the board so far, others' only at a showdown. Clocks: no cron; every open page calls poker_tick(tid) when a deadline
+  passes (row lock = once). Timeout = check/fold + away. Realtime on poker_tables.ver. Money in CENTS (owner: chips are dollars, he
+  settles on Venmo; the site never takes money, keep no rake): buy-in $20 default, blinds 1/200 + 1/100 of it (poker_stakes);
+  poker_buyins logs buy/cash, nights 8 AM-8 AM Eastern (poker_night); "The money" board: Tonight | All time + Settle up (fewest
+  Venmos, poker.js settle()). Table settings (commish any time, anyone while the table is empty): buy-in, felt color
+  (league.js POKER.felts, green default), card back (built-in skull flag, or any SVG in `src/components/poker-backs/`, README there;
+  poker_look). Title art = the Bad Beat bonus icon. Four-color deck (owner OK'd). Sounds are Web Audio, no files, mute per device
+  (`pk-sound`). `/poker/?demo` (=raise/done/watch) = a made-up hand from poker-demo.js, no log in. Voice chat: later.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

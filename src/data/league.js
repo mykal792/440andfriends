@@ -88,13 +88,13 @@ export const TRIP = {
   regions: ['Eastern PA', 'Western PA'],
 };
 
-// Texas Hold'em (/poker/): a live no-limit table, PLAY CHIPS ONLY (owner: no real money, ever).
+// Hold'em (/poker/): a live no-limit table, PLAY CHIPS ONLY (owner: no real money, ever).
 // Blinds, buy-in, seats and the turn clock live on the table row in Supabase (migration 048);
 // this is just the switch and the page's words.
 export const POKER = {
   on: true,
   tableId: 1,
-  name: "Texas Hold'em",
+  name: "Hold'em",
   // table colors to pick from (Table settings on the page); the first is the default. felt2 = the lighter middle.
   felts: [
     { key: 'green', name: 'Green', felt: '#2eb57b', felt2: '#5cc796' },
