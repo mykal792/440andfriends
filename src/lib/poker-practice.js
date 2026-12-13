@@ -283,6 +283,7 @@ export function createPractice(me) {
       case 'poker_open': {
         t.game = a.g; t.mix_i = -1; t.mix_left = 0; t.buy_in = a.cents;
         t.bb = bbFit(a.cents, a.bb_cents ?? Math.round(a.cents / 100)); t.sb = Math.max(1, Math.floor(t.bb / 2)); look(a);
+        if (a.turn) t.turn_s = a.turn;
         seats = [{ seat: ME_SEAT, key: me, stack: a.cents, away: false, leaving: false }];
         for (let i = 0; i < (a.bots || 3); i++) addBot();
         h = null; break;
@@ -296,6 +297,7 @@ export function createPractice(me) {
       case 'poker_game': t.game = a.g; t.mix_i = -1; t.mix_left = 0; break;
       case 'poker_look': look(a); break;
       case 'poker_stakes': { const d = t.buy_in / t.bb; t.buy_in = a.cents; t.bb = bbFit(a.cents, Math.round(a.cents / d)); t.sb = Math.max(1, Math.floor(t.bb / 2)); break; }
+      case 'poker_clock': t.turn_s = a.secs; break;
       case 'poker_blinds': t.bb = bbFit(t.buy_in, a.bb_cents); t.sb = Math.max(1, Math.floor(t.bb / 2)); break;
       case 'bot_add': addBot(); break;
       case 'bot_drop': dropBot(); break;

@@ -89,7 +89,7 @@ const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.
 const setupMode = () => !!(S && !S.seats.length && (ME || DEMO));
 let SETUP = null;            // { game, cents, felt, back } while the set-up card is open
 function setupPicks() {
-  if (!SETUP) { const t = S.table; SETUP = { game: t.game || 'holdem', cents: t.buy_in, bb: null, felt: t.felt, back: t.back }; }
+  if (!SETUP) { const t = S.table; SETUP = { game: t.game || 'holdem', cents: t.buy_in, bb: null, felt: t.felt, back: t.back, turn: t.turn_s || 30 }; }
   return SETUP;
 }
 const lookOf = () => (setupMode() ? setupPicks() : S?.table) || {};
@@ -150,7 +150,7 @@ function seatHtml(s, p, h) {
       <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? '<span class="pk-db pk-d" title="Dealer">D</span>' : ''}
       ${cards}
     </div>
-    <div class="pk-plate"><b>${esc(nm(s.key))}</b>${mine ? '' : `<span>${s.away && !p ? 'Away' : s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span>`}</div>
+    <div class="pk-plate"><b>${esc(nm(s.key))}</b><span>${s.away && !p ? 'Away' : s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span></div>
     ${tag}${hn}`;
 }
 
@@ -258,7 +258,7 @@ function drawBar() {
       main = `<div class="pk-raise">
           <div class="pk-pre">${pre.map(([l, v]) => `<button class="pk-chip pk-d ${v === RAISE ? 'on' : ''}" data-pre="${v}">${l}</button>`).join('')}</div>
           <div class="pk-sl"><input type="range" id="pkRange" min="${minTo}" max="${maxTo}" step="${S.table.sb}" value="${RAISE}" aria-label="${word} amount">
-            <span class="pk-amt pk-d" id="pkAmt">${usd(RAISE)}</span></div>
+            <label class="pk-amt pk-d">$<input id="pkAmt" type="number" inputmode="decimal" min="${(minTo / 100).toFixed(2)}" max="${(maxTo / 100).toFixed(2)}" step="0.01" value="${(RAISE / 100).toFixed(2)}" aria-label="${word} amount, dollars"></label></div>
           <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="cancel">Back</button><button class="pk-b pk-d" data-x="raise">${RAISE === allIn ? 'All in' : `${word} ${h.cur_bet ? 'to ' : ''}${usd(RAISE)}`}</button></div>
         </div>`;
     } else {
@@ -284,8 +284,7 @@ function drawBar() {
     if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
     main = `<div class="pk-wait">${line}</div><div class="pk-acts sm">${btns.join('')}</div>`;
   }
-  const stk = `<div class="pk-stk pk-d"><span>Your stack</span><b>${m.stack > 0 ? usd(m.stack) : (p?.all_in ? 'All in' : '$0')}</b></div>`;
-  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}">${stk}${hole}<div class="pk-move">${main}</div></div>`;
+  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}">${hole}<div class="pk-move">${main}</div></div>`;
 }
 
 // ---------------------------------------------------------------- clock ring + timers
@@ -293,6 +292,7 @@ let raf = 0;
 function clockLoop() {
   cancelAnimationFrame(raf);
   const h = live(); if (!h || h.to_act == null || !h.deadline) return;
+  if (noClock()) { const t = $('#pkLeft'); if (t) t.textContent = ''; return; }
   const end = Date.parse(h.deadline) - OFF, total = (S.table.turn_s || 30) * 1000;
   const ring = stage.querySelector(`[data-seat="${h.to_act}"] .pk-clock circle`);
   const step = () => {
@@ -499,6 +499,9 @@ const BUYINS = [500, 1000, 2000, 5000, 10000];
 const MIX_NOTE = () => { const m = gameOf('mixed'); return m.mix ? `${gameOf('mixed').name} plays ${m.mix.map((k) => gameOf(k).name).join(', then ')}, switching each time the deal goes around the table.` : ''; };
 // the game / buy-in / table / card back rows (v = the picks shown: the table's, or the set-up card's)
 // blinds: big blind = buy-in / depth (Standard = 100 big blinds deep); small blind = half. Any big blind up to 1/10 of the buy-in.
+// turn clock (poker_clock, migration 053): NOCLOCK = a day = no clock
+const NOCLOCK = 86400, CLOCKS = [{ name: '30 sec', s: 30 }, { name: '90 sec', s: 90 }, { name: 'No clock', s: NOCLOCK }];
+const noClock = () => (S?.table?.turn_s || 30) >= NOCLOCK;
 const DEPTHS = [{ name: 'Smaller', n: 200 }, { name: 'Standard', n: 100 }, { name: 'Bigger', n: 50 }];
 const bbFor = (c, n) => Math.max(2, Math.round(c / n));
 const bbFit = (c, b) => Math.min(Math.max(2, b), Math.floor(c / 10));
@@ -511,6 +514,7 @@ function setRows(v) {
       <label class="pk-own ${own ? 'on' : ''}">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other" value="${own ? v.cents / 100 : ''}" aria-label="Other buy-in, dollars"></label></div></div>
     <div class="pk-sr"><span class="pk-sl2 pk-d">Blinds</span><div class="pk-sto eq bl">${DEPTHS.map((d) => { const b = bbFor(v.cents, d.n); return `<button class="pk-chip pk-d pk-bl ${b === v.bb && !ownBB ? 'on' : ''}" data-bb="${b}"><b>${d.name}</b><small>${pair(b)}</small></button>`; }).join('')}
       <label class="pk-own ${ownBB ? 'on' : ''}">$<input id="pkOwnBB" type="number" min="0.02" step="0.01" inputmode="decimal" placeholder="Big blind" value="${ownBB ? (v.bb / 100).toFixed(2) : ''}" aria-label="Other big blind, dollars"></label></div></div>
+    <div class="pk-sr"><span class="pk-sl2 pk-d">Turn clock</span><div class="pk-sto eq c">${CLOCKS.map((c) => `<button class="pk-chip pk-d ${c.s === (v.turn || 30) ? 'on' : ''}" data-clock="${c.s}">${c.name}</button>`).join('')}</div></div>
     <div class="pk-sr"><span class="pk-sl2 pk-d">Table</span><div class="pk-sto">${FELTS.map((f) => `<button class="pk-sw ${f.key === v.felt ? 'on' : ''}" data-felt="${f.key}" aria-label="${esc(f.name)} table" title="${esc(f.name)}"><i style="background:${f.felt}"></i></button>`).join('')}</div></div>
     <div class="pk-sr"><span class="pk-sl2 pk-d">Card back</span><div class="pk-sto">${BACKS.map((b) => `<button class="pk-bk ${b.key === v.back ? 'on' : ''}" data-cback="${b.key}" aria-label="${esc(b.name)}" title="${esc(b.name)}">${backHtml('', b)}</button>`).join('')}</div></div>`;
 }
@@ -539,11 +543,11 @@ function setupHtml() {
 function drawStakes() {
   const el = $('#pkStakes'); if (!el || !S) return;
   const t = S.table, setup = setupMode(), can = !setup && (DEMO || PRACTICE || (ME && IS_COMMISH));
-  const v = setup ? setupPicks() : { game: t.game, cents: t.buy_in, bb: t.bb, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
+  const v = setup ? setupPicks() : { game: t.game, cents: t.buy_in, bb: t.bb, turn: t.turn_s || 30, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
   const g = gameOf(v.game), h = hand();
   const now = v.game === 'mixed' && h?.game && !setup ? ` (now ${esc(gameOf(h.game).name)})` : '';
   el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
-    : `<span class="pk-st"><b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)}</span>
+    : `<span class="pk-st"><b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
     ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
     ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
       <p class="pk-fine">Changes start with the next hand.${v.game === 'mixed' ? ' ' + MIX_NOTE() : ''}</p>
@@ -661,8 +665,9 @@ root.addEventListener('click', (e) => {
   if (t.dataset.payall) { rpc('poker_payout', { who: t.dataset.payall, cents: bankRow(t.dataset.payall).bal }, true); return; }
   if (t.dataset.ok) { rpc('poker_add_ok', { mid: +t.dataset.ok, on_off: true }, true); return; }
   if (t.dataset.undo) { rpc('poker_undo', { mid: +t.dataset.undo }, true); return; }
-  if (setupMode() && (t.dataset.stake || t.dataset.bb || t.dataset.felt || t.dataset.cback || t.dataset.game)) {
+  if (setupMode() && (t.dataset.stake || t.dataset.bb || t.dataset.felt || t.dataset.cback || t.dataset.game || t.dataset.clock)) {
     const v = setupPicks();
+    if (t.dataset.clock) v.turn = +t.dataset.clock;
     if (t.dataset.stake) { const d = v.cents / (v.bb || bbFor(v.cents, 100)); v.cents = +t.dataset.stake; v.bb = bbFit(v.cents, Math.round(v.cents / d)); }
     if (t.dataset.bb) v.bb = +t.dataset.bb;
     if (t.dataset.felt) v.felt = t.dataset.felt;
@@ -672,6 +677,7 @@ root.addEventListener('click', (e) => {
   }
   if (t.dataset.stake) { if (DEMO) { const d = S.table.buy_in / S.table.bb; S.table.buy_in = +t.dataset.stake; setBB(bbFit(S.table.buy_in, Math.round(S.table.buy_in / d))); return; } rpc('poker_stakes', { cents: +t.dataset.stake }); return; }
   if (t.dataset.bb) { if (DEMO) { setBB(+t.dataset.bb); return; } rpc('poker_blinds', { bb_cents: +t.dataset.bb }); return; }
+  if (t.dataset.clock) { if (DEMO) { S.table.turn_s = +t.dataset.clock; draw(); return; } rpc('poker_clock', { secs: +t.dataset.clock }); return; }
   if (t.dataset.felt) { if (DEMO) { S.table.felt = t.dataset.felt; draw(); return; } rpc('poker_look', { felt_key: t.dataset.felt, back_key: null }); return; }
   if (t.dataset.cback) { if (DEMO) { S.table.back = t.dataset.cback; stage.querySelectorAll('[data-seat]').forEach((e) => { e.dataset.h = ''; }); draw(); return; } rpc('poker_look', { felt_key: null, back_key: t.dataset.cback }); return; }
   if (t.dataset.dc != null) { const i = +t.dataset.dc; if (DISCARD.has(i)) DISCARD.delete(i); else if (DISCARD.size < 3) DISCARD.add(i); else toast('Up to 3 cards.'); drawBar(); return; }
@@ -682,8 +688,11 @@ root.addEventListener('click', (e) => {
   if (x === 'setup') {
     const v = setupPicks();
     if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
-    if (PRACTICE) { rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, bb_cents: v.bb, bots: v.bots }).then(() => { SETUP = null; }); return; }
-    rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, s: 0, bb_cents: v.bb }).then(() => { SETUP = null; sb.rpc('poker_tick', { tid: TID }).then(load); });
+    if (PRACTICE) { rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, bb_cents: v.bb, bots: v.bots, turn: v.turn }).then(() => { SETUP = null; }); return; }
+    const turn = v.turn || 30;
+    rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, s: 0, bb_cents: v.bb })
+      .then(() => (turn !== (S.table.turn_s || 30) ? sb.rpc('poker_clock', { tid: TID, secs: turn }) : null))
+      .then(() => { SETUP = null; sb.rpc('poker_tick', { tid: TID }).then(load); });
     return;
   }
   if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $('#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
@@ -718,7 +727,7 @@ root.addEventListener('click', (e) => {
   }
   if (x === 'open') { const h = live(), p = myPlayer(); RAISE = Math.min(p.bet + mySeat().stack, h.cur_bet + h.min_raise); drawBar(); return; }
   if (x === 'cancel') { RAISE = null; drawBar(); return; }
-  if (x === 'raise') { const v = RAISE; RAISE = null; rpc('poker_act', { act: 'raise', amt: v }); return; }
+  if (x === 'raise') { const i = $('#pkAmt'); let v = RAISE; if (i) v = Math.max(Math.round(+i.min * 100), Math.min(Math.round(+i.max * 100), v)); RAISE = null; rpc('poker_act', { act: 'raise', amt: v }); return; }
   if (x === 'draw') { const idx = [...DISCARD].map((i) => i + 1); DISCARD = new Set(); rpc('poker_draw', { idx }); return; }
   if (['fold', 'check', 'call'].includes(x)) { rpc('poker_act', { act: x, amt: null }); return; }
   if (x === 'rebuy') rpc('poker_rebuy', {});
@@ -738,6 +747,15 @@ root.addEventListener('click', (e) => {
   if (x === 'leave') rpc('poker_leave', {});
 });
 root.addEventListener('change', (e) => {
+  if (e.target.id === 'pkAmt') {   // a typed bet: snap into the allowed range in place (no redraw, so a tap on Raise still lands)
+    const i = e.target, lo = Math.round(+i.min * 100), hi = Math.round(+i.max * 100), c = Math.round(+i.value * 100);
+    RAISE = Math.max(lo, Math.min(hi, c > 0 ? c : lo)); i.value = (RAISE / 100).toFixed(2);
+    const r = $('#pkRange'); if (r) r.value = RAISE;
+    const h = live(), go = bar.querySelector('[data-x="raise"]');
+    if (go) go.textContent = RAISE === hi && hi === myPlayer().bet + mySeat().stack ? 'All in' : `${h.cur_bet === 0 ? 'Bet' : 'Raise to'} ${usd(RAISE)}`;
+    bar.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', +b.dataset.pre === RAISE));
+    return;
+  }
   if (e.target.id === 'pkAddOwn' && +e.target.value > 0) { ADD = Math.max(100, Math.min(100000, Math.round(+e.target.value * 100))); drawPlanPanel(); return; }
   if (e.target.id === 'pkOwn' && +e.target.value > 0) {
     const c = Math.round(+e.target.value * 100);
@@ -755,10 +773,10 @@ root.addEventListener('change', (e) => {
 });
 function setBB(b) { S.table.bb = b; S.table.sb = Math.max(1, Math.floor(b / 2)); draw(); }
 root.addEventListener('input', (e) => {
-  if (e.target.id !== 'pkRange') return;
-  RAISE = +e.target.value;
-  const h = live(), p = myPlayer(), maxTo = p.bet + mySeat().stack;      // all in
-  $('#pkAmt').textContent = usd(RAISE);
+  if (e.target.id !== 'pkRange' && e.target.id !== 'pkAmt') return;
+  const typed = e.target.id === 'pkAmt', h = live(), p = myPlayer(), maxTo = p.bet + mySeat().stack;      // all in
+  if (typed) { const c = Math.round(+e.target.value * 100); if (!(c > 0)) return; RAISE = Math.min(c, maxTo); const r = $('#pkRange'); if (r) r.value = RAISE; }
+  else { RAISE = +e.target.value; $('#pkAmt').value = (RAISE / 100).toFixed(2); }
   const go = bar.querySelector('[data-x="raise"]');
   if (go) go.textContent = RAISE === maxTo ? 'All in' : `${h.cur_bet === 0 ? 'Bet' : 'Raise to'} ${usd(RAISE)}`;
   bar.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', +b.dataset.pre === RAISE));

@@ -702,6 +702,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Blinds (migration 052, owner Dec 2026): set-up + Table settings have a Blinds row: Smaller / Standard / Bigger (big blind =
   buy-in / 200, 100, 50; Standard = 100 big blinds deep) or any big blind up to a tenth of the buy-in (`poker_blinds`; small = half).
   poker_open takes bb_cents; poker_stakes keeps the table's depth when the buy-in changes.
+  Turn clock (migration 053, owner Dec 2026: 30 s felt rushed): set-up + Table settings have a Turn clock row, 30 sec / 90 sec / No clock
+  (`poker_clock`, same who-can rule as the blinds; set-up calls it right after poker_open; No clock = turn_s 86400, so no ring, no
+  countdown and nobody is set away; `NOCLOCK`). The stakes line says "90s clock" / "no clock".
+  Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
+  Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
   Practice (owner, Dec 2026): a sliding Live table | Practice switch under the subtitle; Practice = /poker/?practice, you against 1-5
   computer players (keys bot1-5; owner Dec 2026: NFL players picked at random per tab from the 440-data player library
   nfl-players/players.json, face = the drawing cropped to the head (`.pk-nfl`), plate = last name, kept in sessionStorage `pk-bots`;
@@ -713,9 +718,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
   before you join. Phone-to-phone WebRTC (one link per pair; the key that sorts first sends the offer), introductions over Supabase
   Realtime channel `poker-voice-<table>` (presence = who's on + muted, broadcast 'sig' = offer/answer/ice). No mic badge on the faces
-  (owner Dec 2026: too busy): a seat only gets class vt (mint ring while talking, from an analyser on each stream); muted shows as "(muted)" in the strip. Seat tags are the move word only (the bet chip shows the amount), FOLD keeps its quiet gray tag (owner: must see who folded), Away is in the plate. Your own stack sits top right of
-  the charcoal bar ("Your stack"), your seat's plate is just your name; others' stacks stay on their plates (owner asked; kept: you need
-  them to bet). The dealer = a gold D badge on the dealer's face, bottom left (`.pk-db`), not a loose button.
+  (owner Dec 2026: too busy): a seat only gets class vt (mint ring while talking, from an analyser on each stream); muted shows as "(muted)" in the strip. Seat tags are the move word only (the bet chip shows the amount), FOLD keeps its quiet gray tag (owner: must see who folded), Away is in the plate. Every stack (yours too) stays on
+  the seat's plate under the name (owner tried it in the charcoal bar: felt disconnected). The dealer = a gold D badge on the dealer's face, bottom left (`.pk-db`), not a loose button.
   Relay for networks that block direct links: Edge Function `supabase/functions/voice-turn` (owner pastes it, Verify JWT ON; secrets
   CF_TURN_KEY_ID + CF_TURN_API_TOKEN from Cloudflare > Realtime > TURN) returns Cloudflare TURN logins (port 53 dropped); missing =
   free STUN only. Nothing recorded. Not on the practice table. `?demo=voice` shows it.
