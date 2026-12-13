@@ -638,6 +638,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   dots + names keep their screen size, smaller on a small map; base maps built at build time: `/analytics-maps.json` from
   `src/lib/analytics-maps.js`, us-atlas + world-atlas, d3-geo projects the dots), top places (towns/states), top pages, time of day,
   devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
+- `src/pages/shelf-lab.astro` + `src/lib/shelf-builder.js` + `src/styles/shelf-builder.css` — Shelf lab (/shelf-lab/, hidden, not in
+  pages.js): the owner's test bench for the trophy shelf builder before it goes into profiles. Kit = 440-data `docs/shelf-kit/`
+  (kit.json + case/shelves/items SVGs cut from the owner's master file). Only the center tower is editable (side shelves are
+  decoration). Shelves: add from the tray's Shelves tab, move up/down (short ones slide sideways too), shadow + light ride along,
+  Lights switch; remove = tap > Remove shelf or drag to the bin (its items go back to the tray). Items: kind shelf (flush on a
+  shelf top, slides along it, small overlap allowed), hang (tucked behind a shelf), wall (under the shelf shadow + light).
+  Layers back > wall > shadow > light > hang > shelf > item > front. Saved per device (localStorage `shelf-lab`), Undo + Reset.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
