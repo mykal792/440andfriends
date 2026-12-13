@@ -385,3 +385,5 @@
 .pk-lp .pk-nfl{width:34px;height:34px;flex:none}
 @media (max-width:600px){.pk-db{width:18px;height:18px;font-size:9.5px;left:-4px}}
 .pk-sto.eq.c{grid-template-columns:repeat(3,1fr);max-width:420px}
+/* phones: the raise chips (Min / ½ Pot / Pot / All in) a size down, centered with room inside (owner Dec 2026) */
+@media (max-width:600px){.pk-pre{gap:6px}.pk .pk-ctl .pk-pre .pk-chip{font-size:10px;letter-spacing:.05em;padding:1px 4px 0;height:30px;display:grid;place-items:center}}
