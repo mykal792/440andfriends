@@ -27,6 +27,8 @@ create table if not exists public.poker_tables (
   buy_in     int  not null default 2000 check (buy_in >= bb * 10),  -- $20 = 100 big blinds
   seats      int  not null default 10  check (seats between 2 and 10),
   turn_s     int  not null default 30  check (turn_s between 10 and 300),
+  felt       text not null default 'green' check (felt ~ '^[a-z0-9-]{1,24}$'),  -- table color (POKER.felts in league.js)
+  back       text not null default 'flag'  check (back ~ '^[a-z0-9-]{1,40}$'),  -- card back (src/components/poker-backs/)
   hand_id    bigint,                    -- the hand being played, or the last one
   button     int,                       -- the dealer seat of that hand
   ver        bigint not null default 0, -- bumped on every change (Realtime)
@@ -404,7 +406,7 @@ language sql stable security definer set search_path = public as $$
   select case when (select k from me) is null then null else jsonb_build_object(
     'now', now(), 'me', (select k from me),
     'table', (select jsonb_build_object('id', id, 'name', name, 'sb', sb, 'bb', bb, 'buy_in', buy_in, 'seats', seats,
-                'turn_s', turn_s, 'ver', ver) from t),
+                'turn_s', turn_s, 'felt', felt, 'back', back, 'ver', ver) from t),
     'seats', (select coalesce(jsonb_agg(jsonb_build_object('seat', seat, 'key', member_key, 'stack', stack,
                 'away', away, 'leaving', leaving) order by seat), '[]'::jsonb) from public.poker_seats where table_id = tid),
     'hand', (select jsonb_build_object('id', h.id, 'n', h.n, 'street', h.street, 'button', h.button, 'sb', h.sb_seat, 'bb', h.bb_seat,
@@ -567,16 +569,31 @@ begin
   perform public.poker_bump(tid);
 end $$;
 
+-- The table's look: felt color and card back (keys the page knows; anything unknown draws the defaults).
+-- Same rule as the buy-in: the commish any time, anyone while nobody is sitting.
+create or replace function public.poker_look(tid bigint, felt_key text, back_key text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me text := public.my_key();
+begin
+  perform 1 from public.poker_tables where id = tid for update;
+  if me is null then raise exception 'Log in first.'; end if;
+  if not public.is_commish() and exists (select 1 from public.poker_seats where table_id = tid) then
+    raise exception 'Only the commish can change the table while guys are sitting.';
+  end if;
+  update public.poker_tables set felt = coalesce(nullif(felt_key, ''), felt), back = coalesce(nullif(back_key, ''), back) where id = tid;
+  perform public.poker_bump(tid);
+end $$;
+
 -- the league's table
 insert into public.poker_tables (name) select 'The 440 Room' where not exists (select 1 from public.poker_tables);
 
 revoke execute on function public.poker_bump(bigint), public.poker_finish(bigint), public.poker_advance(bigint),
   public.poker_start(bigint) from public, anon, authenticated;
 revoke execute on function public.poker_tick(bigint), public.poker_load(bigint), public.poker_act(bigint, text, int),
-  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint), public.poker_stakes(bigint, int)
+  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint), public.poker_stakes(bigint, int), public.poker_look(bigint, text, text)
   from public, anon;
 grant execute on function public.poker_tick(bigint), public.poker_load(bigint), public.poker_act(bigint, text, int),
-  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint), public.poker_stakes(bigint, int)
+  public.poker_sit(bigint, int), public.poker_leave(bigint), public.poker_away(bigint, boolean), public.poker_rebuy(bigint), public.poker_stakes(bigint, int), public.poker_look(bigint, text, text)
   to authenticated;
 
 do $$ begin

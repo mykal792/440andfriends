@@ -6,17 +6,27 @@ import Base from '../layouts/Base.astro';
 import { POKER } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import logoSvg from '../components/logo.svg?raw';
+import badBeat from '../components/bonus-art/week-10-icon.svg?raw';
 import '../styles/poker.css';
 // the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
+// the Weekly Bonus "Bad Beat" art (week 10) beside the title
+const beat = badBeat.replace(/ id="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true" focusable="false"');
+// custom card backs: drop an SVG in src/components/poker-backs/ and it shows up as a choice (README there)
+const backFiles = import.meta.glob('../components/poker-backs/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const backs = Object.entries(backFiles).map(([f, svg]) => {
+  const key = f.split('/').pop()!.replace(/\.svg$/, '').toLowerCase().replace(/[^a-z0-9-]/g, '-');
+  return { key, name: key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), svg: svg.replace(/<\?xml[^>]*>/, '').replace(/ id="([^"]*)"/g, ` id="pkb-${key}-$1"`).replace(/url\(#/g, `url(#pkb-${key}-`).replace(/href="#/g, `href="#pkb-${key}-`).replace('<svg', '<svg aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice"') };
+});
 const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace('<svg', '<svg aria-hidden="true" focusable="false"');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name}>
-  <div class="pk" id="pk" data-base={base} data-table={POKER.tableId}>
+  <div class="pk" id="pk" data-base={base} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-back={POKER.defaultBack}>
     <div class="pk-top">
       <div class="pk-tt">
+        <span class="pk-beat" set:html={beat}></span>
         <h1 class="pk-d">Hold'em</h1>
         <button class="pk-snd" id="pkSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
@@ -38,7 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>
     <div class="pk-bar" id="pkBar"></div>
     <section class="pk-lb" id="pkLb"></section>
-    <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div></template>
+    <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div>{backs.map((b) => <div class="pk-back" data-key={b.key} data-name={b.name} set:html={b.svg}></div>)}</template>
     <div class="pk-toast" id="pkToast" role="status"></div>
   </div>
 </Base>

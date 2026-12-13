@@ -2,7 +2,7 @@
    mint #8aebc1, green #2eb57b, blue #0c9bd7, red #ed402e (hearts), gray #bababa, light gray #e4e4e4,
    loss red #ff697b (chips down), + tints of the greens and grays. Never white text on mint/green. */
 .pk{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;
-  --ink:#333333;--mute:#6f6f6c;--line:#e4e4e4;--mint:#8aebc1;--green:#2eb57b;--felt:#4b4b4b;--felt2:#5d5d5d;--tint:#e8fbf3;
+  --ink:#333333;--mute:#6f6f6c;--line:#e4e4e4;--mint:#8aebc1;--green:#2eb57b;--felt:#2eb57b;--felt2:#5cc796;--tint:#e8fbf3;
   --face:64px;--card-w:30px;
   font:16px/1.45 var(--M);color:var(--ink);max-width:1100px;margin:0 auto;padding:24px 0 120px}
 .pk *{box-sizing:border-box;min-width:0}
@@ -24,7 +24,22 @@
 .pk-own{display:flex;align-items:center;gap:4px;font:400 14px/1 var(--R);background:#fff;box-shadow:inset 0 0 0 2px #e4e4e4;border-radius:999px;padding:0 12px;height:36px}
 .pk-own input{width:70px;border:0;background:none;font:inherit;outline:none}
 .pk-fine{font-size:12px;color:var(--mute)}
-.pk-sto .pk-fine{flex-basis:100%}
+/* Table settings: buy-in, felt color, card back */
+.pk-set{flex-basis:100%;background:#f4f4f3;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.pk-sr{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px}
+.pk-sl2{font-size:12px;color:var(--mute)}
+.pk-set .pk-fine{margin:0}
+.pk .pk-sw{width:40px;height:40px;border-radius:50%;border:0;padding:4px;background:#fff;box-shadow:inset 0 0 0 2px #e4e4e4;cursor:pointer}
+.pk .pk-sw i{display:block;width:100%;height:100%;border-radius:50%}
+.pk .pk-sw.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.pk .pk-bk{border:0;background:#fff;border-radius:10px;padding:5px;box-shadow:inset 0 0 0 2px #e4e4e4;cursor:pointer;line-height:0}
+.pk .pk-bk .pk-c{--w:30px}
+.pk .pk-bk.on{box-shadow:inset 0 0 0 3px var(--ink)}
+@media (hover:hover){.pk .pk-sw:not(.on):hover,.pk .pk-bk:not(.on):hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+@media (max-width:600px){.pk-sr{grid-template-columns:1fr}}
+/* the Bad Beat art beside the title */
+.pk-beat{order:-1;width:clamp(40px,6vw,58px);flex:none;line-height:0}
+.pk-beat svg{width:100%;height:auto;display:block}
 .pk h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:.01em}
 .pk-sub{margin:8px 0 0;color:var(--mute);font-size:15px}
 .pk-i{width:26px;height:26px;border-radius:50%;border:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
@@ -66,6 +81,10 @@
 .pk-c.back i{position:absolute;inset:8%;border-radius:calc(var(--w)*.08);border:1px solid var(--ink);display:grid;place-items:center;
   background:repeating-linear-gradient(45deg,#e4e4e4 0 2.5px,#f4f4f3 2.5px 5px)}
 .pk-c.back i svg{width:78%;height:auto;display:block}
+/* a custom back fills the card (src/components/poker-backs/) */
+.pk-c.back.art{overflow:hidden}
+.pk-c.back.art i{inset:0;border:0;border-radius:inherit;background:none;display:block}
+.pk-c.back.art i svg{width:100%;height:100%}
 .pk-c.sm{--w:var(--card-w)}
 .pk-c.lg{--w:64px}
 .pk-c.deal{animation:pk-deal .45s cubic-bezier(.3,1.3,.5,1) both}

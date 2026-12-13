@@ -95,4 +95,12 @@ export const POKER = {
   on: true,
   tableId: 1,
   name: "Texas Hold'em",
+  // table colors to pick from (Table settings on the page); the first is the default. felt2 = the lighter middle.
+  felts: [
+    { key: 'green', name: 'Green', felt: '#2eb57b', felt2: '#5cc796' },
+    { key: 'gray', name: 'Gray', felt: '#4b4b4b', felt2: '#5d5d5d' },
+    { key: 'blue', name: 'Blue', felt: '#0c9bd7', felt2: '#4fb7e3' },
+  ],
+  // card backs: 'flag' (the skull flag) is built in; every SVG in src/components/poker-backs/ is another choice
+  defaultBack: 'flag',
 };

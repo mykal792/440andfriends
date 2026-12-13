@@ -50,8 +50,19 @@ const RANK = { T: '10' };
 const ART = document.getElementById('pkArt')?.content;
 const FLAG = ART?.querySelector('.pk-flag')?.innerHTML || '';
 const FELT_LOGO = ART?.querySelector('.pk-flogo')?.innerHTML || '';
+// table colors (league.js POKER.felts; first = default) and card backs ('flag' built in + src/components/poker-backs/)
+const FELTS = (() => { try { return JSON.parse(root.dataset.felts || '[]'); } catch (e) { return []; } })();
+const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.querySelectorAll('.pk-back') || [])].map((e) => ({ key: e.dataset.key, name: e.dataset.name, svg: e.innerHTML })));
+const backOf = () => BACKS.find((b) => b.key === S?.table?.back) || BACKS.find((b) => b.key === root.dataset.back) || BACKS[0];
+function backHtml(cls = '', b = backOf()) {
+  return b.svg ? `<span class="pk-c back art ${cls}"><i>${b.svg}</i></span>` : `<span class="pk-c back ${cls}"><i>${FLAG}</i></span>`;
+}
+function paintFelt() {
+  const f = FELTS.find((x) => x.key === S?.table?.felt) || FELTS[0]; if (!f) return;
+  stage.style.setProperty('--felt', f.felt); stage.style.setProperty('--felt2', f.felt2 || f.felt);
+}
 function card(c, cls = '') {
-  if (!c) return `<span class="pk-c back ${cls}"><i>${FLAG}</i></span>`;
+  if (!c) return backHtml(cls);
   const r = c[0], s = c[1];
   return `<span class="pk-c ${s} ${cls}" aria-label="${RANK[r] || r}${s}"><b>${RANK[r] || r}</b><svg viewBox="0 0 24 24" aria-hidden="true">${SUIT[s]}</svg></span>`;
 }
@@ -107,6 +118,7 @@ function draw() {
   if (!S) return;
   const N = S.table.seats;
   if (built !== N) buildStage();
+  paintFelt();
   const h = hand(), mine = mySeat(), rot = mine ? mine.seat : 0;
   const bySeat = Object.fromEntries(S.seats.map((s) => [s.seat, s]));
   for (let i = 0; i < N; i++) {
@@ -366,13 +378,18 @@ function segThumb(seg, now) {
 let IS_COMMISH = false, STAKES_OPEN = false;
 function drawStakes() {
   const el = $('#pkStakes'); if (!el || !S) return;
-  const t = S.table, can = !DEMO && ME && (IS_COMMISH || !S.seats.length);
+  const t = S.table, can = DEMO || (ME && (IS_COMMISH || !S.seats.length));
   const opts = [500, 1000, 2000, 5000, 10000];
+  const felt = (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back = backOf().key;
   el.innerHTML = `<span class="pk-st"><b>${usd(t.buy_in)}</b> buy-in · blinds ${usd(t.sb)}/${usd(t.bb)}</span>
-    ${can || DEMO ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Change'}</button>` : ''}
-    ${STAKES_OPEN ? `<div class="pk-sto">${opts.map((c) => `<button class="pk-chip pk-d ${c === t.buy_in ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')}
-      <label class="pk-own">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other"></label>
-      <span class="pk-fine">Blinds are 1/200 and 1/100 of the buy-in. ${IS_COMMISH ? 'A change starts with the next hand.' : ''}</span></div>` : ''}`;
+    ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
+    ${STAKES_OPEN ? `<div class="pk-set">
+      <div class="pk-sr"><span class="pk-sl2 pk-d">Buy-in</span><div class="pk-sto">${opts.map((c) => `<button class="pk-chip pk-d ${c === t.buy_in ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')}
+        <label class="pk-own">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other"></label></div></div>
+      <div class="pk-sr"><span class="pk-sl2 pk-d">Table</span><div class="pk-sto">${FELTS.map((f) => `<button class="pk-sw ${f.key === felt ? 'on' : ''}" data-felt="${f.key}" aria-label="${esc(f.name)} table" title="${esc(f.name)}"><i style="background:${f.felt}"></i></button>`).join('')}</div></div>
+      <div class="pk-sr"><span class="pk-sl2 pk-d">Card back</span><div class="pk-sto">${BACKS.map((b) => `<button class="pk-bk ${b.key === back ? 'on' : ''}" data-cback="${b.key}" aria-label="${esc(b.name)}" title="${esc(b.name)}">${backHtml('', b)}</button>`).join('')}</div></div>
+      <p class="pk-fine">Blinds are 1/200 and 1/100 of the buy-in. ${IS_COMMISH ? 'Changes start with the next hand.' : 'Only the commish can change these once guys sit down.'}</p>
+    </div>` : ''}`;
 }
 
 // ---------------------------------------------------------------- taps
@@ -382,7 +399,9 @@ root.addEventListener('click', (e) => {
   if (t.id === 'pkInfo') { const o = $('#pkHow').hidden; $('#pkHow').hidden = !o; t.setAttribute('aria-expanded', String(o)); return; }
   if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
   if (t.dataset.mv) { MV = t.dataset.mv; lb(); return; }
-  if (t.dataset.stake) { STAKES_OPEN = false; rpc('poker_stakes', { cents: +t.dataset.stake }); return; }
+  if (t.dataset.stake) { rpc('poker_stakes', { cents: +t.dataset.stake }); return; }
+  if (t.dataset.felt) { if (DEMO) { S.table.felt = t.dataset.felt; draw(); return; } rpc('poker_look', { felt_key: t.dataset.felt, back_key: null }); return; }
+  if (t.dataset.cback) { if (DEMO) { S.table.back = t.dataset.cback; stage.querySelectorAll('[data-seat]').forEach((e) => { e.dataset.h = ''; }); draw(); return; } rpc('poker_look', { felt_key: null, back_key: t.dataset.cback }); return; }
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   const x = t.dataset.x; if (!x) return;
   if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; drawStakes(); return; }
@@ -396,7 +415,7 @@ root.addEventListener('click', (e) => {
   if (x === 'leave') rpc('poker_leave', {});
 });
 root.addEventListener('change', (e) => {
-  if (e.target.id === 'pkOwn' && +e.target.value > 0) { STAKES_OPEN = false; rpc('poker_stakes', { cents: Math.round(+e.target.value * 100) }); }
+  if (e.target.id === 'pkOwn' && +e.target.value > 0) { rpc('poker_stakes', { cents: Math.round(+e.target.value * 100) }); }
 });
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'pkRange') return;
