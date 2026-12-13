@@ -52,7 +52,8 @@ async function load() {
   const nest = (doc, p) => { const g = el('svg', { x: p.x, y: p.y, width: p.w, height: p.h, viewBox: doc.getAttribute('viewBox'), overflow: 'visible' }); [...doc.childNodes].forEach((n) => g.appendChild(document.importNode(n, true))); return g; };
   svg.appendChild(L.back = el('g', {}, [nest(inline.back, kit.case.back)]));
   svg.appendChild(L.wall = el('g'));
-  svg.appendChild(el('g', { 'clip-path': 'url(#sk-inside)' }, [L.shadow = el('g'), L.light = el('g')]));
+  // shadows + lights never catch taps (wall items under them stay pickable)
+  svg.appendChild(el('g', { 'clip-path': 'url(#sk-inside)', 'pointer-events': 'none' }, [L.shadow = el('g'), L.light = el('g')]));
   // The frame's two side lines (#cj) sit under the shelves; the rest of the frame stays on top.
   const front = nest(inline.front, kit.case.front), sides = front.cloneNode(true);
   front.querySelector('[id$="cj"]')?.remove();
@@ -312,9 +313,29 @@ function select(t) { sel = t; pop.hidden = !t; render(); }
 let sayT;
 function say(t, ms) { hint.textContent = t; hint.hidden = !t; clearTimeout(sayT); if (ms) sayT = setTimeout(() => { hint.hidden = true; }, ms); }
 const pt = (e) => { const m = svg.getScreenCTM().inverse(); const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return { x: q.x, y: q.y }; };
-const inStage = (e) => { const r = stage.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+const over = (e, el) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+// over the shelf and not over the tray (on phones/iPad the pinned tray covers the bottom of the shelf)
+const inStage = (e) => over(e, stage) && !over(e, tray);
 const overBin = (e) => { if (bin.hidden) return false; const r = bin.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
 const wide = () => matchMedia('(min-width:900px)').matches;
+
+// The lifted piece: a new piece from the tray rides under the finger at its real size until it is over the shelf,
+// where the snapped ghost takes over (so you see it leave the tray and land).
+let lift = null;
+function liftOn(d) {
+  const k = svg.getScreenCTM().a;
+  lift = document.createElement('div'); lift.className = 'sk-lift';
+  if (d.kind === 'shelf') { const t = kit.shelves[d.key]; lift.style.width = (t.x1 - t.x0) * k + 'px'; lift.style.height = (t.bottom - t.top) * k + 'px'; lift.innerHTML = '<i class="bar"></i>'; d.lx = (t.x1 - t.x0) * k / 2; d.ly = 6 * k; }
+  else { const it = ITEM[d.key]; lift.style.width = it.w * k + 'px'; lift.style.height = it.h * k + 'px'; lift.innerHTML = `<img src="${KIT + it.file}" alt="" draggable="false">`; d.lx = d.ox * k; d.ly = d.oy * k; }
+  document.body.appendChild(lift);
+  requestAnimationFrame(() => lift && lift.classList.add('up'));
+}
+function liftAt(e, show) {
+  if (!lift) return;
+  lift.style.transform = `translate(${e.clientX - drag.lx}px,${e.clientY - drag.ly}px)`;
+  lift.classList.toggle('gone', !show);
+}
+function liftOff() { if (lift) { lift.remove(); lift = null; } tiles.querySelectorAll('.lifting,.press').forEach((b) => b.classList.remove('lifting', 'press')); }
 
 // a new piece (from the tray) or a placed one, following the pointer
 function aim(e) {
@@ -327,6 +348,7 @@ function aim(e) {
       if (c && (c.top !== s.top || c.x !== s.x)) { Object.assign(s, { top: c.top, x: c.x }); d.moved = true; render(); }
       return;
     }
+    liftAt(e, !inStage(e));
     if (!inStage(e)) { ghost(); d.spot = null; return; }
     const t = kit.shelves[d.key], s = { sid: 'new', type: d.key, top: 0, x: t.x0 };
     const c = shelfAt(s, P.y - 6, P.x - (t.x1 - t.x0) / 2);
@@ -335,6 +357,7 @@ function aim(e) {
   }
   const it = ITEM[d.key];
   bin.classList.toggle('hot', overBin(e));
+  if (!d.uid) liftAt(e, !inStage(e));
   if (!inStage(e) || overBin(e)) { ghost(); d.spot = null; return; }
   const x = P.x - d.ox, y = P.y - d.oy;
   const p = { uid: d.uid || 'new', id: d.key };
@@ -344,7 +367,7 @@ function aim(e) {
   else ghost('item', d.key, { x, y }, false);
 }
 function land(e) {
-  const d = drag, toBin = overBin(e); drag = null; svg.classList.remove('dragging'); bin.hidden = true; bin.classList.remove('hot'); L.ui.replaceChildren();
+  const d = drag, toBin = overBin(e); drag = null; liftOff(); svg.classList.remove('dragging'); bin.hidden = true; bin.classList.remove('hot'); L.ui.replaceChildren();
   if (d.kind === 'shelf' && d.sid) {
     if (toBin) { S = JSON.parse(d.before); removeShelf(d.sid); return; }
     if (d.moved) { hist.push(d.before); save(); }
@@ -364,6 +387,7 @@ function startDrag(d, e, capEl) {
   drag = d; select(null); armed = null; say('');
   svg.classList.add('dragging');
   if (d.uid || d.sid) bin.hidden = false;
+  else liftOn(d);
   try { capEl.setPointerCapture(e.pointerId); } catch {}
   aim(e);
 }
@@ -374,25 +398,34 @@ function wire() {
   tiles.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('.sk-tile'); if (!b || b.classList.contains('used')) return;
     pend = { b, x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType };
+    b.classList.add('press');
+    // touch: press and hold lifts it out in any direction (a quick swipe still scrolls the tray)
+    if (e.pointerType === 'touch') { const me = pend; me.t = setTimeout(() => { if (pend === me) { me.held = true; navigator.vibrate?.(8); } }, 260); }
   });
+  // once a piece is lifted, the finger moves it instead of scrolling the tray or the page
+  tiles.addEventListener('touchmove', (e) => { if (drag || (pend && pend.held)) e.preventDefault(); }, { passive: false });
+  const fromTile = (e) => {
+    const { kind, key } = pend.b.dataset;
+    let ox = 0, oy = 0;
+    if (kind === 'item') { const it = ITEM[key]; ox = it.w / 2; oy = it.kind === 'hang' ? 4 : it.kind === 'wall' ? it.h - 4 : it.h - (it.base || 0) - 2; }
+    pend.b.classList.add('lifting'); clearTimeout(pend.t);
+    startDrag({ kind, key, ox, oy }, e, tiles); pend = null;
+  };
   tiles.addEventListener('pointermove', (e) => {
     if (drag) { aim(e); return; }
     if (!pend || e.pointerId !== pend.id) return;
     const dx = e.clientX - pend.x, dy = e.clientY - pend.y;
     if (Math.hypot(dx, dy) < 7) return;
-    if (pend.type === 'touch') { const out = wide() ? -dx > Math.abs(dy) : -dy > Math.abs(dx); if (!out) { pend = null; return; } }
-    const { kind, key } = pend.b.dataset;
-    let ox = 0, oy = 0;
-    if (kind === 'item') { const it = ITEM[key]; ox = it.w / 2; oy = it.kind === 'hang' ? 4 : it.h - (it.base || 0) - 2; }
-    startDrag({ kind, key, ox, oy }, e, tiles); pend = null;
+    if (pend.type === 'touch' && !pend.held) { const out = wide() ? -dx > Math.abs(dy) : -dy > Math.abs(dx); if (!out) { clearTimeout(pend.t); pend.b.classList.remove('press'); pend = null; return; } }
+    fromTile(e);
   });
   tiles.addEventListener('pointerup', (e) => {
     if (drag) { land(e); return; }
-    if (!pend) return; const { kind, key } = pend.b.dataset; pend = null;
+    if (!pend) return; const { kind, key } = pend.b.dataset; clearTimeout(pend.t); pend.b.classList.remove('press'); pend = null;
     armed = armed && armed.key === key ? null : { kind, key };
     drawTray(); say(armed ? 'Tap the shelf where it goes' : '');
   });
-  tiles.addEventListener('pointercancel', () => { pend = null; if (drag) { drag = null; render(); bin.hidden = true; } });
+  tiles.addEventListener('pointercancel', () => { if (pend) { clearTimeout(pend.t); pend.b.classList.remove('press'); } pend = null; if (drag) { drag = null; liftOff(); ghost(); render(); bin.hidden = true; } });
 
   // the shelf: drag placed pieces; tap to pick one; tap an empty spot to place an armed tile
   svg.addEventListener('touchstart', (e) => { if (e.target.closest('[data-uid],[data-sid]')) e.preventDefault(); }, { passive: false });

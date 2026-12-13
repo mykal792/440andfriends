@@ -88,3 +88,13 @@
   .sk-ctl{width:100%;justify-content:space-between}
   .sk-stage{border-radius:12px}
 }
+
+/* a piece pressed in the tray pops; once lifted it rides under the finger at its real size (shelf-builder.js liftOn) */
+.sk-tile.press:not(.used) img,.sk-tile.press .sk-shelf-pic{transform:scale(1.12);transition:transform .16s var(--ease,ease)}
+.sk-tile img,.sk-tile .sk-shelf-pic{transition:transform .16s cubic-bezier(.3,.7,.4,1)}
+.sk-tile.lifting{opacity:.35}
+.sk-lift{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;will-change:transform;transition:opacity .12s}
+.sk-lift > *{display:block;width:100%;height:100%;transform:scale(.8);opacity:.6;transition:transform .18s cubic-bezier(.3,1.4,.5,1),opacity .18s;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+.sk-lift.up > *{transform:scale(1.06);opacity:1}
+.sk-lift.gone{opacity:0}
+.sk-lift .bar{border-radius:3px;background:#5a595c;box-shadow:0 0 0 2px #201d1e}
