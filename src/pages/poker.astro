@@ -32,6 +32,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
       <p class="pk-sub">Poker night for the league: Hold'em, Omaha, 5-Card Draw or a mix.</p>
+      <div class="pk-modew" id="pkMode"></div>
       <div class="pk-stakes" id="pkStakes"></div>
       <div class="pk-plan" id="pkPlan"></div>
       <div class="pk-planp" id="pkPlanP"></div>
@@ -81,6 +82,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <li>Blinds: two forced bets before the cards, so every hand has money in it. The small blind (half) and the big blind (full) move one seat left each hand. Before the flop you call the big blind, raise or fold; if everyone just calls, the big blind can check. After the flop betting starts at $0 again.</li>
             <li>Standard blinds are 1/100 of the buy-in ($20 plays $0.10/$0.20, 100 big blinds deep). Bigger blinds = a faster, swingier game; Smaller = slower. The first guy in picks, or types any big blind up to a tenth of the buy-in.</li>
             <li>Once guys are sitting, only the commish can change those (Table settings). A change starts with the next hand.</li>
+            <li>Practice (the switch at the top) = you against 1 to 5 computer players with play chips. It runs on your phone or computer only: nothing counts, nothing touches your bank, and it starts over when you leave.</li>
             <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
             <li>Your cards are dealt by the site's server: nobody else can see them until a showdown.</li>
             <li>The money board shows each night (8 AM to 8 AM Eastern), all time, and every bank.</li>

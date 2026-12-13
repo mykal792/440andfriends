@@ -6,6 +6,7 @@
 // poker_away / poker_rebuy. When a clock runs out or the next hand is due, every open page calls
 // poker_tick(tid) and the first call does the work. Realtime on poker_tables (ver) reloads.
 // /poker/?demo draws a made-up hand with no log in (screenshots, a look before the database is set up).
+// /poker/?practice = you against computer players (poker-practice.js): the same table, run in this browser, play chips, no bank.
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 
@@ -23,6 +24,9 @@ const lastLbl = (t) => String(t || '').replace(/^(call|bet|raise to|small blind|
 const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
 const errMsg = (e) => (e?.message || 'Something went wrong. Try again.').replace(/^.*?ERROR:\s*/, '');
 const DEMO = new URLSearchParams(location.search).has('demo');
+const PRACTICE = !DEMO && new URLSearchParams(location.search).has('practice');
+let PR = null;           // the practice engine
+const isBot = (k) => /^bot/.test(k || '');
 
 let S = null;            // the last poker_load()
 let ME = null;           // member key
@@ -31,7 +35,9 @@ let OFF = 0;             // server clock - this device's clock
 let RAISE = null;        // the raise amount while the raise panel is open
 let busy = false;
 const nm = (k) => NAMES[k] || cap(k);
-const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
+// a computer player's face: a little robot on the usual gray circle
+const ROBOT = '<svg class="pk-bot" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><path d="M50 16v10" stroke="#333" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="14" r="5" fill="#8aebc1"/><rect x="24" y="28" width="52" height="44" rx="12" fill="#333"/><circle cx="39" cy="47" r="7" fill="#8aebc1"/><circle cx="61" cy="47" r="7" fill="#8aebc1"/><rect x="38" y="60" width="24" height="5" rx="2.5" fill="#bababa"/><rect x="17" y="42" width="7" height="14" rx="3" fill="#333"/><rect x="76" y="42" width="7" height="14" rx="3" fill="#333"/><path d="M34 72h32v10a16 16 0 0 1-32 0z" fill="#333"/></svg>';
+const face = (k) => isBot(k) ? ROBOT : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 
 function toast(t) {
   const e = $('#pkToast'); e.textContent = t; e.classList.add('on');
@@ -279,6 +285,7 @@ let tickT = 0;
 function schedule() {
   clearTimeout(tickT);
   if (DEMO || !S || !ME) return;
+  if (PRACTICE) { const at = PR.nextAt(); if (at != null) tickT = setTimeout(() => { PR.tick(); load(); }, Math.max(0, at - Date.now()) + 30); return; }
   const h = hand();
   let at = null;
   if (h && h.deadline) at = Date.parse(h.deadline) - OFF;
@@ -292,6 +299,16 @@ function schedule() {
 let loading = null, again = false;
 async function load() {
   if (DEMO) return;
+  if (PRACTICE) {
+    const prevHand = S?.hand?.id, prevTurn = myTurn(), prev = S;
+    S = PR.state(); OFF = 0;
+    if (S.seats.length) SETUP = null;
+    if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
+    draw(); lb(); schedule(); drawPlan();
+    sounds(prev, S);
+    if (myTurn() && !prevTurn) ping();
+    return;
+  }
   if (loading) { again = true; return loading; }
   loading = (async () => {
     try {
@@ -345,6 +362,7 @@ function ping() {
 
 async function rpc(fn, args, noTable) {
   if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
+  if (PRACTICE) { try { PR.call(fn, args); } catch (e) { toast(e.message); } PR.tick(); await load(); return; }
   if (busy) return; busy = true;
   try { const { error } = await sb.rpc(fn, noTable ? args : { tid: TID, ...args }); if (error) throw error; }
   catch (e) { toast(errMsg(e)); }
@@ -367,7 +385,7 @@ function nightName(d) {
 // Sitting down / rebuys come out of your bank, standing up puts your stack back. He pays out any time.
 const BANKER = root.dataset.banker || '';
 const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal: 0, table: 0, added: 0, waiting: 0, paid: 0 };
-const myBal = () => bankRow(ME).bal;
+const myBal = () => PRACTICE ? 1e9 : bankRow(ME).bal;
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 let ADD = 2000, PAYK = null;      // the add amount picked; the bank row the banker is paying out
 function bankPanel() {
@@ -415,6 +433,14 @@ function bankBoard() {
 }
 const netCell = (n) => `<span class="pk-net ${n > 0 ? 'up' : n < 0 ? 'dn' : ''}">${n > 0 ? '+' : ''}${usd(n)}</span>`;
 function lb() {
+  if (PRACTICE) {
+    const st = S?.stats || [];
+    lbBox.innerHTML = st.length ? `<div class="pk-lh"><h2 class="pk-d">This session</h2></div>
+      <div class="pk-lt" role="table"><div class="pk-lr a hd" role="row"><span></span><span>Player</span><span class="w"></span><span>Net</span><span class="w">Hands</span><span>Won</span><span class="w">Biggest pot</span></div>
+      ${st.map((r, i) => `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b></span><span class="w"></span>${netCell(r.net)}<span class="w">${fmt(r.hands)}</span><span>${fmt(r.won)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>`).join('')}</div>
+      <p class="pk-fine">Play chips. Nothing here counts or touches your bank, and it starts over when you leave the page.</p>` : '';
+    return;
+  }
   const money = S?.money || [];
   if (!money.length && !(S?.stats || []).length && !(S?.bank || []).length) { lbBox.innerHTML = ''; return; }
   const night = S.night;
@@ -467,6 +493,17 @@ function setRows(v) {
 }
 function setupHtml() {
   const v = setupPicks();
+  if (PRACTICE) {
+    v.bots ??= 3;
+    return `<div class="pk-setup">
+      <h2 class="pk-d">Practice table</h2>
+      <p class="pk-sup">You against the computer, with play chips. Nothing counts and your bank isn't touched.</p>
+      <div class="pk-set"><div class="pk-sr"><span class="pk-sl2 pk-d">Computer players</span><div class="pk-sto eq r">${[1, 2, 3, 4, 5].map((k) => `<button class="pk-chip pk-d ${k === v.bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join('')}</div></div>
+        ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}
+        ${v.game === 'mixed' ? `<p class="pk-fine">${MIX_NOTE()}</p>` : ''}</div>
+      <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="setup">Deal me in</button></div>
+    </div>`;
+  }
   return `<div class="pk-setup">
       <h2 class="pk-d">Set up the table</h2>
       <p class="pk-sup">You're first in. Pick the game and the buy-in, then sit down. Everyone who comes in after you plays it.</p>
@@ -478,11 +515,11 @@ function setupHtml() {
 }
 function drawStakes() {
   const el = $('#pkStakes'); if (!el || !S) return;
-  const t = S.table, setup = setupMode(), can = !setup && (DEMO || (ME && IS_COMMISH));
+  const t = S.table, setup = setupMode(), can = !setup && (DEMO || PRACTICE || (ME && IS_COMMISH));
   const v = setup ? setupPicks() : { game: t.game, cents: t.buy_in, bb: t.bb, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
   const g = gameOf(v.game), h = hand();
   const now = v.game === 'mixed' && h?.game && !setup ? ` (now ${esc(gameOf(h.game).name)})` : '';
-  el.innerHTML = setup ? `<span class="pk-st">The table's open</span>`
+  el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
     : `<span class="pk-st"><b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)}</span>
     ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
     ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
@@ -517,6 +554,12 @@ function inviteText() {
 }
 function drawPlan() {
   const el = $('#pkPlan'); if (!el || !S || !(ME || DEMO)) return;
+  if (PRACTICE) {
+    const n = PR.bots(), html = S.seats.length ? `<span class="pk-next"><b class="pk-d">Computer players</b><span>${n}</span></span>
+      <div class="pk-acts pk-pb pr"><button class="pk-b ghost pk-d" data-x="botDrop" ${n ? '' : 'disabled'}>Remove</button><button class="pk-b ghost pk-d" data-x="botAdd" ${n >= 5 ? 'disabled' : ''}>Add one</button><button class="pk-b ghost pk-d" data-x="restart">Start over</button></div>` : '';
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+    return;
+  }
   const nx = nextAt();
   const html = `${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i></span>` : ''}
     <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
@@ -563,7 +606,9 @@ root.addEventListener('click', (e) => {
     if (o) root.querySelectorAll('.pk-rule[data-rule]').forEach((d) => { d.open = d.dataset.rule === (S?.table?.game || 'holdem'); });
     return;
   }
-  if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
+  if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
+  if (t.dataset.bots) { setupPicks().bots = +t.dataset.bots; draw(); return; }
+  if (t.dataset.mode) { const a = t.closest('.pk-mode'); a.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t)); segThumb(a); setTimeout(() => { location.href = `${BASE}/poker/${t.dataset.mode === 'practice' ? '?practice' : ''}`; }, 280); return; }
   if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
   if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
   if (t.dataset.pay) { PAYK = t.dataset.pay; lb(); return; }
@@ -591,6 +636,7 @@ root.addEventListener('click', (e) => {
   if (x === 'setup') {
     const v = setupPicks();
     if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
+    if (PRACTICE) { rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, bb_cents: v.bb, bots: v.bots }).then(() => { SETUP = null; }); return; }
     rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, s: 0, bb_cents: v.bb }).then(() => { SETUP = null; sb.rpc('poker_tick', { tid: TID }).then(load); });
     return;
   }
@@ -631,7 +677,10 @@ root.addEventListener('click', (e) => {
   if (['fold', 'check', 'call'].includes(x)) { rpc('poker_act', { act: x, amt: null }); return; }
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
-  if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && sb.rpc('poker_tick', { tid: TID }).then(load));
+  if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
+  if (x === 'botAdd') rpc('bot_add', {});
+  if (x === 'botDrop') rpc('bot_drop', {});
+  if (x === 'restart') rpc('practice_reset', {});
   if (x === 'leave') rpc('poker_leave', {});
 });
 root.addEventListener('change', (e) => {
@@ -661,13 +710,28 @@ root.addEventListener('input', (e) => {
   bar.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', +b.dataset.pre === RAISE));
 });
 let rw = 0;
-addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); }); });
+addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); segThumb($('#pkMode .pk-mode'), true); }); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
 // ---------------------------------------------------------------- start
+// Live table | Practice: a sliding switch; the practice table is the same page with ?practice
+function drawMode() {
+  const el = $('#pkMode'); if (!el || DEMO) return;
+  el.innerHTML = `<div class="pk-seg pk-d pk-mode" role="tablist"><span class="thumb"></span><button data-mode="live" class="${PRACTICE ? '' : 'on'}">Live table</button><button data-mode="practice" class="${PRACTICE ? 'on' : ''}">Practice</button></div>`;
+  requestAnimationFrame(() => segThumb(el.firstElementChild, true));
+}
 async function boot() {
   setSound(SOUND);
   if (location.hash === '#bank') { MV = 'bank'; PLAN = 'bank'; }
+  drawMode();
+  if (PRACTICE) {
+    const [{ createPractice, BOT_NAMES }, m] = await Promise.all([import('./poker-practice.js'), currentMember().catch(() => null)]);
+    ME = m?.key || 'you';
+    NAMES = { you: 'You', ...BOT_NAMES };
+    if (m?.key) { try { const { data: mem } = await sb.from('members').select('key, display_name').eq('key', m.key); (mem || []).forEach((r) => { NAMES[r.key] = cap(r.display_name || r.key); }); } catch (e) {} }
+    PR = createPractice(ME);
+    load(); return;
+  }
   if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
     if (S.raise) RAISE = 300;
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
@@ -675,7 +739,7 @@ async function boot() {
   try {
     const m = await currentMember();
     ME = m?.key || null; IS_COMMISH = !!m?.is_commish;
-    if (!ME) { stage.innerHTML = `<div class="pk-empty">Members only. <a href="${BASE}/login/">Log in</a> to pull up a chair.</div>`; return; }
+    if (!ME) { stage.innerHTML = `<div class="pk-empty">Members only. <a href="${BASE}/login/">Log in</a> to pull up a chair, or <a href="${BASE}/poker/?practice">practice against the computer</a>.</div>`; return; }
     const { data: mem } = await sb.from('members').select('key, display_name');
     NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
     await load();

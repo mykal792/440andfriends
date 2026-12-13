@@ -347,3 +347,12 @@
 .pk-bl b{font-weight:400;font-size:13px}.pk-bl small{font:400 11px/1 var(--M);opacity:.75}
 .pk-sto.eq.bl .pk-own{height:44px}
 @media (max-width:600px){.pk-sto.eq.bl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Live table | Practice switch (practice = ?practice, computer players, play chips) */
+.pk-modew{margin-top:12px}
+.pk-modew:empty{display:none}
+.pk-mode{display:inline-flex}
+.pk-sto.eq.r{grid-template-columns:repeat(5,minmax(0,1fr));max-width:420px}
+.pk-pb.pr .pk-b:disabled{opacity:.4;cursor:default}
+/* computer players' robot face (practice) sizes like a face */
+.pk-face .pk-bot{width:100%;height:100%;display:block;border-radius:50%}
+.pk-lp .pk-bot{width:34px;height:34px;flex:none}

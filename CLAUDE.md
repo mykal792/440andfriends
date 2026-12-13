@@ -702,6 +702,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Blinds (migration 052, owner Dec 2026): set-up + Table settings have a Blinds row: Smaller / Standard / Bigger (big blind =
   buy-in / 200, 100, 50; Standard = 100 big blinds deep) or any big blind up to a tenth of the buy-in (`poker_blinds`; small = half).
   poker_open takes bb_cents; poker_stakes keeps the table's depth when the buy-in changes.
+  Practice (owner, Dec 2026): a sliding Live table | Practice switch under the subtitle; Practice = /poker/?practice, you against 1-5
+  computer players ("Robo 1".."Robo 5", keys bot1-5, a robot face drawn in poker.js) with play chips, run entirely in the browser by
+  `src/lib/poker-practice.js` (the 048-052 engine written again in JS: deal, blinds, side pots, Omaha pot limit, the draw, scoring; it
+  hands poker.js the poker_load shape, rpc() calls go to it). No database, no bank, no stats kept; open to anyone, even logged out.
+  Robots think 0.7-1.8 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
+  Start over in the plan row; "This session" board replaces The money. Keep it in step when the SQL engine's rules change.
   The bank (migration 051, owner Dec 2026): the commish is the banker. Guys Venmo him up front, then Bank > Add (`poker_add`; counts
   at once, he ticks it off with "Got it" = poker_add_ok, or Remove = poker_undo; he can add for anyone, e.g. cash). Bank = adds -
   payouts - buy-ins + cash-outs (`poker_bal`; poker_buyins.bank, rows from before the bank were set false). Sitting down, set-up
