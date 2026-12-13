@@ -12,6 +12,7 @@ import * as snd from './poker-sound.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
+const DATA = root.dataset.data || '';   // the 440-data site (NFL player library)
 const TID = +root.dataset.table || 1;
 const $ = (s) => root.querySelector(s);
 const stage = $('#pkStage'), bar = $('#pkBar'), lbBox = $('#pkLb');
@@ -40,7 +41,25 @@ const nm = (k) => NAMES[k] || cap(k);
 // a computer player's face: a little robot on the usual gray circle
 const ROBOT = '<svg class="pk-bot" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><path d="M50 16v10" stroke="#333" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="14" r="5" fill="#8aebc1"/><rect x="24" y="28" width="52" height="44" rx="12" fill="#333"/><circle cx="39" cy="47" r="7" fill="#8aebc1"/><circle cx="61" cy="47" r="7" fill="#8aebc1"/><rect x="38" y="60" width="24" height="5" rx="2.5" fill="#bababa"/><rect x="17" y="42" width="7" height="14" rx="3" fill="#333"/><rect x="76" y="42" width="7" height="14" rx="3" fill="#333"/><path d="M34 72h32v10a16 16 0 0 1-32 0z" fill="#333"/></svg>';
 const vCls = (k) => { const v = V.people[k]; return v?.talk && !v.muted ? ' vt' : ''; };   // voice shows on a seat only as the talking ring
-const face = (k) => isBot(k) ? ROBOT : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
+let BOTFACE = {};        // practice: bot key -> NFL player library file (440-data nfl-players/)
+const face = (k) => isBot(k)
+  ? (BOTFACE[k] ? `<span class="pk-nfl"><img src="${DATA}nfl-players/${esc(BOTFACE[k])}" alt="" draggable="false"></span>` : ROBOT)
+  : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
+// pick the practice table's NFL players once per tab (kept in sessionStorage so a reload keeps the same faces)
+async function pickBots(keys) {
+  let pick = null;
+  try { pick = JSON.parse(sessionStorage.getItem('pk-bots') || 'null'); } catch (e) {}
+  if (!pick || keys.some((k) => !pick[k])) {
+    try {
+      const lib = await (await fetch(`${DATA}nfl-players/players.json`)).json();
+      const all = Object.values(lib.players || {}).filter((x) => x.file && x.name);
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      pick = {}; keys.forEach((k, i) => { if (all[i]) pick[k] = { name: all[i].name, file: all[i].file }; });
+      sessionStorage.setItem('pk-bots', JSON.stringify(pick));
+    } catch (e) { return; }
+  }
+  keys.forEach((k) => { const x = pick[k]; if (!x) return; BOTFACE[k] = x.file; NAMES[k] = x.name.split(/\s+/).slice(1).join(' ') || x.name; });
+}
 
 function toast(t) {
   const e = $('#pkToast'); e.textContent = t; e.classList.add('on');
@@ -128,10 +147,10 @@ function seatHtml(s, p, h) {
     : p?.last ? `<span class="pk-tag pk-d ${p.last === 'fold' ? 'fold' : ''} ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';
   const hn = h?.street === 'done' && h.result?.showdown && p && !p.folded && p.hand ? `<span class="pk-hn">${esc(p.hand)}</span>` : '';
   return `<div class="pk-who ${mine ? 'me' : ''}">
-      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>
+      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? '<span class="pk-db pk-d" title="Dealer">D</span>' : ''}
       ${cards}
     </div>
-    <div class="pk-plate"><b>${esc(nm(s.key))}</b><span>${s.away && !p ? 'Away' : s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span></div>
+    <div class="pk-plate"><b>${esc(nm(s.key))}</b>${mine ? '' : `<span>${s.away && !p ? 'Away' : s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span>`}</div>
     ${tag}${hn}`;
 }
 
@@ -173,8 +192,8 @@ function draw() {
     betEl.hidden = !b;
   }
   // dealer button: between the seat and its bet, a little to the side
-  const d = $('#pkDealer');
-  if (h) {
+  const d = $('#pkDealer');   // the dealer now wears a gold D on his face (seatHtml); the loose button stays hidden
+  if (false) {
     const c = pos((h.button + 0.32) % N, N, rot, 0.78);
     d.style.left = c.x + '%'; d.style.top = c.y + '%'; d.hidden = false;
   } else d.hidden = true;
@@ -265,7 +284,8 @@ function drawBar() {
     if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
     main = `<div class="pk-wait">${line}</div><div class="pk-acts sm">${btns.join('')}</div>`;
   }
-  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}">${hole}<div class="pk-move">${main}</div></div>`;
+  const stk = `<div class="pk-stk pk-d"><span>Your stack</span><b>${m.stack > 0 ? usd(m.stack) : (p?.all_in ? 'All in' : '$0')}</b></div>`;
+  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}">${stk}${hole}<div class="pk-move">${main}</div></div>`;
 }
 
 // ---------------------------------------------------------------- clock ring + timers
@@ -762,6 +782,7 @@ async function boot() {
     const [{ createPractice, BOT_NAMES }, m] = await Promise.all([import('./poker-practice.js'), currentMember().catch(() => null)]);
     ME = m?.key || 'you';
     NAMES = { you: 'You', ...BOT_NAMES };
+    await pickBots(Object.keys(BOT_NAMES));
     if (m?.key) { try { const { data: mem } = await sb.from('members').select('key, display_name').eq('key', m.key); (mem || []).forEach((r) => { NAMES[r.key] = cap(r.display_name || r.key); }); } catch (e) {} }
     PR = createPractice(ME);
     load(); return;
