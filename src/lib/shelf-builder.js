@@ -116,7 +116,7 @@ const save = () => { try { localStorage.setItem(LS, JSON.stringify({ v: kit.vers
 const TOWER_W = 560;
 function fit() {
   const f = kit.case.front;
-  const col = stage.parentElement.clientWidth - (wide() ? 350 : 0);
+  const col = stage.parentElement.clientWidth - (!wide() ? 0 : matchMedia('(min-width:1100px)').matches ? 350 : 346);
   const vb = [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   svg.setAttribute('viewBox', vb.join(' '));
   const w = Math.min(col, TOWER_W);
@@ -352,6 +352,9 @@ const TABS = [['shelf', 'Shelves'], ['trophy', 'Trophies'], ['medal', 'Medals'],
 function drawTray() {
   if (!tabs.querySelector('button')) TABS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = n; b.onclick = () => { tab = k; drawTray(); }; tabs.appendChild(b); });
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+  // a narrow tray (or a device with wider letters): shrink the tab labels until they fit the switch
+  tabs.classList.remove('tight', 'tighter');
+  if (tabs.scrollWidth > tabs.clientWidth + 1) { tabs.classList.add('tight'); if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tighter'); }
   const on = tabs.querySelector('button.on'), th = tabs.querySelector('.thumb');
   if (on) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; }
   // Stuff has its own small categories (kit.subs; an item's `sub`, anything else = Random)
@@ -404,7 +407,8 @@ const over = (e, el) => { const r = el.getBoundingClientRect(); return e.clientX
 // over the shelf and not over the tray (on phones/iPad the pinned tray covers the bottom of the shelf)
 const inStage = (e) => over(e, stage) && !over(e, tray);
 const overBin = (e) => { if (bin.hidden) return false; const r = bin.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-const wide = () => matchMedia('(min-width:900px)').matches;
+// iPad (any way up) + desktop: tray beside the tower; phones: tray pinned under it
+const wide = () => matchMedia('(min-width:700px)').matches;
 
 // The lifted piece: a new piece from the tray rides under the finger at its real size until it is over the shelf,
 // where the snapped ghost takes over (so you see it leave the tray and land).
@@ -483,7 +487,8 @@ function pinnedTop() {
 }
 const edgeTop = pinnedTop;
 // iPad/desktop: the tray stays in view just under the pinned header while the tower scrolls
-function pinTray() { tray.style.top = wide() ? pinnedTop() + 12 + 'px' : ''; }
+// iPad/desktop: the tray rides along under the pinned header and runs down to the bottom of the screen
+function pinTray() { const w = wide(), top = pinnedTop() + 12; tray.style.top = w ? top + 'px' : ''; tray.style.maxHeight = w ? innerHeight - top - 16 + 'px' : ''; }
 function edgeScroll(e) {
   if (!edge) { edge = { top: edgeTop(), e }; requestAnimationFrame(edgeTick); }
   edge.e = e;

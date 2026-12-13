@@ -655,7 +655,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Items stand `rules.seat` above a shelf's top (on its dark edge). A soft Web Audio pop when a piece lands (`pop2`), a tiny click for lights.
   Building view = the center tower on every screen (`fit`, up to TOWER_W 560px wide on iPad/desktop; the full room is for the
   profiles); the page scrolls, a drag held near the top (under the pinned header, `pinnedTop`) or bottom (above the tray) scrolls it
-  (`edgeScroll`); iPad/desktop tray stays pinned under the header (`pinTray`). Piece ids are prefixed per file (sk-<piece>-): one
+  (`edgeScroll`); From 700px (iPad any way up + desktop) the tray sits beside the tower, pinned under the header and as tall as the
+  screen allows (`pinTray`); iPad portrait: tower hard left, tray takes the rest (min 330px); tab labels shrink if they'd overflow (`tight`). Piece ids are prefixed per file (sk-<piece>-): one
   shared sk- prefix let an item's gradient paint the back's cabinet glass red.
   A shelf's light can come off: shelf tap menu Remove light / Add light (`s.noLight`; its shadow stays). On another item's flat top
   a piece may hang over the edge as long as its middle is on the top (`span()`), so any book stacks on any book, offset.

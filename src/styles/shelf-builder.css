@@ -25,6 +25,10 @@
 .sk-sw[aria-checked="true"] .sk-sw-t i{transform:translateX(18px);background:var(--mint)}
 
 .sk-main{display:grid;grid-template-columns:auto 330px;justify-content:center;gap:20px;align-items:start}
+/* iPad/desktop: the tray is a column as tall as the screen allows; its tiles scroll inside it */
+@media (min-width:700px){.sk-tray{display:flex;flex-direction:column}.sk-tray>.sk-seg,.sk-tray>.sk-subs{flex:none}.sk-tray .sk-tiles{flex:1 1 auto;min-height:0;max-height:none}}
+/* iPad portrait: tower hard left (page margin only), tray takes the rest */
+@media (min-width:700px) and (max-width:1099px){.sk-main{grid-template-columns:auto minmax(330px,1fr);justify-content:stretch;gap:16px}.sk-stage{justify-self:start}.sk-seg button{padding:8px calc(4px - .03em) 8px 4px;font-size:10px}.sk-seg{gap:0}}
 .sk-stage{justify-self:center;max-width:100%;position:relative;border-radius:14px;overflow:hidden;background:#262626;user-select:none;-webkit-user-select:none}
 .sk-stage svg{display:block}
 .sk-load{color:#bbb;padding:120px 20px;text-align:center}
@@ -83,7 +87,7 @@
 .sk-pop .sk-yr:focus{outline:none;border-color:#8aebc1}
 
 /* iPad portrait and phones: tray under the shelf, pinned to the bottom of the screen */
-@media (max-width:899px){
+@media (max-width:699px){
   .sk-main{grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:12px}
   .sk-tray{position:sticky;top:auto;bottom:0;z-index:5;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px}
   .sk-seg{width:max-content;max-width:100%;margin:0 auto 10px;gap:6px}
@@ -110,3 +114,6 @@
 .sk-lift.gone{opacity:0}
 .sk-lift .bar{border-radius:3px;background:#5a595c;box-shadow:0 0 0 2px #201d1e}
 @media (max-width:600px){.sk-pop{gap:4px;padding:4px}.sk-pop button{padding:8px calc(9px - .04em) 8px 9px}.sk-pop .sk-yr{width:54px}}
+
+.sk-seg.tight button{font-size:9.5px;letter-spacing:.01em;padding-left:3px;padding-right:3px}
+.sk-seg.tighter button{font-size:8.5px}
