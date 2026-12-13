@@ -650,7 +650,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the piece rides under the finger at real size (`liftOn`, a fixed .sk-lift) until it's over the shelf (not the pinned tray), then the
   snapped ghost takes over. Shadow + light layers are pointer-events none (they covered wall items).
   Layers back > wall > shadow > light > frame side lines (kit case.sideLines) > shelf > light tap areas > item > medals > rest of the frame.
-  Lights: the switch or a tap on any light (crown strip, under a shelf, the side shelves' lights = kit case.lightIds.on, class sk-lt) flips them all.
+  Lights: each light on its own: a tap flips that one (crown strip, under a shelf, each side shelf's light = kit case.lightIds.on[i]
+  with tap area case.sideStrips[i]); `S.dark` = ids that are off; the switch turns all off (or all on when every one is off).
+  Items stand `rules.seat` above a shelf's top (on its dark edge). A soft Web Audio pop when a piece lands (`pop2`), a tiny click for lights.
+  Stuff tab: a row of category chips (kit `subs`, item `sub`; All first; wraps on desktop, scrolls sideways on iPad/phone).
   Blank trophies/medals (kit `label` + `many`): placing one opens its tap menu with a Year box; the year is drawn as Rotundo text on
   the plate / medal (p.label), squeezed if wider than `max`. Saved per device (localStorage `shelf-lab`), Undo + Reset.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.

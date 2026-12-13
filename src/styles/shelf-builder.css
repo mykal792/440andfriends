@@ -37,6 +37,13 @@
 .sk-seg button.on{color:#fff}
 @media (hover:hover){.sk-seg button:not(.on):hover{background:var(--tint)}}
 
+/* Stuff's small categories: one row of chips, scrolls sideways when tight */
+.sk-subs{display:flex;flex-wrap:wrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 10px;padding:1px 2px}
+.sk-subs::-webkit-scrollbar{display:none}
+.sk-subs[hidden]{display:none}
+.sk-subs button{flex:none;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:7px calc(10px - .03em) 7px 10px;font-size:10px;line-height:1;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.sk-subs button.on{background:var(--ink);color:#fff}
+@media (hover:hover){.sk-subs button:not(.on):hover{background:var(--tint)}}
 .sk-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(62vh,640px);overflow:auto;padding:2px}
 .sk-tile{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px 6px;cursor:grab;touch-action:pan-y;transition:box-shadow .15s}
 .sk-tile img{flex:1;width:100%;min-height:0;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
@@ -68,7 +75,7 @@
 .sk-svg .sk-ring.bad{stroke:var(--bad)}
 .sk-svg .sk-grip{pointer-events:none}
 /* lights off: the case's side-shelf glows go out, their strips go gray */
-.sk-svg.off .sk-lt{display:none}
+.sk-svg .sk-lt.dark{display:none}
 .sk-lit{fill:transparent;cursor:pointer}
 .sk-svg.dragging .sk-lit{pointer-events:none}
 .sk-year{font-family:var(--R);letter-spacing:.02em;pointer-events:none}
@@ -81,6 +88,7 @@
   .sk-tray{position:sticky;top:auto;bottom:0;z-index:5;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px}
   .sk-seg{width:max-content;max-width:100%;margin:0 auto 10px;gap:6px}
   .sk-tile{touch-action:pan-x}
+  .sk-subs{flex-wrap:nowrap;justify-content:safe center}
   .sk-tiles{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:84px;grid-template-rows:84px;overflow-x:auto;overflow-y:hidden;max-height:none}
   .sk-bin{position:absolute;inset:10px;margin:0;display:flex;align-items:center;justify-content:center;background:#fff}
   .sk-bin.hot{background:var(--tint)}
