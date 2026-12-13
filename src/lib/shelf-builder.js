@@ -89,7 +89,7 @@ function read() {
   } catch { return null; }
 }
 // every light: the crown, one per shelf, the side shelves'
-const lightIds = (st) => ['crown', ...SIDE.map((_, i) => 'side' + i), ...st.shelves.map((s) => s.sid)];
+const lightIds = (st) => ['crown', ...SIDE.map((_, i) => 'side' + i), ...st.shelves.filter((s) => !s.noLight).map((s) => s.sid)];
 const lit = (id) => !S.dark.includes(id);
 function flipLight(id) { commit(() => { S.dark = lit(id) ? [...S.dark, id] : S.dark.filter((d) => d !== id); }); pop2(lit(id) ? 1 : 0); }
 function flipAll() { const any = lightIds(S).some(lit); commit(() => { S.dark = any ? lightIds(S) : []; }); pop2(any ? 0 : 1); }
@@ -176,10 +176,17 @@ function placeOf(st, p, depth = 0) {
   if (it.kind === 'hang') { const k = shelfBox(f.shelf); return { x, y: k.top - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
   return { x, y: f.y - (it.h - it.base), a: x + fo[0], b: x + fo[1], f };
 }
+// Where along a surface an item may stand (its x range). On a shelf / the base: the whole foot on it. On another item's
+// flat top (books, board games): it may hang over as long as its middle is on the top (balanced), inside the tower.
+function span(f, fo) {
+  if (!f.item) return [f.x0 - fo[0], f.x1 - fo[1]];
+  const m = (fo[0] + fo[1]) / 2;
+  return [Math.max(f.x0 - m, IN.x0 - fo[0]), Math.min(f.x1 - m, IN.x1 - fo[1])];
+}
 function itemOK(st, p, skip) {
   const it = ITEM[p.id], q = placeOf(st, p); if (!q) return false;
   if (it.kind === 'wall') return q.x >= IN.x0 - 0.5 && q.x + it.w <= IN.x1 + 0.5 && q.y >= IN.top - 0.5 && q.y + it.h <= IN.bottom + 0.5;
-  if (q.a < q.f.x0 - 0.5 || q.b > q.f.x1 + 0.5) return false;
+  { const [lo, hi] = span(q.f, ITEM[p.id].foot || [0, it.w]); if (q.x < lo - 0.5 || q.x > hi + 0.5) return false; }
   if (it.kind === 'hang') { if (q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2) return false; }
   else if (q.y < ceiling(st, q.a, q.b, q.f.y) + 1) return false;
   const allow = it.kind === 'hang' ? 0.06 : R.overlap;
@@ -228,7 +235,7 @@ function itemAt(p, x, y) {
   if (it.kind === 'hang') { const top = y; f = fs.filter((g) => g.shelf && shelfBox(g.shelf).bottom <= top + 18).sort((a, b) => shelfBox(b.shelf).bottom - shelfBox(a.shelf).bottom)[0]; }
   else { const bot = y + it.h - it.base; f = fs.filter((g) => g.y >= bot - 14).sort((a, b) => a.y - b.y)[0]; }
   if (!f) return null;
-  const lo = f.x0 - fo[0], hi = f.x1 - fo[1]; if (hi < lo) return null;
+  const [lo, hi] = span(f, fo); if (hi < lo) return null;
   const want = clamp(x, lo, hi);
   const allow = it.kind === 'hang' ? 0.06 : R.overlap;
   const cands = [want];
@@ -252,10 +259,10 @@ function drawShelf(s, into) {
   const t = T(s), dx = s.x - t.x0, dy = s.top - t.top;
   into.shadow.appendChild(use(s.type + '-shadow', t.shadow, dx, dy, { class: 'sk-shadow' }));
   const on = lit(s.sid);
-  into.light.appendChild(use(s.type + (on ? '-lightOn' : '-lightOff'), on ? t.lightOn : t.lightOff, dx, dy));
+  if (!s.noLight) into.light.appendChild(use(s.type + (on ? '-lightOn' : '-lightOff'), on ? t.lightOn : t.lightOff, dx, dy));
   const b = shelfBox(s);
   into.shelf.appendChild(el('g', { 'data-sid': s.sid }, [use(s.type + '-shelf', t.shelf, dx, dy), el('rect', { class: 'sk-hit', x: b.x0, y: b.top - 5, width: b.x1 - b.x0, height: b.bottom - b.top + 7 })]));
-  const o = t.lightOff; into.lit.appendChild(litHit(s.sid, o.x + dx, b.bottom + 2, o.w, 11));
+  const o = t.lightOff; if (!s.noLight) into.lit.appendChild(litHit(s.sid, o.x + dx, b.bottom + 2, o.w, 11));
 }
 // tap a light (the strip under a shelf, the crown, a side shelf's light) to flip just that one
 const litHit = (id, x, y, w, h) => el('rect', { class: 'sk-lit', 'data-light': id, x, y, width: w, height: h, rx: 3 });
@@ -315,7 +322,12 @@ function drawSel() {
     }
     btn('Forward', () => restack(sel.uid, 1)); btn('Back', () => restack(sel.uid, -1)); btn('Put away', () => putAway(sel.uid));
   }
-  else btn('Remove shelf', () => removeShelf(sel.sid));
+  else {
+    // a shelf's light can come off (and go back on): s.noLight
+    const s = S.shelves.find((o) => o.sid === sel.sid);
+    btn(s.noLight ? 'Add light' : 'Remove light', () => { const id = s.sid; commit(() => { const o = S.shelves.find((x) => x.sid === id); if (o.noLight) delete o.noLight; else o.noLight = true; }); pop2(1); });
+    btn('Remove shelf', () => removeShelf(sel.sid));
+  }
   btn('Done', () => select(null));
   pop.hidden = false;
   const hw = pop.offsetWidth / 2 + 4; pop.style.left = clamp(px, hw, Math.max(hw, r.width - hw)) + 'px';
