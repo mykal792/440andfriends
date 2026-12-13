@@ -674,6 +674,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the deck kept in poker_hands.board (never shown; reshuffles the muck if it runs out), timeout = stands pat). poker_best(game, hole,
   board) scores any game. How-to-play rules per game sit behind the (i), the table's game opens first. Owner, on blackjack: he wants
   to bet against friends, not a house (a rotating-banker version is the idea if it comes back).
+  Set-up + invites (migration 050): an empty table shows a "Set up the table" card under the felt (game, buy-in chips or any
+  amount, felt, card back; picks preview on the felt, local until "Sit down", which calls poker_open = set up + sit in one go;
+  the seats' Sit buttons hide until then). Game 'mixed' (league.js POKER.games `mix`) = Hold'em, Omaha, Draw in turn, each for one
+  trip of the deal (mix_i / mix_left on poker_tables, poker_start picks each hand's game). Under the stakes line: Next game
+  (poker_tables.next_at, any member sets/clears it with poker_schedule; hidden 3 h after) + Invite | Schedule a game buttons:
+  Invite = text to paste in the group chat (Copy; "Text it" = share sheet on phones; Calendar = .ics with a 30-minute alarm).
+  No emails or bell notices (owner: not yet). Owner (Dec 2026): buttons in a row are all the same size (.pk-acts = equal grid
+  columns) with room left and right; `.pk .pk-b` sets the size (`.pk button{font:inherit}` beat plain .pk-b).
+  Demo: ?demo=setup (empty table), ?demo=wait (sitting alone).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

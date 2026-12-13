@@ -31,8 +31,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <button class="pk-snd" id="pkSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
-      <p class="pk-sub">Poker night for the league: Hold'em, Omaha or 5-Card Draw.</p>
+      <p class="pk-sub">Poker night for the league: Hold'em, Omaha, 5-Card Draw or a mix.</p>
       <div class="pk-stakes" id="pkStakes"></div>
+      <div class="pk-plan" id="pkPlan"></div>
+      <div class="pk-planp" id="pkPlanP"></div>
       <div class="pk-how" id="pkHow" hidden>
         <details class="pk-rule" data-rule="holdem">
           <summary class="pk-d">How to play Hold'em</summary>
@@ -60,13 +62,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <li>One more round of betting, then the best five-card hand wins.</li>
           </ul>
         </details>
+        <details class="pk-rule" data-rule="mixed">
+          <summary class="pk-d">Mixed games</summary>
+          <ul>
+            <li>The table switches games as it goes: Hold'em, then Omaha, then 5-Card Draw, then back to Hold'em.</li>
+            <li>Each game lasts one trip of the deal around the table (one hand per guy sitting in), so everybody deals each game once.</li>
+            <li>The game for the hand in play shows on the table, and the rules for each are above.</li>
+          </ul>
+        </details>
         <details class="pk-rule" open>
           <summary class="pk-d">The table</summary>
           <ul>
-            <li>Tap an empty seat to sit down with the buy-in. Hands start on their own when two or more guys are sitting in.</li>
+            <li>The first guy in sets up the table: the game, the buy-in, the table color and the card backs. Everyone after him taps an empty seat to sit down with that buy-in. Hands start on their own when two or more guys are sitting in.</li>
+            <li>Invite copies a message to paste in the group text, with the link. Schedule a game puts the next poker night on this page and in the invite; Add to calendar sets a reminder on your phone. No emails.</li>
             <li>Chips count as dollars so you can settle up after (Venmo, cash). The site never takes money: it only keeps score.</li>
             <li>Out of chips? Rebuy for another buy-in. Standing up cashes out what's in front of you.</li>
-            <li>Table settings: the game, buy-in, table color and card backs (the commish any time; anyone while the table is empty). Blinds are 1/200 and 1/100 of the buy-in, so $20 plays $0.10/$0.20. A change starts with the next hand.</li>
+            <li>Once guys are sitting, only the commish can change those (Table settings). Blinds are 1/200 and 1/100 of the buy-in, so $20 plays $0.10/$0.20. A change starts with the next hand.</li>
             <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
             <li>Your cards are dealt by the site's server: nobody else can see them until a showdown.</li>
             <li>The money board shows each night (8 AM to 8 AM Eastern) and all time, plus who pays whom to settle up.</li>

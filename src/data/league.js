@@ -95,11 +95,13 @@ export const POKER = {
   on: true,
   tableId: 1,
   name: "Hold'em",
-  // games a table can play (Table settings > Game); the database knows these keys (migration 049)
+  // games a table can play (set-up card / Table settings > Game); the database knows these keys (migrations 049, 050)
   games: [
     { key: 'holdem', name: "Hold'em" },
     { key: 'omaha', name: 'Omaha' },
     { key: 'draw', name: '5-Card Draw' },
+    // Mixed (migration 050): the three above in turn, each for one trip of the deal around the table
+    { key: 'mixed', name: 'Mixed', mix: ['holdem', 'omaha', 'draw'] },
   ],
   // table colors to pick from (Table settings on the page); the first is the default. felt2 = the lighter middle.
   felts: [
