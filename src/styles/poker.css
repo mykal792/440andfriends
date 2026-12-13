@@ -211,6 +211,23 @@
 .pk-sl input{flex:1;accent-color:var(--ink);height:28px}
 .pk-amt{min-width:72px;text-align:right;font-size:20px}
 
+/* ---- the bar on charcoal (owner, Dec 2026: the cards stand out more); buttons flipped to show on dark ---- */
+.pk-ctl{background:var(--ink);color:#fff}
+.pk-ctl .pk-wait,.pk-ctl .pk-left{color:#bababa}
+.pk-ctl .pk-mh,.pk-ctl .pk-your,.pk-ctl .pk-amt{color:#fff}
+.pk-ctl .pk-dot{background:var(--mint)}
+.pk .pk-ctl .pk-b{background:#fff;color:var(--ink)}
+.pk .pk-ctl .pk-b.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 3px #6f6f6c}
+.pk .pk-ctl .pk-b.mint{background:var(--mint);color:var(--ink)}
+.pk .pk-ctl .pk-chip{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c}
+.pk .pk-ctl .pk-chip.on{background:#fff;color:var(--ink);box-shadow:none}
+.pk-ctl .pk-sl input{accent-color:var(--mint)}
+.pk-ctl .pk-c{box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.pk-ctl .pk-x{background:var(--mint);color:var(--ink)}
+@media (hover:hover){.pk .pk-ctl .pk-b:hover,.pk .pk-ctl .pk-b.ghost:hover{background:var(--mint);color:var(--ink);box-shadow:none}
+  .pk .pk-ctl .pk-b.mint:hover{background:#fff;color:var(--ink)}
+  .pk .pk-ctl .pk-chip:not(.on):hover{background:rgba(138,235,193,.18)}}
+
 /* ---- the money ---- */
 .pk-lb{margin-top:44px}
 .pk-lh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}

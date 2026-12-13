@@ -682,6 +682,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Invite = text to paste in the group chat (Copy; "Text it" = share sheet on phones; Calendar = .ics with a 30-minute alarm).
   No emails or bell notices (owner: not yet). Owner (Dec 2026): buttons in a row are all the same size (.pk-acts = equal grid
   columns) with room left and right; `.pk .pk-b` sets the size (`.pk button{font:inherit}` beat plain .pk-b).
+  The bar under the table (.pk-ctl: your cards + moves) is charcoal so the cards stand out (owner): solid buttons white, ghost =
+  gray ring + white text, mint stays mint, raise chips outlined (picked = white).
   Demo: ?demo=setup (empty table), ?demo=wait (sitting alone).
   The bank (migration 051, owner Dec 2026): the commish is the banker. Guys Venmo him up front, then Bank > Add (`poker_add`; counts
   at once, he ticks it off with "Got it" = poker_add_ok, or Remove = poker_undo; he can add for anyone, e.g. cash). Bank = adds -
