@@ -685,6 +685,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The bar under the table (.pk-ctl: your cards + moves) is charcoal so the cards stand out (owner): solid buttons white, ghost =
   gray ring + white text, mint stays mint, raise chips outlined (picked = white).
   Demo: ?demo=setup (empty table), ?demo=wait (sitting alone).
+  Blinds (migration 052, owner Dec 2026): set-up + Table settings have a Blinds row: Smaller / Standard / Bigger (big blind =
+  buy-in / 200, 100, 50; Standard = 100 big blinds deep) or any big blind up to a tenth of the buy-in (`poker_blinds`; small = half).
+  poker_open takes bb_cents; poker_stakes keeps the table's depth when the buy-in changes.
   The bank (migration 051, owner Dec 2026): the commish is the banker. Guys Venmo him up front, then Bank > Add (`poker_add`; counts
   at once, he ticks it off with "Got it" = poker_add_ok, or Remove = poker_undo; he can add for anyone, e.g. cash). Bank = adds -
   payouts - buy-ins + cash-outs (`poker_bal`; poker_buyins.bank, rows from before the bank were set false). Sitting down, set-up

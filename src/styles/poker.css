@@ -341,3 +341,9 @@
   .pk-logo{top:72%;width:52%}
   .pk-pay{padding:12px 14px}
 }
+/* blinds row: Smaller / Standard / Bigger chips (name over the amounts) + any big blind */
+.pk-sto.eq.bl{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pk .pk-sto .pk-chip.pk-bl{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1}
+.pk-bl b{font-weight:400;font-size:13px}.pk-bl small{font:400 11px/1 var(--M);opacity:.75}
+.pk-sto.eq.bl .pk-own{height:44px}
+@media (max-width:600px){.pk-sto.eq.bl{grid-template-columns:repeat(2,minmax(0,1fr))}}
