@@ -432,3 +432,7 @@
   .pk-pw .pk-ff{width:32px;height:32px}.pk-pw b{font-size:15px}.pk-pw i{font-size:10.5px}.pk-pn{font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){.pk-fl.new{animation:none}.pk-pop{transition:opacity .2s}}
+
+/* folded: your cards stay under the table, faded (poker.js drawBar) */
+.pk-mine.fold .pk-c{opacity:.4}
+.pk-mine.fold .pk-mh{color:#bababa}

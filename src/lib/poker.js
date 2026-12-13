@@ -272,9 +272,10 @@ function drawBar() {
   }
   const drawing = myTurn() && h.street === 'draw';
   if (!drawing) DISCARD = new Set();
-  const hole = p && !p.folded && p.cards ? `<div class="pk-mine n${p.cards.length}"><div class="pk-mc">${p.cards.map((c, i) => drawing
+  // folded: your cards stay, faded, for the rest of the hand, with what you would have had (owner; the big sites do the same)
+  const hole = p && p.cards ? `<div class="pk-mine n${p.cards.length}${p.folded ? ' fold' : ''}"><div class="pk-mc">${p.cards.map((c, i) => drawing
       ? `<button class="pk-pick ${DISCARD.has(i) ? 'on' : ''}" data-dc="${i}" aria-pressed="${DISCARD.has(i)}" aria-label="Throw away card ${i + 1}">${card(c, 'lg')}<span class="pk-x pk-d">Toss</span></button>`
-      : card(c, 'lg')).join('')}</div>${p.hand ? `<span class="pk-mh">${esc(p.hand)}</span>` : ''}</div>` : '';
+      : card(c, 'lg')).join('')}</div>${p.folded ? `<span class="pk-mh">${p.hand ? `Folded · would have ${esc(p.hand.charAt(0).toLowerCase() + p.hand.slice(1))}` : 'Folded'}</span>` : p.hand ? `<span class="pk-mh">${esc(p.hand)}</span>` : ''}</div>` : '';
   let main = '';
   if (drawing) {
     const k = DISCARD.size;

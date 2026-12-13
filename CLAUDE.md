@@ -749,6 +749,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Phone sound (owner couldn't hear any): poker-sound.js wakes the audio on EVERY tap until it runs (iPhone stops it on lock / leaving the
   tab), plays a silent blip inside the tap (iOS), sets navigator.audioSession 'playback' (heard with the silent switch on, iOS 17+), runs
   louder through a limiter, check = higher knocks (phones can't play 150 Hz), your own win adds a cash-register ka-ching.
+  Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
+  (poker_load already sends your own cards + hand name after a fold).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
