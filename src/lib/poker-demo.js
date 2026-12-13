@@ -1,0 +1,48 @@
+// /poker/?demo: a made-up hand so the table can be seen without logging in (and before migration 048
+// runs). ?demo = your turn on the flop, ?demo=raise = the raise panel open, ?demo=done = a showdown,
+// ?demo=watch = not sitting. Nothing here talks to the database.
+export const ME = 'schilling';
+export const NAMES = {};
+const T = { id: 1, name: 'The 440 Room', sb: 5, bb: 10, buy_in: 1000, seats: 10, turn_s: 30, ver: 1 };
+const SEATS = [
+  ['coyne', 0, 1460], ['greg', 1, 820], ['hayden', 2, 2210], ['scarpitti', 4, 640], ['schilling', 5, 930],
+  ['gangus', 6, 1105], ['garrett', 8, 0], ['scotty', 9, 1290],
+];
+export function state(kind) {
+  const now = new Date();
+  const dl = new Date(now.getTime() + 21000).toISOString();
+  const seats = SEATS.map(([key, seat, stack]) => ({ seat, key, stack, away: key === 'garrett', leaving: false }));
+  const pl = (key, seat, bet, total, o = {}) => ({ seat, key, bet, total, folded: false, all_in: false, last: null, won: 0, cards: null, hand: null, ...o });
+  let hand = {
+    id: 7, n: 7, street: 'flop', button: 2, sb: 4, bb: 5, cur_bet: 60, min_raise: 60, to_act: 5, deadline: dl, result: null,
+    board: ['Kh', '9d', '4c'], pot: 230,
+    players: [
+      pl('coyne', 0, 0, 20, { folded: true, last: 'fold' }),
+      pl('greg', 1, 60, 80, { last: 'bet 60' }),
+      pl('hayden', 2, 60, 80, { last: 'call 60' }),
+      pl('scarpitti', 4, 0, 20, { folded: true, last: 'fold' }),
+      pl('schilling', 5, 0, 20, { cards: ['Ks', 'Qs'], hand: 'Pair of kings' }),
+      pl('gangus', 6, 0, 10, { folded: true, last: 'fold' }),
+      pl('scotty', 9, 0, 0, { }),
+    ],
+  };
+  hand.players = hand.players.filter((p) => p.key !== 'scotty');
+  if (kind === 'done') {
+    hand = { ...hand, street: 'done', to_act: null, deadline: new Date(now.getTime() + 5000).toISOString(), board: ['Kh', '9d', '4c', 'Qd', '2s'],
+      result: { pot: 640, showdown: true, winners: [{ seat: 5, key: 'schilling', amt: 640, hand: 'Two pair, kings and queens' }] },
+      players: hand.players.map((p) => p.key === 'greg' ? { ...p, bet: 0, total: 310, last: 'call 230', cards: ['Ad', 'Kd'], hand: 'Pair of kings' }
+        : p.key === 'hayden' ? { ...p, bet: 0, total: 80, folded: true, last: 'fold' }
+        : p.key === 'schilling' ? { ...p, bet: 0, total: 310, last: 'raise to 230', won: 640, hand: 'Two pair, kings and queens' } : { ...p, bet: 0 }) };
+    seats.find((s) => s.key === 'schilling').stack = 1260;
+  }
+  if (kind === 'watch') return { now: now.toISOString(), me: null, table: T, seats: seats.filter((s) => s.key !== 'schilling'), hand: { ...hand, to_act: 1, players: hand.players.filter((p) => p.key !== 'schilling').map((p) => ({ ...p, cards: null, hand: null })) }, stats: STATS };
+  return { now: now.toISOString(), me: ME, table: T, seats, hand, stats: STATS, raise: kind === 'raise' };
+}
+const STATS = [
+  { key: 'hayden', hands: 212, won: 41, net: 3420, best: 2210 },
+  { key: 'schilling', hands: 198, won: 37, net: 1180, best: 1640 },
+  { key: 'coyne', hands: 187, won: 30, net: 460, best: 980 },
+  { key: 'greg', hands: 160, won: 24, net: -380, best: 1210 },
+  { key: 'scarpitti', hands: 201, won: 29, net: -1290, best: 870 },
+  { key: 'gangus', hands: 143, won: 18, net: -2100, best: 760 },
+];

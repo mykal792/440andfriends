@@ -1,0 +1,38 @@
+---
+// Texas Hold'em: a live table for the league, play chips only. Not in the menu yet.
+// The game runs in Supabase (migration 048: deals, bets, side pots, hand ranking); this page
+// draws it (src/lib/poker.js) and sends moves. /poker/?demo shows a made-up hand, no log in needed.
+import Base from '../layouts/Base.astro';
+import { POKER } from '../data/league.js';
+import { I_MARK } from '../lib/info-mark.js';
+import '../styles/poker.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title={POKER.name}>
+  <div class="pk" id="pk" data-base={base} data-table={POKER.tableId}>
+    <div class="pk-top">
+      <div class="pk-tt">
+        <h1 class="pk-d">Hold'em</h1>
+        <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
+      </div>
+      <p class="pk-sub">No-limit Texas Hold'em. Play chips only, for bragging rights.</p>
+      <div class="pk-how" id="pkHow" hidden>
+        <ul>
+          <li>Tap an empty seat to sit down with the table's buy-in. Hands start on their own when two or more guys are sitting in.</li>
+          <li>Play chips only. There's no money in this and nothing to cash out. Out of chips? Rebuy for free.</li>
+          <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
+          <li>Your two cards are dealt by the site's server: nobody else can see them until a showdown.</li>
+          <li>Chip leaders count every hand you play: chips won minus chips put in.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>
+    <div class="pk-bar" id="pkBar"></div>
+    <section class="pk-lb" id="pkLb"></section>
+    <div class="pk-toast" id="pkToast" role="status"></div>
+  </div>
+</Base>
+
+<script>
+import '../lib/poker.js';
+</script>
