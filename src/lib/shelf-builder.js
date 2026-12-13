@@ -21,6 +21,10 @@
 //   Screens  an item with `screen` in the kit (TVs, frames later: a path `d` or a box x/y/w/h in its file's units) takes a
 //            photo or GIF behind its glass: tap it > Add photo. The picture fills the screen (cover) under the item's own
 //            drawing, so the glare sits on top. Lab: the file is kept in this browser (IndexedDB 'shelf-lab', p.photo = its id).
+//   Earned!  a win he hasn't seen yet (not in seen list) pops up one at a time: the piece zooms in over turning rays, a line
+//            ("Congratulations on winning the 2025 championship"), Place on shelf (first open spot, top shelf down) or Later
+//            (it waits in the tray). First open of a member marks everything he has as seen. Lab: localStorage
+//            'shelf-lab-seen:<key>' + a "Test a win" button that replays his newest; on profiles the seen list goes on his account.
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
@@ -132,6 +136,82 @@ function load2() {
   if (bad.length) { const all = [...bad]; bad.forEach((u) => all.push(...deps(S, u))); S.items = S.items.filter((p) => !all.includes(p.uid)); }
   S.items = S.items.filter((p) => ITEM[p.id]);
   if (svg) { render(); drawTray(); }
+  newWins();
+}
+
+// ---------- "You earned it" ----------
+const seenKey = () => LS + '-seen:' + who;
+const getSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey()) || 'null'); } catch { return null; } };
+const setSeen = (a) => { try { localStorage.setItem(seenKey(), JSON.stringify(a)); } catch {} };
+const markSeen = (id) => { const a = getSeen() || []; if (!a.includes(id)) setSeen([...a, id]); };
+let earnQ = [];
+function newWins() {
+  earnQ = []; earnEl?.remove(); earnEl = null;
+  const seen = getSeen();
+  if (!seen) { setSeen(MINE.map((it) => it.id)); return; }   // first visit: what he already has isn't news
+  earnQ = MINE.filter((it) => !seen.includes(it.id)).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
+  showWin();
+}
+const yearIn = (it) => +(it.year || (it.id.match(/(\d{4})$/) || [])[1] || 0);
+const KIND = (it) => { const k = Object.keys(BLANK).find((x) => BLANK[x] === (it.of || it.id.replace(/-\d{4}$/, '')) ); return it.id.startsWith('champ-trophy') ? '1st' : k; };
+function winLine(it) {
+  const y = yearIn(it), k = KIND(it);
+  if (k === '1st') return ['Champion!', `Congratulations on winning the ${y} championship.`];
+  if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
+  if (k === '3rd') return ['Third place', `You took bronze in ${y}.`];
+  if (k === 'dk') return ['DraftKings champ', `You won the ${y} DraftKings Challenge.`];
+  if (k) return ['New Big Dot', `Top ${k} of ${y}. Your Big Dot medal is in.`];
+  return ['You earned it', it.name];
+}
+let earnEl = null;
+function showWin() {
+  const it = earnQ.shift(); if (!it) return;
+  const [h, line] = winLine(it);
+  earnEl = document.createElement('div'); earnEl.className = 'sk-earn'; earnEl.setAttribute('role', 'dialog'); earnEl.setAttribute('aria-modal', 'true'); earnEl.setAttribute('aria-label', h);
+  const r = Math.min(150 / it.h, 210 / it.w), w = Math.round(it.w * r), hh = Math.round(it.h * r);   // shown big: 150px tall, never over 210 wide
+  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art"><i class="rays"></i><i class="glow"></i><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><div class="pc" style="width:${w}px;height:${hh}px">${pic(it)}</div></div>`
+    + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b"><button class="sk-btn sk-d" data-a="place">Place on shelf</button><button class="sk-btn ghost sk-d" data-a="later">Later</button></div></div>`;
+  root.appendChild(earnEl);   // inside the lab so its fonts (Rotundo) apply
+  requestAnimationFrame(() => earnEl?.classList.add('in'));
+  fanfare();
+  const done = (place) => {
+    markSeen(it.id);
+    const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
+    if (place) placeWin(it); else { tab = it.cat; drawTray(); say('It\'s waiting in your tray', 1800); }
+    setTimeout(showWin, place ? 900 : 300);
+  };
+  earnEl.querySelector('[data-a=place]').onclick = () => done(true);
+  earnEl.querySelector('[data-a=later]').onclick = () => done(false);
+  earnEl.querySelector('[data-a=place]').focus({ preventScroll: true });
+}
+// the first open spot, top shelf down, left to right (medals hang under a shelf; anything else stands on one, then the base)
+function placeWin(it) {
+  if (S.items.some((p) => p.id === it.id)) return;
+  const p = { uid: 'new', id: it.id };
+  const shelves = S.shelves.slice().sort((a, b) => a.top - b.top);
+  let q = null;
+  if (it.kind === 'hang') for (const s of shelves) { const b = shelfBox(s); for (let x = Math.max(b.x0, IN.x0); !q && x <= Math.min(b.x1, IN.x1) - it.w; x += 3) { const t = itemAt(p, x, b.bottom - 2); if (t && t.on === s.sid) q = t; } if (q) break; }
+  else for (const f of [...shelves.map(shelfSurf), BASE()]) { for (let x = f.x0; !q && x <= f.x1 - it.w; x += 3) { const t = itemAt(p, x, f.y - it.h + (it.base || 0)); if (t && t.on === f.id) q = t; } if (q) break; }
+  tab = it.cat; armed = null;
+  if (!q) { drawTray(); say('No room on the shelf yet. It\'s waiting in your tray', 2600); return; }
+  const nw = { ...q, uid: uid() };
+  commit(() => S.items.push(nw)); pop2(); select({ uid: nw.uid });
+  const g = L.item.querySelector(`[data-uid="${nw.uid}"]`) || L.hang.querySelector(`[data-uid="${nw.uid}"]`);
+  g?.classList.add('sk-new');
+  const m = svg.getScreenCTM(), b = boxOf({ uid: nw.uid });
+  if (b) { const y = (b.y + b.h / 2) * m.d + m.f; if (y < pinnedTop() + 40 || y > innerHeight - 120) scrollBy({ top: y - innerHeight / 2, behavior: 'smooth' }); }
+}
+// a short rising chime (Web Audio, no file)
+function fanfare() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t0 = AC.currentTime + 0.12 + i * 0.09, o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i === 3 ? 0.6 : 0.22));
+      o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.65);
+    });
+  } catch {}
 }
 
 // the side shelves' lights start off (owner); the switch or a tap turns them on
@@ -691,6 +771,14 @@ function wire() {
   $('skLights').onclick = flipAll;
   $('skUndo').onclick = () => { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; pop.hidden = true; save(); render(); drawTray(); };
   $('skReset').onclick = () => commit(() => { S = fresh(); });
+  // lab only: replay his newest win as if it were new (it comes out of the layout first so Place on shelf has something to do)
+  $('skWin').onclick = () => {
+    const it = MINE.slice().sort((a, b) => yearIn(b) - yearIn(a))[0];
+    if (!it) return say('Nothing won yet for this member', 1800);
+    const p = S.items.find((o) => o.id === it.id); if (p) { const d = deps(S, p.uid); S.items = S.items.filter((o) => o !== p && !d.includes(o.uid)); save(); render(); drawTray(); }
+    earnQ = [it]; showWin();
+  };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && earnEl) earnEl.querySelector('[data-a=later]').click(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
   addEventListener('resize', () => { if (document.activeElement?.classList.contains('sk-yr')) return; fit(); pinTray(); if (sel) render(); drawTray(); });
 }

@@ -670,6 +670,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Screens (kit `screen`: the retro TV + the Widescreen TV, frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
   GIF (animates) or WebP fills the glass (cover) under the item's drawing, so the glare stays on top. Lab: the file is kept in IndexedDB
   ('shelf-lab', p.photo = its id); on profiles it will need a Supabase upload instead.
+  Earned pop-up (owner): a win not in the member's seen list (lab: localStorage `shelf-lab-seen:<key>`; on profiles it goes on his
+  account) pops up one at a time on open (`newWins`/`showWin`): the piece zooms in over turning mint rays + a gold glow and sparkles,
+  a short Web Audio chime, a line per kind (`winLine`: "Congratulations on winning the 2025 championship"), Place on shelf (`placeWin`:
+  first open spot, top shelf down, left to right; medals hang under a shelf; no room = waits in the tray) or Later (tray). The first
+  open of a member marks everything he has as seen. Lab: "Test a win" replays his newest. Reduced motion = no zoom/spin.
+  Coming (owner): "Build it for me" or start blank on first open, from the owner's per-member artboards (one file, one artboard per
+  member on the blank shelf: layer "case", a layer per shelf named by type, every item a layer named by piece; same name = same piece;
+  all pieces shared by everyone, only trophies + medals are earned-only). The owner is also resending the items at the right scale.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — Hold'em (/poker/, owner calls it
   "Hold'em"; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
