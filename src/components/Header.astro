@@ -393,6 +393,7 @@ const text = (n) => {
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
+  if (n.kind === 'poker') return `<span class="s4-rpst">POKER</span>${who} ${esc(n.body)}`;   // "wants to cash out of poker. Venmo him $24.32." (migration 051)
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   if (n.kind === 'mention') return `${who} mentioned you${mentionPlace(n)}: “${esc(n.body)}”`;   // @name in a comment (migration 046)

@@ -377,10 +377,13 @@ function bankPanel() {
     <div class="pk-bt"><span class="pk-sl2 pk-d">Your bank</span><b class="pk-d">${usd(r.bal)}</b>${r.table ? `<span>+ ${usd(r.table)} at the table</span>` : ''}</div>
     <div class="pk-sr"><span class="pk-sl2 pk-d">Add money</span><div class="pk-sto eq a">${opts.map((c) => `<button class="pk-chip pk-d ${c === ADD ? 'on' : ''}" data-add="${c}">${usd(c)}</button>`).join('')}
       <label class="pk-own ${own ? 'on' : ''}">$<input id="pkAddOwn" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="Other" value="${own ? ADD / 100 : ''}" aria-label="Other amount, dollars"></label></div></div>
-    <p class="pk-fine">Venmo ${esc(nm(BANKER))} ${usd(ADD)} first, then tap Add. It counts right away; ${esc(nm(BANKER))} checks it off when it lands. Your winnings stay here for the next game, and ${esc(nm(BANKER))} can pay you out any time: just ask.</p>
-    <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="add">I sent it · Add ${usd(ADD)}</button></div>
-    ${mine.length ? `<div class="pk-mv">${mine.slice(0, 8).map((m) => `<div class="pk-mr"><span>${when(m.at)}</span><span>${m.kind === 'add' ? 'Added' : 'Paid out'}</span>
-        <b class="pk-d">${m.kind === 'add' ? '+' : '−'}${usd(m.amt)}</b>${m.kind === 'add' && !m.ok ? `<span class="pk-wt">Not in yet</span><button class="pk-lk" data-undo="${m.id}">Undo</button>` : '<span></span><span></span>'}</div>`).join('')}</div>` : ''}
+    <p class="pk-fine">Venmo ${esc(nm(BANKER))} ${usd(ADD)} first, then tap Add. It counts right away; ${esc(nm(BANKER))} checks it off when it lands. Your winnings stay here for the next game. Cash out sends ${esc(nm(BANKER))} a note to Venmo you what's in your bank.</p>
+    <div class="pk-acts"><button class="pk-b mint pk-d" data-x="add">Add ${usd(ADD)}</button>${r.ask
+      ? '<button class="pk-b ghost pk-d" data-x="askX">Never mind</button>'
+      : `<button class="pk-b ghost pk-d" data-x="ask" ${r.bal > 0 ? '' : 'disabled'}>Cash out ${usd(r.bal)}</button>`}</div>
+    ${r.ask ? `<p class="pk-ask"><span class="pk-dot"></span>You asked to cash out. ${esc(nm(BANKER))} will Venmo you ${usd(r.bal)}.</p>` : ''}
+    ${mine.length ? `<div class="pk-mv">${mine.slice(0, 8).map((m) => `<div class="pk-mr"><span>${when(m.at)}</span><span>${m.kind === 'add' ? 'Added' : m.kind === 'ask' ? 'Asked to cash out' : 'Paid out'}</span>
+        <b class="pk-d">${m.kind === 'add' ? '+' : m.kind === 'ask' ? '' : '−'}${usd(m.amt)}</b>${m.kind === 'add' && !m.ok ? `<span class="pk-wt">Not in yet</span><button class="pk-lk" data-undo="${m.id}">Undo</button>` : '<span></span><span></span>'}</div>`).join('')}</div>` : ''}
   </div>`;
 }
 function bankBoard() {
@@ -396,10 +399,13 @@ function bankBoard() {
   }).join('');
   const held = rows.reduce((t, r) => t + r.added - r.waiting - r.paid, 0), waiting = rows.reduce((t, r) => t + r.waiting, 0);
   const pend = IS_COMMISH ? (S.moves || []).filter((m) => m.kind === 'add' && !m.ok) : [];
+  const asks = IS_COMMISH ? rows.filter((r) => r.ask && r.bal > 0) : [];
   const keys = Object.keys(NAMES).sort((a, b) => nm(a).localeCompare(nm(b)));
   return `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">Nobody has money in the bank yet.</div>'}</div>
     <div class="pk-pay"><h3 class="pk-d">The banker: ${esc(nm(BANKER))}</h3>
       <p class="pk-held">Holding <b>${usd(held)}</b>${waiting ? ` · <span>${usd(waiting)} not in yet</span>` : ''}</p>
+      ${asks.length ? `<div class="pk-mv pk-asks">${asks.map((r) => `<div class="pk-mr k">${face(r.key)}<span><b>${esc(nm(r.key))}</b> wants to cash out</span><b class="pk-d">${usd(r.bal)}</b><span>${when(r.ask)}</span>
+          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent ${usd(r.bal)}</button></div></div>`).join('')}</div>` : ''}
       ${pend.length ? `<div class="pk-mv">${pend.map((m) => `<div class="pk-mr k">${face(m.key)}<span><b>${esc(nm(m.key))}</b> added</span><b class="pk-d">${usd(m.amt)}</b><span>${when(m.at)}</span>
           <div class="pk-acts"><button class="pk-b pk-d" data-ok="${m.id}">Got it</button><button class="pk-b ghost pk-d" data-undo="${m.id}">Remove</button></div></div>`).join('')}</div>` : ''}
       ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}">${esc(nm(k))}</option>`).join('')}</select>
@@ -554,6 +560,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
   if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
   if (t.dataset.pay) { PAYK = t.dataset.pay; lb(); return; }
+  if (t.dataset.payall) { rpc('poker_payout', { who: t.dataset.payall, cents: bankRow(t.dataset.payall).bal }, true); return; }
   if (t.dataset.ok) { rpc('poker_add_ok', { mid: +t.dataset.ok, on_off: true }, true); return; }
   if (t.dataset.undo) { rpc('poker_undo', { mid: +t.dataset.undo }, true); return; }
   if (setupMode() && (t.dataset.stake || t.dataset.felt || t.dataset.cback || t.dataset.game)) {
@@ -583,6 +590,7 @@ root.addEventListener('click', (e) => {
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); if (c > 0) rpc('poker_add', { cents: c, who: $('#pkAddWho').value }, true); return; }
   if (x === 'paid') { const c = Math.round(+($('#pkPayAmt')?.value || 0) * 100), k = PAYK; PAYK = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
   if (x === 'payX') { PAYK = null; lb(); return; }
+  if (x === 'ask' || x === 'askX') { rpc('poker_ask', { on_off: x === 'ask' }, true).then(() => { drawPlanPanel(); if (x === 'ask') toast(`Sent. ${nm(BANKER)} will Venmo you.`); }); return; }
   if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; drawPlan(); drawPlanPanel(); return; }
   if (x === 'copy') {
     const txt = inviteText();
@@ -641,6 +649,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 // ---------------------------------------------------------------- start
 async function boot() {
   setSound(SOUND);
+  if (location.hash === '#bank') { MV = 'bank'; PLAN = 'bank'; }
   if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
     if (S.raise) RAISE = 300;
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
@@ -652,6 +661,7 @@ async function boot() {
     const { data: mem } = await sb.from('members').select('key, display_name');
     NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
     await load();
+    if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) load(); }, 15000);      // in case Realtime drops

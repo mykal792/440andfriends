@@ -15,7 +15,7 @@ const BANK = [
   { key: 'schilling', bal: 6450, table: 930, added: 6000, waiting: 0, paid: 0 },
   { key: 'coyne', bal: 540, table: 1460, added: 2000, waiting: 0, paid: 0 },
   { key: 'greg', bal: 0, table: 820, added: 4000, waiting: 2000, paid: 0 },
-  { key: 'gangus', bal: 895, table: 1105, added: 2000, waiting: 0, paid: 0 },
+  { key: 'gangus', bal: 2432, table: 0, added: 2000, waiting: 0, paid: 0, ask: new Date(Date.now() - 36e5).toISOString() },
   { key: 'scarpitti', bal: 1360, table: 640, added: 2000, waiting: 0, paid: 0 },
   { key: 'garrett', bal: 0, table: 0, added: 2000, waiting: 0, paid: 0 },
 ];

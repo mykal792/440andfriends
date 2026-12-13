@@ -691,6 +691,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   table, added, waiting, paid per member) + `moves` (all for the commish, own for others). Money board: Tonight | All time | Bank
   (banker sees Pay out per row, the not-in-yet list, add-for-someone); the old Venmo Settle Up list is gone. Banker name =
   COMMISH (data-banker).
+  Cash out (owner): money stays in the bank until the guy taps Cash out (`poker_ask`, kind 'ask' row, no money moves); the
+  banker gets a bell notice kind 'poker' (bell only, link /poker/#bank) "wants to cash out of poker. Venmo him $X." and a
+  "wants to cash out" row with a Sent $X button (= poker_payout of the whole bank, which closes the ask and bells the guy
+  "paid you $X"). #bank opens the Bank tab + panel.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -1,13 +1,14 @@
 -- 051: the running bank. The commish is the banker: guys Venmo him up front and tap Add (poker_add; he ticks it
 -- off when it lands, poker_add_ok). Sitting down and rebuys take the buy-in out of your bank; standing up puts your
 -- stack back. Winnings stay in the bank for the next game. He pays banks out (poker_payout) at the end of the season
--- or when someone asks. The site never moves money; it keeps the books.
+-- or when someone asks: a guy taps Cash out (poker_ask), the banker gets a bell notice with the amount to send, and
+-- his payout closes the request. The site never moves money; it keeps the books.
 --   bank = adds - payouts - buy-ins + cash-outs   (poker_buyins rows with bank = true)
 
 create table if not exists public.poker_bank (
   id         bigint generated always as identity primary key,
   member_key text not null references public.members(key),
-  kind       text not null check (kind in ('add', 'payout')),
+  kind       text not null check (kind in ('add', 'payout', 'ask')),     -- ask = a cash-out request (no money moves)
   amt        int  not null check (amt > 0),
   at         timestamptz not null default now(),
   by_key     text,
@@ -33,7 +34,7 @@ end $$;
 
 create or replace function public.poker_bal(k text) returns int
 language sql stable security definer set search_path = public as $$
-  select (coalesce((select sum(case kind when 'add' then amt else -amt end) from public.poker_bank where member_key = k), 0)
+  select (coalesce((select sum(case kind when 'add' then amt else -amt end) from public.poker_bank where member_key = k and kind <> 'ask'), 0)
         + coalesce((select sum(case kind when 'cash' then amt else -amt end) from public.poker_buyins where member_key = k and bank), 0))::int
 $$;
 
@@ -111,6 +112,11 @@ begin
   if cents is null or cents <= 0 then raise exception 'Pick an amount.'; end if;
   if cents > b then raise exception 'Their bank only has %.', public.poker_usd(b); end if;
   insert into public.poker_bank (member_key, kind, amt, by_key, ok, ok_at) values (who, 'payout', cents, public.my_key(), true, now());
+  update public.poker_bank set ok = true, ok_at = now() where member_key = who and kind = 'ask' and not ok;     -- his request is done
+  if who <> public.my_key() then
+    insert into public.notifications (member_key, kind, actor, body, link, emailed_at)
+      values (who, 'poker', public.my_key(), 'paid you ' || public.poker_usd(cents) || ' from your poker bank.', '/poker/#bank', now());
+  end if;
   update public.poker_tables set ver = ver + 1;
 end $$;
 
@@ -152,7 +158,8 @@ language sql stable security definer set search_path = public as $$
                 'table', coalesce((select sum(stack) from public.poker_seats where member_key = k), 0),
                 'added', (select coalesce(sum(amt), 0) from public.poker_bank where member_key = k and kind = 'add'),
                 'waiting', (select coalesce(sum(amt), 0) from public.poker_bank where member_key = k and kind = 'add' and not ok),
-                'paid', (select coalesce(sum(amt), 0) from public.poker_bank where member_key = k and kind = 'payout')) order by k), '[]'::jsonb)
+                'paid', (select coalesce(sum(amt), 0) from public.poker_bank where member_key = k and kind = 'payout'),
+                'ask', (select max(at) from public.poker_bank where member_key = k and kind = 'ask' and not ok)) order by k), '[]'::jsonb)
               from (select distinct member_key k from public.poker_bank
                     union select member_key from public.poker_buyins where bank) ks),
     -- adds + payouts: the commish sees them all (to tick off), everyone else his own
@@ -165,8 +172,29 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 
+-- Cash out: a guy asks the banker for his bank (on / off). The banker gets a bell notice (no email) with the amount.
+create or replace function public.poker_ask(on_off boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare me text := public.my_key(); b int;
+begin
+  if me is null then raise exception 'Log in first.'; end if;
+  if not coalesce(on_off, true) then
+    delete from public.poker_bank where member_key = me and kind = 'ask' and not ok;
+  else
+    b := public.poker_bal(me);
+    if b <= 0 then raise exception 'Your bank is empty.'; end if;
+    if not exists (select 1 from public.poker_bank where member_key = me and kind = 'ask' and not ok) then
+      insert into public.poker_bank (member_key, kind, amt, by_key) values (me, 'ask', b, me);
+      insert into public.notifications (member_key, kind, actor, body, link, emailed_at)
+        select m.key, 'poker', me, 'wants to cash out of poker. Venmo him ' || public.poker_usd(b) || '.', '/poker/#bank', now()
+        from public.members m where m.is_commish and m.active and m.key <> me;
+    end if;
+  end if;
+  update public.poker_tables set ver = ver + 1;
+end $$;
+
 revoke execute on function public.poker_bal(text), public.poker_buy_check() from public, anon, authenticated;
 revoke execute on function public.poker_add(int, text), public.poker_add_ok(bigint, boolean), public.poker_undo(bigint),
-  public.poker_payout(text, int) from public, anon;
+  public.poker_payout(text, int), public.poker_ask(boolean) from public, anon;
 grant execute on function public.poker_add(int, text), public.poker_add_ok(bigint, boolean), public.poker_undo(bigint),
-  public.poker_payout(text, int) to authenticated;
+  public.poker_payout(text, int), public.poker_ask(boolean) to authenticated;
