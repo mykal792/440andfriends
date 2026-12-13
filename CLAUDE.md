@@ -653,6 +653,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Lights: each light on its own: a tap flips that one (crown strip, under a shelf, each side shelf's light = kit case.lightIds.on[i]
   with tap area case.sideStrips[i]); `S.dark` = ids that are off; the switch turns all off (or all on when every one is off).
   Items stand `rules.seat` above a shelf's top (on its dark edge). A soft Web Audio pop when a piece lands (`pop2`), a tiny click for lights.
+  Building view = the center tower on every screen (`fit`, up to TOWER_W 560px wide on iPad/desktop; the full room is for the
+  profiles); the page scrolls, a drag held near the top (under the pinned header, `pinnedTop`) or bottom (above the tray) scrolls it
+  (`edgeScroll`); iPad/desktop tray stays pinned under the header (`pinTray`). Piece ids are prefixed per file (sk-<piece>-): one
+  shared sk- prefix let an item's gradient paint the back's cabinet glass red.
   Stuff tab: a row of category chips (kit `subs`, item `sub`; All first; wraps on desktop, scrolls sideways on iPad/phone).
   Blank trophies/medals (kit `label` + `many`): placing one opens its tap menu with a Year box; the year is drawn as Rotundo text on
   the plate / medal (p.label), squeezed if wider than `max`. Saved per device (localStorage `shelf-lab`), Undo + Reset.

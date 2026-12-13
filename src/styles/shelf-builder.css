@@ -44,7 +44,7 @@
 .sk-subs button{flex:none;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:7px calc(10px - .03em) 7px 10px;font-size:10px;line-height:1;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
 .sk-subs button.on{background:var(--ink);color:#fff}
 @media (hover:hover){.sk-subs button:not(.on):hover{background:var(--tint)}}
-.sk-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(62vh,640px);overflow:auto;padding:2px}
+.sk-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(calc(100vh - 330px),640px);overflow:auto;padding:2px}
 .sk-tile{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px 6px;cursor:grab;touch-action:pan-y;transition:box-shadow .15s}
 .sk-tile img{flex:1;width:100%;min-height:0;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 .sk-tile span{font-size:10px;line-height:1.15;color:var(--mute);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

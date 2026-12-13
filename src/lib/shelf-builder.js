@@ -31,8 +31,9 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const snap = (v) => Math.round(v / R.step) * R.step;
 
-// ---------- loading: every piece becomes a <symbol> in master units (ids prefixed sk-) ----------
-const prefix = (t) => t.replace(/\bid="([^"]+)"/g, 'id="sk-$1"').replace(/url\(#([^)]+)\)/g, 'url(#sk-$1)').replace(/href="#([^"]+)"/g, 'href="#sk-$1"');
+// ---------- loading: every piece becomes a <symbol> in master units (ids prefixed sk-<piece>-, so two files'
+// gradients with the same id never cross: the back's cabinet glass picked up an item's red once) ----------
+const prefix = (t, k) => { const P = 'sk-' + k + '-'; return t.replace(/\bid="([^"]+)"/g, `id="${P}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${P}$1)`).replace(/href="#([^"]+)"/g, `href="#${P}$1"`); };
 async function load() {
   kit = await fetch(KIT + 'kit.json', { cache: 'no-cache' }).then((r) => r.json());
   IN = kit.case.inside; R = kit.rules;
@@ -40,7 +41,7 @@ async function load() {
   const parts = { back: kit.case.back, front: kit.case.front, 'crown-shadow': kit.case.fixed.shadow, 'crown-on': kit.case.fixed.lightOn, 'crown-off': kit.case.fixed.lightOff };
   for (const t in kit.shelves) for (const p of ['shelf', 'shadow', 'lightOn', 'lightOff']) parts[t + '-' + p] = kit.shelves[t][p];
   kit.items.forEach((it) => { parts['i-' + it.id] = it; });
-  const texts = await Promise.all(Object.entries(parts).map(([k, p]) => fetch(KIT + p.file).then((r) => r.text()).then((t) => [k, prefix(t)])));
+  const texts = await Promise.all(Object.entries(parts).map(([k, p]) => fetch(KIT + p.file).then((r) => r.text()).then((t) => [k, prefix(t, k)])));
   const box = kit.case.box;
   svg = el('svg', { class: 'sk-svg', 'aria-label': 'Trophy shelf', role: 'img' });
   const defs = el('defs');
@@ -58,12 +59,12 @@ async function load() {
   const nest = (doc, p) => { const g = el('svg', { x: p.x, y: p.y, width: p.w, height: p.h, viewBox: doc.getAttribute('viewBox'), overflow: 'visible' }); [...doc.childNodes].forEach((n) => g.appendChild(document.importNode(n, true))); return g; };
   svg.appendChild(L.back = el('g', {}, [nest(inline.back, kit.case.back)]));
   // the side lights painted into the background follow the Lights switch too
-  SIDE = (kit.case.lightIds?.on || []).map((id) => { const e = L.back.querySelector('#sk-' + id); e?.classList.add('sk-lt'); return e; });
+  SIDE = (kit.case.lightIds?.on || []).map((id) => { const e = L.back.querySelector('#sk-back-' + id); e?.classList.add('sk-lt'); return e; });
   svg.appendChild(L.wall = el('g'));
   // shadows + lights never catch taps (wall items under them stay pickable)
   svg.appendChild(el('g', { 'clip-path': 'url(#sk-inside)', 'pointer-events': 'none' }, [L.shadow = el('g'), L.light = el('g')]));
   // The frame's two side lines (case.sideLines) sit under the shelves; the rest of the frame stays on top.
-  const front = nest(inline.front, kit.case.front), sides = front.cloneNode(true), sl = '#sk-' + (kit.case.sideLines || 'cj');
+  const front = nest(inline.front, kit.case.front), sides = front.cloneNode(true), sl = '#sk-front-' + (kit.case.sideLines || 'cj');
   front.querySelector(sl)?.remove();
   const keep = sides.querySelector(sl);
   if (keep) { sides.replaceChildren(keep); svg.appendChild(el('g', { 'pointer-events': 'none' }, [sides])); }
@@ -75,7 +76,7 @@ async function load() {
   svg.appendChild(L.ui = el('g'));
   $('skLoad').remove();
   stage.prepend(svg);
-  fit();
+  fit(); pinTray();
   S = read() || fresh();
   render(); drawTray(); wire();
 }
@@ -108,16 +109,16 @@ function pop2(kind = 2) {
 }
 const save = () => { try { localStorage.setItem(LS, JSON.stringify({ v: kit.version, s: S })); } catch {} };
 
-// phones: just the tower; iPad/desktop: the whole room
+// Building view = the center tower on every screen (owner: bigger pieces); the room around it is for the profiles.
+// Phones: the column's width; iPad/desktop: up to TOWER_W px wide. The page scrolls; a drag near the top or
+// bottom edge scrolls it too (edgeScroll).
+const TOWER_W = 560;
 function fit() {
-  const b = kit.case.box, f = kit.case.front;
+  const f = kit.case.front;
   const col = stage.parentElement.clientWidth - (wide() ? 350 : 0);
-  const narrow = col < 520;
-  const vb = narrow ? [f.x - 6, f.y - 6, f.w + 12, f.h + 12] : [b[0], b[1], b[2] - b[0], b[3] - b[1]];
+  const vb = [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   svg.setAttribute('viewBox', vb.join(' '));
-  // the whole room on one screen on iPad/desktop (the tray takes the bottom on iPad); phones scroll the tower
-  const maxH = narrow ? Infinity : innerHeight - (wide() ? 150 : 300);
-  const w = Math.min(col, Math.max(320, maxH) * vb[2] / vb[3]);
+  const w = Math.min(col, TOWER_W);
   svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px';
   stage.style.width = w + 'px';
 }
@@ -413,6 +414,7 @@ function liftOff() { if (lift) { lift.remove(); lift = null; } tiles.querySelect
 // a new piece (from the tray) or a placed one, following the pointer
 function aim(e) {
   const d = drag, P = pt(e);
+  edgeScroll(e);
   if (d.kind === 'shelf') {
     if (d.sid) {                                  // moving a placed shelf: live, stops at the last spot that fits
       const s = S.shelves.find((o) => o.sid === d.sid), want = { top: P.y - d.oy, x: P.x - d.ox };
@@ -457,8 +459,35 @@ function land(e) {
   armed = null; save(); render(); drawTray(); say(''); backMsg(n); pop2();
   if (!d.uid && d.kind === 'item') askYear(S.items[S.items.length - 1]);
 }
+// while dragging, holding near the top (under the pinned header) or the bottom (above the pinned tray) scrolls the page
+let edge = null;
+// how far down the site's pinned header (+ the pinned pill row on iPad/desktop) reaches
+function pinnedTop() {
+  let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0);
+  const pr = document.querySelector('.s4-pills-stick');
+  if (pr && pr.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(pr).top) || 0) + pr.offsetHeight);
+  return b;
+}
+const edgeTop = pinnedTop;
+// iPad/desktop: the tray stays in view just under the pinned header while the tower scrolls
+function pinTray() { tray.style.top = wide() ? pinnedTop() + 12 + 'px' : ''; }
+function edgeScroll(e) {
+  if (!edge) { edge = { top: edgeTop(), e }; requestAnimationFrame(edgeTick); }
+  edge.e = e;
+}
+function edgeTick() {
+  if (!drag || !edge) { edge = null; return; }
+  const y = edge.e.clientY, bot = wide() ? innerHeight : Math.min(innerHeight, tray.getBoundingClientRect().top), Z = 70;
+  if (y > edge.top + Z && y < bot - Z) edge.ok = true;   // only after the finger has been over the shelf (not on the way out of the tray)
+  let v = 0;
+  if (!edge.ok) { requestAnimationFrame(edgeTick); return; }
+  if (y < edge.top + Z && y > edge.top - 40) v = -Math.ceil((edge.top + Z - y) / 5);
+  else if (y > bot - Z && y < bot + 10) v = Math.ceil((y - (bot - Z)) / 5);
+  if (v) { const before = scrollY; scrollBy(0, v); if (scrollY !== before) aim(edge.e); }
+  requestAnimationFrame(edgeTick);
+}
 function startDrag(d, e, capEl) {
-  drag = d; select(null); armed = null; say('');
+  drag = d; edge = null; select(null); armed = null; say('');
   svg.classList.add('dragging');
   if (d.uid || d.sid) bin.hidden = false;
   else liftOn(d);
@@ -542,7 +571,7 @@ function wire() {
   $('skUndo').onclick = () => { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; pop.hidden = true; save(); render(); drawTray(); };
   $('skReset').onclick = () => commit(() => { S = fresh(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
-  addEventListener('resize', () => { if (document.activeElement?.classList.contains('sk-yr')) return; fit(); if (sel) render(); drawTray(); });
+  addEventListener('resize', () => { if (document.activeElement?.classList.contains('sk-yr')) return; fit(); pinTray(); if (sel) render(); drawTray(); });
 }
 
 load().catch((err) => { const l = $('skLoad'); if (l) l.textContent = "The shelf kit didn't load."; console.error(err); });
