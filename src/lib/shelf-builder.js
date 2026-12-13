@@ -9,7 +9,10 @@
 //            never off the end, never through a neighbour (trophy shadows may overlap: rules.overlap).
 //            An item with `top` in the kit has a flat top other things can stand on (they ride along with it).
 //            'hang' (medals) drapes over a shelf's front: ribbon top under the shelf's top stroke (`tuck` above the top). 'wall' hangs on the wood back.
-//   Layers   back, wall items, shadows, lights, frame side lines, shelves, shelf items, medals, front (the frame).
+//   Layers   back, wall items, shadows, lights, frame side lines, shelves, light tap areas, shelf items, medals, front (the frame).
+//   Lights   the switch, or a tap on any light, flips them all (case.lightIds.on = the background's side lights).
+//   Years    an item with `label` (blank trophies / medals) shows the year typed in its tap menu (p.label);
+//            `many` items can be placed more than once.
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
@@ -51,15 +54,18 @@ async function load() {
   }
   const nest = (doc, p) => { const g = el('svg', { x: p.x, y: p.y, width: p.w, height: p.h, viewBox: doc.getAttribute('viewBox'), overflow: 'visible' }); [...doc.childNodes].forEach((n) => g.appendChild(document.importNode(n, true))); return g; };
   svg.appendChild(L.back = el('g', {}, [nest(inline.back, kit.case.back)]));
+  // the side lights painted into the background follow the Lights switch too
+  (kit.case.lightIds?.on || []).forEach((id) => L.back.querySelector('#sk-' + id)?.classList.add('sk-lt'));
   svg.appendChild(L.wall = el('g'));
   // shadows + lights never catch taps (wall items under them stay pickable)
   svg.appendChild(el('g', { 'clip-path': 'url(#sk-inside)', 'pointer-events': 'none' }, [L.shadow = el('g'), L.light = el('g')]));
-  // The frame's two side lines (#cj) sit under the shelves; the rest of the frame stays on top.
-  const front = nest(inline.front, kit.case.front), sides = front.cloneNode(true);
-  front.querySelector('[id$="cj"]')?.remove();
-  const keep = sides.querySelector('[id$="cj"]');
+  // The frame's two side lines (case.sideLines) sit under the shelves; the rest of the frame stays on top.
+  const front = nest(inline.front, kit.case.front), sides = front.cloneNode(true), sl = '#sk-' + (kit.case.sideLines || 'cj');
+  front.querySelector(sl)?.remove();
+  const keep = sides.querySelector(sl);
   if (keep) { sides.replaceChildren(keep); svg.appendChild(el('g', { 'pointer-events': 'none' }, [sides])); }
   svg.appendChild(L.shelf = el('g'));
+  svg.appendChild(L.lit = el('g'));
   svg.appendChild(L.item = el('g'));
   svg.appendChild(L.hang = el('g'));
   svg.appendChild(L.front = el('g', { 'pointer-events': 'none' }, [front]));
@@ -218,22 +224,39 @@ function drawShelf(s, into) {
   into.shadow.appendChild(use(s.type + '-shadow', t.shadow, dx, dy, { class: 'sk-shadow' }));
   into.light.appendChild(use(s.type + (S.lights ? '-lightOn' : '-lightOff'), S.lights ? t.lightOn : t.lightOff, dx, dy));
   const b = shelfBox(s);
-  into.shelf.appendChild(el('g', { 'data-sid': s.sid }, [use(s.type + '-shelf', t.shelf, dx, dy), el('rect', { class: 'sk-hit', x: b.x0, y: b.top - 5, width: b.x1 - b.x0, height: b.bottom - b.top + 10 })]));
+  into.shelf.appendChild(el('g', { 'data-sid': s.sid }, [use(s.type + '-shelf', t.shelf, dx, dy), el('rect', { class: 'sk-hit', x: b.x0, y: b.top - 5, width: b.x1 - b.x0, height: b.bottom - b.top + 7 })]));
+  const o = t.lightOff; into.lit.appendChild(litHit(o.x + dx, b.bottom + 2, o.w, 11));
+}
+// tap a light (the strip under a shelf, the crown, the side shelves' lights) to flip them all
+const litHit = (x, y, w, h) => el('rect', { class: 'sk-lit', 'data-light': '', x, y, width: w, height: h, rx: 3 });
+// a blank trophy / medal shows the year typed on it (kit `label`: centre x, baseline y, size, fill, max width)
+function yearText(it, p, q) {
+  const l = it.label;
+  if (!l || !p.label) return null;
+  const t = el('text', { class: 'sk-year', x: q.x + l.x, y: q.y + l.y, 'font-size': l.size, fill: l.fill, 'text-anchor': 'middle', 'font-style': l.italic ? 'italic' : null, 'data-max': l.max });
+  t.textContent = p.label;
+  return t;
 }
 function render() {
-  ['wall', 'shadow', 'light', 'hang', 'shelf', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
+  ['wall', 'shadow', 'light', 'hang', 'shelf', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
   svg.classList.toggle('off', !S.lights);
   const fx = kit.case.fixed;
   L.shadow.appendChild(use('crown-shadow', fx.shadow, 0, 0, { class: 'sk-shadow' }));
   L.light.appendChild(S.lights ? use('crown-on', fx.lightOn) : use('crown-off', fx.lightOff));
+  const c = fx.lightOff; L.lit.appendChild(litHit(c.x, c.y - 2, c.w, c.h + 4));
+  (kit.case.sideStrips || []).forEach((b) => L.lit.appendChild(litHit(b.x, b.y - 5, b.w, b.h + 10)));
   S.shelves.forEach((s) => drawShelf(s, L));
   const placed = S.items.map((p) => ({ p, q: placeOf(S, p), it: ITEM[p.id] })).filter((r) => r.q);
   // draw order: Forward/Back (z) first, then shelf by shelf, things stacked on top after what they stand on
   placed.sort((a, b) => (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
     const layer = it.kind === 'wall' ? L.wall : it.kind === 'hang' ? L.hang : L.item;
-    layer.appendChild(el('g', { 'data-uid': p.uid }, [use('i-' + it.id, { x: q.x, y: q.y, w: it.w, h: it.h })]));
+    const g = el('g', { 'data-uid': p.uid }, [use('i-' + it.id, { x: q.x, y: q.y, w: it.w, h: it.h })]);
+    const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
+    layer.appendChild(g);
   });
+  // squeeze a year that runs wider than its plate
+  svg.querySelectorAll('.sk-year').forEach((t) => { const m = +t.dataset.max; try { if (t.getComputedTextLength() > m) { t.setAttribute('textLength', m); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch {} });
   if (sel) drawSel();
   $('skUndo').disabled = !hist.length;
   const sw = $('skLights'); sw.setAttribute('aria-checked', String(!!S.lights));
@@ -247,13 +270,25 @@ function drawSel() {
   L.ui.appendChild(el('rect', { class: 'sk-sel', x: b.x - 3, y: b.y - 3, width: b.w + 6, height: b.h + 6, rx: 4 }));
   const m = svg.getScreenCTM(), r = stage.getBoundingClientRect();
   const px = (b.x + b.w / 2) * m.a + m.e - r.left, py = (b.y - 6) * m.d + m.f - r.top;
-  pop.style.left = clamp(px, 70, r.width - 70) + 'px'; pop.style.top = Math.max(py, 48) + 'px';
+  pop.style.top = Math.max(py, 48) + 'px';
   pop.replaceChildren();
   const btn = (t, f) => { const x = document.createElement('button'); x.textContent = t; x.onclick = f; pop.appendChild(x); };
-  if (sel.uid) { btn('Forward', () => restack(sel.uid, 1)); btn('Back', () => restack(sel.uid, -1)); btn('Put away', () => putAway(sel.uid)); }
+  if (sel.uid) {
+    const p = S.items.find((o) => o.uid === sel.uid);
+    if (ITEM[p.id].label) {
+      const f = document.createElement('input');
+      Object.assign(f, { type: 'text', inputMode: 'numeric', maxLength: 4, placeholder: 'Year', value: p.label || '', className: 'sk-yr' });
+      f.setAttribute('aria-label', 'Year on it');
+      const set = () => { const v = f.value.trim(); if (v !== (p.label || '')) { const id = p.uid; commit(() => { const o = S.items.find((x) => x.uid === id); if (v) o.label = v; else delete o.label; }); } };
+      f.onchange = set; f.onkeydown = (e) => { if (e.key === 'Enter') { set(); f.blur(); } };
+      pop.appendChild(f);
+    }
+    btn('Forward', () => restack(sel.uid, 1)); btn('Back', () => restack(sel.uid, -1)); btn('Put away', () => putAway(sel.uid));
+  }
   else btn('Remove shelf', () => removeShelf(sel.sid));
   btn('Done', () => select(null));
   pop.hidden = false;
+  const hw = pop.offsetWidth / 2 + 4; pop.style.left = clamp(px, hw, Math.max(hw, r.width - hw)) + 'px';
 }
 function ghost(kind, key, p, ok) {
   L.ui.replaceChildren();
@@ -282,7 +317,7 @@ function drawTray() {
   if (tab === 'shelf') for (const k in kit.shelves) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
   else kit.items.filter((it) => it.cat === tab).forEach((it) => {
     const b = tile({ kind: 'item', key: it.id }, it.name, `<img src="${KIT + it.file}" alt="" draggable="false">`);
-    if (used.has(it.id)) b.classList.add('used');
+    if (used.has(it.id) && !it.many) b.classList.add('used');
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
   if (armed && armed.kind === 'shelf') tiles.querySelector(`[data-key="${armed.key}"]`)?.classList.add('armed');
@@ -309,6 +344,8 @@ function restack(id, dir) {
   commit(() => { S.items.forEach((o) => { if (o.uid === id || d.includes(o.uid)) o.z = z; }); });
   say(dir > 0 ? 'Moved to the front' : 'Moved to the back', 1200);
 }
+// a blank trophy / medal just placed: open its menu with the year box ready
+function askYear(p) { if (p && ITEM[p.id]?.label && S.items.includes(p) && !p.label) { select({ uid: p.uid }); requestAnimationFrame(() => pop.querySelector('.sk-yr')?.focus({ preventScroll: true })); } }
 function select(t) { sel = t; pop.hidden = !t; render(); }
 let sayT;
 function say(t, ms) { hint.textContent = t; hint.hidden = !t; clearTimeout(sayT); if (ms) sayT = setTimeout(() => { hint.hidden = true; }, ms); }
@@ -382,6 +419,7 @@ function land(e) {
   else { const old = d.uid && S.items.find((o) => o.uid === d.uid), q = { ...d.spot, uid: d.uid || uid() }; if (old && old.z) q.z = old.z; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); }
   const n = settle(S);
   armed = null; save(); render(); drawTray(); say(''); backMsg(n);
+  if (!d.uid && d.kind === 'item') askYear(S.items[S.items.length - 1]);
 }
 function startDrag(d, e, capEl) {
   drag = d; select(null); armed = null; say('');
@@ -456,9 +494,10 @@ function wire() {
     if (armed) {
       const P = pt(e);
       if (armed.kind === 'shelf') { const t = kit.shelves[armed.key]; const c = shelfAt({ sid: 'new', type: armed.key, top: 0, x: t.x0 }, P.y - 6, P.x - (t.x1 - t.x0) / 2); if (c) commit(() => S.shelves.push({ ...c, sid: uid() })); else say("No room for a shelf there", 1600); }
-      else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : it.kind === 'wall' ? P.y - it.h / 2 : P.y - it.h + (it.base || 0)); if (q) { armed = null; commit(() => S.items.push({ ...q, uid: uid() })); say(''); } else say("That doesn't fit there", 1600); }
+      else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : it.kind === 'wall' ? P.y - it.h / 2 : P.y - it.h + (it.base || 0)); if (q) { const nw = { ...q, uid: uid() }; armed = null; commit(() => S.items.push(nw)); say(''); askYear(nw); } else say("That doesn't fit there", 1600); }
       return;
     }
+    if (e.target.closest('[data-light]')) { select(null); commit(() => { S.lights = !S.lights; }); return; }
     select(null);
   });
   svg.addEventListener('pointercancel', () => { if (drag) { if (drag.before) S = JSON.parse(drag.before); drag = null; bin.hidden = true; render(); } down = null; });
@@ -467,7 +506,7 @@ function wire() {
   $('skUndo').onclick = () => { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; pop.hidden = true; save(); render(); drawTray(); };
   $('skReset').onclick = () => commit(() => { S = fresh(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
-  addEventListener('resize', () => { fit(); if (sel) render(); drawTray(); });
+  addEventListener('resize', () => { if (document.activeElement?.classList.contains('sk-yr')) return; fit(); if (sel) render(); drawTray(); });
 }
 
 load().catch((err) => { const l = $('skLoad'); if (l) l.textContent = "The shelf kit didn't load."; console.error(err); });

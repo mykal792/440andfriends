@@ -68,9 +68,12 @@
 .sk-svg .sk-ring.bad{stroke:var(--bad)}
 .sk-svg .sk-grip{pointer-events:none}
 /* lights off: the case's side-shelf glows go out, their strips go gray */
-.sk-svg.off #sk-m,.sk-svg.off #sk-s{display:none}
-.sk-svg.off #sk-n path:first-child,.sk-svg.off #sk-t path:first-child{fill:#939598}
-.sk-svg.off #sk-n path:last-child,.sk-svg.off #sk-t path:last-child{stroke:#4f5050}
+.sk-svg.off .sk-lt{display:none}
+.sk-lit{fill:transparent;cursor:pointer}
+.sk-svg.dragging .sk-lit{pointer-events:none}
+.sk-year{font-family:var(--R);letter-spacing:.02em;pointer-events:none}
+.sk-pop .sk-yr{width:64px;height:28px;border:3px solid #e4e4e4;border-radius:999px;text-align:center;font:inherit;font-size:16px;color:#333;background:#fff;padding:0 6px}
+.sk-pop .sk-yr:focus{outline:none;border-color:#8aebc1}
 
 /* iPad portrait and phones: tray under the shelf, pinned to the bottom of the screen */
 @media (max-width:899px){
@@ -98,3 +101,4 @@
 .sk-lift.up > *{transform:scale(1.06);opacity:1}
 .sk-lift.gone{opacity:0}
 .sk-lift .bar{border-radius:3px;background:#5a595c;box-shadow:0 0 0 2px #201d1e}
+@media (max-width:600px){.sk-pop{gap:4px;padding:4px}.sk-pop button{padding:8px calc(9px - .04em) 8px 9px}.sk-pop .sk-yr{width:54px}}
