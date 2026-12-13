@@ -129,7 +129,7 @@ let built = 0;
 function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
-    <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-res" id="pkRes"></div></div>
+    <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
     <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
@@ -210,16 +210,53 @@ function draw() {
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
   $('#pkPot').innerHTML = pot ? `Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : (setupMode() ? 'Set up the table below' : 'Open table'));
   $('#pkPot').hidden = false;
-  const res = $('#pkRes');
-  if (h?.street === 'done' && h.result?.winners?.length) {
-    const ws = h.result.winners;
-    res.innerHTML = ws.map((w) => `<span><b>${esc(nm(w.key))}</b> wins ${usd(w.amt)}${w.hand ? ` · ${esc(w.hand)}` : ''}</span>`).join('');
-  } else res.innerHTML = '';
   drawBar();
   drawStakes();
   drawPlan();
   drawVoice();
+  unclash(N, rot); setTimeout(() => unclash(N, rot), 560);   // again once the deal / slide has landed
   clockLoop();
+}
+
+// keep the bet chips off everything else (owner Dec 2026: a BET tag sat on top of the chip): each chip starts at its usual spot and
+// slides toward the middle of the table until it touches no seat (face, cards, tag, plate), no other chip and not the pot / board.
+function unclash(N, rot) {
+  // worked out from where things are GOING (seats and chips slide with a transition, so the screen may still be mid-move)
+  const st = stage.getBoundingClientRect(), W = st.width, H = st.height;
+  const hit = (a, b, pad = 3) => a.l < b.r + pad && b.l < a.r + pad && a.t < b.b + pad && b.t < a.b + pad;
+  const box = (r, dx = 0, dy = 0, s = -1) => ({ l: r.left + dx, r: r.right + dx, t: r.top + dy, b: r.bottom + dy, s });
+  const blocks = [], tags = [];
+  stage.querySelectorAll('.pk-seat:not(.empty)').forEach((seat) => {
+    const id = +seat.dataset.seat, cur = seat.getBoundingClientRect();
+    const dx = st.left + (parseFloat(seat.style.left) / 100) * W - (cur.left + cur.width / 2);
+    const dy = st.top + (parseFloat(seat.style.top) / 100) * H - (cur.top + cur.height / 2);
+    seat.querySelectorAll('.pk-who, .pk-plate, .pk-hole, .pk-hn').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) blocks.push(box(r, dx, dy, id)); });
+    const t = seat.querySelector('.pk-tag'); if (t) { t.classList.remove('in'); const r = t.getBoundingClientRect(); if (r.width) tags.push({ t, b: box(r, dx, dy, id), dx, dy, id }); }
+  });
+  // a move tag sits over the face; if a neighbour's plate is in the way it drops onto the top of the face instead
+  tags.forEach((g) => {
+    if (blocks.some((b) => b.s !== g.id && hit(g.b, b))) { g.t.classList.add('in'); const r = g.t.getBoundingClientRect(); g.b = box(r, g.dx, g.dy, g.id); }
+    blocks.push(g.b);
+  });
+  ['#pkPot', '#pkBoard', '#pkRes'].forEach((q) => { const r = $(q)?.getBoundingClientRect(); if (r && r.width && r.height) blocks.push(box(r)); });
+  const placed = [], g = geometry();
+  stage.querySelectorAll('.pk-bet:not([hidden])').forEach((el) => {
+    const i = +el.dataset.bet, k0 = g.bx, w = el.offsetWidth, h = el.offsetHeight;
+    const rect = (at) => { const cx = st.left + (at.x / 100) * W, cy = st.top + (at.y / 100) * H; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
+    const home = pos(i, N, rot, k0), cands = [];
+    // along the line to the middle, and a little up or down from it; nearest to the usual spot wins
+    for (let k = k0 + 0.06; k >= 0.2; k -= 0.03) for (const n of [0, 1, -1, 2, -2, 3, -3]) {
+      const c = pos(i, N, rot, k); c.y += (n * (h + 4) * 100) / H;
+      const ex = (c.x - 50) / g.rx, ey = (c.y - 50) / g.ry;
+      if (ex * ex + ey * ey > 0.8) continue;   // stay on the felt
+      cands.push({ c, d: Math.hypot(((c.x - home.x) * W) / 100, ((c.y - home.y) * H) / 100) });
+    }
+    cands.sort((a, b) => a.d - b.d);
+    let at = home;
+    for (const { c } of cands) { const r = rect(c); if (!blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b))) { at = c; break; } }
+    el.style.left = at.x + '%'; el.style.top = at.y + '%';
+    placed.push(rect(at));
+  });
 }
 
 // ---------------------------------------------------------------- my controls
@@ -328,7 +365,7 @@ async function load() {
     if (S.seats.length) SETUP = null;
     if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
     draw(); lb(); schedule(); drawPlan();
-    sounds(prev, S);
+    sounds(prev, S); announce(prev, S);
     if (myTurn() && !prevTurn) ping();
     return;
   }
@@ -346,13 +383,81 @@ async function load() {
         if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
         draw(); lb(); schedule();
         if (PLAN === 'bank' && !root.querySelector('#pkPlanP :focus')) drawPlanPanel();
-        sounds(prev, S);
+        sounds(prev, S); announce(prev, S);
         if (myTurn() && !prevTurn) ping();
       }
     } catch (e) { console.warn('poker load', e); }
   })();
   await loading; loading = null;
   if (again) { again = false; return load(); }
+}
+
+// ---------------------------------------------------------------- what just happened (owner Dec 2026: "I have no idea if I won or lost")
+// A feed under the table says each move in words ("Henry raises to $2"), newest on top, and every hand ends with a pop on the
+// felt: who won, how much, with what, and what this hand did to you. Worked out by comparing the last load with this one.
+const FEED = [];
+let popT = null, popUntil = 0, popHand = null;
+const nmYou = (k) => (k === ME ? 'You' : nm(k));
+function said(key, last, amt) {
+  const you = key === ME, m = last.match(/^(call|bet|raise to) (\d+)$/);
+  if (last === 'check') return you ? 'check' : 'checks';
+  if (last === 'fold') return you ? 'fold' : 'folds';
+  if (last === 'all in') return `${you ? 'are' : 'is'} all in${amt ? ` for ${usd(amt)}` : ''}`;
+  if (last === 'stands pat') return you ? 'stand pat' : 'stands pat';
+  if (/^drew \d/.test(last)) { const n = +last.slice(5); return `${you ? 'draw' : 'draws'} ${n} card${n === 1 ? '' : 's'}`; }
+  if (m) { const v = { call: you ? 'call' : 'calls', bet: you ? 'bet' : 'bets', 'raise to': you ? 'raise to' : 'raises to' }[m[1]]; return `${v} ${usd(+m[2])}`; }
+  return null;   // blinds: the SB / BB tags say it
+}
+function feedAdd(key, text, cls = '') {
+  FEED.unshift({ key, text, cls, at: Date.now() });
+  FEED.length = Math.min(FEED.length, 3);
+  drawFeed();
+}
+function drawFeed() {
+  const el = $('#pkFeed'); if (!el) return;
+  el.innerHTML = FEED.map((f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}">${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`).join('');
+}
+function announce(a, b) {
+  const h = b?.hand, ah = a?.hand;
+  if (!h) return;
+  if (!ah || ah.id !== h.id) {
+    if (ah && ah.street !== 'done') finish(ah, a);   // missed the end (a fast table): still say who won
+    feedAdd(null, `<b>${h.n ? 'Hand ' + h.n : 'New hand'}</b> · ${esc(gameOf(h.game || b.table.game).name)}`, 'deal');
+    return;
+  }
+  const moved = new Set();
+  for (const p of h.players) {
+    const q = ah.players.find((x) => x.seat === p.seat); if (!q) continue;
+    if (p.last && p.last !== q.last) { const t = said(p.key, p.last, p.bet); if (t) { feedAdd(p.key, `<b>${esc(nmYou(p.key))}</b> ${t}`, p.last === 'fold' ? 'fold' : ''); moved.add(p.seat); } }
+  }
+  // the move that closes a round is wiped by the next street before we see it: the player who was up checked or called
+  const was = ah.to_act;
+  if (was != null && !moved.has(was) && (h.street !== ah.street)) {
+    const p = h.players.find((x) => x.seat === was), q = ah.players.find((x) => x.seat === was);
+    if (p && q && !p.folded && ah.street !== 'draw') { const d = p.total - q.total; feedAdd(p.key, `<b>${esc(nmYou(p.key))}</b> ${d > 0 ? `${p.key === ME ? 'call' : 'calls'} ${usd(d)}` : p.key === ME ? 'check' : 'checks'}`); }
+  }
+  if (h.street !== ah.street && h.street !== 'done') {
+    const st = { flop: 'The flop', turn: 'The turn', river: 'The river', draw: 'The draw' }[h.street];
+    if (st) feedAdd(null, `<b>${st}</b>`, 'deal');
+  }
+  if (h.street === 'done' && ah.street !== 'done') finish(h, b);
+}
+function finish(h, st) {
+  const ws = h.result?.winners || []; if (!ws.length || popHand === h.id) return;
+  popHand = h.id;
+  const mine = h.players.find((p) => p.key === ME);
+  const net = mine ? (mine.won || ws.filter((w) => w.key === ME).reduce((x, w) => x + w.amt, 0)) - mine.total : 0;
+  const iWon = ws.some((w) => w.key === ME);
+  const lines = ws.map((w) => `<div class="pk-pw ${w.key === ME ? 'me' : ''}"><span class="pk-ff">${face(w.key)}</span><span><b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<i>${esc(w.hand)}</i>` : h.result.showdown ? '' : '<i>Everyone else folded</i>'}</span></div>`).join('');
+  const you = mine && mine.total > 0 ? (net > 0 ? `<div class="pk-pn up">You're up ${usd(net)} this hand</div>` : net < 0 ? `<div class="pk-pn down">You lost ${usd(-net)} this hand</div>` : '<div class="pk-pn">You broke even</div>') : '';
+  const pop = $('#pkRes');
+  if (pop) {
+    pop.className = 'pk-pop on' + (iWon ? ' won' : '');
+    pop.innerHTML = lines + you;
+    clearTimeout(popT); popUntil = Date.now() + 5200;
+    popT = setTimeout(() => pop.classList.remove('on'), 5200);
+  }
+  ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win'));
 }
 
 // what changed since the last load, as table sounds

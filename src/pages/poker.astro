@@ -94,6 +94,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </div>
     </div>
     <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>
+    <div class="pk-feed" id="pkFeed" aria-live="polite"></div>
     <div class="pk-bar" id="pkBar"></div>
     <section class="pk-lb" id="pkLb"></section>
     <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div>{backs.map((b) => <div class="pk-back" data-key={b.key} data-name={b.name} set:html={b.svg}></div>)}</template>

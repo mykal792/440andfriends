@@ -72,7 +72,7 @@ export function createPractice(me) {
   const now = () => Date.now();
   const err = (m) => { throw new Error(m); };
   const isBot = (k) => /^bot/.test(k);
-  const think = () => 700 + Math.random() * 1100;
+  const think = () => 1500 + Math.random() * 1500;   // owner: slow enough to see who did what
 
   function start() {
     const ins = seats.filter((s) => s.stack > 0 && !s.away && !s.leaving).map((s) => s.seat).sort((a, b) => a - b);
@@ -152,7 +152,7 @@ export function createPractice(me) {
       const s = (stats[p.key] ||= { key: p.key, hands: 0, won: 0, net: 0, best: 0 });
       s.hands++; s.won += p.won > 0 ? 1 : 0; s.net += p.won - p.total; if (p.won > p.total) s.best = Math.max(s.best, p.won);
     }
-    Object.assign(h, { street: 'done', to_act: null, deadline: now() + (showdown ? 6000 : 2500), shown: showdown && h.game !== 'draw' ? 5 : h.shown,
+    Object.assign(h, { street: 'done', to_act: null, deadline: now() + (showdown ? 8000 : 4500), shown: showdown && h.game !== 'draw' ? 5 : h.shown,
       result: { pot, showdown, winners: ps.filter((p) => p.won > 0).sort((a, b) => b.won - a.won)
         .map((p) => ({ seat: p.seat, key: p.key, amt: p.won, hand: showdown ? handName(best(h.game, p.hole, h.board)) : null })) } });
     seats = seats.filter((s) => !s.leaving);
