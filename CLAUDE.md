@@ -746,6 +746,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Practice robots think 1.5-3 s; a hand's end holds 4.5 s (fold) / 8 s (showdown).
   Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
   15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
+  Phone sound (owner couldn't hear any): poker-sound.js wakes the audio on EVERY tap until it runs (iPhone stops it on lock / leaving the
+  tab), plays a silent blip inside the tap (iOS), sets navigator.audioSession 'playback' (heard with the silent switch on, iOS 17+), runs
+  louder through a limiter, check = higher knocks (phones can't play 150 Hz), your own win adds a cash-register ka-ching.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
