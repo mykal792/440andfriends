@@ -365,7 +365,7 @@ async function load() {
     if (S.seats.length) SETUP = null;
     if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
     draw(); lb(); schedule(); drawPlan();
-    sounds(prev, S); announce(prev, S);
+    sounds(prev, S); announce(prev, S); nudges();
     if (myTurn() && !prevTurn) ping();
     return;
   }
@@ -383,7 +383,7 @@ async function load() {
         if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
         draw(); lb(); schedule();
         if (PLAN === 'bank' && !root.querySelector('#pkPlanP :focus')) drawPlanPanel();
-        sounds(prev, S); announce(prev, S);
+        sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
       }
     } catch (e) { console.warn('poker load', e); }
@@ -464,7 +464,7 @@ function finish(h, st) {
 function sounds(a, b) {
   const h = b.hand; if (!a || !h) return;
   const ah = a.hand;
-  if (ah?.id !== h.id) { snd.play.deal(h.players.length); return; }
+  if (ah?.id !== h.id) { snd.play.deal(h.players.length); if (myTurn()) setTimeout(() => myTurn() && snd.play.turn(), 700); return; }
   if (h.street === 'done' && ah.street !== 'done') { snd.play.win(h.result?.winners?.some((w) => w.key === ME)); return; }
   const nb = (h.board || []).length - (ah.board || []).length;
   if (nb > 0) { setTimeout(() => snd.play.board(nb), 150); }
@@ -480,6 +480,22 @@ function sounds(a, b) {
   if (myTurn() && !(ah.to_act === h.to_act && ah.street === h.street && a.hand.cur_bet === h.cur_bet)) snd.play.turn();
 }
 let SOUND = snd.on;
+// still your turn: a soft reminder every 15 s (4 at most), and one more with 10 s left on the clock
+let nudgeT = null, nudgeKey = '';
+function nudges() {
+  const h = S?.hand, key = myTurn() ? `${h.id}|${h.street}|${h.to_act}|${h.cur_bet}` : '';
+  if (key === nudgeKey) return;
+  nudgeKey = key; clearInterval(nudgeT); nudgeT = null;
+  if (!key) return;
+  let n = 0, warned = false;
+  nudgeT = setInterval(() => {
+    if (!myTurn() || nudgeKey !== key) { clearInterval(nudgeT); return; }
+    n++;
+    const left = !noClock() && S.hand.deadline ? (Date.parse(S.hand.deadline) - (Date.now() + OFF)) / 1000 : Infinity;
+    if (!warned && left <= 10 && left > 0) { warned = true; snd.play.nudge(); return; }
+    if (n % 15 === 0 && n <= 60) snd.play.nudge();
+  }, 1000);
+}
 function setSound(v) { SOUND = v; snd.setOn(v); const b = $('#pkSound'); if (b) { b.setAttribute('aria-pressed', String(v)); b.classList.toggle('off', !v); b.setAttribute('aria-label', v ? 'Sound on' : 'Sound off'); } }
 
 // your turn: a soft buzz on phones that can, and the tab title

@@ -744,6 +744,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   neighbour's plate drops onto the top of its face (`.pk-tag.in`), each bet chip takes the free spot nearest its usual one (along the
   line to the middle, or a chip's height up/down, staying on the felt). iPads either way up (<=1200px) get a deeper oval (1.5/1).
   Practice robots think 1.5-3 s; a hand's end holds 4.5 s (fold) / 8 s (showdown).
+  Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
+  15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

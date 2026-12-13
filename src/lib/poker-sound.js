@@ -43,7 +43,9 @@ export const play = {
   chips(n = 3) { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) chip(t + i * r(0.035, 0.06)); },
   check() { if (!ready()) return; const t = ctx.currentTime; for (const d of [0, 0.13]) { tone(t + d, 150, 0.09, 0.5, 'sine', 70); noise(t + d, 0.04, 400, 1, 0.25, 'lowpass'); } },
   fold() { if (!ready()) return; noise(ctx.currentTime, 0.22, 2400, 0.7, 0.22, 'bandpass', 500); },
-  turn() { if (!ready()) return; const t = ctx.currentTime; tone(t, 784, 0.35, 0.18); tone(t + 0.12, 1175, 0.45, 0.16); },
+  // your turn (owner Dec 2026: easy to miss): a bright three-note chime; nudge = the soft reminder while you still haven't moved
+  turn() { if (!ready()) return; const t = ctx.currentTime; [[0, 784], [0.13, 988], [0.26, 1319]].forEach(([d, f], i) => { tone(t + d, f, i === 2 ? 0.6 : 0.3, 0.32, 'triangle'); tone(t + d, f * 2, 0.2, 0.06); }); },
+  nudge() { if (!ready()) return; const t = ctx.currentTime; tone(t, 1319, 0.3, 0.24, 'triangle'); tone(t + 0.16, 1319, 0.4, 0.2, 'triangle'); },
   win(big) {
     if (!ready()) return; const t = ctx.currentTime;
     for (let i = 0; i < (big ? 14 : 7); i++) chip(t + i * r(0.03, 0.07));
