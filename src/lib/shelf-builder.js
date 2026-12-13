@@ -18,6 +18,9 @@
 //            medals.json): a dated piece from the kit when there is one (trophy-gold-2019), else the blank (`label`)
 //            with the year printed on it (a made-up item: id <blank>-<year>, `of` = the blank, `year`). No typed years.
 //   Who      the lab's "Shelf of" picker (signed-in member first); each member's layout is kept on its own.
+//   Screens  an item with `screen` in the kit (TVs, frames later: a path `d` or a box x/y/w/h in its file's units) takes a
+//            photo or GIF behind its glass: tap it > Add photo. The picture fills the screen (cover) under the item's own
+//            drawing, so the glare sits on top. Lab: the file is kept in this browser (IndexedDB 'shelf-lab', p.photo = its id).
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
@@ -307,6 +310,50 @@ function itemAt(p, x, y) {
 }
 
 // ---------- drawing ----------
+// ---------- photos behind a screen's glass (lab: kept in IndexedDB on this device) ----------
+const PH = {};   // photo id -> object URL (null while loading)
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open('shelf-lab', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const idbDo = (mode, f) => idb().then((db) => new Promise((ok, no) => { const t = db.transaction('photos', mode), q = f(t.objectStore('photos')); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); }));
+function photoUrl(id) {
+  if (id in PH) return PH[id];
+  PH[id] = null;
+  idbDo('readonly', (st) => st.get(id)).then((b) => { if (b) { PH[id] = URL.createObjectURL(b); render(); } }).catch(() => {});
+  return null;
+}
+let picker;
+function pickPhoto(uid) {
+  picker = picker || Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', hidden: true });
+  if (!picker.isConnected) document.body.appendChild(picker);
+  picker.value = '';
+  picker.onchange = async () => {
+    const f = picker.files[0]; if (!f) return;
+    if (!/^image\/(jpeg|png|gif|webp)$/.test(f.type)) return say('Use a JPEG, PNG or GIF', 2000);
+    if (f.size > 25e6) return say('That file is too big (25 MB max)', 2200);
+    const id = uid + '-' + Date.now().toString(36);
+    try { await idbDo('readwrite', (st) => st.put(f, id)); } catch { return say("Couldn't save that picture", 2000); }
+    PH[id] = URL.createObjectURL(f);
+    commit(() => { const o = S.items.find((x) => x.uid === uid); if (o) o.photo = id; });
+  };
+  picker.click();
+}
+const VB = {};
+const vbOf = (it) => VB[it.id] || (VB[it.id] = (svg.querySelector('#sym-' + sym(it))?.getAttribute('viewBox') || `0 0 ${it.w} ${it.h}`).split(/[\s,]+/).map(Number));
+// the picture, clipped to the screen, in the item's own units (drawn just under the item)
+function screenPic(it, p, q) {
+  const sc = it.screen; if (!sc) return null;
+  const url = p.photo && photoUrl(p.photo);   // no photo: an empty see-through screen that still takes a tap
+  const vb = vbOf(it), cid = 'sk-scr-' + p.uid;
+  const shape = sc.d ? el('path', { d: sc.d }) : el('rect', { x: sc.x, y: sc.y, width: sc.w, height: sc.h });
+  const g = el('svg', { x: q.x, y: q.y, width: it.w, height: it.h, viewBox: vb.join(' '), overflow: 'visible', class: 'sk-screen' });
+  const cp = el('clipPath', { id: cid }, [shape]);
+  g.appendChild(cp);
+  // the screen's box: given, or measured from its path once drawn
+  let b = sc.d ? sc.box : sc;
+  if (!b) { svg.appendChild(g); const bb = shape.getBBox(); b = sc.box = { x: bb.x, y: bb.y, w: bb.width, h: bb.height }; g.remove(); }
+  g.appendChild(el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: url ? '#111' : 'transparent', 'clip-path': `url(#${cid})` }));
+  if (url) g.appendChild(el('image', { href: url, x: b.x, y: b.y, width: b.w, height: b.h, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${cid})` }));
+  return g;
+}
 const use = (k, p, dx = 0, dy = 0, at = {}) => el('use', { href: '#sym-' + k, x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at });
 function drawShelf(s, into) {
   const t = T(s), dx = s.x - t.x0, dy = s.top - t.top;
@@ -341,7 +388,9 @@ function render() {
   placed.sort((a, b) => (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
     const layer = it.kind === 'wall' ? L.wall : it.kind === 'hang' ? L.hang : L.item;
-    const g = el('g', { 'data-uid': p.uid }, [use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h })]);
+    const g = el('g', { 'data-uid': p.uid });
+    const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
+    g.appendChild(use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h }));
     const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
     layer.appendChild(g);
   });
@@ -373,6 +422,7 @@ function drawSel() {
       f.onchange = set; f.onkeydown = (e) => { if (e.key === 'Enter') { set(); f.blur(); } };
       pop.appendChild(f);
     }
+    if (ITEM[p.id].screen) { const id = p.uid; btn(p.photo ? 'Change photo' : 'Add photo', () => pickPhoto(id)); if (p.photo) btn('Remove photo', () => commit(() => { delete S.items.find((x) => x.uid === id).photo; })); }
     btn('Forward', () => restack(sel.uid, 1)); btn('Back', () => restack(sel.uid, -1)); btn('Put away', () => putAway(sel.uid));
   }
   else {

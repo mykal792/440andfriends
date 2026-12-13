@@ -667,6 +667,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   printed as Rotundo text (made-up item `<blank>-<year>`, `of` + `year`; squeezed if wider than `max`). No typed years; won pieces
   he didn't win are dropped from a saved layout. Lab only: a "Shelf of" picker (s4-me first, last pick kept in `shelf-lab-who`);
   each member's layout saved per device (localStorage `shelf-lab:<key>`), Undo + Reset.
+  Screens (kit `screen`: the retro TV + the Widescreen TV, frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
+  GIF (animates) or WebP fills the glass (cover) under the item's drawing, so the glare stays on top. Lab: the file is kept in IndexedDB
+  ('shelf-lab', p.photo = its id); on profiles it will need a Supabase upload instead.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — Hold'em (/poker/, owner calls it
   "Hold'em"; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
