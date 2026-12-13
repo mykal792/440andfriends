@@ -26,6 +26,7 @@ const errMsg = (e) => (e?.message || 'Something went wrong. Try again.').replace
 const DEMO = new URLSearchParams(location.search).has('demo');
 const PRACTICE = !DEMO && new URLSearchParams(location.search).has('practice');
 let PR = null;           // the practice engine
+let VC = null, V = { on: false, muted: false, people: {} };   // voice chat (poker-voice.js) and what it last said
 const isBot = (k) => /^bot/.test(k || '');
 
 let S = null;            // the last poker_load()
@@ -37,6 +38,8 @@ let busy = false;
 const nm = (k) => NAMES[k] || cap(k);
 // a computer player's face: a little robot on the usual gray circle
 const ROBOT = '<svg class="pk-bot" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><path d="M50 16v10" stroke="#333" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="14" r="5" fill="#8aebc1"/><rect x="24" y="28" width="52" height="44" rx="12" fill="#333"/><circle cx="39" cy="47" r="7" fill="#8aebc1"/><circle cx="61" cy="47" r="7" fill="#8aebc1"/><rect x="38" y="60" width="24" height="5" rx="2.5" fill="#bababa"/><rect x="17" y="42" width="7" height="14" rx="3" fill="#333"/><rect x="76" y="42" width="7" height="14" rx="3" fill="#333"/><path d="M34 72h32v10a16 16 0 0 1-32 0z" fill="#333"/></svg>';
+const MIC = '<svg class="m" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const vCls = (k) => { const v = V.people[k]; return v ? ' vc' + (v.muted ? ' vm' : '') + (v.talk ? ' vt' : '') : ''; };
 const face = (k) => isBot(k) ? ROBOT : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 
 function toast(t) {
@@ -126,7 +129,7 @@ function seatHtml(s, p, h) {
     : p?.last ? `<span class="pk-tag pk-d ${p.last === 'fold' ? 'fold' : ''} ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';
   const hn = h?.street === 'done' && h.result?.showdown && p && !p.folded && p.hand ? `<span class="pk-hn">${esc(p.hand)}</span>` : '';
   return `<div class="pk-who ${mine ? 'me' : ''}">
-      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>
+      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><span class="pk-mic" aria-hidden="true">${MIC}</span></span>
       ${cards}
     </div>
     <div class="pk-plate"><b>${esc(nm(s.key))}</b><span>${s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span></div>
@@ -160,7 +163,7 @@ function draw() {
       }
       const win = h?.street === 'done' && h.result?.winners?.some((w) => w.seat === i);
       el.className = 'pk-seat' + (p?.folded ? ' folded' : '') + ((s.away && !p) || (!p && h && h.street !== 'done') ? ' out' : '')
-        + (h && h.to_act === i && h.street !== 'done' ? ' turn' : '') + (win ? ' won' : '') + (s.key === ME ? ' mine' : '');
+        + (h && h.to_act === i && h.street !== 'done' ? ' turn' : '') + (win ? ' won' : '') + (s.key === ME ? ' mine' : '') + vCls(s.key);
     }
     // the bet in front of him
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
@@ -197,6 +200,7 @@ function draw() {
   drawBar();
   drawStakes();
   drawPlan();
+  drawVoice();
   clockLoop();
 }
 
@@ -565,6 +569,29 @@ function drawPlan() {
     <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
+// voice chat strip (members at the live table): Join voice, then Mute / Leave. Who's on shows before you join.
+function drawVoice() {
+  const el = $('#pkVoice'); if (!el) return;
+  if (PRACTICE || !S || !(ME || DEMO) || (!VC && !DEMO)) { el.innerHTML = ''; return; }
+  const others = Object.keys(V.people).filter((k) => k !== ME);
+  const who = others.length ? others.map((k) => esc(nm(k))).join(', ') : '';
+  const html = V.on
+    ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
+      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
+    : `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet'}</span></span>
+      <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">Join voice</button></div>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+}
+const MIC_ICON = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+// voice changes (talking, muting, people coming and going) touch only the seat classes and the strip, not the whole table
+function onVoice(v) {
+  V = v;
+  if (S) stage.querySelectorAll('.pk-seat[data-k]').forEach((el) => {
+    const k = el.dataset.k; if (!k) return;
+    el.classList.toggle('vc', !!V.people[k]); el.classList.toggle('vm', !!V.people[k]?.muted); el.classList.toggle('vt', !!V.people[k]?.talk);
+  });
+  drawVoice();
+}
 function drawPlanPanel() {
   const el = $('#pkPlanP'); if (!el) return;
   const nx = nextAt();
@@ -678,6 +705,14 @@ root.addEventListener('click', (e) => {
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
+  if (x === 'vJoin') {
+    if (DEMO) { toast('This is the demo table.'); return; }
+    t.disabled = true; t.textContent = 'Connecting…';
+    VC.join().catch((e) => { toast(e.message); drawVoice(); });
+    return;
+  }
+  if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
+  if (x === 'vLeave') { if (DEMO) return; VC.leave(); return; }
   if (x === 'botAdd') rpc('bot_add', {});
   if (x === 'botDrop') rpc('bot_drop', {});
   if (x === 'restart') rpc('practice_reset', {});
@@ -734,6 +769,7 @@ async function boot() {
   }
   if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
     if (S.raise) RAISE = 300;
+    if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
     draw(); lb(); return; }
   try {
@@ -745,6 +781,7 @@ async function boot() {
     await load();
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
+    try { const { createVoice } = await import('./poker-voice.js'); VC = createVoice({ sb, me: ME, tid: TID, onChange: onVoice }); drawVoice(); } catch (e) { console.warn('voice', e); }
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) load(); }, 15000);      // in case Realtime drops
   } catch (e) { console.warn('poker boot', e); }

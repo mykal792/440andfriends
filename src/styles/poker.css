@@ -356,3 +356,24 @@
 /* computer players' robot face (practice) sizes like a face */
 .pk-face .pk-bot{width:100%;height:100%;display:block;border-radius:50%}
 .pk-lp .pk-bot{width:34px;height:34px;flex:none}
+/* voice chat (poker-voice.js): the strip under the plan row, the mic badge on faces, a mint ring while talking */
+.pk-voice{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:10px 12px 10px 16px;border-radius:16px;box-shadow:inset 0 0 0 3px #e4e4e4}
+.pk-voice:empty{display:none}
+.pk-vt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pk-vt b{display:flex;align-items:center;gap:6px;font-weight:400;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.pk-vt span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.pk-vi{width:16px;height:16px}
+.pk-vb{flex:0 1 330px;margin-left:auto}
+.pk-vb.one{flex-basis:160px}
+.pk-vb .pk-b{height:40px;font-size:12px}
+.pk-mic{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--mint);display:none;place-items:center;box-shadow:0 0 0 2px #fff;z-index:2}
+.pk-mic svg{width:14px;height:14px;display:none}
+.pk-seat.vc .pk-mic{display:grid}
+.pk-seat.vc .pk-mic .m{display:block}
+.pk-seat.vm .pk-mic{background:#e4e4e4;color:#6f6f6c}
+.pk-seat.vm .pk-mic .m{display:none}.pk-seat.vm .pk-mic .x{display:block}
+.pk-face::after{content:'';position:absolute;inset:-7px;border-radius:50%;box-shadow:0 0 0 3px var(--mint);opacity:0;transform:scale(.92);transition:opacity .15s,transform .15s;pointer-events:none}
+.pk-seat.vt .pk-face::after{opacity:1;transform:scale(1);animation:pk-talk 1s ease-in-out infinite alternate}
+@keyframes pk-talk{to{box-shadow:0 0 0 5px rgba(138,235,193,.7)}}
+@media (prefers-reduced-motion:reduce){.pk-seat.vt .pk-face::after{animation:none}}
+@media (max-width:600px){.pk-vb,.pk-vb.one{flex:1 1 100%}.pk-mic{width:18px;height:18px}.pk-mic svg{width:11px;height:11px}}

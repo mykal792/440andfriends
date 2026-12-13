@@ -708,6 +708,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   hands poker.js the poker_load shape, rpc() calls go to it). No database, no bank, no stats kept; open to anyone, even logged out.
   Robots think 0.7-1.8 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
   Start over in the plan row; "This session" board replaces The money. Keep it in step when the SQL engine's rules change.
+  Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
+  before you join. Phone-to-phone WebRTC (one link per pair; the key that sorts first sends the offer), introductions over Supabase
+  Realtime channel `poker-voice-<table>` (presence = who's on + muted, broadcast 'sig' = offer/answer/ice). Seats get classes vc (mic
+  badge), vm (crossed mic), vt (mint ring while talking, from an analyser on each stream); voice changes only touch those classes.
+  Relay for networks that block direct links: Edge Function `supabase/functions/voice-turn` (owner pastes it, Verify JWT ON; secrets
+  CF_TURN_KEY_ID + CF_TURN_API_TOKEN from Cloudflare > Realtime > TURN) returns Cloudflare TURN logins (port 53 dropped); missing =
+  free STUN only. Nothing recorded. Not on the practice table. `?demo=voice` shows it.
   The bank (migration 051, owner Dec 2026): the commish is the banker. Guys Venmo him up front, then Bank > Add (`poker_add`; counts
   at once, he ticks it off with "Got it" = poker_add_ok, or Remove = poker_undo; he can add for anyone, e.g. cash). Bank = adds -
   payouts - buy-ins + cash-outs (`poker_bal`; poker_buyins.bank, rows from before the bank were set false). Sitting down, set-up

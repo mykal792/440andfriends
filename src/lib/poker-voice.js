@@ -1,0 +1,157 @@
+// Hold'em voice chat (owner, Dec 2026): everyone who taps Join voice at the table hears everyone else. Audio only.
+// Phones talk straight to each other (WebRTC, one link per pair: fine for a 10-seat table of voices). The site's
+// Supabase Realtime does the introductions: channel `poker-voice-<table>`, presence = who's in voice (+ muted),
+// broadcast 'sig' = the offer / answer / network notes between two of them. Nothing is recorded or stored.
+// Networks that block direct links (some cell / work ones) go through Cloudflare's TURN relay: the Edge Function
+// `voice-turn` hands out short-lived logins (supabase/functions/voice-turn); not deployed or no key = free STUN only.
+// Who starts each link: the one whose key sorts first sends the offer; the other answers.
+
+const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
+
+export function createVoice({ sb, me, tid, onChange }) {
+  let ch = null, mic = null, ice = STUN, on = false, muted = false, ctx = null, loop = 0;
+  const peers = new Map();       // key -> { pc, audio, an, buf, talk, muted, pend: [] }
+  let meAn = null, meBuf = null, meTalk = false, meLast = 0;
+  let here = new Map();          // key -> presence (everyone in voice but me), seen even before I join
+  const box = document.createElement('div'); box.hidden = true; document.body.appendChild(box);
+  const change = () => onChange?.(state());
+
+  function state() {
+    const list = {};
+    for (const [k, m] of here) { const p = peers.get(k); list[k] = { talk: !!p?.talk, muted: !!m.muted, ok: !on || ['connected', 'completed'].includes(p?.pc?.iceConnectionState) }; }
+    if (on) list[me] = { talk: meTalk, muted, ok: true };
+    return { on, muted, people: list };
+  }
+  const send = (to, kind, data) => ch?.send({ type: 'broadcast', event: 'sig', payload: { to, from: me, kind, data } });
+
+  function analyser(stream) {
+    if (!ctx) return [null, null];
+    try { const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an); return [an, new Uint8Array(an.fftSize)]; }
+    catch (e) { return [null, null]; }
+  }
+  const level = (an, buf) => { if (!an) return 0; an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) ** 2; return Math.sqrt(s / buf.length); };
+  function watch() {      // who's talking, ~10 times a second (a short hold so the glow doesn't flicker)
+    clearInterval(loop);
+    loop = setInterval(() => {
+      let moved = false;
+      const now = Date.now();
+      for (const p of peers.values()) {
+        const t = level(p.an, p.buf) > 4.5;
+        if (t) p.last = now;
+        const v = !p.muted && now - (p.last || 0) < 350;
+        if (v !== p.talk) { p.talk = v; moved = true; }
+      }
+      if (level(meAn, meBuf) > 4.5) meLast = now;
+      const mv = !muted && now - meLast < 350;
+      if (mv !== meTalk) { meTalk = mv; moved = true; }
+      if (moved) change();
+    }, 100);
+  }
+
+  function peer(k) {
+    let p = peers.get(k);
+    if (p) return p;
+    const pc = new RTCPeerConnection({ iceServers: ice });
+    const audio = document.createElement('audio'); audio.autoplay = true; audio.playsInline = true; box.appendChild(audio);
+    p = { pc, audio, an: null, buf: null, talk: false, muted: false, pend: [] };
+    peers.set(k, p);
+    mic.getTracks().forEach((t) => pc.addTrack(t, mic));
+    pc.onicecandidate = (e) => { if (e.candidate) send(k, 'ice', e.candidate.toJSON()); };
+    pc.ontrack = (e) => {
+      const st = e.streams[0] || new MediaStream([e.track]);
+      audio.srcObject = st; audio.play().catch(() => {});
+      [p.an, p.buf] = analyser(st);
+      change();
+    };
+    pc.oniceconnectionstatechange = () => {
+      change();
+      if (pc.iceConnectionState === 'failed') { drop(k); if (on && me < k) setTimeout(() => { if (on && here.has(k) && !peers.has(k)) offer(k); }, 1000); }
+    };
+    return p;
+  }
+  function drop(k) {
+    const p = peers.get(k); if (!p) return;
+    try { p.pc.close(); } catch (e) {}
+    p.audio.srcObject = null; p.audio.remove();
+    peers.delete(k); change();
+  }
+  async function offer(k) {
+    const p = peer(k);
+    const o = await p.pc.createOffer(); await p.pc.setLocalDescription(o);
+    send(k, 'offer', p.pc.localDescription.toJSON());
+  }
+  async function onSig({ to, from, kind, data }) {
+    if (!on || to !== me || from === me) return;
+    try {
+      if (kind === 'offer') {
+        if (peers.has(from)) drop(from);        // a fresh start from him
+        const p = peer(from);
+        await p.pc.setRemoteDescription(data);
+        for (const c of p.pend.splice(0)) await p.pc.addIceCandidate(c).catch(() => {});
+        const a = await p.pc.createAnswer(); await p.pc.setLocalDescription(a);
+        send(from, 'answer', p.pc.localDescription.toJSON());
+      } else if (kind === 'answer') {
+        const p = peers.get(from); if (!p || p.pc.signalingState !== 'have-local-offer') return;
+        await p.pc.setRemoteDescription(data);
+        for (const c of p.pend.splice(0)) await p.pc.addIceCandidate(c).catch(() => {});
+      } else if (kind === 'ice') {
+        const p = peers.get(from); if (!p) return;
+        if (p.pc.remoteDescription) await p.pc.addIceCandidate(data).catch(() => {}); else p.pend.push(data);
+      }
+    } catch (e) { console.warn('voice', kind, e); }
+  }
+  function sync() {
+    const ps = ch.presenceState();
+    here = new Map();
+    for (const [k, metas] of Object.entries(ps)) if (k !== me && metas.length) here.set(k, metas[metas.length - 1]);
+    for (const k of [...peers.keys()]) if (!here.has(k)) drop(k);
+    if (on) for (const [k, m] of here) {
+      if (!peers.has(k) && me < k) offer(k).catch((e) => console.warn('voice offer', e));
+      const p = peers.get(k); if (p) p.muted = !!m.muted;
+    }
+    change();
+  }
+  // listen from the start (who's on voice shows before you join); you only show up once you join
+  function open() {
+    ch = sb.channel('poker-voice-' + tid, { config: { broadcast: { self: false }, presence: { key: me } } });
+    ch.on('broadcast', { event: 'sig' }, ({ payload }) => onSig(payload)).on('presence', { event: 'sync' }, sync).subscribe();
+  }
+  open();
+
+  async function join() {
+    if (on) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error('This browser can\'t do voice chat.');
+    // ask for the mic first, inside the tap (iPhone needs that)
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .catch(() => { throw new Error('The microphone is blocked. Allow it for this site in your browser settings.'); });
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch (e) { ctx = null; }
+    [meAn, meBuf] = analyser(mic);
+    try {
+      const { data } = await sb.functions.invoke('voice-turn', { body: {} });
+      if (data?.iceServers?.length) ice = data.iceServers;
+    } catch (e) { ice = STUN; }
+    on = true; muted = false;
+    await ch.track({ muted: false, at: Date.now() });      // presence sync then starts the links
+    sync();
+    watch(); change();
+  }
+  async function leave() {
+    if (!on) return;
+    on = false;
+    for (const k of [...peers.keys()]) drop(k);
+    mic?.getTracks().forEach((t) => t.stop()); mic = null;
+    clearInterval(loop);
+    try { await ch?.untrack(); } catch (e) {}
+    try { ctx?.close(); } catch (e) {}
+    ctx = null; meAn = null;
+    change();
+  }
+  function mute(v) {
+    muted = !!v;
+    mic?.getAudioTracks().forEach((t) => { t.enabled = !muted; });
+    ch?.track({ muted, at: Date.now() });
+    change();
+  }
+  addEventListener('pagehide', () => { leave(); });
+  return { join, leave, mute, state };
+}
