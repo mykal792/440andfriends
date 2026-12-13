@@ -711,7 +711,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
   before you join. Phone-to-phone WebRTC (one link per pair; the key that sorts first sends the offer), introductions over Supabase
   Realtime channel `poker-voice-<table>` (presence = who's on + muted, broadcast 'sig' = offer/answer/ice). No mic badge on the faces
-  (owner Dec 2026: too busy): a seat only gets class vt (mint ring while talking, from an analyser on each stream); muted shows as "(muted)" in the strip. Seat tags are the move word only (the bet chip shows the amount), no FOLD tag (the seat fades), Away is in the plate.
+  (owner Dec 2026: too busy): a seat only gets class vt (mint ring while talking, from an analyser on each stream); muted shows as "(muted)" in the strip. Seat tags are the move word only (the bet chip shows the amount), FOLD keeps its quiet gray tag (owner: must see who folded), Away is in the plate.
   Relay for networks that block direct links: Edge Function `supabase/functions/voice-turn` (owner pastes it, Verify JWT ON; secrets
   CF_TURN_KEY_ID + CF_TURN_API_TOKEN from Cloudflare > Realtime > TURN) returns Cloudflare TURN logins (port 53 dropped); missing =
   free STUN only. Nothing recorded. Not on the practice table. `?demo=voice` shows it.

@@ -125,7 +125,7 @@ function seatHtml(s, p, h) {
   const cards = showCards ? `<span class="pk-hole n${n}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
   const tag = win ? `<span class="pk-tag win pk-d">+${usd(win.amt)}</span>`
     : s.leaving ? '<span class="pk-tag pk-d">Leaving</span>'
-    : p?.last && p.last !== 'fold' ? `<span class="pk-tag pk-d ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';   // folded = the seat fades, no tag
+    : p?.last ? `<span class="pk-tag pk-d ${p.last === 'fold' ? 'fold' : ''} ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';
   const hn = h?.street === 'done' && h.result?.showdown && p && !p.folded && p.hand ? `<span class="pk-hn">${esc(p.hand)}</span>` : '';
   return `<div class="pk-who ${mine ? 'me' : ''}">
       <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>
