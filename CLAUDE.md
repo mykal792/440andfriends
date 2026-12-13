@@ -651,11 +651,25 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   snapped ghost takes over. Shadow + light layers are pointer-events none (they covered wall items).
   Layers back > wall > shadow > light > frame side lines (kit case.sideLines) > shelf > light tap areas > item > medals > rest of the frame.
   Lights: each light on its own: a tap flips that one (crown strip, under a shelf, each side shelf's light = kit case.lightIds.on[i]
-  with tap area case.sideStrips[i]); `S.dark` = ids that are off; the switch turns all off (or all on when every one is off).
+  with tap area case.sideStrips[i]); `S.dark` = ids that are off (a new layout starts with the side lights off, owner); the switch turns all off (or all on when every one is off).
   Items stand `rules.seat` above a shelf's top (on its dark edge). A soft Web Audio pop when a piece lands (`pop2`), a tiny click for lights.
+  Building view = the center tower on every screen (`fit`, up to TOWER_W 560px wide on iPad/desktop; the full room is for the
+  profiles); the page scrolls, a drag held near the top (under the pinned header, `pinnedTop`) or bottom (above the tray) scrolls it
+  (`edgeScroll`); From 700px (iPad any way up + desktop) the tray sits beside the tower, pinned under the header and as tall as the
+  screen allows (`pinTray`); iPad portrait: tower hard left, tray takes the rest (min 330px); tab labels shrink if they'd overflow (`tight`). Piece ids are prefixed per file (sk-<piece>-): one
+  shared sk- prefix let an item's gradient paint the back's cabinet glass red.
+  A shelf's light can come off: shelf tap menu Remove light / Add light (`s.noLight`; its shadow stays). On another item's flat top
+  a piece may hang over the edge as long as its middle is on the top (`span()`), so any book stacks on any book, offset.
   Stuff tab: a row of category chips (kit `subs`, item `sub`; All first; wraps on desktop, scrolls sideways on iPad/phone).
-  Blank trophies/medals (kit `label` + `many`): placing one opens its tap menu with a Year box; the year is drawn as Rotundo text on
-  the plate / medal (p.label), squeezed if wider than `max`. Saved per device (localStorage `shelf-lab`), Undo + Reset.
+  Earned only (owner): tabs Trophies (open first) / Stuff / Medals / Wall / Shelves; Trophies + Medals hold only what that member
+  won, worked out at build in shelf-lab.astro (`data-awards`: past-bank 1st/2nd/3rd + DraftKings wins, medals.json Big Dots). A dated
+  kit piece is used when there is one (trophy-gold-2019; a 2024 title = champ-trophy-2024), else the blank (`label`) with the year
+  printed as Rotundo text (made-up item `<blank>-<year>`, `of` + `year`; squeezed if wider than `max`). No typed years; won pieces
+  he didn't win are dropped from a saved layout. Lab only: a "Shelf of" picker (s4-me first, last pick kept in `shelf-lab-who`);
+  each member's layout saved per device (localStorage `shelf-lab:<key>`), Undo + Reset.
+  Screens (kit `screen`: the retro TV + the Widescreen TV, frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
+  GIF (animates) or WebP fills the glass (cover) under the item's drawing, so the glare stays on top. Lab: the file is kept in IndexedDB
+  ('shelf-lab', p.photo = its id); on profiles it will need a Supabase upload instead.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — Hold'em (/poker/, owner calls it
   "Hold'em"; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

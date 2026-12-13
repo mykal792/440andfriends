@@ -25,6 +25,10 @@
 .sk-sw[aria-checked="true"] .sk-sw-t i{transform:translateX(18px);background:var(--mint)}
 
 .sk-main{display:grid;grid-template-columns:auto 330px;justify-content:center;gap:20px;align-items:start}
+/* iPad/desktop: the tray is a column as tall as the screen allows; its tiles scroll inside it */
+@media (min-width:700px){.sk-tray{display:flex;flex-direction:column}.sk-tray>.sk-seg,.sk-tray>.sk-subs{flex:none}.sk-tray .sk-tiles{flex:1 1 auto;min-height:0;max-height:none}}
+/* iPad portrait: tower hard left (page margin only), tray takes the rest */
+@media (min-width:700px) and (max-width:1099px){.sk-main{grid-template-columns:auto minmax(330px,1fr);justify-content:stretch;gap:16px}.sk-stage{justify-self:start}.sk-seg button{padding:8px calc(4px - .03em) 8px 4px;font-size:10px}.sk-seg{gap:0}}
 .sk-stage{justify-self:center;max-width:100%;position:relative;border-radius:14px;overflow:hidden;background:#262626;user-select:none;-webkit-user-select:none}
 .sk-stage svg{display:block}
 .sk-load{color:#bbb;padding:120px 20px;text-align:center}
@@ -44,9 +48,14 @@
 .sk-subs button{flex:none;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:7px calc(10px - .03em) 7px 10px;font-size:10px;line-height:1;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
 .sk-subs button.on{background:var(--ink);color:#fff}
 @media (hover:hover){.sk-subs button:not(.on):hover{background:var(--tint)}}
-.sk-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(62vh,640px);overflow:auto;padding:2px}
+.sk-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(calc(100vh - 330px),640px);overflow:auto;padding:2px}
 .sk-tile{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px 6px;cursor:grab;touch-action:pan-y;transition:box-shadow .15s}
-.sk-tile img{flex:1;width:100%;min-height:0;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.sk-tile img,.sk-tile > svg{flex:1;width:100%;min-height:0;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.sk-tile > svg{overflow:visible}
+.sk-none{grid-column:1/-1;margin:14px 6px;font:400 13px/1.4 var(--font-text,'Madefor',sans-serif);color:#6f6f6c;text-align:center}
+/* whose shelf (lab only): a plain drop-down */
+.sk-who{display:flex;align-items:center;gap:8px;font-size:12px;color:#6f6f6c;letter-spacing:.04em}
+.sk-who select{font:inherit;font-size:13px;color:#333;letter-spacing:.02em;height:34px;padding:0 28px 0 12px;border:3px solid #e4e4e4;border-radius:17px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1.2 1h7.6a.6.6 0 0 1 .5 1L5.5 6a.7.7 0 0 1-1 0L.7 2a.6.6 0 0 1 .5-1z' fill='%236f6f6c'/%3E%3C/svg%3E") no-repeat right 11px center/10px 7px;appearance:none;-webkit-appearance:none;cursor:pointer}
 .sk-tile span{font-size:10px;line-height:1.15;color:var(--mute);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sk-tile.used{opacity:.35;cursor:default}
 .sk-tile.armed{box-shadow:inset 0 0 0 3px var(--ink)}
@@ -83,7 +92,7 @@
 .sk-pop .sk-yr:focus{outline:none;border-color:#8aebc1}
 
 /* iPad portrait and phones: tray under the shelf, pinned to the bottom of the screen */
-@media (max-width:899px){
+@media (max-width:699px){
   .sk-main{grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:12px}
   .sk-tray{position:sticky;top:auto;bottom:0;z-index:5;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px}
   .sk-seg{width:max-content;max-width:100%;margin:0 auto 10px;gap:6px}
@@ -102,7 +111,7 @@
 
 /* a piece pressed in the tray pops; once lifted it rides under the finger at its real size (shelf-builder.js liftOn) */
 .sk-tile.press:not(.used) img,.sk-tile.press .sk-shelf-pic{transform:scale(1.12);transition:transform .16s var(--ease,ease)}
-.sk-tile img,.sk-tile .sk-shelf-pic{transition:transform .16s cubic-bezier(.3,.7,.4,1)}
+.sk-tile img,.sk-tile > svg,.sk-tile .sk-shelf-pic{transition:transform .16s cubic-bezier(.3,.7,.4,1)}
 .sk-tile.lifting{opacity:.35}
 .sk-lift{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;will-change:transform;transition:opacity .12s}
 .sk-lift > *{display:block;width:100%;height:100%;transform:scale(.8);opacity:.6;transition:transform .18s cubic-bezier(.3,1.4,.5,1),opacity .18s;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
@@ -110,3 +119,8 @@
 .sk-lift.gone{opacity:0}
 .sk-lift .bar{border-radius:3px;background:#5a595c;box-shadow:0 0 0 2px #201d1e}
 @media (max-width:600px){.sk-pop{gap:4px;padding:4px}.sk-pop button{padding:8px calc(9px - .04em) 8px 9px}.sk-pop .sk-yr{width:54px}}
+
+.sk-seg.tight button{font-size:9.5px;letter-spacing:.01em;padding-left:3px;padding-right:3px}
+.sk-seg.tighter button{font-size:8.5px}
+@media (max-width:699px){.sk-none{grid-column:auto;grid-row:1;width:240px;margin:8px}}
+@media (max-width:699px){.sk-ctl{flex-wrap:wrap;row-gap:10px}.sk-who{width:100%}.sk-who select{flex:1}}
