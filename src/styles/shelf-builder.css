@@ -1,0 +1,90 @@
+/* Shelf lab (src/pages/shelf-lab.astro + src/lib/shelf-builder.js). Everything sits under .sk.
+   Official palette only (DESIGN.md): charcoal, white, mint, light gray + gray/mint tints; loss red = can't go there. */
+.sk{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;
+  --ink:#333333;--mint:#8aebc1;--tint:#e9fbf3;--panel:#e4e4e4;--soft:#f4f4f3;--mute:#6f6f6c;--bad:#ff697b;
+  --ease:cubic-bezier(.3,.7,.4,1);
+  font:16px/1.5 var(--M);color:var(--ink);padding-bottom:60px}
+.sk *{box-sizing:border-box;min-width:0}
+.sk [hidden]{display:none!important}
+.sk-d{font-family:var(--R);font-weight:400;letter-spacing:.04em;text-transform:uppercase}
+.sk-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.sk-h{font-size:clamp(28px,4vw,40px);line-height:1;margin:0 0 6px}
+.sk-sub{margin:0;color:var(--mute);font-size:14px}
+.sk-ctl{display:flex;gap:8px;align-items:center}
+
+.sk-btn{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:11px calc(16px - .04em) 11px 16px;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.sk-btn.ghost{background:var(--panel);color:var(--ink)}
+.sk-btn:disabled{opacity:.4;cursor:default}
+@media (hover:hover){.sk-btn:not(:disabled):hover{background:var(--mint);color:var(--ink)}}
+
+/* lights switch: slides */
+.sk-sw{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 6px 4px 0;cursor:pointer;color:var(--ink);font-size:12px}
+.sk-sw-t{width:44px;height:26px;border-radius:999px;background:var(--panel);position:relative;transition:background .25s}
+.sk-sw-t i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .28s var(--ease)}
+.sk-sw[aria-checked="true"] .sk-sw-t{background:var(--ink)}
+.sk-sw[aria-checked="true"] .sk-sw-t i{transform:translateX(18px);background:var(--mint)}
+
+.sk-main{display:grid;grid-template-columns:auto 330px;justify-content:center;gap:20px;align-items:start}
+.sk-stage{justify-self:center;max-width:100%;position:relative;border-radius:14px;overflow:hidden;background:#262626;user-select:none;-webkit-user-select:none}
+.sk-stage svg{display:block}
+.sk-load{color:#bbb;padding:120px 20px;text-align:center}
+.sk-tray{position:sticky;top:calc(var(--page-top, 90px) + 10px);border:3px solid var(--panel);border-radius:16px;padding:12px;background:#fff}
+
+/* tray tabs: a sliding switch */
+.sk-seg{position:relative;isolation:isolate;display:grid;grid-auto-flow:column;grid-auto-columns:auto;justify-content:space-between;background:var(--panel);border-radius:999px;padding:4px;gap:2px;margin-bottom:12px}
+.sk-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .3s var(--ease),width .3s var(--ease)}
+.sk-seg button{border:0;background:none;border-radius:999px;padding:8px calc(5px - .03em) 8px 5px;font:400 10.5px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s;min-width:max-content}
+.sk-seg button.on{color:#fff}
+@media (hover:hover){.sk-seg button:not(.on):hover{background:var(--tint)}}
+
+.sk-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(62vh,640px);overflow:auto;padding:2px}
+.sk-tile{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px 6px;cursor:grab;touch-action:pan-y;transition:box-shadow .15s}
+.sk-tile img{flex:1;width:100%;min-height:0;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.sk-tile span{font-size:10px;line-height:1.15;color:var(--mute);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sk-tile.used{opacity:.35;cursor:default}
+.sk-tile.armed{box-shadow:inset 0 0 0 3px var(--ink)}
+@media (hover:hover){.sk-tile:not(.used):hover{box-shadow:inset 0 0 0 3px var(--ink)}}
+.sk-tile .sk-shelf-pic{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
+.sk-tile .sk-shelf-pic i{display:block;height:9px;border-radius:3px;background:#5a595c;box-shadow:0 0 0 2px #201d1e}
+
+.sk-bin{margin-top:10px;border:3px dashed var(--panel);border-radius:12px;padding:14px;text-align:center;font-size:12px;color:var(--mute);transition:background .15s,border-color .15s}
+.sk-bin.hot{background:var(--tint);border-color:var(--mint);color:var(--ink)}
+
+/* pop-up toolbar over a picked piece */
+.sk-pop{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;gap:6px;background:#fff;border-radius:999px;padding:5px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.sk-pop button{border:0;border-radius:999px;background:var(--panel);color:var(--ink);padding:8px calc(12px - .04em) 8px 12px;font:400 11px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+@media (hover:hover){.sk-pop button:hover{background:var(--mint)}}
+.sk-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(51,51,51,.92);color:#fff;border-radius:999px;padding:8px 14px;font-size:12px;white-space:nowrap;pointer-events:none}
+
+/* pieces */
+.sk-svg [data-uid],.sk-svg [data-sid]{cursor:grab}
+.sk-svg.dragging,.sk-svg.dragging *{cursor:grabbing!important}
+.sk-svg .sk-hit{fill:transparent}
+.sk-svg .sk-shadow{mix-blend-mode:multiply}
+.sk-svg .sk-sel{fill:none;stroke:var(--mint);stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.sk-svg .sk-ghost{opacity:.88;pointer-events:none}
+.sk-svg .sk-ghost.bad{opacity:.5}
+.sk-svg .sk-ring{fill:none;stroke:var(--mint);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.sk-svg .sk-ring.bad{stroke:var(--bad)}
+.sk-svg .sk-grip{pointer-events:none}
+/* lights off: the case's side-shelf glows go out, their strips go gray */
+.sk-svg.off #sk-m,.sk-svg.off #sk-s{display:none}
+.sk-svg.off #sk-n path:first-child,.sk-svg.off #sk-t path:first-child{fill:#939598}
+.sk-svg.off #sk-n path:last-child,.sk-svg.off #sk-t path:last-child{stroke:#4f5050}
+
+/* iPad portrait and phones: tray under the shelf, pinned to the bottom of the screen */
+@media (max-width:899px){
+  .sk-main{grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:12px}
+  .sk-tray{position:sticky;top:auto;bottom:0;z-index:5;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px}
+  .sk-seg{width:max-content;max-width:100%;margin:0 auto 10px;gap:6px}
+  .sk-tile{touch-action:pan-x}
+  .sk-tiles{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:84px;grid-template-rows:84px;overflow-x:auto;overflow-y:hidden;max-height:none}
+  .sk-bin{position:absolute;inset:10px;margin:0;display:flex;align-items:center;justify-content:center;background:#fff}
+  .sk-bin.hot{background:var(--tint)}
+}
+@media (max-width:600px){
+  .sk-seg button{font-size:10px;padding:8px calc(6px - .04em) 8px 6px}
+  .sk-top{align-items:flex-start}
+  .sk-ctl{width:100%;justify-content:space-between}
+  .sk-stage{border-radius:12px}
+}

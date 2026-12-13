@@ -1,0 +1,39 @@
+---
+// Shelf lab: the owner's test bench for the trophy shelf builder (not in the menu; nobody's profile uses it yet).
+// The kit (case, shelves, items) is 440-data docs/shelf-kit/ (kit.json + one SVG per piece, README there).
+// Drawn and edited in the browser by src/lib/shelf-builder.js; the layout is kept on this device (localStorage).
+import Base from '../layouts/Base.astro';
+import { DATA_URL } from '../data/pages.js';
+import '../styles/shelf-builder.css';
+---
+<Base title="Shelf lab">
+  <div class="sk" id="sk" data-kit={DATA_URL + 'shelf-kit/'}>
+    <div class="sk-top">
+      <div>
+        <h1 class="sk-d sk-h">Shelf lab</h1>
+        <p class="sk-sub">Test bench for the trophy shelf builder. Changes stay on this device.</p>
+      </div>
+      <div class="sk-ctl">
+        <button class="sk-sw" id="skLights" role="switch" aria-checked="true"><span class="sk-sw-t"><i></i></span><span class="sk-d">Lights</span></button>
+        <button class="sk-btn ghost sk-d" id="skUndo" disabled>Undo</button>
+        <button class="sk-btn ghost sk-d" id="skReset">Reset</button>
+      </div>
+    </div>
+    <div class="sk-main">
+      <div class="sk-stage" id="skStage">
+        <div class="sk-load" id="skLoad">Loading the shelf…</div>
+        <div class="sk-pop" id="skPop" hidden></div>
+        <div class="sk-hint" id="skHint" hidden></div>
+      </div>
+      <aside class="sk-tray" id="skTray">
+        <div class="sk-seg" id="skTabs"><span class="thumb"></span></div>
+        <div class="sk-tiles" id="skTiles"></div>
+        <div class="sk-bin" id="skBin" hidden><span class="sk-d">Drop here to put it away</span></div>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+import '../lib/shelf-builder.js';
+</script>
