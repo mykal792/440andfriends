@@ -7,8 +7,8 @@
 //            something would no longer fit (an item too tall for its cubby, shelves closer than minGap).
 //   Items    kind 'shelf' sits flush on a shelf (bottom minus `base` on the shelf top); slides along it,
 //            never off the end, never through a neighbour (trophy shadows may overlap: rules.overlap).
-//            'hang' (medals) tucks behind a shelf's front edge. 'wall' hangs on the wood back.
-//   Layers   back, wall items, shadows, lights, frame side lines, medals, shelves, shelf items, front (the frame).
+//            'hang' (medals) drapes over a shelf's front: ribbon top under the shelf's top stroke (`tuck` above the top). 'wall' hangs on the wood back.
+//   Layers   back, wall items, shadows, lights, frame side lines, shelves, shelf items, medals, front (the frame).
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
@@ -57,9 +57,9 @@ async function load() {
   front.querySelector('[id$="cj"]')?.remove();
   const keep = sides.querySelector('[id$="cj"]');
   if (keep) { sides.replaceChildren(keep); svg.appendChild(el('g', { 'pointer-events': 'none' }, [sides])); }
-  svg.appendChild(L.hang = el('g'));
   svg.appendChild(L.shelf = el('g'));
   svg.appendChild(L.item = el('g'));
+  svg.appendChild(L.hang = el('g'));
   svg.appendChild(L.front = el('g', { 'pointer-events': 'none' }, [front]));
   svg.appendChild(L.ui = el('g'));
   $('skLoad').remove();
@@ -113,7 +113,7 @@ function placeOf(st, p) {
   if (p.on === 'wall') return { x: p.x, y: p.y, a: p.x, b: p.x + it.w };
   const f = surf(st, p.on); if (!f) return null;
   const x = f.ref + p.dx, fo = it.foot || [0, it.w];
-  if (it.kind === 'hang') { const k = shelfBox(f.shelf); return { x, y: k.bottom - (it.tuck || 3), a: x + fo[0], b: x + fo[1], f }; }
+  if (it.kind === 'hang') { const k = shelfBox(f.shelf); return { x, y: k.top - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
   return { x, y: f.y - (it.h - it.base), a: x + fo[0], b: x + fo[1], f };
 }
 function itemOK(st, p, skip) {
