@@ -713,7 +713,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "Robo N" + a drawn robot face if the library can't load) with play chips, run entirely in the browser by
   `src/lib/poker-practice.js` (the 048-052 engine written again in JS: deal, blinds, side pots, Omaha pot limit, the draw, scoring; it
   hands poker.js the poker_load shape, rpc() calls go to it). No database, no bank, no stats kept; open to anyone, even logged out.
-  Robots think 0.7-1.8 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
+  Robots think 1.5-3 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
   Start over in the plan row; "This session" board replaces The money. Keep it in step when the SQL engine's rules change.
   Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
   before you join. Phone-to-phone WebRTC (one link per pair; the key that sorts first sends the offer), introductions over Supabase
