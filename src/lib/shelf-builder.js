@@ -14,17 +14,21 @@
 //            that one (S.dark = the ids that are off); the switch turns them all off, or all on when every one is off.
 //   Seat     things stand on a shelf `rules.seat` above its top line, so they sit on the dark edge, not over it.
 //   Sound    a soft pop when a piece lands (Web Audio, no file).
-//   Years    an item with `label` (blank trophies / medals) shows the year typed in its tap menu (p.label);
-//            `many` items can be placed more than once.
+//   Earned   the Trophies + Medals tabs hold only what the member won (root data-awards, built from past-bank +
+//            medals.json): a dated piece from the kit when there is one (trophy-gold-2019), else the blank (`label`)
+//            with the year printed on it (a made-up item: id <blank>-<year>, `of` = the blank, `year`). No typed years.
+//   Who      the lab's "Shelf of" picker (signed-in member first); each member's layout is kept on its own.
 // Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
 const LS = 'shelf-lab';
+const lsKey = () => LS + ':' + who;
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 const stage = $('skStage'), tray = $('skTray'), tiles = $('skTiles'), subs = $('skSubs'), tabs = $('skTabs'), pop = $('skPop'), hint = $('skHint'), bin = $('skBin');
 
-let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, drag = null, tab = 'shelf', sub = 'all';
+let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, drag = null, tab = 'trophy', sub = 'all', who = null, MINE = [];
+const AW = JSON.parse(root.dataset.awards || '{}');
 const ITEM = {};
 const el = (tag, at = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const k in at) if (at[k] != null) e.setAttribute(k, at[k]); kids.forEach((c) => e.appendChild(c)); return e; };
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -77,14 +81,62 @@ async function load() {
   $('skLoad').remove();
   stage.prepend(svg);
   fit(); pinTray();
-  S = read() || fresh();
+  kit.items.filter((it) => it.label).forEach((b) => Object.values(AW).flat().forEach((a) => { if (BLANK[a[0]] === b.id) award(a); }));
+  pickWho();
   render(); drawTray(); wire();
 }
+// ---------- earned trophies + medals ----------
+const BLANK = { '1st': 'trophy-gold', '2nd': 'trophy-silver', '3rd': 'trophy-bronze', dk: 'dk-trophy', QB: 'medal-qb', RB: 'medal-rb', WR: 'medal-wr', TE: 'medal-te' };
+const NAME = { '1st': 'Gold trophy', '2nd': 'Silver trophy', '3rd': 'Bronze trophy', dk: 'DraftKings trophy', QB: 'QB medal', RB: 'RB medal', WR: 'WR medal', TE: 'TE medal' };   // the kit's own names
+// the piece for one award: the kit's own dated art (the 2024 title = the big league trophy), else the blank + its year
+function award([k, y]) {
+  if (k === '1st' && ITEM['champ-trophy-' + y]) return ITEM['champ-trophy-' + y];
+  const id = BLANK[k] + '-' + y; if (ITEM[id]) return ITEM[id];
+  const b = ITEM[BLANK[k]]; if (!b) return null;
+  const it = { ...b, id, of: b.id, year: String(y), name: y + ' ' + NAME[k] }; delete it.many;
+  return (ITEM[id] = it);
+}
+const ORDER = Object.keys(BLANK);
+const earned = (k) => (AW[k] || []).slice().sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]) || b[1] - a[1]).map(award).filter(Boolean);
+const sym = (it) => 'i-' + (it.of || it.id);
+const yearOf = (it, p) => it.year || p?.label;
+// a tray / lift picture: the kit file, or for a made-up piece the blank's drawing with its year on it
+function pic(it) {
+  if (!it.of) return `<img src="${KIT + it.file}" alt="" draggable="false">`;
+  const l = it.label;
+  return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''} textLength="${l.max}" lengthAdjust="spacingAndGlyphs">${it.year}</text></svg>`;
+}
+// Whose shelf: the signed-in member (header's s4-me) if he has a profile, else the last one picked, else the first
+function pickWho() {
+  const keys = Object.keys(window.S4_PROFILE_NAMES || AW).filter((k) => k in AW || (window.S4_PROFILE_KEYS || []).includes(k));
+  const names = window.S4_PROFILE_NAMES || {};
+  let me = null; try { me = JSON.parse(localStorage.getItem('s4-me') || 'null')?.key; } catch {}
+  const last = localStorage.getItem(LS + '-who');
+  const list = [...new Set([...keys, ...Object.keys(AW)])].sort((a, b) => String(names[a] || a).localeCompare(String(names[b] || b)));
+  who = [last, me, 'schilling', list[0]].find((k) => k && list.includes(k));
+  const sel = $('skWho');
+  sel.replaceChildren(...list.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = String(names[k] || k).toUpperCase(); return o; }));
+  sel.value = who;
+  sel.onchange = () => { who = sel.value; try { localStorage.setItem(LS + '-who', who); } catch {} load2(); };
+  load2();
+}
+function load2() {
+  MINE = earned(who); hist = []; sel = null; armed = null; pop.hidden = true; $('skUndo').disabled = true;
+  S = read() || fresh();
+  // trophies + medals he didn't win (or old typed-year blanks) go back
+  const ok = new Set(MINE.map((it) => it.id));
+  const bad = S.items.filter((p) => ['trophy', 'medal'].includes(ITEM[p.id]?.cat) && !ok.has(p.id)).map((p) => p.uid);
+  if (bad.length) { const all = [...bad]; bad.forEach((u) => all.push(...deps(S, u))); S.items = S.items.filter((p) => !all.includes(p.uid)); }
+  S.items = S.items.filter((p) => ITEM[p.id]);
+  if (svg) { render(); drawTray(); }
+}
+
 // the side shelves' lights start off (owner); the switch or a tap turns them on
 const fresh = () => ({ dark: SIDE.map((_, i) => 'side' + i), shelves: kit.layout.shelves.map((s) => ({ sid: uid(), type: s.type, top: s.top, x: s.x ?? kit.shelves[s.type].x0 })), items: [] });
 function read() {
   try {
-    const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (!j || j.v !== kit.version) return null;
+    // the owner's layout from before the picker came along goes to the first member opened
+    const j = JSON.parse(localStorage.getItem(lsKey()) || localStorage.getItem(LS) || 'null'); if (!j || j.v !== kit.version) return null;
     const s = j.s; if (!s.dark) { s.dark = s.lights === false ? lightIds(s) : []; delete s.lights; }
     return s;
   } catch { return null; }
@@ -108,7 +160,7 @@ function pop2(kind = 2) {
     o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.13);
   } catch {}
 }
-const save = () => { try { localStorage.setItem(LS, JSON.stringify({ v: kit.version, s: S })); } catch {} };
+const save = () => { try { localStorage.setItem(lsKey(), JSON.stringify({ v: kit.version, s: S })); localStorage.removeItem(LS); } catch {} };
 
 // Building view = the center tower on every screen (owner: bigger pieces); the room around it is for the profiles.
 // Phones: the column's width; iPad/desktop: up to TOWER_W px wide. The page scrolls; a drag near the top or
@@ -270,9 +322,9 @@ const litHit = (id, x, y, w, h) => el('rect', { class: 'sk-lit', 'data-light': i
 // a blank trophy / medal shows the year typed on it (kit `label`: centre x, baseline y, size, fill, max width)
 function yearText(it, p, q) {
   const l = it.label;
-  if (!l || !p.label) return null;
+  if (!l || !yearOf(it, p)) return null;
   const t = el('text', { class: 'sk-year', x: q.x + l.x, y: q.y + l.y, 'font-size': l.size, fill: l.fill, 'text-anchor': 'middle', 'font-style': l.italic ? 'italic' : null, 'data-max': l.max });
-  t.textContent = p.label;
+  t.textContent = yearOf(it, p);
   return t;
 }
 function render() {
@@ -289,7 +341,7 @@ function render() {
   placed.sort((a, b) => (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
     const layer = it.kind === 'wall' ? L.wall : it.kind === 'hang' ? L.hang : L.item;
-    const g = el('g', { 'data-uid': p.uid }, [use('i-' + it.id, { x: q.x, y: q.y, w: it.w, h: it.h })]);
+    const g = el('g', { 'data-uid': p.uid }, [use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h })]);
     const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
     layer.appendChild(g);
   });
@@ -313,7 +365,7 @@ function drawSel() {
   const btn = (t, f) => { const x = document.createElement('button'); x.textContent = t; x.onclick = f; pop.appendChild(x); };
   if (sel.uid) {
     const p = S.items.find((o) => o.uid === sel.uid);
-    if (ITEM[p.id].label) {
+    if (ITEM[p.id].label && !ITEM[p.id].year) {
       const f = document.createElement('input');
       Object.assign(f, { type: 'text', inputMode: 'numeric', maxLength: 4, placeholder: 'Year', value: p.label || '', className: 'sk-yr' });
       f.setAttribute('aria-label', 'Year on it');
@@ -343,12 +395,12 @@ function ghost(kind, key, p, ok) {
     return;
   }
   const it = ITEM[key];
-  L.ui.appendChild(use('i-' + key, { x: p.x, y: p.y, w: it.w, h: it.h }, 0, 0, { class: 'sk-ghost' + (ok ? '' : ' bad') }));
+  L.ui.appendChild(use(sym(it), { x: p.x, y: p.y, w: it.w, h: it.h }, 0, 0, { class: 'sk-ghost' + (ok ? '' : ' bad') }));
   L.ui.appendChild(el('rect', { class: 'sk-ring' + (ok ? '' : ' bad'), x: p.x - 2, y: p.y - 2, width: it.w + 4, height: it.h + 4, rx: 4 }));
 }
 
 // ---------- tray ----------
-const TABS = [['shelf', 'Shelves'], ['trophy', 'Trophies'], ['medal', 'Medals'], ['wall', 'Wall'], ['stuff', 'Stuff']];
+const TABS = [['trophy', 'Trophies'], ['stuff', 'Stuff'], ['medal', 'Medals'], ['wall', 'Wall'], ['shelf', 'Shelves']];
 function drawTray() {
   if (!tabs.querySelector('button')) TABS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = n; b.onclick = () => { tab = k; drawTray(); }; tabs.appendChild(b); });
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
@@ -368,11 +420,12 @@ function drawTray() {
   const used = new Set(S.items.map((p) => p.id));
   const tile = (d, name, inner) => { const b = document.createElement('button'); b.className = 'sk-tile'; Object.assign(b.dataset, d); b.innerHTML = inner + `<span>${name}</span>`; b.title = name; tiles.appendChild(b); return b; };
   if (tab === 'shelf') for (const k in kit.shelves) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
-  else kit.items.filter((it) => it.cat === tab && (tab !== 'stuff' || sub === 'all' || (it.sub || 'random') === sub)).forEach((it) => {
-    const b = tile({ kind: 'item', key: it.id }, it.name, `<img src="${KIT + it.file}" alt="" draggable="false">`);
+  else (tab === 'trophy' || tab === 'medal' ? MINE.filter((it) => it.cat === tab) : kit.items.filter((it) => it.cat === tab && (tab !== 'stuff' || sub === 'all' || (it.sub || 'random') === sub))).forEach((it) => {
+    const b = tile({ kind: 'item', key: it.id }, it.name, pic(it));
     if (used.has(it.id) && !it.many) b.classList.add('used');
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
+  if ((tab === 'trophy' || tab === 'medal') && !tiles.children.length) { const n = document.createElement('p'); n.className = 'sk-none'; n.textContent = tab === 'trophy' ? 'No trophies yet. Win one and it shows up here.' : 'No Big Dots yet. Win one and it shows up here.'; tiles.appendChild(n); }
   if (armed && armed.kind === 'shelf') tiles.querySelector(`[data-key="${armed.key}"]`)?.classList.add('armed');
 }
 
@@ -398,7 +451,7 @@ function restack(id, dir) {
   say(dir > 0 ? 'Moved to the front' : 'Moved to the back', 1200);
 }
 // a blank trophy / medal just placed: open its menu with the year box ready
-function askYear(p) { if (p && ITEM[p.id]?.label && S.items.includes(p) && !p.label) { select({ uid: p.uid }); requestAnimationFrame(() => pop.querySelector('.sk-yr')?.focus({ preventScroll: true })); } }
+function askYear(p) { if (p && ITEM[p.id]?.label && !ITEM[p.id].year && S.items.includes(p) && !p.label) { select({ uid: p.uid }); requestAnimationFrame(() => pop.querySelector('.sk-yr')?.focus({ preventScroll: true })); } }
 function select(t) { sel = t; pop.hidden = !t; render(); }
 let sayT;
 function say(t, ms) { hint.textContent = t; hint.hidden = !t; clearTimeout(sayT); if (ms) sayT = setTimeout(() => { hint.hidden = true; }, ms); }
@@ -417,7 +470,7 @@ function liftOn(d) {
   const k = svg.getScreenCTM().a;
   lift = document.createElement('div'); lift.className = 'sk-lift';
   if (d.kind === 'shelf') { const t = kit.shelves[d.key]; lift.style.width = (t.x1 - t.x0) * k + 'px'; lift.style.height = (t.bottom - t.top) * k + 'px'; lift.innerHTML = '<i class="bar"></i>'; d.lx = (t.x1 - t.x0) * k / 2; d.ly = 6 * k; }
-  else { const it = ITEM[d.key]; lift.style.width = it.w * k + 'px'; lift.style.height = it.h * k + 'px'; lift.innerHTML = `<img src="${KIT + it.file}" alt="" draggable="false">`; d.lx = d.ox * k; d.ly = d.oy * k; }
+  else { const it = ITEM[d.key]; lift.style.width = it.w * k + 'px'; lift.style.height = it.h * k + 'px'; lift.innerHTML = pic(it); d.lx = d.ox * k; d.ly = d.oy * k; }
   document.body.appendChild(lift);
   requestAnimationFrame(() => lift && lift.classList.add('up'));
 }

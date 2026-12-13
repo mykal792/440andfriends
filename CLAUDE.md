@@ -661,8 +661,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   A shelf's light can come off: shelf tap menu Remove light / Add light (`s.noLight`; its shadow stays). On another item's flat top
   a piece may hang over the edge as long as its middle is on the top (`span()`), so any book stacks on any book, offset.
   Stuff tab: a row of category chips (kit `subs`, item `sub`; All first; wraps on desktop, scrolls sideways on iPad/phone).
-  Blank trophies/medals (kit `label` + `many`): placing one opens its tap menu with a Year box; the year is drawn as Rotundo text on
-  the plate / medal (p.label), squeezed if wider than `max`. Saved per device (localStorage `shelf-lab`), Undo + Reset.
+  Earned only (owner): tabs Trophies (open first) / Stuff / Medals / Wall / Shelves; Trophies + Medals hold only what that member
+  won, worked out at build in shelf-lab.astro (`data-awards`: past-bank 1st/2nd/3rd + DraftKings wins, medals.json Big Dots). A dated
+  kit piece is used when there is one (trophy-gold-2019; a 2024 title = champ-trophy-2024), else the blank (`label`) with the year
+  printed as Rotundo text (made-up item `<blank>-<year>`, `of` + `year`; squeezed if wider than `max`). No typed years; won pieces
+  he didn't win are dropped from a saved layout. Lab only: a "Shelf of" picker (s4-me first, last pick kept in `shelf-lab-who`);
+  each member's layout saved per device (localStorage `shelf-lab:<key>`), Undo + Reset.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — Hold'em (/poker/, owner calls it
   "Hold'em"; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
