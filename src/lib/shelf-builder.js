@@ -80,7 +80,8 @@ async function load() {
   S = read() || fresh();
   render(); drawTray(); wire();
 }
-const fresh = () => ({ dark: [], shelves: kit.layout.shelves.map((s) => ({ sid: uid(), type: s.type, top: s.top, x: s.x ?? kit.shelves[s.type].x0 })), items: [] });
+// the side shelves' lights start off (owner); the switch or a tap turns them on
+const fresh = () => ({ dark: SIDE.map((_, i) => 'side' + i), shelves: kit.layout.shelves.map((s) => ({ sid: uid(), type: s.type, top: s.top, x: s.x ?? kit.shelves[s.type].x0 })), items: [] });
 function read() {
   try {
     const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (!j || j.v !== kit.version) return null;

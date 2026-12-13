@@ -651,7 +651,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   snapped ghost takes over. Shadow + light layers are pointer-events none (they covered wall items).
   Layers back > wall > shadow > light > frame side lines (kit case.sideLines) > shelf > light tap areas > item > medals > rest of the frame.
   Lights: each light on its own: a tap flips that one (crown strip, under a shelf, each side shelf's light = kit case.lightIds.on[i]
-  with tap area case.sideStrips[i]); `S.dark` = ids that are off; the switch turns all off (or all on when every one is off).
+  with tap area case.sideStrips[i]); `S.dark` = ids that are off (a new layout starts with the side lights off, owner); the switch turns all off (or all on when every one is off).
   Items stand `rules.seat` above a shelf's top (on its dark edge). A soft Web Audio pop when a piece lands (`pop2`), a tiny click for lights.
   Building view = the center tower on every screen (`fit`, up to TOWER_W 560px wide on iPad/desktop; the full room is for the
   profiles); the page scrolls, a drag held near the top (under the pinned header, `pinnedTop`) or bottom (above the tray) scrolls it
