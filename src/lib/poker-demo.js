@@ -1,6 +1,6 @@
 // /poker/?demo: a made-up hand so the table can be seen without logging in (and before migration 048
 // runs). ?demo = your turn on the flop, ?demo=raise = the raise panel open, ?demo=done = a showdown,
-// ?demo=watch = not sitting, ?demo=setup / ?demo=wait = an empty table / sitting alone, ?demo=omaha / ?demo=draw = the other games (draw = your turn to throw away). Nothing here talks to the database.
+// ?demo=watch = not sitting, ?demo=setup / ?demo=wait = an empty table / sitting alone, ?demo=bank = the banker's view of the bank, ?demo=omaha / ?demo=draw = the other games (draw = your turn to throw away). Nothing here talks to the database.
 export const ME = 'schilling';
 export const NAMES = {};
 const T = { id: 1, name: 'The 440 Room', sb: 10, bb: 20, buy_in: 2000, seats: 10, turn_s: 30, ver: 1 };
@@ -8,7 +8,28 @@ const SEATS = [
   ['coyne', 0, 1460], ['greg', 1, 820], ['hayden', 2, 2210], ['scarpitti', 4, 640], ['schilling', 5, 930],
   ['gangus', 6, 1105], ['garrett', 8, 0], ['scotty', 9, 1290],
 ];
+// the bank (051): bal = in the bank, table = at the table now
+const BANK = [
+  { key: 'hayden', bal: 6470, table: 2210, added: 4000, waiting: 0, paid: 0 },
+  { key: 'scotty', bal: 4045, table: 1290, added: 2000, waiting: 0, paid: 2000 },
+  { key: 'schilling', bal: 6450, table: 930, added: 6000, waiting: 0, paid: 0 },
+  { key: 'coyne', bal: 540, table: 1460, added: 2000, waiting: 0, paid: 0 },
+  { key: 'greg', bal: 0, table: 820, added: 4000, waiting: 2000, paid: 0 },
+  { key: 'gangus', bal: 895, table: 1105, added: 2000, waiting: 0, paid: 0 },
+  { key: 'scarpitti', bal: 1360, table: 640, added: 2000, waiting: 0, paid: 0 },
+  { key: 'garrett', bal: 0, table: 0, added: 2000, waiting: 0, paid: 0 },
+];
+const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
+const MOVES = [
+  { id: 9, key: 'greg', kind: 'add', amt: 2000, at: ago(0), ok: false, by: 'greg' },
+  { id: 8, key: 'scotty', kind: 'payout', amt: 2000, at: ago(1), ok: true, by: 'schilling' },
+  { id: 7, key: 'schilling', kind: 'add', amt: 4000, at: ago(6), ok: true, by: 'schilling' },
+  { id: 6, key: 'schilling', kind: 'add', amt: 2000, at: ago(8), ok: true, by: 'schilling' },
+];
 export function state(kind) {
+  const st = state0(kind); st.bank = BANK; st.moves = kind === 'bank' ? MOVES : MOVES.filter((m) => m.key === ME); return st;
+}
+function state0(kind) {
   const now = new Date();
   const dl = new Date(now.getTime() + 21000).toISOString();
   const seats = SEATS.map(([key, seat, stack]) => ({ seat, key, stack, away: key === 'garrett', leaving: false }));

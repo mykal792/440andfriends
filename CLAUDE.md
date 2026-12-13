@@ -683,6 +683,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No emails or bell notices (owner: not yet). Owner (Dec 2026): buttons in a row are all the same size (.pk-acts = equal grid
   columns) with room left and right; `.pk .pk-b` sets the size (`.pk button{font:inherit}` beat plain .pk-b).
   Demo: ?demo=setup (empty table), ?demo=wait (sitting alone).
+  The bank (migration 051, owner Dec 2026): the commish is the banker. Guys Venmo him up front, then Bank > Add (`poker_add`; counts
+  at once, he ticks it off with "Got it" = poker_add_ok, or Remove = poker_undo; he can add for anyone, e.g. cash). Bank = adds -
+  payouts - buy-ins + cash-outs (`poker_bal`; poker_buyins.bank, rows from before the bank were set false). Sitting down, set-up
+  and rebuys take the buy-in from the bank (trigger poker_buy_check refuses if short); standing up puts the stack back. Winnings
+  carry to the next game; he pays out any time (`poker_payout`, after a night or at season's end). poker_load gives `bank` (bal,
+  table, added, waiting, paid per member) + `moves` (all for the commish, own for others). Money board: Tonight | All time | Bank
+  (banker sees Pay out per row, the not-in-yet list, add-for-someone); the old Venmo Settle Up list is gone. Banker name =
+  COMMISH (data-banker).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

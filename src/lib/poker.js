@@ -199,7 +199,12 @@ function drawBar() {
   const h = live(), m = mySeat(), p = myPlayer();
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
   if (setupMode()) { bar.innerHTML = setupHtml(); return; }
-  if (!m) { bar.innerHTML = `<div class="pk-note">Tap an empty seat to buy in for ${usd(S.table.buy_in)}.</div>`; return; }
+  if (!m) {
+    bar.innerHTML = DEMO || myBal() >= S.table.buy_in
+      ? `<div class="pk-note">Tap an empty seat to sit down with ${usd(S.table.buy_in)} from your bank (you have ${usd(myBal())}).</div>`
+      : `<div class="pk-ctl nohole"><div class="pk-move"><div class="pk-wait">Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.</div><div class="pk-acts one"><button class="pk-b mint pk-d" data-x="bank">Add money</button></div></div></div>`;
+    return;
+  }
   const drawing = myTurn() && h.street === 'draw';
   if (!drawing) DISCARD = new Set();
   const hole = p && !p.folded && p.cards ? `<div class="pk-mine n${p.cards.length}"><div class="pk-mc">${p.cards.map((c, i) => drawing
@@ -245,7 +250,7 @@ function drawBar() {
     else if (!h && S.seats.filter((s) => !s.away && s.stack > 0).length < 2) line = 'Waiting for one more player.';
     else line = 'Next hand coming up.';
     const btns = [];
-    if (m.stack < S.table.bb && (!p || p.folded || !h)) btns.push('<button class="pk-b mint pk-d" data-x="rebuy">Rebuy</button>');
+    if (m.stack < S.table.bb && (!p || p.folded || !h)) btns.push(myBal() >= S.table.buy_in || DEMO ? '<button class="pk-b mint pk-d" data-x="rebuy">Rebuy</button>' : '<button class="pk-b mint pk-d" data-x="bank">Add money</button>');
     if (m.away) btns.push('<button class="pk-b pk-d" data-x="back">I\'m back</button>');
     else if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="away">Sit out</button>');
     if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
@@ -300,6 +305,7 @@ async function load() {
         if (S.seats.length) SETUP = null;
         if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
         draw(); lb(); schedule();
+        if (PLAN === 'bank' && !root.querySelector('#pkPlanP :focus')) drawPlanPanel();
         sounds(prev, S);
         if (myTurn() && !prevTurn) ping();
       }
@@ -337,10 +343,10 @@ function ping() {
   if (document.hidden) { const t = document.title; document.title = 'Your turn · ' + t.replace(/^Your turn · /, ''); addEventListener('focus', () => { document.title = t.replace(/^Your turn · /, ''); }, { once: true }); }
 }
 
-async function rpc(fn, args) {
+async function rpc(fn, args, noTable) {
   if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
   if (busy) return; busy = true;
-  try { const { error } = await sb.rpc(fn, { tid: TID, ...args }); if (error) throw error; }
+  try { const { error } = await sb.rpc(fn, noTable ? args : { tid: TID, ...args }); if (error) throw error; }
   catch (e) { toast(errMsg(e)); }
   finally { busy = false; }
   await load();
@@ -356,24 +362,55 @@ function nightName(d) {
   if (d === today) return 'Tonight';
   return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
-// fewest Venmos: biggest loser pays biggest winner, and so on
-function settle(rows) {
-  const up = rows.filter((r) => r.net > 0).map((r) => ({ ...r })).sort((a, b) => b.net - a.net);
-  const dn = rows.filter((r) => r.net < 0).map((r) => ({ ...r, net: -r.net })).sort((a, b) => b.net - a.net);
-  const out = [];
-  let i = 0, j = 0;
-  while (i < dn.length && j < up.length) {
-    const x = Math.min(dn[i].net, up[j].net);
-    if (x > 0) out.push({ from: dn[i].key, to: up[j].key, amt: x });
-    dn[i].net -= x; up[j].net -= x;
-    if (!dn[i].net) i++; if (!up[j].net) j++;
-  }
-  return out;
+// ---------------------------------------------------------------- the bank (migration 051)
+// The commish is the banker. Guys Venmo him, then tap Add (counts right away; he ticks it off when it lands).
+// Sitting down / rebuys come out of your bank, standing up puts your stack back. He pays out any time.
+const BANKER = root.dataset.banker || '';
+const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal: 0, table: 0, added: 0, waiting: 0, paid: 0 };
+const myBal = () => bankRow(ME).bal;
+const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+let ADD = 2000, PAYK = null;      // the add amount picked; the bank row the banker is paying out
+function bankPanel() {
+  const r = bankRow(ME), mine = (S.moves || []).filter((m) => m.key === ME);
+  const opts = [2000, 5000, 10000], own = !opts.includes(ADD);
+  return `<div class="pk-set pk-bnk">
+    <div class="pk-bt"><span class="pk-sl2 pk-d">Your bank</span><b class="pk-d">${usd(r.bal)}</b>${r.table ? `<span>+ ${usd(r.table)} at the table</span>` : ''}</div>
+    <div class="pk-sr"><span class="pk-sl2 pk-d">Add money</span><div class="pk-sto eq a">${opts.map((c) => `<button class="pk-chip pk-d ${c === ADD ? 'on' : ''}" data-add="${c}">${usd(c)}</button>`).join('')}
+      <label class="pk-own ${own ? 'on' : ''}">$<input id="pkAddOwn" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="Other" value="${own ? ADD / 100 : ''}" aria-label="Other amount, dollars"></label></div></div>
+    <p class="pk-fine">Venmo ${esc(nm(BANKER))} ${usd(ADD)} first, then tap Add. It counts right away; ${esc(nm(BANKER))} checks it off when it lands. Your winnings stay here for the next game, and ${esc(nm(BANKER))} can pay you out any time: just ask.</p>
+    <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="add">I sent it · Add ${usd(ADD)}</button></div>
+    ${mine.length ? `<div class="pk-mv">${mine.slice(0, 8).map((m) => `<div class="pk-mr"><span>${when(m.at)}</span><span>${m.kind === 'add' ? 'Added' : 'Paid out'}</span>
+        <b class="pk-d">${m.kind === 'add' ? '+' : '−'}${usd(m.amt)}</b>${m.kind === 'add' && !m.ok ? `<span class="pk-wt">Not in yet</span><button class="pk-lk" data-undo="${m.id}">Undo</button>` : '<span></span><span></span>'}</div>`).join('')}</div>` : ''}
+  </div>`;
+}
+function bankBoard() {
+  const rows = (S.bank || []).slice().sort((a, b) => (b.bal + b.table) - (a.bal + a.table));
+  const head = `<div class="pk-lr b hd" role="row"><span></span><span>Player</span><span>Bank</span><span class="w">At table</span><span class="w">Put in</span><span class="w">Paid out</span><span>Up / down</span></div>`;
+  const body = rows.map((r, i) => {
+    const net = r.bal + r.table + r.paid - r.added;
+    const pay = IS_COMMISH && PAYK === r.key ? `<div class="pk-po"><span>Pay ${esc(nm(r.key))}</span><label class="pk-own on">$<input id="pkPayAmt" type="number" min="0.01" step="0.01" inputmode="decimal" value="${(r.bal / 100).toFixed(r.bal % 100 ? 2 : 0)}" aria-label="Pay out, dollars"></label>
+        <div class="pk-acts"><button class="pk-b pk-d" data-x="paid">Paid it</button><button class="pk-b ghost pk-d" data-x="payX">Cancel</button></div></div>` : '';
+    return `<div class="pk-lr b ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b></span>
+      <span class="pk-bb">${usd(r.bal)}${IS_COMMISH && r.bal > 0 && PAYK !== r.key ? `<button class="pk-lk" data-pay="${r.key}">Pay out</button>` : ''}</span>
+      <span class="w">${r.table ? usd(r.table) : '—'}</span><span class="w">${usd(r.added)}</span><span class="w">${r.paid ? usd(r.paid) : '—'}</span>${netCell(net)}</div>${pay}`;
+  }).join('');
+  const held = rows.reduce((t, r) => t + r.added - r.waiting - r.paid, 0), waiting = rows.reduce((t, r) => t + r.waiting, 0);
+  const pend = IS_COMMISH ? (S.moves || []).filter((m) => m.kind === 'add' && !m.ok) : [];
+  const keys = Object.keys(NAMES).sort((a, b) => nm(a).localeCompare(nm(b)));
+  return `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">Nobody has money in the bank yet.</div>'}</div>
+    <div class="pk-pay"><h3 class="pk-d">The banker: ${esc(nm(BANKER))}</h3>
+      <p class="pk-held">Holding <b>${usd(held)}</b>${waiting ? ` · <span>${usd(waiting)} not in yet</span>` : ''}</p>
+      ${pend.length ? `<div class="pk-mv">${pend.map((m) => `<div class="pk-mr k">${face(m.key)}<span><b>${esc(nm(m.key))}</b> added</span><b class="pk-d">${usd(m.amt)}</b><span>${when(m.at)}</span>
+          <div class="pk-acts"><button class="pk-b pk-d" data-ok="${m.id}">Got it</button><button class="pk-b ghost pk-d" data-undo="${m.id}">Remove</button></div></div>`).join('')}</div>` : ''}
+      ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}">${esc(nm(k))}</option>`).join('')}</select>
+        <label class="pk-own on">$<input id="pkAddFor" type="number" min="1" max="1000" step="1" inputmode="numeric" value="20" aria-label="Amount, dollars"></label>
+        <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="addFor">Add for him</button></div></div>` : ''}
+      <p class="pk-fine">Guys Venmo the banker, then add it here. The banker pays out from a bank whenever someone asks (after a night or at the end of the season). Up / down = what he's won or lost overall. The site never moves money; it keeps the books.</p></div>`;
 }
 const netCell = (n) => `<span class="pk-net ${n > 0 ? 'up' : n < 0 ? 'dn' : ''}">${n > 0 ? '+' : ''}${usd(n)}</span>`;
 function lb() {
   const money = S?.money || [];
-  if (!money.length && !(S?.stats || []).length) { lbBox.innerHTML = ''; return; }
+  if (!money.length && !(S?.stats || []).length && !(S?.bank || []).length) { lbBox.innerHTML = ''; return; }
   const night = S.night;
   const sum = (list) => { const m = {}; list.forEach((r) => { const x = (m[r.key] ||= { key: r.key, in: 0, out: 0 }); x.in += r.in; x.out += r.out; });
     return Object.values(m).map((r) => ({ ...r, net: r.out - r.in })).sort((a, b) => b.net - a.net); };
@@ -388,13 +425,9 @@ function lb() {
   const body = rows.map((r, i) => v === 'night'
     ? `<div class="pk-lr n ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span>${face2(r.key)}<span>${usd(r.in)}</span><span class="w">${usd(r.out)}</span>${netCell(r.net)}</div>`
     : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span>${face2(r.key)}<span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>`).join('');
-  const pays = v === 'night' ? settle(nightRows) : [];
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
-      <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button></div></div>
-    <div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>
-    ${pays.length ? `<div class="pk-pay"><h3 class="pk-d">Settle up${S.seats.length ? ' <small>(if everyone cashed out now)</small>' : ''}</h3>
-      ${pays.map((x) => `<div class="pk-pr">${face(x.from)}<span><b>${esc(nm(x.from))}</b> pays <b>${esc(nm(x.to))}</b></span><span class="pk-pa pk-d">${usd(x.amt)}</span>${face(x.to)}</div>`).join('')}
-      <p class="pk-fine">Money moves outside the site (Venmo, cash). The site only keeps score.</p></div>` : ''}`;
+      <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
+    ${v === 'bank' ? bankBoard() : `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>`}`;
   segThumb($('#pkMv'), true);
 }
 function segThumb(seg, now) {
@@ -426,7 +459,8 @@ function setupHtml() {
       <p class="pk-sup">You're first in. Pick the game and the buy-in, then sit down. Everyone who comes in after you plays it.</p>
       <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}
         <p class="pk-fine">Blinds ${blinds(v.cents)} (1/200 and 1/100 of the buy-in).${v.game === 'mixed' ? ' ' + MIX_NOTE() : ''}</p></div>
-      <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="setup">Sit down · ${usd(v.cents)}</button></div>
+      <div class="pk-acts one">${DEMO || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Sit down · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
+      <p class="pk-fine pk-c2">From your bank (you have ${usd(myBal())}).</p>
     </div>`;
 }
 function drawStakes() {
@@ -472,12 +506,13 @@ function drawPlan() {
   const el = $('#pkPlan'); if (!el || !S || !(ME || DEMO)) return;
   const nx = nextAt();
   const html = `${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i></span>` : ''}
-    <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule a game'}</button></div>`;
+    <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
 function drawPlanPanel() {
   const el = $('#pkPlanP'); if (!el) return;
   const nx = nextAt();
+  if (PLAN === 'bank') { el.innerHTML = bankPanel(); return; }
   if (PLAN === 'invite') {
     const share = !!navigator.share && matchMedia('(pointer:coarse)').matches;
     el.innerHTML = `<div class="pk-set pk-inv"><span class="pk-sl2 pk-d">Paste this in the group text</span>
@@ -516,7 +551,11 @@ root.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
-  if (t.dataset.mv) { MV = t.dataset.mv; lb(); return; }
+  if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
+  if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
+  if (t.dataset.pay) { PAYK = t.dataset.pay; lb(); return; }
+  if (t.dataset.ok) { rpc('poker_add_ok', { mid: +t.dataset.ok, on_off: true }, true); return; }
+  if (t.dataset.undo) { rpc('poker_undo', { mid: +t.dataset.undo }, true); return; }
   if (setupMode() && (t.dataset.stake || t.dataset.felt || t.dataset.cback || t.dataset.game)) {
     const v = setupPicks();
     if (t.dataset.stake) v.cents = +t.dataset.stake;
@@ -539,7 +578,12 @@ root.addEventListener('click', (e) => {
     rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, s: 0 }).then(() => { SETUP = null; sb.rpc('poker_tick', { tid: TID }).then(load); });
     return;
   }
-  if (x === 'invite' || x === 'sched' || x === 'schedX') { PLAN = PLAN === x || x === 'schedX' ? '' : x; drawPlan(); drawPlanPanel(); return; }
+  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $('#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
+  if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); if (c > 0) rpc('poker_add', { cents: c, who: $('#pkAddWho').value }, true); return; }
+  if (x === 'paid') { const c = Math.round(+($('#pkPayAmt')?.value || 0) * 100), k = PAYK; PAYK = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
+  if (x === 'payX') { PAYK = null; lb(); return; }
+  if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; drawPlan(); drawPlanPanel(); return; }
   if (x === 'copy') {
     const txt = inviteText();
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Copied. Paste it in the group text.'), () => {
@@ -574,6 +618,7 @@ root.addEventListener('click', (e) => {
   if (x === 'leave') rpc('poker_leave', {});
 });
 root.addEventListener('change', (e) => {
+  if (e.target.id === 'pkAddOwn' && +e.target.value > 0) { ADD = Math.max(100, Math.min(100000, Math.round(+e.target.value * 100))); drawPlanPanel(); return; }
   if (e.target.id === 'pkOwn' && +e.target.value > 0) {
     const c = Math.round(+e.target.value * 100);
     if (setupMode()) { setupPicks().cents = Math.max(100, Math.min(1000000, c)); draw(); return; }
@@ -598,6 +643,7 @@ async function boot() {
   setSound(SOUND);
   if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
     if (S.raise) RAISE = 300;
+    if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
     draw(); lb(); return; }
   try {
     const m = await currentMember();
