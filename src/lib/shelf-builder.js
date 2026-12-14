@@ -483,8 +483,9 @@ function fit() {
   const bx = kit.case.box; let vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   // phones, looking (owner, Dec 2026: "too zoomed in"): the whole tower fits the screen under the pinned header, with the
   // room showing either side of it
-  if (!wide() && !EMBED && !editing()) {
-    const H = Math.max(360, innerHeight - pinnedTop() - 24), top = f.y - 10, vh = Math.min(bx[3], f.y + f.h + 40) - top;
+  if (!wide() && !editing()) {
+    // the profile drawer: its own header (face, name, switch) + the Edit button under the shelf take ~170px
+    const H = Math.max(360, innerHeight - (EMBED ? 190 : pinnedTop() + 24)), top = f.y - 10, vh = Math.min(bx[3], f.y + f.h + 40) - top;
     const vw = Math.min(bx[2] - bx[0], vh * col / H), cx = f.x + f.w / 2;
     vb = [clamp(cx - vw / 2, bx[0], bx[2] - vw), top, vw, vh];
     svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = col + 'px'; svg.style.height = (col * vh / vw) + 'px'; stage.style.width = col + 'px';

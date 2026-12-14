@@ -718,7 +718,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   until it runs + a silent blip + audioSession 'playback' (iPad had no sound), rebuilt after the tab was away. View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
-  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); Edit stays zoomed in.
+  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
   Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops) take shelf pieces there, drawn darker (.sk-bg filter)
   plus a shadow laid over the pieces only (spot `shade` = [dark x, light x, alphas], masked by their outline), so the tower stays the focal
   point. Layer order is the owner's file: case/back.svg (room, side shelves, cabinets) > background pieces > case/glass.svg (cabinet glass +
