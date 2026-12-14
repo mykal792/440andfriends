@@ -11,6 +11,9 @@ import { RX } from './updates/reactions.js';
 const root = document.getElementById('lc');
 const base = root.dataset.base;
 const LEAGUE_ROOM = 'league';
+// the Card Room's own chat (owner, Dec 2026): room 'cardroom' (migration 058), a third tab only on the card room pages
+const CARD_ROOM = 'cardroom';
+const CARD_ON = /\/(poker|blackjack)\/?$/.test(location.pathname);
 const SEEN_KEY = 'lc-seen2';  // { room: last seen message id }
 const I = {
   chat: '<svg viewBox="-1 -1 52.8 45.7" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round"><path d="M25.41 1.22c-13.36 0-24.19 8.81-24.19 19.68 0 4.29 1.69 8.25 4.55 11.48l-3.94 7.88c-.6 1.37.83 2.75 2.18 2.1l8.77-4.67c3.68 1.84 8 2.9 12.63 2.9 13.36 0 24.19-8.81 24.19-19.68S38.77 1.22 25.41 1.22Z"/></svg>',
@@ -63,7 +66,7 @@ let SELECT = null;              // Set of message ids picked in "Delete messages
 let SEEN = {};
 const loadSeen = () => { try { SEEN = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; if (!SEEN.league) SEEN.league = +localStorage.getItem('lc-seen') || 0; } catch { SEEN = {}; } };
 const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN)); } catch {} };
-const isRoom = (v) => v === LEAGUE_ROOM || v.startsWith('dm:') || v.startsWith('g:');
+const isRoom = (v) => v === LEAGUE_ROOM || v === CARD_ROOM || v.startsWith('dm:') || v.startsWith('g:');
 const isGroup = (v) => String(v).startsWith('g:');
 const gKeys = (r) => (GROUPS[r]?.members || []).map((x) => x.k);
 const gOthers = (r) => gKeys(r).filter((k) => k !== ME.key).sort((a, b) => nm(a).localeCompare(nm(b)));
@@ -77,7 +80,7 @@ const unreadIn = (room) => ALL.filter((m) => m.room === room && +m.id > (SEEN[ro
 // your conversations: DMs with messages + every group you're in (even before anyone talks)
 const dmRooms = () => [...new Set([...ALL.filter((m) => m.room.startsWith('dm:') || GROUPS[m.room]).map((m) => m.room), ...Object.keys(GROUPS)])];
 const dmUnread = () => dmRooms().reduce((n, r) => n + unreadIn(r), 0);
-const unread = () => unreadIn(LEAGUE_ROOM) + dmUnread();
+const unread = () => unreadIn(LEAGUE_ROOM) + (CARD_ON ? unreadIn(CARD_ROOM) : 0) + dmUnread();
 const syncView = () => { MSGS = isRoom(VIEW) ? inRoom(VIEW) : []; };
 const others = () => ONLINE.filter((k) => k !== ME.key);
 // Idle: online, but nothing done on the site for 5 minutes (or the tab put away that long).
@@ -101,7 +104,7 @@ function presNote(k, on) {
   if (open && VIEW === LEAGUE_ROOM) redrawLog();
 }
 const byId = (id) => ALL.find((x) => String(x.id) === String(id));
-const canDelete = (m) => m && (m.author === ME.key || (IS_COMMISH && m.room === LEAGUE_ROOM));
+const canDelete = (m) => m && (m.author === ME.key || (IS_COMMISH && (m.room === LEAGUE_ROOM || m.room === CARD_ROOM)));
 const snip = (t, n = 70) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
 /* ---------- drawing ---------- */
@@ -150,7 +153,7 @@ function groupEvents(r) {
 }
 function logHtml() {
   const items = isGroup(VIEW) || (VIEW === LEAGUE_ROOM && PRES.length) ? [...(isGroup(VIEW) ? groupEvents(VIEW) : PRES), ...MSGS].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a._ev ? -1 : 1)) : MSGS;
-  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
+  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : VIEW === CARD_ROOM ? 'No messages yet. Talk to whoever\'s in the Card Room.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
   return items.map((m, i) => {
     const prev = items[i - 1];
     if (m._ev) return `${!prev || dayLabel(prev.created_at) !== dayLabel(m.created_at) ? `<div class="lc-day">${dayLabel(m.created_at)}</div>` : ''}<div class="lc-sys">${m.text}</div>`;
@@ -168,6 +171,7 @@ function hereHtml() {
     return on.length ? `<div class="lc-here"><span class="lc-hf">${on.slice(0, 3).map((k) => face(k)).join('')}</span><span>${esc(andList(on, 2))} ${on.length === 1 ? 'is' : 'are'} on the site now</span></div>`
       : '<div class="lc-here quiet">Nobody else in this group is on right now. It\'ll be waiting for them.</div>';
   }
+  if (VIEW === CARD_ROOM) return '';
   if (VIEW !== LEAGUE_ROOM) {
     const k = dmWith(VIEW), on = ONLINE.includes(k);
     return on ? `<div class="lc-here"><span class="lc-hf">${face(k)}</span><span>${esc(nm(k))} is on the site now</span></div>`
@@ -191,7 +195,7 @@ function menuHtml() {
   return `<div class="lc-menu" role="menu">
     <button role="menuitem" data-lc="pick">${I.dm}<span><b>Send a DM</b><small>A private message to one guy, or a group chat.</small></span></button>
     <button role="menuitem" data-lc="incog">${I.ghost}<span><b>${INCOG ? 'Go visible' : 'Go incognito'}</b><small>${INCOG ? "You look offline right now." : 'Look offline to everyone in chat.'}</small></span></button>
-    ${isRoom(VIEW) ? `<button role="menuitem" data-lc="selstart">${I.trash}<span><b>Delete messages</b><small>${IS_COMMISH && VIEW === LEAGUE_ROOM ? 'Pick any messages to remove for everyone.' : 'Pick your messages to remove for everyone.'}</small></span></button>` : ''}
+    ${isRoom(VIEW) ? `<button role="menuitem" data-lc="selstart">${I.trash}<span><b>Delete messages</b><small>${IS_COMMISH && (VIEW === LEAGUE_ROOM || VIEW === CARD_ROOM) ? 'Pick any messages to remove for everyone.' : 'Pick your messages to remove for everyone.'}</small></span></button>` : ''}
     <p class="lc-tipline">Double-tap or press and hold a message to react, reply or edit.</p></div>`;
 }
 function headHtml() {
@@ -217,6 +221,14 @@ function tabsHtml() {
     return `<div class="lc-tabs dm">${back('dms', 'DMs')}
       <span class="lc-with">${face(k)}${dot(k)}<span><b>${esc(nm(k))}</b><small>${ONLINE.includes(k) ? onText(k) : 'Private message'}</small></span></span>
       ${GROUPS_OK && k !== ME.key ? `<button class="lc-addp" data-lc="addp" aria-label="Add people (starts a group)" title="Add people (starts a new group)">${I.addp}</button>` : ''}</div>`;
+  }
+  if (CARD_ON) {   // League | Card Room | DMs: the pill slides from the side it was on (--f) to this one (--i)
+    const i = VIEW === CARD_ROOM ? 1 : VIEW === 'dms' ? 2 : 0, f = segR === null || segR === true || segR === false ? i : segR; segR = i;
+    const lu = unreadIn(LEAGUE_ROOM), cu = unreadIn(CARD_ROOM), du = dmUnread();
+    return `<div class="lc-tabs"><div class="lc-seg n3 ${f !== i ? 'go' : ''}" style="--i:${i};--f:${f}">
+      <button class="${i === 0 ? 'on' : ''}" data-lc="view" data-v="league">League${i !== 0 && lu ? '<i class="lc-nd"></i>' : ''}</button>
+      <button class="${i === 1 ? 'on' : ''}" data-lc="view" data-v="${CARD_ROOM}">Card Room${i !== 1 && cu ? '<i class="lc-nd"></i>' : ''}</button>
+      <button class="${i === 2 ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div></div>`;
   }
   const lu = unreadIn(LEAGUE_ROOM), du = dmUnread(), r = VIEW === 'dms';
   // the whole switch is redrawn on a change, so the slide plays as an animation from the old side
@@ -269,7 +281,7 @@ function footHtml() {
   if (SELECT) return `<div class="lc-selbar"><button data-lc="selcancel">Cancel</button><span>${SELECT.size ? SELECT.size + ' selected' : 'Tap messages to pick them'}</span><button class="lc-danger" data-lc="seldel" ${SELECT.size ? '' : 'disabled'}>Delete for everyone</button></div>`;
   return `<div id="lcHere">${hereHtml()}</div><div id="lcBar">${barHtml()}</div>
     <form class="lc-in" id="lcForm"><button type="button" class="lc-ib ${pop ? 'open' : ''}" data-lc="pop" aria-label="Emoji">${I.smile}</button>
-      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
+      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : VIEW === CARD_ROOM ? 'Message the Card Room…' : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
 }
 function sheetHtml() {
   const m = ACT && byId(ACT); if (!m) return '';
@@ -383,15 +395,16 @@ function listenSeen() {
 /* ---------- data ---------- */
 const COLS = 'id, author, body, created_at, reply_to, edited_at';
 async function load() {
-  let [msg, mem, st, dms] = await Promise.all([
+  let [msg, mem, st, dms, card] = await Promise.all([
     sb.from('chat_messages').select(COLS + ', room').eq('room', LEAGUE_ROOM).order('id', { ascending: false }).limit(150),
     sb.from('members').select('key, display_name, active').order('display_name'),
     sb.from('member_settings').select('incognito').eq('member_key', ME.key).maybeSingle(),
     sb.from('chat_messages').select(COLS + ', room').like('room', 'dm:%').order('id', { ascending: false }).limit(400),
+    CARD_ON ? sb.from('chat_messages').select(COLS + ', room').eq('room', CARD_ROOM).order('id', { ascending: false }).limit(150) : { data: [] },
   ]);
   EXTRAS = !msg.error;
   if (msg.error) msg = await sb.from('chat_messages').select('id, room, author, body, created_at').eq('room', LEAGUE_ROOM).order('id', { ascending: false }).limit(150);
-  ALL = [...new Map([...(msg.data || []), ...(EXTRAS ? dms.data || [] : [])].map((m) => [String(m.id), m])).values()].sort((a, b) => a.id - b.id); syncView();
+  ALL = [...new Map([...(msg.data || []), ...(EXTRAS ? dms.data || [] : []), ...(card?.data || [])].map((m) => [String(m.id), m])).values()].sort((a, b) => a.id - b.id); syncView();
   const act = (mem.data || []).filter((m) => m.active);
   NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
   MEMBERS = [ME.key, ...act.map((m) => m.key).filter((k) => k !== ME.key)];
@@ -473,7 +486,7 @@ function listen() {
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       const k = payload?.k; if (!k || k === ME.key) return;
       const room = payload.room || LEAGUE_ROOM;
-      if (room !== LEAGUE_ROOM && room !== dmRoom(k) && !(isGroup(room) && gKeys(room).includes(k))) return;  // someone else's DM: not ours to show
+      if (room !== LEAGUE_ROOM && room !== CARD_ROOM && room !== dmRoom(k) && !(isGroup(room) && gKeys(room).includes(k))) return;  // someone else's DM: not ours to show
       clearTimeout(TYPING[k]?.timer); TYPING[k] = { room, timer: setTimeout(() => { delete TYPING[k]; redrawBits(); }, 4000) }; redrawBits();
     })
     .subscribe((s) => { if (s === 'SUBSCRIBED') { presAt = Date.now(); track(); } });
@@ -492,7 +505,7 @@ async function start() {
   if (msgChan) { sb.removeChannel(msgChan); msgChan = null; }
   if (presChan) { sb.removeChannel(presChan); presChan = null; }
   if (seenChan) { sb.removeChannel(seenChan); seenChan = null; }
-  ME = me; ONLINE = []; ALL = []; MSGS = []; RXS = {}; GROUPS = {}; open = false; VIEW = LEAGUE_ROOM; loadSeen(); ACT = null; MODE = null; SELECT = null; INFO = false; PICKED = null; PICK_FOR = null;
+  ME = me; ONLINE = []; ALL = []; MSGS = []; RXS = {}; GROUPS = {}; open = false; VIEW = CARD_ON ? CARD_ROOM : LEAGUE_ROOM; loadSeen(); ACT = null; MODE = null; SELECT = null; INFO = false; PICKED = null; PICK_FOR = null;
   if (!me) return render();
   IS_COMMISH = !!me.is_commish;
   await load(); render(); listen(); listenSeen(); syncSeen();

@@ -133,6 +133,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Group info page (tap the group's name): members, add, rename, leave. Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
+  Card Room chat (owner, Dec 2026): on /poker/ and /blackjack/ only (`CARD_ON` in chat.js) the switch is League | Card Room | DMs
+  (`.lc-seg.n3`, pill slides from --f to --i) and opens on Card Room; room 'cardroom' (migration 058: chat_room_ok lets every member
+  read/write it, like 'league'); its unread only counts on those pages; the commish can delete any message there too.
 - @mentions (migration 046; `src/lib/mentions.js`): typing @ in a comment box pops a name list (faces, league names from the
   members table; arrows/Enter/Tab/Escape; "@Coyne " goes in the text). The DATABASE finds the names on insert (`mentioned()`:
   key or league name, any case) and bells them (`notify_mentions(body, actor, link, ...)`, kind 'mention', `notifications.link`
