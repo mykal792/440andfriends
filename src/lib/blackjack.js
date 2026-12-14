@@ -37,6 +37,109 @@ const DEFAULT_CHIP = (k) => CHIPS[[...String(k)].reduce((a, c) => a + c.charCode
 function myChip() { const s = S?.seats.find((x) => x.key === ME); if (s?.chip) return s.chip; try { return localStorage.getItem('bj-chip') || null; } catch (e) { return null; } }
 const chipFor = (k) => chipOf(CHIPS, chipKey(k));
 
+// ---------------------------------------------------------------- tournaments (migration 062)
+// TV = the tournament as drawn: held back while the dealer turns his cards, so a knock-out doesn't give the hand away.
+let TV = null, TOUR_HOLD = 0, SETUP = null, LEAVE_ARM = 0;
+const usd = (c) => '$' + (c % 100 ? (c / 100).toFixed(2) : fmt(c / 100));
+const tLive = () => (S?.tourney?.state === 'running' ? S.tourney : null);
+const tvP = (k) => TV?.players?.find((p) => p.key === k) || null;
+const MODES = [
+  { k: 'tourney', name: 'Tournament', blurb: 'Everyone starts with the same chips. After a set number of hands, the biggest stack wins.' },
+  { k: 'elim', name: 'Elimination', blurb: 'The lowest stack goes out every few hands. Last one standing wins.' },
+];
+const T_HANDS = [10, 20, 30, 50], T_EVERY = [3, 5, 10], T_START = [500, 1000, 2500, 5000];
+const T_BETS = [[10, 100], [10, 250], [25, 500], [50, 1000]], T_FEES = [0, 500, 1000, 2000, 5000];
+function setupDefaults() {
+  let last = {}; try { last = JSON.parse(localStorage.getItem('bj-tset') || '{}'); } catch (e) {}
+  return { mode: 'elim', hands: 30, every: 5, start: 1000, bets: 2, fee: LOCAL ? 0 : 1000, ...last, ...(LOCAL ? { fee: 0 } : {}) };
+}
+const ruleLine = (x) => (x.mode === 'elim' ? `Lowest stack out every ${x.every} hand${x.every === 1 ? '' : 's'}` : `${x.hands} hands, biggest stack wins`);
+function feeLine(x) { return x.fun || !x.fee ? 'For fun' : `${usd(x.fee)} to get in · pot ${usd(x.pot || 0)}`; }
+function standRows(x, done) {
+  const ps = [...x.players].sort((a, b) => (done ? (a.place || 99) - (b.place || 99) : (a.out_at == null ? 0 : 1) - (b.out_at == null ? 0 : 1) || (a.out_at == null ? b.chips - a.chips : (b.out_at || 0) - (a.out_at || 0))));
+  const up = ps.filter((p) => p.out_at == null), lo = up.length > 1 ? Math.min(...up.map((p) => p.chips)) : null;
+  return ps.map((p, i) => {
+    const out = p.out_at != null && !done, low = !done && x.mode === 'elim' && p.out_at == null && p.chips === lo;
+    const tag = p.out_at != null ? `<i class="bj-tg out">${p.how === 'cut' ? 'Cut' : p.how === 'left' ? 'Left' : 'Busted'} · hand ${p.out_at}</i>` : low ? '<i class="bj-tg low">Lowest</i>' : done && p.prize ? `<i class="bj-tg won">+${usd(p.prize)}</i>` : '<i></i>';
+    return `<div class="bj-tr ${out ? 'out' : ''} ${p.key === ME ? 'me' : ''} ${done && p.place === 1 ? 'first' : ''}"><span class="bj-tn">${done ? p.place : out ? '' : i + 1}</span>
+      <span class="bj-ff">${face(p.key)}</span><b>${esc(nm(p.key))}</b>${tag}<span class="bj-tc">${fmt(p.chips)}</span></div>`;
+  }).join('');
+}
+function drawTour() {
+  const box = $('#bjTour'); if (!box) return;
+  const x = TV; let html = '';
+  const mine = x && x.players.find((p) => p.key === ME), seated = !!mySeat(), boss = x && (x.by === ME || S.commish);
+  let shut = false; try { shut = x && localStorage.getItem('bj-tx') === String(x.id); } catch (e) {}
+  if (!x || (x.state === 'done' && shut)) html = '';
+  else if (x.state === 'open') {
+    const n = x.players.length;
+    html = `<div class="bj-tbox open"><div class="bj-th"><span class="bj-tk bj-d">${x.mode === 'elim' ? 'Elimination' : 'Tournament'}</span><span class="bj-tst bj-d">Sign-up</span></div>
+      <p class="bj-tl">${ruleLine(x)} · ${fmt(x.start_chips)} chips each · bets ${fmt(x.min_bet)}–${fmt(x.max_bet)}</p>
+      <p class="bj-tl fee">${feeLine(x)}</p>
+      <div class="bj-tin">${x.players.map((p) => `<span class="bj-tp"><span class="bj-ff">${face(p.key)}</span><b>${esc(nm(p.key))}</b></span>`).join('')}</div>
+      <div class="bj-acts ${mine && n >= 2 ? 'two' : 'one'}">${!seated ? '<p class="bj-msg">Sit down to join.</p>'
+        : mine ? `<button class="bj-b bj-d" data-t="out">Leave sign-up</button>${n >= 2 ? `<button class="bj-b mint bj-d" data-t="start">Start it</button>` : ''}`
+        : `<button class="bj-b mint bj-d" data-t="join">${x.fun || !x.fee ? 'Join' : `Join · ${usd(x.fee)}`}</button>`}</div>
+      ${mine && n < 2 ? '<p class="bj-tl c">Waiting for someone to join.</p>' : ''}
+      ${!x.fun && x.fee && !mine && seated && S.bank != null && S.bank < x.fee ? `<p class="bj-tl c">Your poker bank has ${usd(S.bank)}. <a href="${BASE}/poker/#bank">Add money</a></p>` : ''}
+      ${boss ? '<div class="bj-tf"><button class="bj-lk" data-t="cancel">Call it off</button></div>' : ''}</div>`;
+  } else if (x.state === 'running') {
+    const left = x.mode === 'elim' ? `Next cut after hand ${x.next_cut}` : `${Math.max(0, x.hands - x.played)} hand${x.hands - x.played === 1 ? '' : 's'} left`;
+    html = `<div class="bj-tbox"><div class="bj-th"><span class="bj-tk bj-d">${x.mode === 'elim' ? 'Elimination' : 'Tournament'}</span><span class="bj-tst bj-d">Hand ${Math.min(x.played + 1, x.mode === 'tourney' ? x.hands : 1e9)}${x.mode === 'tourney' ? ` of ${x.hands}` : ''}</span>
+      <span class="bj-tpot">${x.fun || !x.fee ? 'For fun' : `Pot ${usd(x.pot)}`}</span></div>
+      <p class="bj-tl">${left} · bets ${fmt(x.min_bet)}–${fmt(x.max_bet)}</p>
+      <div class="bj-tt2">${standRows(x, false)}</div>
+      ${boss ? '<div class="bj-tf"><button class="bj-lk" data-t="cancel">Call it off (fees go back)</button></div>' : ''}</div>`;
+  } else if (x.state === 'done') {
+    const w = x.players.filter((p) => p.place === 1), pr = w.reduce((a, p) => a + (p.prize || 0), 0);
+    const head = w.length === 1 ? `${esc(nm(w[0].key))} ${w[0].key === ME ? 'win' : 'wins'}` : `${w.map((p) => esc(nm(p.key))).join(' & ')} split it`;
+    html = `<div class="bj-tbox done"><button class="bj-tx" data-t="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <div class="bj-tw">${w.map((p) => `<span class="bj-twf">${face(p.key)}</span>`).join('')}</div>
+      <p class="bj-tk bj-d">${x.mode === 'elim' ? 'Elimination' : 'Tournament'} · over</p><h2 class="bj-d">${head}</h2>
+      <p class="bj-tl c">${pr ? `${usd(pr)} to the poker bank` : 'For fun'} · ${x.played} hands</p>
+      <div class="bj-tt2">${standRows(x, true)}</div></div>`;
+  }
+  if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
+  box.hidden = !html;
+}
+// the set-up panel (in the bar): pick the game, chips, bets, entry fee
+function setupHtml() {
+  const o = SETUP, seg = (k, opts, lab) => `<div class="bj-seg">${opts.map((v, i) => `<button class="bj-o ${o[k] === (Array.isArray(v) ? i : v) ? 'on' : ''}" data-o="${k}" data-v="${Array.isArray(v) ? i : v}" ${Array.isArray(v) && v[1] > o.start ? 'disabled' : ''}>${lab(v)}</button>`).join('')}</div>`;
+  return `<div class="bj-ts"><b class="bj-d">Start a tournament</b>
+    <div class="bj-gml">${MODES.map((m) => `<button class="bj-gm ${o.mode === m.k ? 'on' : ''}" data-o="mode" data-v="${m.k}"><i class="bj-rd"></i><span><b class="bj-d">${m.name}</b><span>${m.blurb}</span></span></button>`).join('')}</div>
+    <div class="bj-orow"><span>${o.mode === 'elim' ? 'Knock out the lowest every' : 'Hands'}</span>${o.mode === 'elim' ? seg('every', T_EVERY, (v) => `${v} hands`) : seg('hands', T_HANDS, (v) => v)}</div>
+    <div class="bj-orow"><span>Starting chips</span>${seg('start', T_START, (v) => fmt(v))}</div>
+    <div class="bj-orow"><span>Bets</span>${seg('bets', T_BETS, (v) => `${fmt(v[0])}–${fmt(v[1])}`)}</div>
+    <div class="bj-orow"><span>Entry fee</span>${LOCAL ? '<p class="bj-tl">For fun here. Entry fees come out of the poker bank at the league table.</p>' : seg('fee', T_FEES, (v) => (v ? usd(v) : 'For fun'))}</div>
+    ${!LOCAL && o.fee ? `<p class="bj-tl">Comes out of each player's poker bank when they join. Winner takes the pot (ties split).</p>` : ''}
+    <div class="bj-acts two"><button class="bj-b bj-d" data-t="setx">Cancel</button><button class="bj-b mint bj-d" data-t="open">Open sign-up</button></div></div>`;
+}
+// knock-outs and the winner, said in the feed once the reveal is done
+function tourAnnounce(a, b) {
+  if (!b) return;
+  if (a?.id === b.id && a.state === 'open' && b.state === 'running') { feedAdd(null, `<b>${b.mode === 'elim' ? 'Elimination' : 'The tournament'} is on</b> · ${fmt(b.start_chips)} chips each`, 'deal'); snd.play.turn(); }
+  if (a?.id !== b.id || a.state !== 'running') return;
+  for (const p of b.players) {
+    const o = a.players.find((q) => q.key === p.key);
+    if (o && o.out_at == null && p.out_at != null) feedAdd(p.key, `<b>${esc(nm(p.key))} ${p.key === ME ? 'are' : 'is'} out</b> · ${p.how === 'cut' ? 'lowest stack' : p.how === 'left' ? 'stood up' : 'out of chips'}`, 'bust');
+  }
+  if (b.state === 'done') {
+    const w = b.players.filter((p) => p.place === 1);
+    feedAdd(w[0]?.key || null, `<b>${w.map((p) => esc(nm(p.key))).join(' & ')} ${w.length > 1 ? 'split' : w[0]?.key === ME ? 'win' : 'wins'} the ${b.mode === 'elim' ? 'elimination' : 'tournament'}</b>`, 'win');
+    snd.play.win(w.some((p) => p.key === ME));
+  }
+}
+let tvT = 0;
+function syncTour() {
+  const wait = TOUR_HOLD - Date.now();
+  clearTimeout(tvT);
+  if (wait > 0 && TV && S.tourney && TV.id === S.tourney.id) { tvT = setTimeout(syncTour, wait); return; }
+  if (['open', 'running'].includes(S.tourney?.state)) SETUP = null;
+  const prev = TV; TV = S.tourney ? JSON.parse(JSON.stringify(S.tourney)) : null;
+  tourAnnounce(prev, TV);
+  drawTour(); draw();
+}
+
 function toast(t) { const e = $('#bjToast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
 
 // ---------------------------------------------------------------- cards (the Card Room's four-color deck)
@@ -93,30 +196,52 @@ function seatHtml(i, s, r) {
   const had = seenStack[skey] ?? 0, n = chipCount(bet);
   seenStack[skey] = n;
   const stack = showStack && bet ? chipStack(c, bet, Math.max(0, n - had)) : '';
-  const money = s.key === ME ? (S.chips ?? 0) : null;
+  const tp = TV?.state === 'running' ? tvP(s.key) : null;
+  const money = tp ? (tp.out_at != null ? 'Out' : tp.chips) : s.key === ME ? (S.chips ?? 0) : null;
   return `<div class="bj-hands n${hands.length}">${hands.map((h) => handHtml(h, r, d)).join('')}</div>
     <div class="bj-spot ${s.key === ME && !s.bet && !hands.length && PEND ? 'pend' : ''}" data-spot="${i}">${stack}${showStack && bet ? `<span class="bj-amt">${fmt(bet)}</span>` : ''}</div>
-    <div class="bj-who"><span class="bj-face">${face(s.key)}</span><span class="bj-plate"><b>${esc(nm(s.key))}</b>${money != null ? `<span>${fmt(money)}</span>` : ''}</span></div>`;
+    <div class="bj-who"><span class="bj-face">${face(s.key)}</span><span class="bj-plate"><b>${esc(nm(s.key))}</b>${money != null ? `<span>${typeof money === 'number' ? fmt(money) : money}</span>` : ''}</span></div>`;
 }
-// once the hand is over, the dealer turns his cards one by one; results wait for him
-const STEP = 700;
+// Once the hand is over the dealer plays it out slowly (owner: "more dramatic, add them up as they're turned over"):
+// a beat, the hole card lifts and turns, then each card he draws lands on its own beat, and his total counts up with
+// every card until he busts (then it just says Bust). The players' results wait for him.
+const FLIP_AT = 450, FLIP_MS = 900, STEP = 1150;
+const revAt = (i) => (i <= 1 ? FLIP_AT : FLIP_AT + FLIP_MS + (i - 2) * STEP);      // when card i starts showing
+const totAt = (i) => (i <= 1 ? FLIP_AT + FLIP_MS * 0.6 : revAt(i) + 380);          // when the total takes it in
+const revEnd = (n) => totAt(n - 1) + 650;
+let REV = { id: null, at: 0, anim: false }, revT = [];
 function revealDelay() { const r = round(); if (!r || r.phase !== 'done') return 0; return Math.max(0, revealAt - Date.now()); }
+function hval(cs) { let t = 0, a = 0; for (const c of cs) { if (!c) continue; t += cv(c); if (c[0] === 'A') a++; } return a && t + 10 <= 21 ? t + 10 : t; }
 function dealerHtml(r) {
   if (!r) return `<span class="bj-dl bj-d">Dealer</span><span class="bj-cards dealer"><span class="bj-c slot"></span><span class="bj-c slot"></span></span>`;
   const id = `${r.id}:d`, had = seenCards[id] ?? 0, done = r.phase === 'done';
+  if (done && REV.id !== r.id) REV = { id: r.id, at: Date.now(), anim: false };       // opened the page on a finished hand
+  const since = Date.now() - REV.at;
   const cards = r.dealer.map((c, i) => {
-    let cls = '', st = '';
-    if (done && i >= 1 && i >= Math.min(had, 1) && (i === 1 ? had < 99 && !seenCards[id + 'f'] : i >= had)) {
-      cls = i === 1 ? 'flip' : 'deal'; st = `animation-delay:${i === 1 ? 0 : (i - 1) * STEP}ms`;
-    } else if (!done && i >= had) { cls = 'deal'; st = `animation-delay:${i * 240}ms`; }
-    return card(c, cls, st);
+    if (!done) return i >= had ? card(c, 'deal', `animation-delay:${i * 240}ms`) : card(c);
+    if (i === 0 || !REV.anim) return card(c);
+    const d = revAt(i) - since;
+    if (i === 1) return d > -FLIP_MS ? `<span class="bj-fc" style="--d:${d}ms">${card(null, 'bk')}${card(c, 'fr')}</span>` : card(c);
+    return d > -400 ? card(c, 'deal slow', `animation-delay:${d}ms`) : card(c);
   }).join('');
   seenCards[id] = r.dealer.length;
-  if (done) seenCards[id + 'f'] = 1;
-  const d = revealDelay();
-  const tot = r.dealer[1] || done ? r.dealer_total : r.dealer_total;
-  return `<span class="bj-dl bj-d">Dealer</span><span class="bj-cards dealer n${r.dealer.length}">${cards}</span>
-    <span class="bj-tot ${done && r.dealer_total > 21 ? 'bust' : ''}" style="${done ? `animation:bj-in .3s ${d}ms both` : ''}">${done ? (r.dealer_total > 21 ? 'Bust' : r.dealer_total) : tot}</span>`;
+  return `<span class="bj-dl bj-d">Dealer</span><span class="bj-cards dealer n${r.dealer.length}">${cards}</span><span class="bj-tot" id="bjDtot"></span>`;
+}
+// the dealer's total: what's face up so far, counting up as the cards turn
+function dealerTotal(r) {
+  revT.forEach(clearTimeout); revT = [];
+  const el = $('#bjDtot'); if (!el || !r) return;
+  const set = (n, pop) => { el.textContent = n > 21 ? 'Bust' : String(n); el.classList.toggle('bust', n > 21); if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); if (n > 21) snd.play.fold?.(); } };
+  if (r.phase !== 'done' || !REV.anim) { set(r.phase === 'done' ? r.dealer_total : hval([r.dealer[0]]), false); return; }
+  const since = Date.now() - REV.at;
+  let shown = 1;
+  for (let i = 1; i < r.dealer.length; i++) if (totAt(i) <= since) shown = i + 1;
+  set(hval(r.dealer.slice(0, shown)), false);
+  for (let i = shown; i < r.dealer.length; i++) {
+    const v = hval(r.dealer.slice(0, i + 1));
+    revT.push(setTimeout(() => { set(v, true); }, totAt(i) - since));
+    revT.push(setTimeout(() => snd.play.card(), Math.max(0, revAt(i) - since + (i === 1 ? 250 : 0))));
+  }
 }
 
 function draw() {
@@ -126,7 +251,7 @@ function draw() {
   if (r && r.id !== lastRid) { lastRid = r.id; flown = null; }
   const bySeat = Object.fromEntries(S.seats.map((s) => [s.seat, s]));
   const dl = $('#bjDealer'), dh = dealerHtml(r);
-  if (dl.dataset.h !== dh) { dl.innerHTML = dh; dl.dataset.h = dh; }
+  if (dl.dataset.h !== dh) { dl.innerHTML = dh; dl.dataset.h = dh; dealerTotal(r); }
   for (let i = 0; i < S.table.seats; i++) {
     const el = stage.querySelector(`[data-seat="${i}"]`), s = bySeat[i];
     const html = seatHtml(i, s, r);
@@ -136,7 +261,8 @@ function draw() {
       if (old && el.dataset.k === s?.key) el.querySelector('.bj-face img')?.replaceWith(old);
       el.dataset.k = s?.key || '';
     }
-    el.className = 'bj-seat' + (s ? '' : ' empty') + (s?.key === ME ? ' mine' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
+    const tpo = TV?.state === 'running' && s && tvP(s.key)?.out_at != null;
+    el.className = 'bj-seat' + (s ? '' : ' empty') + (tpo ? ' tout' : '') + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (s?.key === ME ? ' mine' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
   }
   drawBar(); drawFeed();
 }
@@ -147,7 +273,12 @@ function secsLeft(at) { return at ? Math.max(0, Math.ceil((new Date(at).getTime(
 function drawBar() {
   const me = mySeat(), r = round(), chips = S.chips ?? 0, ch = chipOf(CHIPS, myChip());
   let html;
+  const tx = S.tourney, tl = tLive(), tme = tl?.players.find((p) => p.key === ME);
   if (!ME && !LOCAL) html = `<p class="bj-msg">Members only. <a href="${BASE}/login/">Log in</a> to play.</p>`;
+  else if (me && SETUP) html = setupHtml();
+  else if (!me && tl) html = `<p class="bj-msg">A tournament is on. Watch from here; the table opens again when it ends.</p>`;
+  else if (me && tx?.state === 'open' && !playing()) html = `<p class="bj-msg">Sign-up is open. Join below, or stand up to watch.</p>`;
+  else if (me && tl && (!tme || tme.out_at != null) && !(playing() && r.hands.some((h) => h.key === ME))) html = `<p class="bj-msg">You're out of this one. Stick around for the finish.</p>`;
   else if (!me) html = `<p class="bj-msg">${S.seats.length >= S.table.seats ? 'The table is full.' : 'Tap an open seat to sit down.'}</p><span class="bj-mine">Your chips <b>${fmt(chips)}</b></span>`;
   else if (myTurn()) {
     const h = curHand(), two = h.cards.length === 2;
@@ -166,20 +297,23 @@ function drawBar() {
     const left = secsLeft(S.table.bet_until);
     html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Bet out · ${fmt(me.bet)}</b><span>${wait.length ? `Waiting on ${esc(wait.join(', '))}${left ? ` · cards in ${left}s` : ''}` : 'Here come the cards…'}</span></span></div>
       <div class="bj-acts one"><button class="bj-b bj-d" data-x="unbet">Take it back</button></div>`;
-  } else if (chips + PEND < S.table.min_bet && !PEND) {
+  } else if (chips + PEND < S.table.min_bet && !PEND && !tl) {
     html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Out of chips</b><span>Reload for another ${fmt(START)}. It counts on the board.</span></span></div>
       <div class="bj-acts one"><button class="bj-b mint bj-d" data-x="reload">Reload ${fmt(START)}</button></div>`;
   } else {
     const last = me.last_bet && me.last_bet <= chips ? me.last_bet : 0;
-    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b><span>${PEND ? `${fmt(PEND)} out of ${fmt(chips)}` : `You have ${fmt(chips)} · ${S.table.min_bet} to ${S.table.max_bet}`}</span></span>
+    const tleft = tl && S.table.bet_until ? secsLeft(S.table.bet_until) : 0;
+    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b><span>${PEND ? `${fmt(PEND)} out of ${fmt(chips)}` : `You have ${fmt(chips)} · ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)}`}</span></span>${tleft ? `<span class="bj-left" title="No bet by then = the minimum">${TIME_SVG(tleft, S.table.bet_s + 6)}<i>${tleft}s</i></span>` : ''}
         <button class="bj-cpick" data-x="pick" aria-label="Chip color" title="Chip color">${chipFace(ch)}</button></div>
       <div class="bj-chips">${BETS.map((b) => `<button class="bj-chip" data-add="${b}" ${PEND + b > Math.min(chips, S.table.max_bet) ? 'disabled' : ''} aria-label="Add ${b}">${chipFace(ch, b >= 1000 ? b / 1000 + 'K' : String(b))}</button>`).join('')}</div>
       <div class="bj-acts three"><button class="bj-b bj-d" data-x="clear" ${PEND ? '' : 'disabled'}>Clear</button>
         <button class="bj-b bj-d" data-x="same" ${last ? '' : 'disabled'}>${last ? `Same ${fmt(last)}` : 'Same bet'}</button>
         <button class="bj-b mint bj-d" data-x="bet" ${PEND >= S.table.min_bet ? '' : 'disabled'}>Deal${PEND ? ` ${fmt(PEND)}` : ''}</button></div>`;
   }
-  const foot = me ? `<div class="bj-foot"><button class="bj-lk" data-x="leave">Stand up</button></div>` : '';
-  html = `<div class="bj-ctl">${html}${foot}</div>${PICK ? pickHtml() : ''}`;
+  const inT = tl && tme && tme.out_at == null, arm = LEAVE_ARM > Date.now();
+  const foot = me && !SETUP ? `<div class="bj-foot">${!tx || tx.state === 'done' ? '<button class="bj-lk" data-t="setup">Start a tournament</button>' : ''}
+    <button class="bj-lk" data-x="leave">${inT ? (arm ? 'Tap again: you\'ll be out' : 'Leave the tournament') : 'Stand up'}</button></div>` : '';
+  html = `<div class="bj-ctl ${SETUP && me ? 'setup' : ''}">${html}${foot}</div>${PICK ? pickHtml() : ''}`;
   if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
 }
 const cv = (c) => (c[0] === 'A' ? 1 : 'TJQK'.includes(c[0]) ? 10 : +c[0]);
@@ -222,8 +356,9 @@ function announce(a, b) {
 const curHandOf = (r) => r?.hands.find((h) => h.seat === r.to_seat && h.idx === r.to_idx);
 // the dealer's turn, then who won: results, sounds, and the chips slide (owner: "whoever wins, the chips slide to that person")
 function finish(r) {
-  const extra = Math.max(0, r.dealer.length - 2);
-  revealAt = Date.now() + STEP * (extra + 1);
+  REV = { id: r.id, at: Date.now(), anim: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+  revealAt = REV.at + (REV.anim ? revEnd(r.dealer.length) : 0);
+  TOUR_HOLD = revealAt + 900;
   draw();
   setTimeout(() => {
     const dv = r.dealer_total;
@@ -300,7 +435,7 @@ async function load() {
   if (!S) return;
   if (mySeat()?.bet) PEND = 0;
   announce(prev, S);
-  draw(); lb(); schedule();
+  draw(); lb(); schedule(); syncTour();
 }
 // the next moment something is due (a turn clock, the betting clock, the end of the result): ask the table then
 function schedule() {
@@ -311,7 +446,7 @@ function schedule() {
   const next = Math.min(...ats.filter((t) => t > 0));
   if (Number.isFinite(next)) tickT = setTimeout(() => { (LOCAL ? LOCAL.call('bj_tick') : sb.rpc('bj_tick', { tid: TID })).then(load, load); }, Math.max(250, next - serverNow() + 300));
 }
-setInterval(() => { if (S && (myTurn() || (mySeat()?.bet && S.table.bet_until))) { delete bar.dataset.h; drawBar(); } }, 500);
+setInterval(() => { if (S && (myTurn() || ((mySeat()?.bet || tLive()) && S.table.bet_until))) { delete bar.dataset.h; drawBar(); } }, 500);
 
 // ---------------------------------------------------------------- taps
 root.addEventListener('click', (e) => {
@@ -322,6 +457,15 @@ root.addEventListener('click', (e) => {
     if (!ME && !LOCAL) { location.href = `${BASE}/login/`; return; }
     call('bj_sit', { s: +t.dataset.sit }).then(() => { if (!myChip()) PICK = true; return load(); }).catch((er) => toast(errMsg(er)));
     return;
+  }
+  if (t.dataset.v) { voiceTap(t.dataset.v, t); return; }
+  const tt = t.dataset.t;
+  if (tt) { tourTap(t, tt); return; }
+  if (t.dataset.o) {
+    const k = t.dataset.o, v = t.dataset.v;
+    SETUP[k] = k === 'mode' ? v : +v;
+    if (k === 'start' && T_BETS[SETUP.bets][1] > SETUP.start) SETUP.bets = Math.max(0, T_BETS.findLastIndex((b) => b[1] <= SETUP.start));
+    draw(); return;
   }
   if (t.dataset.add) { PEND += +t.dataset.add; snd.play.chips(1); draw(); return; }
   if (t.dataset.chip) {
@@ -335,9 +479,65 @@ root.addEventListener('click', (e) => {
   if (x === 'bet') { const amt = PEND; call('bj_bet', { amt }).then(() => { PEND = 0; snd.play.chips(3); return load(); }).catch((er) => toast(errMsg(er))); return; }
   if (x === 'unbet') { call('bj_bet', { amt: 0 }).then(load).catch((er) => toast(errMsg(er))); return; }
   if (x === 'reload') { call('bj_reload').then(load).catch((er) => toast(errMsg(er))); return; }
-  if (x === 'leave') { PEND = 0; call('bj_leave').then(load).catch((er) => toast(errMsg(er))); return; }
+  if (x === 'leave' && tLive()?.players.some((p) => p.key === ME && p.out_at == null) && LEAVE_ARM < Date.now()) { LEAVE_ARM = Date.now() + 4000; draw(); setTimeout(draw, 4100); return; }
+  if (x === 'leave') { PEND = 0; LEAVE_ARM = 0; call('bj_leave').then(load).catch((er) => toast(errMsg(er))); return; }
   if (x === 'pick') { PICK = !PICK; draw(); return; }
 });
+function tourTap(t, k) {
+  const fail = (er) => { toast(errMsg(er)); load(); };
+  if (k === 'setup') { SETUP = setupDefaults(); PICK = false; draw(); return; }
+  if (k === 'setx') { SETUP = null; draw(); return; }
+  if (k === 'open') {
+    const o = SETUP, [lo, hi] = T_BETS[o.bets];
+    try { localStorage.setItem('bj-tset', JSON.stringify({ mode: o.mode, hands: o.hands, every: o.every, start: o.start, bets: o.bets, fee: o.fee })); } catch (e) {}
+    t.disabled = true;
+    call('bj_tourney_open', { mode: o.mode, start_chips: o.start, n: o.mode === 'elim' ? o.every : o.hands, min_bet: lo, max_bet: hi, fee: o.fee, fun: !o.fee })
+      .then(() => { SETUP = null; PEND = 0; return load(); }).catch((er) => { t.disabled = false; toast(errMsg(er)); });
+    return;
+  }
+  if (k === 'join' || k === 'out') { t.disabled = true; call('bj_tourney_join', { on_off: k === 'join' }).then(load).catch(fail); return; }
+  if (k === 'start') { t.disabled = true; call('bj_tourney_start').then(load).catch(fail); return; }
+  if (k === 'cancel') {
+    if (t.dataset.arm !== '1') { t.dataset.arm = '1'; t.textContent = 'Tap again to call it off'; setTimeout(() => { delete $('#bjTour').dataset.h; drawTour(); }, 4000); return; }
+    call('bj_tourney_cancel').then(load).catch(fail); return;
+  }
+  if (k === 'shut') { try { localStorage.setItem('bj-tx', String(TV?.id)); } catch (e) {} drawTour(); }
+}
+// ---------------------------------------------------------------- voice: one Card Table call for both tables (card-voice.js)
+let VC = null, V = { on: false, muted: false, people: {} }, VBUSY = false;
+const MIC = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MIC_OFF = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const HANG = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
+function drawVoice() {
+  const el = $('#bjVoice'); if (!el) return;
+  if (!VC) { el.hidden = true; return; }
+  const others = Object.keys(V.people).filter((k) => k !== ME);
+  const who = others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
+  const faces = others.map((k) => `<span class="bj-vf ${V.people[k]?.talk && !V.people[k]?.muted ? 'vt' : ''}" title="${esc(nm(k))}">${face(k)}</span>`).join('');
+  const html = V.on
+    ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${others.length ? `You + ${who}` : 'Just you so far. Poker and blackjack share it.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
+        <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute' : MIC + 'Mute'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
+    : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
+        <span class="bj-vbs"><button class="bj-b bj-d" data-v="join" ${VBUSY ? 'disabled' : ''}>${VBUSY ? 'Joining…' : 'Join voice'}</button></span></div>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  el.hidden = false;
+}
+function onVoice(v) {
+  V = v || V; drawVoice();
+  stage.querySelectorAll('.bj-seat').forEach((el) => { const k = el.dataset.k; el.classList.toggle('vt', !!k && !!V.people[k]?.talk && !V.people[k]?.muted); });
+}
+function voiceTap(k, t) {
+  if (!VC) return;
+  if (k === 'join') { VBUSY = true; drawVoice(); VC.join().catch((e) => toast(e.message)).finally(() => { VBUSY = false; onVoice(VC.state()); }); return; }
+  if (k === 'mute') { VC.mute(!V.muted); return; }
+  if (k === 'leave') VC.leave();
+}
+// stay alive while you sit or talk: the poker page (or any other) opens over this one and the call keeps going
+window.S4Keep = {
+  on: () => !LOCAL && (!!V.on || !!mySeat()),
+  label: () => (V.on ? 'Voice on · Blackjack' : 'At the blackjack table'),
+  back: 'Back to the table',
+};
 function paintSound() { const b = $('#bjSound'); b.setAttribute('aria-pressed', String(snd.on)); b.setAttribute('aria-label', snd.on ? 'Sound on' : 'Sound off'); b.classList.toggle('off', !snd.on); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
@@ -352,7 +552,14 @@ async function startLocal(me, note) {
 }
 async function boot() {
   paintSound();
-  if (DEMO) { ME = 'schilling'; NAMES = { coyne: 'Coyne', hayden: 'Hayden' }; return startLocal(ME, 'A made-up table to show how it looks.'); }
+  if (DEMO) {
+    ME = 'schilling'; NAMES = { coyne: 'Coyne', hayden: 'Hayden' };
+    if (DEMO === 'voice') {        // the voice strip, with a made-up call
+      V = { on: true, muted: false, people: { schilling: { talk: false }, hayden: { talk: true }, coyne: { talk: false, muted: true } } };
+      VC = { join: async () => { V.on = true; }, leave: () => { V = { ...V, on: false }; onVoice(V); }, mute: (m) => { V = { ...V, muted: m }; onVoice(V); }, state: () => V };
+    }
+    await startLocal(ME, 'A made-up table to show how it looks.'); onVoice(V); return;
+  }
   let m = null;
   try { m = await currentMember(); } catch (e) {}
   ME = m?.key || null;
@@ -363,7 +570,8 @@ async function boot() {
     const { data, error } = await sb.rpc('bj_load', { tid: TID });
     if (error || !data) throw error || new Error('no table');
     S = data; OFF = new Date(data.now).getTime() - Date.now();
-    draw(); lb(); schedule();
+    draw(); lb(); schedule(); syncTour();
+    try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('bj-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bj_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) load(); }, 15000);      // in case Realtime drops
   } catch (e) {

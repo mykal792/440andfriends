@@ -855,6 +855,26 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). Feed under
   the table (3 lines), "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
   on (`?pkbn=bj` to test).
+  Tournaments (migration 062, owner Dec 2026): anyone sitting taps "Start a tournament" (bar foot) > set-up panel in the bar (Tournament =
+  N hands, biggest stack wins | Elimination = lowest stack out every N hands, a tie at the bottom waits a hand, a bust on a cut hand counts
+  as the cut; starting chips, bets, entry fee or For fun; last picks kept in localStorage `bj-tset`). bj_tourney_open / _join / _start
+  (any entrant, 2+; anyone sitting who didn't join is stood up) / _cancel (opener or commish, fees back). Tournament chips live in
+  bj_tourney_players (never bj_chips; bj_take() picks the stack); every player still in plays every hand (no bet by the clock = the min
+  bet, bj_try); broke or standing up = out; bj_tourney_after / _check / _end count hands, cut, place, pay. Entry fee = from the POKER
+  BANK: poker_bal adds sum(prize - fee) of bj_tourney_players rows with bank (a row leaving / a cancel = refund; poker_reset clears them);
+  winner takes the pot, ties split. The box under the bar (#bjTour, drawTour): sign-up (Join · $X / Leave / Start it / Call it off),
+  running standings (live chips incl. bets out, "Lowest" tag, out rows faded with Cut/Busted/Left · hand N), winner card (x hides it,
+  localStorage `bj-tx`). Seat plates show every entrant's tournament stack (Out when out). Knock-outs + the winner go in the feed;
+  the box waits for the dealer's reveal (TV / TOUR_HOLD) so it doesn't give the hand away. blackjack-local.js runs them too (always
+  for fun; guests join). Demos: ?demo=tsign / tour / twin.
+  Dealer reveal (owner: "more dramatic, add them up as they're turned over"): a beat, the hole card lifts and turns (.bj-fc: back +
+  face in one 3D card), each drawn card lands STEP 1150 ms apart (`deal slow`), and his total (#bjDtot, dealerTotal()) pops up to each
+  new sum, "Bust" only once he's over 21 (shakes). bj_finish holds the result 5 s + 1.1 s per drawn card. ?demo=reveal (4, 2, 3, 5, 9).
+  Voice (owner: "can voice work in blackjack, and switch games as a group without losing the chat?"): ONE Card Table call for both
+  tables, `src/lib/card-voice.js` around poker-voice.js (channel poker-voice-card). The page you joined from holds it
+  (window.S4CardVoice); both pages set S4Keep while you're in voice or sitting, so going to the other table opens it in the keep-playing
+  frame and a page in the frame drives the call on the page under it (window.parent.S4CardVoice). Blackjack strip #bjVoice (Join voice /
+  Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

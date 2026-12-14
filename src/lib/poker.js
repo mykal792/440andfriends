@@ -158,7 +158,7 @@ async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { 
 // and a pill takes you back
 window.S4Keep = {
   on: () => !DEMO && (!!V?.on || (!!mySeat() && VIEWNOW === 'room')),
-  label: () => V?.on ? 'Voice on · Card Table' : mySeat() ? 'At the Card Table' : 'Card Table',
+  label: () => V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
   back: 'Back to the table',
 };
 const player = (seat) => hand()?.players?.find((p) => p.seat === seat) || null;
@@ -1342,7 +1342,7 @@ async function boot() {
     await load();
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
-    try { const { createVoice } = await import('./poker-voice.js'); VC = createVoice({ sb, me: ME, tid: TID, onChange: onVoice }); drawVoice(); } catch (e) { console.warn('voice', e); }
+    try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) load(); }, 15000);      // in case Realtime drops
   } catch (e) { console.warn('poker boot', e); }

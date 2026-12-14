@@ -33,6 +33,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li>Beat the dealer = you win your bet. Tie = push, your bet comes back. A <b>blackjack</b> (an ace and a ten-card as your first two) pays 3 to 2.</li>
           <li>With an ace or a ten showing, the dealer checks for blackjack first. If he has it, the hand is over (a blackjack of your own pushes).</li>
           <li>Six decks, shuffled again when three quarters are used. Each turn has a clock; if it runs out, you stand.</li>
+          <li><b>Tournaments</b> (Start a tournament, under your bet): everyone who joins starts with the same chips and its own min and max bet. <b>Tournament</b> = a set number of hands, the biggest stack wins. <b>Elimination</b> = the lowest stack goes out every few hands (a tie at the bottom waits one more hand), the last one left wins. Everyone still in plays every hand: no bet when the clock runs out = the minimum bet. Can't make the minimum = out. Standing up = out.</li>
+          <li><b>Entry fee</b>: comes out of your poker bank when you join (it goes back if you leave before it starts or it's called off). The winner gets the whole pot in his poker bank; a tie splits it. Or play it for fun, no fee.</li>
           <li>Everyone starts with 1,000 chips. Broke? Reload for another 1,000; reloads count against you on the chip count board. Nothing here is real money and it has nothing to do with the poker bank.</li>
         </ul>
       </div>
@@ -40,6 +42,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="bj-stage" id="bjStage"><div class="bj-empty">Loading the table…</div></div>
     <div class="bj-feed" id="bjFeed" aria-live="polite"></div>
     <div class="bj-bar" id="bjBar"></div>
+    <section class="bj-tour" id="bjTour" hidden></section>
+    <section class="bj-voice" id="bjVoice" hidden></section>
     <section class="bj-lb" id="bjLb"></section>
     <template id="bjArt"><div class="bj-flag" set:html={flag}></div></template>
     <div class="bj-toast" id="bjToast" role="status"></div>

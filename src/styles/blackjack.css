@@ -62,6 +62,21 @@
 @keyframes bj-deal{from{transform:translate(0,-40px) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes bj-flip{0%{transform:rotateY(90deg)}100%{transform:none}}
 @keyframes bj-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+/* the dealer's reveal: the hole card lifts and turns over (back + face in one 3D card), drawn cards land one beat apart,
+   and his total pops as it takes each card in */
+.bj-fc{position:relative;display:inline-block;width:var(--cw);height:calc(var(--cw)*1.4);perspective:600px;flex:none}
+.bj-fc>.bj-c{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:bj-turn 900ms var(--d) cubic-bezier(.45,0,.25,1) both}
+.bj-fc>.bj-c.fr{animation-name:bj-turn-f}
+@keyframes bj-turn{0%{transform:none}35%{transform:translateY(-16px) scale(1.14) rotateY(0)}75%{transform:translateY(-16px) scale(1.14) rotateY(180deg)}100%{transform:rotateY(180deg)}}
+@keyframes bj-turn-f{0%{transform:rotateY(-180deg)}35%{transform:translateY(-16px) scale(1.14) rotateY(-180deg)}75%{transform:translateY(-16px) scale(1.14) rotateY(0)}100%{transform:none}}
+.bj-c.deal.slow{animation:bj-deal2 .6s cubic-bezier(.25,1.25,.45,1) both}
+@keyframes bj-deal2{0%{transform:translate(-60px,-50px) rotate(-14deg) scale(1.1);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+.bj-dealer .bj-tot{min-width:34px;text-align:center;transition:background .2s,color .2s}
+.bj-dealer .bj-tot:empty{visibility:hidden}
+.bj-tot.pop{animation:bj-pop .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bj-pop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+.bj-dealer .bj-tot.bust.pop{animation:bj-bust .55s ease}
+@keyframes bj-bust{0%,100%{transform:none}20%{transform:scale(1.45)}40%{transform:scale(1.3) translateX(-5px)}60%{transform:scale(1.25) translateX(5px)}80%{transform:scale(1.1) translateX(-3px)}}
 /* a player's hand: the cards fan so the rank in each corner still shows */
 .bj-hand .bj-cards .bj-c+.bj-c{margin-left:calc(var(--w)*-.56)}
 .bj-hand .bj-cards .bj-c{transform:translateY(calc(var(--k,0)*-1px))}
@@ -226,3 +241,103 @@
   .bj-lr .w,.bj-lr .m{display:none}
   .bj-lh{flex-wrap:wrap}
 }
+
+/* ---- tournaments (062): the box under the bar (sign-up, standings, winner) + the set-up panel in the bar ---- */
+.bj-tour{max-width:620px;margin:12px auto 0}
+.bj-tbox{position:relative;background:#262626;border-radius:22px;padding:16px 20px 14px;display:flex;flex-direction:column;gap:8px}
+.bj-tbox.open{box-shadow:inset 0 0 0 2px var(--mint)}
+.bj-th{display:flex;align-items:center;gap:10px}
+.bj-tk{font-size:13px;color:var(--mint);letter-spacing:.08em}
+.bj-tst{font-size:13px;color:#fff;letter-spacing:.06em}
+.bj-tpot{margin-left:auto;background:#fff;color:#333;border-radius:999px;font:400 12px/1 var(--R);letter-spacing:.04em;padding:5px 10px 4px}
+.bj-tl{margin:0;color:var(--mute);font-size:14px;line-height:1.35}
+.bj-tl.fee{color:#fff}
+.bj-tl.c{text-align:center}
+.bj-tl a{color:#fff;font-weight:700}
+.bj-tin{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.bj-tp{display:flex;align-items:center;gap:6px;background:#333;border-radius:999px;padding:3px 12px 3px 3px}
+.bj-tp .bj-ff{width:28px;height:28px}
+.bj-tp b{font:400 12px/1 var(--R);letter-spacing:.04em;text-transform:uppercase}
+.bj-tbox .bj-acts{margin-top:4px}
+.bj-acts.two{grid-auto-columns:minmax(0,1fr)}
+.bj-tf{display:flex;justify-content:center;border-top:1px solid #3a3a3a;padding-top:8px;margin:4px 6px 0}
+.bj-tt2{display:flex;flex-direction:column;margin-top:2px}
+.bj-tr{display:grid;grid-template-columns:22px 30px minmax(0,auto) auto 1fr;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #333}
+.bj-tr:first-child{border-top:0}
+.bj-tr .bj-ff{width:30px;height:30px}
+.bj-tr b{font:400 14px/1.1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bj-tn{font:400 13px/1 var(--R);color:var(--mute);text-align:center}
+.bj-tc{font:400 16px/1 var(--R);letter-spacing:.02em;text-align:right;color:#fff}
+.bj-tg{font:400 11px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;font-style:normal;border-radius:999px;padding:4px 8px 3px;white-space:nowrap}
+.bj-tg.low{background:var(--loss);color:#333}
+.bj-tg.out{background:#333;color:var(--mute)}
+.bj-tg.won{background:var(--mint);color:#333}
+.bj-tr.out .bj-ff,.bj-tr.out b,.bj-tr.out .bj-tc{opacity:.45}
+.bj-tr.me{background:#2a3a33;border-radius:12px;margin:0 -10px;padding-left:10px;padding-right:10px;border-top-color:transparent}
+.bj-tr.me+.bj-tr{border-top-color:transparent}
+.bj-tr.first .bj-tn{color:#333;background:var(--gold);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;padding-top:1px}
+.bj-tbox.done{align-items:stretch;text-align:center;padding-top:22px}
+.bj-tbox.done h2{margin:0;font-size:26px;line-height:1.1;color:#fff}
+.bj-tbox.done .bj-tt2{text-align:left;margin-top:8px}
+.bj-tw{display:flex;justify-content:center;gap:10px;margin-bottom:4px}
+.bj-twf{width:76px;height:76px;border-radius:50%;overflow:hidden;background:#e4e4e4;box-shadow:0 0 0 4px var(--gold);animation:bj-in .5s cubic-bezier(.3,1.5,.5,1) both}
+.bj-twf img{width:100%;height:100%;display:block;object-fit:cover}
+.bj .bj-tx{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:#333;color:#a3a3a0;display:grid;place-items:center;cursor:pointer;padding:0}
+.bj-tx svg{width:16px;height:16px}
+@media (hover:hover){.bj .bj-tx:hover{background:var(--mint);color:#333}}
+.bj-seat.tout .bj-face,.bj-seat.tout .bj-plate{opacity:.45}
+.bj-foot{gap:22px}
+/* set-up */
+.bj-ts{display:flex;flex-direction:column;gap:12px}
+.bj-ts>b{font-size:16px;text-align:center}
+.bj-gml{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bj .bj-gm{display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-radius:16px;background:#333;padding:12px 14px;cursor:pointer}
+.bj-gm>span{display:flex;flex-direction:column;gap:4px}
+.bj-gm b{font-size:14px}
+.bj-gm span span{font-size:13px;line-height:1.35;color:var(--mute)}
+.bj-rd{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #6f6f6c;margin-top:1px}
+.bj .bj-gm.on{box-shadow:inset 0 0 0 2px var(--mint)}
+.bj-gm.on .bj-rd{box-shadow:inset 0 0 0 5px var(--mint)}
+.bj-orow{display:flex;flex-direction:column;gap:6px}
+.bj-orow>span{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.bj-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.bj .bj-o{border:0;border-radius:999px;background:#333;height:38px;font:400 13px/1 var(--R);letter-spacing:.03em;cursor:pointer;padding:1px 6px 0;white-space:nowrap}
+.bj .bj-o.on{background:var(--mint);color:#333}
+.bj .bj-o:disabled{opacity:.3;cursor:default}
+@media (hover:hover){.bj .bj-o:not(.on):not(:disabled):hover,.bj .bj-gm:not(.on):hover{background:#3f3f3f}}
+.bj-dealer .bj-tot{font-size:15px;padding:5px 11px 4px}
+@media (max-width:600px){
+  .bj-tbox{padding:14px 14px 12px;border-radius:18px}
+  .bj-gml{grid-template-columns:1fr}
+  .bj .bj-o{font-size:12px;height:36px;padding:1px 3px 0}
+  .bj-seg{gap:4px}
+  .bj-tr{gap:8px}.bj-tr b{font-size:13px}.bj-tc{font-size:15px}
+  .bj-tbox.done h2{font-size:22px}
+  .bj-twf{width:60px;height:60px}
+  .bj-dealer .bj-tot{font-size:12px;padding:3.5px 8px 2.5px}
+}
+
+/* ---- voice: one Card Table call for both tables (card-voice.js) ---- */
+.bj-voice{max-width:620px;margin:12px auto 0}
+.bj-vbox{background:#262626;border-radius:22px;padding:12px 14px 12px 20px;display:flex;align-items:center;gap:12px}
+.bj-vbox.on{box-shadow:inset 0 0 0 2px var(--mint)}
+.bj-vt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.bj-vt b{display:flex;align-items:center;gap:6px;font-size:14px}
+.bj-vt>span{font-size:13px;color:var(--mute);line-height:1.3}
+.bj-vi{width:16px;height:16px;flex:none}
+.bj-vbox.on .bj-vt b .bj-vi{color:var(--mint)}
+.bj-vfs{display:flex;flex:none}
+.bj-vf{width:30px;height:30px;border-radius:50%;overflow:hidden;background:#e4e4e4;box-shadow:0 0 0 2px #262626;margin-left:-6px;transition:box-shadow .15s}
+.bj-vf:first-child{margin-left:0}
+.bj-vf img{width:100%;height:100%;display:block;object-fit:cover}
+.bj-vf.vt{box-shadow:0 0 0 2px var(--mint);position:relative;z-index:1}
+.bj-vbs{display:flex;gap:8px;flex:none}
+.bj .bj-vbs .bj-b{height:42px;display:inline-flex;align-items:center;gap:6px;padding:0 15px 0 14px}
+.bj .bj-vx{width:42px;padding:0!important;justify-content:center;background:var(--loss);color:#333}
+.bj-seat.vt .bj-face{box-shadow:0 0 0 3px var(--mint),0 0 14px rgba(138,235,193,.8)}
+@media (max-width:600px){
+  .bj-vbox{flex-wrap:wrap;padding:12px 14px;border-radius:18px}
+  .bj-vt{flex-basis:calc(100% - 90px)}
+  .bj-vbs{width:100%}.bj .bj-vbs .bj-b:not(.bj-vx){flex:1;justify-content:center;padding:0 16px 0 14px}
+}
+.bj-vx .bj-vi{width:22px;height:22px}
