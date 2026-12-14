@@ -482,3 +482,41 @@
 .pk-setup h2{text-align:center}.pk-setup .pk-sup{text-align:center}
 .pk .pk-nfl.hd{background:#e4e4e4}
 .pk .pk-nfl.hd img{position:static;width:100%;height:100%;left:auto;top:auto;max-width:none;border-radius:0;display:block}
+
+/* invite sheet: pops right after you set up a live game (and from Invite in the bar while you wait) */
+.pk-invs{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none}
+.pk-invs:empty{display:none}
+.pk-invb{position:absolute;inset:0;background:rgba(51,51,51,.45);opacity:0;transition:opacity .25s}
+.pk-invc{position:relative;width:100%;max-width:460px;background:#fff;border-radius:24px;padding:28px 24px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;opacity:0;transform:translateY(16px) scale(.98);transition:opacity .25s,transform .25s}
+.pk-invs.on{pointer-events:auto}
+.pk-invs.on .pk-invb{opacity:1}
+.pk-invs.on .pk-invc{opacity:1;transform:none}
+.pk-invi svg{width:48px;height:48px;display:block}
+.pk-invc h3{margin:0;font:400 26px/1.05 var(--R);letter-spacing:.02em;text-transform:uppercase}
+.pk-invs1{margin:0;font-size:15px;color:var(--mute)}
+.pk-invc .pk-itx{background:#f4f4f3;text-align:left;width:100%;box-sizing:border-box}
+.pk-invc .pk-acts{width:100%;grid-auto-flow:column;grid-auto-columns:1fr}
+.pk-invc .pk-b{height:46px}
+.pk-invc .pk-acts.tx{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.pk-invc .pk-acts.tx>:first-child{grid-column:1/-1}
+.pk .pk-invn{background:none;border:0;color:var(--mute);font-size:13px;padding:8px 16px;cursor:pointer;letter-spacing:.04em;text-transform:uppercase}
+@media (hover:hover){.pk .pk-invn:hover{color:var(--ink)}}
+.pk .pk-cx{position:absolute;top:12px;right:12px;width:34px;height:34px;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
+.pk-cx svg{width:16px;height:16px}
+.pk-cx:focus-visible{outline:none;box-shadow:0 0 0 3px var(--mint)}
+@media (max-width:600px){
+  .pk-invs{align-items:flex-end;padding:0}
+  .pk-invc{max-width:none;border-radius:24px 24px 0 0;padding:26px 16px calc(12px + env(safe-area-inset-bottom));transform:translateY(40px)}
+  .pk-invc .pk-acts{grid-auto-flow:row}
+  .pk-invc .pk-acts.tx{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.pk-invb,.pk-invc{transition:none}}
+
+/* mic blocked: where to switch it back on */
+.pk-mich{position:relative;flex:1 0 100%;background:#f4f4f3;border-radius:14px;padding:14px 48px 12px 16px;font-size:14px;line-height:1.45}
+.pk-mich b{display:block;font-weight:400;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.pk-mich p{margin:0 0 6px}
+.pk-mich ol{margin:0 0 6px;padding-left:20px}
+.pk-mich li{margin:2px 0}
+.pk-mich li b{display:inline;font-weight:700;font-size:inherit;letter-spacing:0;text-transform:none;margin:0}
+.pk-mich .pk-cx{top:8px;right:8px;background:#fff}

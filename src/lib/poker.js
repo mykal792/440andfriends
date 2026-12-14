@@ -189,7 +189,7 @@ function seatHtml(s, p, h) {
 
 function draw() {
   if (!S) return;
-  if (applyView() !== 'room') { drawPlan(); drawVoice(); return; }
+  if (applyView() !== 'room') { drawPlan(); drawVoice(); drawInvite(); return; }
   const N = S.table.seats;
   if (built !== N) buildStage();
   paintFelt();
@@ -246,7 +246,7 @@ function draw() {
   $('#pkPot').hidden = false;
   drawBar();
   drawStakes();
-  drawPlan();
+  drawPlan(); drawInvite();
   drawVoice();
   unclash(N, rot); setTimeout(() => unclash(N, rot), 560);   // again once the deal / slide has landed
   clockLoop();
@@ -351,6 +351,7 @@ function drawBar() {
     else if (!h && S.seats.filter((s) => !s.away && s.stack > 0).length < 2) line = 'Waiting for one more player.';
     else line = 'Next hand coming up.';
     const btns = [];
+    if (!PRACTICE && !h && S.seats.length < 2) btns.push('<button class="pk-b mint pk-d" data-x="inv">Invite</button>');
     if (m.stack < S.table.bb && (!p || p.folded || !h)) btns.push(myBal() >= S.table.buy_in || DEMO ? '<button class="pk-b mint pk-d" data-x="rebuy">Rebuy</button>' : '<button class="pk-b mint pk-d" data-x="bank">Add money</button>');
     if (m.away) btns.push('<button class="pk-b pk-d" data-x="back">I\'m back</button>');
     else if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="away">Sit out</button>');
@@ -738,6 +739,7 @@ function inviteText() {
   const t = S.table, v = setupMode() ? setupPicks() : { game: t.game, cents: t.buy_in };
   const what = `${gameOf(v.game).name}, ${usd(v.cents)} buy-in`;
   const n = S.seats.length, nx = nextAt();
+  if (n === 1 && mySeat()) return `Poker's on now: ${what}. I'm at the table. Who's in? ${link()}`;
   if (n) return `Poker's on in ${t.name || 'the 440 Room'}: ${what}. ${n} ${n === 1 ? 'guy is' : 'guys are'} at the table. Who's in? ${link()}`;
   if (nx) return `Poker night ${dayTime(nx)}: ${what}. Who's in? ${link()}`;
   return `Who's up for poker tonight? ${what}. ${link()}`;
@@ -765,9 +767,24 @@ function drawVoice() {
     ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
       <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
     : `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet'}</span></span>
-      <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">Join voice</button></div>`;
+      <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">${MICHELP ? 'Try again' : 'Join voice'}</button></div>${MICHELP && !V.on ? micHelp() : ''}`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
+// the browser said no to the mic: a page can't ask again, so say where to switch it back on (owner: Safari blocked it)
+let MICHELP = !!(DEMO && DEMO_KEY === 'mic');
+function micHelp() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const safari = /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS|Edg\//.test(ua), host = esc(location.host);
+  const steps = ios
+    ? (safari ? ['Tap <b>aA</b> at the left of the address bar.', 'Tap <b>Website Settings</b>, then set <b>Microphone</b> to <b>Allow</b>.', 'Still blocked? <b>Settings &gt; Apps &gt; Safari &gt; Microphone</b>: set it to <b>Ask</b> or <b>Allow</b>.']
+      : ['Open <b>Settings</b> on the phone, find this browser app, and switch <b>Microphone</b> on.', 'Come back here and reload the page.'])
+    : safari ? ['Safari menu &gt; <b>Settings</b> &gt; <b>Websites</b> &gt; <b>Microphone</b>.', `Set <b>${host}</b> to <b>Allow</b>.`, 'Still blocked? <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>: switch Safari on.']
+    : ['Click the icon at the left of the address bar.', 'Set <b>Microphone</b> to <b>Allow</b>, then reload.', 'Still blocked? Check the computer\'s privacy settings let this browser use the mic.'];
+  return `<div class="pk-mich"><button class="pk-cx" data-x="micX" aria-label="Close">${XSVG}</button><b class="pk-d">Your mic is blocked</b>
+    <p>The browser said no, and a page can't ask twice. Switch it back on:</p><ol>${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+    <p class="pk-fine">Then reload and tap Try again.</p></div>`;
+}
+const XSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const MIC_ICON = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 // voice changes (talking, muting, people coming and going) touch only the seat classes and the strip, not the whole table
 function onVoice(v) {
@@ -797,6 +814,27 @@ function drawPlanPanel() {
       <p class="pk-fine">It shows on this page and in the invite. Anyone in the league can change it. No emails go out.</p></div>`;
   } else el.innerHTML = '';
 }
+// right after you set up a live game (owner: "now how do I tell the guys?"): a sheet with the invite to drop in a group text.
+// Text it = the phone's share sheet (Messages, pick Coyne, Hayden, ...); Copy message / Copy link everywhere. Also from Invite in the bar.
+let INV = !!(DEMO && DEMO_KEY === 'invite');
+function drawInvite() {
+  let el = $('#pkInv');
+  if (!INV || !S || view() !== 'room') { if (el?.dataset.h) { el.classList.remove('on'); el.dataset.h = ''; setTimeout(() => { if (!INV) el.innerHTML = ''; }, 250); } return; }
+  if (!el) { el = document.createElement('div'); el.id = 'pkInv'; el.className = 'pk-invs'; root.appendChild(el); }
+  const share = !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  const html = `<div class="pk-invb" data-x="invX"></div><div class="pk-invc" role="dialog" aria-modal="true" aria-labelledby="pkInvT">
+    <button class="pk-cx" data-x="invX" aria-label="Close">${XSVG}</button>
+    <span class="pk-invi">${CHIP_ICON}</span>
+    <h3 id="pkInvT">You're at the table</h3>
+    <p class="pk-invs1">Now get the guys in. Drop this in the group text:</p>
+    <p class="pk-itx" id="pkItx">${esc(inviteText())}</p>
+    <div class="pk-acts ${share ? 'tx' : ''}">${share ? '<button class="pk-b mint pk-d" data-x="share">Text it</button>' : ''}<button class="pk-b ${share ? 'ghost' : 'mint'} pk-d" data-x="copy">Copy message</button><button class="pk-b ghost pk-d" data-x="copyLink">Copy link</button></div>
+    <button class="pk-invn pk-d" data-x="invX">Not now</button></div>`;
+  if (el.dataset.h === html) return;
+  el.innerHTML = html; el.dataset.h = html;
+  requestAnimationFrame(() => el.classList.add('on'));
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && INV) { INV = false; drawInvite(); } });
 function ics(d) { const t = S.table; pokerIcs({ at: d, game: gameOf(t.game).name, buyIn: usd(t.buy_in), place: t.name, link: link() }); }
 
 // ---------------------------------------------------------------- taps
@@ -845,7 +883,7 @@ root.addEventListener('click', (e) => {
     const turn = v.turn || 30;
     rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, s: 0, bb_cents: v.bb })
       .then(() => (turn !== (S.table.turn_s || 30) ? sb.rpc('poker_clock', { tid: TID, secs: turn }) : null))
-      .then(() => { SETUP = null; sb.rpc('poker_tick', { tid: TID }).then(load); });
+      .then(() => { SETUP = null; INV = true; sb.rpc('poker_tick', { tid: TID }).then(load).then(() => setTimeout(drawInvite, 700)); });
     return;
   }
   if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
@@ -889,9 +927,14 @@ root.addEventListener('click', (e) => {
   if (x === 'vJoin') {
     if (DEMO) { toast('This is the demo table.'); return; }
     t.disabled = true; t.textContent = 'Connecting…';
-    VC.join().catch((e) => { toast(e.message); drawVoice(); });
+    MICHELP = false;
+    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); drawVoice(); });
     return;
   }
+  if (x === 'inv') { INV = true; drawInvite(); return; }
+  if (x === 'invX') { INV = false; drawInvite(); return; }
+  if (x === 'copyLink') { (navigator.clipboard?.writeText(link()) || Promise.reject()).then(() => toast('Link copied.'), () => toast(link())); return; }
+  if (x === 'micX') { MICHELP = false; drawVoice(); return; }
   if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
   if (x === 'vLeave') { if (DEMO) return; VC.leave(); return; }
   if (x === 'botAdd') rpc('bot_add', {});

@@ -123,7 +123,7 @@ export function createVoice({ sb, me, tid, onChange }) {
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error('This browser can\'t do voice chat.');
     // ask for the mic first, inside the tap (iPhone needs that)
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-      .catch(() => { throw new Error('The microphone is blocked. Allow it for this site in your browser settings.'); });
+      .catch((e) => { const er = new Error('The microphone is blocked. Allow it for this site in your browser settings.'); er.blocked = !e || e.name !== 'NotFoundError'; throw er; });
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch (e) { ctx = null; }
     [meAn, meBuf] = analyser(mic);
     try {

@@ -70,11 +70,11 @@ function state0(kind) {
       ...(p.key === 'schilling' ? { cards: ['Ks', 'Kd', '7c', '4h', '2s'], hand: 'Pair of kings' } : {}) })) };
     return { now: now.toISOString(), night, money, me: ME, table: { ...T, game: 'draw' }, seats, hand, stats: STATS };
   }
-  // ?demo=setup: an empty table (the set-up card); ?demo=wait: sitting alone, waiting for one more. Both with a next game set.
-  if (kind === 'setup' || kind === 'wait') {
+  // ?demo=setup: an empty table (the set-up card); ?demo=wait: sitting alone, waiting for one more (?demo=invite: + the invite sheet that pops after set-up). Both with a next game set.
+  if (kind === 'setup' || kind === 'wait' || kind === 'invite') {
     const nx = new Date(now); nx.setDate(nx.getDate() + ((4 - nx.getDay() + 7) % 7 || 7)); nx.setHours(20, 30, 0, 0);
     const tb = { ...T, game: 'holdem', felt: 'green', back: 'flag', next_at: nx.toISOString() };
-    const st = kind === 'wait' ? [{ seat: 5, key: 'schilling', stack: 2000, away: false, leaving: false }] : [];
+    const st = kind !== 'setup' ? [{ seat: 5, key: 'schilling', stack: 2000, away: false, leaving: false }] : [];
     return { now: now.toISOString(), night, money, me: ME, table: tb, seats: st, hand: null, stats: STATS };
   }
   if (kind === 'watch') return { now: now.toISOString(), night, money, me: null, table: T, seats: seats.filter((s) => s.key !== 'schilling'), hand: { ...hand, to_act: 1, players: hand.players.filter((p) => p.key !== 'schilling').map((p) => ({ ...p, cards: null, hand: null })) }, stats: STATS };

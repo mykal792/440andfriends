@@ -768,6 +768,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Phone sound (owner couldn't hear any): poker-sound.js wakes the audio on EVERY tap until it runs (iPhone stops it on lock / leaving the
   tab), plays a silent blip inside the tap (iOS), sets navigator.audioSession 'playback' (heard with the silent switch on, iOS 17+), runs
   louder through a limiter, check = higher knocks (phones can't play 150 Hz), your own win adds a cash-register ka-ching.
+  Invite sheet (owner, Dec 2026): right after "Take your seat" on a live set-up, a sheet pops over the room (`drawInvite`, #pkInv;
+  bottom sheet on phones): "You're at the table", the invite text ("Poker's on now: ... I'm at the table. Who's in? <link>"), Text it
+  (share sheet, touch only) / Copy message / Copy link, Not now. A mint Invite button in the bar while you wait for one more opens it
+  again. `?demo=invite`. Mic blocked (Safari): Join voice shows where to switch it back on per browser (`micHelp`, iPhone/iPad Safari
+  aA > Website Settings, Mac Safari Settings > Websites), button reads Try again; a page can't re-ask. `?demo=mic`.
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
