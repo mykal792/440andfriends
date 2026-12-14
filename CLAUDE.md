@@ -729,6 +729,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Skip a stuck turn (migration 057, owner Dec 2026: a no-clock table froze when a guy left on his turn): on a no-clock table the
   commish's bar shows "Skip his turn" after "Waiting on X" (`poker_skip(tid)`: runs that player's clock out now, then poker_tick
   checks/folds him and sets him away). Manual fix without it: `update public.poker_hands set deadline = now() where street <> 'done';`.
+  Close the table / Reset everyone (migration 059, owner Dec 2026, after a test night): the commish gets "Close the table for everyone"
+  under the lobby cards and in Table settings (`poker_close(tid)`: a hand still going is called off, each player gets back what he put
+  in, every stack is cashed out like standing up, seats cleared) and "Reset everyone's bank and stats" under the Bank board
+  (`poker_wipe()`: deletes every poker_bank, poker_buyins and poker_stats row; only once nobody sits). Both confirm first.
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
   Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
   Lobby (owner, Dec 2026): /poker/ = a lobby with two cards, Live game (who's at the table + faces, Set up a game / Join the game /

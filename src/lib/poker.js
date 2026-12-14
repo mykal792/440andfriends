@@ -626,7 +626,7 @@ const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal
 const myBal = () => PRACTICE ? 1e9 : bankRow(ME).bal;
 const canBuy = (c) => DEMO || PRACTICE || !!S?.table?.fun || myBal() >= c;   // a for-fun table never asks the bank
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-let ADD = 2000, PAYK = null, RESETK = null;      // the add amount picked; the bank row the banker is paying out
+let ADD = 2000, PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
 function bankPanel() {
   const r = bankRow(ME), mine = (S.moves || []).filter((m) => m.key === ME);
   const opts = [2000, 5000, 10000], own = !opts.includes(ADD);
@@ -669,7 +669,17 @@ function bankBoard() {
       ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}">${esc(nm(k))}</option>`).join('')}</select>
         <label class="pk-own on">$<input id="pkAddFor" type="number" min="1" max="1000" step="1" inputmode="numeric" value="20" aria-label="Amount, dollars"></label>
         <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="addFor">Add for him</button></div></div>` : ''}
+      ${IS_COMMISH ? (WIPING ? `<div class="pk-po"><span>Reset everyone to $0? Every bank, buy-in and stat goes away (The money board too). For test money; there's no undo.${S.seats.length ? ' Close the table first.' : ''}</span>
+        <div class="pk-acts"><button class="pk-b pk-d" data-x="wipe" ${S.seats.length ? 'disabled' : ''}>Reset everyone</button><button class="pk-b ghost pk-d" data-x="wipeX">Cancel</button></div></div>`
+        : '<div class="pk-cls q"><button class="pk-lk" data-x="wipeAsk">Reset everyone\'s bank and stats</button></div>') : ''}
       <p class="pk-fine">Guys Venmo the banker, then add it here. The banker pays out from a bank whenever someone asks (after a night or at the end of the season). Up / down = what he's won or lost overall. The site never moves money; it keeps the books.</p></div>`;
+}
+// commish: close the table for everyone (poker_close, migration 059): a hand still going is called off, everyone's stack is cashed out
+function closeHtml() {
+  if (!IS_COMMISH || PRACTICE || DEMO || !S?.seats?.length) return '';
+  return CLOSING ? `<div class="pk-cls"><span>Close the table for everyone? A hand still going is called off and everyone gets back what he put in. Every stack goes back to its bank and all ${S.seats.length} seat${S.seats.length === 1 ? '' : 's'} clear.</span>
+      <div class="pk-acts"><button class="pk-b pk-d" data-x="close">Close the table</button><button class="pk-b ghost pk-d" data-x="closeX">Cancel</button></div></div>`
+    : '<div class="pk-cls q"><button class="pk-lk" data-x="closeAsk">Close the table for everyone</button></div>';
 }
 const netCell = (n) => `<span class="pk-net ${n > 0 ? 'up' : n < 0 ? 'dn' : ''}">${n > 0 ? '+' : ''}${usd(n)}</span>`;
 function lb() {
@@ -795,6 +805,7 @@ function drawStakes() {
       <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>` : ''}
     ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
       <p class="pk-fine">Changes start with the next hand.</p>
+      ${closeHtml()}
     </div>` : ''}`;
 }
 
@@ -1020,6 +1031,10 @@ root.addEventListener('click', (e) => {
   if (x === 'payX') { PAYK = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }
   if (x === 'resetX') { RESETK = null; lb(); return; }
+  if (x === 'closeAsk' || x === 'closeX') { CLOSING = x === 'closeAsk'; drawStakes(); applyView(); return; }
+  if (x === 'close') { CLOSING = false; STAKES_OPEN = false; rpc('poker_close').then(() => { toast('The table is closed. Everyone\'s stack went back to his bank.'); load(); }); return; }
+  if (x === 'wipeAsk' || x === 'wipeX') { WIPING = x === 'wipeAsk'; lb(); return; }
+  if (x === 'wipe') { WIPING = false; rpc('poker_wipe', {}, true).then(() => { toast('Every bank and stat is back to zero.'); load(); }); return; }
   if (x === 'ask' || x === 'askX') { rpc('poker_ask', { on_off: x === 'ask' }, true).then(() => { drawPlanPanel(); if (x === 'ask') toast(`Sent. ${nm(BANKER)} will Venmo you.`); }); return; }
   if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; drawPlan(); drawPlanPanel(); return; }
   if (x === 'copy') {
@@ -1192,7 +1207,7 @@ function lobbyHtml() {
       <span class="pk-dl">You and whoever pulls up a chair, all against the dealer. Play chips, just for fun.</span>
       <span class="pk-b pk-d">Play blackjack</span>
     </a>` : ''}
-  </div>`;
+  </div>${closeHtml()}`;
 }
 const BJ_URL = root.dataset.bj || '';
 // two cards fanned (an ace and a jack) on a gray circle

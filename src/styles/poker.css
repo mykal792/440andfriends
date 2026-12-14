@@ -738,3 +738,10 @@ html[data-theme=dark] .pk .pk-seat.won.sd .pk-hn{color:#333}
 @media (max-width:600px){#pkSd.pk-pop{top:calc(100% + 8px);max-width:100%;width:100%}}
 html[data-theme=dark] .pk .pk-cc.on i{color:#fff}
 @media (hover:hover){html[data-theme=dark] .pk .pk-cc:not(.on):hover{background:#333}}
+/* commish: close the table / reset everyone (migration 059) */
+.pk-cls{max-width:620px;margin:14px auto 0;background:#f4f4f3;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:14px;text-align:center}
+.pk-cls.q{background:none;padding:0}
+.pk-set .pk-cls{margin:12px 0 0}
+html[data-theme=dark] .pk .pk-cls:not(.q){background:#262626;color:#fff}
+html[data-theme=dark] .pk .pk-cls.q .pk-lk{color:var(--mute)}
+@media (hover:hover){html[data-theme=dark] .pk .pk-cls.q .pk-lk:hover{color:#fff}}
