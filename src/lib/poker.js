@@ -691,7 +691,7 @@ function optRow(key, label, value, body) {
 }
 function gameList(v) {
   return `<div class="pk-gml" role="radiogroup" aria-label="Game">${GAMES.map((x) => `<div class="pk-g ${x.key === v.game ? 'on' : ''}">
-      <button class="pk-gb" data-game="${x.key}" role="radio" aria-checked="${x.key === v.game}"><i class="pk-gr"></i><span><b class="pk-d">${esc(x.name)}</b><small>${esc(x.blurb || '')}</small></span></button>
+      <button class="pk-gb" data-game="${x.key}" role="radio" aria-checked="${x.key === v.game}"><i class="pk-gr"></i><span><b class="pk-d">${esc(x.name)}</b><small>${esc(x.blurb || '').replace(/\. (?=\S)/, '. <br class="pk-gbr">')}</small></span></button>
       <button class="pk-gi pk-d" data-rules="${x.key}" aria-label="How to play ${esc(x.name)}">Rules</button></div>`).join('')}</div>`;
 }
 function setRows(v, bots) {

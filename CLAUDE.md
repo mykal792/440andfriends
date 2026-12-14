@@ -785,6 +785,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   charcoal text. The move feed under the table is three lines (FEED max 3; owner put the room back: it matters, things move fast). Button text centered with pill-check (phones: 2px top pad in the bar).
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
+  Set-up screen (owner, Dec 2026: the bubbles felt crowded): a game list (`.pk-gml`, one row per game with a radio, its
+  `blurb` from league.js POKER.games, the second sentence drops to its own line on phones, and a RULES button) then setting rows
+  (`optRow`: Computer players / Buy-in / Blinds / Turn clock / Table color; tap a row to open its choices, one open at a time,
+  `OPENROW`). RULES opens a sheet (`drawRules`, #pkRul) with that game's how-to-play list from poker.astro's `.pk-rule` blocks.
+  Showdown (owner: couldn't read the others' cards): every shown hand is laid out big in a charcoal panel under the table (`#pkSd`,
+  winners first, face + "X wins $Y" + hand name + the cards at 40px, 7.6 s, tap to close); a fold win keeps the small #pkRes pop.
+  Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
+  builds a fresh audio context (iOS left the old one dead until a refresh).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

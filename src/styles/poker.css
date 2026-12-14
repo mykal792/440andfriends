@@ -619,6 +619,8 @@ html[data-theme=dark] .pk .pk-seat.mine .pk-plate{box-shadow:0 0 0 2px #4a4a4a}
 .pk-gb>span{display:flex;flex-direction:column;gap:4px;min-width:0}
 .pk-gb b{font-weight:400;font-size:15px;letter-spacing:.03em;line-height:1}
 .pk-gb small{font:400 13px/1.3 var(--M);color:var(--mute)}
+.pk-gbr{display:none}
+@media (max-width:600px){.pk-gbr{display:inline}}
 .pk-gr{flex:0 0 auto;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #bababa;margin-top:-2px;position:relative;transition:background .15s,box-shadow .15s}
 .pk-g.on .pk-gr{background:var(--mint);box-shadow:none}
 .pk-g.on .pk-gr::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#333}
