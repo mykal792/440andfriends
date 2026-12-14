@@ -166,7 +166,8 @@
 .sk[data-mode=view] .sk-main{grid-template-columns:auto;justify-content:center}
 @media (min-width:700px) and (max-width:1099px){.sk[data-mode=view] .sk-main{justify-content:center}.sk[data-mode=view] .sk-stage{justify-self:center}}
 /* lights flicker on: dim room, two or three catches, then a soft glow warming to full (svg.sk-boot, ~2.6s) */
-.sk-veil{fill:#0d0b09;opacity:0}
+.sk-veil{fill:#0d0b09;opacity:0;transition:opacity .7s ease-in}
+.sk-out .sk-veil{opacity:.42}
 .sk-boot .sk-veil{animation:sk-veil 2.6s ease-out both}
 .sk-boot .sk-on{animation:sk-flick 2.4s linear both;animation-delay:var(--d,0ms)}
 .sk-boot .sk-bg{animation:sk-veilbg 2.6s ease-out both}

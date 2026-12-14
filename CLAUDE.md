@@ -703,7 +703,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   doors, the multiply gradients beside the tower, the tower's wood back). Both are put in flat (no nested <svg>, which is its own blend group:
   the multiply gradients went light) and the file's isolated wrapper <g> is dropped. The wall light switch (kit case.switch) flips every light. Lights flicker
   on (owner): on open and when the switch turns them on, the room starts dim, the lights catch 2-3 times out of step top to bottom, then
-  warm to full (svg.sk-boot, .sk-on, .sk-veil; a faint tick; reduced motion = fade). A built shelf starts with the side lights on.
+  warm to full (svg.sk-boot, .sk-on, .sk-veil; a faint tick; reduced motion = fade). Every light off = the whole room dims under the veil (svg.sk-out).
+  Shelf + crown shadows are plain black gradients (the kit files' multiply gradients turned into black at a(1 - gray)): the shadow
+  layer sits in a clipped group, which is its own blend group, so multiply came out as a white haze with the lights off. A built shelf starts with the side lights on.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

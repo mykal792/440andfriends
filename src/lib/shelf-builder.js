@@ -614,6 +614,8 @@ function render() {
   if (sel) drawSel();
   $('skUndo').disabled = !hist.length;
   const sw = $('skLights'); sw.setAttribute('aria-checked', String(lightIds(S).some(lit)));
+  // every light off (the switch, or one by one): the whole room goes dim under the veil
+  svg.classList.toggle('sk-out', !lightIds(S).some(lit));
 }
 function boxOf(target) {
   if (target.uid) { const p = S.items.find((o) => o.uid === target.uid); if (!p) return null; const q = placeOf(S, p), it = ITEM[p.id]; return { x: q.x, y: q.y, w: it.w, h: it.h }; }
