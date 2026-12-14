@@ -102,16 +102,30 @@ function drawTour() {
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
   box.hidden = !html;
 }
-// the set-up panel (in the bar): pick the game, chips, bets, entry fee
+// the set-up panel (in the bar), laid out like the poker set-up (owner: "I really liked the look of that"): the two games as a
+// list with a radio, then one row per setting showing what's picked; a tap opens that row's choices (one open at a time).
+let OPENROW = null;
+const DD = '<svg class="bj-dd" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
+function optRow(key, label, value, body) {
+  const o = OPENROW === key;
+  return `<div class="bj-or ${o ? 'open' : ''}"><button class="bj-oh" data-open="${key}" aria-expanded="${o}"><span class="bj-ol bj-d">${label}</span><span class="bj-ov">${value}</span>${DD}</button>${o ? `<div class="bj-ob">${body}</div>` : ''}</div>`;
+}
 function setupHtml() {
-  const o = SETUP, seg = (k, opts, lab) => `<div class="bj-seg">${opts.map((v, i) => `<button class="bj-o ${o[k] === (Array.isArray(v) ? i : v) ? 'on' : ''}" data-o="${k}" data-v="${Array.isArray(v) ? i : v}" ${Array.isArray(v) && v[1] > o.start ? 'disabled' : ''}>${lab(v)}</button>`).join('')}</div>`;
+  const o = SETUP, [lo, hi] = T_BETS[o.bets];
+  const seg = (k, opts, lab, n) => `<div class="bj-sg n${n || opts.length}">${opts.map((v, i) => { const val = Array.isArray(v) ? i : v; return `<button class="bj-sgb bj-d ${o[k] === val ? 'on' : ''}" data-o="${k}" data-v="${val}" ${Array.isArray(v) && v[1] > o.start ? 'disabled' : ''}>${lab(v)}</button>`; }).join('')}</div>`;
+  const rows = [
+    o.mode === 'elim'
+      ? optRow('every', 'Knock out', `Lowest every ${o.every} hands`, seg('every', T_EVERY, (v) => `Every ${v}`))
+      : optRow('hands', 'Hands', `${o.hands} hands`, seg('hands', T_HANDS, (v) => v)),
+    optRow('start', 'Starting chips', fmt(o.start), seg('start', T_START, (v) => fmt(v))),
+    optRow('bets', 'Bets', `${fmt(lo)} to ${fmt(hi)}`, seg('bets', T_BETS, (v) => `${fmt(v[0])}–${fmt(v[1])}`)
+      + '<p class="bj-fine">The biggest bet can\'t be more than the starting chips.</p>'),
+    optRow('fee', 'Entry fee', o.fee ? usd(o.fee) : 'For fun', LOCAL ? '<p class="bj-fine">For fun here. Entry fees come out of the poker bank at the league table.</p>'
+      : seg('fee', T_FEES, (v) => (v ? usd(v) : 'For fun'), 5) + '<p class="bj-fine">Comes out of each player\'s poker bank when he joins. Winner takes the pot; a tie splits it.</p>'),
+  ];
   return `<div class="bj-ts"><b class="bj-d">Start a tournament</b>
-    <div class="bj-gml">${MODES.map((m) => `<button class="bj-gm ${o.mode === m.k ? 'on' : ''}" data-o="mode" data-v="${m.k}"><i class="bj-rd"></i><span><b class="bj-d">${m.name}</b><span>${m.blurb}</span></span></button>`).join('')}</div>
-    <div class="bj-orow"><span>${o.mode === 'elim' ? 'Knock out the lowest every' : 'Hands'}</span>${o.mode === 'elim' ? seg('every', T_EVERY, (v) => `${v} hands`) : seg('hands', T_HANDS, (v) => v)}</div>
-    <div class="bj-orow"><span>Starting chips</span>${seg('start', T_START, (v) => fmt(v))}</div>
-    <div class="bj-orow"><span>Bets</span>${seg('bets', T_BETS, (v) => `${fmt(v[0])}–${fmt(v[1])}`)}</div>
-    <div class="bj-orow"><span>Entry fee</span>${LOCAL ? '<p class="bj-tl">For fun here. Entry fees come out of the poker bank at the league table.</p>' : seg('fee', T_FEES, (v) => (v ? usd(v) : 'For fun'))}</div>
-    ${!LOCAL && o.fee ? `<p class="bj-tl">Comes out of each player's poker bank when they join. Winner takes the pot (ties split).</p>` : ''}
+    <div class="bj-gml" role="radiogroup" aria-label="Game">${MODES.map((m) => `<div class="bj-g ${o.mode === m.k ? 'on' : ''}"><button class="bj-gb" data-o="mode" data-v="${m.k}" role="radio" aria-checked="${o.mode === m.k}"><i class="bj-gr"></i><span><b class="bj-d">${m.name}</b><small>${m.blurb}</small></span></button></div>`).join('')}</div>
+    <div class="bj-os">${rows.join('')}</div>
     <div class="bj-acts two"><button class="bj-b bj-d" data-t="setx">Cancel</button><button class="bj-b mint bj-d" data-t="open">Open sign-up</button></div></div>`;
 }
 // knock-outs and the winner, said in the feed once the reveal is done
@@ -461,8 +475,10 @@ root.addEventListener('click', (e) => {
   if (t.dataset.v) { voiceTap(t.dataset.v, t); return; }
   const tt = t.dataset.t;
   if (tt) { tourTap(t, tt); return; }
+  if (t.dataset.open) { OPENROW = OPENROW === t.dataset.open ? null : t.dataset.open; draw(); return; }
   if (t.dataset.o) {
     const k = t.dataset.o, v = t.dataset.v;
+    if (k !== 'mode') OPENROW = null;
     SETUP[k] = k === 'mode' ? v : +v;
     if (k === 'start' && T_BETS[SETUP.bets][1] > SETUP.start) SETUP.bets = Math.max(0, T_BETS.findLastIndex((b) => b[1] <= SETUP.start));
     draw(); return;

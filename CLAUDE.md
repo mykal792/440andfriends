@@ -855,7 +855,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). Feed under
   the table (3 lines), "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
   on (`?pkbn=bj` to test).
-  Tournaments (migration 062, owner Dec 2026): anyone sitting taps "Start a tournament" (bar foot) > set-up panel in the bar (Tournament =
+  Tournaments (migration 062, owner Dec 2026): anyone sitting taps "Start a tournament" (bar foot) > set-up panel in the bar, laid out like
+  the poker set-up (owner liked it): game list with radios, then tap-to-open rows (optRow, OPENROW, .bj-or/.bj-sg) (Tournament =
   N hands, biggest stack wins | Elimination = lowest stack out every N hands, a tie at the bottom waits a hand, a bust on a cut hand counts
   as the cut; starting chips, bets, entry fee or For fun; last picks kept in localStorage `bj-tset`). bj_tourney_open / _join / _start
   (any entrant, 2+; anyone sitting who didn't join is stood up) / _cancel (opener or commish, fees back). Tournament chips live in
