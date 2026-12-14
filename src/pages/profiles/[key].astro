@@ -94,6 +94,21 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     box.dataset.fresh = '1';
     return Promise.resolve((shelfB = box));
   }
+  // Built ahead (owner: no "Loading the shelf" in the drawer): once the page is idle the shelf is drawn in a hidden lot off
+  // screen, so the drawer just moves it in (the builder refits it to the drawer's width).
+  function park() {
+    if (shelfB) return;
+    const k = (document.getElementById('s4ShelfT') as HTMLTemplateElement | null)?.content.querySelector('.sk')?.getAttribute('data-who'); if (!k) return;
+    const n = String((window as any).S4_MEMBERS?.find((m: any) => m.k === k)?.n || k);
+    shelf(k, n.charAt(0) + n.slice(1).toLowerCase()).then((b) => {
+      if (b.isConnected || !b.dataset.fresh) return;
+      const lot = document.createElement('div'); lot.className = 's4-shelf-lot'; lot.setAttribute('aria-hidden', 'true'); lot.inert = true;
+      lot.appendChild(b); document.body.appendChild(lot);
+      delete b.dataset.fresh; import('../../lib/shelf-builder.js');
+    });
+  }
+  const idle = (window as any).requestIdleCallback || ((f: () => void) => setTimeout(f, 600));
+  if (document.readyState === 'complete') idle(park, { timeout: 2500 }); else addEventListener('load', () => idle(park, { timeout: 2500 }), { once: true });
   // the old picture shelf: the pieces in 440-data shelves/<key>/shelf.json stacked on one canvas (a GIF can sit
   // under a piece with a see-through hole, like the TV screen)
   const shelves: Record<string, Promise<HTMLElement | null>> = {};
@@ -157,7 +172,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       if (pop.dataset.kind !== k) return;
       body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s " + LABEL[k]) }));
     };
-    if (k === 'shelf') shelf(who, nice).then((b) => { fill(b); if (b.dataset.fresh && b.isConnected) { delete b.dataset.fresh; import('../../lib/shelf-builder.js'); } });
+    if (k === 'shelf') shelf(who, nice).then((b) => { fill(b); if (!b.isConnected) return; if (b.dataset.fresh) { delete b.dataset.fresh; import('../../lib/shelf-builder.js'); } else b.querySelector('.sk')?.dispatchEvent(new Event('sk-show')); });
     else if (k === 'draft') draftFor(who).then(fill);
     else if (k === 'rivalry') rivalryFor(who).then(fill);
     else if (k === 'medals') medalsFor(who, nice).then(fill);

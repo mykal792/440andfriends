@@ -653,7 +653,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Saving (migration 064 `member_shelves`, `shelf_load(k)` = published for anyone + draft for him/commish, `shelf_save(k, layout, publish)`
   = him or the commish): every change saves a DRAFT on his account ~1.2 s after the last one (and on the device, localStorage with its
   time; the newer opens), status line under the subtitle; mint Publish = copies it to PUBLISHED (reads "Published" when they match).
-  The profile SHELF drawer (profiles/[key].astro, template #s4ShelfT, builder imported on first open with root data-embed="1": view only,
+  The profile SHELF drawer (profiles/[key].astro, template #s4ShelfT, builder built ahead in a hidden off-screen lot (`.s4-shelf-lot`, `park()` at page idle) and moved into the drawer, so no "Loading" wait; 'sk-show' replays the light flicker there; root data-embed="1": view only,
   lights flip, nothing saved, ResizeObserver refits) shows published > the owner's built file > the old 440-data shelves/<key> picture
   stack (on 'sk-empty') > coming soon; under it "Edit my shelf" (own profile) / "Edit X's shelf" (commish) -> /shelf-lab/?edit.
   What each member won (awards + rivals) is worked out once in `src/lib/shelf-awards.js` for both pages. TV photos upload to the

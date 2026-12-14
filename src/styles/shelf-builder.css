@@ -193,6 +193,10 @@
 .sk[data-embed] .sk-main{display:flex;justify-content:center}
 .s4-shelfb{display:flex;flex-direction:column;align-items:center;gap:16px;padding-bottom:12px}
 .s4-shelfb .sk{width:100%;padding-bottom:0}
+/* the profile's hidden lot: the shelf is drawn here before the drawer opens; the drawer's width so little changes on the move */
+.s4-shelf-lot{position:fixed;left:-10000px;top:0;width:min(100vw,1100px);visibility:hidden;pointer-events:none}
+/* the drawer, if it opens before the shelf is ready: a quiet blank instead of words */
+.sk[data-embed="1"] .sk-load{color:transparent;min-height:min(62vh,560px);padding:0}
 .s4-shelf-ed{display:inline-block;text-decoration:none;border-radius:999px;background:#333333;color:#fff;padding:12px calc(18px - .04em) 12px 18px;font:400 12px/1 'Rotundo 440','Rotundo',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:background .15s,color .15s}
 @media (hover:hover){.s4-shelf-ed:hover{color:#8aebc1}}
 /* the controls (owner, Dec 2026: "streamline the buttons, they're jumbled"): whose shelf + lights on one line, then the

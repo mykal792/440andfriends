@@ -1103,7 +1103,9 @@ function wire() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
   addEventListener('resize', () => { if (!S || document.activeElement?.classList.contains('sk-yr')) return; fit(); pinTray(); if (sel) render(); drawTray(); });
   // the drawer: it starts hidden and comes and goes with the tabs, so fit again whenever its width changes
-  if (EMBED) { let w0 = 0; new ResizeObserver(() => { const w = root.clientWidth; if (S && w && w !== w0) { w0 = w; fit(); render(); } }).observe(root); return; }
+  // the profile page builds it out of sight before the drawer opens (no "Loading" wait); 'sk-show' = it just came on screen,
+  // so the lights flicker on then, where they can be seen
+  if (EMBED) { let w0 = 0; new ResizeObserver(() => { const w = root.clientWidth; if (S && w && w !== w0) { w0 = w; fit(); render(); } }).observe(root); root.addEventListener('sk-show', () => { if (S) flicker(); }); return; }
   addEventListener('pagehide', () => { if (saveT) push(); });
   $('skLights').onclick = flipAll;
   $('skEdit').onclick = () => setMode(editing() ? 'view' : 'edit');
