@@ -91,6 +91,26 @@ export const TRIP = {
 // Hold'em (/poker/): a live no-limit table, PLAY CHIPS ONLY (owner: no real money, ever).
 // Blinds, buy-in, seats and the turn clock live on the table row in Supabase (migration 048);
 // this is just the switch and the page's words.
+// Blackjack (/blackjack/, the Card Room's second table; migration 054): everyone plays the dealer, never each other,
+// so it's PLAY CHIPS ONLY and has nothing to do with the poker bank. 1,000 to start; Reload = another 1,000 (counted).
+// Table rules (6 decks, dealer stands on soft 17, 3 to 2) live on the table row in Supabase; these are the page's words.
+export const BLACKJACK = {
+  on: true,
+  tableId: 1,
+  name: 'Blackjack',
+  start: 1000,                 // chips to start / per reload (the database's number; keep them in step)
+  bets: [10, 25, 100, 500],    // the chip buttons
+};
+// chip colors to pick from (both tables): a striped casino chip in the member's color. Text only ever sits on the white middle.
+export const CHIPS = [
+  { key: 'charcoal', name: 'Charcoal', base: '#333333', edge: '#ffffff' },
+  { key: 'blue', name: 'Blue', base: '#0c9bd7', edge: '#ffffff' },
+  { key: 'green', name: 'Green', base: '#2eb57b', edge: '#ffffff' },
+  { key: 'orange', name: 'Orange', base: '#f4862c', edge: '#ffffff' },
+  { key: 'mint', name: 'Mint', base: '#8aebc1', edge: '#333333' },
+  { key: 'gray', name: 'Gray', base: '#bababa', edge: '#333333' },
+];
+
 export const POKER = {
   on: true,
   tableId: 1,

@@ -1127,9 +1127,18 @@ function lobbyHtml() {
       <span class="pk-dt pk-d">Practice</span>
       <span class="pk-dl">You against 1 to 5 computer players with play chips. Nothing counts and your bank isn't touched.</span>
       <span class="pk-b pk-d">Start practice</span>
-    </button>
+    </button>${BJ_URL ? `
+    <a class="pk-door" href="${BJ_URL}">
+      <span class="pk-dic">${BJ_ICON}</span>
+      <span class="pk-dt pk-d">Blackjack</span>
+      <span class="pk-dl">You and whoever pulls up a chair, all against the dealer. Play chips, just for fun.</span>
+      <span class="pk-b pk-d">Play blackjack</span>
+    </a>` : ''}
   </div>`;
 }
+const BJ_URL = root.dataset.bj || '';
+// two cards fanned (an ace and a jack) on a gray circle
+const BJ_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><g transform="rotate(-14 50 56)"><rect x="19" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><text x="34" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#333" font-family="system-ui,sans-serif">A</text></g><g transform="rotate(14 50 56)"><rect x="47" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><text x="64" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#ed402e" font-family="system-ui,sans-serif">J</text></g><circle cx="50" cy="82" r="9" fill="#8aebc1" stroke="#333" stroke-width="3"/></svg>';
 const CHIP_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#333"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8aebc1" stroke-width="10" stroke-dasharray="14 15.8"/><circle cx="50" cy="50" r="25" fill="#8aebc1"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="700" fill="#333" font-family="system-ui,sans-serif">$</text></svg>';
 async function boot() {
   setSound(SOUND);

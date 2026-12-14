@@ -803,6 +803,21 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   winners first, face + "X wins $Y" + hand name + the cards at 40px, 7.6 s, tap to close); a fold win keeps the small #pkRes pop.
   Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
   builds a fresh audio context (iOS left the old one dead until a refresh).
+- `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
+  table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
+  plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 055:
+  bj_tables / bj_seats / bj_rounds / bj_hands / bj_shoes (no grants) / bj_chips (1,000 to start + stats); bj_sit, bj_leave,
+  bj_bet (whole bet, 0 = take back), bj_act (hit/stand/double/split, up to 4 hands, split aces one card), bj_reload (+1,000 when
+  broke; counts against you), bj_tick (clocks, like poker: every page calls it at a deadline), bj_load (hole card hidden until done;
+  board net = chips + out - 1,000 x (1 + reloads)). Six decks, reshuffle at 3/4, dealer stands on soft 17, peeks with an ace/ten,
+  blackjack pays 3:2. Cards come once everyone sitting has bet, or 12 s after the first bet. Logged out, ?demo (=bet/done) or before
+  055 runs: the same table in the browser (`src/lib/blackjack-local.js`, mirrors the SQL; guests play basic strategy). Keep the two
+  in step. Chips (owner): striped casino chips in your color (league.js CHIPS; picked on first sit, `card_chip()` / `card_chips`,
+  shared with poker later), `src/lib/card-chips.js` chipFace (from above: bet buttons, the picker) + chipStack (SVG stack from the
+  side, counted in 25/10/5/1 chips so bigger bets stand taller, new chips drop in). Bets stack in front of the seat; at the end lost
+  stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). Feed under
+  the table (3 lines), "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
+  on (`?pkbn=bj` to test).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

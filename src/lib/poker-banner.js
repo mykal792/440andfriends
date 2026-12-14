@@ -8,6 +8,8 @@ const usd = (c) => { c = Math.round(+c || 0); return '$' + (c / 100).toLocaleStr
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const CHIP = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#333"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8aebc1" stroke-width="10" stroke-dasharray="14 15.8"/><circle cx="50" cy="50" r="25" fill="#8aebc1"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="700" fill="#333" font-family="system-ui,sans-serif">$</text></svg>';
+// two cards fanned, for the blackjack banner
+const BJ = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#4a4a4a"/><g transform="rotate(-14 50 56)"><rect x="19" y="24" width="34" height="48" rx="5" fill="#fff"/><text x="34" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#333" font-family="system-ui,sans-serif">A</text></g><g transform="rotate(14 50 56)"><rect x="47" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#4a4a4a" stroke-width="2"/><text x="64" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#ed402e" font-family="system-ui,sans-serif">J</text></g></svg>';
 const CHIP_LIVE = CHIP.replace('fill="#333"/>', 'fill="#4a4a4a"/>');
 // a poker night runs 8 AM to 8 AM Eastern (the database's poker_night)
 const night = (t = Date.now()) => new Date(t - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -26,10 +28,21 @@ async function start() {
   const base = el.dataset.base, tid = +el.dataset.table || 1;
   const games = Object.fromEntries(JSON.parse(el.dataset.games || '[]'));
   const link = `${base}/poker/?live`;
-  let S = null, me = null;
+  const bjLink = el.dataset.bj || '';
+  let S = null, B = null, me = null;
   const draw = () => {
+    if (!S && !B) { el.innerHTML = ''; return; }
+    const x = shut(), bn = B?.seats?.length || 0;
+    if ((!S || !S.seats.length) && bn && x.bj !== night()) {        // blackjack's on and poker isn't
+      const mine = B.seats.some((s) => s.key === me);
+      el.innerHTML = `<div class="pkbn-in live" data-k="bj"><span class="pkbn-ic">${BJ}</span>
+        <a class="pkbn-t" href="${bjLink}"><b>Blackjack's open</b><small>${mine ? "You're at the table" : `${bn} at the table`} · play chips, just for fun</small></a>
+        <div class="pkbn-acts"><a class="pkbn-b mint" href="${bjLink}">${mine ? 'Back to my seat' : 'Pull up a chair'}</a></div>
+        <button class="pkbn-x" data-x="bj" aria-label="Close">${X}</button></div>`;
+      return;
+    }
     if (!S) { el.innerHTML = ''; return; }
-    const t = S.table, n = S.seats.length, x = shut();
+    const t = S.table, n = S.seats.length;
     const game = games[t.game] || "Hold'em";
     const nx = t.next_at ? new Date(t.next_at) : null, nxOk = nx && nx.getTime() > Date.now() - 3 * 36e5;
     if (n && x.live !== night()) {
@@ -46,20 +59,22 @@ async function start() {
     } else el.innerHTML = '';
   };
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b || !S) return;
+    const b = e.target.closest('button'); if (!b || (!S && !B)) return;
     if (b.dataset.cal != null) { const t = S.table; pokerIcs({ at: t.next_at, game: games[t.game] || "Hold'em", buyIn: usd(t.buy_in), place: t.name, link: location.origin + link }); return; }
     if (b.dataset.x) {
-      shutSet(b.dataset.x, b.dataset.x === 'live' ? night() : S.table.next_at);
+      shutSet(b.dataset.x, b.dataset.x === 'sched' ? S.table.next_at : night());
       const box = el.firstElementChild; box?.classList.add('bye'); setTimeout(draw, 200);
     }
   });
   const load = async () => {
     try { const { data, error } = await sb.rpc('poker_load', { tid }); if (error) throw error; S = data; } catch (e) { S = null; }
+    if (bjLink) { try { const { data, error } = await sb.rpc('bj_load', { tid: +el.dataset.bjTable || 1 }); if (error) throw error; B = data; } catch (e) { B = null; } }
     draw();
   };
   if (new URLSearchParams(location.search).has('pkbn')) {        // test: ?pkbn=live | ?pkbn=sched (made-up table, no log in)
     const k = new URLSearchParams(location.search).get('pkbn');
     S = { table: { game: 'holdem', buy_in: 2000, name: '440 Room', next_at: new Date(Date.now() + 4 * 864e5).toISOString() }, seats: k === 'live' ? [{ key: 'coyne' }, { key: 'hayden' }, { key: 'greg' }] : [] };
+    if (k === 'bj') { S = null; B = { seats: [{ key: 'coyne' }, { key: 'hayden' }] }; }
     draw(); return;
   }
   try { const m = await currentMember(); me = m?.key || null; } catch (e) {}

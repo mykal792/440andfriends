@@ -2,10 +2,10 @@
 // Home banner for poker (owner, Dec 2026): "Poker's on" while anyone is at the live table, else "Poker night" when one is
 // scheduled (poker_tables.next_at), with Add to calendar. Each can be closed (x): the live one stays closed for that poker
 // night (8 AM - 8 AM Eastern), the scheduled one until a new time is set. Members only (poker_load). Drawn by src/lib/poker-banner.js.
-import { POKER } from '../data/league.js';
+import { POKER, BLACKJACK } from '../data/league.js';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-{POKER.on && <div class="pkbn" id="pkbn" data-base={base} data-table={POKER.tableId} data-games={JSON.stringify(POKER.games.map((g) => [g.key, g.name]))} role="region" aria-label="Poker"></div>}
+{(POKER.on || BLACKJACK?.on) && <div class="pkbn" id="pkbn" data-base={base} data-table={POKER.tableId} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-bj-table={BLACKJACK?.tableId || 1} data-games={JSON.stringify(POKER.games.map((g) => [g.key, g.name]))} role="region" aria-label="Poker"></div>}
 <script>
   import '../lib/poker-banner.js';
 </script>

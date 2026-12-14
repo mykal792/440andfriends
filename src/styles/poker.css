@@ -451,6 +451,9 @@
 @media (hover:hover){.pk .pk-lob:hover{background:var(--ink);color:#fff;box-shadow:none}}
 .pk-where{font-size:12px;color:var(--mute)}
 .pk-lobby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:860px;margin:0 auto}
+.pk-lobby:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr));max-width:1100px}
+@media (max-width:900px){.pk-lobby:has(>:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}.pk-lobby>:nth-child(3){grid-column:1/-1}}
+.pk a.pk-door{text-decoration:none;color:inherit}
 .pk-door{border:0;border-radius:22px;background:#f4f4f3;padding:26px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;cursor:pointer;
   box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .2s}
 .pk-door.live{background:var(--ink);color:#fff}
@@ -468,7 +471,7 @@
 .pk-lf .pk-nfl{width:100%;height:100%}
 @media (hover:hover){.pk-door:hover{box-shadow:inset 0 0 0 3px var(--ink)}.pk-door.live:hover{box-shadow:inset 0 0 0 3px var(--mint)}.pk-door:hover .pk-dic{transform:scale(.92)}
   .pk .pk-door:hover .pk-b{background:var(--mint);color:var(--ink)}.pk .pk-door.live:hover .pk-b{background:#fff}}
-@media (max-width:600px){.pk-lobby{grid-template-columns:1fr;gap:12px}.pk-door{padding:20px 16px}.pk-dic{width:60px;height:60px}.pk-dt{font-size:20px}.pk-dl{font-size:14px}}
+@media (max-width:600px){.pk-lobby,.pk-lobby:has(>:nth-child(3)){grid-template-columns:1fr;gap:12px}.pk-door{padding:20px 16px}.pk-dic{width:60px;height:60px}.pk-dt{font-size:20px}.pk-dl{font-size:14px}}
 /* set-up screen: a little table showing the felt + card backs picked */
 .pk-prev{width:min(100%,300px,62vw);aspect-ratio:2.05/1;margin:0 auto 4px;border-radius:999px;background:var(--ink);padding:9px;box-shadow:inset 0 0 0 3px #4a4a4a}
 .pk-pfelt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 70%);position:relative;overflow:hidden;

@@ -1,0 +1,51 @@
+---
+// Blackjack (/blackjack/): the Card Room's second table. Everyone plays the dealer, play chips only (migration 054).
+// Logged out (or /blackjack/?demo) = the same table run in the browser (blackjack-local.js), nothing saved.
+import Base from '../layouts/Base.astro';
+import { BLACKJACK, CHIPS, POKER } from '../data/league.js';
+import { I_MARK } from '../lib/info-mark.js';
+import logoSvg from '../components/logo.svg?raw';
+import '../styles/dark.css';
+import '../styles/blackjack.css';
+
+const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
+const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace('<svg', '<svg aria-hidden="true" focusable="false"');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title={`${BLACKJACK.name} · ${POKER.name}`} theme="dark">
+  <div class="bj" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start}
+    data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)}>
+    <div class="bj-top">
+      <a class="bj-back bj-d" href={`${base}/poker/`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{POKER.name}</a>
+      <div class="bj-tt">
+        <h1 class="bj-d">{BLACKJACK.name}</h1>
+        <button class="bj-snd" id="bjSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="bj-i" id="bjInfo" aria-label="How to play" aria-expanded="false" set:html={I_MARK}></button>
+      </div>
+      <p class="bj-sub" id="bjSub">You and whoever pulls up a chair, all against the dealer. Play chips, just for fun.</p>
+      <div class="bj-how" id="bjHow" hidden>
+        <h2 class="bj-d">How to play</h2>
+        <ul>
+          <li>Get closer to 21 than the dealer without going over. Number cards count their number, J/Q/K count 10, an ace counts 1 or 11 (whichever helps).</li>
+          <li>Put a bet out, then the cards come: two each, face up, and two for the dealer, one face down. The cards come as soon as everyone sitting has a bet out, or a few seconds after the first bet.</li>
+          <li>On your turn: <b>Hit</b> = another card. <b>Stand</b> = keep what you have. <b>Double</b> = double your bet for exactly one more card (first two cards only). <b>Split</b> = a pair becomes two hands, each with its own bet (up to four hands; split aces get one card each).</li>
+          <li>Over 21 = bust, you lose right away. Then the dealer turns his card over and must hit until he has 17 or more (he stands on a soft 17).</li>
+          <li>Beat the dealer = you win your bet. Tie = push, your bet comes back. A <b>blackjack</b> (an ace and a ten-card as your first two) pays 3 to 2.</li>
+          <li>With an ace or a ten showing, the dealer checks for blackjack first. If he has it, the hand is over (a blackjack of your own pushes).</li>
+          <li>Six decks, shuffled again when three quarters are used. Each turn has a clock; if it runs out, you stand.</li>
+          <li>Everyone starts with 1,000 chips. Broke? Reload for another 1,000; reloads count against you on the chip count board. Nothing here is real money and it has nothing to do with the poker bank.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="bj-stage" id="bjStage"><div class="bj-empty">Loading the table…</div></div>
+    <div class="bj-feed" id="bjFeed" aria-live="polite"></div>
+    <div class="bj-bar" id="bjBar"></div>
+    <section class="bj-lb" id="bjLb"></section>
+    <template id="bjArt"><div class="bj-flag" set:html={flag}></div></template>
+    <div class="bj-toast" id="bjToast" role="status"></div>
+  </div>
+</Base>
+
+<script>
+import '../lib/blackjack.js';
+</script>
