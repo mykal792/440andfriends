@@ -158,7 +158,7 @@ async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { 
 // and a pill takes you back
 window.S4Keep = {
   on: () => !DEMO && (!!V?.on || (!!mySeat() && VIEWNOW === 'room')),
-  label: () => (V?.on ? 'Voice chat on · ' : '') + (mySeat() ? "You're at the poker table" : 'Poker'),
+  label: () => V?.on ? 'Voice on · Card Table' : mySeat() ? 'At the Card Table' : 'Card Table',
   back: 'Back to the table',
 };
 const player = (seat) => hand()?.players?.find((p) => p.seat === seat) || null;
@@ -443,6 +443,7 @@ async function load() {
         if (PLAN === 'bank' && !root.querySelector('#pkPlanP :focus')) drawPlanPanel();
         sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
+        loadHist(!prev);
       }
     } catch (e) { console.warn('poker load', e); }
   })();
@@ -529,6 +530,16 @@ function finish(h, st, pop = true) {
   const ws = h.result?.winners || []; if (!ws.length || popHand === h.id) return;
   popHand = h.id;
   potSlide(ws);
+  const e = resEntry(h, h.game || st?.table?.game);
+  // kept so it can be opened again (owner: easy to miss on a phone); tonight's hands also come from the database (loadHist)
+  RES.splice(0, RES.length, ...[e, ...RES.filter((r) => r.id !== h.id)].sort((x, y) => y.id - x.id).slice(0, 60));
+  ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win', h.id));
+  drawLastBtn();
+  if (pop) showRes(RES.indexOf(e), e.sd ? 6600 : 3600);
+}
+// one finished hand as a result box (also used for tonight's history from the database)
+function resEntry(h, game) {
+  const ws = h.result?.winners || [];
   const mine = h.players.find((p) => p.key === ME);
   const net = mine ? (mine.won || ws.filter((w) => w.key === ME).reduce((x, w) => x + w.amt, 0)) - mine.total : 0;
   const iWon = ws.some((w) => w.key === ME);
@@ -536,13 +547,13 @@ function finish(h, st, pop = true) {
   const shown = h.result?.showdown ? h.players.filter((p) => !p.folded && p.cards?.length) : [];
   const won = (k) => ws.filter((w) => w.key === k).reduce((x, w) => x + w.amt, 0);
   // the cards that made each winner's hand light up (owner); the board lights the first winner's
-  const game = h.game || st?.table?.game;
   const made = (p) => { try { return new Set(madeCards(game, p.cards || [], h.board || [])); } catch (e) { return new Set(); } };
-  const hitOf = new Map(shown.filter((p) => won(p.key)).map((p) => [p.key, made(p)]));
-  const firstHit = shown.length ? hitOf.get([...shown].sort((a, b) => won(b.key) - won(a.key))[0].key) : null;
+  const order = [...shown].sort((a, b) => won(b.key) - won(a.key));
+  const hitOf = new Map(order.filter((p) => won(p.key)).map((p) => [p.key, made(p)]));
+  const firstHit = order.length ? hitOf.get(order[0].key) : null;
   const sdCard = (c, set, cls) => card(c, cls + (set && set.size ? (set.has(c) ? ' hit' : ' dim') : ''));
-  const lines = shown.length
-    ? shown.sort((a, b) => won(b.key) - won(a.key)).map((p) => { const amt = won(p.key); return `<div class="pk-sdr ${amt ? 'w' : ''} ${p.key === ME ? 'me' : ''}">
+  const lines = order.length
+    ? order.map((p) => { const amt = won(p.key); return `<div class="pk-sdr ${amt ? 'w' : ''} ${p.key === ME ? 'me' : ''}">
         <span class="pk-ff">${face(p.key)}</span>
         <span class="pk-sdn"><b>${amt ? `${p.key === ME ? 'You win' : esc(nm(p.key)) + ' wins'} ${usd(amt)}` : esc(nmYou(p.key))}</b><i>${esc(p.hand || '')}</i></span>
         <span class="pk-sdc">${p.cards.map((c) => sdCard(c, hitOf.get(p.key), 'sd')).join('')}</span></div>`; }).join('')
@@ -550,19 +561,26 @@ function finish(h, st, pop = true) {
   // only a loss needs its own line: a win is already in the winner's row
   const you = mine && mine.total > 0 && net < 0 && !iWon ? `<div class="pk-pn down">You lost ${usd(-net)} this hand</div>` : '';
   // the board as it ended, small, over the shown hands (draw has none)
-  const bd = shown.length && (h.board || []).length && game !== 'draw'
+  const bd = order.length && (h.board || []).length && game !== 'draw'
     ? `<div class="pk-sdb">${h.board.map((c) => sdCard(c, firstHit, 'sdb')).join('')}</div>` : '';
-  // ONE result box, in the middle of the felt (owner, Dec 2026: two boxes under the table piled up on the feed);
-  // it closes when the next hand is dealt (closeResult in announce) or after its time, tap closes it sooner
-  // kept so it can be opened again (owner: easy to miss on a phone): the last 40 hands, newest first
-  const w0 = ws[0];
-  const win = { key: w0.key, me: iWon, line: (ws.length > 1 ? 'Split · ' : '') + (w0.key === ME ? 'You win ' : nm(w0.key) + ' wins ') + usd(w0.amt), hand: w0.hand || (h.result.showdown ? '' : 'Everyone else folded') };
-  RES.unshift({ id: h.id, n: h.n, win, cls: (iWon ? ' won' : '') + (shown.length ? ' sd' : ''), html: bd + lines + you });
-  RES.length = Math.min(RES.length, 40);
-  ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win', h.id));
-  drawLastBtn();
-  if (!pop) return;
-  showRes(0, shown.length ? 6600 : 3600);
+  const w0 = ws[0] || {};
+  const win = { key: w0.key, me: iWon, line: (ws.length > 1 ? 'Split · ' : '') + (w0.key === ME ? 'You win ' : nm(w0.key) + ' wins ') + usd(w0.amt || 0), hand: w0.hand || (h.result?.showdown ? '' : 'Everyone else folded') };
+  return { id: h.id, n: h.n, win, sd: !!order.length, cls: (iWon ? ' won' : '') + (order.length ? ' sd' : ''), html: bd + lines + you };
+}
+// tonight's hands at this table from the database (migration 061), so a late arrival or a reload still sees them
+let HIST_AT = 0;
+async function loadHist(force) {
+  if (PRACTICE || DEMO || !ME || (!force && Date.now() - HIST_AT < 20000)) return;
+  HIST_AT = Date.now();
+  try {
+    const { data, error } = await sb.rpc('poker_history', { tid: TID });
+    if (error || !Array.isArray(data)) return;
+    const have = new Set(RES.map((r) => r.id));
+    const add = data.filter((h) => !have.has(h.id) && h.result?.winners?.length).map((h) => resEntry(h, h.game));
+    if (!add.length) return;
+    RES.splice(0, RES.length, ...RES.concat(add).sort((x, y) => y.id - x.id).slice(0, 60));
+    drawLastBtn();
+  } catch (e) { /* before 061 runs: this page's hands only */ }
 }
 // the result box: auto = closes after ms; opened again by hand = stays until tapped, ◀ ▶ step through the last hands
 const RES = [];

@@ -798,3 +798,16 @@ html[data-theme=dark] .pk .pk-cls.q .pk-lk{color:var(--mute)}
 .pk[data-view=lobby] .pk-hist,.pk[data-view=setup] .pk-hist{display:none}
 @media (max-width:600px){.pk-hist .pk-hk{display:none}.pk .pk-hr{grid-template-columns:30px 26px minmax(0,1fr) 16px;gap:10px}.pk-hno,.pk-hr .pk-ff{width:26px;height:26px}.pk-hno{font-size:11px}.pk-hw b{font-size:12.5px}.pk-hw i{font-size:9.5px}}
 .pk-hist h2{font-family:var(--R);font-size:18px;font-weight:400;text-transform:uppercase;letter-spacing:.04em;margin:0}
+/* owner: lit cards need room between them (the mint rings touched), and the winner's line a touch smaller on phones */
+#pkSd .pk-sdc{gap:8px}
+#pkSd .pk-sdb{gap:7px}
+#pkSd .pk-sdr:not(.w) .pk-sdc{gap:4px}
+@media (max-width:600px){
+  #pkSd .pk-sdc{gap:6px;margin-left:4px}
+  #pkSd .pk-sdb{gap:5px}
+  #pkSd .pk-sdr.w .pk-c.sd{--w:25px}
+  #pkSd .pk-sdr.w .pk-ff{width:24px;height:24px}
+  #pkSd .pk-sdr.w .pk-sdn b{font-size:10.5px}
+  #pkSd .pk-sdn i,#pkSd .pk-pw i{font-size:8.5px}
+  #pkSd .pk-sdr:not(.w) .pk-sdc{gap:3px}
+}

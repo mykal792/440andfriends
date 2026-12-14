@@ -822,7 +822,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   players who didn't win get short rows so a 4-way showdown still fits the felt (`?demo=done4`).
   Hand history (owner): `#pkHist` under the bar lists every hand that ended while the page was open (RES, last 40, newest first, 5 + Show all);
   tapping a row, or a "wins" line in the move feed, opens that hand's box again (`showRes`), held until tapped, with ◀ ▶ through the
-  other hands. Not stored in the database (a reload starts it empty).
+  other hands. Tonight's hands come from the database too (migration 061 `poker_history(tid)`: hands finished this poker night,
+  newest 60, cards only where shown at a showdown, called-off hands left out; `loadHist` after load(), at most every 20 s), so a reload or a late
+  arrival still sees them. Lit cards have a gap between them (mint rings never touch).
   Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
   builds a fresh audio context (iOS left the old one dead until a refresh).
   Bank fix (migration 054): Supabase refuses an UPDATE with no WHERE from the site ("UPDATE requires a WHERE clause"); every ver bump
@@ -836,7 +838,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `card_chip` / `card_chips_all` as blackjack, localStorage `bj-chip`; no pick = a color from the key).
   Stay at the table (owner: voice dropped on leaving the page): poker.js sets `window.S4Keep` (on while you sit in the room or are in
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
-  with a charcoal pill at the bottom ("Voice chat on · You're at the poker table" + BACK TO THE TABLE) that closes the frame; a link
+  with a charcoal pill at the bottom ("At the Card Table" / "Voice on · Card Table" + BACK TO THE TABLE; short so it fits a phone) that closes the frame; a link
   or Back to the table's own address closes it too (`S4Shell.home/close`).
 - `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
   table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
