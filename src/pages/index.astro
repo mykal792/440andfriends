@@ -7,6 +7,7 @@ import Widget from '../components/Widget.astro';
 import BonusSection from '../components/BonusSection.astro';
 import WhatsNew from '../components/WhatsNew.astro';
 import AskGods from '../components/AskGods.astro';
+import PokerBanner from '../components/PokerBanner.astro';
 import '../styles/profiles-grid.css';
 ---
 <Base home>
@@ -23,6 +24,7 @@ import '../styles/profiles-grid.css';
     set(); addEventListener('resize', set);
   }
   </script>
+  <PokerBanner />
   <div class="s4-home-stack">
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
     <script is:inline>

@@ -9,6 +9,7 @@
 // /poker/?practice = you against computer players (poker-practice.js): the same table, run in this browser, play chips, no bank.
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
+import { pokerIcs } from './poker-ics.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -44,9 +45,11 @@ const nm = (k) => NAMES[k] || cap(k);
 // a computer player's face: a little robot on the usual gray circle
 const ROBOT = '<svg class="pk-bot" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><path d="M50 16v10" stroke="#333" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="14" r="5" fill="#8aebc1"/><rect x="24" y="28" width="52" height="44" rx="12" fill="#333"/><circle cx="39" cy="47" r="7" fill="#8aebc1"/><circle cx="61" cy="47" r="7" fill="#8aebc1"/><rect x="38" y="60" width="24" height="5" rx="2.5" fill="#bababa"/><rect x="17" y="42" width="7" height="14" rx="3" fill="#333"/><rect x="76" y="42" width="7" height="14" rx="3" fill="#333"/><path d="M34 72h32v10a16 16 0 0 1-32 0z" fill="#333"/></svg>';
 const vCls = (k) => { const v = V.people[k]; return v?.talk && !v.muted ? ' vt' : ''; };   // voice shows on a seat only as the talking ring
+let BOTHEAD = {};        // practice: bot key -> his head alone (a blob url, headOf)
 let BOTFACE = {};        // practice: bot key -> NFL player library file (440-data nfl-players/)
 const face = (k) => isBot(k)
-  ? (BOTFACE[k] ? `<span class="pk-nfl"><img src="${DATA}nfl-players/${esc(BOTFACE[k])}" alt="" draggable="false"></span>` : ROBOT)
+  ? (BOTHEAD[k] ? `<span class="pk-nfl hd"><img src="${BOTHEAD[k]}" alt="" draggable="false"></span>`
+    : BOTFACE[k] ? `<span class="pk-nfl"><img src="${DATA}nfl-players/${esc(BOTFACE[k])}" alt="" draggable="false"></span>` : ROBOT)
   : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 // pick the practice table's NFL players once per tab (kept in sessionStorage so a reload keeps the same faces)
 async function pickBots(keys) {
@@ -62,6 +65,25 @@ async function pickBots(keys) {
     } catch (e) { return; }
   }
   keys.forEach((k) => { const x = pick[k]; if (!x) return; BOTFACE[k] = x.file; NAMES[k] = x.name.split(/\s+/).slice(1).join(' ') || x.name; });
+  await Promise.all(keys.map(async (k) => { if (BOTFACE[k]) BOTHEAD[k] = await headOf(BOTFACE[k]).catch(() => null); }));
+}
+// owner (Dec 2026): just the player's head on the usual gray circle, like the members' faces. The drawing comes with a gray box and
+// his jersey (the box's clipped group); both come out, and so does anything that starts low in the box (a jersey logo). Every
+// drawing is at the same scale (440-data nfl-players README), so one view frames every head the same size.
+const HEAD_VIEW = '5 -22 90 90';
+let HB = null;
+async function headOf(file) {
+  const txt = await (await fetch(`${DATA}nfl-players/${file}`)).text();
+  HB ??= Object.assign(document.body.appendChild(document.createElement('div')), { style: 'position:absolute;left:-9999px;top:0;width:260px;visibility:hidden' });
+  HB.innerHTML = txt;
+  const svg = HB.querySelector('svg'), g = svg?.querySelector(':scope>g'); if (!g) return null;
+  g.firstElementChild?.remove();                                  // the gray box
+  g.querySelector(':scope>g[style*="clip-path"]')?.remove();      // the jersey
+  const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), k = vb.height / r.height;
+  [...g.children].forEach((el) => { const b = el.getBoundingClientRect(); if ((b.width || b.height) && vb.y + (b.top - r.top) * k > 66) el.remove(); });
+  svg.setAttribute('viewBox', HEAD_VIEW); svg.removeAttribute('width'); svg.removeAttribute('height');
+  const out = new XMLSerializer().serializeToString(svg); HB.innerHTML = '';
+  return URL.createObjectURL(new Blob([out], { type: 'image/svg+xml' }));
 }
 
 function toast(t) {
@@ -767,17 +789,7 @@ function drawPlanPanel() {
       <p class="pk-fine">It shows on this page and in the invite. Anyone in the league can change it. No emails go out.</p></div>`;
   } else el.innerHTML = '';
 }
-function ics(d) {
-  const z = (x) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const t = S.table, desc = `${gameOf(t.game).name}, ${usd(t.buy_in)} buy-in. ${link()}`;
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//440 and Friends//Holdem//EN', 'BEGIN:VEVENT',
-    `UID:poker-${d.getTime()}@440andfriends`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(d)}`, `DTEND:${z(new Date(d.getTime() + 3 * 36e5))}`,
-    `SUMMARY:Poker night (${t.name || '440 Room'})`, `DESCRIPTION:${desc.replace(/[,;]/g, '\\$&')}`, `URL:${link()}`,
-    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:Poker night in 30 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = 'poker-night.ics';
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-}
+function ics(d) { const t = S.table; pokerIcs({ at: d, game: gameOf(t.game).name, buyIn: usd(t.buy_in), place: t.name, link: link() }); }
 
 // ---------------------------------------------------------------- taps
 root.addEventListener('click', (e) => {
