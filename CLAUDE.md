@@ -642,7 +642,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `src/lib/analytics-maps.js`, us-atlas + world-atlas, d3-geo projects the dots), top places (towns/states), top pages, time of day,
   devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
 - `src/pages/shelf-lab.astro` + `src/lib/shelf-builder.js` + `src/styles/shelf-builder.css` — Shelf lab (/shelf-lab/, hidden, not in
-  pages.js): the owner's test bench for the trophy shelf builder before it goes into profiles. Kit = 440-data `docs/shelf-kit/`
+  pages.js) = where a member builds his trophy shelf (owner, Dec 2026). Logged out = a log-in card; signed in = your own shelf only
+  (the commish gets the "Shelf of" picker + Test a win; `?who=<key>`, `?edit` opens in Edit; localhost only: `?me=<key>` plays a member).
+  Saving (migration 064 `member_shelves`, `shelf_load(k)` = published for anyone + draft for him/commish, `shelf_save(k, layout, publish)`
+  = him or the commish): every change saves a DRAFT on his account ~1.2 s after the last one (and on the device, localStorage with its
+  time; the newer opens), status line under the subtitle; mint Publish = copies it to PUBLISHED (reads "Published" when they match).
+  The profile SHELF drawer (profiles/[key].astro, template #s4ShelfT, builder imported on first open with root data-embed="1": view only,
+  lights flip, nothing saved, ResizeObserver refits) shows published > the owner's built file > the old 440-data shelves/<key> picture
+  stack (on 'sk-empty') > coming soon; under it "Edit my shelf" (own profile) / "Edit X's shelf" (commish) -> /shelf-lab/?edit.
+  What each member won (awards + rivals) is worked out once in `src/lib/shelf-awards.js` for both pages. TV photos upload to the
+  'uploads' bucket (`<me>/shelf/...`, p.photo = the public url) when signed in; old lab photos stayed in IndexedDB on that device.
+  Earlier notes (the lab as a test bench): Kit = 440-data `docs/shelf-kit/`
   (kit.json + case/shelves/items SVGs cut from the owner's master file). Only the center tower is editable (side shelves are
   decoration). Shelves: add from the tray's Shelves tab, move up/down (short ones slide sideways too), shadow + light ride along,
   Lights switch; remove = tap > Remove shelf or drag to the bin (its items go back to the tray). Items: kind shelf (flush on a

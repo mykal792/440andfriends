@@ -25,7 +25,15 @@
 //            ("Congratulations on winning the 2025 championship"), Place on shelf (first open spot, top shelf down) or Later
 //            (it waits in the tray). First open of a member marks everything he has as seen. Lab: localStorage
 //            'shelf-lab-seen:<key>' + a "Test a win" button that replays his newest; on profiles the seen list goes on his account.
-// Layout kept on this device (localStorage 'shelf-lab'); Undo / Reset. Lights on/off.
+//   Saving   (migration 064, member_shelves) every change saves a DRAFT on his account (shelf_save, a moment after the last
+//            change) and on this device (localStorage 'shelf-lab:<key>' with its time; the newer of the two opens). Publish
+//            copies it to PUBLISHED = what the profile's SHELF drawer shows. Only the member himself, or the commish, may save.
+//   Who      signed in = your own shelf; the commish gets a "Shelf of" picker (?who=<key> opens one). Logged out = a log-in card.
+//            Localhost only: ?me=<key> plays that member (saves stay on the device).
+//   Drawer   root data-embed="1" (profiles/[key].astro): view only, his published shelf, else his built file; neither =
+//            an 'sk-empty' event so the drawer shows the old picture shelf. Lights still flip there, nothing is saved.
+// Undo / Back to the original. Lights on/off.
+import { sb, currentMember } from './supabase.js';
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
 const LS = 'shelf-lab';
@@ -37,6 +45,9 @@ const stage = $('skStage'), tray = $('skTray'), tiles = $('skTiles'), subs = $('
 let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, drag = null, tab = 'trophy', sub = 'all', who = null, MINE = [];
 const AW = JSON.parse(root.dataset.awards || '{}');
 const RIVALS = JSON.parse(root.dataset.rivals || '[]');
+const EMBED = root.dataset.embed === '1';
+const Q = new URLSearchParams(location.search);
+let ME = null, SRV = null, PUBJ = null, saveT = 0, saving = null;
 const ITEM = {};
 const el = (tag, at = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const k in at) if (at[k] != null) e.setAttribute(k, at[k]); kids.forEach((c) => e.appendChild(c)); return e; };
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -111,7 +122,7 @@ async function load() {
   wire();
   root.dataset.mode = MODE;
   await pickWho();
-  flicker();
+  if (S) flicker();
 }
 // ---------- traveling trophies: the Squid Game belt (kit 'squid-belt') + each rivalry's trophy ----------
 // The rivalry trophies use the Rivalry page's cup art (440-data rivalry/trophies/<key>-cup.svg) at RV_H units tall until the
@@ -160,28 +171,96 @@ function pic(it) {
   const l = it.label;
   return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text></svg>`;
 }
-// Whose shelf: the signed-in member (header's s4-me) if he has a profile, else the last one picked, else the first
-function pickWho() {
+// Whose shelf. Drawer: the profile's member. Lab: your own; the commish picks anyone (?who=, else the last pick, else his own).
+async function whoAmI() {
+  const dev = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.get('me');
+  if (dev) return { key: dev, is_commish: dev === 'schilling', dev: true };
+  try { return await currentMember(); } catch { return null; }
+}
+const nameOf = (k) => String((window.S4_PROFILE_NAMES || {})[k] || k);
+async function pickWho() {
+  if (EMBED) { who = root.dataset.who; return load2(); }
+  ME = await whoAmI();
+  if (!ME) { root.dataset.gate = '1'; $('skGate').hidden = false; return; }
   const keys = Object.keys(window.S4_PROFILE_NAMES || AW).filter((k) => k in AW || (window.S4_PROFILE_KEYS || []).includes(k));
-  const names = window.S4_PROFILE_NAMES || {};
-  let me = null; try { me = JSON.parse(localStorage.getItem('s4-me') || 'null')?.key; } catch {}
-  const last = localStorage.getItem(LS + '-who');
-  const list = [...new Set([...keys, ...Object.keys(AW)])].sort((a, b) => String(names[a] || a).localeCompare(String(names[b] || b)));
-  who = [last, me, 'schilling', list[0]].find((k) => k && list.includes(k));
-  const sel = $('skWho');
-  sel.replaceChildren(...list.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = String(names[k] || k).toUpperCase(); return o; }));
-  sel.value = who;
-  sel.onchange = () => { who = sel.value; try { localStorage.setItem(LS + '-who', who); } catch {} load2(); };
-  return load2();
+  const list = [...new Set([...keys, ...Object.keys(AW), ME.key])].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const ask = Q.get('who');
+  if (ME.is_commish) {
+    who = [ask, localStorage.getItem(LS + '-who'), ME.key].find((k) => k && list.includes(k));
+    const sel = $('skWho'); $('skWhoL').hidden = false; $('skWin').hidden = false;
+    sel.replaceChildren(...list.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = nameOf(k).toUpperCase(); return o; }));
+    sel.value = who;
+    sel.onchange = async () => { await flush(); who = sel.value; try { localStorage.setItem(LS + '-who', who); } catch {} whoBits(); load2(); };
+  } else {
+    who = ME.key;
+    if (ask && ask !== who) say('You can only edit your own shelf', 2600);
+  }
+  whoBits();
+  await load2();
+  if (Q.has('edit')) setMode('edit');
+}
+// the lab's back link + subtitle follow whose shelf is open
+function whoBits() {
+  const bk = $('skBack'); if (bk) { bk.href = bk.getAttribute('href').replace(/profiles\/.*$/, 'profiles/' + who + '/'); bk.hidden = !(window.S4_PROFILE_KEYS || []).includes(who); }
+  const sub = $('skSub'); if (sub) sub.textContent = who === ME.key ? "Build your shelf. It saves as a draft as you go; Publish puts it in your profile's SHELF drawer." : `Editing ${nameOf(who)}'s shelf (commish). It saves as his draft; Publish puts it in his SHELF drawer.`;
 }
 async function load2() {
-  MINE = earned(who); hist = []; sel = null; armed = null; pop.hidden = true; $('skUndo').disabled = true;
-  await getBuilt(who);
-  S = read() || start(); const was0 = JSON.stringify(S.items);
+  MINE = earned(who); hist = []; sel = null; armed = null; pop.hidden = true; if ($('skUndo')) $('skUndo').disabled = true;
+  const [, srv] = await Promise.all([getBuilt(who), getSrv(who)]);
+  SRV = srv;
+  const pub = srv?.published ? clean(srv.published) : null;
+  PUBJ = pub ? canon(tidy(pub)) : null;
+  let st;
+  if (EMBED) st = pub ? JSON.parse(JSON.stringify(pub)) : BUILT[who] ? start() : null;
+  else {
+    const loc = read(), d = srv?.draft ? clean(srv.draft) : null, da = srv?.draft_at ? Date.parse(srv.draft_at) : 0;
+    st = (loc && (!d || loc.at > da) ? loc.s : d) || pub || start();
+  }
+  if (!st) { S = null; root.dispatchEvent(new CustomEvent('sk-empty')); return; }
+  S = st; const was0 = JSON.stringify(S.items);
   tidy(S);
-  if (JSON.stringify(S.items) !== was0 && read()) save();
+  if (JSON.stringify(S.items) !== was0 && !EMBED) save();
   if (svg) { render(); drawTray(); }
-  newWins();
+  if (!EMBED) { newWins(); status(); }
+}
+// a layout from the database: drop shelf types / pieces the kit no longer has, and anything left with nothing under it
+function clean(x) {
+  let st; try { st = JSON.parse(JSON.stringify(x)); } catch { return null; }
+  if (!st || !Array.isArray(st.shelves) || !Array.isArray(st.items)) return null;
+  st.dark = Array.isArray(st.dark) ? st.dark : [];
+  st.shelves = st.shelves.filter((o) => o && kit.shelves[o.type]);
+  st.items = st.items.filter((o) => o && ITEM[o.id]);
+  st.items = st.items.filter((o) => o.on === 'wall' || placeOf(st, o));
+  return st;
+}
+// the same layout always gives the same string (the database hands keys back in its own order)
+const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v));
+const getSrv = (k) => sb.rpc('shelf_load', { k }).then(({ data, error }) => (error ? null : data)).catch(() => null);
+// ---------- saving: a draft on his account (a moment after the last change) + this device; Publish = the drawer ----------
+async function push(publish) {
+  clearTimeout(saveT); saveT = 0;
+  if (EMBED || !S) return false;
+  if (!ME || ME.dev) { status(publish ? 'Publishing needs a real log in. Saved on this device.' : null); return false; }
+  const k = who, layout = JSON.parse(JSON.stringify(S));
+  state(publish ? 'Publishing…' : 'Saving…');
+  const run = sb.rpc('shelf_save', { k, layout, publish: !!publish }).then(({ error }) => !error).catch(() => false);
+  saving = run; const ok = await run; if (saving === run) saving = null;
+  if (k !== who) return ok;
+  if (!ok) { state("Couldn't save to your account just now. It's kept on this device.", 'err'); return false; }
+  SRV = { ...(SRV || {}), draft: layout };
+  if (publish) PUBJ = canon(layout);
+  status(); return true;
+}
+const flush = () => (saveT ? push() : saving || Promise.resolve());
+function state(t, cls) { const e = $('skState'); if (!e) return; e.hidden = !t; e.textContent = t || ''; e.className = 'sk-state' + (cls ? ' ' + cls : ''); }
+function status(note) {
+  const b = $('skPub'); if (!b || !S) return;
+  const same = PUBJ && canon(S) === PUBJ;
+  b.disabled = !!same || !ME || ME.dev; b.textContent = same ? 'Published' : 'Publish';
+  if (note) return state(note);
+  if (!ME || ME.dev) return state('Saved on this device only (test log in)');
+  const his = who === ME.key ? 'your' : nameOf(who) + "'s";
+  state(same ? `Published · this is what's in ${his} drawer` : PUBJ ? 'Draft saved · changes not published yet' : `Draft saved · not published yet (${his} drawer shows the original)`, same ? 'ok' : '');
 }
 // what he holds now decides what stays up: trophies + medals he didn't win (or no longer holds) go back, with what stood on them
 function tidy(st) {
@@ -320,7 +399,7 @@ function read() {
     // the owner's layout from before the picker came along goes to the first member opened
     const j = JSON.parse(localStorage.getItem(lsKey()) || localStorage.getItem(LS) || 'null'); if (!j || j.v !== kit.version) return null;
     const s = j.s; if (!s.dark) { s.dark = s.lights === false ? lightIds(s) : []; delete s.lights; }
-    return s;
+    return { s, at: j.at || 0 };
   } catch { return null; }
 }
 // every light: the crown, one per shelf, the side shelves'
@@ -360,7 +439,12 @@ function pop2(kind = 2) {
     o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.13);
   } catch {}
 }
-const save = () => { try { localStorage.setItem(lsKey(), JSON.stringify({ v: kit.version, s: S })); localStorage.removeItem(LS); } catch {} };
+function save() {
+  if (EMBED) return;
+  try { localStorage.setItem(lsKey(), JSON.stringify({ v: kit.version, s: S, at: Date.now() })); localStorage.removeItem(LS); } catch {}
+  clearTimeout(saveT); saveT = setTimeout(() => push(), 1200);
+  if (ME && !ME.dev) state('Saving…');
+}
 
 // Building view = the center tower on every screen (owner: bigger pieces); the room around it is for the profiles.
 // Phones: the column's width; iPad/desktop: up to TOWER_W px wide. The page scrolls; a drag near the top or
@@ -523,6 +607,7 @@ const PH = {};   // photo id -> object URL (null while loading)
 const idb = () => new Promise((ok, no) => { const r = indexedDB.open('shelf-lab', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const idbDo = (mode, f) => idb().then((db) => new Promise((ok, no) => { const t = db.transaction('photos', mode), q = f(t.objectStore('photos')); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); }));
 function photoUrl(id) {
+  if (/^https?:/.test(id)) return id;   // uploaded to the site's 'uploads' bucket (shows on every device)
   if (id in PH) return PH[id];
   PH[id] = null;
   idbDo('readonly', (st) => st.get(id)).then((b) => { if (b) { PH[id] = URL.createObjectURL(b); render(); } }).catch(() => {});
@@ -537,8 +622,18 @@ function pickPhoto(uid) {
     const f = picker.files[0]; if (!f) return;
     if (!/^image\/(jpeg|png|gif|webp)$/.test(f.type)) return say('Use a JPEG, PNG or GIF', 2000);
     if (f.size > 25e6) return say('That file is too big (25 MB max)', 2200);
-    const id = uid + '-' + Date.now().toString(36);
-    try { await idbDo('readwrite', (st) => st.put(f, id)); } catch { return say("Couldn't save that picture", 2000); }
+    let id = uid + '-' + Date.now().toString(36);
+    if (ME && !ME.dev) {
+      // signed in: into the 'uploads' bucket so the published shelf shows it everywhere
+      say('Uploading…');
+      const path = `${ME.key}/shelf/${who}-${id}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' }[f.type]}`;
+      const { error } = await sb.storage.from('uploads').upload(path, f, { contentType: f.type, upsert: false }).catch((e) => ({ error: e }));
+      if (error) return say("Couldn't upload that picture", 2200);
+      say('');
+      id = sb.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+    } else {
+      try { await idbDo('readwrite', (st) => st.put(f, id)); } catch { return say("Couldn't save that picture", 2000); }
+    }
     PH[id] = URL.createObjectURL(f);
     commit(() => { const o = S.items.find((x) => x.uid === uid); if (o) o.photo = id; });
   };
@@ -612,8 +707,8 @@ function render() {
   // squeeze a year that runs wider than its plate
   svg.querySelectorAll('.sk-year').forEach((t) => { const m = +t.dataset.max; try { if (t.getComputedTextLength() > m) { t.setAttribute('textLength', m); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch {} });
   if (sel) drawSel();
-  $('skUndo').disabled = !hist.length;
-  const sw = $('skLights'); sw.setAttribute('aria-checked', String(lightIds(S).some(lit)));
+  if ($('skUndo')) $('skUndo').disabled = !hist.length;
+  const sw = $('skLights'); if (sw) sw.setAttribute('aria-checked', String(lightIds(S).some(lit)));
   // every light off (the switch, or one by one): the whole room goes dim under the veil
   svg.classList.toggle('sk-out', !lightIds(S).some(lit));
 }
@@ -669,6 +764,7 @@ function ghost(kind, key, p, ok) {
 // ---------- tray ----------
 const TABS = [['trophy', 'Trophies'], ['stuff', 'Stuff'], ['medal', 'Medals'], ['wall', 'Wall'], ['shelf', 'Shelves']];
 function drawTray() {
+  if (EMBED) return;
   if (!tabs.querySelector('button')) TABS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = n; b.onclick = () => { tab = k; drawTray(); }; tabs.appendChild(b); });
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
   // a narrow tray (or a device with wider letters): shrink the tab labels until they fit the switch
@@ -916,10 +1012,16 @@ function wire() {
   });
   svg.addEventListener('pointercancel', () => { if (drag) { if (drag.before) S = JSON.parse(drag.before); drag = null; bin.hidden = true; render(); } down = null; });
 
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
+  addEventListener('resize', () => { if (!S || document.activeElement?.classList.contains('sk-yr')) return; fit(); pinTray(); if (sel) render(); drawTray(); });
+  // the drawer: it starts hidden and comes and goes with the tabs, so fit again whenever its width changes
+  if (EMBED) { let w0 = 0; new ResizeObserver(() => { const w = root.clientWidth; if (S && w && w !== w0) { w0 = w; fit(); render(); } }).observe(root); return; }
+  addEventListener('pagehide', () => { if (saveT) push(); });
   $('skLights').onclick = flipAll;
   $('skEdit').onclick = () => setMode(editing() ? 'view' : 'edit');
   $('skUndo').onclick = () => { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; pop.hidden = true; save(); render(); drawTray(); };
   $('skReset').onclick = () => commit(() => { S = tidy(start()); });
+  $('skPub').onclick = async () => { $('skPub').disabled = true; if (await push(true)) say("Published. It's in the drawer now.", 2600); else status(); };
   // lab only: replay his newest win as if it were new (it comes out of the layout first so Place on shelf has something to do)
   $('skWin').onclick = () => {
     const it = MINE.slice().sort((a, b) => yearIn(b) - yearIn(a))[0];
@@ -928,8 +1030,6 @@ function wire() {
     earnQ = [it]; showWin();
   };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && earnEl) earnEl.querySelector('[data-a=later]').click(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
-  addEventListener('resize', () => { if (document.activeElement?.classList.contains('sk-yr')) return; fit(); pinTray(); if (sel) render(); drawTray(); });
 }
 
 load().catch((err) => { const l = $('skLoad'); if (l) l.textContent = "The shelf kit didn't load."; console.error(err); });

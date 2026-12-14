@@ -1,0 +1,41 @@
+// What each member may put on his trophy shelf, worked out at build time (shared by the Shelf lab and the profile's
+// SHELF drawer). Returns { awards: { key: [[kind, year, kept?], ...] }, rivalList: [{ key, trophy, name }] }.
+import pastBank from '../data/live/past-bank.json';
+import medals from '../data/live/medals.json';
+import matchups from '../data/live/matchups.json';
+import { DATA_URL as D } from '../data/pages.js';
+
+let memo = null;
+export function shelfAwards() { return (memo = memo || build()); }
+async function build() {
+  // What each member may put on his shelf (owner): only what he won. Cups for 1st/2nd/3rd (past-bank playoff rows),
+  // a DraftKings trophy per DraftKings Challenge win, a Big Dot medal per season medal (medals.json, the commish's
+  // calls included). [kind, year]: kind = 1st | 2nd | 3rd | dk | QB | RB | WR | TE. The builder turns each into a piece.
+  const PLACE = { '1st Place': '1st', '2nd Place': '2nd', '3rd Place': '3rd' };
+  const awards = {};
+  const add = (k, a) => { (awards[k] = awards[k] || []).push(a); };
+  for (const [k, yrs] of Object.entries(pastBank)) for (const [y, s] of Object.entries(yrs)) for (const e of s.list || []) {
+    if (e.t === 'playoff' && PLACE[e.l]) add(k, [PLACE[e.l], +y]);
+    if (e.t === 'dk') add(k, ['dk', +y]);
+  }
+  for (const [y, pos] of Object.entries(medals.seasons || {})) for (const [p, m] of Object.entries(pos)) if (m?.manager) add(m.manager, [p, +y]);
+  // Traveling trophies (owner: they change hands): only the CURRENT holder has them. The Squid Game belt = the latest
+  // season's Squid winner (past-bank 'squid' rows); a rivalry trophy = whoever won the last Rivalry Week game of that pair
+  // (440-data rivalry/rivalries.json + history/matchups.json, same rule as the profile's RIVALRY drawer).
+  // A third value = 1 when he already held it the year before (he kept it: "You held on to the belt").
+  const sqs = Object.entries(pastBank).flatMap(([k, yrs]) => Object.entries(yrs).filter(([, s]) => (s.list || []).some((e) => e.t === 'squid')).map(([y]) => [k, +y])).sort((a, b) => b[1] - a[1]);
+  if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], sqs[1]?.[0] === sqs[0][0] ? 1 : 0]);
+  const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const rivals = (await getJ(D + 'rivalry/rivalries.json')) || (await getJ('https://raw.githubusercontent.com/mykal792/440-data/main/docs/rivalry/rivalries.json'));
+  const rivalList = [];
+  for (const r of rivals?.rivalries || []) {
+    const [m1, m2] = r.members;
+    const gs = (matchups.games || []).filter((x) => x.season >= rivals.start && x.week === rivals.week && [x.a.manager, x.b.manager].sort().join() === [m1, m2].sort().join() && x.winner_manager)
+      .sort((x, y) => x.season - y.season);
+    const g = gs[gs.length - 1], before = gs[gs.length - 2];
+    rivalList.push({ key: r.key, trophy: r.trophy, name: r.name });
+    if (g) add(g.winner_manager, ['rv:' + r.key, g.season, before?.winner_manager === g.winner_manager ? 1 : 0]);
+  }
+  for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the league (no profile)
+  return { awards, rivalList };
+}
