@@ -2,7 +2,7 @@
 // Updates: posts, polls, comments, likes and Roll Call. The page is drawn in
 // the browser from the Supabase database by src/lib/updates/app.js.
 import Base from '../layouts/Base.astro';
-import updIcon from '../components/icons/updates.svg?raw';
+import updIcon from '../components/icons/page/updates.svg?raw';
 import '../styles/updates.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const avatars = Object.keys(import.meta.glob('../data/live/avatars/*.svg')).map((f) => f.split('/').pop().replace('.svg', ''));

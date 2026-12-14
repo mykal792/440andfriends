@@ -31,6 +31,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
   Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 6.
   A short last row is fine (left-aligned, like a phone home screen).
+  Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
+  `icons/dark/<icon>.svg` (dark, gray strokes + mint), each dark one shifted to sit exactly where its light one does. Both are in every
+  tile; the menu's DARK MODE switch (under the tiles, right) puts `s4-mdk` on html (localStorage `s4-mdark` '1'/'0'; unset = dark only on
+  theme="dark" pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game keeps its own menu. Start of site-wide dark mode.
+  The old art the TD Syndicate / Podcast / Updates pages show as titles is kept in `icons/page/`.
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
@@ -426,8 +431,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
   `#commish` opens it; `/commish/` just forwards there; no Commissioner item in the avatar menu). `src/lib/commish.js` +
-  `src/styles/commish.css`. Each section folds (closed by default, open state per device in localStorage `cm-open`; the fold
-  shows a note: fixes count / "N needs you" / phase). Sections:
+  `src/styles/commish.css`. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles; Analytics has a
+  stand-in icon until the owner draws one), 4 across; a tap opens that ONE section under the grid (tile keeps a charcoal edge; localStorage
+  `cm-tile`; the section's title row has a close X). Squid Game's tile shows a count when picks/ties need him. Sections:
   Dot Pot fixes: step through settled weeks (ledger fetched fresh from raw GitHub, build copy as fallback), a white row per position;
   Change opens that week's top 5 at the position (440-data `weeks/w<N>.json` top_players) + team chips (two = tie) + player/points.
   Saved in Supabase `dot_overrides` (migration 024; read all, write commish). 440-data `pull_overrides.py` copies them to
