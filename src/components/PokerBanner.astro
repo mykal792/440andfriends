@@ -36,6 +36,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .pkbn-x svg{width:11px;height:11px}
 .pkbn-x::after{content:'';position:absolute;inset:-7px}
 .pkbn-x:focus-visible,.pkbn-b:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+/* iPad/desktop: centered between the dashed line and the season title (it sat 72px under the line, 12px over the title) */
+@media (min-width:601px){.pkbn{margin-top:-30px;margin-bottom:76px}}
 @media (max-width:600px){
   .pkbn{margin-bottom:34px}
   .pkbn-in{flex-wrap:wrap;gap:10px 12px;padding:12px}

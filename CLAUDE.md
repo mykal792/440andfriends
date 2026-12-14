@@ -723,12 +723,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   subtitle goes back (pushState for live, popstate works). No sounds from the lobby unless you're sitting in. ?demo=lobby shows it.
   Home banner (owner, Dec 2026; `src/components/PokerBanner.astro` + `src/lib/poker-banner.js`, above the home stack, members only via
   poker_load, refreshed every minute): charcoal "Poker's on" (N at the table, Pull up a chair / Back to my seat) while anyone sits at the
-  live table, else gray "Poker night" (day + time, "in 4 days", Add to calendar = .ics from `src/lib/poker-ics.js`, shared with the
+  live table (iPad/desktop: centered between the dashed line and the season title), else gray "Poker night" (day + time, "in 4 days", Add to calendar = .ics from `src/lib/poker-ics.js`, shared with the
   Invite panel) when next_at is set. The x closes it (localStorage `pkbn-x`): live until the next poker night, scheduled until the
   time changes. `/?pkbn=live` / `?pkbn=sched` shows a made-up one (no log in).
   Practice (owner, Dec 2026): picked in the lobby (was a Live table | Practice switch); Practice = /poker/?practice, you against 1-5
   computer players (keys bot1-5; owner Dec 2026: NFL players picked at random per tab from the 440-data player library
-  nfl-players/players.json, face = the head alone on the gray circle (`headOf`: the drawing's gray box + jersey group + anything low in the box taken out, one fixed view `HEAD_VIEW` since every drawing is the same scale, served as a blob url; `.pk-nfl.hd`), plate = last name, kept in sessionStorage `pk-bots`;
+  nfl-players/players.json, face = the head alone on the gray circle (`headOf`: the drawing's gray box + jersey group + anything low in the box taken out, one size for all (`HEAD_SIDE`, every drawing is the same scale), each head centered on its own outline (box-wide shapes ignored), served as a blob url; `.pk-nfl.hd`), plate = last name, kept in sessionStorage `pk-bots`;
   "Robo N" + a drawn robot face if the library can't load) with play chips, run entirely in the browser by
   `src/lib/poker-practice.js` (the 048-052 engine written again in JS: deal, blinds, side pots, Omaha pot limit, the draw, scoring; it
   hands poker.js the poker_load shape, rpc() calls go to it). No database, no bank, no stats kept; open to anyone, even logged out.

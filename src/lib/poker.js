@@ -70,7 +70,7 @@ async function pickBots(keys) {
 // owner (Dec 2026): just the player's head on the usual gray circle, like the members' faces. The drawing comes with a gray box and
 // his jersey (the box's clipped group); both come out, and so does anything that starts low in the box (a jersey logo). Every
 // drawing is at the same scale (440-data nfl-players README), so one view frames every head the same size.
-const HEAD_VIEW = '5 -22 90 90';
+const HEAD_VIEW = '5 -22 90 90', HEAD_SIDE = 90;
 let HB = null;
 async function headOf(file) {
   const txt = await (await fetch(`${DATA}nfl-players/${file}`)).text();
@@ -80,8 +80,16 @@ async function headOf(file) {
   g.firstElementChild?.remove();                                  // the gray box
   g.querySelector(':scope>g[style*="clip-path"]')?.remove();      // the jersey
   const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), k = vb.height / r.height;
-  [...g.children].forEach((el) => { const b = el.getBoundingClientRect(); if ((b.width || b.height) && vb.y + (b.top - r.top) * k > 66) el.remove(); });
-  svg.setAttribute('viewBox', HEAD_VIEW); svg.removeAttribute('width'); svg.removeAttribute('height');
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  [...g.children].forEach((el) => {
+    const b = el.getBoundingClientRect(); if (!b.width && !b.height) return;
+    const t = vb.y + (b.top - r.top) * k; if (t > 66) { el.remove(); return; }
+    if (b.width * k > 85) return;                                 // a shape as wide as the box (shoulders) isn't the head
+    x0 = Math.min(x0, vb.x + (b.left - r.left) * k); x1 = Math.max(x1, vb.x + (b.right - r.left) * k); y0 = Math.min(y0, t); y1 = Math.max(y1, vb.y + (b.bottom - r.top) * k);
+  });
+  // same size for everyone (HEAD_SIDE), but each head centered in its circle (owner: some sat low)
+  const view = isFinite(x0) ? `${((x0 + x1) / 2 - HEAD_SIDE / 2).toFixed(1)} ${((y0 + y1) / 2 - HEAD_SIDE / 2).toFixed(1)} ${HEAD_SIDE} ${HEAD_SIDE}` : HEAD_VIEW;
+  svg.setAttribute('viewBox', view); svg.removeAttribute('width'); svg.removeAttribute('height');
   const out = new XMLSerializer().serializeToString(svg); HB.innerHTML = '';
   return URL.createObjectURL(new Blob([out], { type: 'image/svg+xml' }));
 }
