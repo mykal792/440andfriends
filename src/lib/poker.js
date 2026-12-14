@@ -684,7 +684,13 @@ function closeHtml() {
 const resetConf = (k) => IS_COMMISH && RESETK === k ? `<div class="pk-po"><span>Reset ${esc(nm(k))} to $0? His bank, his buy-ins (The money board too) and his stats go away. Nobody else is touched. For test money.</span>
         <div class="pk-acts"><button class="pk-b pk-d" data-x="reset">Reset to $0</button><button class="pk-b ghost pk-d" data-x="resetX">Cancel</button></div></div>` : '';
 const netCell = (n) => `<span class="pk-net ${n > 0 ? 'up' : n < 0 ? 'dn' : ''}">${n > 0 ? '+' : ''}${usd(n)}</span>`;
+// a reload (every move, the 15 s check) redraws the boards: never while the banker is in a drop-down or typing an amount there
+// (owner: the Add-for-someone name box kept snapping shut); it catches up once he leaves the box
+let LB_LATER = false;
+lbBox.addEventListener('focusout', () => { if (LB_LATER) setTimeout(() => { if (LB_LATER && !busyBox()) { LB_LATER = false; lb(); } }, 400); });
+const busyBox = () => { const a = document.activeElement; return !!a && lbBox.contains(a) && /^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName); };
 function lb() {
+  if (busyBox()) { LB_LATER = true; return; }
   if (PRACTICE) {
     const st = S?.stats || [];
     lbBox.innerHTML = st.length ? `<div class="pk-lh"><h2 class="pk-d">This session</h2></div>
