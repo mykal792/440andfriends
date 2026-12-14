@@ -61,10 +61,17 @@ async function load() {
   kit = await fetch(KIT + 'kit.json', { cache: 'no-cache' }).then((r) => r.json());
   IN = kit.case.inside; R = kit.rules;
   kit.items.forEach((it) => { ITEM[it.id] = it; });
+  // a size variant (`of` + `scale`): the same drawing at another size, the way a member's shelf was drawn (Gangus's smaller plant)
+  kit.items.filter((it) => it.of && it.scale && ITEM[it.of]).forEach((it) => {
+    const b = ITEM[it.of], k = it.scale, s = (v) => (Array.isArray(v) ? v.map((n) => +(n * k).toFixed(2)) : v == null ? v : +(v * k).toFixed(2));
+    const v = { ...b, cat: b.cat, sub: b.sub, ...it, w: s(b.w), h: s(b.h), base: s(b.base || 0), foot: s(b.foot), top: s(b.top), mouth: s(b.mouth), dip: s(b.dip) };
+    delete v.label; delete v.many; delete v.screen;
+    Object.assign(it, v); ITEM[it.id] = it;
+  });
   await rivalItems();
   const parts = { back: kit.case.back, front: kit.case.front, ...(kit.case.glass ? { glass: kit.case.glass } : {}), 'crown-shadow': kit.case.fixed.shadow, 'crown-on': kit.case.fixed.lightOn, 'crown-off': kit.case.fixed.lightOff };
   for (const t in kit.shelves) for (const p of ['shelf', 'shadow', 'lightOn', 'lightOff']) parts[t + '-' + p] = kit.shelves[t][p];
-  kit.items.forEach((it) => { parts['i-' + it.id] = it; });
+  kit.items.filter((it) => !it.of).forEach((it) => { parts['i-' + it.id] = it; });
   RV.forEach((it) => { parts['i-' + it.id] = it; });
   const texts = await Promise.all(Object.entries(parts).map(([k, p]) => fetch(KIT + p.file).then((r) => r.text()).then((t) => [k, prefix(t, k)])));
   const box = kit.case.box;
@@ -167,7 +174,7 @@ const sym = (it) => 'i-' + (it.of || it.id);
 const yearOf = (it, p) => it.year || p?.label;
 // a tray / lift picture: the kit file, or for a made-up piece the blank's drawing with its year on it
 function pic(it) {
-  if (!it.of) return `<img src="${KIT + it.file}" alt="" draggable="false">`;
+  if (!it.of || !it.label) return `<img src="${KIT + it.file}" alt="" draggable="false">`;
   const l = it.label;
   return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text></svg>`;
 }
