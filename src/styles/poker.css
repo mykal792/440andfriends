@@ -458,8 +458,8 @@
 .pk-mine.fold .pk-c{opacity:.4}
 .pk-mine.fold .pk-mh{color:#bababa}
 /* ---- lobby > set-up > the room (owner Dec 2026): the table shows only once you've sat down ---- */
-.pk[data-view=lobby] :is(.pk-stage,.pk-feed,.pk-bar,.pk-lb,.pk-stakes,.pk-plan,.pk-planp,.pk-voice),
-.pk[data-view=setup] :is(.pk-stage,.pk-feed,.pk-bar,.pk-lb,.pk-stakes,.pk-plan,.pk-voice),
+.pk[data-view=lobby] :is(.pk-stage,.pk-feed,.pk-bar,.pk-stakes,.pk-plan,.pk-planp,.pk-voice),
+.pk[data-view=setup] :is(.pk-stage,.pk-feed,.pk-bar,.pk-stakes,.pk-plan,.pk-voice),
 .pk[data-view=room] .pk-screen{display:none}
 .pk-screen:empty{display:none}
 .pk-screen{margin-top:22px}

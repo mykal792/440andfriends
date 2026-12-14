@@ -717,7 +717,7 @@ function lb() {
     : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b>${IS_COMMISH && RESETK !== r.key ? `<button class="pk-lk pk-rs" data-reset="${r.key}">Reset</button>` : ''}</span><span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>${resetConf(r.key)}`).join('');
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
       <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
-    ${v === 'bank' ? bankBoard() : `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>`}`;
+    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>`}`;
   segThumb($('#pkMv'), true);
 }
 function segThumb(seg, now) {
@@ -911,7 +911,10 @@ function onVoice(v) {
   });
   drawVoice();
 }
+// in the lobby / set-up (owner: wanted his bank without sitting down) the Bank tab carries your own panel too (Add money, Cash out)
+const lobbyBank = () => !PRACTICE && !DEMO && !!ME && VIEWNOW !== 'room';
 function drawPlanPanel() {
+  if (lobbyBank() && MV === 'bank') { lb(); return; }
   const el = $('#pkPlanP'); if (!el) return;
   const nx = nextAt();
   if (PLAN === 'bank') { el.innerHTML = bankPanel(); return; }
@@ -1149,6 +1152,8 @@ function applyView() {
   const v = view(), was = VIEWNOW;
   if (v !== was) {
     VIEWNOW = v; root.dataset.view = v;
+    if (v !== 'room') { const pp = $('#pkPlanP'); if (pp?.innerHTML && PLAN === 'bank') { PLAN = ''; pp.innerHTML = ''; } }   // one bank panel on screen (ids)
+    if (was) lb();
     if (was && v !== 'room') scrollTo({ top: 0 });
     // entering the room: the table fills the screen right under the pinned header (owner: it left him at the bottom)
     if (v === 'room' && was) { stage.classList.remove('enter'); void stage.offsetWidth; stage.classList.add('enter'); requestAnimationFrame(() => { draw(); seatView(); }); }

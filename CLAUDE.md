@@ -734,7 +734,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   in, every stack is cashed out like standing up, seats cleared) and "Reset everyone's bank and stats" under the Bank board
   (`poker_wipe()`: deletes every poker_bank, poker_buyins and poker_stats row; only once nobody sits). Both confirm first.
   lb() skips its redraw while a select/input inside the money board has focus (`busyBox`, catches up on focusout): reloads kept
-  snapping the Add-for-someone name box shut.
+  snapping the Add-for-someone name box shut. The money board shows in the lobby + set-up too; there its Bank tab starts with your own
+  bank panel (`lobbyBank`: Add money / Cash out), since #pkPlanP only shows in the room.
   One player's Reset (migration 060: poker_reset now also deletes his buy-ins + stats, so The money board's All time clears too) is on
   each Bank board row AND each All time row (small gray link by the name, commish only; shared confirm `resetConf`).
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
