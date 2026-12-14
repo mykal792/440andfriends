@@ -685,6 +685,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   win-back pops again). Wall pieces (the belt) auto-place on the first open wall spot. Keeping one pops up too (owner): a third award value
   `kept` (same holder as the year before) gives "You held the Hate Trophy" / "Still the champ"; if it's already on his shelf the pop-up
   has one "Nice" button, else Place on shelf / Later.
+  Years on trophies are centered on the plate (kit label `box` = the black plate; size picked so the widest year fits with side
+  margins; baseline = plate middle + 0.37 x size, Rotundo digits' ink). Cups with `mouth` [x0, x1, y] take a piece with `dip` (the
+  flag, surface id 'm:<uid>'): it sinks `dip` below the rim and is drawn behind the cup. A hang piece with `drape` (Terrible Towel)
+  may run down over the shelf and pieces below it.
   Big black league trophy (owner): only the CURRENT champion (latest 1st-place year, CHAMP_YEAR) gets it (kit champ-trophy-<year>, else a
   blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
   turns into that year's gold cup in the same spot (load2), with no pop-up. Only 2024 has big-trophy art so far.

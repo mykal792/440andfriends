@@ -158,7 +158,7 @@ const yearOf = (it, p) => it.year || p?.label;
 function pic(it) {
   if (!it.of) return `<img src="${KIT + it.file}" alt="" draggable="false">`;
   const l = it.label;
-  return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''} textLength="${l.max}" lengthAdjust="spacingAndGlyphs">${it.year}</text></svg>`;
+  return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text></svg>`;
 }
 // Whose shelf: the signed-in member (header's s4-me) if he has a profile, else the last one picked, else the first
 function pickWho() {
@@ -303,7 +303,7 @@ function fromBuilt(b) {
         st.shelves.forEach((sh) => { const k = shelfBox(sh); if (mid < k.x0 - 6 || mid > k.x1 + 6) return; const d = Math.abs(k.top - want); if (!best || d < best.d) best = { d, id: sh.sid, ref: sh.x }; });
       } else {
         const want = e.b + 1 - (it.base || 0);
-        surfaces(st).forEach((f) => { if (mid < f.x0 - 6 || mid > f.x1 + 6) return; const d = Math.abs(f.y - want); if (!best || d < best.d) best = { d, id: f.id, ref: f.ref }; });
+        surfaces(st).forEach((f) => { if (mid < f.x0 - 6 || mid > f.x1 + 6 || (f.mouth && !it.dip)) return; const d = Math.abs(f.y + (f.mouth ? it.dip || 0 : 0) - want); if (!best || d < best.d) best = { d, id: f.id, ref: f.ref }; });
       }
       if (!best || best.d > 8) return;
       Object.assign(p, { on: best.id, dx: +(e.x - best.ref).toFixed(2) });
@@ -390,22 +390,25 @@ const bgSurf = (b) => ({ id: 'bg:' + b.id, y: b.y + (R.seat ?? 1), x0: b.x0, x1:
 function surf(st, id, depth = 0) {
   if (id === 'base') return BASE();
   if (id.startsWith('bg:')) { const b = BGS().find((o) => 'bg:' + o.id === id); return b ? bgSurf(b) : null; }
-  if (!id.startsWith('i:')) { const s = st.shelves.find((o) => o.sid === id); return s ? shelfSurf(s) : null; }
+  const m = id.startsWith('m:');
+  if (!m && !id.startsWith('i:')) { const s = st.shelves.find((o) => o.sid === id); return s ? shelfSurf(s) : null; }
   if (depth > 8) return null;
   const p = st.items.find((o) => o.uid === id.slice(2)), it = p && ITEM[p.id];
-  if (!it || !it.top || it.kind !== 'shelf') return null;
+  if (!it || !(m ? it.mouth : it.top) || it.kind !== 'shelf') return null;
   const q = placeOf(st, p, depth + 1); if (!q) return null;
+  // a cup's mouth (`mouth` [x0, x1, y]): only pieces with `dip` (the flag) go in, sunk `dip` below the rim and drawn behind the cup
+  if (m) return { id, y: q.y + it.mouth[2], x0: q.x + it.mouth[0], x1: q.x + it.mouth[1], ref: q.x, item: p.uid, root: q.f.root, lvl: q.f.lvl - 0.5, bg: q.f.bg, mouth: true };
   return { id, y: q.y + it.top[2], x0: q.x + it.top[0], x1: q.x + it.top[1], ref: q.x, item: p.uid, root: q.f.root, lvl: q.f.lvl + 1, bg: q.f.bg };
 }
 function surfaces(st, shelvesOnly) {
   const out = st.shelves.map(shelfSurf); out.push(BASE());
   if (room()) BGS().forEach((b) => out.push(bgSurf(b)));
-  if (!shelvesOnly) st.items.forEach((p) => { if (ITEM[p.id].top) { const f = surf(st, 'i:' + p.uid); if (f) out.push(f); } });
+  if (!shelvesOnly) st.items.forEach((p) => { for (const [k, c] of [['top', 'i:'], ['mouth', 'm:']]) if (ITEM[p.id][k]) { const f = surf(st, c + p.uid); if (f) out.push(f); } });
   return out;
 }
 // everything standing on an item (and on those), by uid
 function deps(st, id) {
-  const out = [], walk = (u) => st.items.forEach((o) => { if (o.on === 'i:' + u && !out.includes(o.uid)) { out.push(o.uid); walk(o.uid); } });
+  const out = [], walk = (u) => st.items.forEach((o) => { if ((o.on === 'i:' + u || o.on === 'm:' + u) && !out.includes(o.uid)) { out.push(o.uid); walk(o.uid); } });
   walk(id); return out;
 }
 // after a move: anything that no longer fits goes back to the tray
@@ -433,7 +436,7 @@ function placeOf(st, p, depth = 0) {
   const f = surf(st, p.on, depth); if (!f) return null;
   const x = f.ref + p.dx, fo = it.foot || [0, it.w];
   if (it.kind === 'hang') { const k = shelfBox(f.shelf); return { x, y: k.top - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
-  return { x, y: f.y - (it.h - it.base), a: x + fo[0], b: x + fo[1], f };
+  return { x, y: f.y - (it.h - it.base) + (f.mouth ? it.dip || 0 : 0), a: x + fo[0], b: x + fo[1], f };
 }
 // Where along a surface an item may stand (its x range). On a shelf / the base: the whole foot on it. On another item's
 // flat top (books, board games): it may hang over as long as its middle is on the top (balanced), inside the tower.
@@ -446,7 +449,7 @@ function itemOK(st, p, skip) {
   const it = ITEM[p.id], q = placeOf(st, p); if (!q) return false;
   if (it.kind === 'wall') return q.x >= IN.x0 - 0.5 && q.x + it.w <= IN.x1 + 0.5 && q.y >= IN.top - 0.5 && q.y + it.h <= IN.bottom + 0.5;
   { const [lo, hi] = span(q.f, ITEM[p.id].foot || [0, it.w]); if (q.x < lo - 0.5 || q.x > hi + 0.5) return false; }
-  if (it.kind === 'hang') { if (q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2) return false; }
+  if (it.kind === 'hang') { if (!it.drape && q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2) return false; }
   else if (q.y < (q.f.bg ? q.f.bg.ceil : ceiling(st, q.a, q.b, q.f.y) + 1)) return false;
   const allow = it.kind === 'hang' ? 0.06 : R.overlap;
   for (const o of st.items) {
@@ -490,10 +493,11 @@ function itemAt(p, x, y) {
   const it = ITEM[p.id];
   if (it.kind === 'wall') { const q = { ...p, on: 'wall', x: clamp(Math.round(x), IN.x0, IN.x1 - it.w), y: clamp(Math.round(y), IN.top, IN.bottom - it.h) }; return itemOK(S, q, p.uid) ? q : null; }
   const fo = it.foot || [0, it.w], mid = x + (fo[0] + fo[1]) / 2;
-  const fs = surfaces(S).filter((f) => mid > f.x0 - 10 && mid < f.x1 + 10);
+  const sink = (g) => (g.mouth ? it.dip || 0 : 0);
+  const fs = surfaces(S).filter((f) => mid > f.x0 - 10 && mid < f.x1 + 10 && (!f.mouth || it.dip));
   let f;
   if (it.kind === 'hang') { const top = y; f = fs.filter((g) => g.shelf && shelfBox(g.shelf).bottom <= top + 18).sort((a, b) => shelfBox(b.shelf).bottom - shelfBox(a.shelf).bottom)[0]; }
-  else { const bot = y + it.h - it.base; f = fs.filter((g) => g.y >= bot - 14).sort((a, b) => a.y - b.y)[0]; }
+  else { const bot = y + it.h - it.base; f = fs.filter((g) => g.y + sink(g) >= bot - 14).sort((a, b) => a.y + sink(a) - b.y - sink(b))[0]; }
   if (!f) return null;
   const [lo, hi] = span(f, fo); if (hi < lo) return null;
   const want = clamp(x, lo, hi);
