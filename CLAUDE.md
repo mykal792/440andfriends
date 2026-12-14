@@ -753,8 +753,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   each Bank board row AND each All time row (small gray link by the name, commish only; shared confirm `resetConf`).
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
   Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
-  Lobby (owner, Dec 2026): /poker/ = a lobby with two cards, Live game (who's at the table + faces, Set up a game / Join the game /
-  Back to my seat) and Practice. Live = /poker/?live (also #bank; invite links use it). An empty table (or Practice) opens a SET-UP
+  Lobby (owner, Dec 2026): /poker/ = a lobby with two tiles, Poker (who's at the table + faces or the next poker night; logged out = Practice)
+  and Blackjack. Inside poker a sliding Match | Practice switch under the subtitle swaps ?live / ?practice (`modeTo`). The live set-up ends with
+  Play now | Schedule it (`WHEN`, `whenHtml`): Schedule = day + time, "Schedule poker night" saves the picks (same RPCs as sitting down) then
+  poker_schedule (`scheduleGo`); a set night shows a card on top (`schedCard`: Add to calendar, Invite, Call it off = tap twice). Older note: Live = /poker/?live (also #bank; invite links use it). An empty table (or Practice) opens a SET-UP
   SCREEN first, no table showing (a little felt preview with the picked color + card backs, the set-up rows, "Take your seat · $X" /
   "Deal me in"); once you're sat, you "enter the room": the table fades in and the page scrolls so it sits right under the pinned
   header (`seatView`). `#pk[data-view=lobby|setup|room]` (poker.js `view()`/`applyView()`) hides the rest; a "‹ Lobby" pill under the
@@ -762,8 +764,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Home banner (owner, Dec 2026; `src/components/PokerBanner.astro` + `src/lib/poker-banner.js`, above the home stack, members only via
   poker_load, refreshed every minute): charcoal "Poker's on" (N at the table, Pull up a chair / Back to my seat) while anyone sits at the
   live table (iPad/desktop: centered between the dashed line and the season title), else gray "Poker night" (day + time, "in 4 days", Add to calendar = .ics from `src/lib/poker-ics.js`, shared with the
-  Invite panel) when next_at is set. The x closes it (localStorage `pkbn-x`): live until the next poker night, scheduled until the
-  time changes. `/?pkbn=live` / `?pkbn=sched` shows a made-up one (no log in).
+  Invite panel) when next_at is set. The x closes it (localStorage `pkbn-x`): live until the next poker night; scheduled ("Poker night is scheduled") until the
+  time changes, and it comes back once in the last 24 hours as the reminder ("Poker night is tomorrow / tonight", `schedKey` = time|stage).
+  `?pkbn=soon` shows the reminder. `/?pkbn=live` / `?pkbn=sched` shows a made-up one (no log in).
   Practice (owner, Dec 2026): picked in the lobby (was a Live table | Practice switch); Practice = /poker/?practice, you against 1-5
   computer players (keys bot1-5; owner Dec 2026: NFL players picked at random per tab from the 440-data player library
   nfl-players/players.json, face = the head alone on the gray circle (`headOf`: the drawing's gray box + jersey group + anything low in the box taken out, one size for all (`HEAD_SIDE`, every drawing is the same scale), each head centered on its own outline (box-wide shapes ignored), served as a blob url; `.pk-nfl.hd`), plate = last name, kept in sessionStorage `pk-bots`;

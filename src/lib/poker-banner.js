@@ -21,6 +21,15 @@ function until(d) {
   const h = Math.round(m / 60); if (h < 24) return `in ${h} hour${h > 1 ? 's' : ''}`;
   const days = Math.round(h / 24); return days === 1 ? 'tomorrow' : `in ${days} days`;
 }
+// A closed poker-night banner comes back once in the last 24 hours (the reminder): the key is the time + which stage it was closed in.
+const soon = (at) => new Date(at).getTime() - Date.now() < 864e5;
+const schedKey = (at) => `${at}|${soon(at) ? 'day' : 'early'}`;
+function schedTitle(d) {
+  if (!soon(d)) return 'Poker night is scheduled';
+  const day = (x) => x.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  if (d.getTime() <= Date.now()) return 'Poker night is starting';
+  return day(d) === day(new Date()) ? 'Poker night is tonight' : 'Poker night is tomorrow';
+}
 const shut = () => { try { return JSON.parse(localStorage.getItem('pkbn-x') || '{}'); } catch (e) { return {}; } };
 const shutSet = (k, v) => { const o = shut(); o[k] = v; try { localStorage.setItem('pkbn-x', JSON.stringify(o)); } catch (e) {} };
 
@@ -51,9 +60,9 @@ async function start() {
         <a class="pkbn-t" href="${link}"><b>Poker's on</b><small>${mine ? "You're at the table" : `${n} at the table`} · ${esc(game)} · ${usd(t.buy_in)} buy-in</small></a>
         <div class="pkbn-acts"><a class="pkbn-b mint" href="${link}">${mine ? 'Back to my seat' : 'Pull up a chair'}</a></div>
         <button class="pkbn-x" data-x="live" aria-label="Close">${X}</button></div>`;
-    } else if (nxOk && !n && x.sched !== t.next_at) {
+    } else if (nxOk && !n && x.sched !== schedKey(t.next_at)) {
       el.innerHTML = `<div class="pkbn-in" data-k="sched"><span class="pkbn-ic">${CHIP}</span>
-        <a class="pkbn-t" href="${link}"><b>Poker night</b><small>${esc(dayTime(nx))} · ${until(nx)} · ${esc(game)}, ${usd(t.buy_in)} buy-in</small></a>
+        <a class="pkbn-t" href="${link}"><b>${esc(schedTitle(nx))}</b><small>${esc(dayTime(nx))} · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</small></a>
         <div class="pkbn-acts"><button class="pkbn-b" data-cal>Add to calendar</button></div>
         <button class="pkbn-x" data-x="sched" aria-label="Close">${X}</button></div>`;
     } else el.innerHTML = '';
@@ -62,7 +71,7 @@ async function start() {
     const b = e.target.closest('button'); if (!b || (!S && !B)) return;
     if (b.dataset.cal != null) { const t = S.table; pokerIcs({ at: t.next_at, game: games[t.game] || "Hold'em", buyIn: usd(t.buy_in), place: t.name, link: location.origin + link }); return; }
     if (b.dataset.x) {
-      shutSet(b.dataset.x, b.dataset.x === 'sched' ? S.table.next_at : night());
+      shutSet(b.dataset.x, b.dataset.x === 'sched' ? schedKey(S.table.next_at) : night());
       const box = el.firstElementChild; box?.classList.add('bye'); setTimeout(draw, 200);
     }
   });
@@ -71,9 +80,9 @@ async function start() {
     if (bjLink) { try { const { data, error } = await sb.rpc('bj_load', { tid: +el.dataset.bjTable || 1 }); if (error) throw error; B = data; } catch (e) { B = null; } }
     draw();
   };
-  if (new URLSearchParams(location.search).has('pkbn')) {        // test: ?pkbn=live | ?pkbn=sched (made-up table, no log in)
+  if (new URLSearchParams(location.search).has('pkbn')) {        // test: ?pkbn=live | ?pkbn=sched | ?pkbn=soon (day-before reminder) (made-up table, no log in)
     const k = new URLSearchParams(location.search).get('pkbn');
-    S = { table: { game: 'holdem', buy_in: 2000, name: '440 Room', next_at: new Date(Date.now() + 4 * 864e5).toISOString() }, seats: k === 'live' ? [{ key: 'coyne' }, { key: 'hayden' }, { key: 'greg' }] : [] };
+    S = { table: { game: 'holdem', buy_in: 2000, name: '440 Room', next_at: new Date(Date.now() + (k === 'soon' ? 20 : 96) * 36e5).toISOString() }, seats: k === 'live' ? [{ key: 'coyne' }, { key: 'hayden' }, { key: 'greg' }] : [] };
     if (k === 'bj') { S = null; B = { seats: [{ key: 'coyne' }, { key: 'hayden' }] }; }
     draw(); return;
   }

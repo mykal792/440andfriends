@@ -811,3 +811,21 @@ html[data-theme=dark] .pk .pk-cls.q .pk-lk{color:var(--mute)}
   #pkSd .pk-sdn i,#pkSd .pk-pw i{font-size:8.5px}
   #pkSd .pk-sdr:not(.w) .pk-sdc{gap:3px}
 }
+/* Play now | Schedule it (live set-up, owner Dec 2026): a scheduled game shows on the home page banner + a reminder the day before */
+.pk-when{display:grid;gap:12px;justify-items:center;margin:18px auto 4px;width:100%}
+.pk-when .pk-sg.n2{width:100%;max-width:340px}
+.pk-whenp{display:grid;gap:10px;width:100%;max-width:340px}
+.pk-whenp .pk-sr{grid-template-columns:56px 1fr}
+.pk-whenp .pk-in{max-width:none}
+.pk-schd{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 14px;background:#f4f4f3;border-radius:18px;padding:16px 18px;margin:0 auto 16px;max-width:520px;text-align:left}
+.pk-schi{width:44px;height:44px;border-radius:50%;background:var(--mint);color:var(--ink);display:grid;place-items:center}
+.pk-schi svg{width:22px;height:22px}
+.pk-scht{display:grid;gap:4px}
+.pk-scht b{font-weight:400;font-size:17px;letter-spacing:.02em}
+.pk-scht span{font:400 14px/1.3 var(--M);color:var(--mute)}
+.pk-schd .pk-acts{grid-column:1/-1}
+.pk-schd .pk-lk{grid-column:1/-1;justify-self:center}
+html[data-theme=dark] .pk .pk-schd{background:#262626}
+html[data-theme=dark] .pk .pk-in{color-scheme:dark}
+@media (max-width:600px){.pk .pk-schd{padding:14px}.pk .pk-schd .pk-acts{grid-auto-flow:row;gap:8px}}
+@media (max-width:600px){.pk .pk-door .pk-b.mint{padding-top:2px}}
