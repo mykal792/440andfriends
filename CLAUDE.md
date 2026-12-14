@@ -803,15 +803,24 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   winners first, face + "X wins $Y" + hand name + the cards at 40px, 7.6 s, tap to close); a fold win keeps the small #pkRes pop.
   Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
   builds a fresh audio context (iOS left the old one dead until a refresh).
+  Bank fix (migration 054): Supabase refuses an UPDATE with no WHERE from the site ("UPDATE requires a WHERE clause"); every ver bump
+  needs one (`where id is not null`). For fun (migration 055, owner Dec 2026): a Money row (Real money / For fun) in set-up + Table
+  settings (`poker_fun`, only while nobody sits); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
+  poker_buyins.fun, bank = false) and stay off The money board; a mint FOR FUN tag on the stakes line. Reset (commish, Bank board row
+  > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
+  Stay at the table (owner: voice dropped on leaving the page): poker.js sets `window.S4Keep` (on while you sit in the room or are in
+  voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
+  with a charcoal pill at the bottom ("Voice chat on · You're at the poker table" + BACK TO THE TABLE) that closes the frame; a link
+  or Back to the table's own address closes it too (`S4Shell.home/close`).
 - `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
   table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
-  plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 055:
+  plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 056:
   bj_tables / bj_seats / bj_rounds / bj_hands / bj_shoes (no grants) / bj_chips (1,000 to start + stats); bj_sit, bj_leave,
   bj_bet (whole bet, 0 = take back), bj_act (hit/stand/double/split, up to 4 hands, split aces one card), bj_reload (+1,000 when
   broke; counts against you), bj_tick (clocks, like poker: every page calls it at a deadline), bj_load (hole card hidden until done;
   board net = chips + out - 1,000 x (1 + reloads)). Six decks, reshuffle at 3/4, dealer stands on soft 17, peeks with an ace/ten,
   blackjack pays 3:2. Cards come once everyone sitting has bet, or 12 s after the first bet. Logged out, ?demo (=bet/done) or before
-  055 runs: the same table in the browser (`src/lib/blackjack-local.js`, mirrors the SQL; guests play basic strategy). Keep the two
+  056 runs: the same table in the browser (`src/lib/blackjack-local.js`, mirrors the SQL; guests play basic strategy). Keep the two
   in step. Chips (owner): striped casino chips in your color (league.js CHIPS; picked on first sit, `card_chip()` / `card_chips`,
   shared with poker later), `src/lib/card-chips.js` chipFace (from above: bet buttons, the picker) + chipStack (SVG stack from the
   side, counted in 25/10/5/1 chips so bigger bets stand taller, new chips drop in). Bets stack in front of the seat; at the end lost
