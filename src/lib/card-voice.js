@@ -21,6 +21,7 @@ export function cardVoice({ sb, me, onChange }) {
   const tell = (v) => onChange(JSON.parse(JSON.stringify(v)));
   host.subs.add(tell);
   addEventListener('pagehide', () => host.subs.delete(tell));
+  addEventListener('pageshow', (e) => { if (e.persisted) { host.subs.add(tell); tell(host.vc.state()); } });
   return {
     join: () => host.vc.join(),
     leave: () => host.vc.leave(),

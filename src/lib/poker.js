@@ -953,8 +953,8 @@ function vCtl() {
   if (!voiceOk()) return '';
   const others = Object.keys(V.people).filter((k) => k !== ME), n = others.length;
   const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
-  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">Voice chat</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
-    <span class="pk-vs">${n ? `${n} on: ${esc(who)}` : 'Tap to talk'}</span></div>`;
+  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">${V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
+    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on: ${esc(who)}` : 'Tap to talk'}</span></div>`;
   return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Unmute' : 'Mute'}">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute' : 'Mute'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
     <span class="pk-vs">${n ? `You + ${esc(who)}` : 'Just you so far'}</span></div>`;
 }
@@ -970,7 +970,7 @@ function drawVoice() {
     ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
       <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
     : `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet'}</span></span>
-      <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">${MICHELP ? 'Try again' : 'Join voice'}</button></div>${MICHELP && !V.on ? micHelp() : ''}`;
+      <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">${MICHELP ? 'Try again' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></div>${MICHELP && !V.on ? micHelp() : ''}`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
 // the browser said no to the mic: a page can't ask again, so say where to switch it back on (owner: Safari blocked it)

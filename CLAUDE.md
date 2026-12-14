@@ -871,6 +871,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dealer reveal (owner: "more dramatic, add them up as they're turned over"): a beat, the hole card lifts and turns (.bj-fc: back +
   face in one 3D card), each drawn card lands STEP 1150 ms apart (`deal slow`), and his total (#bjDtot, dealerTotal()) pops up to each
   new sum, "Bust" only once he's over 21 (shakes). bj_finish holds the result 5 s + 1.1 s per drawn card. ?demo=reveal (4, 2, 3, 5, 9).
+  Lobby > set-up > room like poker (owner, Dec 2026: "reach in the same places for the same buttons"; blackjack.js view()/applyView(),
+  `#bj[data-view]`): /blackjack/ = lobby with two doors, Play for fun (empty table = set-up screen first, else the room) and Play a
+  match (set-up screen: Tournament | Elimination list + rows; an open sign-up = sit + join in one tap). ?play = the room, ?setup=fun|match
+  the set-up screen (pushState, popstate works); "‹ Lobby" + For fun / Match under the subtitle ("‹ Card Table" in the lobby). Set-up
+  rows: match rules, Table color (bj_look, migration 063: bj_tables.felt, poker's felts; commish any time, anyone while nobody else
+  sits), Your chips. Room: stakes line under the title = what's on + Table settings (color + chips + Start a match) + chip button,
+  poker's spots. Demos ?demo=lobby / setup / match. Note: data-o buttons carry data-v too, so the voice tap check skips them.
+  Voice stays on (poker-voice.js): `cv-want` in localStorage (fresh 20 min, only Leave clears it) brings you back into the call by
+  itself on return / a new site page / Realtime reconnect; coming back also restarts a dead mic or failed link; if the browser
+  won't give the mic back, state.lost shows "Rejoin voice".
   Voice (owner: "can voice work in blackjack, and switch games as a group without losing the chat?"): ONE Card Table call for both
   tables, `src/lib/card-voice.js` around poker-voice.js (channel poker-voice-card). The page you joined from holds it
   (window.S4CardVoice); both pages set S4Keep while you're in voice or sitting, so going to the other table opens it in the keep-playing

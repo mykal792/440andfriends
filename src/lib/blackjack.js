@@ -12,6 +12,7 @@ const root = document.getElementById('bj');
 const BASE = root.dataset.base, TID = +root.dataset.table || 1, START = +root.dataset.start || 1000;
 const BETS = JSON.parse(root.dataset.bets || '[10,25,100,500]');
 const CHIPS = JSON.parse(root.dataset.chips || '[]');
+const FELTS = JSON.parse(root.dataset.felts || '[]');          // the poker room's table colors (league.js POKER.felts)
 const $ = (s) => root.querySelector(s);
 const stage = $('#bjStage'), bar = $('#bjBar'), lbBox = $('#bjLb'), feedEl = $('#bjFeed');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -102,18 +103,18 @@ function drawTour() {
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
   box.hidden = !html;
 }
-// the set-up panel (in the bar), laid out like the poker set-up (owner: "I really liked the look of that"): the two games as a
-// list with a radio, then one row per setting showing what's picked; a tap opens that row's choices (one open at a time).
+// the set-up rows, laid out like the poker set-up (owner: "I really liked the look of that"): one row per setting showing
+// what's picked; a tap opens that row's choices (one open at a time)
 let OPENROW = null;
 const DD = '<svg class="bj-dd" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
 function optRow(key, label, value, body) {
   const o = OPENROW === key;
   return `<div class="bj-or ${o ? 'open' : ''}"><button class="bj-oh" data-open="${key}" aria-expanded="${o}"><span class="bj-ol bj-d">${label}</span><span class="bj-ov">${value}</span>${DD}</button>${o ? `<div class="bj-ob">${body}</div>` : ''}</div>`;
 }
-function setupHtml() {
-  const o = SETUP, [lo, hi] = T_BETS[o.bets];
+function matchRows(o) {
+  const [lo, hi] = T_BETS[o.bets];
   const seg = (k, opts, lab, n) => `<div class="bj-sg n${n || opts.length}">${opts.map((v, i) => { const val = Array.isArray(v) ? i : v; return `<button class="bj-sgb bj-d ${o[k] === val ? 'on' : ''}" data-o="${k}" data-v="${val}" ${Array.isArray(v) && v[1] > o.start ? 'disabled' : ''}>${lab(v)}</button>`; }).join('')}</div>`;
-  const rows = [
+  return [
     o.mode === 'elim'
       ? optRow('every', 'Knock out', `Lowest every ${o.every} hands`, seg('every', T_EVERY, (v) => `Every ${v}`))
       : optRow('hands', 'Hands', `${o.hands} hands`, seg('hands', T_HANDS, (v) => v)),
@@ -123,11 +124,16 @@ function setupHtml() {
     optRow('fee', 'Entry fee', o.fee ? usd(o.fee) : 'For fun', LOCAL ? '<p class="bj-fine">For fun here. Entry fees come out of the poker bank at the league table.</p>'
       : seg('fee', T_FEES, (v) => (v ? usd(v) : 'For fun'), 5) + '<p class="bj-fine">Comes out of each player\'s poker bank when he joins. Winner takes the pot; a tie splits it.</p>'),
   ];
-  return `<div class="bj-ts"><b class="bj-d">Start a tournament</b>
-    <div class="bj-gml" role="radiogroup" aria-label="Game">${MODES.map((m) => `<div class="bj-g ${o.mode === m.k ? 'on' : ''}"><button class="bj-gb" data-o="mode" data-v="${m.k}" role="radio" aria-checked="${o.mode === m.k}"><i class="bj-gr"></i><span><b class="bj-d">${m.name}</b><small>${m.blurb}</small></span></button></div>`).join('')}</div>
-    <div class="bj-os">${rows.join('')}</div>
-    <div class="bj-acts two"><button class="bj-b bj-d" data-t="setx">Cancel</button><button class="bj-b mint bj-d" data-t="open">Open sign-up</button></div></div>`;
 }
+const modeList = (o) => `<div class="bj-gml" role="radiogroup" aria-label="Match">${MODES.map((m) => `<div class="bj-g ${o.mode === m.k ? 'on' : ''}"><button class="bj-gb" data-o="mode" data-v="${m.k}" role="radio" aria-checked="${o.mode === m.k}"><i class="bj-gr"></i><span><b class="bj-d">${m.name}</b><small>${m.blurb}</small></span></button></div>`).join('')}</div>`;
+// table color + your chips: the same two rows on the set-up screen and in Table settings
+const feltOf = (k) => FELTS.find((f) => f.key === k) || FELTS[0] || { key: 'green', name: 'Green', felt: '#2eb57b', felt2: '#5cc796' };
+const feltRow = (cur) => { const f = feltOf(cur); return optRow('felt', 'Table color', `<i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}`,
+  `<div class="bj-look">${FELTS.map((x) => `<button class="bj-sw ${x.key === f.key ? 'on' : ''}" data-felt="${x.key}" aria-label="${esc(x.name)} table" title="${esc(x.name)}"><i style="background:${x.felt}"></i></button>`).join('')}</div>`); };
+const chipRow = () => { const c = chipOf(CHIPS, myChip() || DEFAULT_CHIP(ME || 'you')); return optRow('chip', 'Your chips', `<i class="bj-ovc">${chipFace(c)}</i>${esc(c?.name || '')}`,
+  `<p class="bj-fine">Everyone at the table sees your color, at poker too.</p><div class="bj-pk">${CHIPS.map((x) => `<button class="bj-pc ${x.key === c?.key ? 'on' : ''}" data-chip="${x.key}" aria-label="${esc(x.name)} chips" title="${esc(x.name)}">${chipFace(x)}<i>${esc(x.name)}</i></button>`).join('')}</div>`); };
+// who may change the table color: the commish any time, anyone while nobody else is sitting (bj_look, migration 063)
+const canLook = () => !!LOCAL || !!S?.commish || !(S?.seats || []).some((x) => x.key !== ME);
 // knock-outs and the winner, said in the feed once the reveal is done
 function tourAnnounce(a, b) {
   if (!b) return;
@@ -148,7 +154,6 @@ function syncTour() {
   const wait = TOUR_HOLD - Date.now();
   clearTimeout(tvT);
   if (wait > 0 && TV && S.tourney && TV.id === S.tourney.id) { tvT = setTimeout(syncTour, wait); return; }
-  if (['open', 'running'].includes(S.tourney?.state)) SETUP = null;
   const prev = TV; TV = S.tourney ? JSON.parse(JSON.stringify(S.tourney)) : null;
   tourAnnounce(prev, TV);
   drawTour(); draw();
@@ -259,7 +264,9 @@ function dealerTotal(r) {
 }
 
 function draw() {
+  applyView();
   if (!S) return;
+  const f = feltOf(S.table.felt); root.style.setProperty('--felt', f.felt); root.style.setProperty('--felt2', f.felt2 || f.felt);
   if (built !== S.table.seats) build();
   const r = round();
   if (r && r.id !== lastRid) { lastRid = r.id; flown = null; }
@@ -289,7 +296,6 @@ function drawBar() {
   let html;
   const tx = S.tourney, tl = tLive(), tme = tl?.players.find((p) => p.key === ME);
   if (!ME && !LOCAL) html = `<p class="bj-msg">Members only. <a href="${BASE}/login/">Log in</a> to play.</p>`;
-  else if (me && SETUP) html = setupHtml();
   else if (!me && tl) html = `<p class="bj-msg">A tournament is on. Watch from here; the table opens again when it ends.</p>`;
   else if (me && tx?.state === 'open' && !playing()) html = `<p class="bj-msg">Sign-up is open. Join below, or stand up to watch.</p>`;
   else if (me && tl && (!tme || tme.out_at != null) && !(playing() && r.hands.some((h) => h.key === ME))) html = `<p class="bj-msg">You're out of this one. Stick around for the finish.</p>`;
@@ -318,22 +324,22 @@ function drawBar() {
     const last = me.last_bet && me.last_bet <= chips ? me.last_bet : 0;
     const tleft = tl && S.table.bet_until ? secsLeft(S.table.bet_until) : 0;
     html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b><span>${PEND ? `${fmt(PEND)} out of ${fmt(chips)}` : `You have ${fmt(chips)} · ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)}`}</span></span>${tleft ? `<span class="bj-left" title="No bet by then = the minimum">${TIME_SVG(tleft, S.table.bet_s + 6)}<i>${tleft}s</i></span>` : ''}
-        <button class="bj-cpick" data-x="pick" aria-label="Chip color" title="Chip color">${chipFace(ch)}</button></div>
+</div>
       <div class="bj-chips">${BETS.map((b) => `<button class="bj-chip" data-add="${b}" ${PEND + b > Math.min(chips, S.table.max_bet) ? 'disabled' : ''} aria-label="Add ${b}">${chipFace(ch, b >= 1000 ? b / 1000 + 'K' : String(b))}</button>`).join('')}</div>
       <div class="bj-acts three"><button class="bj-b bj-d" data-x="clear" ${PEND ? '' : 'disabled'}>Clear</button>
         <button class="bj-b bj-d" data-x="same" ${last ? '' : 'disabled'}>${last ? `Same ${fmt(last)}` : 'Same bet'}</button>
         <button class="bj-b mint bj-d" data-x="bet" ${PEND >= S.table.min_bet ? '' : 'disabled'}>Deal${PEND ? ` ${fmt(PEND)}` : ''}</button></div>`;
   }
   const inT = tl && tme && tme.out_at == null, arm = LEAVE_ARM > Date.now();
-  const foot = me && !SETUP ? `<div class="bj-foot">${!tx || tx.state === 'done' ? '<button class="bj-lk" data-t="setup">Start a tournament</button>' : ''}
+  const foot = me ? `<div class="bj-foot">${!tx || tx.state === 'done' ? '<button class="bj-lk" data-t="setup">Start a match</button>' : ''}
     <button class="bj-lk" data-x="leave">${inT ? (arm ? 'Tap again: you\'ll be out' : 'Leave the tournament') : 'Stand up'}</button></div>` : '';
-  html = `<div class="bj-ctl ${SETUP && me ? 'setup' : ''}">${html}${foot}</div>${PICK ? pickHtml() : ''}`;
+  html = `<div class="bj-ctl">${html}${foot}</div>`;
   if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
 }
 const cv = (c) => (c[0] === 'A' ? 1 : 'TJQK'.includes(c[0]) ? 10 : +c[0]);
 function pickHtml() {
   const cur = myChip();
-  return `<div class="bj-pick"><b class="bj-d">Pick your chips</b><p>Everyone at the table sees your color.</p>
+  return `<div class="bj-pick"><b class="bj-d">Your chips</b><p>Everyone at the table sees your color, at poker too.</p>
     <div class="bj-pk">${CHIPS.map((c) => `<button class="bj-pc ${c.key === cur ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>`;
 }
 
@@ -472,7 +478,13 @@ root.addEventListener('click', (e) => {
     call('bj_sit', { s: +t.dataset.sit }).then(() => { if (!myChip()) PICK = true; return load(); }).catch((er) => toast(errMsg(er)));
     return;
   }
-  if (t.dataset.v) { voiceTap(t.dataset.v, t); return; }
+  if (t.dataset.v && !t.dataset.o) { voiceTap(t.dataset.v, t); return; }
+  if (t.dataset.go) { if (t.dataset.go === 'lobby') { PICK = false; go('lobby'); } else door(t.dataset.go, t); return; }
+  if (t.dataset.felt) {
+    const k = t.dataset.felt; OPENROW = null;
+    if (VIEWNOW === 'setup') { SETUP.felt = k; draw(); return; }
+    call('bj_look', { felt_key: k }).then(load).catch((er) => { toast(errMsg(er)); load(); }); return;
+  }
   const tt = t.dataset.t;
   if (tt) { tourTap(t, tt); return; }
   if (t.dataset.open) { OPENROW = OPENROW === t.dataset.open ? null : t.dataset.open; draw(); return; }
@@ -486,7 +498,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.add) { PEND += +t.dataset.add; snd.play.chips(1); draw(); return; }
   if (t.dataset.chip) {
     const c = t.dataset.chip; try { localStorage.setItem('bj-chip', c); } catch (er) {}
-    PICK = false; call('card_chip', { c }).then(load).catch(() => draw()); draw(); return;
+    PICK = false; OPENROW = null; call('card_chip', { c }).then(load).catch(() => draw()); draw(); return;
   }
   if (t.dataset.act) { t.disabled = true; call('bj_act', { act: t.dataset.act }).then(load).catch((er) => { toast(errMsg(er)); load(); }); return; }
   const x = t.dataset.x; if (!x) return;
@@ -497,20 +509,13 @@ root.addEventListener('click', (e) => {
   if (x === 'reload') { call('bj_reload').then(load).catch((er) => toast(errMsg(er))); return; }
   if (x === 'leave' && tLive()?.players.some((p) => p.key === ME && p.out_at == null) && LEAVE_ARM < Date.now()) { LEAVE_ARM = Date.now() + 4000; draw(); setTimeout(draw, 4100); return; }
   if (x === 'leave') { PEND = 0; LEAVE_ARM = 0; call('bj_leave').then(load).catch((er) => toast(errMsg(er))); return; }
-  if (x === 'pick') { PICK = !PICK; draw(); return; }
+  if (x === 'pick') { PICK = !PICK; STK = false; draw(); return; }
+  if (x === 'stakes') { STK = !STK; PICK = false; OPENROW = null; draw(); return; }
+  if (x === 'go') { setupGo(t); return; }
 });
 function tourTap(t, k) {
   const fail = (er) => { toast(errMsg(er)); load(); };
-  if (k === 'setup') { SETUP = setupDefaults(); PICK = false; draw(); return; }
-  if (k === 'setx') { SETUP = null; draw(); return; }
-  if (k === 'open') {
-    const o = SETUP, [lo, hi] = T_BETS[o.bets];
-    try { localStorage.setItem('bj-tset', JSON.stringify({ mode: o.mode, hands: o.hands, every: o.every, start: o.start, bets: o.bets, fee: o.fee })); } catch (e) {}
-    t.disabled = true;
-    call('bj_tourney_open', { mode: o.mode, start_chips: o.start, n: o.mode === 'elim' ? o.every : o.hands, min_bet: lo, max_bet: hi, fee: o.fee, fun: !o.fee })
-      .then(() => { SETUP = null; PEND = 0; return load(); }).catch((er) => { t.disabled = false; toast(errMsg(er)); });
-    return;
-  }
+  if (k === 'setup') { PICK = false; go('setup', 'match'); return; }
   if (k === 'join' || k === 'out') { t.disabled = true; call('bj_tourney_join', { on_off: k === 'join' }).then(load).catch(fail); return; }
   if (k === 'start') { t.disabled = true; call('bj_tourney_start').then(load).catch(fail); return; }
   if (k === 'cancel') {
@@ -526,15 +531,15 @@ const MIC_OFF = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><rect
 const HANG = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
 function drawVoice() {
   const el = $('#bjVoice'); if (!el) return;
-  if (!VC) { el.hidden = true; return; }
+  if (!VC || (VIEWNOW !== 'room' && !V.on)) { el.hidden = true; return; }
   const others = Object.keys(V.people).filter((k) => k !== ME);
   const who = others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
   const faces = others.map((k) => `<span class="bj-vf ${V.people[k]?.talk && !V.people[k]?.muted ? 'vt' : ''}" title="${esc(nm(k))}">${face(k)}</span>`).join('');
   const html = V.on
     ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${others.length ? `You + ${who}` : 'Just you so far. Poker and blackjack share it.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
         <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute' : MIC + 'Mute'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
-    : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
-        <span class="bj-vbs"><button class="bj-b bj-d" data-v="join" ${VBUSY ? 'disabled' : ''}>${VBUSY ? 'Joining…' : 'Join voice'}</button></span></div>`;
+    : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${V.lost ? 'Voice dropped while you were away. Tap to get back on.' : others.length ? `On now: ${who}` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
+        <span class="bj-vbs"><button class="bj-b bj-d" data-v="join" ${VBUSY ? 'disabled' : ''}>${VBUSY ? 'Joining…' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></span></div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   el.hidden = false;
 }
@@ -556,6 +561,150 @@ window.S4Keep = {
 };
 function paintSound() { const b = $('#bjSound'); b.setAttribute('aria-pressed', String(snd.on)); b.setAttribute('aria-label', snd.on ? 'Sound on' : 'Sound off'); b.classList.toggle('off', !snd.on); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+// ---------------------------------------------------------------- lobby > set-up > the room (like the poker room)
+// Owner (Dec 2026): "I want the user experience to be very similar to the poker experience ... reach in the same places for
+// the same types of buttons." /blackjack/ = a lobby with two doors: Play for fun (the everyday table) and Play a match
+// (Tournament or Elimination). An empty table or a new match goes through a set-up screen first (table color, your chips,
+// the match rules); then you're in the room. In the room, the stakes line under the title has Table settings + your chip
+// button, the same spots as poker. Addresses: /blackjack/ lobby, ?play the room, ?setup=fun|match the set-up screen.
+let WANT = 'lobby', SETKIND = 'fun', STK = false;
+function fromUrl() {
+  if (DEMO) { WANT = DEMO === 'lobby' ? 'lobby' : ['setup', 'match'].includes(DEMO) ? 'setup' : 'room'; SETKIND = DEMO === 'match' ? 'match' : 'fun'; return; }
+  const q = new URLSearchParams(location.search);
+  WANT = q.has('play') ? 'room' : q.has('setup') ? 'setup' : 'lobby';
+  SETKIND = q.get('setup') === 'match' ? 'match' : 'fun';
+}
+fromUrl();
+const seatFree = () => { const taken = new Set((S?.seats || []).map((x) => x.seat)); return [2, 1, 3, 0, 4, 5, 6].find((i) => i < (S?.table.seats || 5) && !taken.has(i)); };
+function view() {
+  if (WANT !== 'setup' || !S) return WANT;
+  const x = S.tourney?.state;
+  if (SETKIND === 'match' && (x === 'open' || x === 'running')) return 'room';           // someone opened one meanwhile: go see it
+  if (SETKIND === 'fun' && (mySeat() || S.seats.length || x === 'running')) return 'room';
+  return 'setup';
+}
+let VIEWNOW = '';
+function applyView() {
+  const v = view(), was = VIEWNOW;
+  if (v === 'setup' && !SETUP) SETUP = { ...setupDefaults(), felt: S?.table?.felt || FELTS[0]?.key };
+  if (v !== was) {
+    VIEWNOW = v; root.dataset.view = v; STK = false;
+    if (was && v !== 'room') scrollTo({ top: 0 });
+    if (v === 'room' && was) { stage.classList.remove('enter'); void stage.offsetWidth; stage.classList.add('enter'); requestAnimationFrame(seatView); }
+  }
+  const sc = $('#bjScreen');
+  const html = v === 'lobby' ? lobbyHtml() : v === 'setup' ? setupScreen() : '';
+  if (sc.dataset.h !== html) { sc.innerHTML = html; sc.dataset.h = html; }
+  drawMode(); drawStakes(); drawVoice();
+  return v;
+}
+function pinnedTop() {
+  let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0);
+  const pr = document.querySelector('.s4-pills-stick');
+  if (pr && pr.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(pr).top) || 0) + pr.offsetHeight);
+  return b;
+}
+function seatView() { scrollTo({ top: Math.max(0, stage.getBoundingClientRect().top + scrollY - pinnedTop() - 12) }); }
+function go(v, kind) {
+  if (v === 'setup') { SETKIND = kind || 'fun'; SETUP = { ...setupDefaults(), felt: S?.table?.felt || FELTS[0]?.key }; OPENROW = null; }
+  WANT = v;
+  if (!DEMO) history.pushState(null, '', `${BASE}/blackjack/${v === 'room' ? '?play' : v === 'setup' ? `?setup=${SETKIND}` : ''}`);
+  if (S) draw(); else applyView();
+}
+addEventListener('popstate', () => { if (DEMO) return; fromUrl(); if (S) draw(); else applyView(); });
+const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// the way back, under the subtitle: to the Card Table lobby from here, to this lobby from the set-up screen and the room
+function drawMode() {
+  const el = $('#bjMode'); if (!el) return;
+  const x = S?.tourney?.state, match = VIEWNOW === 'setup' ? SETKIND === 'match' : x === 'open' || x === 'running';
+  const html = VIEWNOW === 'lobby' || !VIEWNOW ? `<a class="bj-lob bj-d" href="${BASE}/poker/">${BACK_SVG}Card Table</a>`
+    : `<button class="bj-lob bj-d" data-go="lobby">${BACK_SVG}Lobby</button><span class="bj-where bj-d">${match ? 'Match' : 'For fun'}</span>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+}
+const FACES = (keys) => `<span class="bj-lfaces">${keys.slice(0, 6).map((k) => `<span class="bj-lf">${face(k)}</span>`).join('')}${keys.length > 6 ? `<span class="bj-lf more">+${keys.length - 6}</span>` : ''}</span>`;
+// two cards fanned (an ace and a jack) on a gray circle = the poker lobby's blackjack door; a gold cup = a match
+const ICON_FUN = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><g transform="rotate(-14 50 56)"><rect x="19" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><text x="34" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#333" font-family="system-ui,sans-serif">A</text></g><g transform="rotate(14 50 56)"><rect x="47" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><text x="64" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#ed402e" font-family="system-ui,sans-serif">J</text></g><circle cx="50" cy="82" r="9" fill="#8aebc1" stroke="#333" stroke-width="3"/></svg>';
+const ICON_MATCH = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#333"/><path d="M33 24h34v14c0 11-7.6 19-17 19s-17-8-17-19z" fill="#f6c835"/><path d="M33 29H23v5c0 7 5 12 12 12M67 29h10v5c0 7-5 12-12 12" fill="none" stroke="#f6c835" stroke-width="5" stroke-linecap="round"/><rect x="45" y="56" width="10" height="11" fill="#f6c835"/><rect x="34" y="67" width="32" height="9" rx="3" fill="#8aebc1"/></svg>';
+const MODE_NAME = (x) => (x.mode === 'elim' ? 'Elimination' : 'Tournament');
+function lobbyHtml() {
+  const n = S?.seats.length || 0, me = mySeat(), x = S?.tourney, st = x?.state;
+  const keys = (S?.seats || []).map((z) => z.key), mine = x?.players.some((p) => p.key === ME);
+  let fun, match;
+  if (!ME && !LOCAL) fun = { line: 'Members only. Log in to sit with the league.', btn: 'Log in' };
+  else if (!S) fun = { line: 'Checking the table…', btn: 'Play for fun' };
+  else if (st === 'running') fun = { line: `A match is on, so the table opens again when it ends.`, faces: keys, btn: me ? 'Back to my seat' : 'Watch' };
+  else if (n) fun = { line: `<b>${n} at the table</b> · bets ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)} · play chips`, faces: keys, btn: me ? 'Back to my seat' : 'Pull up a chair' };
+  else fun = { line: "Nobody's at the table yet. You against the dealer with play chips; anyone who sits down joins in.", btn: 'Set up the table' };
+  if (st === 'open') match = { line: `<b>${MODE_NAME(x)} sign-up is open</b> · ${x.players.length} in · ${feeLine(x)}`, faces: x.players.map((p) => p.key), btn: mine ? 'Back to the sign-up' : x.fun || !x.fee ? 'Join the match' : `Join · ${usd(x.fee)}` };
+  else if (st === 'running') { const up = x.players.filter((p) => p.out_at == null); match = { line: `<b>${MODE_NAME(x)} is on</b> · hand ${x.played + 1} · ${up.length} left`, faces: up.map((p) => p.key), btn: mine && me ? 'Back to my seat' : 'Watch the match' }; }
+  else match = { line: 'Tournament or Elimination. Everyone starts with the same chips and plays every hand; the winner takes the pot.', btn: 'Set up a match' };
+  const door = (k, cls, icon, title, d) => `<button class="bj-door ${cls}" data-go="${k}"><span class="bj-dic">${icon}</span><span class="bj-dt bj-d">${title}</span>
+      <span class="bj-dtx">${d.line}</span>${d.faces?.length ? FACES(d.faces) : ''}<span class="bj-b ${cls ? 'mint' : ''} bj-d">${d.btn}</span></button>`;
+  return `<div class="bj-lobby">${door('fun', 'live', ICON_FUN, 'Play for fun', fun)}${door('match', '', ICON_MATCH, 'Play a match', match)}</div>`;
+}
+// a little blackjack table at the top of the set-up screen, in the color picked
+function preview(fk) {
+  const f = feltOf(fk);
+  return `<div class="bj-prev" aria-hidden="true" style="--felt:${f.felt};--felt2:${f.felt2 || f.felt}"><div class="bj-pfelt"><span class="bj-pcs">${card(null)}${card('As')}</span></div></div>`;
+}
+function setupScreen() {
+  const o = SETUP, match = SETKIND === 'match';
+  const short = match && !LOCAL && o.fee && S?.bank != null && S.bank < o.fee;
+  const rows = [...(match ? matchRows(o) : []), canLook() ? feltRow(o.felt) : '', chipRow()].join('');
+  return `<div class="bj-setup">${preview(canLook() ? o.felt : S?.table?.felt)}
+    <h2 class="bj-d">${match ? 'Set up a match' : 'Set up the table'}</h2>
+    <p class="bj-sup">${match ? 'Everyone who joins starts even. Open the sign-up, then start it once someone joins.' : "You against the dealer, with play chips. Anyone who sits down after you joins in."}</p>
+    ${match ? modeList(o) : ''}<div class="bj-os">${rows}</div>
+    <div class="bj-acts one">${short ? `<a class="bj-b mint bj-d" href="${BASE}/poker/#bank">Add money first</a>` : `<button class="bj-b mint bj-d" data-x="go">${match ? `Open sign-up${!LOCAL && o.fee ? ` · ${usd(o.fee)}` : ''}` : 'Take a seat'}</button>`}</div>
+    ${match && !LOCAL && o.fee ? `<p class="bj-fine c">From your poker bank (you have ${usd(S?.bank || 0)}).</p>` : ''}
+  </div>`;
+}
+async function setupGo(btn) {
+  const o = SETUP, match = SETKIND === 'match';
+  btn.disabled = true;
+  try {
+    if (canLook() && o.felt && o.felt !== S.table.felt) await call('bj_look', { felt_key: o.felt });
+    if (!mySeat()) { const i = seatFree(); if (i == null) throw new Error('The table is full.'); await call('bj_sit', { s: i }); }
+    if (match) {
+      const [lo, hi] = T_BETS[o.bets];
+      try { localStorage.setItem('bj-tset', JSON.stringify({ mode: o.mode, hands: o.hands, every: o.every, start: o.start, bets: o.bets, fee: o.fee })); } catch (e) {}
+      await call('bj_tourney_open', { mode: o.mode, start_chips: o.start, n: o.mode === 'elim' ? o.every : o.hands, min_bet: lo, max_bet: hi, fee: LOCAL ? 0 : o.fee, fun: LOCAL || !o.fee });
+    }
+    PEND = 0; go('room'); SETUP = null; load();
+  } catch (er) { btn.disabled = false; toast(errMsg(er)); if (mySeat()) go('room'); load(); }
+}
+// the doors: Play for fun = the table (set-up first when it's empty); Play a match = the match set-up, or join the open sign-up
+async function door(k, btn) {
+  if (!ME && !LOCAL) { location.href = `${BASE}/login/`; return; }
+  const x = S?.tourney, st = x?.state, me = mySeat();
+  if (k === 'fun') { go(!S || S.seats.length || me || st === 'running' ? 'room' : 'setup', 'fun'); return; }
+  if (st === 'running' || (st === 'open' && x.players.some((p) => p.key === ME))) { go('room'); return; }
+  if (st !== 'open') { go('setup', 'match'); return; }
+  btn.disabled = true;
+  try {
+    if (!me) { const i = seatFree(); if (i == null) throw new Error('The table is full.'); await call('bj_sit', { s: i }); }
+    await call('bj_tourney_join', { on_off: true });
+    go('room'); load();
+  } catch (er) { btn.disabled = false; toast(errMsg(er)); if (mySeat()) go('room'); load(); }
+}
+// the stakes line under the title (the room only), the same spot as poker's: what's on, Table settings, your chip button
+function drawStakes() {
+  const el = $('#bjStakes'); if (!el) return;
+  if (!S || VIEWNOW !== 'room') { if (el.innerHTML) { el.innerHTML = ''; el.dataset.h = ''; } return; }
+  const t = S.table, x = S.tourney, st = x?.state, f = feltOf(t.felt), who = ME || LOCAL;
+  const what = st === 'open' || st === 'running'
+    ? `<b>${MODE_NAME(x)}</b> · ${st === 'open' ? 'sign-up' : `hand ${x.played + 1}${x.mode === 'tourney' ? ` of ${x.hands}` : ''}`} · bets ${fmt(x.min_bet)} to ${fmt(x.max_bet)} · ${x.fun || !x.fee ? 'for fun' : `pot ${usd(x.pot)}`}`
+    : `<b>Blackjack</b> · bets ${fmt(t.min_bet)} to ${fmt(t.max_bet)} · play chips`;
+  const html = `<span class="bj-stk">${what}</span>
+    ${who ? `<button class="bj-lk" data-x="stakes" aria-expanded="${STK}">${STK ? 'Done' : 'Table settings'}</button>` : ''}
+    ${who && CHIPS.length ? `<button class="bj-cbtn" data-x="pick" aria-expanded="${PICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}
+    ${PICK ? pickHtml() : ''}
+    ${STK ? `<div class="bj-set"><div class="bj-os">${canLook() ? feltRow(t.felt) : `<div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Table color</span><span class="bj-ov"><i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}</span></div></div>`}${chipRow()}</div>
+      <p class="bj-fine">${canLook() ? 'Everyone at the table sees the new color.' : 'Only the commish can change the color while others are sitting.'}</p>
+      ${mySeat() && (!st || st === 'done') ? '<div class="bj-acts one"><button class="bj-b bj-d" data-t="setup">Start a match</button></div>' : ''}</div>` : ''}`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+}
 
 // ---------------------------------------------------------------- start
 async function startLocal(me, note) {

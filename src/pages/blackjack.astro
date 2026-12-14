@@ -14,15 +14,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={`${BLACKJACK.name} · ${POKER.name}`} theme="dark">
   <div class="bj" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start}
-    data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)}>
+    data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)} data-felts={JSON.stringify(POKER.felts)}>
     <div class="bj-top">
-      <a class="bj-back bj-d" href={`${base}/poker/`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{POKER.name}</a>
       <div class="bj-tt">
         <h1 class="bj-d">{BLACKJACK.name}</h1>
         <button class="bj-snd" id="bjSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="bj-i" id="bjInfo" aria-label="How to play" aria-expanded="false" set:html={I_MARK}></button>
       </div>
-      <p class="bj-sub" id="bjSub">You and whoever pulls up a chair, all against the dealer. Play chips, just for fun.</p>
+      <p class="bj-sub" id="bjSub">You and whoever pulls up a chair, all against the dealer. Play for fun, or set up a match.</p>
+      <div class="bj-modew" id="bjMode"></div>
+      <div class="bj-stakes" id="bjStakes"></div>
       <div class="bj-how" id="bjHow" hidden>
         <h2 class="bj-d">How to play</h2>
         <ul>
@@ -33,12 +34,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li>Beat the dealer = you win your bet. Tie = push, your bet comes back. A <b>blackjack</b> (an ace and a ten-card as your first two) pays 3 to 2.</li>
           <li>With an ace or a ten showing, the dealer checks for blackjack first. If he has it, the hand is over (a blackjack of your own pushes).</li>
           <li>Six decks, shuffled again when three quarters are used. Each turn has a clock; if it runs out, you stand.</li>
-          <li><b>Tournaments</b> (Start a tournament, under your bet): everyone who joins starts with the same chips and its own min and max bet. <b>Tournament</b> = a set number of hands, the biggest stack wins. <b>Elimination</b> = the lowest stack goes out every few hands (a tie at the bottom waits one more hand), the last one left wins. Everyone still in plays every hand: no bet when the clock runs out = the minimum bet. Can't make the minimum = out. Standing up = out.</li>
+          <li><b>Matches</b> (Play a match in the lobby, or Start a match under your bet): everyone who joins starts with the same chips and its own min and max bet. <b>Tournament</b> = a set number of hands, the biggest stack wins. <b>Elimination</b> = the lowest stack goes out every few hands (a tie at the bottom waits one more hand), the last one left wins. Everyone still in plays every hand: no bet when the clock runs out = the minimum bet. Can't make the minimum = out. Standing up = out.</li>
           <li><b>Entry fee</b>: comes out of your poker bank when you join (it goes back if you leave before it starts or it's called off). The winner gets the whole pot in his poker bank; a tie splits it. Or play it for fun, no fee.</li>
           <li>Everyone starts with 1,000 chips. Broke? Reload for another 1,000; reloads count against you on the chip count board. Nothing here is real money and it has nothing to do with the poker bank.</li>
         </ul>
       </div>
     </div>
+    <div class="bj-screen" id="bjScreen"></div>
     <div class="bj-stage" id="bjStage"><div class="bj-empty">Loading the table…</div></div>
     <div class="bj-feed" id="bjFeed" aria-live="polite"></div>
     <div class="bj-bar" id="bjBar"></div>

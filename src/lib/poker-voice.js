@@ -5,6 +5,12 @@
 // Networks that block direct links (some cell / work ones) go through Cloudflare's TURN relay: the Edge Function
 // `voice-turn` hands out short-lived logins (supabase/functions/voice-turn); not deployed or no key = free STUN only.
 // Who starts each link: the one whose key sorts first sends the offer; the other answers.
+// Staying on (owner, Dec 2026: "why do you disconnect when I close out of the app or switch pages?"): a phone stops the mic
+// when the browser goes to the background, and a page that's left takes its call with it. So the call remembers you
+// wanted voice (localStorage `cv-want`, kept fresh every 20 s while on; only Leave clears it) and puts you back in by itself
+// when you come back (page shown again, a new page of the site, Realtime reconnecting) within 20 minutes. Coming back
+// also checks the call: a dead mic or a failed link starts it again. If the browser won't give the mic back without a tap,
+// the state says `lost` and the pages show "Rejoin voice".
 
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 
@@ -12,6 +18,11 @@ export function createVoice({ sb, me, tid, onChange }) {
   let ch = null, mic = null, ice = STUN, on = false, muted = false, ctx = null, loop = 0;
   const peers = new Map();       // key -> { pc, audio, an, buf, talk, muted, pend: [] }
   let meAn = null, meBuf = null, meTalk = false, meLast = 0;
+  let lost = false, resuming = false, beat = 0;
+  const WANT = 'cv-want', FRESH = 20 * 60e3;
+  const wanted = () => { try { const w = JSON.parse(localStorage.getItem(WANT) || 'null'); return w && w.me === me && w.tid === String(tid) && Date.now() - w.at < FRESH ? w : null; } catch (e) { return null; } };
+  const keepWant = () => { try { localStorage.setItem(WANT, JSON.stringify({ me, tid: String(tid), at: Date.now(), muted })); } catch (e) {} };
+  const dropWant = () => { try { localStorage.removeItem(WANT); } catch (e) {} };
   let here = new Map();          // key -> presence (everyone in voice but me), seen even before I join
   const box = document.createElement('div'); box.hidden = true; document.body.appendChild(box);
   const change = () => onChange?.(state());
@@ -20,7 +31,7 @@ export function createVoice({ sb, me, tid, onChange }) {
     const list = {};
     for (const [k, m] of here) { const p = peers.get(k); list[k] = { talk: !!p?.talk, muted: !!m.muted, ok: !on || ['connected', 'completed'].includes(p?.pc?.iceConnectionState) }; }
     if (on) list[me] = { talk: meTalk, muted, ok: true };
-    return { on, muted, people: list };
+    return { on, muted, lost: !on && lost, people: list };
   }
   const send = (to, kind, data) => ch?.send({ type: 'broadcast', event: 'sig', payload: { to, from: me, kind, data } });
 
@@ -114,7 +125,8 @@ export function createVoice({ sb, me, tid, onChange }) {
   // listen from the start (who's on voice shows before you join); you only show up once you join
   function open() {
     ch = sb.channel('poker-voice-' + tid, { config: { broadcast: { self: false }, presence: { key: me } } });
-    ch.on('broadcast', { event: 'sig' }, ({ payload }) => onSig(payload)).on('presence', { event: 'sync' }, sync).subscribe();
+    ch.on('broadcast', { event: 'sig' }, ({ payload }) => onSig(payload)).on('presence', { event: 'sync' }, sync)
+      .subscribe((status) => { if (status !== 'SUBSCRIBED') return; if (on) ch.track({ muted, at: Date.now() }).catch(() => {}); else resume(); });
   }
   open();
 
@@ -145,11 +157,14 @@ export function createVoice({ sb, me, tid, onChange }) {
     try { await slow(ch.track({ muted: false, at: Date.now() }), 8000); }      // presence sync then starts the links
     catch (e) { on = false; mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Couldn\'t reach voice chat. Check your connection and try again.'); }
     sync();
+    lost = false; keepWant(); clearInterval(beat); beat = setInterval(keepWant, 20000);
     watch(); change();
   }
-  async function leave() {
-    if (!on) return;
-    on = false;
+  // stop the call; `forget` = the person tapped Leave (don't bring it back)
+  async function stop(forget) {
+    if (forget) { dropWant(); lost = false; }
+    if (!on) { change(); return; }
+    on = false; clearInterval(beat);
     for (const k of [...peers.keys()]) drop(k);
     mic?.getTracks().forEach((t) => t.stop()); mic = null;
     clearInterval(loop);
@@ -159,12 +174,38 @@ export function createVoice({ sb, me, tid, onChange }) {
     ctx = null; meAn = null;
     change();
   }
+  // back in by itself if he was on voice a moment ago (see the top)
+  async function resume() {
+    const w = wanted();
+    if (on || resuming || !w || !ch) return;
+    resuming = true;
+    try { await join(); if (w.muted) mute(true); }
+    catch (e) { lost = true; change(); }
+    finally { resuming = false; }
+  }
+  // coming back to the page: wake the sound, re-announce, and start again if the mic or a link died in the background
+  async function check() {
+    if (document.hidden) return;
+    if (!on) { resume(); return; }
+    try { await ctx?.resume(); } catch (e) {}
+    for (const p of peers.values()) p.audio.play().catch(() => {});
+    ch?.track({ muted, at: Date.now() }).catch(() => {});
+    const dead = !mic || mic.getAudioTracks().some((t) => t.readyState === 'ended')
+      || [...peers.values()].some((p) => ['failed', 'closed'].includes(p.pc.iceConnectionState) || p.pc.connectionState === 'failed');
+    if (dead) { const m = muted; await stop(false); try { await join(); if (m) mute(true); } catch (e) { lost = true; change(); } }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(check, 600); });
+  addEventListener('pageshow', (e) => { if (e.persisted) setTimeout(check, 300); });
+  addEventListener('online', () => setTimeout(check, 800));
   function mute(v) {
     muted = !!v;
+    if (on) keepWant();
     mic?.getAudioTracks().forEach((t) => { t.enabled = !muted; });
     ch?.track({ muted, at: Date.now() });
     change();
   }
-  addEventListener('pagehide', () => { leave(); });
-  return { join, leave, mute, state };
+  // leaving the page takes the call with it, but not the wish: the next page of the site (or this one, back) picks it up
+  addEventListener('pagehide', () => { if (on) keepWant(); stop(false); });
+  const leave = () => stop(true);
+  return { join, leave, mute, state, resume };
 }

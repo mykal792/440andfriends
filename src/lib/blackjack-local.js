@@ -38,7 +38,7 @@ export function basic(h, up, canDouble, canSplit) {
 }
 
 export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', onChange = () => {} } = {}) {
-  const T = { id: 1, name: 'Blackjack', seats: 5, min_bet: 10, max_bet: 500, turn_s: 9999, bet_s: 6, bet_until: null, ver: 0 };
+  const T = { id: 1, name: 'Blackjack', seats: 5, min_bet: 10, max_bet: 500, turn_s: 9999, bet_s: 6, bet_until: null, ver: 0, felt: 'green' };
   let shoe = [], pos = 0, round = null, n = 0, timers = [];
   const seats = [];                   // { seat, key, bet, last_bet, chip }
   const chips = {};                   // key -> stats
@@ -196,7 +196,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
   }
 
   // ?demo looks: a hand in play on your turn (default), betting, or the end of a hand
-  if (demo) {
+  if (demo && !['lobby', 'setup', 'match'].includes(demo)) {
     seats.push({ seat: 2, key: me, bet: 0, last_bet: 25, chip: 'blue' });
     const st = (k, c) => { const x = stat(k); x.chips = c; x.hands = 40; x.wins = 19; x.losses = 17; x.pushes = 4; x.blackjacks = 2; x.best_win = 150; x.best_streak = 5; };
     st(me, 1240); seats.filter((s) => s.key !== me).forEach((s, i) => st(s.key, [860, 1515, 990][i]));
@@ -302,6 +302,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
       armBet(); guestBets();
     },
     bj_tourney_cancel() { if (!X || !['open', 'running'].includes(X.state)) return; if (X.state === 'running') seats.forEach((s) => { s.bet = 0; }); X.state = 'off'; T.bet_until = null; guestBets(); },
+    bj_look({ felt_key }) { T.felt = felt_key || T.felt; },
     card_chip({ c }) { const s = seats.find((x) => x.key === me); if (s) s.chip = c; try { localStorage.setItem('bj-chip', c); } catch (e) {} },
   };
   return {
