@@ -97,11 +97,11 @@ export const POKER = {
   name: 'The Card Room',
   // games a table can play (set-up card / Table settings > Game); the database knows these keys (migrations 049, 050)
   games: [
-    { key: 'holdem', name: "Hold'em" },
-    { key: 'omaha', name: 'Omaha' },
-    { key: 'draw', name: '5-Card Draw' },
+    { key: 'holdem', name: "Hold'em", blurb: '2 cards each, 5 shared in the middle. The classic.' },
+    { key: 'omaha', name: 'Omaha', blurb: '4 cards each, play exactly 2 of them. Pot limit.' },
+    { key: 'draw', name: '5-Card Draw', blurb: '5 cards each, swap up to 3. Nothing shared.' },
     // Mixed (migration 050): the three above in turn, each for one trip of the deal around the table
-    { key: 'mixed', name: 'Mixed', mix: ['holdem', 'omaha', 'draw'] },
+    { key: 'mixed', name: 'Mixed', blurb: 'All three, switching each time the deal goes around.', mix: ['holdem', 'omaha', 'draw'] },
   ],
   // table colors to pick from (Table settings on the page); the first is the default. felt2 = the lighter middle.
   felts: [

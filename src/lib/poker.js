@@ -655,7 +655,6 @@ function segThumb(seg, now) {
 // ---------------------------------------------------------------- stakes + set-up
 let IS_COMMISH = false, STAKES_OPEN = false;
 const BUYINS = [500, 1000, 2000, 5000, 10000];
-const MIX_NOTE = () => { const m = gameOf('mixed'); return m.mix ? `${gameOf('mixed').name} plays ${m.mix.map((k) => gameOf(k).name).join(', then ')}, switching each time the deal goes around the table.` : ''; };
 // the game / buy-in / table / card back rows (v = the picks shown: the table's, or the set-up card's)
 // blinds: big blind = buy-in / depth (Standard = 100 big blinds deep); small blind = half. Any big blind up to 1/10 of the buy-in.
 // turn clock (poker_clock, migration 053): NOCLOCK = a day = no clock
@@ -665,17 +664,37 @@ const DEPTHS = [{ name: 'Smaller', n: 200 }, { name: 'Standard', n: 100 }, { nam
 const bbFor = (c, n) => Math.max(2, Math.round(c / n));
 const bbFit = (c, b) => Math.min(Math.max(2, b), Math.floor(c / 10));
 const pair = (b) => `${usd(Math.max(1, Math.floor(b / 2)))}/${usd(b)}`;
-function setRows(v) {
+// The set-up / Table settings card (owner, Dec 2026: the wall of bubbles felt crowded): the games as a short list (name, one line,
+// Rules), then one row per setting showing what's picked; a tap opens that row's choices (one open at a time, all the same size).
+let OPENROW = null;
+const DD = '<svg class="pk-dd" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
+function optRow(key, label, value, body) {
+  const o = OPENROW === key;
+  return `<div class="pk-o ${o ? 'open' : ''}"><button class="pk-oh" data-open="${key}" aria-expanded="${o}"><span class="pk-ol pk-d">${label}</span><span class="pk-ov">${value}</span>${DD}</button>${o ? `<div class="pk-ob">${body}</div>` : ''}</div>`;
+}
+function gameList(v) {
+  return `<div class="pk-gml" role="radiogroup" aria-label="Game">${GAMES.map((x) => `<div class="pk-g ${x.key === v.game ? 'on' : ''}">
+      <button class="pk-gb" data-game="${x.key}" role="radio" aria-checked="${x.key === v.game}"><i class="pk-gr"></i><span><b class="pk-d">${esc(x.name)}</b><small>${esc(x.blurb || '')}</small></span></button>
+      <button class="pk-gi pk-d" data-rules="${x.key}" aria-label="How to play ${esc(x.name)}">Rules</button></div>`).join('')}</div>`;
+}
+function setRows(v, bots) {
   if (v.bb == null) v.bb = bbFor(v.cents, 100);
-  const own = !BUYINS.includes(v.cents), ownBB = !DEPTHS.some((d) => bbFor(v.cents, d.n) === v.bb);
-  return `<div class="pk-sr"><span class="pk-sl2 pk-d">Game</span><div class="pk-sto eq g">${GAMES.map((x) => `<button class="pk-chip pk-d ${x.key === v.game ? 'on' : ''}" data-game="${x.key}">${esc(x.name)}</button>`).join('')}</div></div>
-    <div class="pk-sr"><span class="pk-sl2 pk-d">Buy-in</span><div class="pk-sto eq b">${BUYINS.map((c) => `<button class="pk-chip pk-d ${c === v.cents ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')}
-      <label class="pk-own ${own ? 'on' : ''}">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other" value="${own ? v.cents / 100 : ''}" aria-label="Other buy-in, dollars"></label></div></div>
-    <div class="pk-sr"><span class="pk-sl2 pk-d">Blinds</span><div class="pk-sto eq bl">${DEPTHS.map((d) => { const b = bbFor(v.cents, d.n); return `<button class="pk-chip pk-d pk-bl ${b === v.bb && !ownBB ? 'on' : ''}" data-bb="${b}"><b>${d.name}</b><small>${pair(b)}</small></button>`; }).join('')}
-      <label class="pk-own ${ownBB ? 'on' : ''}">$<input id="pkOwnBB" type="number" min="0.02" step="0.01" inputmode="decimal" placeholder="Big blind" value="${ownBB ? (v.bb / 100).toFixed(2) : ''}" aria-label="Other big blind, dollars"></label></div></div>
-    <div class="pk-sr"><span class="pk-sl2 pk-d">Turn clock</span><div class="pk-sto eq c">${CLOCKS.map((c) => `<button class="pk-chip pk-d ${c.s === (v.turn || 30) ? 'on' : ''}" data-clock="${c.s}">${c.name}</button>`).join('')}</div></div>
-    <div class="pk-sr"><span class="pk-sl2 pk-d">Table</span><div class="pk-sto">${FELTS.map((f) => `<button class="pk-sw ${f.key === v.felt ? 'on' : ''}" data-felt="${f.key}" aria-label="${esc(f.name)} table" title="${esc(f.name)}"><i style="background:${f.felt}"></i></button>`).join('')}</div></div>
-    <div class="pk-sr"><span class="pk-sl2 pk-d">Card back</span><div class="pk-sto">${BACKS.map((b) => `<button class="pk-bk ${b.key === v.back ? 'on' : ''}" data-cback="${b.key}" aria-label="${esc(b.name)}" title="${esc(b.name)}">${backHtml('', b)}</button>`).join('')}</div></div>`;
+  const own = !BUYINS.includes(v.cents), dep = DEPTHS.find((d) => bbFor(v.cents, d.n) === v.bb), felt = FELTS.find((f) => f.key === v.felt) || FELTS[0] || {};
+  const clock = CLOCKS.find((c) => c.s === (v.turn || 30)) || CLOCKS[0];
+  const seg = (cls, items) => `<div class="pk-sg ${cls}">${items}</div>`;
+  const rows = [
+    bots != null ? optRow('bots', 'Computer players', String(bots), seg('n5', [1, 2, 3, 4, 5].map((k) => `<button class="pk-sgb pk-d ${k === bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join(''))) : '',
+    optRow('buyin', 'Buy-in', usd(v.cents), seg('n6', BUYINS.map((c) => `<button class="pk-sgb pk-d ${c === v.cents ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')
+      + `<label class="pk-sgb pk-sgi ${own ? 'on' : ''}">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other" value="${own ? v.cents / 100 : ''}" aria-label="Other buy-in, dollars"></label>`)),
+    optRow('blinds', 'Blinds', `${dep ? dep.name + ' · ' : ''}${pair(v.bb)}`, seg('n4', DEPTHS.map((d) => { const b = bbFor(v.cents, d.n); return `<button class="pk-sgb pk-d ${dep && b === v.bb ? 'on' : ''}" data-bb="${b}">${d.name}</button>`; }).join('')
+      + `<label class="pk-sgb pk-sgi ${dep ? '' : 'on'}">$<input id="pkOwnBB" type="number" min="0.02" step="0.01" inputmode="decimal" placeholder="Own" value="${dep ? '' : (v.bb / 100).toFixed(2)}" aria-label="Your own big blind, dollars"></label>`)
+      + `<p class="pk-fine">Small / big blind. Standard = 100 big blinds in a buy-in; Smaller plays longer, Bigger faster.</p>`),
+    optRow('clock', 'Turn clock', clock.name, seg('n3', CLOCKS.map((c) => `<button class="pk-sgb pk-d ${c.s === clock.s ? 'on' : ''}" data-clock="${c.s}">${c.name}</button>`).join(''))),
+    optRow('look', BACKS.length > 1 ? 'Table + cards' : 'Table color', `<i class="pk-ovs" style="background:${felt.felt}"></i>${esc(felt.name || '')}`,
+      `<div class="pk-look">${FELTS.map((f) => `<button class="pk-sw ${f.key === felt.key ? 'on' : ''}" data-felt="${f.key}" aria-label="${esc(f.name)} table" title="${esc(f.name)}"><i style="background:${f.felt}"></i></button>`).join('')}
+        ${BACKS.length > 1 ? `<span class="pk-lsep"></span>${BACKS.map((b) => `<button class="pk-bk ${b.key === v.back ? 'on' : ''}" data-cback="${b.key}" aria-label="${esc(b.name)}" title="${esc(b.name)}">${backHtml('', b)}</button>`).join('')}` : ''}</div>`),
+  ];
+  return `${gameList(v)}<div class="pk-os">${rows.join('')}</div>`;
 }
 // a little table at the top of the set-up screen: the felt and the card backs picked so far
 function preview(v) {
@@ -689,17 +708,15 @@ function setupHtml() {
     return `<div class="pk-setup">${preview(v)}
       <h2 class="pk-d">Set up practice</h2>
       <p class="pk-sup">You against the computer, with play chips. Nothing counts and your bank isn't touched.</p>
-      <div class="pk-set"><div class="pk-sr"><span class="pk-sl2 pk-d">Computer players</span><div class="pk-sto eq r">${[1, 2, 3, 4, 5].map((k) => `<button class="pk-chip pk-d ${k === v.bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join('')}</div></div>
-        ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}
-        ${v.game === 'mixed' ? `<p class="pk-fine">${MIX_NOTE()}</p>` : ''}</div>
+      <div class="pk-set">
+        ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, v.bots)}</div>
       <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="setup">Deal me in</button></div>
     </div>`;
   }
   return `<div class="pk-setup">${preview(v)}
       <h2 class="pk-d">Set up the game</h2>
-      <p class="pk-sup">You're first in. Pick the game, the buy-in and the blinds, then take your seat. Everyone who comes in after you plays it.</p>
-      <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}
-        ${v.game === 'mixed' ? `<p class="pk-fine">${MIX_NOTE()}</p>` : ''}</div>
+      <p class="pk-sup">You're first in. Everyone who sits down after you plays this.</p>
+      <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}</div>
       <div class="pk-acts one">${DEMO || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Take your seat · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
       <p class="pk-fine pk-c2">From your bank (you have ${usd(myBal())}).</p>
     </div>`;
@@ -707,14 +724,14 @@ function setupHtml() {
 function drawStakes() {
   const el = $('#pkStakes'); if (!el || !S) return;
   const t = S.table, setup = setupMode(), can = !setup && (DEMO || PRACTICE || (ME && IS_COMMISH));
-  const v = setup ? setupPicks() : { game: t.game, cents: t.buy_in, bb: t.bb, turn: t.turn_s || 30, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
+  const v = setup ? setupPicks() : { game: t.game || 'holdem', cents: t.buy_in, bb: t.bb, turn: t.turn_s || 30, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
   const g = gameOf(v.game), h = hand();
   const now = v.game === 'mixed' && h?.game && !setup ? ` (now ${esc(gameOf(h.game).name)})` : '';
   el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
     : `<span class="pk-st"><b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
     ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
     ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
-      <p class="pk-fine">Changes start with the next hand.${v.game === 'mixed' ? ' ' + MIX_NOTE() : ''}</p>
+      <p class="pk-fine">Changes start with the next hand.</p>
     </div>` : ''}`;
 }
 
@@ -851,7 +868,24 @@ function drawInvite() {
   el.innerHTML = html; el.dataset.h = html;
   requestAnimationFrame(() => el.classList.add('on'));
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && INV) { INV = false; drawInvite(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && RULES) { RULES = null; drawRules(); return; } if (e.key === 'Escape' && INV) { INV = false; drawInvite(); } });
+// Rules (owner: "I don't know the rules of Omaha"): each game's Rules button opens its how-to-play in a sheet,
+// the same words as the (i) panel (the .pk-rule blocks in poker.astro).
+let RULES = null;
+function drawRules() {
+  let el = $('#pkRul');
+  if (!RULES) { if (el?.dataset.h) { el.classList.remove('on'); el.dataset.h = ''; setTimeout(() => { if (!RULES) el.innerHTML = ''; }, 250); } return; }
+  if (!el) { el = document.createElement('div'); el.id = 'pkRul'; el.className = 'pk-invs pk-ruls'; root.appendChild(el); }
+  const src = root.querySelector(`.pk-rule[data-rule="${RULES}"] ul`), g = gameOf(RULES);
+  const html = `<div class="pk-invb" data-x="rulesX"></div><div class="pk-invc" role="dialog" aria-modal="true" aria-labelledby="pkRulT">
+    <button class="pk-cx" data-x="rulesX" aria-label="Close">${XSVG}</button>
+    <h3 id="pkRulT">${RULES === 'mixed' ? 'Mixed games' : 'How to play ' + esc(g.name)}</h3>
+    <ul class="pk-rul">${src ? src.innerHTML : ''}</ul>
+    <button class="pk-b mint pk-d" data-x="rulesX">Got it</button></div>`;
+  if (el.dataset.h === html) return;
+  el.innerHTML = html; el.dataset.h = html;
+  requestAnimationFrame(() => el.classList.add('on'));
+}
 function ics(d) { const t = S.table; pokerIcs({ at: d, game: gameOf(t.game).name, buyIn: usd(t.buy_in), place: t.name, link: link() }); }
 
 // ---------------------------------------------------------------- taps
@@ -864,6 +898,9 @@ root.addEventListener('click', (e) => {
     if (o) root.querySelectorAll('.pk-rule[data-rule]').forEach((d) => { d.open = d.dataset.rule === (S?.table?.game || 'holdem'); });
     return;
   }
+  if (t.dataset.open) { OPENROW = OPENROW === t.dataset.open ? null : t.dataset.open; if (setupMode()) draw(); else drawStakes(); return; }
+  if (t.dataset.rules) { RULES = t.dataset.rules; drawRules(); return; }
+  if (t.dataset.bots || t.dataset.stake || t.dataset.clock || t.dataset.bb) OPENROW = null;
   if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
   if (t.dataset.bots) { setupPicks().bots = +t.dataset.bots; draw(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }
@@ -951,6 +988,7 @@ root.addEventListener('click', (e) => {
   }
   if (x === 'inv') { INV = true; drawInvite(); return; }
   if (x === 'invX') { INV = false; drawInvite(); return; }
+  if (x === 'rulesX') { RULES = null; drawRules(); return; }
   if (x === 'copyLink') { (navigator.clipboard?.writeText(link()) || Promise.reject()).then(() => toast('Link copied.'), () => toast(link())); return; }
   if (x === 'micX') { MICHELP = false; drawVoice(); return; }
   if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
