@@ -126,12 +126,14 @@ export function createVoice({ sb, me, tid, onChange }) {
       .catch((e) => { const er = new Error('The microphone is blocked. Allow it for this site in your browser settings.'); er.blocked = !e || e.name !== 'NotFoundError'; throw er; });
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch (e) { ctx = null; }
     [meAn, meBuf] = analyser(mic);
+    const slow = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
     try {
-      const { data } = await sb.functions.invoke('voice-turn', { body: {} });
+      const { data } = await slow(sb.functions.invoke('voice-turn', { body: {} }), 6000);
       if (data?.iceServers?.length) ice = data.iceServers;
     } catch (e) { ice = STUN; }
     on = true; muted = false;
-    await ch.track({ muted: false, at: Date.now() });      // presence sync then starts the links
+    try { await slow(ch.track({ muted: false, at: Date.now() }), 8000); }      // presence sync then starts the links
+    catch (e) { on = false; mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Couldn\'t reach voice chat. Check your connection and try again.'); }
     sync();
     watch(); change();
   }

@@ -928,7 +928,8 @@ root.addEventListener('click', (e) => {
     if (DEMO) { toast('This is the demo table.'); return; }
     t.disabled = true; t.textContent = 'Connecting…';
     MICHELP = false;
-    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); drawVoice(); });
+    // the button was changed by hand above, so clear the cache or the redraw keeps "Connecting…" (it stuck there)
+    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; drawVoice(); });
     return;
   }
   if (x === 'inv') { INV = true; drawInvite(); return; }
