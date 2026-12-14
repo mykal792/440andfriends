@@ -358,7 +358,7 @@ function drawBar() {
     if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
     main = `<div class="pk-wait">${line}</div><div class="pk-acts sm">${btns.join('')}</div>`;
   }
-  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}">${hole}<div class="pk-move">${main}</div></div>`;
+  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}${voiceOk() ? ' hasv' : ''}">${hole}<div class="pk-move">${main}</div>${vCtl()}</div>`;
 }
 
 // ---------------------------------------------------------------- clock ring + timers
@@ -758,9 +758,26 @@ function drawPlan() {
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
 // voice chat strip (members at the live table): Join voice, then Mute / Leave. Who's on shows before you join.
+// owner (Dec 2026): seated, voice lives in the charcoal bar so people see it (round mic on phones, "Voice chat" from 601px);
+// once on, the same button mutes. The white strip above the table is only for people not sitting (and the mic-blocked steps).
+const voiceOk = () => !PRACTICE && S && (ME || DEMO) && (VC || DEMO) && !!mySeat();
+const MIC_OFF = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const HANGUP = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
+function vCtl() {
+  if (!voiceOk()) return '';
+  const others = Object.keys(V.people).filter((k) => k !== ME), n = others.length;
+  const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
+  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">Voice chat</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
+    <span class="pk-vs">${n ? `${n} on: ${esc(who)}` : 'Tap to talk'}</span></div>`;
+  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Unmute' : 'Mute'}">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute' : 'Mute'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
+    <span class="pk-vs">${n ? `You + ${esc(who)}` : 'Just you so far'}</span></div>`;
+}
 function drawVoice() {
   const el = $('#pkVoice'); if (!el) return;
-  if (PRACTICE || !S || !(ME || DEMO) || (!VC && !DEMO)) { el.innerHTML = ''; return; }
+  const vb = bar.querySelector('.pk-vc');
+  if (vb) { const t = document.createElement('div'); t.innerHTML = vCtl(); const nw = t.firstElementChild; if (nw && nw.outerHTML !== vb.outerHTML) vb.replaceWith(nw); }
+  if (voiceOk()) { const html = MICHELP && !V.on ? micHelp() : ''; if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } return; }
+  if (PRACTICE || !S || !(ME || DEMO) || (!VC && !DEMO)) { el.innerHTML = ''; el.dataset.h = ''; return; }
   const others = Object.keys(V.people).filter((k) => k !== ME);
   const who = others.length ? others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ') : '';
   const html = V.on
@@ -925,19 +942,19 @@ root.addEventListener('click', (e) => {
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
   if (x === 'vJoin') {
-    if (DEMO) { toast('This is the demo table.'); return; }
-    t.disabled = true; t.textContent = 'Connecting…';
+    if (DEMO) { V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } }; onVoice(V); return; }
+    t.disabled = true; const vl = t.querySelector('.pk-vl'); if (vl) vl.textContent = 'Connecting…'; else t.textContent = 'Connecting…';
     MICHELP = false;
-    // the button was changed by hand above, so clear the cache or the redraw keeps "Connecting…" (it stuck there)
-    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; drawVoice(); });
+    // the button was changed by hand above, so clear the caches or the redraw keeps "Connecting…" (it stuck there)
+    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; const vb = bar.querySelector('.pk-vc'); if (vb) vb.replaceWith(document.createElement('div')); drawBar(); drawVoice(); if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     return;
   }
   if (x === 'inv') { INV = true; drawInvite(); return; }
   if (x === 'invX') { INV = false; drawInvite(); return; }
   if (x === 'copyLink') { (navigator.clipboard?.writeText(link()) || Promise.reject()).then(() => toast('Link copied.'), () => toast(link())); return; }
   if (x === 'micX') { MICHELP = false; drawVoice(); return; }
-  if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
-  if (x === 'vLeave') { if (DEMO) return; VC.leave(); return; }
+  if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
+  if (x === 'vLeave') { if (DEMO) { V.on = false; onVoice(V); return; } VC.leave(); return; }
   if (x === 'botAdd') rpc('bot_add', {});
   if (x === 'botDrop') rpc('bot_drop', {});
   if (x === 'restart') rpc('practice_reset', {});
@@ -1074,6 +1091,7 @@ async function boot() {
   }
   if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
     if (S.raise) RAISE = 300;
+    if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
     draw(); lb(); return; }

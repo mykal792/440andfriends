@@ -739,6 +739,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Realtime channel `poker-voice-<table>` (presence = who's on + muted, broadcast 'sig' = offer/answer/ice). No mic badge on the faces
   (owner Dec 2026: too busy): a seat only gets class vt (mint ring while talking, from an analyser on each stream); muted shows as "(muted)" in the strip. Seat tags are the move word only (the bet chip shows the amount), FOLD keeps its quiet gray tag (owner: must see who folded), Away is in the plate. Every stack (yours too) stays on
   the seat's plate under the name (owner tried it in the charcoal bar: felt disconnected). The dealer = a gold D badge on the dealer's face, bottom left (`.pk-db`), not a loose button.
+  Voice controls live in the charcoal bar once you're seated (owner Dec 2026: the white strip above the table felt hidden;
+  poker.js `vCtl()`, `.pk-vc`): "Voice chat" button with a mint count of who's on (iPad/desktop, right column after a divider,
+  who's on under it), then Mute/Unmute (mint = live) + a hang-up circle. Phones: round mic button top right of the bar, hang up top
+  left once on. The white #pkVoice strip now shows only for people not sitting, and the mic-blocked steps.
   Relay for networks that block direct links: Edge Function `supabase/functions/voice-turn` (owner pastes it, Verify JWT ON; secrets
   CF_TURN_KEY_ID + CF_TURN_API_TOKEN from Cloudflare > Realtime > TURN) returns Cloudflare TURN logins (port 53 dropped); missing =
   free STUN only. Nothing recorded. Not on the practice table. `?demo=voice` shows it.

@@ -520,3 +520,46 @@
 .pk-mich li{margin:2px 0}
 .pk-mich li b{display:inline;font-weight:700;font-size:inherit;letter-spacing:0;text-transform:none;margin:0}
 .pk-mich .pk-cx{top:8px;right:8px;background:#fff}
+
+/* voice in the charcoal bar (seated): "Voice chat" button with a count of who's on, then Mute / Unmute + hang up.
+   Phones: just round buttons in the bar's top corners (mic right, hang up left). */
+.pk-ctl{position:relative}
+.pk-vc{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-left:24px;border-left:2px solid #4a4a4a;align-self:stretch;justify-content:center;min-width:150px}
+.pk-vrow{display:flex;gap:8px}
+.pk .pk-vb2{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px 0 16px;border:0;border-radius:999px;background:transparent;color:#fff;box-shadow:inset 0 0 0 3px #6f6f6c;font-size:12px;cursor:pointer;white-space:nowrap}
+.pk-vb2 .pk-vi{width:18px;height:18px;flex:none;color:var(--mint)}
+.pk .pk-vb2.live{background:var(--mint);color:var(--ink);box-shadow:none}
+.pk-vb2.live .pk-vi{color:var(--ink)}
+.pk .pk-vb2.mut .pk-vi{color:#bababa}
+.pk .pk-vx{width:44px;padding:0}
+.pk-vx .pk-vi{color:#fff;width:20px;height:20px}
+.pk-vn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--mint);color:var(--ink);font:400 11px/20px var(--R);text-align:center;box-shadow:0 0 0 3px var(--ink)}
+.pk-vs{font-size:11px;color:#bababa;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk .pk-vb2:disabled{opacity:.7;cursor:default}
+.pk-vb2:focus-visible{outline:none;box-shadow:0 0 0 3px var(--mint)}
+@media (hover:hover){.pk .pk-vb2:not(.live):hover{background:var(--mint);color:var(--ink);box-shadow:none}.pk .pk-vb2:not(.live):hover .pk-vi{color:var(--ink)}
+  .pk .pk-vb2.live:hover{background:#fff}
+  .pk .pk-vx:hover{background:#ff697b !important}.pk .pk-vx:hover .pk-vi{color:#fff !important}}
+@media (max-width:600px){
+  .pk-vc{position:absolute;top:12px;left:12px;right:12px;padding:0;border:0;min-width:0;flex-direction:row;justify-content:flex-end;pointer-events:none}
+  .pk-vc>*{pointer-events:auto}
+  .pk-vc.on .pk-vrow{flex:1;justify-content:space-between;flex-direction:row-reverse}
+  .pk .pk-vb2{width:40px;height:40px;padding:0}
+  .pk-vb2 .pk-vl,.pk-vs{display:none}
+  .pk-vn{top:-5px;right:-5px}
+  .pk-ctl.hasv.nohole .pk-vc{top:14px}
+  .pk-ctl.hasv.nohole .pk-wait{min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 46px}
+}
+@media (min-width:601px) and (max-width:1100px){
+  .pk-ctl.hasv{gap:18px;padding-left:16px;padding-right:16px}
+  .pk-vc{padding-left:16px;min-width:0}
+  .pk-vs{max-width:120px}
+  .pk .pk-vb2{padding:0 14px 0 12px;gap:6px}
+  .pk .pk-vx{width:44px;padding:0}
+}
+@media (min-width:601px) and (max-width:1100px){
+  .pk-ctl.hasv{gap:14px}
+  .pk-vc{padding-left:14px}
+  .pk-vc.on .pk-vb2.live,.pk-vc.on .pk-vb2.mut{padding:0 12px 0 10px}
+  .pk-vrow{gap:6px}
+}
