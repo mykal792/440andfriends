@@ -480,7 +480,16 @@ const TOWER_W = 560, ROOM_W = 900;
 function fit() {
   const f = kit.case.front;
   const col = stage.parentElement.clientWidth - (!wide() || !editing() ? 0 : matchMedia('(min-width:1100px)').matches ? 350 : 346);
-  const bx = kit.case.box, vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
+  const bx = kit.case.box; let vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
+  // phones, looking (owner, Dec 2026: "too zoomed in"): the whole tower fits the screen under the pinned header, with the
+  // room showing either side of it
+  if (!wide() && !EMBED && !editing()) {
+    const H = Math.max(360, innerHeight - pinnedTop() - 24), top = f.y - 10, vh = Math.min(bx[3], f.y + f.h + 40) - top;
+    const vw = Math.min(bx[2] - bx[0], vh * col / H), cx = f.x + f.w / 2;
+    vb = [clamp(cx - vw / 2, bx[0], bx[2] - vw), top, vw, vh];
+    svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = col + 'px'; svg.style.height = (col * vh / vw) + 'px'; stage.style.width = col + 'px';
+    return;
+  }
   svg.setAttribute('viewBox', vb.join(' '));
   const w = Math.min(col, room() ? ROOM_W : TOWER_W);
   svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px';
