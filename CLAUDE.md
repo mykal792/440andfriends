@@ -642,7 +642,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `src/lib/analytics-maps.js`, us-atlas + world-atlas, d3-geo projects the dots), top places (towns/states), top pages, time of day,
   devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
 - `src/pages/shelf-lab.astro` + `src/lib/shelf-builder.js` + `src/styles/shelf-builder.css` — Shelf lab (/shelf-lab/, hidden, not in
-  pages.js): the owner's test bench for the trophy shelf builder before it goes into profiles. Kit = 440-data `docs/shelf-kit/`
+  pages.js) = where a member builds his trophy shelf (owner, Dec 2026). Logged out = a log-in card; signed in = your own shelf only
+  (the commish gets the "Shelf of" picker + Test a win; `?who=<key>`, `?edit` opens in Edit; localhost only: `?me=<key>` plays a member).
+  Saving (migration 064 `member_shelves`, `shelf_load(k)` = published for anyone + draft for him/commish, `shelf_save(k, layout, publish)`
+  = him or the commish): every change saves a DRAFT on his account ~1.2 s after the last one (and on the device, localStorage with its
+  time; the newer opens), status line under the subtitle; mint Publish = copies it to PUBLISHED (reads "Published" when they match).
+  The profile SHELF drawer (profiles/[key].astro, template #s4ShelfT, builder imported on first open with root data-embed="1": view only,
+  lights flip, nothing saved, ResizeObserver refits) shows published > the owner's built file > the old 440-data shelves/<key> picture
+  stack (on 'sk-empty') > coming soon; under it "Edit my shelf" (own profile) / "Edit X's shelf" (commish) -> /shelf-lab/?edit.
+  What each member won (awards + rivals) is worked out once in `src/lib/shelf-awards.js` for both pages. TV photos upload to the
+  'uploads' bucket (`<me>/shelf/...`, p.photo = the public url) when signed in; old lab photos stayed in IndexedDB on that device.
+  Earlier notes (the lab as a test bench): Kit = 440-data `docs/shelf-kit/`
   (kit.json + case/shelves/items SVGs cut from the owner's master file). Only the center tower is editable (side shelves are
   decoration). Shelves: add from the tray's Shelves tab, move up/down (short ones slide sideways too), shadow + light ride along,
   Lights switch; remove = tap > Remove shelf or drag to the bin (its items go back to the tray). Items: kind shelf (flush on a
@@ -703,7 +713,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   doors, the multiply gradients beside the tower, the tower's wood back). Both are put in flat (no nested <svg>, which is its own blend group:
   the multiply gradients went light) and the file's isolated wrapper <g> is dropped. The wall light switch (kit case.switch) flips every light. Lights flicker
   on (owner): on open and when the switch turns them on, the room starts dim, the lights catch 2-3 times out of step top to bottom, then
-  warm to full (svg.sk-boot, .sk-on, .sk-veil; a faint tick; reduced motion = fade). A built shelf starts with the side lights on.
+  warm to full (svg.sk-boot, .sk-on, .sk-veil; a faint tick; reduced motion = fade). Every light off = the whole room dims under the veil (svg.sk-out).
+  Shelf + crown shadows are plain black gradients (the kit files' multiply gradients turned into black at a(1 - gray)): the shadow
+  layer sits in a clipped group, which is its own blend group, so multiply came out as a white haze with the lights off. A built shelf starts with the side lights on.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

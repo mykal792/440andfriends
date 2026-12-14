@@ -166,7 +166,8 @@
 .sk[data-mode=view] .sk-main{grid-template-columns:auto;justify-content:center}
 @media (min-width:700px) and (max-width:1099px){.sk[data-mode=view] .sk-main{justify-content:center}.sk[data-mode=view] .sk-stage{justify-self:center}}
 /* lights flicker on: dim room, two or three catches, then a soft glow warming to full (svg.sk-boot, ~2.6s) */
-.sk-veil{fill:#0d0b09;opacity:0}
+.sk-veil{fill:#0d0b09;opacity:0;transition:opacity .7s ease-in}
+.sk-out .sk-veil{opacity:.42}
 .sk-boot .sk-veil{animation:sk-veil 2.6s ease-out both}
 .sk-boot .sk-on{animation:sk-flick 2.4s linear both;animation-delay:var(--d,0ms)}
 .sk-boot .sk-bg{animation:sk-veilbg 2.6s ease-out both}
@@ -177,3 +178,25 @@
 @keyframes sk-fade{from{opacity:0}to{opacity:1}}
 @keyframes sk-fadev{from{opacity:.45}to{opacity:0}}
 @media (min-width:700px) and (max-width:1099px){.sk-ctl{flex-wrap:wrap;row-gap:10px}}
+/* saving + publishing (migration 064) */
+.sk-back{display:inline-block;text-decoration:none;color:var(--ink);background:var(--panel);border-radius:999px;padding:7px calc(12px - .04em) 7px 12px;font-size:11px;line-height:1;margin-bottom:10px;transition:background .15s,color .15s}
+@media (hover:hover){.sk-back:hover{background:var(--ink);color:#fff}}
+.sk-state{margin:8px 0 0;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sk-state::before{content:"";width:8px;height:8px;border-radius:50%;background:#bababa;flex:none}
+.sk-state.ok::before{background:#2eb57b}
+.sk-state.err::before{background:#ed402e}
+#skPub{background:var(--mint);color:var(--ink)}
+@media (hover:hover){#skPub:not(:disabled):hover{background:var(--ink);color:var(--mint)}}
+#skPub:disabled{background:var(--panel);opacity:1;color:var(--mute)}
+.sk-ctl{flex-wrap:wrap}
+.sk-gate{background:var(--panel);border-radius:22px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.sk-gate p{margin:0;font-size:15px}
+.sk-gate .sk-btn{text-decoration:none}
+.sk[data-gate] .sk-ctl,.sk[data-gate] .sk-main,.sk[data-gate] #skSub{display:none!important}
+/* the profile's SHELF drawer: the builder in view mode, nothing else */
+.sk[data-embed] .sk-tray{display:none!important}
+.sk[data-embed] .sk-main{display:flex;justify-content:center}
+.s4-shelfb{display:flex;flex-direction:column;align-items:center;gap:16px;padding-bottom:12px}
+.s4-shelfb .sk{width:100%;padding-bottom:0}
+.s4-shelf-ed{display:inline-block;text-decoration:none;border-radius:999px;background:#333333;color:#fff;padding:12px calc(18px - .04em) 12px 18px;font:400 12px/1 'Rotundo 440','Rotundo',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:background .15s,color .15s}
+@media (hover:hover){.s4-shelf-ed:hover{color:#8aebc1}}

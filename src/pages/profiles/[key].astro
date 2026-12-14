@@ -12,6 +12,8 @@ import { NET_BANK_JS } from '../../lib/profile-net-bank.js';
 import '../../styles/rivalry.css';
 import '../../styles/draft-profile.css';
 import '../../styles/medals.css';
+import '../../styles/shelf-builder.css';
+import { shelfAwards } from '../../lib/shelf-awards.js';
 
 export function getStaticPaths() {
   return allMembers(season).map((m) => ({ params: { key: m.key }, props: { key: m.key, name: m.name } }));
@@ -19,6 +21,8 @@ export function getStaticPaths() {
 const { key, name } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // JUMP TO PROFILE pills at the foot of the widget: every manager, this one charcoal
+// the SHELF drawer runs the shelf builder in view mode (src/lib/shelf-builder.js): what each member won, for the pieces
+const { awards, rivalList } = await shelfAwards();
 const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ k: m.key, n: m.name, href: `${base}/profiles/${m.key}/` }));
 ---
 <Base title={name.charAt(0) + name.slice(1).toLowerCase()}>
@@ -40,6 +44,8 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       <div class="s4-pop-body" id="s4PopB"></div>
     </div>
   </div>
+  <!-- the SHELF drawer's shelf: the builder's markup, cloned into the drawer the first time it opens -->
+  <template id="s4ShelfT"><div class="sk" id="sk" data-embed="1" data-who={key} data-mode="view" data-kit={DATA_URL + 'shelf-kit/'} data-awards={JSON.stringify(awards)} data-rivals={JSON.stringify(rivalList)}><div class="sk-main"><div class="sk-stage" id="skStage"><div class="sk-load" id="skLoad">Loading the shelf…</div><div class="sk-pop" id="skPop" hidden></div><div class="sk-hint" id="skHint" hidden></div></div><aside class="sk-tray" id="skTray" hidden><div class="sk-seg" id="skTabs"></div><div class="sk-subs" id="skSubs" hidden></div><div class="sk-tiles" id="skTiles"></div><div class="sk-bin" id="skBin" hidden></div></aside></div></div></template>
 </Base>
 <script>
   import { DATA_URL } from '../../data/pages.js';
@@ -47,6 +53,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { rivalryProfile } from '../../lib/rivalry-profile';
   import { medalsView, wireMedals } from '../../lib/medals.js';
   import { liveDots } from '../../lib/super-dots.js';
+  import { currentMember } from '../../lib/supabase.js';
   // the widget's MEDALS button is called BIG DOTS on this site (owner, Dec 2026). profile-stats.html is shared with Wix,
   // so the label is changed here once the widget has drawn it, not in the widget.
   const relabel = () => document.querySelectorAll('g.pbtn').forEach((g) => {
@@ -67,10 +74,30 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   };
 
-  // the trophy shelf: the pieces in shelf.json stacked on one canvas (a GIF can sit
+  // The SHELF drawer (owner, Dec 2026): the member's PUBLISHED shelf from the Shelf lab (Supabase member_shelves, migration 064),
+  // else the shelf the owner built for him (440-data shelf-kit/built/<key>.json), drawn by the shelf builder in view mode
+  // (the lights still flip; nothing is saved). Neither = the old picture shelf below, else "coming soon".
+  // Under it: "Edit my shelf" on your own profile (the commish: on everyone's) = the Shelf lab, opened on that shelf in Edit.
+  let shelfB: HTMLElement | null = null;
+  function shelf(who: string, label: string) {
+    if (shelfB) return Promise.resolve(shelfB);
+    const box = document.createElement('div'); box.className = 's4-shelfb';
+    box.appendChild((document.getElementById('s4ShelfT') as HTMLTemplateElement).content.cloneNode(true));
+    const ed = document.createElement('a'); ed.className = 's4-shelf-ed'; ed.hidden = true; box.appendChild(ed);
+    currentMember().then((me: any) => {
+      if (!me || (me.key !== who && !me.is_commish)) return;
+      ed.href = import.meta.env.BASE_URL.replace(/\/$/, '') + '/shelf-lab/?edit' + (me.key === who ? '' : '&who=' + who);
+      ed.textContent = me.key === who ? 'Edit my shelf' : `Edit ${label}'s shelf`; ed.hidden = false;
+    }).catch(() => {});
+    const sk = box.querySelector('.sk')!;
+    sk.addEventListener('sk-empty', () => oldShelf(who, label).then((b) => sk.replaceWith(b || Object.assign(document.createElement('div'), { innerHTML: soon(label + "'s trophy shelf") }))), { once: true });
+    box.dataset.fresh = '1';
+    return Promise.resolve((shelfB = box));
+  }
+  // the old picture shelf: the pieces in 440-data shelves/<key>/shelf.json stacked on one canvas (a GIF can sit
   // under a piece with a see-through hole, like the TV screen)
   const shelves: Record<string, Promise<HTMLElement | null>> = {};
-  function shelf(who: string, label: string) {
+  function oldShelf(who: string, label: string) {
     const dir = DATA_URL + 'shelves/' + who + '/';
     return (shelves[who] = shelves[who] || fetch(dir + 'shelf.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j || !j.layers) return null;
@@ -130,7 +157,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       if (pop.dataset.kind !== k) return;
       body.innerHTML = ''; body.appendChild(box || Object.assign(document.createElement('div'), { innerHTML: soon(nice + "'s " + LABEL[k]) }));
     };
-    if (k === 'shelf') shelf(who, nice).then(fill);
+    if (k === 'shelf') shelf(who, nice).then((b) => { fill(b); if (b.dataset.fresh && b.isConnected) { delete b.dataset.fresh; import('../../lib/shelf-builder.js'); } });
     else if (k === 'draft') draftFor(who).then(fill);
     else if (k === 'rivalry') rivalryFor(who).then(fill);
     else if (k === 'medals') medalsFor(who, nice).then(fill);
