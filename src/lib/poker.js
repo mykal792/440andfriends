@@ -479,7 +479,8 @@ function announce(a, b) {
   if (!h) return;
   if (!ah && h.street === 'done' && DEMO) { finish(h, b); return; }   // ?demo=done: show the end of the hand
   if (!ah || ah.id !== h.id) {
-    if (ah && ah.street !== 'done') finish(ah, a);   // missed the end (a fast table): still say who won
+    closeResult();   // the result box never sits over a new deal
+    if (ah && ah.street !== 'done') finish(ah, a, false);   // missed the end (a fast table): still say who won (feed only)
     feedAdd(null, `<b>${h.n ? 'Hand ' + h.n : 'New hand'}</b> · ${esc(gameOf(h.game || b.table.game).name)}`, 'deal');
     return;
   }
@@ -518,7 +519,8 @@ function potSlide(ws) {
       { duration: 1300, delay: 250 + wi * 180, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' }).finished.then(() => el.remove(), () => el.remove());
   });
 }
-function finish(h, st) {
+function closeResult() { clearTimeout(popT); $('#pkSd')?.classList.remove('on'); $('#pkRes')?.classList.remove('on'); }
+function finish(h, st, pop = true) {
   const ws = h.result?.winners || []; if (!ws.length || popHand === h.id) return;
   popHand = h.id;
   potSlide(ws);
@@ -534,23 +536,23 @@ function finish(h, st) {
         <span class="pk-sdn"><b>${amt ? `${p.key === ME ? 'You win' : esc(nm(p.key)) + ' wins'} ${usd(amt)}` : esc(nmYou(p.key))}</b><i>${esc(p.hand || '')}</i></span>
         <span class="pk-sdc">${p.cards.map((c) => card(c, 'sd')).join('')}</span></div>`; }).join('')
     : ws.map((w) => `<div class="pk-pw ${w.key === ME ? 'me' : ''}"><span class="pk-ff">${face(w.key)}</span><span><b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<i>${esc(w.hand)}</i>` : h.result.showdown ? '' : '<i>Everyone else folded</i>'}</span></div>`).join('');
-  const you = mine && mine.total > 0 ? (net > 0 ? `<div class="pk-pn up">You're up ${usd(net)} this hand</div>` : net < 0 ? `<div class="pk-pn down">You lost ${usd(-net)} this hand</div>` : '<div class="pk-pn">You broke even</div>') : '';
-  // a showdown opens under the table (over the feed and the bar, which has nothing to do between hands), so it never covers a seat
-  let pop = $('#pkRes');
-  if (shown.length) {
-    pop = $('#pkSd');
-    if (!pop) { pop = document.createElement('div'); pop.id = 'pkSd'; pop.setAttribute('role', 'status'); pop.addEventListener('click', () => pop.classList.remove('on')); }
-    if (pop.parentNode !== stage) stage.appendChild(pop);
-  }
-  if (pop) {
-    pop.className = 'pk-pop on' + (iWon ? ' won' : '') + (shown.length ? ' sd' : '');
-    pop.innerHTML = lines + you;
-    // a showdown stays up until the next hand is dealt (it holds 8 s); a fold-win goes after 5 s
-    const ms = shown.length ? 7600 : 5200;
-    clearTimeout(popT); popUntil = Date.now() + ms;
-    popT = setTimeout(() => pop.classList.remove('on'), ms);
-  }
+  // only a loss needs its own line: a win is already in the winner's row
+  const you = mine && mine.total > 0 && net < 0 && !iWon ? `<div class="pk-pn down">You lost ${usd(-net)} this hand</div>` : '';
+  // the board as it ended, small, over the shown hands (draw has none)
+  const bd = shown.length && (h.board || []).length && (h.game || st?.table?.game) !== 'draw'
+    ? `<div class="pk-sdb">${h.board.map((c) => card(c, 'sdb')).join('')}</div>` : '';
+  // ONE result box, in the middle of the felt (owner, Dec 2026: two boxes under the table piled up on the feed);
+  // it closes when the next hand is dealt (closeResult in announce) or after its time, tap closes it sooner
   ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win'));
+  if (!pop) return;
+  const box = $('#pkSd') || (() => { const d = document.createElement('div'); d.id = 'pkSd'; d.setAttribute('role', 'status'); d.addEventListener('click', () => d.classList.remove('on')); return d; })();
+  if (box.parentNode !== stage) stage.appendChild(box);
+  $('#pkRes')?.classList.remove('on');
+  box.className = 'pk-pop on' + (iWon ? ' won' : '') + (shown.length ? ' sd' : '');
+  box.innerHTML = bd + lines + you;
+  const ms = shown.length ? 6600 : 3600;
+  clearTimeout(popT); popUntil = Date.now() + ms;
+  popT = setTimeout(() => box.classList.remove('on'), ms);
 }
 
 // what changed since the last load, as table sounds

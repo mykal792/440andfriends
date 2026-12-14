@@ -733,9 +733,14 @@ html[data-theme=dark] .pk :is(.pk-tag.win,.pk-tag.allin,.pk-b.mint,.pk-vn,.pk-vb
 html[data-theme=dark] .pk .pk-fl.new.win b{color:#333}
 html[data-theme=dark] .pk .pk-seat.sd .pk-hn{color:#fff}
 html[data-theme=dark] .pk .pk-seat.won.sd .pk-hn{color:#333}
-#pkSd.pk-pop{top:calc(100% + 10px);margin-top:0;z-index:30;cursor:pointer;width:min(520px,100%)}
-#pkSd.pk-pop.on{pointer-events:auto}
-@media (max-width:600px){#pkSd.pk-pop{top:calc(100% + 8px);max-width:100%;width:100%}}
+/* the one result box (owner, Dec 2026): in the middle of the felt, over the board, gone before the next deal */
+#pkSd.pk-pop{top:47%;margin-top:0;z-index:30;cursor:pointer;width:max-content;max-width:min(520px,62%);transform:translate(-50%,-50%) scale(.85);transform-origin:50% 50%}
+#pkSd.pk-pop.on{pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#pkSd.pk-pop.sd{width:min(460px,62%)}
+.pk-sdb{display:flex;justify-content:center;gap:4px;padding:2px 0 8px;border-bottom:1px solid #4a4a4a;margin-bottom:2px}
+.pk-c.sdb{--w:34px}
+@media (max-width:1200px){#pkSd.pk-pop{max-width:min(520px,72%)}#pkSd.pk-pop.sd{width:min(460px,72%)}}
+@media (max-width:600px){#pkSd.pk-pop{top:47%;max-width:80%}#pkSd.pk-pop.sd{width:80%}.pk-c.sdb{--w:26px}.pk-sdb{gap:3px;padding:0 0 6px}}
 html[data-theme=dark] .pk .pk-cc.on i{color:#fff}
 @media (hover:hover){html[data-theme=dark] .pk .pk-cc:not(.on):hover{background:#333}}
 /* commish: close the table / reset everyone (migration 059) */

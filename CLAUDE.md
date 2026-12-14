@@ -814,8 +814,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `blurb` from league.js POKER.games, 5-Card Draw's second sentence drops to its own line on phones (" | " in the blurb), all game cards one height, and a RULES button) then setting rows
   (`optRow`: Computer players / Buy-in / Blinds / Turn clock / Table color; tap a row to open its choices, one open at a time,
   `OPENROW`). RULES opens a sheet (`drawRules`, #pkRul) with that game's how-to-play list from poker.astro's `.pk-rule` blocks.
-  Showdown (owner: couldn't read the others' cards): every shown hand is laid out big in a charcoal panel under the table (`#pkSd`,
-  winners first, face + "X wins $Y" + hand name + the cards at 40px, 7.6 s, tap to close); a fold win keeps the small #pkRes pop.
+  Hand result (owner, Dec 2026: two boxes under the table piled up): ONE charcoal box in the middle of the felt (`#pkSd`, finish()):
+  a showdown shows the final board on top, then every shown hand (winners first, face + "X wins $Y" + hand name + the cards); a fold win
+  is one row. "You lost $X" only when you lost. It closes when the next hand is dealt (`closeResult` in announce), after 6.6 s / 3.6 s, or on a tap. #pkRes is no longer used.
   Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
   builds a fresh audio context (iOS left the old one dead until a refresh).
   Bank fix (migration 054): Supabase refuses an UPDATE with no WHERE from the site ("UPDATE requires a WHERE clause"); every ver bump
