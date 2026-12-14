@@ -665,6 +665,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   shelf top, slides along it, small overlap allowed), hang (medals drape over a shelf's front, in front of the shelf and its items, like the current shelves), wall (under the shelf shadow + light). Items with `top` in the kit (board games, TV, tape rack, cube) are
   surfaces too: things stack on them and ride along; moving/putting away the base carries them, anything that no longer fits
   goes back to the tray. Tap menu: Forward / Back (per-item `z` within its kind, stacked items follow) / Put away.
+  Touch on the shelf (owner, Dec 2026: scrolling thumbs grabbed pieces): a piece moves only after a short press and hold (HOLD 220 ms,
+  mint glow `.sk-held` + a buzz); a swipe that starts on a piece scrolls the page; a tap still picks it; shelf grips move at once.
+  Overlap (owner, Dec 2026): pieces may overlap on a shelf (itemOK skips the neighbour check unless kit rules.free = false); a piece set
+  down over others stands in front of them (`front()`), Back in its tap menu tucks it behind.
   Tray drag: a pressed tile pops; on touch, press and hold ~260 ms lifts it out in any direction (a quick swipe still scrolls the tray);
   the piece rides under the finger at real size (`liftOn`, a fixed .sk-lift) until it's over the shelf (not the pinned tray), then the
   snapped ghost takes over. Shadow + light layers are pointer-events none (they covered wall items).

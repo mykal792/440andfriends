@@ -588,6 +588,9 @@ function itemOK(st, p, skip) {
   { const [lo, hi] = span(q.f, ITEM[p.id].foot || [0, it.w]); if (q.x < lo - 0.5 || q.x > hi + 0.5) return false; }
   if (it.kind === 'hang') { if (!it.drape && q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2) return false; }
   else if (q.y < (q.f.bg ? q.f.bg.ceil : ceiling(st, q.a, q.b, q.f.y) + 1)) return false;
+  // owner (Dec 2026): pieces may overlap on a shelf; a piece set down over another stands in front (front()), Back tucks it behind.
+  // kit rules.free = false brings back the old no-overlap rule.
+  if (R.free !== false) return true;
   const allow = it.kind === 'hang' ? 0.06 : R.overlap;
   for (const o of st.items) {
     if (o === p || o.uid === skip || o.on !== p.on || ITEM[o.id].kind !== it.kind) continue;
@@ -870,6 +873,14 @@ function putAway(id) {
   commit(() => { S.items = S.items.filter((o) => o.uid !== id && !d.includes(o.uid)); });
   select(null); backMsg(d.length);
 }
+// a piece just set down over others of its kind on the same spot stands in front of them (what stands on it comes along)
+function front(p) {
+  const it = ITEM[p.id], q = placeOf(S, p); if (!q || it.kind === 'wall') return;
+  const d = deps(S, p.uid), zs = S.items.filter((o) => o !== p && !d.includes(o.uid) && o.on === p.on && ITEM[o.id].kind === it.kind).filter((o) => { const r = placeOf(S, o); return r && Math.min(q.b, r.b) - Math.max(q.a, r.a) > 0.5; }).map((o) => o.z || 0);
+  if (!zs.length) return;
+  const z = Math.max(...zs) + 1; if ((p.z || 0) >= z) return;
+  S.items.forEach((o) => { if (o === p || d.includes(o.uid)) o.z = z; });
+}
 // Forward / Back: in front of or behind the other pieces of its kind (what stands on it moves with it)
 function restack(id, dir) {
   const p = S.items.find((o) => o.uid === id); if (!p) return;
@@ -980,7 +991,7 @@ function land(e) {
   if (d.uid) S = JSON.parse(d.before);
   hist.push(before);
   if (d.kind === 'shelf') S.shelves.push({ ...d.spot, sid: uid() });
-  else { const old = d.uid && S.items.find((o) => o.uid === d.uid), q = { ...d.spot, uid: d.uid || uid() }; if (old && old.z) q.z = old.z; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); }
+  else { const old = d.uid && S.items.find((o) => o.uid === d.uid), q = { ...d.spot, uid: d.uid || uid() }; if (old && old.z) q.z = old.z; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); front(q); }
   const n = settle(S);
   armed = null; save(); render(); drawTray(); say(''); backMsg(n); pop2();
   if (!d.uid && d.kind === 'item') askYear(S.items[S.items.length - 1]);
@@ -1058,8 +1069,13 @@ function wire() {
   tiles.addEventListener('pointercancel', () => { if (pend) { clearTimeout(pend.t); pend.b.classList.remove('press'); } pend = null; if (drag) { drag = null; liftOff(); ghost(); render(); bin.hidden = true; } });
 
   // the shelf: drag placed pieces; tap to pick one; tap an empty spot to place an armed tile
-  svg.addEventListener('touchstart', (e) => { if (editing() && e.target.closest('[data-uid],[data-sid],[data-grip]')) e.preventDefault(); }, { passive: false });
+  // touch (owner: a thumb scrolling the page kept grabbing pieces): a piece only moves after a short press and hold
+  // (HOLD ms, a little glow + buzz says it's picked up); a swipe that starts on a piece just scrolls. The grips move at once.
+  const HOLD = 220;
+  svg.addEventListener('touchstart', (e) => { if (editing() && e.target.closest('[data-grip]')) e.preventDefault(); }, { passive: false });
+  svg.addEventListener('touchmove', (e) => { if (drag || down?.held) e.preventDefault(); }, { passive: false });
   let down = null;
+  const unhold = () => { if (!down) return; clearTimeout(down.t); down.g?.classList.remove('sk-held'); };
   svg.addEventListener('pointerdown', (e) => {
     const gr = editing() && sel?.sid ? e.target.closest('[data-grip]') : null;
     if (gr) {   // stretch a small shelf from one end
@@ -1068,12 +1084,17 @@ function wire() {
       drag = { kind: 'grip', sid: sh.sid, side: gr.dataset.grip, x0: sh.x, x1: sh.x + SW(sh), before: JSON.stringify(S) }; svg.classList.add('dragging'); down = null; return;
     }
     const g = editing() ? e.target.closest('[data-uid],[data-sid]') : null;
-    down = { x: e.clientX, y: e.clientY, g, id: e.pointerId };
-    if (g) { try { svg.setPointerCapture(e.pointerId); } catch {} }
+    unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
+    if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
+    else if (g) { try { svg.setPointerCapture(e.pointerId); } catch {} }
   });
   svg.addEventListener('pointermove', (e) => {
     if (drag) { aim(e); return; }
-    if (!down || !down.g || e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) return;
+    if (!down || !down.g || e.pointerId !== down.id) return;
+    const far = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    if (down.touch && !down.held) { if (far > 8) { unhold(); down = null; } return; }   // moved before the hold: a scroll
+    if (far < 5) return;
+    unhold();
     const P = pt({ clientX: down.x, clientY: down.y }), before = JSON.stringify(S);
     if (down.g.dataset.uid) {
       const p = S.items.find((o) => o.uid === down.g.dataset.uid), q = placeOf(S, p);
@@ -1086,19 +1107,19 @@ function wire() {
     down = null;
   });
   svg.addEventListener('pointerup', (e) => {
-    if (drag) { land(e); down = null; return; }
-    if (!down) return; const g = down.g; down = null;
+    if (drag) { land(e); unhold(); down = null; return; }
+    if (!down) return; unhold(); const g = down.g; down = null;
     if (g) { select(g.dataset.uid ? { uid: g.dataset.uid } : { sid: g.dataset.sid }); const sh = g.dataset.sid && S.shelves.find((o) => o.sid === g.dataset.sid); if (sh && STRETCH(sh)) say('Drag an end to make it longer or shorter', 2400); return; }
     if (armed) {
       const P = pt(e);
       if (armed.kind === 'shelf') { const t = kit.shelves[armed.key]; const c = shelfAt({ sid: 'new', type: armed.key, top: 0, x: t.x0 }, P.y - 6, P.x - (t.x1 - t.x0) / 2); if (c) { commit(() => S.shelves.push({ ...c, sid: uid() })); pop2(); } else say("No room for a shelf there", 1600); }
-      else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : it.kind === 'wall' ? P.y - it.h / 2 : P.y - it.h + (it.base || 0)); if (q) { const nw = { ...q, uid: uid() }; armed = null; commit(() => S.items.push(nw)); say(''); pop2(); askYear(nw); } else say("That doesn't fit there", 1600); }
+      else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : it.kind === 'wall' ? P.y - it.h / 2 : P.y - it.h + (it.base || 0)); if (q) { const nw = { ...q, uid: uid() }; armed = null; commit(() => { S.items.push(nw); front(nw); }); say(''); pop2(); askYear(nw); } else say("That doesn't fit there", 1600); }
       return;
     }
     const lt = e.target.closest('[data-light]'); if (lt) { select(null); if (lt.dataset.light === 'all') flipAll(); else flipLight(lt.dataset.light); return; }
     select(null);
   });
-  svg.addEventListener('pointercancel', () => { if (drag) { if (drag.before) S = JSON.parse(drag.before); drag = null; bin.hidden = true; render(); } down = null; });
+  svg.addEventListener('pointercancel', () => { if (drag) { if (drag.before) S = JSON.parse(drag.before); drag = null; bin.hidden = true; render(); } unhold(); down = null; });
 
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { armed = null; select(null); drawTray(); say(''); } });
   addEventListener('resize', () => { if (!S || document.activeElement?.classList.contains('sk-yr')) return; fit(); pinTray(); if (sel) render(); drawTray(); });
