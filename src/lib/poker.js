@@ -652,8 +652,7 @@ function bankBoard() {
         <div class="pk-acts"><button class="pk-b pk-d" data-x="paid">Paid it</button><button class="pk-b ghost pk-d" data-x="payX">Cancel</button></div></div>` : '';
     return `<div class="pk-lr b ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b></span>
       <span class="pk-bb">${usd(r.bal)}${IS_COMMISH && r.bal > 0 && PAYK !== r.key ? `<button class="pk-lk" data-pay="${r.key}">Pay out</button>` : ''}${IS_COMMISH && PAYK !== r.key && RESETK !== r.key ? `<button class="pk-lk" data-reset="${r.key}">Reset</button>` : ''}</span>
-      <span class="w">${r.table ? usd(r.table) : '—'}</span><span class="w">${usd(r.added)}</span><span class="w">${r.paid ? usd(r.paid) : '—'}</span>${netCell(net)}</div>${pay}${IS_COMMISH && RESETK === r.key ? `<div class="pk-po"><span>Wipe ${esc(nm(r.key))}'s bank to $0? Every add and payout of his goes away. For test money.</span>
-        <div class="pk-acts"><button class="pk-b pk-d" data-x="reset">Reset to $0</button><button class="pk-b ghost pk-d" data-x="resetX">Cancel</button></div></div>` : ''}`;
+      <span class="w">${r.table ? usd(r.table) : '—'}</span><span class="w">${usd(r.added)}</span><span class="w">${r.paid ? usd(r.paid) : '—'}</span>${netCell(net)}</div>${pay}${resetConf(r.key)}`;
   }).join('');
   const held = rows.reduce((t, r) => t + r.added - r.waiting - r.paid, 0), waiting = rows.reduce((t, r) => t + r.waiting, 0);
   const pend = IS_COMMISH ? (S.moves || []).filter((m) => m.kind === 'add' && !m.ok) : [];
@@ -681,6 +680,9 @@ function closeHtml() {
       <div class="pk-acts"><button class="pk-b pk-d" data-x="close">Close the table</button><button class="pk-b ghost pk-d" data-x="closeX">Cancel</button></div></div>`
     : '<div class="pk-cls q"><button class="pk-lk" data-x="closeAsk">Close the table for everyone</button></div>';
 }
+// the commish's per-player Reset (poker_reset, migration 060): Bank board and All time rows share this confirm
+const resetConf = (k) => IS_COMMISH && RESETK === k ? `<div class="pk-po"><span>Reset ${esc(nm(k))} to $0? His bank, his buy-ins (The money board too) and his stats go away. Nobody else is touched. For test money.</span>
+        <div class="pk-acts"><button class="pk-b pk-d" data-x="reset">Reset to $0</button><button class="pk-b ghost pk-d" data-x="resetX">Cancel</button></div></div>` : '';
 const netCell = (n) => `<span class="pk-net ${n > 0 ? 'up' : n < 0 ? 'dn' : ''}">${n > 0 ? '+' : ''}${usd(n)}</span>`;
 function lb() {
   if (PRACTICE) {
@@ -706,7 +708,7 @@ function lb() {
     : '<div class="pk-lr a hd" role="row"><span></span><span>Player</span><span class="w">Bought in</span><span>Net</span><span class="w">Hands</span><span>Won</span><span class="w">Biggest pot</span></div>';
   const body = rows.map((r, i) => v === 'night'
     ? `<div class="pk-lr n ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span>${face2(r.key)}<span>${usd(r.in)}</span><span class="w">${usd(r.out)}</span>${netCell(r.net)}</div>`
-    : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span>${face2(r.key)}<span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>`).join('');
+    : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b>${IS_COMMISH && RESETK !== r.key ? `<button class="pk-lk pk-rs" data-reset="${r.key}">Reset</button>` : ''}</span><span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>${resetConf(r.key)}`).join('');
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
       <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
     ${v === 'bank' ? bankBoard() : `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>`}`;
