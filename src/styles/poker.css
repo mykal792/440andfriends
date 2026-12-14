@@ -158,7 +158,7 @@
 .pk-plate b{font:400 12px/1.15 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pk-plate span{font:400 13px/1.2 var(--R);color:var(--mute);letter-spacing:.02em}
 .pk-seat.mine .pk-plate{background:var(--ink)}.pk-seat.mine .pk-plate b{color:#fff}.pk-seat.mine .pk-plate span{color:var(--mint)}
-.pk-tag{position:absolute;top:-24px;background:var(--ink);color:#fff;border-radius:999px;font-size:10.5px;padding:3px 8px 2px;white-space:nowrap}
+.pk-tag{position:absolute;top:-24px;background:var(--ink);color:#fff;border-radius:999px;font-size:10.5px;padding:2px 8px 3px;white-space:nowrap}
 .pk-tag.fold{background:#e4e4e4;color:var(--mute)}
 .pk-tag.allin{background:var(--mint);color:var(--ink)}
 .pk-tag.win{background:var(--mint);color:var(--ink);font-size:12px}
@@ -316,7 +316,7 @@
   .pk-seat{width:76px}
   .pk-plate{min-width:60px;max-width:76px;padding:3px 6px 2px;margin-top:6px;border-radius:9px}
   .pk-plate b{font-size:10px}.pk-plate span{font-size:11px}
-  .pk-tag{font-size:9px;top:-19px;padding:2px 6px 1px}
+  .pk-tag{font-size:9px;top:-19px;padding:1px 6px 2px}
   .pk-hn{font-size:9.5px}
   .pk-bet{font-size:10.5px;padding:1px 7px 1px 2px;gap:3px}.pk-bet i{width:13px;height:13px}
   .pk-dealer{width:19px;height:19px;font-size:10px}
@@ -392,7 +392,7 @@
 @media (max-width:600px){.pk-pre{gap:6px}.pk .pk-ctl .pk-pre .pk-chip{font-size:10px;letter-spacing:.05em;padding:1px 4px 0;height:30px;display:grid;place-items:center}}
 
 /* ---- what just happened: the feed under the table + the hand's result pop (poker.js announce) ---- */
-.pk-feed{height:84px;margin:-6px 0 14px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
+.pk-feed{height:58px;margin:-10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
 .pk-fl{display:flex;align-items:center;gap:8px;font:400 12px/1.2 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#8a8a87;white-space:nowrap;max-width:100%}
 .pk-fl b{font-weight:400;color:inherit}
 .pk-fl>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -424,7 +424,7 @@
 .pk-pn{font:400 13px/1.2 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#bababa;border-top:1px solid #4a4a4a;padding-top:7px;align-self:stretch;text-align:center}
 .pk-pn.up{color:var(--mint)}.pk-pn.down{color:#ff697b}
 @media (max-width:600px){
-  .pk-feed{height:72px;margin:-4px 0 10px}
+  .pk-feed{height:50px;margin:-8px 0 8px}
   .pk-fl{font-size:10.5px}.pk-fl.new{font-size:13.5px}.pk-fl.new .pk-ff{width:24px;height:24px}
   .pk-pop{padding:9px 12px 8px;border-radius:14px;max-width:76%}
   .pk-pw b{white-space:normal}
@@ -563,3 +563,50 @@
   .pk-vc.on .pk-vb2.live,.pk-vc.on .pk-vb2.mut{padding:0 12px 0 10px}
   .pk-vrow{gap:6px}
 }
+/* owner: button text sat high. One line box, centered (pill-check at DPR 2-3) */
+@media (max-width:600px){.pk .pk-ctl .pk-b{padding-top:2px}}
+.pk .pk-acts.sm .pk-b{padding-top:2px}
+.pk-vn{line-height:19px;padding-top:1px}
+
+/* ---------------- dark room (owner, Dec 2026: cards are played in the dark). Base theme="dark" + src/styles/dark.css.
+   Surfaces step up: #191919 page, #262626 panel, #333333 card / the charcoal bar; rules #3a3a3a; quiet text #a3a3a0. */
+html[data-theme=dark] .pk{color:#fff;--mute:#a3a3a0;--line:#3a3a3a;--tint:#2a3a33}
+html[data-theme=dark] .pk h1{color:#fff}
+html[data-theme=dark] .pk :is(.pk-snd,.pk-i){background:#333;color:#bababa}
+html[data-theme=dark] .pk :is(.pk-st,.pk-setup,.pk-set,.pk-how,.pk-pay,.pk-door,.pk-mich){background:#262626;color:#fff}
+html[data-theme=dark] .pk .pk-door.live{background:#333}
+html[data-theme=dark] .pk :is(.pk-own,.pk-in,.pk-itx){background:#191919;color:#fff;box-shadow:inset 0 0 0 2px #3a3a3a}
+html[data-theme=dark] .pk .pk-own.on{box-shadow:inset 0 0 0 3px var(--mint)}
+html[data-theme=dark] .pk .pk-in:focus{box-shadow:inset 0 0 0 3px var(--mint)}
+html[data-theme=dark] .pk :is(.pk-sw,.pk-bk){background:#333;box-shadow:inset 0 0 0 2px #4a4a4a}
+html[data-theme=dark] .pk .pk-b.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 3px #4a4a4a}
+html[data-theme=dark] .pk .pk-b:not(.ghost):not(.mint){background:#fff;color:#333}
+html[data-theme=dark] .pk .pk-chip{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #4a4a4a}
+html[data-theme=dark] .pk .pk-chip.on{background:#fff;color:#333;box-shadow:none}
+html[data-theme=dark] .pk .pk-seg{background:#262626}
+html[data-theme=dark] .pk .pk-lt{border-color:#333}
+html[data-theme=dark] .pk :is(.pk-lr,.pk-mr,.pk-pr,.pk-rule){border-top-color:#333}
+html[data-theme=dark] .pk .pk-lob{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #4a4a4a}
+html[data-theme=dark] .pk .pk-voice{box-shadow:inset 0 0 0 3px #333}
+html[data-theme=dark] .pk .pk-ctl{background:#2b2b2b;box-shadow:inset 0 0 0 2px #3a3a3a}
+html[data-theme=dark] .pk .pk-vc{border-left-color:#3a3a3a}
+html[data-theme=dark] .pk .pk-rail{background:#2b2b2b;box-shadow:inset 0 0 0 3px #3f3f3f,0 18px 40px rgba(0,0,0,.45)}
+html[data-theme=dark] .pk .pk-face{box-shadow:0 0 0 3px #191919}
+html[data-theme=dark] .pk :is(.pk-fl.new,.pk-fl.win){color:#fff}
+html[data-theme=dark] .pk .pk-fl{color:#8a8a87}
+html[data-theme=dark] .pk :is(.pk-empty a,.pk-note a){color:#fff}
+html[data-theme=dark] .pk .pk-invc{background:#262626;color:#fff}
+html[data-theme=dark] .pk .pk-invc .pk-itx{background:#191919}
+html[data-theme=dark] .pk .pk-invb{background:rgba(0,0,0,.6)}
+html[data-theme=dark] .pk .pk-cx{background:#333;color:#bababa}
+html[data-theme=dark] .pk .pk-tag.fold{background:#3a3a3a;color:#bababa}
+html[data-theme=dark] .pk .pk-lf{box-shadow:0 0 0 2px #333}
+@media (hover:hover){
+  html[data-theme=dark] .pk .pk-b:hover,html[data-theme=dark] .pk .pk-b.ghost:hover,html[data-theme=dark] .pk .pk-chip:not(.on):hover,html[data-theme=dark] .pk .pk-lob:hover{background:var(--mint);color:#333;box-shadow:none}
+  html[data-theme=dark] .pk .pk-b.mint:hover{background:#fff;color:#333}
+  html[data-theme=dark] .pk :is(.pk-snd,.pk-i):hover{background:var(--mint);color:#333}
+  html[data-theme=dark] .pk .pk-invn:hover{color:#fff}
+}
+html[data-theme=dark] .pk :is(.pk-plate,.pk-bet,.pk-gl,.pk-dealer,.pk-hn,.pk-res){color:#333}
+html[data-theme=dark] .pk .pk-seat:not(.mine) .pk-plate span{color:#6f6f6c}
+html[data-theme=dark] .pk .pk-seat.mine .pk-plate{box-shadow:0 0 0 2px #4a4a4a}

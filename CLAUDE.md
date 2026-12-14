@@ -779,6 +779,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   aA > Website Settings, Mac Safari Settings > Websites), button reads Try again; a page can't re-ask. `?demo=mic`.
   iPhone gotcha: poker-sound.js sets navigator.audioSession 'playback', which makes Safari refuse the mic even when allowed;
   poker-voice.js join() switches it to 'play-and-record' first and back to 'playback' on leave. Other mic errors show their name.
+  Dark room (owner, Dec 2026): the poker page is dark (`<Base theme="dark">` + `src/styles/dark.css` = the site's shared dark chrome,
+  made from squid.css with mint for pink; meant for more pages once the owner's dark menu icons come in). Poker's own dark rules sit at
+  the end of poker.css (`html[data-theme=dark] .pk ...`): #191919 page, #262626 panels, #2b2b2b bar + rail, white seat plates with
+  charcoal text. The move feed under the table is two lines (FEED max 2). Button text centered with pill-check (phones: 2px top pad in the bar).
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
