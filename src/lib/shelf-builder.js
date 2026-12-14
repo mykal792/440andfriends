@@ -71,11 +71,21 @@ async function load() {
     defs.appendChild(s);
   }
   const nest = (doc, p) => { const g = el('svg', { x: p.x, y: p.y, width: p.w, height: p.h, viewBox: doc.getAttribute('viewBox'), overflow: 'visible' }); [...doc.childNodes].forEach((n) => g.appendChild(document.importNode(n, true))); return g; };
-  svg.appendChild(L.back = el('g', {}, [nest(inline.back, kit.case.back)]));
+  // The room's own pieces go in flat (no nested <svg>) when they're drawn in master units: a nested <svg> is its own
+  // blend group, so his multiply gradients (cabinet panes, the shading beside the tower) had nothing under them to darken.
+  const flat = (doc, p) => { const v = (doc.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); if (v.length !== 4 || [p.x, p.y, p.w, p.h].some((n, i) => Math.abs(n - v[i]) > 0.01)) return [nest(doc, p)]; return [...doc.childNodes].map((n) => document.importNode(n, true)); };
+  svg.appendChild(L.back = el('g', {}, flat(inline.back, kit.case.back)));
   // background pieces (side shelves, behind the cabinet glass): darker, and the glass + door frames go over them
   BGS().forEach((b) => { if (b.clip) defs.appendChild(el('clipPath', { id: 'sk-clip-' + b.id }, [el('rect', { x: b.clip[0], y: b.clip[1], width: b.clip[2], height: b.clip[3] })])); });
+  // background spots get a shadow over the pieces (`shade` = [dark x, light x, dark alpha, light alpha]): a gradient laid over the pieces
+  // only (masked by their own outline), darkest by the tower, so they sit back like the rest of the room
+  if (BGS().some((b) => b.shade)) defs.appendChild(el('filter', { id: 'sk-white' }, [el('feColorMatrix', { type: 'matrix', values: '0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0' })]));
+  BGS().filter((b) => b.shade).forEach((b) => {
+    defs.appendChild(el('linearGradient', { id: 'sk-shade-' + b.id, gradientUnits: 'userSpaceOnUse', x1: b.shade[0], y1: 0, x2: b.shade[1], y2: 0 }, [el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': b.shade[2] ?? 0.62 }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': b.shade[3] ?? 0.3 })]));
+    defs.appendChild(el('mask', { id: 'sk-mask-' + b.id, maskUnits: 'userSpaceOnUse', x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] }, [el('use', { href: '#sk-bgg-' + b.id, filter: 'url(#sk-white)' })]));
+  });
   svg.appendChild(L.bg = el('g', { class: 'sk-bg' }));
-  if (inline.glass) svg.appendChild(el('g', { 'pointer-events': 'none' }, [nest(inline.glass, kit.case.glass)]));
+  if (inline.glass) svg.appendChild(el('g', { 'pointer-events': 'none' }, flat(inline.glass, kit.case.glass)));
   // the side lights painted into the background follow the Lights switch too
   SIDE = (kit.case.lightIds?.on || []).map((id) => { const e = L.back.querySelector('#sk-back-' + id); e?.classList.add('sk-lt', 'sk-on'); return e; });
   svg.appendChild(L.wall = el('g'));
@@ -571,7 +581,10 @@ function yearText(it, p, q) {
 function render() {
   ['bg', 'wall', 'shadow', 'light', 'hang', 'shelf', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
   L.bg.classList.toggle('off', SIDE.length > 0 && SIDE.every((_, i) => !lit('side' + i)));
-  const bgG = {}; BGS().forEach((b) => L.bg.appendChild(bgG[b.id] = el('g', b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {})));
+  const bgG = {}; BGS().forEach((b) => {
+    L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}) }));
+    if (b.shade) { const x = Math.min(b.shade[0], b.shade[1]) - 40, w = Math.abs(b.shade[1] - b.shade[0]) + 80; L.bg.appendChild(el('rect', { x, y: b.ceil - 300, width: w, height: b.y - b.ceil + 320, fill: `url(#sk-shade-${b.id})`, mask: `url(#sk-mask-${b.id})`, 'pointer-events': 'none' })); }
+  });
   SIDE.forEach((e, i) => e?.classList.toggle('dark', !lit('side' + i)));
   const fx = kit.case.fixed;
   L.shadow.appendChild(use('crown-shadow', fx.shadow, 0, 0, { class: 'sk-shadow' }));

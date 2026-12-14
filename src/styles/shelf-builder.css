@@ -159,7 +159,7 @@
 @media (prefers-reduced-motion:reduce){.sk-earn.in .rays,.sk-earn.in .glow,.sk-earn.in .spark{animation:none}.sk-earn.in .pc{animation:none;transform:none;opacity:1}}
 .sk-earn-b.one{grid-template-columns:1fr}
 /* background pieces (side shelves, behind the cabinet glass): sunk into the room's dark, darker still with the side lights off */
-.sk-svg .sk-bg{filter:brightness(.62) saturate(.8);transition:filter .5s}
+.sk-svg .sk-bg{filter:brightness(.55) saturate(.6);transition:filter .5s}
 .sk-svg .sk-bg.off{filter:brightness(.3) saturate(.6)}
 /* view first: the tray, Undo and Back to the original only while editing */
 .sk[data-mode=view] .sk-tray,.sk[data-mode=view] #skUndo,.sk[data-mode=view] #skReset{display:none}
