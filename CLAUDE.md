@@ -761,7 +761,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "Deal me in"); once you're sat, you "enter the room": the table fades in and the page scrolls so it sits right under the pinned
   header (`seatView`). `#pk[data-view=lobby|setup|room]` (poker.js `view()`/`applyView()`) hides the rest; a "‹ Lobby" pill under the
   subtitle goes back (pushState for live, popstate works). No sounds from the lobby unless you're sitting in. ?demo=lobby shows it.
-  Home banner (owner, Dec 2026; `src/components/PokerBanner.astro` + `src/lib/poker-banner.js`, above the home stack, members only via
+  Home banner (owner, Dec 2026; `src/components/PokerBanner.astro` + `src/lib/poker-banner.js`, now a notice with What's new under Ask the Football Gods (`#s4n` in index.astro, poker first;
+  3+ notices fold into a pile, the rest peeking under the top one, "N more" / a tap on the pile fans them out, "Show less"; `src/lib/home-notices.js`, open state per tab sessionStorage `s4n-open`); members only via
   poker_load, refreshed every minute): charcoal "Poker's on" (N at the table, Pull up a chair / Back to my seat) while anyone sits at the
   live table (iPad/desktop: centered between the dashed line and the season title), else gray "Poker night" (day + time, "in 4 days", Add to calendar = .ics from `src/lib/poker-ics.js`, shared with the
   Invite panel) when next_at is set. The x closes it (localStorage `pkbn-x`): live until the next poker night; scheduled ("Poker night is scheduled") until the

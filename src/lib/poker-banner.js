@@ -62,8 +62,8 @@ async function start() {
         <button class="pkbn-x" data-x="live" aria-label="Close">${X}</button></div>`;
     } else if (nxOk && !n && x.sched !== schedKey(t.next_at)) {
       el.innerHTML = `<div class="pkbn-in" data-k="sched"><span class="pkbn-ic">${CHIP}</span>
-        <a class="pkbn-t" href="${link}"><b>${esc(schedTitle(nx))}</b><small>${esc(dayTime(nx))} · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</small></a>
-        <div class="pkbn-acts"><button class="pkbn-b" data-cal>Add to calendar</button></div>
+        <a class="pkbn-t" href="${link}"><b><span class="pkbn-l">${esc(schedTitle(nx))}</span><span class="pkbn-s">${esc(soon(nx) ? schedTitle(nx).replace(' night is ', ' ') : 'Poker night')}</span></b><small>${esc(dayTime(nx))} · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</small></a>
+        <div class="pkbn-acts"><button class="pkbn-b" data-cal><span class="pkbn-l">Add to calendar</span><span class="pkbn-s">Calendar</span></button></div>
         <button class="pkbn-x" data-x="sched" aria-label="Close">${X}</button></div>`;
     } else el.innerHTML = '';
   };

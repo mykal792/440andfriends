@@ -24,7 +24,6 @@ import '../styles/profiles-grid.css';
     set(); addEventListener('resize', set);
   }
   </script>
-  <PokerBanner />
   <div class="s4-home-stack">
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
     <script is:inline>
@@ -37,11 +36,14 @@ import '../styles/profiles-grid.css';
         if (st) { fix(); new MutationObserver(fix).observe(st, { childList: true, characterData: true, subtree: true }); } }
     </script>
     <AskGods />
-    <WhatsNew />
+    <div class="s4n" id="s4n" role="region" aria-label="Notices"><PokerBanner /><WhatsNew /></div>
     <script is:inline>
-      // "Ask the Football Gods" then "What's new" sit right under the "2026 Fantasy Season" title, inside the scoreboard
-      { const ag = document.getElementById('ag'), wn = document.getElementById('wn'), t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap');
-        if (t) { if (wn) t.after(wn); if (ag) t.after(ag); } }
+      // "Ask the Football Gods" then the notices (poker + What's new, one stack) sit right under the "2026 Fantasy Season" title
+      { const ag = document.getElementById('ag'), n = document.getElementById('s4n'), t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap');
+        if (t) { if (n) t.after(n); if (ag) t.after(ag); } }
+    </script>
+    <script>
+      import '../lib/home-notices.js';
     </script>
     <Widget file="top-players.html" id="dot-pot" label="The Dot Pot" width={905} />
     <script is:inline define:vars={{ dotPage: import.meta.env.BASE_URL.replace(/\/$/, '') + '/dot-pot/' }}>
@@ -71,6 +73,58 @@ import '../styles/profiles-grid.css';
 </Base>
 
 <style is:global>
+/* Notices under Ask the Football Gods: poker banner + What's new in one spot; 3+ fold into a pile (src/lib/home-notices.js) */
+.s4n{max-width:760px;width:100%;margin:6px auto 30px}
+.s4n:not(:has(.pkbn-in,.wn-item)){display:none}
+.s4n .pkbn,.s4n .wn{margin:0}
+.pkbn-s{display:none}
+.s4n .pkbn:not(:empty)+.wn:not(:empty){margin-top:14px}
+/* poker notice in the What's new look: same gray card, icon size, x in the corner */
+.s4n .pkbn-in{min-height:70px;padding:12px 14px 12px 13px}
+.s4n .pkbn-x{position:absolute;top:-7px;right:-7px;width:24px;height:24px;background:#333333;color:#fff;box-shadow:0 0 0 3px #fff}
+.s4n .pkbn-in.live .pkbn-x{background:#333333;color:#fff}
+.s4n .pkbn-x svg{width:10px;height:10px}
+@media (hover:hover){.s4n .pkbn-x{opacity:0;transition:opacity .15s}.s4n .pkbn-in:hover .pkbn-x,.s4n .pkbn-x:focus-visible{opacity:1}}
+/* the pile: every notice a full row, the top one on top, the next two peeking out under it */
+.s4n.stk{position:relative;padding-bottom:20px}
+.s4n.pile .wn-item{flex-basis:100%}
+.s4n.stk .wn-row{display:block}
+.s4n.stk .wn-panel{display:none}
+.s4n .s4n-top{position:relative;z-index:4}
+.s4n.stk .s4n-under{position:absolute;left:0;right:0;top:0;height:var(--s4n-h);margin:0;border-radius:22px;overflow:hidden;cursor:pointer;
+  z-index:calc(4 - var(--i));transform:translateY(calc(var(--i) * 10px)) scale(calc(1 - var(--i) * .04));transform-origin:50% 100%;
+  background:#d6d6d4;transition:transform .3s cubic-bezier(.25,1,.35,1)}
+.s4n.stk .s4n-under[style*="--i: 2"]{background:#ececeb}
+.s4n.stk .s4n-under[style*="--i: 3"]{opacity:0}
+.s4n.stk .s4n-under>*{visibility:hidden}
+@media (hover:hover){.s4n.stk:has(.s4n-under:hover) .s4n-under{transform:translateY(calc(var(--i) * 11px)) scale(calc(1 - var(--i) * .04))}}
+.s4n-more{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px auto 0;height:28px;padding:1px 14px 0;border:0;border-radius:999px;background:#e4e4e4;color:#333333;
+  font:400 11px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:background .15s}
+.s4n.stk .s4n-more{margin-top:12px}
+.s4n-more b{font-weight:400}
+.s4n-more[hidden]{display:none}
+@media (hover:hover){.s4n-more:hover{background:#8aebc1}}
+.s4n-more:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+@media (max-width:600px){
+  /* phones: the 290px world (zoomed up), notices as small rows like What's new's */
+  .s4n{margin:2px auto 16px}
+  .s4n .pkbn:not(:empty)+.wn:not(:empty){margin-top:8px}
+  .s4n .pkbn-in{flex-wrap:nowrap;min-height:40px;gap:7px;padding:5px 6px 5px 5px;border-radius:999px}
+  .s4n .pkbn-ic{width:28px;height:28px}
+  .s4n .pkbn-in.live .pkbn-ic::after{width:7px;height:7px;top:0;right:0;box-shadow:0 0 0 2px #333333;animation:none}
+  .s4n .pkbn-t{padding-right:0;gap:2px}
+  .s4n .pkbn-t b{font-size:10.5px}
+  .s4n .pkbn-t small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s4n .pkbn-acts{flex:none}
+  .s4n .pkbn-acts .pkbn-b{height:28px;padding:1px 10px 0;font-size:9px}
+  .s4n .pkbn-x{position:absolute;top:-6px;right:3px;width:17px;height:17px;box-shadow:0 0 0 2px #fff}
+  .s4n .pkbn-x svg{width:7px;height:7px}
+  .s4n .pkbn-l{display:none}.s4n .pkbn-s{display:inline}
+  .s4n.stk{padding-bottom:12px}
+  .s4n.stk .s4n-under{border-radius:999px;transform:translateY(calc(var(--i) * 6px)) scale(calc(1 - var(--i) * .05))}
+  .s4n-more{height:20px;font-size:8.5px;padding:1px 10px 0;margin-top:6px}
+  .s4n.stk .s4n-more{margin-top:5px}
+}
 /* Space between home sections. Each value is the VISIBLE gap (ink to ink);
    the small extra numbers cancel white space built into a few widgets. */
 .s4-home-stack{display:flex;flex-direction:column;
