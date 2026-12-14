@@ -39,8 +39,8 @@ let root, started = false;
 // (localStorage `cm-tile`). Tap the open tile, or the section's title, to close it.
 const TILES = [
   ['an', 'cmAn', 'Analytics', 'analytics'], ['dots', 'cmDots', 'Dot Pot', 'dot-pot'], ['squid', 'cmSquid', 'Squid Game', 'squid-game'],
-  ['score', 'cmScore', 'Scoring', 'scoring'], ['text', 'cmText', 'Constitution', 'constitution'], ['ai', 'cmAi', 'Football Gods', 'football-gods'],
-  ['dues', 'cmDues', 'Dues Calculator', 'dues'],
+  ['score', 'cmScore', 'Scoring', 'scoring'], ['text', 'cmText', 'Constitution', 'constitution'], ['ai', 'cmAi', 'FB Gods', 'football-gods'],
+  ['dues', 'cmDues', 'Dues Calc', 'dues'],
 ];
 let CUR = (() => { try { return localStorage.getItem('cm-tile') || null; } catch { return null; } })();
 if (location.hash === '#analytics') CUR = 'an';

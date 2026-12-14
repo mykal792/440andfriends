@@ -431,7 +431,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
   `#commish` opens it; `/commish/` just forwards there; no Commissioner item in the avatar menu). `src/lib/commish.js` +
-  `src/styles/commish.css`. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles; Analytics has a
+  `src/styles/commish.css`. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles, one-line labels: FB Gods, Dues Calc; Analytics has a
   stand-in icon until the owner draws one), 4 across; a tap opens that ONE section under the grid (tile keeps a charcoal edge; localStorage
   `cm-tile`; the section's title row has a close X). Squid Game's tile shows a count when picks/ties need him. Sections:
   Dot Pot fixes: step through settled weeks (ledger fetched fresh from raw GitHub, build copy as fallback), a white row per position;
