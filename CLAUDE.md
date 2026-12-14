@@ -709,7 +709,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
   turns into that year's gold cup in the same spot (load2), with no pop-up. Only 2024 has big-trophy art so far.
   Built shelves (owner, Dec 2026): a shelf opens BUILT, the way the owner drew it (440-data shelf-kit/built/<key>.json; `fromBuilt`
-  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). View first: no tray; "Edit shelf"
+  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). Built so far: schilling, gangus. Size variants: a kit item with `of` + `scale` is filled in from that piece at load (w/h/base/foot/top/mouth/dip scaled; its own tray tile). View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
   (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only.
