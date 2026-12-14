@@ -1,5 +1,5 @@
 // /poker/?demo: a made-up hand so the table can be seen without logging in (and before migration 048
-// runs). ?demo = your turn on the flop, ?demo=raise = the raise panel open, ?demo=done = a showdown,
+// runs). ?demo = your turn on the flop, ?demo=raise = the raise panel open, ?demo=done = a showdown (done4 = four hands shown),
 // ?demo=watch = not sitting, ?demo=setup / ?demo=wait = an empty table / sitting alone, ?demo=bank = the banker's view of the bank, ?demo=omaha / ?demo=draw = the other games (draw = your turn to throw away). Nothing here talks to the database.
 export const ME = 'schilling';
 export const NAMES = {};
@@ -55,6 +55,14 @@ function state0(kind) {
         : p.key === 'hayden' ? { ...p, bet: 0, total: 80, folded: true, last: 'fold' }
         : p.key === 'schilling' ? { ...p, bet: 0, total: 310, last: 'raise to 230', won: 640, hand: 'Two pair, kings and queens' } : { ...p, bet: 0 }) };
     seats.find((s) => s.key === 'schilling').stack = 1260;
+  }
+  if (kind === 'done4') {   // a four-way showdown, to see the result box full
+    hand = { ...hand, street: 'done', to_act: null, deadline: new Date(now.getTime() + 5000).toISOString(), board: ['Kh', '9d', '4c', 'Qd', '2s'],
+      result: { pot: 1240, showdown: true, winners: [{ seat: 5, key: 'schilling', amt: 1240, hand: 'Two pair, kings and queens' }] },
+      players: hand.players.map((p) => p.key === 'greg' ? { ...p, bet: 0, total: 310, last: 'call 230', cards: ['Ad', 'Kd'], hand: 'Pair of kings' }
+        : p.key === 'hayden' ? { ...p, bet: 0, total: 310, last: 'call 230', cards: ['7c', '6c'], hand: 'King high' }
+        : p.key === 'coyne' ? { ...p, bet: 0, total: 310, folded: false, last: 'call 230', cards: ['9h', '8c'], hand: 'Pair of 9s' }
+        : p.key === 'schilling' ? { ...p, bet: 0, total: 310, last: 'raise to 230', won: 1240, hand: 'Two pair, kings and queens' } : { ...p, bet: 0 }) };
   }
   const night = new Date(now.getTime() - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const money = MONEY.map(([key, i, o]) => ({ key, night, in: i, out: o })).concat(MONEY.map(([key, i, o]) => ({ key, night: '2026-12-05', in: i, out: Math.max(0, i * 2 - o) })));

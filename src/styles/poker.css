@@ -752,3 +752,49 @@ html[data-theme=dark] .pk .pk-cls.q .pk-lk{color:var(--mute)}
 @media (hover:hover){html[data-theme=dark] .pk .pk-cls.q .pk-lk:hover{color:#fff}}
 .pk .pk-lp .pk-rs{font-size:12px;margin-left:2px;color:var(--mute);font-weight:400}
 @media (hover:hover){.pk .pk-lp .pk-rs:hover{color:inherit}}
+/* result box type (owner, Dec 2026): the hand name sits under "You win $X" in smaller Madefor caps and may wrap,
+   so it never runs into the cards; the cards that made the hand are lit (mint ring, lifted), the rest fade */
+#pkSd .pk-sdn i,#pkSd .pk-pw i{font:600 11px/1.25 var(--M);font-style:normal;letter-spacing:.06em;text-transform:uppercase;white-space:normal}
+#pkSd .pk-sdn{gap:4px}
+#pkSd .pk-c.hit{box-shadow:0 0 0 2px var(--mint),0 4px 10px rgba(0,0,0,.35);transform:translateY(-3px)}
+#pkSd .pk-c.dim{opacity:.45}
+#pkSd .pk-sdb{padding-top:6px}
+@media (max-width:600px){#pkSd .pk-sdn i,#pkSd .pk-pw i{font-size:9.5px}#pkSd .pk-c.hit{transform:translateY(-2px)}}
+/* with 3+ hands shown the box would outgrow the felt: everyone who didn't win gets a short row */
+#pkSd .pk-sdr:not(.w){padding-top:3px;padding-bottom:3px}
+#pkSd .pk-sdr:not(.w) .pk-ff{width:26px;height:26px;box-shadow:0 0 0 1.5px #fff}
+#pkSd .pk-sdr:not(.w) .pk-c.sd{--w:28px}
+#pkSd .pk-sdr:not(.w) .pk-sdn b{font-size:13px}
+#pkSd .pk-sdr:not(.w) .pk-sdn{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
+@media (max-width:600px){
+  #pkSd .pk-sdr:not(.w) .pk-ff{width:20px;height:20px}
+  #pkSd .pk-sdr:not(.w) .pk-c.sd{--w:21px}
+  #pkSd .pk-sdr:not(.w) .pk-sdn b{font-size:10.5px}
+  #pkSd .pk-sdr:not(.w) .pk-sdn{gap:2px 6px}
+}
+/* seeing a hand again: the box opened by hand has a Hand N header with ◀ ▶, and stays until tapped */
+.pk-sdh{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;gap:8px;padding:0 0 8px;border-bottom:1px solid #4a4a4a;margin-bottom:2px}
+.pk-sdh span{font:400 13px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;text-align:center;color:#fff}
+.pk .pk-sdx{width:32px;height:32px;border-radius:50%;border:0;background:#4a4a4a;color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.pk .pk-sdx:disabled{opacity:.3;cursor:default}
+@media (hover:hover){.pk .pk-sdx:not(:disabled):hover{background:var(--mint);color:#333}}
+.pk-sdt{font:600 10px/1 var(--M);letter-spacing:.08em;text-transform:uppercase;color:#8a8a87;text-align:center;padding-top:6px}
+.pk-fl[data-hid]{cursor:pointer}
+/* Hand history under the bar */
+.pk-hist{margin-top:36px}
+.pk-hist .pk-hk{font-size:13px;color:var(--mute)}
+.pk .pk-hr{display:grid;grid-template-columns:34px 30px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid #333;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.pk .pk-hr:first-child{border-top:0}
+.pk-hno{width:30px;height:30px;border-radius:50%;background:#333;color:#fff;display:grid;place-items:center;font:400 12px/1 var(--R);letter-spacing:.02em}
+.pk-hr .pk-ff{width:30px;height:30px}
+.pk-hw{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pk-hw b{font:400 14px/1.1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-hw i{font:600 11px/1.2 var(--M);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#8a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-hr.me .pk-hw b{color:var(--mint)}
+.pk-hgo{font-size:22px;color:#6f6f6c;text-align:center}
+@media (hover:hover){.pk .pk-hr:hover .pk-hno{background:var(--mint);color:#333}.pk .pk-hr:hover .pk-hgo{color:#fff}}
+.pk .pk-hall{display:block;margin:12px auto 0;background:none;border:2px solid #4a4a4a;color:#fff;border-radius:999px;padding:8px 18px 7px;font:400 12px/1 var(--R);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+@media (hover:hover){.pk .pk-hall:hover{background:var(--mint);border-color:var(--mint);color:#333}}
+.pk[data-view=lobby] .pk-hist,.pk[data-view=setup] .pk-hist{display:none}
+@media (max-width:600px){.pk-hist .pk-hk{display:none}.pk .pk-hr{grid-template-columns:30px 26px minmax(0,1fr) 16px;gap:10px}.pk-hno,.pk-hr .pk-ff{width:26px;height:26px}.pk-hno{font-size:11px}.pk-hw b{font-size:12.5px}.pk-hw i{font-size:9.5px}}
+.pk-hist h2{font-family:var(--R);font-size:18px;font-weight:400;text-transform:uppercase;letter-spacing:.04em;margin:0}

@@ -7,6 +7,7 @@
 // poker_tick(tid) and the first call does the work. Realtime on poker_tables (ver) reloads.
 // /poker/?demo draws a made-up hand with no log in (screenshots, a look before the database is set up).
 // /poker/?practice = you against computer players (poker-practice.js): the same table, run in this browser, play chips, no bank.
+import { madeCards } from './poker-hand.js';
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
@@ -465,14 +466,18 @@ function said(key, last, amt) {
   if (m) { const v = { call: you ? 'call' : 'calls', bet: you ? 'bet' : 'bets', 'raise to': you ? 'raise to' : 'raises to' }[m[1]]; return `${v} ${usd(+m[2])}`; }
   return null;   // blinds: the SB / BB tags say it
 }
-function feedAdd(key, text, cls = '') {
-  FEED.unshift({ key, text, cls, at: Date.now() });
+function feedAdd(key, text, cls = '', hid = null) {
+  FEED.unshift({ key, text, cls, hid, at: Date.now() });
   FEED.length = Math.min(FEED.length, 3);
   drawFeed();
 }
 function drawFeed() {
   const el = $('#pkFeed'); if (!el) return;
-  el.innerHTML = FEED.map((f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}">${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`).join('');
+  if (!el.dataset.tap) {   // tapping a "wins" line opens that hand's result box again
+    el.dataset.tap = 1;
+    el.addEventListener('click', (e) => { const l = e.target.closest('[data-hid]'); if (!l) return; const i = RES.findIndex((r) => String(r.id) === l.dataset.hid); if (i >= 0) showRes(i); });
+  }
+  el.innerHTML = FEED.map((f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}"${f.hid != null ? ` data-hid="${esc(String(f.hid))}" role="button" tabindex="0"` : ''}>${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`).join('');
 }
 function announce(a, b) {
   const h = b?.hand, ah = a?.hand;
@@ -530,29 +535,91 @@ function finish(h, st, pop = true) {
   // a showdown lays every hand that was shown face up, big, winners first (owner: "I want to see the cards themselves")
   const shown = h.result?.showdown ? h.players.filter((p) => !p.folded && p.cards?.length) : [];
   const won = (k) => ws.filter((w) => w.key === k).reduce((x, w) => x + w.amt, 0);
+  // the cards that made each winner's hand light up (owner); the board lights the first winner's
+  const game = h.game || st?.table?.game;
+  const made = (p) => { try { return new Set(madeCards(game, p.cards || [], h.board || [])); } catch (e) { return new Set(); } };
+  const hitOf = new Map(shown.filter((p) => won(p.key)).map((p) => [p.key, made(p)]));
+  const firstHit = shown.length ? hitOf.get([...shown].sort((a, b) => won(b.key) - won(a.key))[0].key) : null;
+  const sdCard = (c, set, cls) => card(c, cls + (set && set.size ? (set.has(c) ? ' hit' : ' dim') : ''));
   const lines = shown.length
     ? shown.sort((a, b) => won(b.key) - won(a.key)).map((p) => { const amt = won(p.key); return `<div class="pk-sdr ${amt ? 'w' : ''} ${p.key === ME ? 'me' : ''}">
         <span class="pk-ff">${face(p.key)}</span>
         <span class="pk-sdn"><b>${amt ? `${p.key === ME ? 'You win' : esc(nm(p.key)) + ' wins'} ${usd(amt)}` : esc(nmYou(p.key))}</b><i>${esc(p.hand || '')}</i></span>
-        <span class="pk-sdc">${p.cards.map((c) => card(c, 'sd')).join('')}</span></div>`; }).join('')
+        <span class="pk-sdc">${p.cards.map((c) => sdCard(c, hitOf.get(p.key), 'sd')).join('')}</span></div>`; }).join('')
     : ws.map((w) => `<div class="pk-pw ${w.key === ME ? 'me' : ''}"><span class="pk-ff">${face(w.key)}</span><span><b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<i>${esc(w.hand)}</i>` : h.result.showdown ? '' : '<i>Everyone else folded</i>'}</span></div>`).join('');
   // only a loss needs its own line: a win is already in the winner's row
   const you = mine && mine.total > 0 && net < 0 && !iWon ? `<div class="pk-pn down">You lost ${usd(-net)} this hand</div>` : '';
   // the board as it ended, small, over the shown hands (draw has none)
-  const bd = shown.length && (h.board || []).length && (h.game || st?.table?.game) !== 'draw'
-    ? `<div class="pk-sdb">${h.board.map((c) => card(c, 'sdb')).join('')}</div>` : '';
+  const bd = shown.length && (h.board || []).length && game !== 'draw'
+    ? `<div class="pk-sdb">${h.board.map((c) => sdCard(c, firstHit, 'sdb')).join('')}</div>` : '';
   // ONE result box, in the middle of the felt (owner, Dec 2026: two boxes under the table piled up on the feed);
   // it closes when the next hand is dealt (closeResult in announce) or after its time, tap closes it sooner
-  ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win'));
+  // kept so it can be opened again (owner: easy to miss on a phone): the last 40 hands, newest first
+  const w0 = ws[0];
+  const win = { key: w0.key, me: iWon, line: (ws.length > 1 ? 'Split · ' : '') + (w0.key === ME ? 'You win ' : nm(w0.key) + ' wins ') + usd(w0.amt), hand: w0.hand || (h.result.showdown ? '' : 'Everyone else folded') };
+  RES.unshift({ id: h.id, n: h.n, win, cls: (iWon ? ' won' : '') + (shown.length ? ' sd' : ''), html: bd + lines + you });
+  RES.length = Math.min(RES.length, 40);
+  ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win', h.id));
+  drawLastBtn();
   if (!pop) return;
-  const box = $('#pkSd') || (() => { const d = document.createElement('div'); d.id = 'pkSd'; d.setAttribute('role', 'status'); d.addEventListener('click', () => d.classList.remove('on')); return d; })();
-  if (box.parentNode !== stage) stage.appendChild(box);
+  showRes(0, shown.length ? 6600 : 3600);
+}
+// the result box: auto = closes after ms; opened again by hand = stays until tapped, ◀ ▶ step through the last hands
+const RES = [];
+let RESI = 0;
+function resBox() {
+  let d = $('#pkSd');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'pkSd'; d.setAttribute('role', 'status');
+    d.addEventListener('click', (e) => {
+      const st = e.target.closest('[data-rs]');
+      if (st) { e.stopPropagation(); if (!st.disabled) showRes(RESI + (+st.dataset.rs)); return; }
+      d.classList.remove('on');
+    });
+  }
+  if (d.parentNode !== stage) stage.appendChild(d);
+  return d;
+}
+function showRes(i, ms) {
+  const r = RES[i]; if (!r) return;
+  RESI = i;
+  const box = resBox();
   $('#pkRes')?.classList.remove('on');
-  box.className = 'pk-pop on' + (iWon ? ' won' : '') + (shown.length ? ' sd' : '');
-  box.innerHTML = bd + lines + you;
-  const ms = shown.length ? 6600 : 3600;
-  clearTimeout(popT); popUntil = Date.now() + ms;
-  popT = setTimeout(() => box.classList.remove('on'), ms);
+  // older hands are further along the list, so ◀ (older) = +1
+  const nav = ms ? '' : `<div class="pk-sdh"><button type="button" class="pk-sdx" data-rs="1" aria-label="Older hand" ${i >= RES.length - 1 ? 'disabled' : ''}>◀</button>
+    <span>${r.n ? 'Hand ' + r.n : 'Last hand'}${i ? '' : ' · latest'}</span><button type="button" class="pk-sdx" data-rs="-1" aria-label="Newer hand" ${i ? '' : 'disabled'}>▶</button></div>`;
+  box.className = 'pk-pop on' + r.cls + (ms ? '' : ' hold');
+  box.innerHTML = nav + r.html + (ms ? '' : '<div class="pk-sdt">Tap to close</div>');
+  clearTimeout(popT);
+  if (ms) { popUntil = Date.now() + ms; popT = setTimeout(() => box.classList.remove('on'), ms); }
+}
+// Hand history (owner, Dec 2026): every hand that ended while this page was open, newest first, under the bar;
+// tap one and its result box comes back on the felt. 5 show, Show all opens the rest.
+let HIST_ALL = false;
+function drawLastBtn() {
+  const el = $('#pkHist'); if (!el) return;
+  el.hidden = !RES.length;
+  if (!RES.length) { el.innerHTML = ''; return; }
+  if (!el.dataset.tap) {
+    el.dataset.tap = 1;
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-hall]')) { HIST_ALL = !HIST_ALL; drawLastBtn(); return; }
+      const r = e.target.closest('[data-hi]'); if (!r) return;
+      showRes(+r.dataset.hi);
+      // bring the box to the middle of what's visible under the pinned header
+      const bx = $('#pkSd').getBoundingClientRect(), hdr = document.querySelector('header')?.getBoundingClientRect().bottom || 0;
+      const pinned = Math.max(hdr, ...[...document.querySelectorAll('.s4-sub')].map((x) => x.getBoundingClientRect().bottom));
+      window.scrollBy({ top: (bx.top + bx.height / 2) - (pinned + (innerHeight - pinned) / 2), behavior: 'smooth' });
+    });
+  }
+  const rows = (HIST_ALL ? RES : RES.slice(0, 5)).map((r, i) => {
+    const w = r.win || {};
+    return `<button type="button" class="pk-hr ${w.me ? 'me' : ''}" data-hi="${i}"><span class="pk-hno">${r.n || '–'}</span>
+      <span class="pk-ff">${w.key ? face(w.key) : ''}</span><span class="pk-hw"><b>${esc(w.line || '')}</b><i>${esc(w.hand || '')}</i></span>
+      <span class="pk-hgo" aria-hidden="true">›</span></button>`;
+  }).join('');
+  el.innerHTML = `<div class="pk-lh"><h2>Hand history</h2><span class="pk-hk">Tap a hand to see it</span></div>
+    <div class="pk-lt pk-hl">${rows}</div>${RES.length > 5 ? `<button type="button" class="pk-hall" data-hall>${HIST_ALL ? 'Show less' : `Show all ${RES.length}`}</button>` : ''}`;
 }
 
 // what changed since the last load, as table sounds

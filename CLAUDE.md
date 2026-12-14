@@ -817,6 +817,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Hand result (owner, Dec 2026: two boxes under the table piled up): ONE charcoal box in the middle of the felt (`#pkSd`, finish()):
   a showdown shows the final board on top, then every shown hand (winners first, face + "X wins $Y" + hand name + the cards); a fold win
   is one row. "You lost $X" only when you lost. It closes when the next hand is dealt (`closeResult` in announce), after 6.6 s / 3.6 s, or on a tap. #pkRes is no longer used.
+  Hand names in the box are small Madefor caps (they wrap, never run into the cards); the cards that made the winner's hand are lit
+  (mint ring, lifted; the rest fade; `src/lib/poker-hand.js` madeCards = the pairs/trips/quads, or all five for straights/flushes/boats);
+  players who didn't win get short rows so a 4-way showdown still fits the felt (`?demo=done4`).
+  Hand history (owner): `#pkHist` under the bar lists every hand that ended while the page was open (RES, last 40, newest first, 5 + Show all);
+  tapping a row, or a "wins" line in the move feed, opens that hand's box again (`showRes`), held until tapped, with ◀ ▶ through the
+  other hands. Not stored in the database (a reload starts it empty).
   Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
   builds a fresh audio context (iOS left the old one dead until a refresh).
   Bank fix (migration 054): Supabase refuses an UPDATE with no WHERE from the site ("UPDATE requires a WHERE clause"); every ver bump
