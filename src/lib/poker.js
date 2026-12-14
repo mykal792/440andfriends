@@ -447,7 +447,7 @@ function said(key, last, amt) {
 }
 function feedAdd(key, text, cls = '') {
   FEED.unshift({ key, text, cls, at: Date.now() });
-  FEED.length = Math.min(FEED.length, 2);
+  FEED.length = Math.min(FEED.length, 3);
   drawFeed();
 }
 function drawFeed() {

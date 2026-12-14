@@ -782,7 +782,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dark room (owner, Dec 2026): the poker page is dark (`<Base theme="dark">` + `src/styles/dark.css` = the site's shared dark chrome,
   made from squid.css with mint for pink; meant for more pages once the owner's dark menu icons come in). Poker's own dark rules sit at
   the end of poker.css (`html[data-theme=dark] .pk ...`): #191919 page, #262626 panels, #2b2b2b bar + rail, white seat plates with
-  charcoal text. The move feed under the table is two lines (FEED max 2). Button text centered with pill-check (phones: 2px top pad in the bar).
+  charcoal text. The move feed under the table is three lines (FEED max 3; owner put the room back: it matters, things move fast). Button text centered with pill-check (phones: 2px top pad in the bar).
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.

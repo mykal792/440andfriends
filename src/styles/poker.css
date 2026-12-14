@@ -392,7 +392,7 @@
 @media (max-width:600px){.pk-pre{gap:6px}.pk .pk-ctl .pk-pre .pk-chip{font-size:10px;letter-spacing:.05em;padding:1px 4px 0;height:30px;display:grid;place-items:center}}
 
 /* ---- what just happened: the feed under the table + the hand's result pop (poker.js announce) ---- */
-.pk-feed{height:58px;margin:-10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
+.pk-feed{height:84px;margin:-6px 0 14px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
 .pk-fl{display:flex;align-items:center;gap:8px;font:400 12px/1.2 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#8a8a87;white-space:nowrap;max-width:100%}
 .pk-fl b{font-weight:400;color:inherit}
 .pk-fl>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -424,7 +424,7 @@
 .pk-pn{font:400 13px/1.2 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#bababa;border-top:1px solid #4a4a4a;padding-top:7px;align-self:stretch;text-align:center}
 .pk-pn.up{color:var(--mint)}.pk-pn.down{color:#ff697b}
 @media (max-width:600px){
-  .pk-feed{height:50px;margin:-8px 0 8px}
+  .pk-feed{height:72px;margin:-4px 0 10px}
   .pk-fl{font-size:10.5px}.pk-fl.new{font-size:13.5px}.pk-fl.new .pk-ff{width:24px;height:24px}
   .pk-pop{padding:9px 12px 8px;border-radius:14px;max-width:76%}
   .pk-pw b{white-space:normal}
