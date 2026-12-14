@@ -679,7 +679,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   'squid' winner) and each rivalry trophy (winner of the pair's last Rivalry Week game, rivalries.json + matchups.json; built in
   shelf-lab.astro, `data-rivals`). Art until shelf-size pieces come: the Rivalry page's rivalry/trophies/<key>-cup.svg at RV_H 90 units
   (a kit item `rival-<key>` wins). Losing it takes it off his shelf; taking it pops up for the new holder (seen id = id@year, so a
-  win-back pops again). Wall pieces (the belt) auto-place on the first open wall spot.
+  win-back pops again). Wall pieces (the belt) auto-place on the first open wall spot. Keeping one pops up too (owner): a third award value
+  `kept` (same holder as the year before) gives "You held the Hate Trophy" / "Still the champ"; if it's already on his shelf the pop-up
+  has one "Nice" button, else Place on shelf / Later.
+  Big black league trophy (owner): only the CURRENT champion (latest 1st-place year, CHAMP_YEAR) gets it (kit champ-trophy-<year>, else a
+  blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
+  turns into that year's gold cup in the same spot (load2), with no pop-up. Only 2024 has big-trophy art so far.
   Coming (owner): "Build it for me" or start blank on first open, from the owner's per-member artboards (one file, one artboard per
   member on the blank shelf: layer "case", a layer per shelf named by type, every item a layer named by piece; same name = same piece;
   all pieces shared by everyone, only trophies + medals are earned-only). The owner is also resending the items at the right scale.

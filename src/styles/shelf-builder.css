@@ -157,3 +157,4 @@
 .sk-svg .sk-new{animation:sk-land .6s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:50% 100%}
 @keyframes sk-land{0%{transform:scale(1.35);opacity:.3}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sk-earn.in .rays,.sk-earn.in .glow,.sk-earn.in .spark{animation:none}.sk-earn.in .pc{animation:none;transform:none;opacity:1}}
+.sk-earn-b.one{grid-template-columns:1fr}

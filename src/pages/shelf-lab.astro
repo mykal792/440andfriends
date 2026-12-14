@@ -24,17 +24,19 @@ for (const [y, pos] of Object.entries(medals.seasons || {})) for (const [p, m] o
 // Traveling trophies (owner: they change hands): only the CURRENT holder has them. The Squid Game belt = the latest
 // season's Squid winner (past-bank 'squid' rows); a rivalry trophy = whoever won the last Rivalry Week game of that pair
 // (440-data rivalry/rivalries.json + history/matchups.json, same rule as the profile's RIVALRY drawer).
-const sq = Object.entries(pastBank).flatMap(([k, yrs]) => Object.entries(yrs).filter(([, s]) => (s.list || []).some((e) => e.t === 'squid')).map(([y]) => [k, +y])).sort((a, b) => b[1] - a[1])[0];
-if (sq) add(sq[0], ['squid', sq[1]]);
+// A third value = 1 when he already held it the year before (he kept it: "You held on to the belt").
+const sqs = Object.entries(pastBank).flatMap(([k, yrs]) => Object.entries(yrs).filter(([, s]) => (s.list || []).some((e) => e.t === 'squid')).map(([y]) => [k, +y])).sort((a, b) => b[1] - a[1]);
+if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], sqs[1]?.[0] === sqs[0][0] ? 1 : 0]);
 const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const rivals = (await getJ(D + 'rivalry/rivalries.json')) || (await getJ('https://raw.githubusercontent.com/mykal792/440-data/main/docs/rivalry/rivalries.json'));
 const rivalList = [];
 for (const r of rivals?.rivalries || []) {
   const [m1, m2] = r.members;
-  const g = (matchups.games || []).filter((x) => x.season >= rivals.start && x.week === rivals.week && [x.a.manager, x.b.manager].sort().join() === [m1, m2].sort().join() && x.winner_manager)
-    .sort((x, y) => x.season - y.season).pop();
+  const gs = (matchups.games || []).filter((x) => x.season >= rivals.start && x.week === rivals.week && [x.a.manager, x.b.manager].sort().join() === [m1, m2].sort().join() && x.winner_manager)
+    .sort((x, y) => x.season - y.season);
+  const g = gs[gs.length - 1], before = gs[gs.length - 2];
   rivalList.push({ key: r.key, trophy: r.trophy, name: r.name });
-  if (g) add(g.winner_manager, ['rv:' + r.key, g.season]);
+  if (g) add(g.winner_manager, ['rv:' + r.key, g.season, before?.winner_manager === g.winner_manager ? 1 : 0]);
 }
 for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the league (no profile)
 ---
