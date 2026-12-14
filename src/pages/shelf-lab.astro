@@ -41,7 +41,7 @@ for (const r of rivals?.rivalries || []) {
 for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the league (no profile)
 ---
 <Base title="Shelf lab">
-  <div class="sk" id="sk" data-kit={DATA_URL + 'shelf-kit/'} data-awards={JSON.stringify(awards)} data-rivals={JSON.stringify(rivalList)}>
+  <div class="sk" id="sk" data-mode="view" data-kit={DATA_URL + 'shelf-kit/'} data-awards={JSON.stringify(awards)} data-rivals={JSON.stringify(rivalList)}>
     <div class="sk-top">
       <div>
         <h1 class="sk-d sk-h">Shelf lab</h1>
@@ -50,8 +50,9 @@ for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the le
       <div class="sk-ctl">
         <label class="sk-who"><span class="sk-d">Shelf of</span><select id="skWho"></select></label>
         <button class="sk-sw" id="skLights" role="switch" aria-checked="true"><span class="sk-sw-t"><i></i></span><span class="sk-d">Lights</span></button>
+        <button class="sk-btn sk-d" id="skEdit">Edit shelf</button>
         <button class="sk-btn ghost sk-d" id="skUndo" disabled>Undo</button>
-        <button class="sk-btn ghost sk-d" id="skReset">Reset</button>
+        <button class="sk-btn ghost sk-d" id="skReset">Back to the original</button>
         <button class="sk-btn ghost sk-d" id="skWin">Test a win</button>
       </div>
     </div>

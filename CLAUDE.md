@@ -688,9 +688,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Big black league trophy (owner): only the CURRENT champion (latest 1st-place year, CHAMP_YEAR) gets it (kit champ-trophy-<year>, else a
   blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
   turns into that year's gold cup in the same spot (load2), with no pop-up. Only 2024 has big-trophy art so far.
-  Coming (owner): "Build it for me" or start blank on first open, from the owner's per-member artboards (one file, one artboard per
-  member on the blank shelf: layer "case", a layer per shelf named by type, every item a layer named by piece; same name = same piece;
-  all pieces shared by everyone, only trophies + medals are earned-only). The owner is also resending the items at the right scale.
+  Built shelves (owner, Dec 2026): a shelf opens BUILT, the way the owner drew it (440-data shelf-kit/built/<key>.json; `fromBuilt`
+  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). View first: no tray; "Edit shelf"
+  brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
+  Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
+  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only.
+  Background spots (kit case.bg: side shelves + upper cabinets) take shelf pieces there, drawn darker (.sk-bg filter) and, in the
+  cabinets, under the glass + door frames (kit case/glass.svg). The wall light switch (kit case.switch) flips every light. Lights flicker
+  on (owner): on open and when the switch turns them on, the room starts dim, the lights catch 2-3 times out of step top to bottom, then
+  warm to full (svg.sk-boot, .sk-on, .sk-veil; a faint tick; reduced motion = fade). A built shelf starts with the side lights on.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

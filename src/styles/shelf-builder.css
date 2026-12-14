@@ -158,3 +158,22 @@
 @keyframes sk-land{0%{transform:scale(1.35);opacity:.3}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sk-earn.in .rays,.sk-earn.in .glow,.sk-earn.in .spark{animation:none}.sk-earn.in .pc{animation:none;transform:none;opacity:1}}
 .sk-earn-b.one{grid-template-columns:1fr}
+/* background pieces (side shelves, behind the cabinet glass): sunk into the room's dark, darker still with the side lights off */
+.sk-svg .sk-bg{filter:brightness(.62) saturate(.8);transition:filter .5s}
+.sk-svg .sk-bg.off{filter:brightness(.3) saturate(.6)}
+/* view first: the tray, Undo and Back to the original only while editing */
+.sk[data-mode=view] .sk-tray,.sk[data-mode=view] #skUndo,.sk[data-mode=view] #skReset{display:none}
+.sk[data-mode=view] .sk-main{grid-template-columns:auto;justify-content:center}
+@media (min-width:700px) and (max-width:1099px){.sk[data-mode=view] .sk-main{justify-content:center}.sk[data-mode=view] .sk-stage{justify-self:center}}
+/* lights flicker on: dim room, two or three catches, then a soft glow warming to full (svg.sk-boot, ~2.6s) */
+.sk-veil{fill:#0d0b09;opacity:0}
+.sk-boot .sk-veil{animation:sk-veil 2.6s ease-out both}
+.sk-boot .sk-on{animation:sk-flick 2.4s linear both;animation-delay:var(--d,0ms)}
+.sk-boot .sk-bg{animation:sk-veilbg 2.6s ease-out both}
+@keyframes sk-veil{0%,20%{opacity:.55}45%{opacity:.4}100%{opacity:0}}
+@keyframes sk-flick{0%,14%{opacity:0}15%{opacity:.7}17%{opacity:.05}22%{opacity:.85}24%{opacity:0}31%{opacity:.55}33%{opacity:.1}38%{opacity:.3}60%{opacity:.6}100%{opacity:1}}
+@keyframes sk-veilbg{0%,20%{opacity:.5}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sk-boot .sk-on{animation:sk-fade .6s ease-out both}.sk-boot .sk-veil{animation:sk-fadev .6s ease-out both}.sk-boot .sk-bg{animation:none}}
+@keyframes sk-fade{from{opacity:0}to{opacity:1}}
+@keyframes sk-fadev{from{opacity:.45}to{opacity:0}}
+@media (min-width:700px) and (max-width:1099px){.sk-ctl{flex-wrap:wrap;row-gap:10px}}
