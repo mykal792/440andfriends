@@ -36,6 +36,7 @@ const stage = $('skStage'), tray = $('skTray'), tiles = $('skTiles'), subs = $('
 
 let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, drag = null, tab = 'trophy', sub = 'all', who = null, MINE = [];
 const AW = JSON.parse(root.dataset.awards || '{}');
+const RIVALS = JSON.parse(root.dataset.rivals || '[]');
 const ITEM = {};
 const el = (tag, at = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const k in at) if (at[k] != null) e.setAttribute(k, at[k]); kids.forEach((c) => e.appendChild(c)); return e; };
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -49,9 +50,11 @@ async function load() {
   kit = await fetch(KIT + 'kit.json', { cache: 'no-cache' }).then((r) => r.json());
   IN = kit.case.inside; R = kit.rules;
   kit.items.forEach((it) => { ITEM[it.id] = it; });
+  await rivalItems();
   const parts = { back: kit.case.back, front: kit.case.front, 'crown-shadow': kit.case.fixed.shadow, 'crown-on': kit.case.fixed.lightOn, 'crown-off': kit.case.fixed.lightOff };
   for (const t in kit.shelves) for (const p of ['shelf', 'shadow', 'lightOn', 'lightOff']) parts[t + '-' + p] = kit.shelves[t][p];
   kit.items.forEach((it) => { parts['i-' + it.id] = it; });
+  RV.forEach((it) => { parts['i-' + it.id] = it; });
   const texts = await Promise.all(Object.entries(parts).map(([k, p]) => fetch(KIT + p.file).then((r) => r.text()).then((t) => [k, prefix(t, k)])));
   const box = kit.case.box;
   svg = el('svg', { class: 'sk-svg', 'aria-label': 'Trophy shelf', role: 'img' });
@@ -92,11 +95,29 @@ async function load() {
   pickWho();
   render(); drawTray(); wire();
 }
+// ---------- traveling trophies: the Squid Game belt (kit 'squid-belt') + each rivalry's trophy ----------
+// The rivalry trophies use the Rivalry page's cup art (440-data rivalry/trophies/<key>-cup.svg) at RV_H units tall until the
+// owner sends shelf-size pieces (a kit item 'rival-<key>' wins when there is one).
+const RV = [], RV_H = 90;
+async function rivalItems() {
+  await Promise.all(RIVALS.map(async (r) => {
+    if (ITEM['rival-' + r.key]) return;
+    const file = '../rivalry/trophies/' + r.key + '-cup.svg';
+    const t = await fetch(KIT + file).then((x) => (x.ok ? x.text() : '')).catch(() => '');
+    const vb = (t.match(/viewBox="([^"]+)"/) || [])[1]?.split(/[\s,]+/).map(Number); if (!vb) return;
+    const k = RV_H / vb[3], w = +(vb[2] * k).toFixed(2);
+    const it = { id: 'rival-' + r.key, file, w, h: RV_H, name: r.trophy, kind: 'shelf', cat: 'trophy', base: 0, foot: [w * 0.15, w * 0.85], rival: r };
+    RV.push(it); ITEM[it.id] = it;
+  }));
+}
+
 // ---------- earned trophies + medals ----------
 const BLANK = { '1st': 'trophy-gold', '2nd': 'trophy-silver', '3rd': 'trophy-bronze', dk: 'dk-trophy', QB: 'medal-qb', RB: 'medal-rb', WR: 'medal-wr', TE: 'medal-te' };
 const NAME = { '1st': 'Gold trophy', '2nd': 'Silver trophy', '3rd': 'Bronze trophy', dk: 'DraftKings trophy', QB: 'QB medal', RB: 'RB medal', WR: 'WR medal', TE: 'TE medal' };   // the kit's own names
 // the piece for one award: the kit's own dated art (the 2024 title = the big league trophy), else the blank + its year
 function award([k, y]) {
+  if (k === 'squid') return ITEM['squid-belt'] ? { ...ITEM['squid-belt'], year: undefined, held: y } : null;
+  if (k.startsWith('rv:')) { const it = ITEM['rival-' + k.slice(3)]; return it ? { ...it, held: y } : null; }
   if (k === '1st' && ITEM['champ-trophy-' + y]) return ITEM['champ-trophy-' + y];
   const id = BLANK[k] + '-' + y; if (ITEM[id]) return ITEM[id];
   const b = ITEM[BLANK[k]]; if (!b) return null;
@@ -104,7 +125,8 @@ function award([k, y]) {
   return (ITEM[id] = it);
 }
 const ORDER = Object.keys(BLANK);
-const earned = (k) => (AW[k] || []).slice().sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]) || b[1] - a[1]).map(award).filter(Boolean);
+const rank = (a) => (a[0] === 'squid' ? ORDER.length : a[0].startsWith('rv:') ? ORDER.length + 1 : ORDER.indexOf(a[0]));
+const earned = (k) => (AW[k] || []).slice().sort((a, b) => rank(a) - rank(b) || b[1] - a[1]).map(award).filter(Boolean);
 const sym = (it) => 'i-' + (it.of || it.id);
 const yearOf = (it, p) => it.year || p?.label;
 // a tray / lift picture: the kit file, or for a made-up piece the blank's drawing with its year on it
@@ -143,16 +165,17 @@ function load2() {
 const seenKey = () => LS + '-seen:' + who;
 const getSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey()) || 'null'); } catch { return null; } };
 const setSeen = (a) => { try { localStorage.setItem(seenKey(), JSON.stringify(a)); } catch {} };
+const seenId = (it) => (it.held ? it.id + '@' + it.held : it.id);   // a traveling trophy is news each time he takes it
 const markSeen = (id) => { const a = getSeen() || []; if (!a.includes(id)) setSeen([...a, id]); };
 let earnQ = [];
 function newWins() {
   earnQ = []; earnEl?.remove(); earnEl = null;
   const seen = getSeen();
-  if (!seen) { setSeen(MINE.map((it) => it.id)); return; }   // first visit: what he already has isn't news
-  earnQ = MINE.filter((it) => !seen.includes(it.id)).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
+  if (!seen) { setSeen(MINE.map(seenId)); return; }   // first visit: what he already has isn't news
+  earnQ = MINE.filter((it) => !seen.includes(seenId(it))).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
   showWin();
 }
-const yearIn = (it) => +(it.year || (it.id.match(/(\d{4})$/) || [])[1] || 0);
+const yearIn = (it) => +(it.held || it.year || (it.id.match(/(\d{4})$/) || [])[1] || 0);
 const KIND = (it) => { const k = Object.keys(BLANK).find((x) => BLANK[x] === (it.of || it.id.replace(/-\d{4}$/, '')) ); return it.id.startsWith('champ-trophy') ? '1st' : k; };
 function winLine(it) {
   const y = yearIn(it), k = KIND(it);
@@ -160,6 +183,8 @@ function winLine(it) {
   if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
   if (k === '3rd') return ['Third place', `You took bronze in ${y}.`];
   if (k === 'dk') return ['DraftKings champ', `You won the ${y} DraftKings Challenge.`];
+  if (it.id === 'squid-belt') return ['The belt is yours', `You won the ${y} Squid Game. The belt goes on your shelf until someone takes it.`];
+  if (it.rival) return [it.rival.trophy, `You won ${it.rival.name} in ${y}. ${it.rival.trophy} is yours until next Rivalry Week.`];
   if (k) return ['New Big Dot', `Top ${k} of ${y}. Your Big Dot medal is in.`];
   return ['You earned it', it.name];
 }
@@ -175,7 +200,7 @@ function showWin() {
   requestAnimationFrame(() => earnEl?.classList.add('in'));
   fanfare();
   const done = (place) => {
-    markSeen(it.id);
+    markSeen(seenId(it));
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
     if (place) placeWin(it); else { tab = it.cat; drawTray(); say('It\'s waiting in your tray', 1800); }
     setTimeout(showWin, place ? 900 : 300);
@@ -190,7 +215,8 @@ function placeWin(it) {
   const p = { uid: 'new', id: it.id };
   const shelves = S.shelves.slice().sort((a, b) => a.top - b.top);
   let q = null;
-  if (it.kind === 'hang') for (const s of shelves) { const b = shelfBox(s); for (let x = Math.max(b.x0, IN.x0); !q && x <= Math.min(b.x1, IN.x1) - it.w; x += 3) { const t = itemAt(p, x, b.bottom - 2); if (t && t.on === s.sid) q = t; } if (q) break; }
+  if (it.kind === 'wall') for (let y = IN.top + 8; !q && y <= IN.bottom - it.h; y += 6) for (let x = IN.x0 + 4; !q && x <= IN.x1 - it.w; x += 6) q = itemAt(p, x, y);
+  else if (it.kind === 'hang') for (const s of shelves) { const b = shelfBox(s); for (let x = Math.max(b.x0, IN.x0); !q && x <= Math.min(b.x1, IN.x1) - it.w; x += 3) { const t = itemAt(p, x, b.bottom - 2); if (t && t.on === s.sid) q = t; } if (q) break; }
   else for (const f of [...shelves.map(shelfSurf), BASE()]) { for (let x = f.x0; !q && x <= f.x1 - it.w; x += 3) { const t = itemAt(p, x, f.y - it.h + (it.base || 0)); if (t && t.on === f.id) q = t; } if (q) break; }
   tab = it.cat; armed = null;
   if (!q) { drawTray(); say('No room on the shelf yet. It\'s waiting in your tray', 2600); return; }
