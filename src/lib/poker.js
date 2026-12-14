@@ -10,6 +10,7 @@
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
+import { chipOf, chipFace, chipStackN } from './card-chips.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -144,6 +145,14 @@ function card(c, cls = '') {
 const hand = () => S?.hand || null;
 const live = () => { const h = hand(); return h && h.street !== 'done' ? h : null; };
 const mySeat = () => S?.seats.find((s) => s.key === ME) || null;
+// ---- casino chips (owner Dec 2026): each member's striped chip color (card_chips, shared with blackjack) ----
+const CHIPS = (() => { try { return JSON.parse(root.dataset.chips || '[]'); } catch (e) { return []; } })();
+let CHIPC = {}, CPICK = false;
+const chipKeyOf = (k) => CHIPC[k] || (() => { try { if (k === ME && localStorage.getItem('bj-chip')) return localStorage.getItem('bj-chip'); } catch (e) {} return CHIPS[[...String(k)].reduce((a, c) => a + c.charCodeAt(0), 0) % (CHIPS.length || 1)]?.key; })();
+const chipFor = (k) => chipOf(CHIPS, chipKeyOf(k));
+// stack height grows with the bet in big blinds: 1 bb = 2 chips, 4 = 3, 9 = 5, 25+ = 8
+const chipsN = (amt) => { const bb = S?.table?.bb || 1; return amt > 0 ? Math.max(1, Math.min(8, Math.round(Math.sqrt(amt / bb) * 1.5))) : 0; };
+async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { data } = await sb.rpc('card_chips_all'); if (data) CHIPC = data; } catch (e) {} }
 // stay alive while you sit or talk (src/lib/song-player.js): other site pages open over the table, voice keeps running,
 // and a pill takes you back
 window.S4Keep = {
@@ -228,7 +237,7 @@ function draw() {
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
     const bp = pos(i, N, rot, geometry().bx);
     betEl.style.left = bp.x + '%'; betEl.style.top = bp.y + '%';
-    const bh = b ? `<i></i><span>${usd(b)}</span>` : '';
+    const bh = b ? `${chipStackN(chipFor(p.key), chipsN(b))}<span>${usd(b)}</span>` : '';
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
@@ -249,7 +258,9 @@ function draw() {
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
-  $('#pkPot').innerHTML = pot ? `Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
+  const potKeys = h && h.street !== 'done' ? (h.players || []).filter((x) => x.total - x.bet > 0).map((x) => x.key).slice(0, 5) : [];
+  const potHtml = pot ? `${potKeys.length ? `<span class="pk-potc">${potKeys.map((k) => chipStackN(chipFor(k), 2)).join('')}</span>` : ''}Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
+  if ($('#pkPot').dataset.h !== potHtml) { $('#pkPot').innerHTML = potHtml; $('#pkPot').dataset.h = potHtml; }
   $('#pkPot').hidden = false;
   drawBar();
   drawStakes();
@@ -487,9 +498,28 @@ function announce(a, b) {
   }
   if (h.street === 'done' && ah.street !== 'done') finish(h, b);
 }
+// the pot's chips slide to each winner's face (blackjack does the same with the dealer's chips)
+function potSlide(ws) {
+  const pot = $('#pkPot'); if (!pot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = stage.getBoundingClientRect(), pb = pot.getBoundingClientRect(); if (!pb.width) return;
+  const sx = pb.left + pb.width / 2 - box.left, sy = pb.top + pb.height / 2 - box.top;
+  ws.forEach((w, wi) => {
+    const f = stage.querySelector(`.pk-seat[data-seat="${w.seat}"] .pk-face`); if (!f) return;
+    const fb = f.getBoundingClientRect(), tx = fb.left + fb.width / 2 - box.left, ty = fb.top + fb.height / 2 - box.top;
+    const n = Math.max(2, Math.min(6, chipsN(w.amt))), el = document.createElement('div');
+    el.className = 'pk-fly'; el.style.left = sx + 'px'; el.style.top = sy + 'px';
+    el.innerHTML = chipStackN(chipFor(w.key), n);
+    stage.appendChild(el);
+    el.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .15 },
+      { transform: `translate(calc(-50% + ${tx - sx}px), calc(-50% + ${ty - sy}px)) scale(.8)`, opacity: 1, offset: .85 },
+      { transform: `translate(calc(-50% + ${tx - sx}px), calc(-50% + ${ty - sy}px)) scale(.5)`, opacity: 0 }],
+      { duration: 1300, delay: 250 + wi * 180, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' }).finished.then(() => el.remove(), () => el.remove());
+  });
+}
 function finish(h, st) {
   const ws = h.result?.winners || []; if (!ws.length || popHand === h.id) return;
   popHand = h.id;
+  potSlide(ws);
   const mine = h.players.find((p) => p.key === ME);
   const net = mine ? (mine.won || ws.filter((w) => w.key === ME).reduce((x, w) => x + w.amt, 0)) - mine.total : 0;
   const iWon = ws.some((w) => w.key === ME);
@@ -758,6 +788,9 @@ function drawStakes() {
   el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
     : `<span class="pk-st">${t.fun ? '<i class="pk-fun pk-d">For fun</i>' : ''}<b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
     ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
+    ${!setup && ME && CHIPS.length ? `<button class="pk-cbtn" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}
+    ${CPICK && !setup ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${PRACTICE || DEMO ? '' : ', at blackjack too'}.</p>
+      <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>` : ''}
     ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
       <p class="pk-fine">Changes start with the next hand.</p>
     </div>` : ''}`;
@@ -928,6 +961,11 @@ root.addEventListener('click', (e) => {
   }
   if (t.dataset.open) { OPENROW = OPENROW === t.dataset.open ? null : t.dataset.open; if (setupMode()) draw(); else drawStakes(); return; }
   if (t.dataset.rules) { RULES = t.dataset.rules; drawRules(); return; }
+  if (t.dataset.chip) {   // your chip color (card_chip, shared with blackjack; this device remembers it too)
+    const c = t.dataset.chip; CHIPC[ME] = c; CPICK = false; try { localStorage.setItem('bj-chip', c); } catch (er) {}
+    if (!DEMO && !PRACTICE) sb.rpc('card_chip', { c }).then(() => {}, () => {});
+    $('#pkPot').dataset.h = ''; draw(); return;
+  }
   if (t.dataset.bots || t.dataset.stake || t.dataset.clock || t.dataset.bb || t.dataset.fun) OPENROW = null;
   if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
   if (t.dataset.bots) { setupPicks().bots = +t.dataset.bots; draw(); return; }
@@ -960,7 +998,8 @@ root.addEventListener('click', (e) => {
   if (t.dataset.game) { if (DEMO) { S.table.game = t.dataset.game; draw(); return; } rpc('poker_game', { g: t.dataset.game }); return; }
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   const x = t.dataset.x; if (!x) return;
-  if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; drawStakes(); return; }
+  if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; drawStakes(); return; }
+  if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; drawStakes(); return; }
   if (x === 'setup') {
     const v = setupPicks();
     if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
@@ -1181,6 +1220,7 @@ async function boot() {
     if (!ME) { stage.innerHTML = `<div class="pk-empty">Members only. <a href="${BASE}/login/">Log in</a> to pull up a chair, or <a href="${BASE}/poker/?practice">practice against the computer</a>.</div>`; return; }
     const { data: mem } = await sb.from('members').select('key, display_name');
     NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
+    await loadChips();
     await load();
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }

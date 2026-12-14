@@ -26,8 +26,9 @@ export function chipFace(c, label = '') {
 
 // a stack from the side, drawn in SVG (one chip = edge band with stripes + the top with its dashed ring);
 // `fresh` = how many of the top chips just landed (they drop in)
-export function chipStack(c, amt, fresh = 0, cap = 10) {
-  const n = chipCount(amt, cap);
+export function chipStack(c, amt, fresh = 0, cap = 10) { return chipStackN(c, chipCount(amt, cap), fresh); }
+// a stack of exactly n chips (poker sizes its stacks in big blinds)
+export function chipStackN(c, n, fresh = 0) {
   if (!n) return '';
   const W = 40, RY = 11, T = 5.5, H = RY * 2 + T + (n - 1) * T + 1;
   const g = Array.from({ length: n }, (_, i) => {

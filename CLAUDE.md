@@ -808,6 +808,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   settings (`poker_fun`, only while nobody sits); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
   poker_buyins.fun, bank = false) and stay off The money board; a mint FOR FUN tag on the stakes line. Reset (commish, Bank board row
   > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
+  Chips at the poker table (owner, Dec 2026): each bet is a stack of the bettor's striped chip (card-chips.js `chipStackN`, height
+  from the bet in big blinds, `chipsN`) beside a white amount pill; the pot pill shows a small stack per player in the pot; at a hand's
+  end the pot's chips slide to each winner's face (`potSlide`, WAAPI). The chip button on the stakes line opens "Your chips" (same
+  `card_chip` / `card_chips_all` as blackjack, localStorage `bj-chip`; no pick = a color from the key).
   Stay at the table (owner: voice dropped on leaving the page): poker.js sets `window.S4Keep` (on while you sit in the room or are in
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
   with a charcoal pill at the bottom ("Voice chat on · You're at the poker table" + BACK TO THE TABLE) that closes the frame; a link

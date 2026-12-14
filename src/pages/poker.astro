@@ -3,7 +3,7 @@
 // The game runs in Supabase (migration 048: deals, bets, side pots, hand ranking); this page
 // draws it (src/lib/poker.js) and sends moves. /poker/?demo shows a made-up hand, no log in needed.
 import Base from '../layouts/Base.astro';
-import { POKER, COMMISH, BLACKJACK } from '../data/league.js';
+import { POKER, COMMISH, BLACKJACK, CHIPS } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import { DATA_URL } from '../data/pages.js';
 import logoSvg from '../components/logo.svg?raw';
@@ -25,7 +25,7 @@ const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace(
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name} theme="dark">
-  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''}>
+  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)}>
     <div class="pk-top">
       <div class="pk-tt">
         <span class="pk-beat" set:html={beat}></span>
