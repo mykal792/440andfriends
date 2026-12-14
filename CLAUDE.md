@@ -709,7 +709,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
   turns into that year's gold cup in the same spot (load2), with no pop-up. Only 2024 has big-trophy art so far.
   Built shelves (owner, Dec 2026): a shelf opens BUILT, the way the owner drew it (440-data shelf-kit/built/<key>.json; `fromBuilt`
-  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). Built so far: schilling, gangus. Size variants: a kit item with `of` + `scale` is filled in from that piece at load (w/h/base/foot/top/mouth/dip scaled; its own tray tile). View first: no tray; "Edit shelf"
+  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). Built so far: schilling, gangus. Size variants (`of` + `scale`) were folded into their base pieces (owner: no large duplicates); kit `alias` maps retired ids (plant-small -> plant) so saved layouts keep them.
+  Two shelves (owner, Dec 2026): the tray offers Large (full) + Small (kit `trayShelves`); a small shelf (any type but full, incl. old short/mid) has a width `s.w`
+  (70 to the inside width) set by dragging the round grips on its ends while it's picked (`grip()`; pieces on it keep their wall spot); drawn with the
+  kit art nearest its width stretched sideways (`artOf`/`partOf`, shelf symbols preserveAspectRatio none). Pieces that already break the rules (a built
+  flag in a cup) don't block moving/stretching a shelf (`okNow`). Controls (owner: were jumbled on phones): Shelf of + Test a win + Lights on one line,
+  then Edit/Done, Undo, Reset (= back to the original), Publish as one row of equal 36px pills. Sound: the Web Audio context is woken on every tap
+  until it runs + a silent blip + audioSession 'playback' (iPad had no sound), rebuilt after the tab was away. View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
   (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only.
