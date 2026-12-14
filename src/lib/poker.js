@@ -839,7 +839,7 @@ function inviteText() {
   const what = `${gameOf(v.game).name}, ${usd(v.cents)} buy-in`;
   const n = S.seats.length, nx = nextAt();
   if (n === 1 && mySeat()) return `Poker's on now: ${what}. I'm at the table. Who's in? ${link()}`;
-  if (n) return `Poker's on in ${t.name || 'the Card Room'}: ${what}. ${n} ${n === 1 ? 'guy is' : 'guys are'} at the table. Who's in? ${link()}`;
+  if (n) return `Poker's on in ${t.name || 'the Card Table'}: ${what}. ${n} ${n === 1 ? 'guy is' : 'guys are'} at the table. Who's in? ${link()}`;
   if (nx) return `Poker night ${dayTime(nx)}: ${what}. Who's in? ${link()}`;
   return `Who's up for poker tonight? ${what}. ${link()}`;
 }

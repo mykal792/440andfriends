@@ -153,7 +153,7 @@ function groupEvents(r) {
 }
 function logHtml() {
   const items = isGroup(VIEW) || (VIEW === LEAGUE_ROOM && PRES.length) ? [...(isGroup(VIEW) ? groupEvents(VIEW) : PRES), ...MSGS].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a._ev ? -1 : 1)) : MSGS;
-  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : VIEW === CARD_ROOM ? 'No messages yet. Talk to whoever\'s in the Card Room.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
+  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : VIEW === CARD_ROOM ? 'No messages yet. Talk to whoever\'s at the Card Table.' : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
   return items.map((m, i) => {
     const prev = items[i - 1];
     if (m._ev) return `${!prev || dayLabel(prev.created_at) !== dayLabel(m.created_at) ? `<div class="lc-day">${dayLabel(m.created_at)}</div>` : ''}<div class="lc-sys">${m.text}</div>`;
@@ -227,7 +227,7 @@ function tabsHtml() {
     const lu = unreadIn(LEAGUE_ROOM), cu = unreadIn(CARD_ROOM), du = dmUnread();
     return `<div class="lc-tabs"><div class="lc-seg n3 ${f !== i ? 'go' : ''}" style="--i:${i};--f:${f}">
       <button class="${i === 0 ? 'on' : ''}" data-lc="view" data-v="league">League${i !== 0 && lu ? '<i class="lc-nd"></i>' : ''}</button>
-      <button class="${i === 1 ? 'on' : ''}" data-lc="view" data-v="${CARD_ROOM}">Card Room${i !== 1 && cu ? '<i class="lc-nd"></i>' : ''}</button>
+      <button class="${i === 1 ? 'on' : ''}" data-lc="view" data-v="${CARD_ROOM}">Card Table${i !== 1 && cu ? '<i class="lc-nd"></i>' : ''}</button>
       <button class="${i === 2 ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div></div>`;
   }
   const lu = unreadIn(LEAGUE_ROOM), du = dmUnread(), r = VIEW === 'dms';
@@ -281,7 +281,7 @@ function footHtml() {
   if (SELECT) return `<div class="lc-selbar"><button data-lc="selcancel">Cancel</button><span>${SELECT.size ? SELECT.size + ' selected' : 'Tap messages to pick them'}</span><button class="lc-danger" data-lc="seldel" ${SELECT.size ? '' : 'disabled'}>Delete for everyone</button></div>`;
   return `<div id="lcHere">${hereHtml()}</div><div id="lcBar">${barHtml()}</div>
     <form class="lc-in" id="lcForm"><button type="button" class="lc-ib ${pop ? 'open' : ''}" data-lc="pop" aria-label="Emoji">${I.smile}</button>
-      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : VIEW === CARD_ROOM ? 'Message the Card Room…' : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
+      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : VIEW === CARD_ROOM ? 'Message the Card Table…' : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
 }
 function sheetHtml() {
   const m = ACT && byId(ACT); if (!m) return '';

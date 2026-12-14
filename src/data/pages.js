@@ -18,6 +18,7 @@ export const PAGES = [
   { slug: 'td-syndicate',  name: 'TD Syndicate',  icon: 'td-syndicate' },
   { slug: 'rps',           name: 'RPS',           icon: 'rps' },
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6, footer: [2, 3] },
+  { slug: 'poker',         name: 'Card Table',    icon: 'card-table' },   // temporary tile (owner, Dec 2026)
   { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry',       footer: [3, 1], footerLabel: 'Rivalry Week' },
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5, footer: [1, 2] },
