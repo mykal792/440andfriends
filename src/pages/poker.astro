@@ -76,7 +76,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <details class="pk-rule" open>
           <summary class="pk-d">The table</summary>
           <ul>
-            <li>The first guy in sets up the table: the game, the buy-in, the table color and the card backs. Everyone after him taps an empty seat to sit down with that buy-in. Hands start on their own when two or more guys are sitting in.</li>
+            <li>The first guy in sets up the game before he sits down: the game, the buy-in, the table color and the card backs. Everyone after him taps an empty seat to sit down with that buy-in. Hands start on their own when two or more guys are sitting in.</li>
             <li>Invite copies a message to paste in the group text, with the link. Schedule a game puts the next poker night on this page and in the invite; Add to calendar sets a reminder on your phone. No emails.</li>
             <li>Chips are dollars, and everybody has a bank. Venmo the banker (the commish), then tap Bank &gt; Add. Sitting down and rebuys come out of your bank; standing up puts what's in front of you back in.</li>
             <li>Winnings stay in your bank for the next game. Down to nothing? Add more. The banker pays you out whenever you ask: after a night or at the end of the season.</li>
@@ -85,7 +85,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <li>Standard blinds are 1/100 of the buy-in ($20 plays $0.10/$0.20, 100 big blinds deep). Bigger blinds = a faster, swingier game; Smaller = slower. The first guy in picks, or types any big blind up to a tenth of the buy-in.</li>
             <li>Once guys are sitting, only the commish can change those (Table settings). A change starts with the next hand.</li>
             <li>Voice chat: tap Join voice and allow the microphone. Everyone on voice hears each other; a soft mint ring around a face = that guy is talking; who is muted shows in the voice box. It's live only, nothing is recorded. Headphones stop the echo.</li>
-            <li>Practice (the switch at the top) = you against 1 to 5 computer players with play chips. It runs on your phone or computer only: nothing counts, nothing touches your bank, and it starts over when you leave.</li>
+            <li>Practice (pick it in the lobby) = you against 1 to 5 computer players with play chips. It runs on your phone or computer only: nothing counts, nothing touches your bank, and it starts over when you leave.</li>
             <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
             <li>Your cards are dealt by the site's server: nobody else can see them until a showdown.</li>
             <li>The money board shows each night (8 AM to 8 AM Eastern), all time, and every bank.</li>
@@ -93,6 +93,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </details>
       </div>
     </div>
+    <div class="pk-screen" id="pkScreen"></div>
     <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>
     <div class="pk-feed" id="pkFeed" aria-live="polite"></div>
     <div class="pk-bar" id="pkBar"></div>

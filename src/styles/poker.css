@@ -436,3 +436,47 @@
 /* folded: your cards stay under the table, faded (poker.js drawBar) */
 .pk-mine.fold .pk-c{opacity:.4}
 .pk-mine.fold .pk-mh{color:#bababa}
+/* ---- lobby > set-up > the room (owner Dec 2026): the table shows only once you've sat down ---- */
+.pk[data-view=lobby] :is(.pk-stage,.pk-feed,.pk-bar,.pk-lb,.pk-stakes,.pk-plan,.pk-planp,.pk-voice),
+.pk[data-view=setup] :is(.pk-stage,.pk-feed,.pk-bar,.pk-lb,.pk-stakes,.pk-plan,.pk-voice),
+.pk[data-view=room] .pk-screen{display:none}
+.pk-screen:empty{display:none}
+.pk-screen{margin-top:22px}
+.pk-stage.enter{animation:pk-enter .55s cubic-bezier(.2,.8,.25,1) both}
+@keyframes pk-enter{from{opacity:0;transform:scale(.94) translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pk-stage.enter{animation:none}}
+.pk-modew{display:flex;align-items:center;gap:12px}
+.pk .pk-lob{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 14px 0 8px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4;font-size:12px;cursor:pointer;transition:background .15s,box-shadow .15s}
+.pk .pk-lob svg{width:18px;height:18px}
+@media (hover:hover){.pk .pk-lob:hover{background:var(--ink);color:#fff;box-shadow:none}}
+.pk-where{font-size:12px;color:var(--mute)}
+.pk-lobby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:860px;margin:0 auto}
+.pk-door{border:0;border-radius:22px;background:#f4f4f3;padding:26px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;cursor:pointer;
+  box-shadow:inset 0 0 0 0 var(--ink);transition:box-shadow .2s}
+.pk-door.live{background:var(--ink);color:#fff}
+.pk-dic{width:76px;height:76px;transition:transform .2s}
+.pk-dic svg{width:100%;height:100%;display:block}
+.pk-dt{font-size:24px}
+.pk-dl{font-size:15px;color:var(--mute);max-width:330px;flex:1}
+.pk-door.live .pk-dl{color:#d6d6d4}
+.pk-door.live .pk-dl b{color:#fff;font-weight:700}
+.pk-door .pk-b{display:grid;place-items:center;width:100%;max-width:280px;margin-top:6px}
+.pk-lfaces{display:flex;justify-content:center}
+.pk-lf{width:34px;height:34px;border-radius:50%;background:#e4e4e4;margin-left:-6px;box-shadow:0 0 0 2px var(--ink);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--ink)}
+.pk-lf:first-child{margin-left:0}
+.pk-lf img,.pk-lf svg{width:100%;height:100%;display:block}
+.pk-lf .pk-nfl{width:100%;height:100%}
+@media (hover:hover){.pk-door:hover{box-shadow:inset 0 0 0 3px var(--ink)}.pk-door.live:hover{box-shadow:inset 0 0 0 3px var(--mint)}.pk-door:hover .pk-dic{transform:scale(.92)}
+  .pk .pk-door:hover .pk-b{background:var(--mint);color:var(--ink)}.pk .pk-door.live:hover .pk-b{background:#fff}}
+@media (max-width:600px){.pk-lobby{grid-template-columns:1fr;gap:12px}.pk-door{padding:20px 16px}.pk-dic{width:60px;height:60px}.pk-dt{font-size:20px}.pk-dl{font-size:14px}}
+/* set-up screen: a little table showing the felt + card backs picked */
+.pk-prev{width:min(100%,300px,62vw);aspect-ratio:2.05/1;margin:0 auto 4px;border-radius:999px;background:var(--ink);padding:9px;box-shadow:inset 0 0 0 3px #4a4a4a}
+.pk-pfelt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 70%);position:relative;overflow:hidden;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);transition:background .25s}
+.pk-pfelt .pk-logo{top:74%;width:22%}
+.pk-pc{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;gap:5px}
+.pk-pc .pk-c{--w:34px}
+.pk-pc .pk-c:first-child{transform:rotate(-7deg)}.pk-pc .pk-c:last-child{transform:rotate(7deg)}
+.pk-setup{text-align:left}
+.pk[data-view=setup] .pk-planp:not(:empty){margin-bottom:16px}
+.pk-setup h2{text-align:center}.pk-setup .pk-sup{text-align:center}

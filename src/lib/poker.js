@@ -27,6 +27,9 @@ const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => 
 const errMsg = (e) => (e?.message || 'Something went wrong. Try again.').replace(/^.*?ERROR:\s*/, '');
 const DEMO = new URLSearchParams(location.search).has('demo');
 const PRACTICE = !DEMO && new URLSearchParams(location.search).has('practice');
+const DEMO_KEY = DEMO ? new URLSearchParams(location.search).get('demo') : null;
+// the lobby (owner Dec 2026): /poker/ asks Practice or Live first; ?live = the live game (set-up screen when the table's empty, else the room)
+let LIVE = !DEMO && !PRACTICE && (new URLSearchParams(location.search).has('live') || location.hash === '#bank');
 let PR = null;           // the practice engine
 let VC = null, V = { on: false, muted: false, people: {} };   // voice chat (poker-voice.js) and what it last said
 const isBot = (k) => /^bot/.test(k || '');
@@ -156,6 +159,7 @@ function seatHtml(s, p, h) {
 
 function draw() {
   if (!S) return;
+  if (applyView() !== 'room') { drawPlan(); drawVoice(); return; }
   const N = S.table.seats;
   if (built !== N) buildStage();
   paintFelt();
@@ -208,7 +212,7 @@ function draw() {
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
-  $('#pkPot').innerHTML = pot ? `Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : (setupMode() ? 'Set up the table below' : 'Open table'));
+  $('#pkPot').innerHTML = pot ? `Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
   $('#pkPot').hidden = false;
   drawBar();
   drawStakes();
@@ -261,6 +265,7 @@ function unclash(N, rot) {
 
 // ---------------------------------------------------------------- my controls
 function drawBar() {
+  if (view() !== 'room') { bar.innerHTML = ''; return; }
   const h = live(), m = mySeat(), p = myPlayer();
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
   if (setupMode()) { bar.innerHTML = setupHtml(); return; }
@@ -464,6 +469,7 @@ function finish(h, st) {
 // what changed since the last load, as table sounds
 function sounds(a, b) {
   const h = b.hand; if (!a || !h) return;
+  if (view() !== 'room' && !mySeat()) return;   // nothing from the lobby unless you're sitting in
   const ah = a.hand;
   if (ah?.id !== h.id) { snd.play.deal(h.players.length); if (myTurn()) setTimeout(() => myTurn() && snd.play.turn(), 700); return; }
   if (h.street === 'done' && ah.street !== 'done') { snd.play.win(h.result?.winners?.some((w) => w.key === ME)); return; }
@@ -640,12 +646,17 @@ function setRows(v) {
     <div class="pk-sr"><span class="pk-sl2 pk-d">Table</span><div class="pk-sto">${FELTS.map((f) => `<button class="pk-sw ${f.key === v.felt ? 'on' : ''}" data-felt="${f.key}" aria-label="${esc(f.name)} table" title="${esc(f.name)}"><i style="background:${f.felt}"></i></button>`).join('')}</div></div>
     <div class="pk-sr"><span class="pk-sl2 pk-d">Card back</span><div class="pk-sto">${BACKS.map((b) => `<button class="pk-bk ${b.key === v.back ? 'on' : ''}" data-cback="${b.key}" aria-label="${esc(b.name)}" title="${esc(b.name)}">${backHtml('', b)}</button>`).join('')}</div></div>`;
 }
+// a little table at the top of the set-up screen: the felt and the card backs picked so far
+function preview(v) {
+  const f = FELTS.find((x) => x.key === v.felt) || FELTS[0] || {};
+  return `<div class="pk-prev" aria-hidden="true" style="--felt:${f.felt};--felt2:${f.felt2 || f.felt}"><div class="pk-pfelt"><span class="pk-logo">${FELT_LOGO}</span><span class="pk-pc">${backHtml()}${backHtml()}</span></div></div>`;
+}
 function setupHtml() {
   const v = setupPicks();
   if (PRACTICE) {
     v.bots ??= 3;
-    return `<div class="pk-setup">
-      <h2 class="pk-d">Practice table</h2>
+    return `<div class="pk-setup">${preview(v)}
+      <h2 class="pk-d">Set up practice</h2>
       <p class="pk-sup">You against the computer, with play chips. Nothing counts and your bank isn't touched.</p>
       <div class="pk-set"><div class="pk-sr"><span class="pk-sl2 pk-d">Computer players</span><div class="pk-sto eq r">${[1, 2, 3, 4, 5].map((k) => `<button class="pk-chip pk-d ${k === v.bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join('')}</div></div>
         ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}
@@ -653,12 +664,12 @@ function setupHtml() {
       <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="setup">Deal me in</button></div>
     </div>`;
   }
-  return `<div class="pk-setup">
-      <h2 class="pk-d">Set up the table</h2>
-      <p class="pk-sup">You're first in. Pick the game and the buy-in, then sit down. Everyone who comes in after you plays it.</p>
+  return `<div class="pk-setup">${preview(v)}
+      <h2 class="pk-d">Set up the game</h2>
+      <p class="pk-sup">You're first in. Pick the game, the buy-in and the blinds, then take your seat. Everyone who comes in after you plays it.</p>
       <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}
         ${v.game === 'mixed' ? `<p class="pk-fine">${MIX_NOTE()}</p>` : ''}</div>
-      <div class="pk-acts one">${DEMO || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Sit down · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
+      <div class="pk-acts one">${DEMO || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Take your seat · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
       <p class="pk-fine pk-c2">From your bank (you have ${usd(myBal())}).</p>
     </div>`;
 }
@@ -680,7 +691,7 @@ function drawStakes() {
 // Invite = a message to paste in the group text (or the phone's share sheet). The next game (poker_schedule)
 // shows here and goes in the invite; Add to calendar downloads an .ics with a 30-minute reminder. No emails.
 let PLAN = '';               // '' | 'invite' | 'sched': the open panel
-const link = () => location.origin + BASE + '/poker/';
+const link = () => location.origin + BASE + '/poker/?live';
 function nextAt() {
   const v = S?.table?.next_at; if (!v) return null;
   const d = new Date(v); return d.getTime() < serverNow() - 3 * 36e5 ? null : d;
@@ -780,7 +791,7 @@ root.addEventListener('click', (e) => {
   }
   if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
   if (t.dataset.bots) { setupPicks().bots = +t.dataset.bots; draw(); return; }
-  if (t.dataset.mode) { const a = t.closest('.pk-mode'); a.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t)); segThumb(a); setTimeout(() => { location.href = `${BASE}/poker/${t.dataset.mode === 'practice' ? '?practice' : ''}`; }, 280); return; }
+  if (t.dataset.go) { go(t.dataset.go); return; }
   if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
   if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
   if (t.dataset.pay) { PAYK = t.dataset.pay; lb(); return; }
@@ -817,7 +828,7 @@ root.addEventListener('click', (e) => {
       .then(() => { SETUP = null; sb.rpc('poker_tick', { tid: TID }).then(load); });
     return;
   }
-  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $('#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); if (c > 0) rpc('poker_add', { cents: c, who: $('#pkAddWho').value }, true); return; }
   if (x === 'paid') { const c = Math.round(+($('#pkPayAmt')?.value || 0) * 100), k = PAYK; PAYK = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
@@ -908,16 +919,86 @@ addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimati
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
 // ---------------------------------------------------------------- start
-// Live table | Practice: a sliding switch; the practice table is the same page with ?practice
-function drawMode() {
-  const el = $('#pkMode'); if (!el || DEMO) return;
-  el.innerHTML = `<div class="pk-seg pk-d pk-mode" role="tablist"><span class="thumb"></span><button data-mode="live" class="${PRACTICE ? '' : 'on'}">Live table</button><button data-mode="practice" class="${PRACTICE ? 'on' : ''}">Practice</button></div>`;
-  requestAnimationFrame(() => segThumb(el.firstElementChild, true));
+// ---------------------------------------------------------------- lobby > set-up > the room
+// Owner (Dec 2026): the poker tile opens a lobby (Practice or Live). Practice / an empty live table go to a set-up screen first (no
+// table showing); the button there sits you down and you "enter the room": the table, scrolled to the top. #pk[data-view] hides the rest.
+const view = () => {
+  if (DEMO) return DEMO_KEY === 'lobby' ? 'lobby' : (S && setupMode() ? 'setup' : 'room');
+  if (!PRACTICE && !LIVE) return 'lobby';
+  return S && setupMode() ? 'setup' : 'room';
+};
+let VIEWNOW = '';
+function applyView() {
+  const v = view(), was = VIEWNOW;
+  if (v !== was) {
+    VIEWNOW = v; root.dataset.view = v;
+    if (was && v !== 'room') scrollTo({ top: 0 });
+    // entering the room: the table fills the screen right under the pinned header (owner: it left him at the bottom)
+    if (v === 'room' && was) { stage.classList.remove('enter'); void stage.offsetWidth; stage.classList.add('enter'); requestAnimationFrame(() => { draw(); seatView(); }); }
+    if (v === 'room' && was === 'setup' && !PRACTICE && !DEMO) VC && drawVoice();
+    drawMode();
+  }
+  const sc = $('#pkScreen');
+  const html = v === 'lobby' ? lobbyHtml() : v === 'setup' ? setupHtml() : '';
+  if (sc.dataset.h !== html) { sc.innerHTML = html; sc.dataset.h = html; }
+  return v;
 }
+function pinnedTop() {
+  let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0);
+  const pr = document.querySelector('.s4-pills-stick');
+  if (pr && pr.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(pr).top) || 0) + pr.offsetHeight);
+  return b;
+}
+function seatView() {
+  const top = stage.getBoundingClientRect().top + scrollY - pinnedTop() - 44 + 6;   // 44 = the stage's top margin (the top seat rides over it)
+  scrollTo({ top: Math.max(0, top) });
+}
+function go(where) {
+  if (where === 'practice') { location.href = `${BASE}/poker/?practice`; return; }
+  if (where === 'lobby') {
+    if (PRACTICE || DEMO) { location.href = `${BASE}/poker/`; return; }
+    LIVE = false; history.pushState(null, '', `${BASE}/poker/`);
+  } else if (where === 'live') {
+    if (!ME) { location.href = `${BASE}/login/`; return; }
+    LIVE = true; history.pushState(null, '', `${BASE}/poker/?live`);
+  }
+  if (S) draw(); else applyView();
+}
+addEventListener('popstate', () => { if (PRACTICE || DEMO) return; LIVE = new URLSearchParams(location.search).has('live'); if (S) draw(); else applyView(); });
+// the way back to the lobby, top left under the subtitle (set-up screen + room)
+function drawMode() {
+  const el = $('#pkMode'); if (!el) return;
+  el.innerHTML = VIEWNOW && VIEWNOW !== 'lobby' && !(DEMO && !DEMO_KEY) ? `<button class="pk-lob pk-d" data-go="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby</button>
+    <span class="pk-where pk-d">${PRACTICE ? 'Practice' : 'Live game'}</span>` : '';
+}
+const FACE_ROW = (keys) => `<span class="pk-lfaces">${keys.slice(0, 6).map((k) => `<span class="pk-lf">${face(k)}</span>`).join('')}${keys.length > 6 ? `<span class="pk-lf more">+${keys.length - 6}</span>` : ''}</span>`;
+function lobbyHtml() {
+  const t = S?.table, n = S?.seats?.length || 0, nx = S ? nextAt() : null;
+  let live;
+  if (!ME && !DEMO) live = { line: 'Members only. Log in to play for real money with the league.', btn: 'Log in', go: 'live' };
+  else if (!S) live = { line: 'Checking the table…', btn: 'Live game', go: 'live' };
+  else if (n) live = { line: `<b>${n} at the table</b> · ${esc(gameOf(t.game).name)} · ${usd(t.buy_in)} buy-in`, faces: S.seats.map((x) => x.key), btn: mySeat() ? 'Back to my seat' : 'Join the game', go: 'live' };
+  else live = { line: `Nobody's at the table yet.${nx ? ` Next game ${esc(dayTime(nx))}.` : ''} Pick the game, the buy-in and the blinds, then sit down. Everyone who comes in plays it.`, btn: 'Set up a game', go: 'live' };
+  return `<div class="pk-lobby">
+    <button class="pk-door live" data-go="${live.go}">
+      <span class="pk-dic">${CHIP_ICON}</span>
+      <span class="pk-dt pk-d">Live game</span>
+      <span class="pk-dl">${live.line}</span>${live.faces ? FACE_ROW(live.faces) : ''}
+      <span class="pk-b mint pk-d">${live.btn}</span>
+    </button>
+    <button class="pk-door" data-go="practice">
+      <span class="pk-dic">${ROBOT}</span>
+      <span class="pk-dt pk-d">Practice</span>
+      <span class="pk-dl">You against 1 to 5 computer players with play chips. Nothing counts and your bank isn't touched.</span>
+      <span class="pk-b pk-d">Start practice</span>
+    </button>
+  </div>`;
+}
+const CHIP_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#333"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8aebc1" stroke-width="10" stroke-dasharray="14 15.8"/><circle cx="50" cy="50" r="25" fill="#8aebc1"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="700" fill="#333" font-family="system-ui,sans-serif">$</text></svg>';
 async function boot() {
   setSound(SOUND);
   if (location.hash === '#bank') { MV = 'bank'; PLAN = 'bank'; }
-  drawMode();
+  applyView();
   if (PRACTICE) {
     const [{ createPractice, BOT_NAMES }, m] = await Promise.all([import('./poker-practice.js'), currentMember().catch(() => null)]);
     ME = m?.key || 'you';

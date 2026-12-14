@@ -715,7 +715,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   countdown and nobody is set away; `NOCLOCK`). The stakes line says "90s clock" / "no clock".
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
   Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
-  Practice (owner, Dec 2026): a sliding Live table | Practice switch under the subtitle; Practice = /poker/?practice, you against 1-5
+  Lobby (owner, Dec 2026): /poker/ = a lobby with two cards, Live game (who's at the table + faces, Set up a game / Join the game /
+  Back to my seat) and Practice. Live = /poker/?live (also #bank; invite links use it). An empty table (or Practice) opens a SET-UP
+  SCREEN first, no table showing (a little felt preview with the picked color + card backs, the set-up rows, "Take your seat · $X" /
+  "Deal me in"); once you're sat, you "enter the room": the table fades in and the page scrolls so it sits right under the pinned
+  header (`seatView`). `#pk[data-view=lobby|setup|room]` (poker.js `view()`/`applyView()`) hides the rest; a "‹ Lobby" pill under the
+  subtitle goes back (pushState for live, popstate works). No sounds from the lobby unless you're sitting in. ?demo=lobby shows it.
+  Practice (owner, Dec 2026): picked in the lobby (was a Live table | Practice switch); Practice = /poker/?practice, you against 1-5
   computer players (keys bot1-5; owner Dec 2026: NFL players picked at random per tab from the 440-data player library
   nfl-players/players.json, face = the drawing cropped to the head (`.pk-nfl`), plate = last name, kept in sessionStorage `pk-bots`;
   "Robo N" + a drawn robot face if the library can't load) with play chips, run entirely in the browser by
