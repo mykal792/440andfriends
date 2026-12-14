@@ -121,9 +121,19 @@ export function createVoice({ sb, me, tid, onChange }) {
   async function join() {
     if (on) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error('This browser can\'t do voice chat.');
+    // iPhone: the table sounds set the audio session to 'playback' (heard with the silent switch on), and in
+    // 'playback' Safari refuses the mic even when it's allowed (owner: "blocked" with every setting on Allow).
+    const AS = navigator.audioSession;
+    try { if (AS && AS.type !== 'play-and-record') AS.type = 'play-and-record'; } catch (e) {}
     // ask for the mic first, inside the tap (iPhone needs that)
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-      .catch((e) => { const er = new Error('The microphone is blocked. Allow it for this site in your browser settings.'); er.blocked = !e || e.name !== 'NotFoundError'; throw er; });
+      .catch((e) => {
+        try { if (AS) AS.type = 'playback'; } catch (x) {}
+        const name = e?.name || '';
+        if (name === 'NotFoundError') throw new Error('No microphone found on this device.');
+        if (name !== 'NotAllowedError' && name !== 'SecurityError') throw new Error(`The microphone wouldn't start (${name || 'unknown'}). Close other apps using it and try again.`);
+        const er = new Error('The microphone is blocked. Allow it for this site in your browser settings.'); er.blocked = true; throw er;
+      });
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch (e) { ctx = null; }
     [meAn, meBuf] = analyser(mic);
     const slow = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
@@ -145,6 +155,7 @@ export function createVoice({ sb, me, tid, onChange }) {
     clearInterval(loop);
     try { await ch?.untrack(); } catch (e) {}
     try { ctx?.close(); } catch (e) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // table sounds back to playing with the silent switch on
     ctx = null; meAn = null;
     change();
   }

@@ -773,6 +773,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (share sheet, touch only) / Copy message / Copy link, Not now. A mint Invite button in the bar while you wait for one more opens it
   again. `?demo=invite`. Mic blocked (Safari): Join voice shows where to switch it back on per browser (`micHelp`, iPhone/iPad Safari
   aA > Website Settings, Mac Safari Settings > Websites), button reads Try again; a page can't re-ask. `?demo=mic`.
+  iPhone gotcha: poker-sound.js sets navigator.audioSession 'playback', which makes Safari refuse the mic even when allowed;
+  poker-voice.js join() switches it to 'play-and-record' first and back to 'playback' on leave. Other mic errors show their name.
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
