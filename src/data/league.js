@@ -94,7 +94,7 @@ export const TRIP = {
 export const POKER = {
   on: true,
   tableId: 1,
-  name: "Hold'em",
+  name: 'The Card Room',
   // games a table can play (set-up card / Table settings > Game); the database knows these keys (migrations 049, 050)
   games: [
     { key: 'holdem', name: "Hold'em" },

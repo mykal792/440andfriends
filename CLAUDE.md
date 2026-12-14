@@ -678,8 +678,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Coming (owner): "Build it for me" or start blank on first open, from the owner's per-member artboards (one file, one artboard per
   member on the blank shelf: layer "case", a layer per shelf named by type, every item a layer named by piece; same name = same piece;
   all pieces shared by everyone, only trophies + medals are earned-only). The owner is also resending the items at the right scale.
-- `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — Hold'em (/poker/, owner calls it
-  "Hold'em"; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
+- `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
+  renamed Dec 2026 since it holds more than one game; name = POKER.name in league.js; no menu tile yet). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
   all-in run-outs), poker_finish (uncalled bet back, side pots, poker_score/poker_hand_name ranking, stats). poker_load(tid) shows
   your cards, the board so far, others' only at a showdown. Clocks: no cron; every open page calls poker_tick(tid) when a deadline

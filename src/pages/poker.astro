@@ -29,11 +29,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-top">
       <div class="pk-tt">
         <span class="pk-beat" set:html={beat}></span>
-        <h1 class="pk-d">Hold'em</h1>
+        <h1 class="pk-d">{POKER.name}</h1>
         <button class="pk-snd" id="pkSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
-      <p class="pk-sub">Poker night for the league: Hold'em, Omaha, 5-Card Draw or a mix.</p>
+      <p class="pk-sub">The league's card table: Hold'em, Omaha, 5-Card Draw or a mix.</p>
       <div class="pk-modew" id="pkMode"></div>
       <div class="pk-stakes" id="pkStakes"></div>
       <div class="pk-plan" id="pkPlan"></div>
