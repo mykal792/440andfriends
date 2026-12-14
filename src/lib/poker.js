@@ -215,7 +215,7 @@ function draw() {
       }
       const win = h?.street === 'done' && h.result?.winners?.some((w) => w.seat === i);
       el.className = 'pk-seat' + (p?.folded ? ' folded' : '') + ((s.away && !p) || (!p && h && h.street !== 'done') ? ' out' : '')
-        + (h && h.to_act === i && h.street !== 'done' ? ' turn' : '') + (win ? ' won' : '') + (s.key === ME ? ' mine' : '') + vCls(s.key);
+        + (h && h.to_act === i && h.street !== 'done' ? ' turn' : '') + (win ? ' won' : '') + (h?.street === 'done' && h.result?.showdown && p && !p.folded ? ' sd' : '') + (s.key === ME ? ' mine' : '') + vCls(s.key);
     }
     // the bet in front of him
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
@@ -457,6 +457,7 @@ function drawFeed() {
 function announce(a, b) {
   const h = b?.hand, ah = a?.hand;
   if (!h) return;
+  if (!ah && h.street === 'done' && DEMO) { finish(h, b); return; }   // ?demo=done: show the end of the hand
   if (!ah || ah.id !== h.id) {
     if (ah && ah.street !== 'done') finish(ah, a);   // missed the end (a fast table): still say who won
     feedAdd(null, `<b>${h.n ? 'Hand ' + h.n : 'New hand'}</b> · ${esc(gameOf(h.game || b.table.game).name)}`, 'deal');
@@ -485,14 +486,30 @@ function finish(h, st) {
   const mine = h.players.find((p) => p.key === ME);
   const net = mine ? (mine.won || ws.filter((w) => w.key === ME).reduce((x, w) => x + w.amt, 0)) - mine.total : 0;
   const iWon = ws.some((w) => w.key === ME);
-  const lines = ws.map((w) => `<div class="pk-pw ${w.key === ME ? 'me' : ''}"><span class="pk-ff">${face(w.key)}</span><span><b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<i>${esc(w.hand)}</i>` : h.result.showdown ? '' : '<i>Everyone else folded</i>'}</span></div>`).join('');
+  // a showdown lays every hand that was shown face up, big, winners first (owner: "I want to see the cards themselves")
+  const shown = h.result?.showdown ? h.players.filter((p) => !p.folded && p.cards?.length) : [];
+  const won = (k) => ws.filter((w) => w.key === k).reduce((x, w) => x + w.amt, 0);
+  const lines = shown.length
+    ? shown.sort((a, b) => won(b.key) - won(a.key)).map((p) => { const amt = won(p.key); return `<div class="pk-sdr ${amt ? 'w' : ''} ${p.key === ME ? 'me' : ''}">
+        <span class="pk-ff">${face(p.key)}</span>
+        <span class="pk-sdn"><b>${amt ? `${p.key === ME ? 'You win' : esc(nm(p.key)) + ' wins'} ${usd(amt)}` : esc(nmYou(p.key))}</b><i>${esc(p.hand || '')}</i></span>
+        <span class="pk-sdc">${p.cards.map((c) => card(c, 'sd')).join('')}</span></div>`; }).join('')
+    : ws.map((w) => `<div class="pk-pw ${w.key === ME ? 'me' : ''}"><span class="pk-ff">${face(w.key)}</span><span><b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<i>${esc(w.hand)}</i>` : h.result.showdown ? '' : '<i>Everyone else folded</i>'}</span></div>`).join('');
   const you = mine && mine.total > 0 ? (net > 0 ? `<div class="pk-pn up">You're up ${usd(net)} this hand</div>` : net < 0 ? `<div class="pk-pn down">You lost ${usd(-net)} this hand</div>` : '<div class="pk-pn">You broke even</div>') : '';
-  const pop = $('#pkRes');
+  // a showdown opens under the table (over the feed and the bar, which has nothing to do between hands), so it never covers a seat
+  let pop = $('#pkRes');
+  if (shown.length) {
+    pop = $('#pkSd');
+    if (!pop) { pop = document.createElement('div'); pop.id = 'pkSd'; pop.setAttribute('role', 'status'); pop.addEventListener('click', () => pop.classList.remove('on')); }
+    if (pop.parentNode !== stage) stage.appendChild(pop);
+  }
   if (pop) {
-    pop.className = 'pk-pop on' + (iWon ? ' won' : '');
+    pop.className = 'pk-pop on' + (iWon ? ' won' : '') + (shown.length ? ' sd' : '');
     pop.innerHTML = lines + you;
-    clearTimeout(popT); popUntil = Date.now() + 5200;
-    popT = setTimeout(() => pop.classList.remove('on'), 5200);
+    // a showdown stays up until the next hand is dealt (it holds 8 s); a fold-win goes after 5 s
+    const ms = shown.length ? 7600 : 5200;
+    clearTimeout(popT); popUntil = Date.now() + ms;
+    popT = setTimeout(() => pop.classList.remove('on'), ms);
   }
   ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win'));
 }
@@ -1132,7 +1149,7 @@ async function boot() {
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
-    draw(); lb(); return; }
+    draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400); return; }
   try {
     const m = await currentMember();
     ME = m?.key || null; IS_COMMISH = !!m?.is_commish;

@@ -9,7 +9,8 @@ function wake(gesture) {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     // iPhone: 'playback' lets the table be heard with the ring/silent switch on, like a video (iOS 17+)
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    // (not while voice chat holds the mic: 'play-and-record' must stay or Safari cuts the mic)
+    try { const A = navigator.audioSession; if (A && A.type !== 'play-and-record') A.type = 'playback'; } catch (e) {}
     ctx = new AC();
     // owner, Dec 2026: couldn't hear anything on his phone. Louder, through a limiter so stacked sounds don't crackle
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12;
@@ -25,9 +26,23 @@ function wake(gesture) {
 }
 // browsers only allow sound after a tap. iPhone also stops it when the screen locks or the tab is left
 // ('interrupted'), so keep waking on taps until it is running, not just the first one.
-const kick = () => { if (on && (!ctx || ctx.state !== 'running')) wake(true); };
+// owner, Dec 2026: after leaving the tab (to another app) and coming back the sound was gone until a reload. iOS can hand back
+// a context that says 'running' but plays nothing, so once the page has been hidden the old context is thrown away and the
+// next tap builds a fresh one (and sets the audio session again; voice chat may have changed it).
+let stale = false;
+const kick = () => {
+  if (!on) return;
+  if (stale) { stale = false; try { ctx?.close(); } catch (e) {} ctx = null; }
+  if (!ctx || ctx.state !== 'running') wake(true);
+};
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach((e) => addEventListener(e, kick, { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (ctx && Date.now() - hiddenAt > 1500) stale = true;     // a real trip away, not a flicker
+  if (on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+});
+addEventListener('pageshow', (e) => { if (e.persisted && ctx) stale = true; });
 
 const ready = () => { if (on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); return on && ctx && ctx.state === 'running'; };
 function noise(t, dur, f, q, vol, type = 'bandpass', sweepTo) {
