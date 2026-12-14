@@ -374,7 +374,9 @@ function drawBar() {
     if (m.away) btns.push('<button class="pk-b pk-d" data-x="back">I\'m back</button>');
     else if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="away">Sit out</button>');
     if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
-    main = `<div class="pk-wait">${line}</div><div class="pk-acts sm">${btns.join('')}</div>`;
+    // a no-clock table waits forever on a guy who walked away: the commish can run his clock out (poker_skip, migration 057)
+    const stuck = IS_COMMISH && !PRACTICE && !DEMO && noClock() && h && h.to_act != null && h.to_act !== m.seat;
+    main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div><div class="pk-acts sm">${btns.join('')}</div>`;
   }
   bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}${voiceOk() ? ' hasv' : ''}">${hole}<div class="pk-move">${main}</div>${vCtl()}</div>`;
 }
@@ -999,6 +1001,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   const x = t.dataset.x; if (!x) return;
   if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; drawStakes(); return; }
+  if (x === 'skip') { rpc('poker_skip', { tid: TID }); return; }
   if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; drawStakes(); return; }
   if (x === 'setup') {
     const v = setupPicks();

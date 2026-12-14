@@ -723,6 +723,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Turn clock (migration 053, owner Dec 2026: 30 s felt rushed): set-up + Table settings have a Turn clock row, 30 sec / 90 sec / No clock
   (`poker_clock`, same who-can rule as the blinds; set-up calls it right after poker_open; No clock = turn_s 86400, so no ring, no
   countdown and nobody is set away; `NOCLOCK`). The stakes line says "90s clock" / "no clock".
+  Skip a stuck turn (migration 057, owner Dec 2026: a no-clock table froze when a guy left on his turn): on a no-clock table the
+  commish's bar shows "Skip his turn" after "Waiting on X" (`poker_skip(tid)`: runs that player's clock out now, then poker_tick
+  checks/folds him and sets him away). Manual fix without it: `update public.poker_hands set deadline = now() where street <> 'done';`.
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
   Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
   Lobby (owner, Dec 2026): /poker/ = a lobby with two cards, Live game (who's at the table + faces, Set up a game / Join the game /
