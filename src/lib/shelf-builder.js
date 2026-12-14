@@ -115,11 +115,18 @@ async function rivalItems() {
 const BLANK = { '1st': 'trophy-gold', '2nd': 'trophy-silver', '3rd': 'trophy-bronze', dk: 'dk-trophy', QB: 'medal-qb', RB: 'medal-rb', WR: 'medal-wr', TE: 'medal-te' };
 const NAME = { '1st': 'Gold trophy', '2nd': 'Silver trophy', '3rd': 'Bronze trophy', dk: 'DraftKings trophy', QB: 'QB medal', RB: 'RB medal', WR: 'WR medal', TE: 'TE medal' };   // the kit's own names
 // the piece for one award: the kit's own dated art (the 2024 title = the big league trophy), else the blank + its year
-function award([k, y]) {
-  if (k === 'squid') return ITEM['squid-belt'] ? { ...ITEM['squid-belt'], year: undefined, held: y } : null;
-  if (k.startsWith('rv:')) { const it = ITEM['rival-' + k.slice(3)]; return it ? { ...it, held: y } : null; }
-  if (k === '1st' && ITEM['champ-trophy-' + y]) return ITEM['champ-trophy-' + y];
-  const id = BLANK[k] + '-' + y; if (ITEM[id]) return ITEM[id];
+// The big black league trophy belongs to the CURRENT champion only (owner): the latest title year in the data. Every other
+// title, his own older ones included, is a gold cup. Art: champ-trophy-<year> from the kit, else a blank 'champ-trophy'
+// (with `label`) if the kit has one, else the gold cup until that art comes.
+const CHAMP_YEAR = Math.max(0, ...Object.values(AW).flat().filter((a) => a[0] === '1st').map((a) => a[1]));
+function award([k, y, kept]) {
+  if (k === 'squid') return ITEM['squid-belt'] ? { ...ITEM['squid-belt'], year: undefined, held: y, kept } : null;
+  if (k.startsWith('rv:')) { const it = ITEM['rival-' + k.slice(3)]; return it ? { ...it, held: y, kept } : null; }
+  if (k === '1st' && y === CHAMP_YEAR) {
+    if (ITEM['champ-trophy-' + y]) return ITEM['champ-trophy-' + y];
+    const b = ITEM['champ-trophy']; if (b?.label) { const id = 'champ-trophy-' + y; return (ITEM[id] = { ...b, id, of: b.id, year: String(y), name: y + ' Champion trophy', many: undefined }); }
+  }
+  const id = BLANK[k] + '-' + y; if (ITEM[id] && !ITEM[id].of) return ITEM[id];
   const b = ITEM[BLANK[k]]; if (!b) return null;
   const it = { ...b, id, of: b.id, year: String(y), name: y + ' ' + NAME[k] }; delete it.many;
   return (ITEM[id] = it);
@@ -151,12 +158,16 @@ function pickWho() {
 }
 function load2() {
   MINE = earned(who); hist = []; sel = null; armed = null; pop.hidden = true; $('skUndo').disabled = true;
-  S = read() || fresh();
-  // trophies + medals he didn't win (or old typed-year blanks) go back
+  S = read() || fresh(); const was0 = JSON.stringify(S.items);
+  // his reign is over: the big trophy on his shelf turns into that year's gold cup, in the same spot when it fits
   const ok = new Set(MINE.map((it) => it.id));
+  S.items.forEach((p) => { const m = p.id.match(/^champ-trophy-(\d{4})$/); const cup = m && 'trophy-gold-' + m[1];
+    if (m && !ok.has(p.id) && ok.has(cup) && !S.items.some((o) => o.id === cup)) { const was = p.id; p.id = cup; if (!itemOK(S, p, p.uid)) p.id = was; } });
+  // trophies + medals he didn't win (or old typed-year blanks) go back
   const bad = S.items.filter((p) => ['trophy', 'medal'].includes(ITEM[p.id]?.cat) && !ok.has(p.id)).map((p) => p.uid);
   if (bad.length) { const all = [...bad]; bad.forEach((u) => all.push(...deps(S, u))); S.items = S.items.filter((p) => !all.includes(p.uid)); }
   S.items = S.items.filter((p) => ITEM[p.id]);
+  if (JSON.stringify(S.items) !== was0 && read()) save();
   if (svg) { render(); drawTray(); }
   newWins();
 }
@@ -172,6 +183,8 @@ function newWins() {
   earnQ = []; earnEl?.remove(); earnEl = null;
   const seen = getSeen();
   if (!seen) { setSeen(MINE.map(seenId)); return; }   // first visit: what he already has isn't news
+  // a reign that ended turned his big trophy into a gold cup: that's not news
+  MINE.forEach((it) => { const m = it.id.match(/^trophy-gold-(\d{4})$/); if (m && seen.includes('champ-trophy-' + m[1]) && !seen.includes(it.id)) { seen.push(it.id); setSeen(seen); } });
   earnQ = MINE.filter((it) => !seen.includes(seenId(it))).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
   showWin();
 }
@@ -179,10 +192,13 @@ const yearIn = (it) => +(it.held || it.year || (it.id.match(/(\d{4})$/) || [])[1
 const KIND = (it) => { const k = Object.keys(BLANK).find((x) => BLANK[x] === (it.of || it.id.replace(/-\d{4}$/, '')) ); return it.id.startsWith('champ-trophy') ? '1st' : k; };
 function winLine(it) {
   const y = yearIn(it), k = KIND(it);
-  if (k === '1st') return ['Champion!', `Congratulations on winning the ${y} championship.`];
+  if (k === '1st' || it.id.startsWith('champ-trophy')) return ['Champion!', `Congratulations on winning the ${y} championship. The league trophy is yours until next year's title game.`];
   if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
   if (k === '3rd') return ['Third place', `You took bronze in ${y}.`];
   if (k === 'dk') return ['DraftKings champ', `You won the ${y} DraftKings Challenge.`];
+  if (it.id === 'squid-belt' && it.kept) return ['Still the champ', `You won the ${y} Squid Game too. The belt stays on your shelf.`];
+  if (it.rival && it.kept) { const t = it.rival.trophy, the = /^the /i.test(t) ? t.replace(/^The /, 'the ') : 'the ' + t;
+    return [`You held ${the}`, `You won ${it.rival.name} again in ${y}. ${the[0].toUpperCase() + the.slice(1)} stays on your shelf another year.`]; }
   if (it.id === 'squid-belt') return ['The belt is yours', `You won the ${y} Squid Game. The belt goes on your shelf until someone takes it.`];
   if (it.rival) return [it.rival.trophy, `You won ${it.rival.name} in ${y}. ${it.rival.trophy} is yours until next Rivalry Week.`];
   if (k) return ['New Big Dot', `Top ${k} of ${y}. Your Big Dot medal is in.`];
@@ -191,23 +207,23 @@ function winLine(it) {
 let earnEl = null;
 function showWin() {
   const it = earnQ.shift(); if (!it) return;
-  const [h, line] = winLine(it);
+  const [h, line] = winLine(it), onShelf = S.items.some((p) => p.id === it.id);   // kept it and it's already up there
   earnEl = document.createElement('div'); earnEl.className = 'sk-earn'; earnEl.setAttribute('role', 'dialog'); earnEl.setAttribute('aria-modal', 'true'); earnEl.setAttribute('aria-label', h);
   const r = Math.min(150 / it.h, 210 / it.w), w = Math.round(it.w * r), hh = Math.round(it.h * r);   // shown big: 150px tall, never over 210 wide
   earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art"><i class="rays"></i><i class="glow"></i><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><div class="pc" style="width:${w}px;height:${hh}px">${pic(it)}</div></div>`
-    + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b"><button class="sk-btn sk-d" data-a="place">Place on shelf</button><button class="sk-btn ghost sk-d" data-a="later">Later</button></div></div>`;
+    + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b${onShelf ? ' one' : ''}">${onShelf ? '<button class="sk-btn sk-d" data-a="later">Nice</button>' : '<button class="sk-btn sk-d" data-a="place">Place on shelf</button><button class="sk-btn ghost sk-d" data-a="later">Later</button>'}</div></div>`;
   root.appendChild(earnEl);   // inside the lab so its fonts (Rotundo) apply
   requestAnimationFrame(() => earnEl?.classList.add('in'));
   fanfare();
   const done = (place) => {
     markSeen(seenId(it));
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
-    if (place) placeWin(it); else { tab = it.cat; drawTray(); say('It\'s waiting in your tray', 1800); }
+    if (place) placeWin(it); else if (!onShelf) { tab = it.cat; drawTray(); say('It\'s waiting in your tray', 1800); }
     setTimeout(showWin, place ? 900 : 300);
   };
-  earnEl.querySelector('[data-a=place]').onclick = () => done(true);
+  const pb = earnEl.querySelector('[data-a=place]'); if (pb) pb.onclick = () => done(true);
   earnEl.querySelector('[data-a=later]').onclick = () => done(false);
-  earnEl.querySelector('[data-a=place]').focus({ preventScroll: true });
+  earnEl.querySelector('.sk-earn-b .sk-btn').focus({ preventScroll: true });
 }
 // the first open spot, top shelf down, left to right (medals hang under a shelf; anything else stands on one, then the base)
 function placeWin(it) {
