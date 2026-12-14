@@ -86,7 +86,7 @@ import '../styles/profiles-grid.css';
 .s4n .pkbn-x svg{width:10px;height:10px}
 @media (hover:hover){.s4n .pkbn-x{opacity:0;transition:opacity .15s}.s4n .pkbn-in:hover .pkbn-x,.s4n .pkbn-x:focus-visible{opacity:1}}
 /* the pile: every notice a full row, the top one on top, the next two peeking out under it */
-.s4n.stk{position:relative;padding-bottom:20px}
+.s4n.stk{position:relative}
 .s4n.pile .wn-item{flex-basis:100%}
 .s4n.stk .wn-row{display:block}
 .s4n.stk .wn-panel{display:none}
@@ -100,7 +100,7 @@ import '../styles/profiles-grid.css';
 @media (hover:hover){.s4n.stk:has(.s4n-under:hover) .s4n-under{transform:translateY(calc(var(--i) * 11px)) scale(calc(1 - var(--i) * .04))}}
 .s4n-more{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px auto 0;height:28px;padding:1px 14px 0;border:0;border-radius:999px;background:#e4e4e4;color:#333333;
   font:400 11px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:background .15s}
-.s4n.stk .s4n-more{margin-top:12px}
+.s4n.stk .s4n-more{margin-top:34px}
 .s4n-more b{font-weight:400}
 .s4n-more[hidden]{display:none}
 @media (hover:hover){.s4n-more:hover{background:#8aebc1}}
@@ -120,10 +120,9 @@ import '../styles/profiles-grid.css';
   .s4n .pkbn-x{position:absolute;top:-6px;right:3px;width:17px;height:17px;box-shadow:0 0 0 2px #fff}
   .s4n .pkbn-x svg{width:7px;height:7px}
   .s4n .pkbn-l{display:none}.s4n .pkbn-s{display:inline}
-  .s4n.stk{padding-bottom:12px}
   .s4n.stk .s4n-under{border-radius:999px;transform:translateY(calc(var(--i) * 6px)) scale(calc(1 - var(--i) * .05))}
   .s4n-more{height:20px;font-size:8.5px;padding:1px 10px 0;margin-top:6px}
-  .s4n.stk .s4n-more{margin-top:5px}
+  .s4n.stk .s4n-more{margin-top:21px}
 }
 /* Space between home sections. Each value is the VISIBLE gap (ink to ink);
    the small extra numbers cancel white space built into a few widgets. */
