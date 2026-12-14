@@ -675,6 +675,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   a short Web Audio chime, a line per kind (`winLine`: "Congratulations on winning the 2025 championship"), Place on shelf (`placeWin`:
   first open spot, top shelf down, left to right; medals hang under a shelf; no room = waits in the tray) or Later (tray). The first
   open of a member marks everything he has as seen. Lab: "Test a win" replays his newest. Reduced motion = no zoom/spin.
+  Traveling trophies (owner: they change hands): only the CURRENT holder has the Squid Game belt (kit 'squid-belt', latest past-bank
+  'squid' winner) and each rivalry trophy (winner of the pair's last Rivalry Week game, rivalries.json + matchups.json; built in
+  shelf-lab.astro, `data-rivals`). Art until shelf-size pieces come: the Rivalry page's rivalry/trophies/<key>-cup.svg at RV_H 90 units
+  (a kit item `rival-<key>` wins). Losing it takes it off his shelf; taking it pops up for the new holder (seen id = id@year, so a
+  win-back pops again). Wall pieces (the belt) auto-place on the first open wall spot.
   Coming (owner): "Build it for me" or start blank on first open, from the owner's per-member artboards (one file, one artboard per
   member on the blank shelf: layer "case", a layer per shelf named by type, every item a layer named by piece; same name = same piece;
   all pieces shared by everyone, only trophies + medals are earned-only). The owner is also resending the items at the right scale.
