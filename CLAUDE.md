@@ -686,7 +686,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   printed as Rotundo text (made-up item `<blank>-<year>`, `of` + `year`; squeezed if wider than `max`). No typed years; won pieces
   he didn't win are dropped from a saved layout. Lab only: a "Shelf of" picker (s4-me first, last pick kept in `shelf-lab-who`);
   each member's layout saved per device (localStorage `shelf-lab:<key>`), Undo + Reset.
-  Screens (kit `screen`: the retro TV + the Widescreen TV, frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
+  Screens (kit `screen`: the retro TV, the Widescreen TV, the Wall TV, the computer monitor; frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
   GIF (animates) or WebP fills the glass (cover) under the item's drawing, so the glare stays on top. Lab: the file is kept in IndexedDB
   ('shelf-lab', p.photo = its id); on profiles it will need a Supabase upload instead.
   Earned pop-up (owner): a win not in the member's seen list (lab: localStorage `shelf-lab-seen:<key>`; on profiles it goes on his
