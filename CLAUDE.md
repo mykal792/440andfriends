@@ -791,7 +791,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
   Set-up screen (owner, Dec 2026: the bubbles felt crowded): a game list (`.pk-gml`, one row per game with a radio, its
-  `blurb` from league.js POKER.games, the second sentence drops to its own line on phones, and a RULES button) then setting rows
+  `blurb` from league.js POKER.games, 5-Card Draw's second sentence drops to its own line on phones (" | " in the blurb), all game cards one height, and a RULES button) then setting rows
   (`optRow`: Computer players / Buy-in / Blinds / Turn clock / Table color; tap a row to open its choices, one open at a time,
   `OPENROW`). RULES opens a sheet (`drawRules`, #pkRul) with that game's how-to-play list from poker.astro's `.pk-rule` blocks.
   Showdown (owner: couldn't read the others' cards): every shown hand is laid out big in a charcoal panel under the table (`#pkSd`,

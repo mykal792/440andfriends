@@ -99,7 +99,7 @@ export const POKER = {
   games: [
     { key: 'holdem', name: "Hold'em", blurb: '2 cards each, 5 shared in the middle. The classic.' },
     { key: 'omaha', name: 'Omaha', blurb: '4 cards each, play exactly 2 of them. Pot limit.' },
-    { key: 'draw', name: '5-Card Draw', blurb: '5 cards each, swap up to 3. Nothing shared.' },
+    { key: 'draw', name: '5-Card Draw', blurb: '5 cards each, swap up to 3. | Nothing shared.' },
     // Mixed (migration 050): the three above in turn, each for one trip of the deal around the table
     { key: 'mixed', name: 'Mixed', blurb: 'All three, switching each time the deal goes around.', mix: ['holdem', 'omaha', 'draw'] },
   ],
