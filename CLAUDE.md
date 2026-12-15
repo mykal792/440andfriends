@@ -786,6 +786,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "Robo N" + a drawn robot face if the library can't load) with play chips, run entirely in the browser by
   `src/lib/poker-practice.js` (the 048-052 engine written again in JS: deal, blinds, side pots, Omaha pot limit, the draw, scoring; it
   hands poker.js the poker_load shape, rpc() calls go to it). No database, no bank, no stats kept; open to anyone, even logged out.
+  nextAt() must match start() (you need chips): it once said "now" while you were busted, so the page redrew ~30x a second and
+  Rebuy / Sit out / Stand up never took a tap.
   Robots think 1.5-3 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
   Start over in the plan row; "This session" board replaces The money. Keep it in step when the SQL engine's rules change.
   Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
@@ -863,7 +865,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
   Chips at the poker table (owner, Dec 2026): each bet is a stack of the bettor's striped chip (card-chips.js `chipStackN`, height
   from the bet in big blinds, `chipsN`) beside a white amount pill; the pot pill shows a small stack per player in the pot; at a hand's
-  end the pot's chips slide to each winner's face (`potSlide`, WAAPI). The chip button on the stakes line opens "Your chips" (same
+  end the pot's chips slide to each winner's face (`potSlide`, WAAPI). As they land, the winner's plate stack counts up a penny at a time (`src/lib/count-up.js`: countUp(key, delta) +
+  shown(key, real); plates carry data-cu/data-cv so a redraw mid-count keeps counting; green on white plates, mint on yours; your own count ticks). The chip button on the stakes line opens "Your chips" (same
   `card_chip` / `card_chips_all` as blackjack, localStorage `bj-chip`; no pick = a color from the key).
   Stay at the table (owner: voice dropped on leaving the page): poker.js sets `window.S4Keep` (on while you sit in the room or are in
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
@@ -881,7 +884,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   in step. Chips (owner): striped casino chips in your color (league.js CHIPS; picked on first sit, `card_chip()` / `card_chips`,
   shared with poker later), `src/lib/card-chips.js` chipFace (from above: bet buttons, the picker) + chipStack (SVG stack from the
   side, counted in 25/10/5/1 chips so bigger bets stand taller, new chips drop in). Bets stack in front of the seat; at the end lost
-  stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). Feed under
+  stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). The plate's chip count holds
+  the payout back until then and counts it up a chip at a time (count-up.js, same as poker). The bet bar shows the bet being built big
+  on the right (`.bj-betv`, "YOUR BET" + a Rotundo number that bumps on each chip tap; owner: the small line was easy to miss); the spot's amount pill is 15px. Feed under
   the table (3 lines), "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
   on (`?pkbn=bj` to test).
   Tournaments (migration 062, owner Dec 2026): anyone sitting taps "Start a tournament" (bar foot) > set-up panel in the bar, laid out like

@@ -102,7 +102,7 @@
 @keyframes bj-res{from{opacity:0;transform:translate(-50%,0) scale(.5)}to{opacity:1;transform:translate(-50%,0)}}
 .bj-hand.dbl::after{content:'×2';position:absolute;right:-6px;bottom:-4px;background:#333;color:#fff;border-radius:999px;font:400 10px/1 var(--R);padding:3px 5px 2px}
 .bj-spot{height:calc(var(--chip)*.4 + var(--chip)*.1*9 + 4px);display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0 2px;position:relative}
-.bj-amt{font:400 12px/1 var(--R);letter-spacing:.02em;background:rgba(51,51,51,.82);color:#fff;border-radius:999px;padding:4px 8px 3px;margin-bottom:2px}
+.bj-amt{font:400 15px/1 var(--R);letter-spacing:.02em;background:rgba(51,51,51,.88);color:#fff;border-radius:999px;padding:4px 10px 4px;margin-bottom:3px}
 .bj-who{display:flex;flex-direction:column;align-items:center}
 .bj-face{display:block;width:var(--face);height:var(--face);border-radius:50%;background:#e4e4e4;box-shadow:0 0 0 3px #191919;overflow:hidden}
 .bj-face img{width:100%;height:100%;display:block;object-fit:cover}
@@ -224,7 +224,7 @@
   .bj-res{font-size:10px;padding:4px 7px 3px}
   .bj-plate{min-width:0;max-width:76px;padding:3px 7px 2px;margin-top:4px}
   .bj-plate b{font-size:10px}.bj-plate span{font-size:11px}
-  .bj-amt{font-size:10px;padding:3px 6px 2px}
+  .bj-amt{font-size:12px;padding:4px 8px 3px}
   .bj-spot{gap:3px;margin:4px 0 1px}
   .bj-dl{font-size:9.5px}
   .bj-ctl{padding:14px;border-radius:18px}
@@ -433,3 +433,17 @@
 .bj .bj-door{letter-spacing:normal}
 .bj .bj-door .bj-b{padding:0 16px}
 @media (max-width:600px){.bj .bj-door .bj-b{padding:2px 16px 0}.bj-stk{padding:3px 14px 6px}}
+/* the bet you're building, big and easy to see (owner, Dec 2026: the small line was easy to miss) */
+.bj-betv{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;margin-left:auto}
+.bj-betv small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.bj-betv b{font:400 30px/1 var(--R);letter-spacing:.02em;color:#6f6f6c;transition:color .2s}
+.bj-betv.on b{color:var(--mint)}
+.bj-betv b.bump{animation:bj-bump .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bj-bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.bj-row:has(.bj-betv) .bj-left{margin-left:0}
+@media (max-width:600px){.bj-betv b{font-size:26px}}
+/* a stack / chip count that's counting up (count-up.js) */
+.bj .bj-plate span.cu-on{color:#2eb57b;font-variant-numeric:tabular-nums}
+.bj .bj-seat.mine .bj-plate span.cu-on{color:var(--mint)}
+.bj-plate span.cu-end{animation:bj-bump .4s ease-out}
+@media (prefers-reduced-motion:reduce){.bj-betv b.bump,.bj-plate span.cu-end{animation:none}}

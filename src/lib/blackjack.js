@@ -7,6 +7,7 @@
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { chipOf, chipFace, chipStack, chipCount } from './card-chips.js';
+import { countUp, shown } from './count-up.js';
 
 const root = document.getElementById('bj');
 const BASE = root.dataset.base, TID = +root.dataset.table || 1, START = +root.dataset.start || 1000;
@@ -216,10 +217,13 @@ function seatHtml(i, s, r) {
   seenStack[skey] = n;
   const stack = showStack && bet ? chipStack(c, bet, Math.max(0, n - had)) : '';
   const tp = TV?.state === 'running' ? tvP(s.key) : null;
-  const money = tp ? (tp.out_at != null ? 'Out' : tp.chips) : s.key === ME ? (S.chips ?? 0) : null;
+  let money = tp ? (tp.out_at != null ? 'Out' : tp.chips) : s.key === ME ? (S.chips ?? 0) : null;
+  // the payout is already in the count once the round settles: hold it back until the chips fly home, then count it up (slide)
+  if (typeof money === 'number' && r?.phase === 'done' && flown !== r.id) money -= hands.reduce((a, h) => a + (h.paid || 0), 0);
+  const cu = typeof money === 'number' && hands.length && flown === r?.id ? `data-cu="${esc(s.key)}" data-cv="${money}"` : '';
   return `<div class="bj-hands n${hands.length}">${hands.map((h) => handHtml(h, r, d)).join('')}</div>
     <div class="bj-spot ${s.key === ME && !s.bet && !hands.length && PEND ? 'pend' : ''}" data-spot="${i}">${stack}${showStack && bet ? `<span class="bj-amt">${fmt(bet)}</span>` : ''}</div>
-    <div class="bj-who"><span class="bj-face">${face(s.key)}</span><span class="bj-plate"><b>${esc(nm(s.key))}</b>${money != null ? `<span>${typeof money === 'number' ? fmt(money) : money}</span>` : ''}</span></div>`;
+    <div class="bj-who"><span class="bj-face">${face(s.key)}</span><span class="bj-plate"><b>${esc(nm(s.key))}</b>${money != null ? `<span ${cu}>${typeof money === 'number' ? fmt(cu ? shown(s.key, money) : money) : money}</span>` : ''}</span></div>`;
 }
 // Once the hand is over the dealer plays it out slowly (owner: "more dramatic, add them up as they're turned over"):
 // a beat, the hole card lifts and turns, then each card he draws lands on its own beat, and his total counts up with
@@ -323,7 +327,7 @@ function drawBar() {
   } else {
     const last = me.last_bet && me.last_bet <= chips ? me.last_bet : 0;
     const tleft = tl && S.table.bet_until ? secsLeft(S.table.bet_until) : 0;
-    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b><span>${PEND ? `${fmt(PEND)} out of ${fmt(chips)}` : `You have ${fmt(chips)} · ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)}`}</span></span>${tleft ? `<span class="bj-left" title="No bet by then = the minimum">${TIME_SVG(tleft, S.table.bet_s + 6)}<i>${tleft}s</i></span>` : ''}
+    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b><span>You have ${fmt(chips)} · ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)}</span></span><span class="bj-betv ${PEND ? 'on' : ''}"><small>Your bet</small><b class="bj-d">${fmt(PEND)}</b></span>${tleft ? `<span class="bj-left" title="No bet by then = the minimum">${TIME_SVG(tleft, S.table.bet_s + 6)}<i>${tleft}s</i></span>` : ''}
 </div>
       <div class="bj-chips">${BETS.map((b) => `<button class="bj-chip" data-add="${b}" ${PEND + b > Math.min(chips, S.table.max_bet) ? 'disabled' : ''} aria-label="Add ${b}">${chipFace(ch, b >= 1000 ? b / 1000 + 'K' : String(b))}</button>`).join('')}</div>
       <div class="bj-acts three"><button class="bj-b bj-d" data-x="clear" ${PEND ? '' : 'disabled'}>Clear</button>
@@ -413,6 +417,8 @@ function slide(r) {
       const all = piece(paid, sp.x, sp.y);
       all.style.visibility = 'hidden';
       setTimeout(() => { all.style.visibility = ''; go(all, sp, home, 0, true); snd.play.chips(4); }, win > 0 ? 800 : 200);
+      // his chip count counts up, a chip at a time, as the stack reaches his face
+      countUp(k, paid, { delay: (win > 0 ? 800 : 200) + 560, ms: 1000, fmt: (v) => fmt(Math.round(v)), tick: k === ME ? () => snd.play.chips(1) : null });
     }
   }
   flown = r.id;
@@ -495,7 +501,7 @@ root.addEventListener('click', (e) => {
     if (k === 'start' && T_BETS[SETUP.bets][1] > SETUP.start) SETUP.bets = Math.max(0, T_BETS.findLastIndex((b) => b[1] <= SETUP.start));
     draw(); return;
   }
-  if (t.dataset.add) { PEND += +t.dataset.add; snd.play.chips(1); draw(); return; }
+  if (t.dataset.add) { PEND += +t.dataset.add; snd.play.chips(1); draw(); const v = root.querySelector('.bj-betv b'); if (v) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); } return; }
   if (t.dataset.chip) {
     const c = t.dataset.chip; try { localStorage.setItem('bj-chip', c); } catch (er) {}
     PICK = false; OPENROW = null; call('card_chip', { c }).then(load).catch(() => draw()); draw(); return;

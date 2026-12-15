@@ -12,6 +12,7 @@ import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
+import { countUp, shown } from './count-up.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -200,7 +201,7 @@ function seatHtml(s, p, h) {
       <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? '<span class="pk-db pk-d" title="Dealer">D</span>' : ''}
       ${cards}
     </div>
-    <div class="pk-plate"><b>${esc(nm(s.key))}</b><span>${s.away && !p ? 'Away' : s.stack > 0 ? usd(s.stack) : (p?.all_in ? 'All in' : 'Out')}</span></div>
+    <div class="pk-plate"><b>${esc(nm(s.key))}</b>${s.away && !p ? '<span>Away</span>' : s.stack > 0 ? `<span data-cu="${esc(s.key)}" data-cv="${s.stack}">${usd(shown(s.key, s.stack))}</span>` : `<span>${p?.all_in ? 'All in' : 'Out'}</span>`}</div>
     ${tag}${hn}`;
 }
 
@@ -530,6 +531,11 @@ function finish(h, st, pop = true) {
   const ws = h.result?.winners || []; if (!ws.length || popHand === h.id) return;
   popHand = h.id;
   potSlide(ws);
+  // each winner's stack counts up, a penny at a time, as the pot's chips land on his face (potSlide's timing)
+  const seen = new Set();
+  ws.forEach((w, wi) => { if (seen.has(w.key)) return; seen.add(w.key);
+    const amt = ws.filter((x) => x.key === w.key).reduce((a, x) => a + x.amt, 0);
+    countUp(w.key, amt, { delay: 1250 + wi * 180, ms: 1000, fmt: usd, tick: w.key === ME ? () => snd.play.chips?.(1) : null }); });
   const e = resEntry(h, h.game || st?.table?.game);
   // kept so it can be opened again (owner: easy to miss on a phone); tonight's hands also come from the database (loadHist)
   RES.splice(0, RES.length, ...[e, ...RES.filter((r) => r.id !== h.id)].sort((x, y) => y.id - x.id).slice(0, 60));

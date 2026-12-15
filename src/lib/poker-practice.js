@@ -262,7 +262,9 @@ export function createPractice(me) {
   }
   function nextAt() {
     if (h && h.street !== 'done') return h.deadline;
-    if (seats.filter((s) => s.stack > 0 && !s.away).length >= 2 && seats.some((s) => s.key === me && !s.away)) return h ? h.deadline : now();
+    // the same test start() makes: you need chips too. (It used to say "now" while you were busted, so the page
+    // redrew every few ms and Rebuy / Sit out / Stand up never got the tap: owner, Dec 2026.)
+    if (seats.filter((s) => s.stack > 0 && !s.away && !s.leaving).length >= 2 && seats.some((s) => s.key === me && s.stack > 0 && !s.away)) return h ? h.deadline : now();
     return null;
   }
   function addBot() {

@@ -829,3 +829,9 @@ html[data-theme=dark] .pk .pk-schd{background:#262626}
 html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 @media (max-width:600px){.pk .pk-schd{padding:14px}.pk .pk-schd .pk-acts{grid-auto-flow:row;gap:8px}}
 @media (max-width:600px){.pk .pk-door .pk-b.mint{padding-top:2px}}
+/* a stack counting up as a pot lands (count-up.js) */
+.pk .pk-plate span.cu-on,html[data-theme] .pk .pk-seat:not(.mine) .pk-plate span.cu-on{color:#2eb57b;font-variant-numeric:tabular-nums}
+.pk .pk-seat.mine .pk-plate span.cu-on{color:var(--mint)}
+.pk .pk-plate span.cu-end{animation:pk-cu .4s ease-out}
+@keyframes pk-cu{40%{transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.pk .pk-plate span.cu-end{animation:none}}
