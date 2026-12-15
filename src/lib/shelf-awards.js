@@ -5,6 +5,7 @@ import medals from '../data/live/medals.json';
 import matchups from '../data/live/matchups.json';
 import seasons from '../data/live/seasons.json';
 import { DATA_URL as D } from '../data/pages.js';
+import { PLATE } from '../data/league.js';
 
 let memo = null;
 export function shelfAwards() { return (memo = memo || build()); }
@@ -21,7 +22,8 @@ async function build() {
   }
   // The Plate (owner): last place in the regular season (fewest wins, ties half, then fewest points for), finished seasons.
   // Only that member gets it, so nobody hangs someone else's plate.
-  for (const x of seasons.seasons || []) if (x.finished && x.teams?.length) {
+  // From PLATE.from on (it started in 2020).
+  if (PLATE.on) for (const x of seasons.seasons || []) if (x.finished && x.teams?.length && x.season >= PLATE.from) {
     const t = x.teams.slice().sort((a, b) => (a.wins + a.ties / 2) - (b.wins + b.ties / 2) || a.points_for - b.points_for)[0];
     if (t?.manager) add(t.manager, ['plate', x.season]);
   }

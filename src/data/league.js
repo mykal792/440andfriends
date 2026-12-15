@@ -67,6 +67,10 @@ export const TICKER = {
   to: { day: 2, at: '06:30' },     // Tuesday 6:30 AM ET
 };
 
+// The Plate (Constitution): the regular season's last place hangs a license plate frame. It started in 2020 (owner):
+// earlier last places get no plate on their shelf. on: false = no plates at all.
+export const PLATE = { on: true, from: 2020 };
+
 export const DOT_POT = {
   on: true,
   positions: ['QB', 'RB', 'WR', 'TE'],

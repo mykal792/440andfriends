@@ -703,7 +703,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   first open spot, top shelf down, left to right; medals hang under a shelf; no room = waits in the tray) or Later (tray). The first
   open of a member marks everything he has as seen. Lab: "Test a win" replays his newest. Reduced motion = no zoom/spin.
   The Plate (owner, Dec 2026): each regular-season last place (seasons.json: fewest wins, ties half, then PF) earns that year's
-  license plate (kit `plate-<year>`, a wall piece in the Trophies tab; no drawing for a year = nothing), only for him. The Cyber Trophy
+  license plate from 2020 on (league.js PLATE.from; kit `plate-<year>`, a wall piece in the Trophies tab; no drawing for a year = nothing), only for him. The Cyber Trophy
   is the kit's `rival-redhair` (wall piece). Shelf pieces stand at rules.seat 0 with the shelf drawn over them (layer L.item under L.shelf;
   hit areas in L.shit under the items), so nothing floats.
   Traveling trophies (owner: they change hands): only the CURRENT holder has the Squid Game belt (kit 'squid-belt', latest past-bank
