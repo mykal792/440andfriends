@@ -10,7 +10,6 @@
 .sk-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .sk-h{font-size:clamp(28px,4vw,40px);line-height:1;margin:0 0 6px}
 .sk-sub{margin:0;color:var(--mute);font-size:14px}
-.sk-ctl{display:flex;gap:8px;align-items:center}
 
 .sk-btn{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:11px calc(16px - .04em) 11px 16px;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
 .sk-btn.ghost{background:var(--panel);color:var(--ink)}
@@ -76,6 +75,8 @@
 .sk-svg [data-uid],.sk-svg [data-sid]{cursor:grab}
 .sk-svg.dragging,.sk-svg.dragging *{cursor:grabbing!important}
 .sk-svg .sk-hit{fill:transparent}
+.sk-svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sk-svg g.sk-held{filter:drop-shadow(0 0 5px rgba(138,235,193,.95))}
 .sk-svg .sk-shadow{mix-blend-mode:multiply}
 .sk-svg .sk-sel{fill:none;stroke:var(--mint);stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .sk-svg .sk-ghost{opacity:.88;pointer-events:none}
@@ -105,7 +106,6 @@
 @media (max-width:600px){
   .sk-seg button{font-size:10px;padding:8px calc(6px - .04em) 8px 6px}
   .sk-top{align-items:flex-start}
-  .sk-ctl{width:100%;justify-content:space-between}
   .sk-stage{border-radius:12px}
 }
 
@@ -123,7 +123,6 @@
 .sk-seg.tight button{font-size:9.5px;letter-spacing:.01em;padding-left:3px;padding-right:3px}
 .sk-seg.tighter button{font-size:8.5px}
 @media (max-width:699px){.sk-none{grid-column:auto;grid-row:1;width:240px;margin:8px}}
-@media (max-width:699px){.sk-ctl{flex-wrap:wrap;row-gap:10px}.sk-who{width:100%}.sk-who select{flex:1}}
 /* "You earned it" pop-up: the piece zooms in over turning rays */
 .sk-earn{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(25,25,25,0);transition:background .3s}
 .sk-earn.in{background:rgba(25,25,25,.62)}
@@ -177,7 +176,6 @@
 @media (prefers-reduced-motion:reduce){.sk-boot .sk-on{animation:sk-fade .6s ease-out both}.sk-boot .sk-veil{animation:sk-fadev .6s ease-out both}.sk-boot .sk-bg{animation:none}}
 @keyframes sk-fade{from{opacity:0}to{opacity:1}}
 @keyframes sk-fadev{from{opacity:.45}to{opacity:0}}
-@media (min-width:700px) and (max-width:1099px){.sk-ctl{flex-wrap:wrap;row-gap:10px}}
 /* saving + publishing (migration 064) */
 .sk-back{display:inline-block;text-decoration:none;color:var(--ink);background:var(--panel);border-radius:999px;padding:7px calc(12px - .04em) 7px 12px;font-size:11px;line-height:1;margin-bottom:10px;transition:background .15s,color .15s}
 @media (hover:hover){.sk-back:hover{background:var(--ink);color:#fff}}
@@ -188,7 +186,6 @@
 #skPub{background:var(--mint);color:var(--ink)}
 @media (hover:hover){#skPub:not(:disabled):hover{background:var(--ink);color:var(--mint)}}
 #skPub:disabled{background:var(--panel);opacity:1;color:var(--mute)}
-.sk-ctl{flex-wrap:wrap}
 .sk-gate{background:var(--panel);border-radius:22px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
 .sk-gate p{margin:0;font-size:15px}
 .sk-gate .sk-btn{text-decoration:none}
@@ -198,5 +195,36 @@
 .sk[data-embed] .sk-main{display:flex;justify-content:center}
 .s4-shelfb{display:flex;flex-direction:column;align-items:center;gap:16px;padding-bottom:12px}
 .s4-shelfb .sk{width:100%;padding-bottom:0}
+/* the profile's hidden lot: the shelf is drawn here before the drawer opens; the drawer's width so little changes on the move */
+.s4-shelf-lot{position:fixed;left:-10000px;top:0;width:min(100vw,1100px);visibility:hidden;pointer-events:none}
+/* the drawer, if it opens before the shelf is ready: a quiet blank instead of words */
+.sk[data-embed="1"] .sk-load{color:transparent;min-height:min(62vh,560px);padding:0}
 .s4-shelf-ed{display:inline-block;text-decoration:none;border-radius:999px;background:#333333;color:#fff;padding:12px calc(18px - .04em) 12px 18px;font:400 12px/1 'Rotundo 440','Rotundo',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:background .15s,color .15s}
 @media (hover:hover){.s4-shelf-ed:hover{color:#8aebc1}}
+/* the controls (owner, Dec 2026: "streamline the buttons, they're jumbled"): whose shelf + lights on one line, then the
+   action buttons as ONE row of equal pills, all the same height. Phones: the two lines stack full width. */
+.sk-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px}
+.sk-ctl1{display:flex;align-items:center;gap:10px}
+.sk-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);gap:8px}
+.sk-ctl .sk-btn{height:36px;padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center}
+.sk-who select{height:36px;border-radius:18px}
+.sk[data-mode=view] .sk-acts{grid-auto-columns:minmax(120px,1fr)}
+@media (max-width:699px){
+  .sk-top{flex-direction:column;align-items:stretch}
+  .sk-ctl{width:100%;flex-direction:column;align-items:stretch;gap:10px}
+  .sk-ctl1{justify-content:space-between}
+  .sk-ctl1 .sk-sw{order:-1;flex:none}
+  .sk-who{flex:1}
+  .sk-who>span{display:none}
+  .sk-who select{flex:1;width:100%;font-size:12px;padding-left:10px}
+  .sk-acts{grid-auto-columns:1fr}
+  .sk[data-mode=view] .sk-acts{grid-auto-columns:1fr}
+  .sk-ctl1 #skWin{flex:none}
+}
+/* a picked small shelf: a grip on each end to stretch it (shelf-builder.js grip()) */
+.sk-svg .sk-grip{cursor:ew-resize;pointer-events:all}
+.sk-svg .sk-grip-hit{fill:transparent}
+.sk-svg .sk-grip-k{fill:#fff;stroke:#333;stroke-width:2.5;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.sk-svg .sk-grip-l{stroke:#333;stroke-width:2;stroke-linecap:round;fill:none}
+@media (hover:hover){.sk-svg .sk-grip:hover .sk-grip-k{fill:#8aebc1}}
+.sk-svg.dragging .sk-grip-k{fill:#8aebc1}

@@ -11,6 +11,9 @@ import { allMembers } from '../data/members.js';
 import '../styles/commish.css';
 import '../styles/analytics.css';   // Commissioner > Analytics
 import { SONGS } from '../data/league.js';
+// the Commissioner tab's tiles: the owner's commish icons (src/components/icons/commish/<name>.svg)
+const CM_ICONS = Object.fromEntries(Object.entries(import.meta.glob('../components/icons/commish/*.svg', { query: '?raw', import: 'default', eager: true }))
+  .map(([f, svg]) => [f.split('/').pop().replace('.svg', ''), svg]));
 const MEMBERS = season.managers.map((m) => ({ key: m.key, name: m.name }));   // this season's teams
 const TEAMS = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));  // Team songs: the commish picks any team
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -93,6 +96,7 @@ const ROWS = [
       <p class="st-saved" id="stSaved" aria-live="polite"></p>
     </div>
     <div id="cm" hidden></div>
+    <template id="cmIcons">{Object.entries(CM_ICONS).map(([k, svg]) => <span data-i={k} set:html={svg} />)}</template>
     <template id="cmFaces">{MEMBERS.map((m) => <span data-k={m.key} data-n={m.name} set:html={avatarSvg(m.key, 'avatars')} />)}</template>
   </section>
 </Base>

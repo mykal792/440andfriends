@@ -12,7 +12,7 @@
 //   Constitution text  the words of every article (src/lib/constitution-text.js): one row per changed
 //               part in league_settings 'constitution:<part>'; the page shows them at once and the next
 //               build bakes them in (the Football Gods read them from then on). "Go back" deletes the row.
-//   Analytics   the site's own visit counts (src/lib/analytics.js, migration 039), first fold; drawn when it opens.
+//   Analytics   the site's own visit counts (src/lib/analytics.js, migration 039), first tile; drawn when it opens.
 //   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
@@ -34,11 +34,53 @@ const DROP = '<svg class="cm-drop" viewBox="0 0 9.3 15.6" aria-hidden="true"><pa
 
 let root, started = false;
 
-// each section folds (closed by default; what's open is kept on this device)
-const OPEN = (() => { try { return JSON.parse(localStorage.getItem('cm-open') || '{}'); } catch { return {}; } })();
-const fold = (key, title, note) => `<button type="button" class="cm-fold" data-fold="${key}" aria-expanded="${!!OPEN[key]}" aria-controls="cmb-${key}">
-  <h2 class="cm-h2">${title}</h2><span class="cm-note">${note}</span>${DROP}</button>`;
+// The sections sit behind a grid of tiles (owner's commish icons, src/components/icons/commish/, drawn into
+// <template id="cmIcons"> by settings.astro). One section open at a time; which one is kept on this device
+// (localStorage `cm-tile`). Tap the open tile, or the section's title, to close it.
+const TILES = [
+  ['an', 'cmAn', 'Analytics', 'analytics'], ['dots', 'cmDots', 'Dot Pot', 'dot-pot'], ['squid', 'cmSquid', 'Squid Game', 'squid-game'],
+  ['score', 'cmScore', 'Scoring', 'scoring'], ['text', 'cmText', 'Constitution', 'constitution'], ['ai', 'cmAi', 'FB Gods', 'football-gods'],
+  ['dues', 'cmDues', 'Dues Calc', 'dues'],
+];
+let CUR = (() => { try { return localStorage.getItem('cm-tile') || null; } catch { return null; } })();
+if (location.hash === '#analytics') CUR = 'an';
+const OPEN = new Proxy({}, { get: (_, k) => k === CUR });
+const fold = (key, title, note) => `<button type="button" class="cm-fold" data-fold="${key}" aria-expanded="${!!OPEN[key]}" aria-controls="cmb-${key}" aria-label="Close ${title.replace(/<[^>]*>/g, '')}">
+  <h2 class="cm-h2">${title}</h2><span class="cm-note">${note}</span><span class="cm-x" aria-hidden="true"></span></button>`;
 const body = (key, html) => `<div class="cm-body" id="cmb-${key}"${OPEN[key] ? '' : ' hidden'}>${html}</div>`;
+const tilesHtml = () => {
+  const art = {};
+  document.getElementById('cmIcons')?.content.querySelectorAll('[data-i]').forEach((el) => { art[el.dataset.i] = el.innerHTML; });
+  return `<nav class="cm-tiles" aria-label="Commissioner tools">${TILES.map(([k, , name, i]) => `<button type="button" class="cm-tile" data-tile="${k}" aria-pressed="${k === CUR}" aria-controls="cmb-${k}">
+    <span class="cm-tbox">${art[i] || ''}<b class="cm-tn" hidden></b></span><span class="cm-tl">${name}</span></button>`).join('')}</nav>`;
+};
+// open one section (or none): the tile stays pressed, the card shows under the grid
+function pick(k, scroll) {
+  CUR = CUR === k ? null : k;
+  try { CUR ? localStorage.setItem('cm-tile', CUR) : localStorage.removeItem('cm-tile'); } catch {}
+  for (const [key, id] of TILES) {
+    const on = key === CUR, card = document.getElementById(id);
+    root.querySelector(`[data-tile="${key}"]`)?.setAttribute('aria-pressed', on);
+    if (!card) continue;
+    card.classList.toggle('cm-cur', on);
+    const b = document.getElementById(`cmb-${key}`); if (b) b.hidden = !on;
+    card.querySelector('.cm-fold')?.setAttribute('aria-expanded', on);
+  }
+  if (CUR === 'an') startAnalytics(document.getElementById('an'));
+  const card = CUR && document.getElementById(TILES.find((t) => t[0] === CUR)[1]);
+  if (card && scroll) {
+    const r = card.getBoundingClientRect();
+    if (r.top > innerHeight - 160) scrollTo({ top: scrollY + r.top - 140, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+// a tile shows a count when its section needs the commish (Squid Game picks / tie-breaks)
+function badges() {
+  for (const [k, id] of TILES) {
+    const t = root.querySelector(`[data-tile="${k}"] .cm-tn`); if (!t) continue;
+    const n = k === 'squid' ? parseInt(document.getElementById(id)?.querySelector('.cm-fold .cm-nfix')?.textContent, 10) : 0;
+    t.hidden = !n; t.textContent = n > 9 ? '9+' : n || '';
+  }
+}
 
 // faces + names, drawn at build time into <template id="cmFaces"> (settings.astro)
 const FACES = {}, NAMES = {};
@@ -63,13 +105,15 @@ export async function startCommish() {
   root.innerHTML = '<p class="cm-no">Loading…</p>';
   const me = await currentMember().catch(() => null);
   if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This part is for the commissioner.</p>'; started = false; return; }
-  root.innerHTML = `<section class="cm-card cm-an" id="cmAn">${fold('an', 'Analytics', '<span id="cmAnNote">Visits, pages, map</span>')}${body('an', `<div id="an" data-base="${esc(document.getElementById('st')?.dataset.base || '')}"></div>`)}</section>
+  root.innerHTML = `${tilesHtml()}<section class="cm-card cm-an" id="cmAn">${fold('an', 'Analytics', '<span id="cmAnNote">Visits, pages, map</span>')}${body('an', `<div id="an" data-base="${esc(document.getElementById('st')?.dataset.base || '')}"></div>`)}</section>
     <section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
     <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
     <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
     <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>
     <section class="cm-card" id="cmAi"><p class="cm-no">Loading the Football Gods…</p></section>
     <section class="cm-card" id="cmDues"></section>`;
+  { const c = CUR; CUR = null; pick(c); }
+  new MutationObserver(badges).observe(root, { childList: true, subtree: true });
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     root.addEventListener('click', onClick);
@@ -77,7 +121,6 @@ export async function startCommish() {
     root.addEventListener('input', onInput);
   }
   root.addEventListener('an-totals', (e) => { const n = document.getElementById('cmAnNote'), d = e.detail; if (n && d) n.textContent = `${d.now ? `${d.now} on now · ` : ''}${(d.totals?.visitors || 0).toLocaleString()} visitors, ${d.days ? `${d.days} days` : 'all time'}`; });
-  if (OPEN.an) startAnalytics(document.getElementById('an'));
   loadDots();
   loadSq();
   loadScore();
@@ -422,13 +465,8 @@ async function onClick(e) {
   const ib = e.target.closest('.ib');
   if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.fold) {
-    const k = b.dataset.fold, o = !OPEN[k]; OPEN[k] = o;
-    try { localStorage.setItem('cm-open', JSON.stringify(OPEN)); } catch {}
-    b.setAttribute('aria-expanded', o); document.getElementById(`cmb-${k}`).hidden = !o;
-    if (k === 'an' && o) startAnalytics(document.getElementById('an'));
-    return;
-  }
+  if (b.dataset.tile) return pick(b.dataset.tile, true);
+  if (b.dataset.fold) return pick(b.dataset.fold);
   // Dot Pot
   if (b.dataset.dw) { const i = D.weeks.indexOf(D.week) + +b.dataset.dw; if (D.weeks[i]) { D.week = D.weeks[i]; D.open = null; drawDots(); loadCands(D.week); } return; }
   if (b.dataset.open) return openDot(b.dataset.open);

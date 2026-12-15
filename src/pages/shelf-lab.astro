@@ -21,13 +21,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <p class="sk-state" id="skState" hidden></p>
       </div>
       <div class="sk-ctl">
-        <label class="sk-who" id="skWhoL" hidden><span class="sk-d">Shelf of</span><select id="skWho"></select></label>
-        <button class="sk-sw" id="skLights" role="switch" aria-checked="true"><span class="sk-sw-t"><i></i></span><span class="sk-d">Lights</span></button>
-        <button class="sk-btn sk-d" id="skEdit">Edit shelf</button>
-        <button class="sk-btn ghost sk-d" id="skUndo" disabled>Undo</button>
-        <button class="sk-btn ghost sk-d" id="skReset">Back to the original</button>
-        <button class="sk-btn ghost sk-d" id="skWin" hidden>Test a win</button>
-        <button class="sk-btn sk-d" id="skPub" disabled>Publish</button>
+        <div class="sk-ctl1">
+          <label class="sk-who" id="skWhoL" hidden><span class="sk-d">Shelf of</span><select id="skWho" aria-label="Shelf of"></select></label>
+          <button class="sk-btn ghost sk-d" id="skWin" hidden>Test a win</button>
+          <button class="sk-sw" id="skLights" role="switch" aria-checked="true"><span class="sk-sw-t"><i></i></span><span class="sk-d">Lights</span></button>
+        </div>
+        <div class="sk-acts">
+          <button class="sk-btn sk-d" id="skEdit">Edit shelf</button>
+          <button class="sk-btn ghost sk-d" id="skUndo" disabled>Undo</button>
+          <button class="sk-btn ghost sk-d" id="skReset" title="Back to the original">Reset</button>
+          <button class="sk-btn sk-d" id="skPub" disabled>Publish</button>
+        </div>
       </div>
     </div>
     <div class="sk-gate" id="skGate" hidden><p>Log in to build your trophy shelf.</p><a class="sk-btn sk-d" href={base + '/login/'}>Log in</a></div>

@@ -31,6 +31,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
   Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 6.
   A short last row is fine (left-aligned, like a phone home screen).
+  Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
+  `icons/dark/<icon>.svg` (dark, gray strokes + mint), each dark one shifted to sit exactly where its light one does. Both are in every
+  tile; the menu's DARK MODE switch (under the tiles, right) puts `s4-mdk` on html (localStorage `s4-mdark` '1'/'0'; unset = dark only on
+  theme="dark" pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game keeps its own menu. Start of site-wide dark mode.
+  The old art the TD Syndicate / Podcast / Updates pages show as titles is kept in `icons/page/`.
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
@@ -426,8 +431,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
   `#commish` opens it; `/commish/` just forwards there; no Commissioner item in the avatar menu). `src/lib/commish.js` +
-  `src/styles/commish.css`. Each section folds (closed by default, open state per device in localStorage `cm-open`; the fold
-  shows a note: fixes count / "N needs you" / phase). Sections:
+  `src/styles/commish.css`. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles, one-line labels: FB Gods, Dues Calc; Analytics has a
+  stand-in icon until the owner draws one), 4 across; a tap opens that ONE section under the grid (tile keeps a charcoal edge; localStorage
+  `cm-tile`; the section's title row has a close X). Squid Game's tile shows a count when picks/ties need him. Sections:
   Dot Pot fixes: step through settled weeks (ledger fetched fresh from raw GitHub, build copy as fallback), a white row per position;
   Change opens that week's top 5 at the position (440-data `weeks/w<N>.json` top_players) + team chips (two = tie) + player/points.
   Saved in Supabase `dot_overrides` (migration 024; read all, write commish). 440-data `pull_overrides.py` copies them to
@@ -647,7 +653,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Saving (migration 064 `member_shelves`, `shelf_load(k)` = published for anyone + draft for him/commish, `shelf_save(k, layout, publish)`
   = him or the commish): every change saves a DRAFT on his account ~1.2 s after the last one (and on the device, localStorage with its
   time; the newer opens), status line under the subtitle; mint Publish = copies it to PUBLISHED (reads "Published" when they match).
-  The profile SHELF drawer (profiles/[key].astro, template #s4ShelfT, builder imported on first open with root data-embed="1": view only,
+  The profile SHELF drawer (profiles/[key].astro, template #s4ShelfT, builder built ahead in a hidden off-screen lot (`.s4-shelf-lot`, `park()` at page idle) and moved into the drawer, so no "Loading" wait; 'sk-show' replays the light flicker there; root data-embed="1": view only,
   lights flip, nothing saved, ResizeObserver refits) shows published > the owner's built file > the old 440-data shelves/<key> picture
   stack (on 'sk-empty') > coming soon; under it "Edit my shelf" (own profile) / "Edit X's shelf" (commish) -> /shelf-lab/?edit.
   What each member won (awards + rivals) is worked out once in `src/lib/shelf-awards.js` for both pages. TV photos upload to the
@@ -659,6 +665,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   shelf top, slides along it, small overlap allowed), hang (medals drape over a shelf's front, in front of the shelf and its items, like the current shelves), wall (under the shelf shadow + light). Items with `top` in the kit (board games, TV, tape rack, cube) are
   surfaces too: things stack on them and ride along; moving/putting away the base carries them, anything that no longer fits
   goes back to the tray. Tap menu: Forward / Back (per-item `z` within its kind, stacked items follow) / Put away.
+  Touch on the shelf (owner, Dec 2026: scrolling thumbs grabbed pieces): a piece moves only after a short press and hold (HOLD 220 ms,
+  mint glow `.sk-held` + a buzz); a swipe that starts on a piece scrolls the page; a tap still picks it; shelf grips move at once.
+  Overlap (owner, Dec 2026): pieces may overlap on a shelf (itemOK skips the neighbour check unless kit rules.free = false); a piece set
+  down over others stands in front of them (`front()`), Back in its tap menu tucks it behind.
   Tray drag: a pressed tile pops; on touch, press and hold ~260 ms lifts it out in any direction (a quick swipe still scrolls the tray);
   the piece rides under the finger at real size (`liftOn`, a fixed .sk-lift) until it's over the shelf (not the pinned tray), then the
   snapped ghost takes over. Shadow + light layers are pointer-events none (they covered wall items).
@@ -680,7 +690,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   printed as Rotundo text (made-up item `<blank>-<year>`, `of` + `year`; squeezed if wider than `max`). No typed years; won pieces
   he didn't win are dropped from a saved layout. Lab only: a "Shelf of" picker (s4-me first, last pick kept in `shelf-lab-who`);
   each member's layout saved per device (localStorage `shelf-lab:<key>`), Undo + Reset.
-  Screens (kit `screen`: the retro TV + the Widescreen TV, frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
+  Screens (kit `screen`: the retro TV, the Widescreen TV, the Wall TV, the computer monitor; frames later): tap one > Add photo / Change photo / Remove photo, a JPEG, PNG,
   GIF (animates) or WebP fills the glass (cover) under the item's drawing, so the glare stays on top. Lab: the file is kept in IndexedDB
   ('shelf-lab', p.photo = its id); on profiles it will need a Supabase upload instead.
   Earned pop-up (owner): a win not in the member's seen list (lab: localStorage `shelf-lab-seen:<key>`; on profiles it goes on his
@@ -703,10 +713,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
   turns into that year's gold cup in the same spot (load2), with no pop-up. Only 2024 has big-trophy art so far.
   Built shelves (owner, Dec 2026): a shelf opens BUILT, the way the owner drew it (440-data shelf-kit/built/<key>.json; `fromBuilt`
-  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). View first: no tray; "Edit shelf"
+  finds the shelf / piece each drawn piece stands on; pieces from the build may overlap as drawn, `p.ov`). Built so far: schilling, gangus. Size variants (`of` + `scale`) were folded into their base pieces (owner: no large duplicates); kit `alias` maps retired ids (plant-small -> plant) so saved layouts keep them.
+  Two shelves (owner, Dec 2026): the tray offers Large (full) + Small (kit `trayShelves`); a small shelf (any type but full, incl. old short/mid) has a width `s.w`
+  (70 to the inside width) set by dragging the round grips on its ends while it's picked (`grip()`; pieces on it keep their wall spot); drawn with the
+  kit art nearest its width stretched sideways (`artOf`/`partOf`, shelf symbols preserveAspectRatio none). Pieces that already break the rules (a built
+  flag in a cup) don't block moving/stretching a shelf (`okNow`). Controls (owner: were jumbled on phones): Shelf of + Test a win + Lights on one line,
+  then Edit/Done, Undo, Reset (= back to the original), Publish as one row of equal 36px pills. Sound: the Web Audio context is woken on every tap
+  until it runs + a silent blip + audioSession 'playback' (iPad had no sound), rebuilt after the tab was away. View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
-  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only.
+  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
   Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops) take shelf pieces there, drawn darker (.sk-bg filter)
   plus a shadow laid over the pieces only (spot `shade` = [dark x, light x, alphas], masked by their outline), so the tower stays the focal
   point. Layer order is the owner's file: case/back.svg (room, side shelves, cabinets) > background pieces > case/glass.svg (cabinet glass +
