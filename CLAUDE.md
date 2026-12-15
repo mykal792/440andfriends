@@ -322,6 +322,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `record-book.html` (never edit that one): all-time standings, player spotlight, record categories, box score, from
   `records.json` + `boxscores/<id>.json`. With a mouse and 1100px+ of room it draws a wide layout (drawWide: 1 unit =
   2px; standings | spotlight, menu | record | box score) and the page runs to 1200px. Phone/iPad keep the old layout.
+  Boxes (owner, Dec 2026): no gray panel; every box is the Draft page's thin box (DESIGN.md > Boxes, `card()` in the widget),
+  running to the page margins (the widget crops its view to the boxes).
   widget.js also points code-built folder paths ("avatars-profile/" + who + ".svg") at 440-data.
 - `src/pages/squid-game.astro` + `src/lib/squid.js` + `src/lib/squid-engine.js` — Squid Game. The season is WORKED OUT from
   the weekly scores (history/matchups.json + squid-scores.json) + duel picks (Supabase `squid_duels`) + rulings (`squid_rulings`),

@@ -131,6 +131,14 @@ Three weights only, all light gray `#E4E4E4` unless a drawing needs charcoal:
   the breaks between posts in the Updates list.
 Widget art (the SVG widgets from 440-data) keeps its own drawn strokes.
 
+## Boxes (owner, Dec 2026)
+A section box is white with a **3px `#E4E4E4` stroke** and rounded corners (22px desktop/iPad, 20px
+phones), sitting straight on the white page: the Draft page's look (`.dr-card`, `.dr-round`), now
+also Records. No thick gray bezel (a white card on a gray panel) - that was the old Wix look. Inside
+a box, a 2px rule under its heading and 1px rules between rows. Boxes run to the page margins.
+SVG widgets draw the same box with `vector-effect: non-scaling-stroke`, so the line is 3 real
+pixels at any size (440-data `site-record-book.html` `card()`).
+
 ## Close buttons
 One close X everywhere (drawers, sheets, chat, games): a plain circle a step off its ground - white on
 gray panels, light gray `#E4E4E4` on white - with a gray `#6F6F6C` X (2px, round ends). No outline or
