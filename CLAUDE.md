@@ -312,11 +312,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Hero = no gray box and no stats (they're in the season
-  card): year, CHAMPION ribbon (440-data champions/ribbon.svg), the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
+  card): year, CHAMPION ribbon (440-data champions/ribbon.svg), his animated square avatar CENTERED under it (round 3: no trophy in the hero; owner
+  may place it elsewhere). "Let's party" button = both cannons fire + the party song plays: the commish's pick (Settings > Commissioner >
+  Party Song, `src/lib/party-song.js`, league_settings 'party-song' {url,title,artist,start}, file uploaded via r2-file kind 'song' team
+  'party'; played with `S4Song.play(track)` under the champ's face), else the champ's team song; no auto-fire on load. Owner will send his own
+  cannon art. Was: the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
   sunglasses, then won / motion / profile; square avatars are NEVER clipped to a circle), name (links to profile), team, a team-song pill
   (S4Song.toggle, title from titleFor), two confetti cannons in the bottom corners (`src/lib/confetti.js`, canvas .ch-fx, league colors
   only: charcoal, mint, grays; fire on load + on tap; none for reduced motion). The owner's hero/<year>-*.svg art and confetti.gif are no
-  longer used. Week-by-week bars: win charcoal, loss gray, playoffs mint, league avg = white tick with a charcoal edge. Table: Podium
+  longer used. Week-by-week bars (round 3): slim, win mint, loss pale loss-red #ffbcc4, playoff wins green, league avg = a dotted gray line. Card titles: The highlights, Week by week, Playoff run, The draft, The money. Drawer header: pill + small gray Rotundo first name + last name + team line = one block, avatar as tall as it (--hh), bottoms level. Table: Podium
   (champion's face only, 2nd/3rd dots + names) | Season Awards (In-Season / Points / All-Play with their numbers) slide sideways
   (.ch-track), switch on every size. Drawer header = avatars-won (square, unclipped). Under the hero, "The <year> season" = the latest
   champion's season card; every season has one (`src/lib/champion-card.js` from SEASONS in champions.js + `src/styles/champion-season.css`):

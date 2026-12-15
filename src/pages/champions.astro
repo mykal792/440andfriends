@@ -39,18 +39,17 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
         <canvas class="ch-fx" aria-hidden="true"></canvas>
         <div class="ch-yr">{HERO.year}</div>
         <img class="ch-rib" src={ART + 'ribbon.svg'} alt="Champion" width="389" height="79" />
-        <div class="ch-stage">
-          <img class="ch-cup" src={ART + 'hero-trophy.svg'} alt="" width="82" height="148" />
-          <!-- the square avatars keep their own rounded box: never clipped to a circle (owner) -->
-          <img class="ch-me" src={faceUrl('avatars-dance', HERO.key)} data-alt={[faceUrl('avatars-won', HERO.key), faceUrl('avatars-motion', HERO.key), faceUrl('avatars-profile', HERO.key)].join(' ')} alt="" width="98" height="105" />
-        </div>
+        <!-- the champion, centered under the ribbon (owner: no trophy beside him). The square avatars keep
+             their own rounded box: never clipped to a circle (owner) -->
+        <img class="ch-me" src={faceUrl('avatars-dance', HERO.key)} data-alt={[faceUrl('avatars-won', HERO.key), faceUrl('avatars-motion', HERO.key), faceUrl('avatars-profile', HERO.key)].join(' ')} alt="" width="98" height="105" />
         <div class="ch-who">
           <span class="ch-hfirst">{HERO.first}</span>
           <span class="ch-hlast" set:html={PROFILE.has(HERO.key) ? `<a href="${base}/profiles/${HERO.key}/">${HERO.last}</a>` : HERO.last} />
           <span class="ch-hteam">{HERO.team}</span>
-          <button type="button" class="ch-song" data-k={HERO.key} aria-label={`Play ${HERO.first}'s team song`}>
+          <!-- Let's party: the cannons fire and the song starts (the commish's party song, else his team song) -->
+          <button type="button" class="ch-song" data-k={HERO.key} aria-label="Let's party: confetti and music">
             <i class="ch-sp" aria-hidden="true"><svg viewBox="0 0 12 12" class="ch-play"><path d="M3.5 2.2v7.6L9.8 6z" fill="currentColor"/></svg><svg viewBox="0 0 12 12" class="ch-pause"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"/></svg></i>
-            <span><small>Team song</small><b class="ch-stitle">Play it</b></span>
+            <span><b class="ch-party">Let's party</b><small class="ch-stitle"></small></span>
           </button>
         </div>
         <!-- confetti cannons (drawn here, fired by the script): league colors only -->
@@ -143,28 +142,28 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch{--r:var(--display);color:#333333;padding-bottom:var(--section-gap);overflow-x:clip}
   .ch a{color:inherit;text-decoration:none}
 
-  /* ---- hero (owner, Dec 2026): no gray box. Year + the CHAMPION ribbon, the trophy beside the champion's
-     animated avatar (sunglasses = avatars-dance; then won / motion / profile), name, team, his team song.
-     Two confetti cannons in the bottom corners fire league-colored confetti (canvas .ch-fx). */
+  /* ---- hero (owner, Dec 2026): no gray box, no trophy. Year + the CHAMPION ribbon, the champion's animated
+     avatar centered under it (sunglasses = avatars-dance; then won / motion / profile), name, team, and a
+     "Let's party" button: the two cannons in the bottom corners fire league-colored confetti (canvas .ch-fx)
+     and the party song starts (the commish's pick, Settings > Commissioner > Party Song; else his team song). */
   .ch-hero{position:relative;width:min(100%,960px);margin:0 auto;padding:8px 0 4px;text-align:center;container-type:inline-size}
   .ch-fx{position:absolute;left:-40px;right:-40px;top:-120px;bottom:-40px;width:calc(100% + 80px);height:calc(100% + 160px);pointer-events:none;z-index:3}
   .ch-yr{font:400 clamp(28px,5cqw,44px)/1 var(--r);letter-spacing:.04em}
   .ch-rib{display:block;width:min(92%,560px);height:auto;margin:10px auto 0}
-  .ch-stage{display:flex;align-items:flex-end;justify-content:center;gap:clamp(18px,5cqw,56px);margin-top:clamp(18px,3cqw,30px)}
-  .ch-cup{display:block;width:auto;height:clamp(190px,30cqw,280px)}
-  .ch-me{display:block;width:auto;height:clamp(190px,30cqw,280px);aspect-ratio:97.89/104.56}
+  .ch-me{display:block;width:auto;height:clamp(220px,34cqw,320px);aspect-ratio:97.89/104.56;margin:clamp(18px,3cqw,28px) auto 0}
   .ch-who{display:flex;flex-direction:column;align-items:center;margin-top:18px}
   .ch-hfirst{font:400 clamp(14px,2cqw,18px)/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.08em}
   .ch-hlast{margin-top:6px;font:400 clamp(34px,6cqw,54px)/1 var(--r);letter-spacing:.03em}
   .ch-hlast a{border-radius:14px;padding:2px 10px 0;margin:-2px -10px 0;transition:background-color .2s}
   @media (hover:hover){ .ch-hlast a:hover{background:#8aebc1} }
   .ch-hteam{margin-top:8px;color:#6f6f6c;font:400 15px/1.3 'Madefor 440',system-ui,sans-serif}
-  .ch-song{display:flex;align-items:center;gap:12px;margin-top:18px;padding:6px 20px 6px 6px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;cursor:pointer;text-align:left;transition:border-color .2s}
-  .ch-sp{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#333;color:#8aebc1}
+  .ch-song{display:flex;align-items:center;gap:12px;margin-top:20px;padding:6px 22px 6px 6px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;cursor:pointer;text-align:left;transition:border-color .2s}
+  .ch-sp{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#333;color:#8aebc1}
   .ch-sp svg{grid-area:1/1;width:16px;height:16px}
   .ch-pause,.ch-song.on .ch-play{display:none}.ch-song.on .ch-pause{display:block}
-  .ch-song small{display:block;color:#6f6f6c;font:400 10.5px/1 var(--r);letter-spacing:.08em;text-transform:uppercase}
-  .ch-song b{display:block;margin-top:4px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 14px/1.2 'Madefor 440',system-ui,sans-serif;font-weight:500}
+  .ch-song b{display:block;font:400 17px/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
+  .ch-song small{display:block;margin-top:5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6f6f6c;font:400 12.5px/1.2 'Madefor 440',system-ui,sans-serif}
+  .ch-song small:empty{display:none}
   @media (hover:hover){ .ch-song:hover{border-color:#8aebc1} }
   .ch-song:focus-visible,.ch-can:focus-visible{outline:3px solid #8aebc1;outline-offset:3px}
   .ch-can{position:absolute;bottom:0;width:clamp(54px,9cqw,84px);padding:0;border:0;background:none;cursor:pointer;z-index:2}
@@ -174,9 +173,8 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-can.boom .ch-barrel{animation:chRecoil .45s cubic-bezier(.2,.9,.3,1)}
   @keyframes chRecoil{0%{transform:none}18%{transform:translate(-5px,4px) rotate(-6deg)}100%{transform:none}}
   @media (max-width:600px){
-    .ch-cup,.ch-me{height:min(150px,40vw)}
-    .ch-stage{gap:14px}
-    .ch-song b{max-width:190px}
+    .ch-me{height:min(200px,52vw)}
+    .ch-song small{max-width:170px}
     .ch-can{width:48px}
   }
   @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel{animation:none} }
@@ -223,7 +221,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-row>.ch-y{font:400 17px/1.2 var(--r);letter-spacing:.04em}
   .ch-champ{font:400 16px/1.2 var(--r)!important;letter-spacing:.04em}
   .ch-f{flex:none;width:44px;height:44px;display:block}
-  .ch-open{align-self:stretch;margin:0 -10px;padding:0 10px;border-radius:14px;transition:background-color .2s ease-out}
+  .ch-row .ch-open{align-self:stretch;margin:0 -10px;padding:0 10px;border-radius:14px;transition:background-color .2s ease-out}
   .ch-champ.ch-open{margin:6px -10px;padding:0 10px}
   .ch-y.ch-open{margin:6px -10px}
   .ch-c>a,.ch-c>span{min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:999px;padding:4px 7px 3px;margin:-4px -7px -3px;transition:background-color .2s ease-out}
@@ -258,15 +256,16 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
 
   /* ---- banner wall ---- */
   .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin:0 auto;gap:28px 48px}
-  .ch-banner{display:block;border-radius:6px;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
+  .ch-banner{display:block;min-width:0;border-radius:6px;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
   .ch-banner.in{opacity:1;transform:none}
   .ch-banner img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
   @media (hover:hover){ .ch-banner.in:hover{transition:transform .18s ease;transform:translateY(-6px)} }
   .ch-banners>.ch-banner:last-child:nth-child(3n+1){grid-column:2}
   @media (max-width:600px){
-    .ch-banners{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+    .ch-banners{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
     .ch-banners>.ch-banner:last-child:nth-child(3n+1){grid-column:auto}
-    .ch-banners>.ch-banner:last-child:nth-child(odd){grid-column:1 / -1;width:calc(50% - 9px);justify-self:center}
+    /* the odd last banner (2013) sits centered at the same size as the others */
+    .ch-banners>.ch-banner:last-child:nth-child(odd){grid-column:1 / -1;width:calc((100% - 14px) / 2);justify-self:center}
   }
   @media (prefers-reduced-motion:reduce){ .ch-banner{opacity:1;transform:none;transition:none} }
 </style>
@@ -275,21 +274,14 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   import { DATA_URL } from '../data/pages.js';
   import '../lib/song.js';
   import { confetti } from '../lib/confetti.js';
+  import { loadPartySong } from '../lib/party-song.js';
   // the champion's avatar: the first style he has (sunglasses, then happy, then motion, then profile)
   const me = document.querySelector<HTMLImageElement>('.ch-me');
   if (me) { const alts = (me.dataset.alt || '').split(' ').filter(Boolean); me.addEventListener('error', () => { const n = alts.shift(); if (n) me.src = n; }); }
-  // his team song (the site's one player, so it keeps going across pages)
-  const song = document.querySelector<HTMLButtonElement>('.ch-song');
-  if (song) {
-    const k = song.dataset.k!, S = (window as any).S4Song, t = song.querySelector('.ch-stitle')!;
-    S?.titleFor?.(k)?.then?.((n: string) => { if (n) t.textContent = n; });
-    S?.preload?.(k);
-    song.addEventListener('click', () => S?.toggle(k));
-    S?.on?.((st: any) => song.classList.toggle('on', st.who === k && !!st.playing));
-  }
-  // confetti cannons: fire once when the page opens, again on a tap
+  // confetti cannons (tap one to fire it) + "Let's party": both cannons fire and the party song starts
   const hero = document.querySelector<HTMLElement>('.ch-hero');
   const fx = hero?.querySelector<HTMLCanvasElement>('.ch-fx');
+  let fireBoth = () => {};
   if (hero && fx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const boom = confetti(fx);
     const fire = (side: 'l' | 'r') => {
@@ -299,8 +291,29 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
       boom(cr.left - fr.left + cr.width * (side === 'l' ? .8 : .2), cr.top - fr.top + cr.height * .2, side === 'l' ? 1 : -1);
     };
     hero.querySelectorAll<HTMLElement>('.ch-can').forEach((c) => c.addEventListener('click', () => fire(c.classList.contains('l') ? 'l' : 'r')));
-    setTimeout(() => { fire('l'); setTimeout(() => fire('r'), 220); }, 600);
+    fireBoth = () => { fire('l'); setTimeout(() => fire('r'), 160); };
   } else hero?.querySelectorAll('.ch-can').forEach((c) => c.remove());
+  const song = document.querySelector<HTMLButtonElement>('.ch-song');
+  if (song) {
+    const k = song.dataset.k!, S = (window as any).S4Song, t = song.querySelector('.ch-stitle')!;
+    let party: any = null;
+    const name = (p: any) => (p.title || '') + (p.artist ? ' · ' + p.artist : '');
+    const ours = () => (party ? S?.track?.()?.id === 'party:' + party.url : true);
+    S?.preload?.(k);
+    loadPartySong().then((p) => {
+      party = p;
+      if (p) t.textContent = name(p);
+      else S?.titleFor?.(k)?.then?.((n: string) => { if (n && !party) t.textContent = n.replace('  ·  ', ' · '); });
+    });
+    song.addEventListener('click', () => {
+      const st = S?.state?.() || {};
+      const on = st.who === k && st.playing && ours();
+      if (!on) fireBoth();
+      if (party) S?.play?.({ id: 'party:' + party.url, who: k, url: party.url, title: party.title, artist: party.artist, start: party.start });
+      else S?.toggle?.(k);
+    });
+    S?.on?.((st: any) => song.classList.toggle('on', st.who === k && !!st.playing && ours()));
+  }
   // Podium / Season Awards switch (phones), and the banners folding down as they come into view
   const seg = document.querySelector('.ch-seg');
   const grid = document.querySelector('.ch-grid');
@@ -328,6 +341,9 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   const cap = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
   function wire(root: Element) {
     const read = root.querySelector('.cs-read');
+    // drawer header: the avatar is as tall as the pill + name + team block beside it (owner)
+    const hd = root.querySelector<HTMLElement>('.cs-hd'), tx = hd?.querySelector<HTMLElement>('.cs-htxt');
+    if (hd && tx) { const fit = () => hd.style.setProperty('--hh', tx.offsetHeight + 'px'); fit(); new ResizeObserver(fit).observe(tx); }
     root.querySelectorAll<HTMLElement>('.cs-bar').forEach((b) => {
       const show = () => { root.querySelectorAll('.cs-bar.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); if (read) read.textContent = b.dataset.line || ''; };
       b.addEventListener('click', show);

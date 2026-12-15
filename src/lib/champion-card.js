@@ -55,7 +55,7 @@ export function seasonCard(s, o) {
     </div>`;
 
   const story = !s.story.length ? '' : `
-    <section class="cs-box cs-story"><h4>The story</h4><ul>${s.story.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`;
+    <section class="cs-box cs-story"><h4>The highlights</h4><ul>${s.story.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`;
 
   // week by week: a bar per game, the playoff games after a gap
   const all = [...s.weeks.map((w) => ({ ...w, po: false })), ...s.run.map((g) => ({ w: g.w, pts: g.pts, opp: g.opp, oppPts: g.oppPts, res: 'W', rank: 0, po: g.round }))];
@@ -68,13 +68,13 @@ export function seasonCard(s, o) {
   const best = all.find((x) => x === s.top) || all.find((x) => !x.po && x.w === s.top.w);
   const chart = `
     <section class="cs-box cs-chart">
-      <div class="cs-bh"><h4>Week by week</h4><ul class="cs-key"><li><i class="w"></i>Win</li><li><i class="l"></i>Loss</li><li><i class="po"></i>Playoffs</li><li><i class="avg"></i>League avg</li></ul></div>
+      <div class="cs-bh"><h4>Week by week</h4><ul class="cs-key"><li><i class="w"></i>Win</li><li><i class="l"></i>Loss</li><li><i class="po"></i>Playoff win</li><li><i class="avg"></i>League avg</li></ul></div>
       <div class="cs-bars" style="--n:${all.length}">${all.map(bar).join('')}</div>
       <p class="cs-read" aria-live="polite">${esc(`Week ${best.w} · Won ${num(best.pts)} to ${num(best.oppPts)} vs ${String(best.opp).toUpperCase()}`)}${best.rank === 1 ? ' · top score of the week' : ''}</p>
     </section>`;
 
   const run = `
-    <section class="cs-box cs-run"><h4>The run</h4>
+    <section class="cs-box cs-run"><h4>Playoff run</h4>
       ${s.run.map((g) => `
         <div class="cs-game${g === fin ? ' fin' : ''}">
           <span class="cs-rnd">${esc(g.round)}<small>Week ${g.w}</small></span>

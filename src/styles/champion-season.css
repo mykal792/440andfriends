@@ -6,15 +6,18 @@
 .cs-pl{border-radius:999px;padding:3px 6px 2px;margin:-3px -6px -2px;transition:background-color .2s ease-out}
 @media (hover:hover){ .cs-pl:hover{background:#8aebc1} }
 
-/* header (drawer only): the profile drawing, year, name, team */
-.cs-hd{display:flex;align-items:center;gap:22px;padding:0 4px}
-.cs-hface{flex:none;width:120px}
-.cs-hface img{display:block;width:100%;height:auto;aspect-ratio:97.89/104.56}
+/* header (drawer only), owner Dec 2026: the avatar on the left, and pill + name + team line as ONE block
+   beside it, the same height as the avatar, bottoms level (the avatar's height follows the block: --hh, set
+   by the page's script from .cs-htxt). First name small, gray, Rotundo, right over the last name. */
+.cs-hd{display:flex;align-items:flex-end;gap:20px;padding:0 4px}
+.cs-hface{flex:none}
+.cs-hface img{display:block;height:var(--hh,112px);width:auto;aspect-ratio:97.89/104.56}
 .cs-htxt{min-width:0}
 .cs-yr{display:inline-block;border-radius:999px;background:#f6c835;padding:6px 11px 5px 12px;font:400 12px/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
-.cs-hd h3{margin:10px 0 6px;font:400 34px/1 var(--r);letter-spacing:.03em;text-transform:uppercase}
-.cs-first{display:block;margin-bottom:4px;font:400 15px/1 var(--m);letter-spacing:.06em}
-.cs-hd p{display:flex;flex-wrap:wrap;gap:4px 0;margin:0;color:var(--mute);font:400 14px/1.3 var(--m)}
+.cs-hd h3{margin:8px 0 5px;font:400 34px/1 var(--r);letter-spacing:.03em;text-transform:uppercase}
+.cs-hd h3>a{display:inline-block}
+.cs-first{display:block;margin-bottom:3px;color:#8a8a87;font:400 14px/1 var(--r);letter-spacing:.06em}
+.cs-hd p{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;color:var(--mute);font:400 14px/1.25 var(--m)}
 .cs-hd p span::before{content:'·';margin:0 8px}
 
 /* stat tiles: 4 across, 2 on phones */
@@ -46,16 +49,19 @@
 /* week by week */
 .cs-key{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;font:400 11px/1 var(--r);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .cs-key li{display:flex;align-items:center;gap:5px}
-.cs-key i{width:10px;height:10px;border-radius:3px;background:#333}
-.cs-key i.l{background:#bababa}.cs-key i.po{background:#8aebc1}
-.cs-key i.avg{width:12px;height:3px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #333}
+.cs-key i{width:10px;height:10px;border-radius:3px;background:#8aebc1}
+.cs-key i.l{background:#ffbcc4}.cs-key i.po{background:#2eb57b}
+.cs-key i.avg{width:12px;height:0;border-radius:0;background:none;border-top:2px dotted #8a8a87}
 .cs-bars{display:flex;align-items:flex-end;gap:clamp(3px,.8vw,8px);height:170px;padding-top:22px}
 .cs-gap{flex:0 0 clamp(6px,2vw,22px);align-self:stretch;border-left:2px dashed #e4e4e4;margin-left:clamp(3px,1vw,10px)}
 .cs-bar{position:relative;flex:1;min-width:0;height:100%;padding:0 0 22px;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;-webkit-tap-highlight-color:transparent}
-.cs-bar i{display:block;height:var(--h);border-radius:5px 5px 2px 2px;background:#333;transition:filter .15s,transform .15s}
-.cs-bar.l i{background:#bababa}
-.cs-bar.po i,.cs-bar.fin i{background:#8aebc1}
-.cs-bar::after{content:'';position:absolute;left:-2px;right:-2px;bottom:calc(22px + (100% - 22px) * var(--a,0) / 100 - 1.5px);height:3px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #333}
+/* owner, Dec 2026: green and red again but light (mint win, pale loss red, playoff wins green), slimmer
+   bars, and the league average a quiet dotted gray line across each bar */
+.cs-bar i{display:block;align-self:center;width:min(100%,22px);height:var(--h);border-radius:4px 4px 2px 2px;background:#8aebc1;transition:filter .15s,transform .15s}
+.cs-bar.l i{background:#ffbcc4}
+.cs-bar.po i,.cs-bar.fin i{background:#2eb57b}
+.cs-bar.po.l i,.cs-bar.fin.l i{background:#ffbcc4}
+.cs-bar::after{content:'';position:absolute;left:50%;width:min(100% + 6px,30px);transform:translateX(-50%);bottom:calc(22px + (100% - 22px) * var(--a,0) / 100 - 1px);height:0;border-top:2px dotted #8a8a87}
 .cs-bar:not([style*="--a"])::after{display:none}
 .cs-bar span{position:absolute;left:-4px;right:-4px;bottom:0;text-align:center;font:400 10.5px/22px var(--r);color:var(--mute)}
 .cs-bar .cs-star{flex:none;align-self:center;width:14px;height:14px;margin-bottom:3px}
@@ -134,9 +140,8 @@
   .cs-key{gap:6px 10px;font-size:10px}
   .cs-read{font-size:13px}
   .cs-hd{gap:14px;padding:0}
-  .cs-hface{width:88px}
-  .cs-hd h3{font-size:26px;margin:8px 0 5px}
-  .cs-first{font-size:12px}
+  .cs-hd h3{font-size:26px;margin:6px 0 4px}
+  .cs-first{font-size:11.5px}
   .cs-hd p{font-size:12.5px}
   .cs-hd p span::before{margin:0 6px}
 }

@@ -25,6 +25,8 @@
 // 'team-songs' bucket or a full Cloudflare R2 url (440-songs), played from their start point (start_s). Times the player reports are
 // counted from that start point. No list (Supabase down) = the 440-data song, as before.
 //   S4Song.close()             stop and forget the song (the mini player's X)
+//   S4Song.play({id, who, url, title, artist, start, dur})   play any song file under a member's name (the
+//                              Champions page's "Let's party" song the commish picks); toggle(who) pauses it
 //
 // 440 Radio: every team's songs (all of them, up to 3 a team) shuffled into one queue, no
 // repeats until all have played, never the same team twice in a row. A song that ends starts
@@ -246,6 +248,14 @@ function cue(k, t, d, track, rad) {
   if (trk.site) index().then((ix) => { if (who === k && !dur) { dur = ix[k]?.dur || 0; emit(); } });
   meta(); emit();
 }
+// any song file, shown under a member's face (the Champions page's party song)
+function playTrack(t) {
+  if (!t || !t.url || !t.who) return;
+  if (trk && trk.id === t.id && who === t.who) { toggle(t.who); return; }
+  radio = null;
+  load1({ id: t.id || 'url:' + t.url, who: t.who, site: false, url: t.url, start: +t.start || 0, dur: +t.dur || 0, title: t.title || '', artist: t.artist || '' });
+  play1(true, false);
+}
 // the mini player's X: stop and forget the song
 function close() { if (trk && trk.pod) podSave(true); stop(); syncId++; radio = null; who = null; trk = null; mode = null; dur = 0; pendingT = null; meta(); emit(); }
 
@@ -389,7 +399,7 @@ const siteName = (k) => (SITE_NAMES = SITE_NAMES || realFetch(DATA_URL + S + 'so
   .then((all) => nameOf(all[k]));
 function refresh() { load(); return LIB; }
 
-const local = { _dbg: () => ({ src: full.src.slice(0, 40), mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, seek, cue, close, track, pod, rate, skip: skipBy, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
+const local = { _dbg: () => ({ src: full.src.slice(0, 40), mode, fullT: full.currentTime, introT: intro.currentTime, rate: full.playbackRate, rs: full.readyState, seeking: full.seeking, fullMuted: full.muted || full.volume < 0.01, fullPaused: full.paused, introPaused: intro.paused }), preload, toggle, play: playTrack, seek, cue, close, track, pod, rate, skip: skipBy, titleFor, refresh, radio: startRadio, next: skip, radioState, on: (f) => { fns.add(f); f(state()); return () => fns.delete(f); }, state };
 
 // A page shown inside the site's keep-playing frame (src/lib/song-player.js) uses the
 // player of the page around it, so the song carries on when this page is left. Its
