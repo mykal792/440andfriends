@@ -311,7 +311,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the Touchdown Syndicate pick bar too; with no chat button a page can set `--s4-lift` on body, td.css does). While it shows,
   html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
-- Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Under the hero, "The <year> season" = the latest
+- Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Hero = no gray box and no stats (they're in the season
+  card): year, CHAMPION ribbon (440-data champions/ribbon.svg), the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
+  sunglasses, then won / motion / profile; square avatars are NEVER clipped to a circle), name (links to profile), team, a team-song pill
+  (S4Song.toggle, title from titleFor), two confetti cannons in the bottom corners (`src/lib/confetti.js`, canvas .ch-fx, league colors
+  only: charcoal, mint, grays; fire on load + on tap; none for reduced motion). The owner's hero/<year>-*.svg art and confetti.gif are no
+  longer used. Week-by-week bars: win charcoal, loss gray, playoffs mint, league avg = white tick with a charcoal edge. Table: Podium
+  (champion's face only, 2nd/3rd dots + names) | Season Awards (In-Season / Points / All-Play with their numbers) slide sideways
+  (.ch-track), switch on every size. Drawer header = avatars-won (square, unclipped). Under the hero, "The <year> season" = the latest
   champion's season card; every season has one (`src/lib/champion-card.js` from SEASONS in champions.js + `src/styles/champion-season.css`):
   8 stat tiles, The story (auto facts: perfect season, low seed, repeat, biggest/highest final, comebacks, streaks, league leads),
   Week by week bars (win green / loss red, playoffs charcoal, final gold, league-average tick, high score star; tap = readout line),

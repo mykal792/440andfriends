@@ -34,7 +34,7 @@ export function seasonCard(s, o) {
 
   const head = !o.head ? '' : `
     <header class="cs-hd">
-      <div class="cs-hface"><img src="${o.face('avatars', s.key)}" alt="" width="120" height="120"></div>
+      <div class="cs-hface"><img src="${o.face('avatars-won', s.key)}" onerror="this.onerror=null;this.src='${o.face('avatars-motion', s.key)}'" alt="" width="98" height="105" loading="lazy"></div>
       <div class="cs-htxt">
         <span class="cs-yr">${s.year} Champion</span>
         <h3>${o.link(s.key, `<span class="cs-first">${esc(s.first)}</span> ${esc(s.last)}`)}</h3>

@@ -8,7 +8,6 @@ import { DATA_URL } from '../data/pages.js';
 import { ROWS, HERO, TITLE_GAMES, SEASONS } from '../lib/champions.js';
 import { seasonCard } from '../lib/champion-card.js';
 import '../styles/champion-season.css';
-import { avatarSvg } from '../lib/avatars.js';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 
@@ -17,7 +16,6 @@ const ART = DATA_URL + 'champions/';
 const PROFILE = new Set(allMembers(season).map((m) => m.key));
 const name = (k) => String(k).toUpperCase();
 const who = (k) => PROFILE.has(k) ? `<a href="${base}/profiles/${k}/">${name(k)}</a>` : `<span>${name(k)}</span>`;
-const heroFace = HERO ? (avatarSvg(HERO.key, 'avatars-box', { className: 'ch-face' }) || avatarSvg(HERO.key, 'avatars-profile', { className: 'ch-face' })) : '';
 const boxYears = new Set(TITLE_GAMES.map((g) => g.year));
 const COLS = [
   ['first', 'Champion', 'gold'], ['second', '2nd Place', 'silver'], ['third', '3rd Place', 'bronze'],
@@ -29,7 +27,6 @@ const link = (k, html) => PROFILE.has(k) ? `<a class="cs-pl" href="${base}/profi
 const card = (s, head) => seasonCard(s, { face: faceUrl, link, head, box: boxYears.has(s.year) ? `${base}/boxscores/?year=${s.year}` : `${base}/boxscores/` });
 const LATEST = SEASONS[0];
 // small face + name; a medal dot first for the podium columns
-const cell = (k, medal) => `${medal ? `<i class="dot ${medal}"></i>` : ''}<img class="ch-f" src="${faceUrl('avatars', k)}" alt="" loading="lazy" width="24" height="24">${who(k)}`;
 // titles per member, most first (ties: the more recent title first)
 const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.key, n: 0, last: 0 }).n++; m[s.key].last = Math.max(m[s.key].last, s.year); return m; }, {}))
   .sort((a, b) => b.n - a.n || b.last - a.last);
@@ -38,30 +35,36 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}`}></style>
   <div class="ch" id="ch">
     {HERO && (
-      <section class="ch-hero" aria-label={`${HERO.year} champion`}>
-        <picture class="ch-art">
-          <source media="(max-width:600px)" srcset={`${ART}hero/${HERO.year}-phone.svg`} />
-          <img src={`${ART}hero/${HERO.year}-desktop.svg`} alt={`${HERO.year} champion: ${HERO.first} ${HERO.last}, ${HERO.record}, ${HERO.avg} points a game`} />
-        </picture>
-        <div class="ch-card" hidden>
-          <div class="ch-year">{HERO.year}</div>
-          <div class="ch-box ch-trophy"><img src={ART + 'hero-trophy.svg'} alt="" /></div>
-          <div class="ch-box ch-me">
-            <div class="ch-face-wrap" set:html={heroFace} />
-            <div class="ch-first">{HERO.first}</div>
-            <div class="ch-last">{HERO.last}</div>
-          </div>
-          <picture class="ch-ribbon">
-            <source media="(max-width:600px)" srcset={ART + 'ribbon-phone.svg'} />
-            <img src={ART + 'ribbon.svg'} alt="Champion" />
-          </picture>
-          <div class="ch-box ch-stat ch-rec"><b>Record</b><i></i><span>{HERO.record}</span></div>
-          <div class="ch-box ch-stat ch-avg"><b>Avg Points</b><i></i><span>{HERO.avg}</span></div>
+      <section class="ch-hero" aria-label={`${HERO.year} champion: ${HERO.first} ${HERO.last}`}>
+        <canvas class="ch-fx" aria-hidden="true"></canvas>
+        <div class="ch-yr">{HERO.year}</div>
+        <img class="ch-rib" src={ART + 'ribbon.svg'} alt="Champion" width="389" height="79" />
+        <div class="ch-stage">
+          <img class="ch-cup" src={ART + 'hero-trophy.svg'} alt="" width="82" height="148" />
+          <!-- the square avatars keep their own rounded box: never clipped to a circle (owner) -->
+          <img class="ch-me" src={faceUrl('avatars-dance', HERO.key)} data-alt={[faceUrl('avatars-won', HERO.key), faceUrl('avatars-motion', HERO.key), faceUrl('avatars-profile', HERO.key)].join(' ')} alt="" width="98" height="105" />
         </div>
-        <img class="ch-confetti" src={ART + 'confetti.gif'} alt="" />
+        <div class="ch-who">
+          <span class="ch-hfirst">{HERO.first}</span>
+          <span class="ch-hlast" set:html={PROFILE.has(HERO.key) ? `<a href="${base}/profiles/${HERO.key}/">${HERO.last}</a>` : HERO.last} />
+          <span class="ch-hteam">{HERO.team}</span>
+          <button type="button" class="ch-song" data-k={HERO.key} aria-label={`Play ${HERO.first}'s team song`}>
+            <i class="ch-sp" aria-hidden="true"><svg viewBox="0 0 12 12" class="ch-play"><path d="M3.5 2.2v7.6L9.8 6z" fill="currentColor"/></svg><svg viewBox="0 0 12 12" class="ch-pause"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"/></svg></i>
+            <span><small>Team song</small><b class="ch-stitle">Play it</b></span>
+          </button>
+        </div>
+        <!-- confetti cannons (drawn here, fired by the script): league colors only -->
+        {['l', 'r'].map((side) => (
+          <button type="button" class={`ch-can ${side}`} aria-label="Fire the confetti">
+            <svg viewBox="0 0 64 52" aria-hidden="true">
+              <g class="ch-barrel"><rect x="14" y="10" width="40" height="20" rx="6" fill="#333" transform="rotate(-38 24 30)"/><rect x="46" y="-6" width="8" height="26" rx="3" fill="#8aebc1" transform="rotate(52 50 7)"/></g>
+              <circle cx="22" cy="38" r="12" fill="#fff" stroke="#333" stroke-width="4"/><circle cx="22" cy="38" r="3.5" fill="#333"/>
+              <rect x="4" y="47" width="56" height="5" rx="2.5" fill="#e4e4e4"/>
+            </svg>
+          </button>
+        ))}
       </section>
     )}
-
 
     {LATEST && <h2 class="ch-h"><span class="s4-dash"></span><span class="ch-ht">The {LATEST.year} season</span><span class="s4-dash"></span></h2>}
     {LATEST && <div class="ch-latest" set:html={card(LATEST, false)} />}
@@ -72,24 +75,37 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
         <li><img src={faceUrl('avatars', t.key)} alt="" width="34" height="34" loading="lazy" /><span set:html={who(t.key)} /><b>{t.n}</b></li>
       ))}
     </ul>
+    <!-- Podium (champion's face + 2nd + 3rd) | Season Awards slide over each other (owner: fewer heads, more room) -->
     <div class="ch-seg" role="tablist" aria-label="Show">
       <span class="ch-thumb"></span>
-      <button role="tab" class="on" aria-selected="true" data-v="podium">Podium</button>
-      <button role="tab" aria-selected="false" data-v="awards">Season Awards</button>
+      <button type="button" role="tab" class="on" aria-selected="true" data-v="podium">Podium</button>
+      <button type="button" role="tab" aria-selected="false" data-v="awards">Season Awards</button>
     </div>
     <div class="ch-grid" data-v="podium">
-      <div class="ch-row ch-head">
-        <span class="ch-y">Year</span>
-        {COLS.map(([k, label]) => <span class={`c-${k}`}>{label}</span>)}
-      </div>
-      {ROWS.map((r) => (
-        <div class="ch-row">
-          <a class="ch-y ch-open" href={`#season-${r.year}`} aria-label={`${r.year} season`}>{r.year}</a>
-          {COLS.map(([k, , medal]) => k === 'first'
-            ? <a class="c-first ch-open" href={`#season-${r.year}`} set:html={`<i class="dot gold"></i><img class="ch-f" src="${faceUrl('avatars', r.first)}" alt="" loading="lazy" width="24" height="24"><span>${name(r.first)}</span>`} />
-            : <span class={`c-${k}`} title={notes[k] ? r[notes[k]] : undefined} set:html={cell(r[k], medal)} />)}
+      <div class="ch-track">
+        <div class="ch-pane ch-pod" aria-label="Podium">
+          <div class="ch-row ch-head"><span>Year</span><span>Champion</span><span>2nd Place</span><span>3rd Place</span></div>
+          {ROWS.map((r) => (
+            <div class="ch-row">
+              <a class="ch-y ch-open" href={`#season-${r.year}`} aria-label={`${r.year} season`}>{r.year}</a>
+              <a class="ch-champ ch-open" href={`#season-${r.year}`} set:html={`<img class="ch-f" src="${faceUrl('avatars', r.first)}" alt="" loading="lazy" width="44" height="44"><span>${name(r.first)}</span>`} />
+              <span class="ch-c" set:html={`<i class="dot silver"></i>${who(r.second)}`} />
+              <span class="ch-c" set:html={`<i class="dot bronze"></i>${who(r.third)}`} />
+            </div>
+          ))}
         </div>
-      ))}
+        <div class="ch-pane ch-aw" aria-label="Season Awards">
+          <div class="ch-row ch-head"><span>Year</span><span>In-Season</span><span>Points</span><span>All-Play</span></div>
+          {ROWS.map((r) => (
+            <div class="ch-row">
+              <a class="ch-y ch-open" href={`#season-${r.year}`} aria-label={`${r.year} season`}>{r.year}</a>
+              <span class="ch-c ch-n" set:html={`${who(r.inSeason)}<small>${r.inSeasonNote}</small>`} />
+              <span class="ch-c ch-n" set:html={`${who(r.points)}<small>${Number(r.pointsNote).toLocaleString('en-US', { minimumFractionDigits: 2 })} pts</small>`} />
+              <span class="ch-c ch-n" set:html={`${who(r.allPlay)}<small>${r.allPlayNote}</small>`} />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
     <p class="ch-sub ch-sub2">Tap a year or a champion for that season</p>
 
@@ -124,53 +140,46 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
 </Base>
 
 <style is:global>
-  .ch{--r:var(--display);color:#333333;padding-bottom:var(--section-gap)}
+  .ch{--r:var(--display);color:#333333;padding-bottom:var(--section-gap);overflow-x:clip}
   .ch a{color:inherit;text-decoration:none}
 
-  /* ---- hero: drawn in the units of the old Wix card (438.37 x 301.16; phone 254.33 x 408.71) ---- */
-  /* the owner's champion art (440-data docs/champions/hero/<year>-desktop.svg / -phone.svg);
-     the card drawn from data below shows only for a year that has no art yet */
-  .ch-hero{position:relative;width:min(100%,960px);margin:0 auto;container-type:inline-size}
-  .ch-art img{display:block;width:100%;height:auto}
-  .ch-card[hidden]{display:none}
-  .ch-card{--u:calc(100cqw / 438.37);position:relative;aspect-ratio:438.37/301.16;background:#e4e4e4;border-radius:calc(23.46*var(--u));overflow:hidden}
-  .ch-card>*{position:absolute}
-  .ch-year{left:0;right:0;top:calc(10.9*var(--u));text-align:center;font:400 calc(21.7*var(--u))/1 var(--r);letter-spacing:.02em}
-  .ch-ribbon{left:calc(24.82*var(--u));top:calc(31.06*var(--u));width:calc(388.73*var(--u));z-index:2}
-  .ch-ribbon img{display:block;width:100%;height:auto}
-  .ch-box{background:#fff;border-radius:calc(13.61*var(--u))}
-  .ch-trophy{left:calc(13.45*var(--u));top:calc(123.32*var(--u));width:calc(128.33*var(--u));height:calc(162.56*var(--u))}
-  .ch-trophy img{position:absolute;left:calc((36.66 - 13.45)*var(--u));top:calc((130.44 - 123.32)*var(--u));width:calc(81.9*var(--u));height:auto}
-  .ch-me{left:calc(152.8*var(--u));top:calc(99.8*var(--u));width:calc(132.8*var(--u));height:calc(186.1*var(--u));text-align:center}
-  .ch-face-wrap{position:absolute;left:calc((143.7 - 152.8)*var(--u));top:calc((98 - 99.8)*var(--u));width:calc(148.2*var(--u));height:calc(148.2*var(--u))}
-  .ch-face-wrap svg{display:block;width:100%;height:100%}
-  .ch-first,.ch-last{position:absolute;left:0;right:0;white-space:nowrap;line-height:1}
-  .ch-first{top:calc((238.6 - 99.8)*var(--u));font:400 calc(12.6*var(--u))/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.04em}
-  .ch-last{top:calc((253.7 - 99.8)*var(--u));font:400 calc(18*var(--u))/1 var(--r);letter-spacing:.03em}
-  .ch-stat{left:calc(296.6*var(--u));width:calc(128.3*var(--u));height:calc(76.6*var(--u));text-align:center}
-  .ch-rec{top:calc(123.4*var(--u))}
-  .ch-avg{top:calc(209.6*var(--u))}
-  .ch-stat>*{position:absolute;left:0;right:0;font-style:normal;line-height:1}
-  .ch-stat b{top:calc(10.95*var(--u));font:400 calc(12.3*var(--u))/1 var(--r);letter-spacing:.05em;text-transform:uppercase}
-  .ch-stat i{top:calc(27.1*var(--u));left:calc(19.2*var(--u));right:calc(19.2*var(--u));height:calc(2.6*var(--u));border-radius:9px;background:#bababa}
-  .ch-stat span{top:calc(37.4*var(--u));font:400 calc(24.4*var(--u))/1 var(--r);letter-spacing:.03em}
-  .ch-confetti{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:3;border-radius:5.35cqw}
+  /* ---- hero (owner, Dec 2026): no gray box. Year + the CHAMPION ribbon, the trophy beside the champion's
+     animated avatar (sunglasses = avatars-dance; then won / motion / profile), name, team, his team song.
+     Two confetti cannons in the bottom corners fire league-colored confetti (canvas .ch-fx). */
+  .ch-hero{position:relative;width:min(100%,960px);margin:0 auto;padding:8px 0 4px;text-align:center;container-type:inline-size}
+  .ch-fx{position:absolute;left:-40px;right:-40px;top:-120px;bottom:-40px;width:calc(100% + 80px);height:calc(100% + 160px);pointer-events:none;z-index:3}
+  .ch-yr{font:400 clamp(28px,5cqw,44px)/1 var(--r);letter-spacing:.04em}
+  .ch-rib{display:block;width:min(92%,560px);height:auto;margin:10px auto 0}
+  .ch-stage{display:flex;align-items:flex-end;justify-content:center;gap:clamp(18px,5cqw,56px);margin-top:clamp(18px,3cqw,30px)}
+  .ch-cup{display:block;width:auto;height:clamp(190px,30cqw,280px)}
+  .ch-me{display:block;width:auto;height:clamp(190px,30cqw,280px);aspect-ratio:97.89/104.56}
+  .ch-who{display:flex;flex-direction:column;align-items:center;margin-top:18px}
+  .ch-hfirst{font:400 clamp(14px,2cqw,18px)/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.08em}
+  .ch-hlast{margin-top:6px;font:400 clamp(34px,6cqw,54px)/1 var(--r);letter-spacing:.03em}
+  .ch-hlast a{border-radius:14px;padding:2px 10px 0;margin:-2px -10px 0;transition:background-color .2s}
+  @media (hover:hover){ .ch-hlast a:hover{background:#8aebc1} }
+  .ch-hteam{margin-top:8px;color:#6f6f6c;font:400 15px/1.3 'Madefor 440',system-ui,sans-serif}
+  .ch-song{display:flex;align-items:center;gap:12px;margin-top:18px;padding:6px 20px 6px 6px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;cursor:pointer;text-align:left;transition:border-color .2s}
+  .ch-sp{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#333;color:#8aebc1}
+  .ch-sp svg{grid-area:1/1;width:16px;height:16px}
+  .ch-pause,.ch-song.on .ch-play{display:none}.ch-song.on .ch-pause{display:block}
+  .ch-song small{display:block;color:#6f6f6c;font:400 10.5px/1 var(--r);letter-spacing:.08em;text-transform:uppercase}
+  .ch-song b{display:block;margin-top:4px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 14px/1.2 'Madefor 440',system-ui,sans-serif;font-weight:500}
+  @media (hover:hover){ .ch-song:hover{border-color:#8aebc1} }
+  .ch-song:focus-visible,.ch-can:focus-visible{outline:3px solid #8aebc1;outline-offset:3px}
+  .ch-can{position:absolute;bottom:0;width:clamp(54px,9cqw,84px);padding:0;border:0;background:none;cursor:pointer;z-index:2}
+  .ch-can svg{display:block;width:100%;height:auto;overflow:visible}
+  .ch-can.l{left:0}.ch-can.r{right:0;transform:scaleX(-1)}
+  .ch-barrel{transform-box:view-box;transform-origin:22px 38px}
+  .ch-can.boom .ch-barrel{animation:chRecoil .45s cubic-bezier(.2,.9,.3,1)}
+  @keyframes chRecoil{0%{transform:none}18%{transform:translate(-5px,4px) rotate(-6deg)}100%{transform:none}}
   @media (max-width:600px){
-    .ch-card{--u:calc(100cqw / 254.33);aspect-ratio:254.33/408.71}
-    .ch-year{top:calc(14.7*var(--u));font-size:calc(21.9*var(--u))}
-    .ch-ribbon{left:calc(6.7*var(--u));top:calc(35.9*var(--u));width:calc(240.94*var(--u))}
-    .ch-trophy{display:none}
-    .ch-me{left:calc(18.7*var(--u));top:calc(68.9*var(--u));width:calc(217*var(--u));height:calc(238.7*var(--u))}
-    .ch-face-wrap{left:calc((15.77 - 18.7)*var(--u));top:calc((54.7 - 68.9)*var(--u));width:calc(215.5*var(--u));height:calc(215.5*var(--u))}
-    .ch-first{top:calc((249.6 - 68.9)*var(--u));font-size:calc(17.8*var(--u))}
-    .ch-last{top:calc((271.8 - 68.9)*var(--u));font-size:calc(24.9*var(--u))}
-    .ch-stat{top:calc(318.1*var(--u));width:calc(103.3*var(--u));height:calc(69.6*var(--u))}
-    .ch-rec{left:calc(18.4*var(--u))}
-    .ch-avg{left:calc(132.8*var(--u))}
-    .ch-stat b{top:calc(9.2*var(--u));font-size:calc(11.4*var(--u))}
-    .ch-stat i{top:calc(24*var(--u));left:calc(9.8*var(--u));right:calc(9.8*var(--u))}
-    .ch-stat span{top:calc(31*var(--u));font-size:calc(25*var(--u))}
+    .ch-cup,.ch-me{height:min(150px,40vw)}
+    .ch-stage{gap:14px}
+    .ch-song b{max-width:190px}
+    .ch-can{width:48px}
   }
+  @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel{animation:none} }
 
   /* ---- Box Scores pill ---- */
   .ch-pill{display:table;margin:40px auto 0;border-radius:999px;background:#e4e4e4;padding:10px 21px 9px 22px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;transition:background-color .2s ease-out}
@@ -193,49 +202,59 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-titles a{border-radius:999px;padding:3px 6px 2px;margin:-3px -6px -2px;transition:background-color .2s ease-out}
   @media (hover:hover){ .ch-titles a:hover{background:#8aebc1} }
 
-  /* ---- Season Champions table: one thin box (DESIGN.md > Boxes), 1px inset rules between rows ---- */
-  .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;padding:6px 24px 8px;box-sizing:border-box}
-  .ch-row{display:grid;grid-template-columns:64px repeat(6,minmax(0,1fr));column-gap:14px;border-top:1px solid #e4e4e4}
-  .ch-row.ch-head{border-top:0;border-bottom:1px solid transparent}
+  /* ---- Season Champions: one thin box (DESIGN.md > Boxes); Podium and Season Awards panes slide sideways ---- */
+  .ch-seg{position:relative;isolation:isolate;display:flex;width:min(100%,420px);margin:0 auto 16px;background:#e4e4e4;border-radius:999px;padding:4px;box-sizing:border-box}
+  .ch-seg button{flex:1;border:0;background:none;border-radius:999px;padding:11px 6px 10px;font:400 12.5px/1 var(--r);letter-spacing:.05em;text-transform:uppercase;color:#333333;cursor:pointer;transition:color .25s}
+  .ch-seg button.on{color:#fff}
+  .ch-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
+  .ch-seg.awards .ch-thumb{transform:translateX(100%)}
+  @media (hover:hover){ .ch-seg button:not(.on):hover{background:#8aebc1} }
+  .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden;box-sizing:border-box}
+  .ch-track{display:flex;align-items:flex-start;transition:transform .45s cubic-bezier(.3,1,.4,1)}
+  .ch-grid[data-v="awards"] .ch-track{transform:translateX(-100%)}
+  .ch-pane{flex:0 0 100%;min-width:0;padding:6px 28px 10px;box-sizing:border-box;transition:opacity .3s}
+  .ch-grid[data-v="podium"] .ch-aw,.ch-grid[data-v="awards"] .ch-pod{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .45s}
+  .ch-row{display:grid;grid-template-columns:80px minmax(0,1.3fr) repeat(2,minmax(0,1fr));column-gap:20px;align-items:center;min-height:66px;border-top:1px solid #e4e4e4}
+  .ch-aw .ch-row{grid-template-columns:80px repeat(3,minmax(0,1fr))}
+  .ch-row.ch-head{min-height:0;border-top:0}
   .ch-row.ch-head+.ch-row{border-top:2px solid #e4e4e4}
-  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 0;white-space:nowrap;font:400 13px/1.2 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
-  .ch-row>.ch-y{font:400 15px/1.2 var(--r);letter-spacing:.04em}
-  .ch-head>*{padding:12px 0 10px;color:#6f6f6c;font:400 12px/1.2 var(--r)!important;letter-spacing:.05em}
-  .ch-f{flex:none;width:24px;height:24px;border-radius:50%;display:block}
-  .ch-row span>a,.ch-row span>span{min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:999px;padding:4px 7px 3px;margin:-4px -7px -3px;transition:background-color .2s ease-out}
-  .ch-open{border-radius:12px;transition:background-color .2s ease-out}
-  .ch-row .c-first>span{overflow:hidden;text-overflow:ellipsis}
-  .ch-row .ch-open{margin:0 -8px;padding-left:8px;padding-right:8px}
+  .ch-row>*{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap;font:400 14px/1.2 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+  .ch-head>*{padding:14px 0 12px;color:#6f6f6c;font:400 12px/1.2 var(--r)!important;letter-spacing:.06em}
+  .ch-row>.ch-y{font:400 17px/1.2 var(--r);letter-spacing:.04em}
+  .ch-champ{font:400 16px/1.2 var(--r)!important;letter-spacing:.04em}
+  .ch-f{flex:none;width:44px;height:44px;display:block}
+  .ch-open{align-self:stretch;margin:0 -10px;padding:0 10px;border-radius:14px;transition:background-color .2s ease-out}
+  .ch-champ.ch-open{margin:6px -10px;padding:0 10px}
+  .ch-y.ch-open{margin:6px -10px}
+  .ch-c>a,.ch-c>span{min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:999px;padding:4px 7px 3px;margin:-4px -7px -3px;transition:background-color .2s ease-out}
+  .ch-n{flex-direction:column;align-items:flex-start!important;gap:5px!important}
+  .ch-n small{color:#6f6f6c;font:400 12px/1 'Madefor 440',system-ui,sans-serif;letter-spacing:0;text-transform:none}
   @media (hover:hover){
-    .ch-row span>a:hover{background:#8aebc1}
+    .ch-c>a:hover{background:#8aebc1}
     .ch-row:has(.ch-open:hover) .ch-open{background:#8aebc1}
   }
   .dot{flex:none;width:10px;height:10px;border-radius:50%}
   .dot.gold{background:#f6c835}.dot.silver{background:#e2e2e2}.dot.bronze{background:#cd905e}
-  .ch-seg{display:none}
+  .ch-sub2{max-width:620px;margin:14px auto 0;font-size:13px}
   @media (max-width:760px){
-    .ch-seg{position:relative;isolation:isolate;display:flex;background:#e4e4e4;border-radius:999px;padding:4px;margin:0 0 14px}
-    .ch-seg button{flex:1;border:0;background:none;border-radius:999px;padding:10px 6px 8px;font:400 12px/1 var(--r);letter-spacing:.05em;text-transform:uppercase;color:#333333;transition:color .25s}
-    .ch-seg button.on{color:#fff}
-    .ch-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
-    .ch-seg.awards .ch-thumb{transform:translateX(100%)}
-    .ch-grid{border-radius:20px;padding:2px 14px 4px}
-    .ch-row{grid-template-columns:40px repeat(3,minmax(0,1fr));column-gap:6px}
-    .ch-row>*{padding:9px 0;gap:5px;font-size:10.5px;letter-spacing:.01em}
+    .ch-grid{border-radius:20px}
+    .ch-pane{padding:2px 14px 6px}
+    .ch-row,.ch-aw .ch-row{grid-template-columns:42px minmax(0,1.35fr) repeat(2,minmax(0,1fr));column-gap:8px;min-height:56px}
+    .ch-aw .ch-row{grid-template-columns:42px repeat(3,minmax(0,1fr))}
+    .ch-row>*{font-size:11px;gap:6px;letter-spacing:.01em}
+    .ch-head>*{font-size:10px!important;letter-spacing:.03em}
     .ch-row>.ch-y{font-size:13px}
-    .ch-head>*{font-size:10.5px!important}
-    .ch-f{width:20px;height:20px}
-    .ch-grid .dot{display:none}
-    .ch-row .ch-open{margin:0 -5px;padding-left:5px;padding-right:5px}
-    .ch-grid[data-v="podium"] :is(.c-inSeason,.c-points,.c-allPlay),
-    .ch-grid[data-v="awards"] :is(.c-first,.c-second,.c-third){display:none}
+    .ch-champ{font-size:12px!important}
+    .ch-f{width:34px;height:34px}
+    .ch-row .dot{width:7px;height:7px}
+    .ch-n small{font-size:10px}
     .ch-titles{gap:6px}
     .ch-titles li{font-size:11px;gap:6px}
     .ch-titles img{width:24px;height:24px}
     .ch-titles b{min-width:22px;height:22px;font-size:12px}
   }
-  /* phones: faces only where names can't fit */
-  @media (max-width:380px){ .ch-grid .ch-f{display:none} }
+  @media (max-width:380px){ .ch-row .dot{display:none} }
+  @media (prefers-reduced-motion:reduce){ .ch-track,.ch-pane{transition:none} }
 
   /* ---- banner wall ---- */
   .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin:0 auto;gap:28px 48px}
@@ -254,10 +273,34 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
 
 <script>
   import { DATA_URL } from '../data/pages.js';
-  // no art for this year yet: show the card drawn from data instead
-  const art = document.querySelector('.ch-art img');
-  const useCard = () => { document.querySelector('.ch-art')?.remove(); document.querySelector('.ch-card')?.removeAttribute('hidden'); };
-  if (art) { if (art.complete && !art.naturalWidth) useCard(); else art.addEventListener('error', useCard); }
+  import '../lib/song.js';
+  import { confetti } from '../lib/confetti.js';
+  // the champion's avatar: the first style he has (sunglasses, then happy, then motion, then profile)
+  const me = document.querySelector<HTMLImageElement>('.ch-me');
+  if (me) { const alts = (me.dataset.alt || '').split(' ').filter(Boolean); me.addEventListener('error', () => { const n = alts.shift(); if (n) me.src = n; }); }
+  // his team song (the site's one player, so it keeps going across pages)
+  const song = document.querySelector<HTMLButtonElement>('.ch-song');
+  if (song) {
+    const k = song.dataset.k!, S = (window as any).S4Song, t = song.querySelector('.ch-stitle')!;
+    S?.titleFor?.(k)?.then?.((n: string) => { if (n) t.textContent = n; });
+    S?.preload?.(k);
+    song.addEventListener('click', () => S?.toggle(k));
+    S?.on?.((st: any) => song.classList.toggle('on', st.who === k && !!st.playing));
+  }
+  // confetti cannons: fire once when the page opens, again on a tap
+  const hero = document.querySelector<HTMLElement>('.ch-hero');
+  const fx = hero?.querySelector<HTMLCanvasElement>('.ch-fx');
+  if (hero && fx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const boom = confetti(fx);
+    const fire = (side: 'l' | 'r') => {
+      const c = hero.querySelector('.ch-can.' + side)!;
+      c.classList.remove('boom'); void (c as HTMLElement).offsetWidth; c.classList.add('boom');
+      const cr = c.getBoundingClientRect(), fr = fx.getBoundingClientRect();
+      boom(cr.left - fr.left + cr.width * (side === 'l' ? .8 : .2), cr.top - fr.top + cr.height * .2, side === 'l' ? 1 : -1);
+    };
+    hero.querySelectorAll<HTMLElement>('.ch-can').forEach((c) => c.addEventListener('click', () => fire(c.classList.contains('l') ? 'l' : 'r')));
+    setTimeout(() => { fire('l'); setTimeout(() => fire('r'), 220); }, 600);
+  } else hero?.querySelectorAll('.ch-can').forEach((c) => c.remove());
   // Podium / Season Awards switch (phones), and the banners folding down as they come into view
   const seg = document.querySelector('.ch-seg');
   const grid = document.querySelector('.ch-grid');
