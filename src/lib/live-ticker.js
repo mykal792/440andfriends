@@ -66,7 +66,7 @@ function init(root) {
         const list = tp.players.filter((p) => p.position === q && p.points > 0).sort((a, b) => b.points - a.points);
         if (!list.length) return '';
         const top = list.filter((p) => p.points === list[0].points);
-        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}${q === 'WR' || q === 'TE' ? ';color:#333' : ''}">${q}</span>${top.map((p) =>
+        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}">${q}</span>${top.map((p) =>
           `<span class="s4tk-tm lead">${face(p.manager)}<b>${esc(cap(p.manager))}</b></span><span class="s4tk-pl">${esc(p.name)}</span>`).join('<span class="s4tk-and">&amp;</span>')}<em>${pts(list[0].points)}</em></span>`;
       }).filter(Boolean);
       if (dots.length) parts.push(sec('Dot Pot') + dots.join(''));

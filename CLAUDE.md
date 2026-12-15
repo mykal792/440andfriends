@@ -953,8 +953,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   button (the music player follows it) and the Touchdown Syndicate pick bar. Phones: 38px, the tag is just a pulsing dot + LIVE (no pill, no week). Reduced motion = no roll, swipe it.
   Every page but home (Base.astro; owner: home already shows it all; a page can pass `ticker={false}`), game days only: Thursday 8 PM ET
   until the Tuesday 6:30 AM flip (TICKER.from / .to in league.js; `?tk=1` / `?tk=0` force it for testing). Look follows the page
-  (`data-look`): light pages = white bar, charcoal leaders, mint only on the tag (owner: less distracting); dark pages (poker,
-  blackjack) = the charcoal bar; Squid Game = dark with pink. Settings TICKER in league.js (on:false = gone).
+  (`data-look`): light pages = white bar, charcoal leaders, NEVER mint on white (owner): the tag is a charcoal pill with mint text, section pills + the score flash charcoal (phones: charcoal LIVE + green dot); dark pages (poker,
+  blackjack) = the charcoal bar; Squid Game = dark with pink. Dot Pot position pills in the ticker always have WHITE text, WR + TE included (owner, Dec 2026: never black text on a colored pill). Settings TICKER in league.js (on:false = gone).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -1,8 +1,8 @@
 /* The live score ticker along the bottom (src/lib/live-ticker.js, src/components/LiveTicker.astro) */
 .s4tk{--tk-bg:#333333;--tk-line:#4a4a4a;--tk-tag:#262626;--tk-acc:#8aebc1;--tk-on-acc:#333;--tk-lead:#fff;--tk-txt:#9d9d9b;--tk-sub:#bababa;
   --tk-sep:#555;--tk-wk:#d6d6d4;--tk-num:#8aebc1;--tk-face:#e4e4e4;--tk-shadow:0 -10px 24px rgba(0,0,0,.25);--tk-dot:#8aebc1}
-/* light pages (owner: matches the page, less distracting): white bar, charcoal leaders, mint only on the tag */
-.s4tk[data-look=light]{--tk-bg:#ffffff;--tk-line:#e4e4e4;--tk-tag:#f4f4f3;--tk-lead:#333333;--tk-txt:#8a8a87;--tk-sub:#6f6f6c;--tk-sep:#e4e4e4;
+/* light pages (owner: matches the page, less distracting; never mint on white): white bar, charcoal leaders, the tag = charcoal pill with mint text */
+.s4tk[data-look=light]{--tk-bg:#ffffff;--tk-acc:#333333;--tk-on-acc:#8aebc1;--tk-line:#e4e4e4;--tk-tag:#f4f4f3;--tk-lead:#333333;--tk-txt:#8a8a87;--tk-sub:#6f6f6c;--tk-sep:#e4e4e4;
   --tk-wk:#6f6f6c;--tk-num:#333333;--tk-face:#e4e4e4;--tk-shadow:0 -8px 20px rgba(0,0,0,.06);--tk-dot:#2eb57b}
 /* Squid Game: dark, pink */
 .s4tk[data-look=squid]{--tk-bg:#191919;--tk-line:#2c2c2c;--tk-tag:#262626;--tk-acc:#fb287e;--tk-on-acc:#fff;--tk-num:#fb287e;--tk-dot:#fb287e}
@@ -69,6 +69,7 @@ html.s4-tk body.td-bar{--s4-lift:calc(72px + var(--tk-h,0px))}
   .s4tk-bar{height:calc(38px + env(safe-area-inset-bottom,0px))}
   .s4tk-wk{display:none}
   .s4tk-tag{gap:6px;padding:0 8px 0 12px}.s4tk-l{font-size:11px;background:none;color:var(--tk-dot);padding:0}.s4tk-l .n{display:none}.s4tk-dot{width:7px;height:7px;margin:0}
+  .s4tk[data-look=light] .s4tk-l{color:#333}
   .s4tk-ic{width:22px;height:22px}
   .s4tk-it{padding:0 13px;gap:6px}.s4tk-tm b{font-size:12px}.s4tk-tm em,.s4tk-it>em{font-size:13px}
   .s4tk-f{width:19px;height:19px}.s4tk-sec{font-size:10px;margin-left:16px}
