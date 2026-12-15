@@ -396,7 +396,7 @@ function fromBuilt(b) {
       if (it.kind === 'hang') {
         const want = e.t - 1 + (it.tuck ?? 1.2);
         st.shelves.forEach((sh) => { const k = shelfBox(sh); if (mid < k.x0 - 6 || mid > k.x1 + 6) return; const d = Math.abs(k.top - want); if (!best || d < best.d) best = { d, id: sh.sid, ref: sh.x }; });
-        BGS().forEach((g) => { if (!g.hang || mid < g.x0 - 6 || mid > g.x1 + 6) return; const d = Math.abs(g.y - want); if (!best || d < best.d) best = { d, id: 'bg:' + g.id, ref: 0 }; });
+        BGS().forEach((g) => { if (!g.hang || it.bgHang === false || mid < g.x0 - 6 || mid > g.x1 + 6) return; const d = Math.abs(g.y - want); if (!best || d < best.d) best = { d, id: 'bg:' + g.id, ref: 0 }; });
       } else {
         const want = e.b + 1 - (it.base || 0);
         surfaces(st).forEach((f) => { if (mid < f.x0 - 6 || mid > f.x1 + 6 || (f.mouth && !it.dip)) return; const d = Math.abs(f.y + (f.mouth ? it.dip || 0 : 0) - want); if (!best || d < best.d) best = { d, id: f.id, ref: f.ref }; });
@@ -587,7 +587,7 @@ function placeOf(st, p, depth = 0) {
   if (p.on === 'wall') return { x: p.x, y: p.y, a: p.x, b: p.x + it.w };
   const f = surf(st, p.on, depth); if (!f) return null;
   const x = f.ref + p.dx, fo = it.foot || [0, it.w];
-  if (it.kind === 'hang') { const t = f.shelf ? shelfBox(f.shelf).top : f.bg?.hang ? f.bg.y : null; if (t == null) return null; return { x, y: t - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
+  if (it.kind === 'hang') { const t = f.shelf ? shelfBox(f.shelf).top : f.bg?.hang && it.bgHang !== false ? f.bg.y : null; if (t == null) return null; return { x, y: t - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
   return { x, y: f.y - (it.h - it.base) + (f.mouth ? it.dip || 0 : 0), a: x + fo[0], b: x + fo[1], f };
 }
 // Where along a surface an item may stand (its x range). On a shelf / the base: the whole foot on it. On another item's
@@ -622,7 +622,7 @@ const okNow = () => new Set(S.items.filter((p) => itemOK(S, p)).map((p) => p.uid
 function shelfOK(st, s, keep) {
   const b = shelfBox(s), t = T(s);
   if (b.top < IN.top + R.minGap || b.bottom > IN.bottom - R.minGap) return false;
-  if (b.x0 < IN.x0 - 16 || b.x1 > IN.x1 + 16) return false;
+  if (b.x0 < IN.x0 - 20 || b.x1 > IN.x1 + 20) return false;
   for (const o of st.shelves) {
     if (o.sid === s.sid) continue; const k = shelfBox(o);
     if (k.x1 <= b.x0 + 2 || k.x0 >= b.x1 - 2) continue;
@@ -654,7 +654,7 @@ function itemAt(p, x, y) {
   const sink = (g) => (g.mouth ? it.dip || 0 : 0);
   const fs = surfaces(S).filter((f) => mid > f.x0 - 10 && mid < f.x1 + 10 && (!f.mouth || it.dip));
   let f;
-  if (it.kind === 'hang') { const top = y, edge = (g) => (g.shelf ? shelfBox(g.shelf).bottom : g.y + 6); f = fs.filter((g) => (g.shelf || (g.bg?.hang && !g.item)) && edge(g) <= top + 18).sort((a, b) => edge(b) - edge(a))[0]; }
+  if (it.kind === 'hang') { const top = y, edge = (g) => (g.shelf ? shelfBox(g.shelf).bottom : g.y + 6); f = fs.filter((g) => (g.shelf || (g.bg?.hang && it.bgHang !== false && !g.item)) && edge(g) <= top + 18).sort((a, b) => edge(b) - edge(a))[0]; }
   else { const bot = y + it.h - it.base; f = fs.filter((g) => g.y + sink(g) >= bot - 14).sort((a, b) => a.y + sink(a) - b.y - sink(b))[0]; }
   if (!f) return null;
   const [lo, hi] = span(f, fo); if (hi < lo) return null;
@@ -957,8 +957,12 @@ function sideTo(i, dy, keep) { const r = roomOf(); r.side ??= SS().map(() => 0);
 // the switch: anywhere on either wall (kit case.switch.walls), nearest spot to (x, y)
 function swClamp(x, y) {
   const k = kit.case.switch; let best = null;
-  (k.walls || [[k.x, k.y, k.x + k.w, k.y + k.h]]).forEach(([a, b, c, d]) => { const q = { x: clamp(x, a, c - k.w), y: clamp(y, b, d - k.h) }; const dd = Math.hypot(q.x - x, q.y - y); if (!best || dd < best.d) best = { ...q, d: dd }; });
-  return { x: Math.round(best.x * 2) / 2, y: Math.round(best.y * 2) / 2 };
+  (k.walls || [[k.x, k.y, k.x + k.w, k.y + k.h]]).forEach(([a, b, c, d]) => {
+    // x snaps to the middle of a shiplap board (kit case.switch.cols = board centers), never over a seam
+    const cs = (k.cols || []).map((m) => m - k.w / 2).filter((v) => v >= a && v + k.w <= c);
+    const qx = cs.length ? cs.reduce((p, v) => (Math.abs(v - x) < Math.abs(p - x) ? v : p)) : clamp(x, a, c - k.w);
+    const q = { x: qx, y: clamp(y, b, d - k.h) }; const dd = Math.hypot(q.x - x, q.y - y); if (!best || dd < best.d) best = { ...q, d: dd }; });
+  return { x: Math.round(best.x * 100) / 100, y: Math.round(best.y * 2) / 2 };
 }
 let sayT;
 function say(t, ms) { hint.textContent = t; hint.hidden = !t; clearTimeout(sayT); if (ms) sayT = setTimeout(() => { hint.hidden = true; }, ms); }
