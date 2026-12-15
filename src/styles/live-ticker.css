@@ -31,6 +31,7 @@
 .s4tk-it>em{color:#8aebc1}
 .s4tk-f{width:22px;height:22px;border-radius:50%;background:#e4e4e4;flex:none;display:block}
 .s4tk-tm:not(.lead) .s4tk-f{opacity:.55}
+.s4tk-ic{width:26px;height:26px;flex:none;display:block;object-fit:contain}
 .s4tk-v{width:5px;height:5px;border-radius:50%;background:#666;flex:none}
 .s4tk-it small{font-size:11px;color:#9d9d9b;text-transform:uppercase;letter-spacing:.06em;margin-left:2px}
 .s4tk-pl{font-size:12px;color:#bababa}
@@ -56,9 +57,9 @@ html.s4-tk .lc-fab{bottom:calc(20px + var(--tk-h,0px) + env(safe-area-inset-bott
 
 @media (max-width:600px){
   .s4tk-bar{height:calc(38px + env(safe-area-inset-bottom,0px))}
-  .s4tk-tag{padding:0 10px 0 12px}
   .s4tk-wk{display:none}
-  .s4tk-tag{gap:8px}.s4tk-l{font-size:11px;padding:4px 7px 3px 8px}.s4tk-dot{width:7px;height:7px}
+  .s4tk-tag{gap:6px;padding:0 8px 0 12px}.s4tk-l{font-size:11px;background:none;color:#8aebc1;padding:0}.s4tk-l .n{display:none}.s4tk-dot{width:7px;height:7px;margin:0}
+  .s4tk-ic{width:22px;height:22px}
   .s4tk-it{padding:0 13px;gap:6px}.s4tk-tm b{font-size:12px}.s4tk-tm em,.s4tk-it>em{font-size:13px}
   .s4tk-f{width:19px;height:19px}.s4tk-sec{font-size:10px;margin-left:16px}
   .s4tk-min{width:38px}

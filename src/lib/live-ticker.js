@@ -8,6 +8,7 @@ if (root) init(root);
 
 function init(root) {
   const DATA = root.dataset.data, POS = JSON.parse(root.dataset.pos || '[]');
+  const STAR = root.dataset.star, ART = JSON.parse(root.dataset.art || '{}');
   const SPEED = +root.dataset.speed || 70, EVERY = (+root.dataset.refresh || 60) * 1000;
   const track = root.querySelector('.s4tk-track'), view = root.querySelector('.s4tk-view');
   const html = document.documentElement;
@@ -58,12 +59,12 @@ function init(root) {
 
     // the bonus category + high score leaders
     const lv = bn?.live;
-    const lead = (c, title) => {
+    const lead = (c, title, icon) => {
       const ls = (c?.leaders || []).filter((l) => l.rank === 1); if (!ls.length) return '';
-      return sec(title) + `<span class="s4tk-it s4tk-b">${ls.map((l) => `<span class="s4tk-tm lead">${face(l.face)}<b>${esc(cap(l.manager))}</b></span><em>${esc(l.value)}</em>${l.detail ? `<span class="s4tk-pl">${esc(l.detail)}</span>` : ''}`).join('<span class="s4tk-and">&amp;</span>')}</span>`;
+      return sec(title) + `<span class="s4tk-it s4tk-b">${icon ? `<img class="s4tk-ic" src="${icon}" alt="">` : ''}${ls.map((l) => `<span class="s4tk-tm lead">${face(l.face)}<b>${esc(cap(l.manager))}</b></span><em>${esc(l.value)}</em>${l.detail ? `<span class="s4tk-pl">${esc(l.detail)}</span>` : ''}`).join('<span class="s4tk-and">&amp;</span>')}</span>`;
     };
-    if (lv?.category) parts.push(lead(lv.category, `Bonus · ${lv.category.label}`));
-    if (lv?.high) parts.push(lead(lv.high, 'High score'));
+    if (lv?.category) parts.push(lead(lv.category, `Bonus · ${lv.category.label}`, ART[lv.category.week || lv.week]));
+    if (lv?.high) parts.push(lead(lv.high, 'High score', STAR));
 
     const next = parts.filter(Boolean).join('');
     if (!next) return;
