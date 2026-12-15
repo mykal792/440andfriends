@@ -722,7 +722,19 @@ function screenPic(it, p, q) {
   if (url) g.appendChild(el('image', { href: url, x: b.x, y: b.y, width: b.w, height: b.h, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${cid})` }));
   return g;
 }
-const use = (k, p, dx = 0, dy = 0, at = {}) => el('use', { href: '#sym-' + k, x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at });
+// A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider) is drawn as a real copy, not a <use>:
+// Safari keeps animations inside a <use> still (owner saw them move in the tray's <img> but sit still on the shelf).
+const MOVES = {};
+function use(k, p, dx = 0, dy = 0, at = {}) {
+  const box = { x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at };
+  const sy = svg?.querySelector('#sym-' + CSS.escape(k));
+  if (sy && (MOVES[k] ??= !!sy.querySelector('animate, animateTransform, animateMotion, set'))) {
+    const n = el('svg', { ...box, viewBox: sy.getAttribute('viewBox'), overflow: 'visible' });
+    [...sy.childNodes].forEach((c) => n.appendChild(c.cloneNode(true)));
+    return n;
+  }
+  return el('use', { href: '#sym-' + k, ...box });
+}
 function drawShelf(s, into) {
   const a = artOf(s), P = (part) => partOf(s, a, part);
   into.shadow.appendChild(use(a.key + '-shadow', P('shadow'), 0, 0, { class: 'sk-shadow' }));
