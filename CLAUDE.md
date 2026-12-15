@@ -412,7 +412,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the position's color, pulsing while live / still when final, name right after the face; phones: face only), then Top 10
   (title same size as Week N) with a QB|RB|WR|TE switch that redraws ONLY the list (redrawing the rows above made the faces flash).
   Top 10 rows: place | manager name (+ pulsing dot on the leader; no faces, no mint box) | player + stats | points, on the same
-  columns as the rows above; rules in the position's color. Stat lines stay on one line; a long one loops sideways (`ticker()`).
+  columns as the rows above; rules in the position's color. Stat lines stay on one line; a long one loops sideways (`ticker()`; `.tk` has text-size-adjust 100%: iPhone Safari blew the doubled line up bigger than the rest).
   The feed only has starters. Live is two boxes: the week (dot holders) and Top 10 (own box, small gap; its border is gray
   until a position is tapped, then that position's color). Signed in (`currentMember()`), your name sits in a pill tinted with
   the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there).
