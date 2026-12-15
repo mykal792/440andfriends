@@ -175,7 +175,8 @@ function award([k, y, kept]) {
 }
 const ORDER = Object.keys(BLANK);
 const rank = (a) => (a[0] === 'squid' ? ORDER.length : a[0].startsWith('rv:') ? ORDER.length + 1 : ORDER.indexOf(a[0]));
-const earned = (k) => (AW[k] || []).slice().sort((a, b) => rank(a) - rank(b) || b[1] - a[1]).map(award).filter(Boolean);
+// plus any kit piece drawn for one member only (`who`, e.g. Scarpitti's 2018 Champion banner): his alone, in his Trophies tab
+const earned = (k) => [...(AW[k] || []).slice().sort((a, b) => rank(a) - rank(b) || b[1] - a[1]).map(award).filter(Boolean), ...(kit?.items || []).filter((it) => it.who === k)];
 const sym = (it) => 'i-' + (it.of || it.id);
 const yearOf = (it, p) => it.year || p?.label;
 // a tray / lift picture: the kit file, or for a made-up piece the blank's drawing with its year on it
