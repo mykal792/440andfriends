@@ -3,6 +3,7 @@
 import pastBank from '../data/live/past-bank.json';
 import medals from '../data/live/medals.json';
 import matchups from '../data/live/matchups.json';
+import seasons from '../data/live/seasons.json';
 import { DATA_URL as D } from '../data/pages.js';
 
 let memo = null;
@@ -10,13 +11,19 @@ export function shelfAwards() { return (memo = memo || build()); }
 async function build() {
   // What each member may put on his shelf (owner): only what he won. Cups for 1st/2nd/3rd (past-bank playoff rows),
   // a DraftKings trophy per DraftKings Challenge win, a Big Dot medal per season medal (medals.json, the commish's
-  // calls included). [kind, year]: kind = 1st | 2nd | 3rd | dk | QB | RB | WR | TE. The builder turns each into a piece.
+  // calls included). [kind, year]: kind = 1st | 2nd | 3rd | dk | plate | QB | RB | WR | TE. The builder turns each into a piece.
   const PLACE = { '1st Place': '1st', '2nd Place': '2nd', '3rd Place': '3rd' };
   const awards = {};
   const add = (k, a) => { (awards[k] = awards[k] || []).push(a); };
   for (const [k, yrs] of Object.entries(pastBank)) for (const [y, s] of Object.entries(yrs)) for (const e of s.list || []) {
     if (e.t === 'playoff' && PLACE[e.l]) add(k, [PLACE[e.l], +y]);
     if (e.t === 'dk') add(k, ['dk', +y]);
+  }
+  // The Plate (owner): last place in the regular season (fewest wins, ties half, then fewest points for), finished seasons.
+  // Only that member gets it, so nobody hangs someone else's plate.
+  for (const x of seasons.seasons || []) if (x.finished && x.teams?.length) {
+    const t = x.teams.slice().sort((a, b) => (a.wins + a.ties / 2) - (b.wins + b.ties / 2) || a.points_for - b.points_for)[0];
+    if (t?.manager) add(t.manager, ['plate', x.season]);
   }
   for (const [y, pos] of Object.entries(medals.seasons || {})) for (const [p, m] of Object.entries(pos)) if (m?.manager) add(m.manager, [p, +y]);
   // Traveling trophies (owner: they change hands): only the CURRENT holder has them. The Squid Game belt = the latest

@@ -9,10 +9,11 @@
 //            never off the end, never through a neighbour (trophy shadows may overlap: rules.overlap).
 //            An item with `top` in the kit has a flat top other things can stand on (they ride along with it).
 //            'hang' (medals) drapes over a shelf's front: ribbon top under the shelf's top stroke (`tuck` above the top). 'wall' hangs on the wood back.
-//   Layers   back, wall items, shadows, lights, frame side lines, shelves, light tap areas, shelf items, medals, front (the frame).
+//   Layers   back, wall items, shadows, lights, frame side lines, shelf tap areas, light tap areas, shelf items, shelves, medals, front (the frame).
 //   Lights   one per shelf + the crown + each side shelf (case.lightIds.on[i], tap area case.sideStrips[i]). A tap flips
 //            that one (S.dark = the ids that are off); the switch turns them all off, or all on when every one is off.
-//   Seat     things stand on a shelf `rules.seat` above its top line, so they sit on the dark edge, not over it.
+//   Seat     things stand `rules.seat` below a shelf's top line, behind the shelf (it's drawn over them), so they sit in, not on top;
+//            background spots use `rules.bgSeat`.
 //   Sound    a soft pop when a piece lands (Web Audio, no file).
 //   Earned   the Trophies + Medals tabs hold only what the member won (root data-awards, built from past-bank +
 //            medals.json): a dated piece from the kit when there is one (trophy-gold-2019), else the blank (`label`)
@@ -116,9 +117,12 @@ async function load() {
   front.querySelector(sl)?.remove();
   const keep = sides.querySelector(sl);
   if (keep) { sides.replaceChildren(keep); svg.appendChild(el('g', { 'pointer-events': 'none' }, [sides])); }
-  svg.appendChild(L.shelf = el('g'));
+  // Shelf pieces stand a touch INTO the shelf with the shelf drawn in front (owner, Dec 2026: no gap under them), so the
+  // shelf art sits over the items but never takes a tap: its tap areas (L.shit) and the light strips sit under the items.
+  svg.appendChild(L.shit = el('g'));
   svg.appendChild(L.lit = el('g'));
   svg.appendChild(L.item = el('g'));
+  svg.appendChild(L.shelf = el('g', { 'pointer-events': 'none' }));
   svg.appendChild(L.hang = el('g'));
   svg.appendChild(L.front = el('g', { 'pointer-events': 'none' }, [front]));
   const bx = kit.case.box;
@@ -150,8 +154,8 @@ async function rivalItems() {
 }
 
 // ---------- earned trophies + medals ----------
-const BLANK = { '1st': 'trophy-gold', '2nd': 'trophy-silver', '3rd': 'trophy-bronze', dk: 'dk-trophy', QB: 'medal-qb', RB: 'medal-rb', WR: 'medal-wr', TE: 'medal-te' };
-const NAME = { '1st': 'Gold trophy', '2nd': 'Silver trophy', '3rd': 'Bronze trophy', dk: 'DraftKings trophy', QB: 'QB medal', RB: 'RB medal', WR: 'WR medal', TE: 'TE medal' };   // the kit's own names
+const BLANK = { '1st': 'trophy-gold', '2nd': 'trophy-silver', '3rd': 'trophy-bronze', dk: 'dk-trophy', plate: 'plate', QB: 'medal-qb', RB: 'medal-rb', WR: 'medal-wr', TE: 'medal-te' };
+const NAME = { '1st': 'Gold trophy', '2nd': 'Silver trophy', '3rd': 'Bronze trophy', dk: 'DraftKings trophy', plate: 'Plate', QB: 'QB medal', RB: 'RB medal', WR: 'WR medal', TE: 'TE medal' };   // the kit's own names
 // the piece for one award: the kit's own dated art (the 2024 title = the big league trophy), else the blank + its year
 // The big black league trophy belongs to the CURRENT champion only (owner): the latest title year in the data. Every other
 // title, his own older ones included, is a gold cup. Art: champ-trophy-<year> from the kit, else a blank 'champ-trophy'
@@ -308,6 +312,7 @@ function winLine(it) {
   if (k === '1st' || it.id.startsWith('champ-trophy')) return ['Champion!', `Congratulations on winning the ${y} championship. The league trophy is yours until next year's title game.`];
   if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
   if (k === '3rd') return ['Third place', `You took bronze in ${y}.`];
+  if (k === 'plate') return ['The Plate', `You finished last in ${y}. Your plate goes on the wall.`];
   if (k === 'dk') return ['DraftKings champ', `You won the ${y} DraftKings Challenge.`];
   if (it.id === 'squid-belt' && it.kept) return ['Still the champ', `You won the ${y} Squid Game too. The belt stays on your shelf.`];
   if (it.rival && it.kept) { const t = it.rival.trophy, the = /^the /i.test(t) ? t.replace(/^The /, 'the ') : 'the ' + t;
@@ -524,7 +529,7 @@ const BASE = () => ({ id: 'base', y: IN.bottom + 0.5, x0: IN.x0, x1: IN.x1, ref:
 // Background spots (owner): the side shelves + the upper cabinets (behind their glass), seen on iPad/desktop only (the room view).
 // kit case.bg: {id, y, x0, x1, ceil, clip?, glass?}. Pieces there are drawn darker, behind the room's glass.
 const BGS = () => kit.case.bg || [];
-const bgSurf = (b) => ({ id: 'bg:' + b.id, y: b.y + (R.seat ?? 1), x0: b.x0, x1: b.x1, ref: 0, root: b.y, lvl: 0, bg: b });
+const bgSurf = (b) => ({ id: 'bg:' + b.id, y: b.y + (R.bgSeat ?? R.seat ?? 1), x0: b.x0, x1: b.x1, ref: 0, root: b.y, lvl: 0, bg: b });
 function surf(st, id, depth = 0) {
   if (id === 'base') return BASE();
   if (id.startsWith('bg:')) { const b = BGS().find((o) => 'bg:' + o.id === id); return b ? bgSurf(b) : null; }
@@ -534,8 +539,9 @@ function surf(st, id, depth = 0) {
   const p = st.items.find((o) => o.uid === id.slice(2)), it = p && ITEM[p.id];
   if (!it || !(m ? it.mouth : it.top) || it.kind !== 'shelf') return null;
   const q = placeOf(st, p, depth + 1); if (!q) return null;
-  // a cup's mouth (`mouth` [x0, x1, y]): only pieces with `dip` (the flag) go in, sunk `dip` below the rim and drawn behind the cup
-  if (m) return { id, y: q.y + it.mouth[2], x0: q.x + it.mouth[0], x1: q.x + it.mouth[1], ref: q.x, item: p.uid, root: q.f.root, lvl: q.f.lvl - 0.5, bg: q.f.bg, mouth: true };
+  // a cup's mouth (`mouth` [x0, x1, y]): only pieces with `dip` (the flag) go in, sunk `dip` below the rim and drawn IN FRONT of
+  // the cup (owner, Dec 2026: the flag layers on the outside of the cup / trophy)
+  if (m) return { id, y: q.y + it.mouth[2], x0: q.x + it.mouth[0], x1: q.x + it.mouth[1], ref: q.x, item: p.uid, root: q.f.root, lvl: q.f.lvl + 0.5, bg: q.f.bg, mouth: true };
   return { id, y: q.y + it.top[2], x0: q.x + it.top[0], x1: q.x + it.top[1], ref: q.x, item: p.uid, root: q.f.root, lvl: q.f.lvl + 1, bg: q.f.bg };
 }
 function surfaces(st, shelvesOnly) {
@@ -723,7 +729,8 @@ function drawShelf(s, into) {
   const on = lit(s.sid);
   if (!s.noLight) { into.light.appendChild(use(a.key + '-lightOff', P('lightOff'))); if (on) into.light.appendChild(use(a.key + '-lightOn', P('lightOn'), 0, 0, { class: 'sk-on', style: `--d:${Math.round((s.top - IN.top) * 0.9)}ms` })); }
   const b = shelfBox(s);
-  into.shelf.appendChild(el('g', { 'data-sid': s.sid }, [use(a.key + '-shelf', P('shelf')), el('rect', { class: 'sk-hit', x: b.x0, y: b.top - 5, width: b.x1 - b.x0, height: b.bottom - b.top + 7 })]));
+  into.shelf.appendChild(el('g', { 'data-sid': s.sid }, [use(a.key + '-shelf', P('shelf'))]));
+  into.shit.appendChild(el('g', { 'data-sid': s.sid }, [el('rect', { class: 'sk-hit', x: b.x0, y: b.top - 5, width: b.x1 - b.x0, height: b.bottom - b.top + 7 })]));
   const o = P('lightOff'); if (!s.noLight) into.lit.appendChild(litHit(s.sid, o.x, b.bottom + 2, o.w, 11));
 }
 // tap a light (the strip under a shelf, the crown, a side shelf's light) to flip just that one
@@ -737,7 +744,7 @@ function yearText(it, p, q) {
   return t;
 }
 function render() {
-  ['bg', 'wall', 'shadow', 'light', 'hang', 'shelf', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
+  ['bg', 'wall', 'shadow', 'light', 'hang', 'shelf', 'shit', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
   L.bg.classList.toggle('off', SIDE.length > 0 && SIDE.every((_, i) => !lit('side' + i)));
   const bgG = {}; BGS().forEach((b) => {
     L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}) }));

@@ -702,6 +702,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   a short Web Audio chime, a line per kind (`winLine`: "Congratulations on winning the 2025 championship"), Place on shelf (`placeWin`:
   first open spot, top shelf down, left to right; medals hang under a shelf; no room = waits in the tray) or Later (tray). The first
   open of a member marks everything he has as seen. Lab: "Test a win" replays his newest. Reduced motion = no zoom/spin.
+  The Plate (owner, Dec 2026): each regular-season last place (seasons.json: fewest wins, ties half, then PF) earns that year's
+  license plate (kit `plate-<year>`, a wall piece in the Trophies tab; no drawing for a year = nothing), only for him. The Cyber Trophy
+  is the kit's `rival-redhair` (wall piece). Shelf pieces stand at rules.seat 0 with the shelf drawn over them (layer L.item under L.shelf;
+  hit areas in L.shit under the items), so nothing floats.
   Traveling trophies (owner: they change hands): only the CURRENT holder has the Squid Game belt (kit 'squid-belt', latest past-bank
   'squid' winner) and each rivalry trophy (winner of the pair's last Rivalry Week game, rivalries.json + matchups.json; built in
   shelf-lab.astro, `data-rivals`). Art until shelf-size pieces come: the Rivalry page's rivalry/trophies/<key>-cup.svg at RV_H 90 units
@@ -711,7 +715,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   has one "Nice" button, else Place on shelf / Later.
   Years on trophies are centered on the plate (kit label `box` = the black plate; size picked so the widest year fits with side
   margins; baseline = plate middle + 0.37 x size, Rotundo digits' ink). Cups with `mouth` [x0, x1, y] take a piece with `dip` (the
-  flag, surface id 'm:<uid>'): it sinks `dip` below the rim and is drawn behind the cup. A hang piece with `drape` (Terrible Towel)
+  flag, surface id 'm:<uid>'): it sinks `dip` below the rim and is drawn in front of the cup (owner: flags layer on the outside). A hang piece with `drape` (Terrible Towel)
   may run down over the shelf and pieces below it.
   Big black league trophy (owner): only the CURRENT champion (latest 1st-place year, CHAMP_YEAR) gets it (kit champ-trophy-<year>, else a
   blank 'champ-trophy' with `label`, else the gold cup); every older title is a gold cup. When his reign ends, the big trophy on his shelf
