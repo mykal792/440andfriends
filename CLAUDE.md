@@ -876,7 +876,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   builds a fresh audio context (iOS left the old one dead until a refresh).
   Bank fix (migration 054): Supabase refuses an UPDATE with no WHERE from the site ("UPDATE requires a WHERE clause"); every ver bump
   needs one (`where id is not null`). For fun (migration 055, owner Dec 2026): a Money row (Real money / For fun) in set-up + Table
-  settings (`poker_fun`, only while nobody sits); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
+  settings (`poker_fun`, only while nobody sits; owner Dec 2026: the Money row is never folded, For fun | Real money always showing (`.pk-om`), and a new set-up starts on For fun); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
   poker_buyins.fun, bank = false) and stay off The money board; a mint FOR FUN tag on the stakes line. Reset (commish, Bank board row
   > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
   Chips at the poker table (owner, Dec 2026): each bet is a stack of the bettor's striped chip (card-chips.js `chipStackN`, height

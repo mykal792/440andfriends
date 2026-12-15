@@ -659,6 +659,12 @@ html[data-theme=dark] .pk .pk-seat.mine .pk-plate{box-shadow:0 0 0 2px #4a4a4a}
 .pk-dd{width:9px;height:14px;color:#c4c4c4;transform:rotate(-90deg);transition:transform .2s;justify-self:end}
 .pk-o.open .pk-dd{transform:rotate(90deg)}
 .pk-ob{padding:2px 0 16px;display:flex;flex-direction:column;gap:10px}
+/* Money: always open (owner) */
+.pk-om{padding:10px 2px 14px}
+.pk-omh{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+.pk-omh .pk-sg.n2{justify-self:end;width:100%;max-width:300px}
+.pk-om .pk-fine{margin:8px 0 0;text-align:right}
+@media (max-width:600px){.pk-omh{grid-template-columns:1fr}.pk-omh .pk-sg.n2{justify-self:stretch;max-width:none}.pk-om .pk-fine{text-align:left}}
 .pk-ob .pk-fine{margin:0}
 .pk-sg{display:grid;gap:8px}
 .pk-sg.n6{grid-template-columns:repeat(6,minmax(0,1fr))}

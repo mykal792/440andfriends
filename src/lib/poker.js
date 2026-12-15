@@ -125,7 +125,7 @@ const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.
 const setupMode = () => !!(S && !S.seats.length && (ME || DEMO));
 let SETUP = null;            // { game, cents, felt, back } while the set-up card is open
 function setupPicks() {
-  if (!SETUP) { const t = S.table; SETUP = { game: t.game || 'holdem', cents: t.buy_in, bb: null, felt: t.felt, back: t.back, turn: t.turn_s || 30 }; }
+  if (!SETUP) { const t = S.table; SETUP = { game: t.game || 'holdem', cents: t.buy_in, bb: null, felt: t.felt, back: t.back, turn: t.turn_s || 30, fun: true }; }   // owner: For fun unless he picks Real money
   return SETUP;
 }
 const lookOf = () => (setupMode() ? setupPicks() : S?.table) || {};
@@ -852,8 +852,9 @@ function setRows(v, bots) {
   const clock = CLOCKS.find((c) => c.s === (v.turn || 30)) || CLOCKS[0];
   const seg = (cls, items) => `<div class="pk-sg ${cls}">${items}</div>`;
   const rows = [
-    bots == null && !PRACTICE ? optRow('money', 'Money', v.fun ? 'For fun' : 'Real money', seg('n2', [[0, 'Real money'], [1, 'For fun']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === !!v.fun ? 'on' : ''}" data-fun="${k}">${n}</button>`).join(''))
-      + `<p class="pk-fine">For fun: buy-ins don't touch anyone's bank and the hands stay off The money board. Switch it only while nobody's sitting.</p>`) : '',
+    // Money stays open, never folded (owner, Dec 2026: a real-money table was too easy to make by accident)
+    bots == null && !PRACTICE ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Money</span>${seg('n2', [[1, 'For fun'], [0, 'Real money']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === !!v.fun ? 'on' : ''}" data-fun="${k}" aria-pressed="${!!k === !!v.fun}">${n}</button>`).join(''))}</div>`
+      + `<p class="pk-fine">${v.fun ? 'Play chips. Nobody\'s bank is touched.' : 'Buy-ins come out of each player\'s bank.'}</p></div>` : '',
     bots != null ? optRow('bots', 'Computer players', String(bots), seg('n5', [1, 2, 3, 4, 5].map((k) => `<button class="pk-sgb pk-d ${k === bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join(''))) : '',
     optRow('buyin', 'Buy-in', usd(v.cents), seg('n6', BUYINS.map((c) => `<button class="pk-sgb pk-d ${c === v.cents ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')
       + `<label class="pk-sgb pk-sgi ${own ? 'on' : ''}">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other" value="${own ? v.cents / 100 : ''}" aria-label="Other buy-in, dollars"></label>`)),
