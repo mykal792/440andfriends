@@ -396,6 +396,7 @@ function fromBuilt(b) {
       if (it.kind === 'hang') {
         const want = e.t - 1 + (it.tuck ?? 1.2);
         st.shelves.forEach((sh) => { const k = shelfBox(sh); if (mid < k.x0 - 6 || mid > k.x1 + 6) return; const d = Math.abs(k.top - want); if (!best || d < best.d) best = { d, id: sh.sid, ref: sh.x }; });
+        BGS().forEach((g) => { if (!g.hang || mid < g.x0 - 6 || mid > g.x1 + 6) return; const d = Math.abs(g.y - want); if (!best || d < best.d) best = { d, id: 'bg:' + g.id, ref: 0 }; });
       } else {
         const want = e.b + 1 - (it.base || 0);
         surfaces(st).forEach((f) => { if (mid < f.x0 - 6 || mid > f.x1 + 6 || (f.mouth && !it.dip)) return; const d = Math.abs(f.y + (f.mouth ? it.dip || 0 : 0) - want); if (!best || d < best.d) best = { d, id: f.id, ref: f.ref }; });
@@ -579,7 +580,7 @@ function placeOf(st, p, depth = 0) {
   if (p.on === 'wall') return { x: p.x, y: p.y, a: p.x, b: p.x + it.w };
   const f = surf(st, p.on, depth); if (!f) return null;
   const x = f.ref + p.dx, fo = it.foot || [0, it.w];
-  if (it.kind === 'hang') { const k = shelfBox(f.shelf); return { x, y: k.top - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
+  if (it.kind === 'hang') { const t = f.shelf ? shelfBox(f.shelf).top : f.bg?.hang ? f.bg.y : null; if (t == null) return null; return { x, y: t - (it.tuck ?? 1.2), a: x + fo[0], b: x + fo[1], f }; }
   return { x, y: f.y - (it.h - it.base) + (f.mouth ? it.dip || 0 : 0), a: x + fo[0], b: x + fo[1], f };
 }
 // Where along a surface an item may stand (its x range). On a shelf / the base: the whole foot on it. On another item's
@@ -593,7 +594,8 @@ function itemOK(st, p, skip) {
   const it = ITEM[p.id], q = placeOf(st, p); if (!q) return false;
   if (it.kind === 'wall') return q.x >= IN.x0 - 0.5 && q.x + it.w <= IN.x1 + 0.5 && q.y >= IN.top - 0.5 && q.y + it.h <= IN.bottom + 0.5;
   { const [lo, hi] = span(q.f, ITEM[p.id].foot || [0, it.w]); if (q.x < lo - 0.5 || q.x > hi + 0.5) return false; }
-  if (it.kind === 'hang') { if (!it.drape && q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2) return false; }
+  // a background shelf's edge (kit case.bg `hang`): medals / flags / towels hang over it; the room below is open
+  if (it.kind === 'hang') { if (q.f.item || (!q.f.bg && !it.drape && q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2)) return false; }
   else if (q.y < (q.f.bg ? q.f.bg.ceil : ceiling(st, q.a, q.b, q.f.y) + 1)) return false;
   // owner (Dec 2026): pieces may overlap on a shelf; a piece set down over another stands in front (front()), Back tucks it behind.
   // kit rules.free = false brings back the old no-overlap rule.
@@ -645,7 +647,7 @@ function itemAt(p, x, y) {
   const sink = (g) => (g.mouth ? it.dip || 0 : 0);
   const fs = surfaces(S).filter((f) => mid > f.x0 - 10 && mid < f.x1 + 10 && (!f.mouth || it.dip));
   let f;
-  if (it.kind === 'hang') { const top = y; f = fs.filter((g) => g.shelf && shelfBox(g.shelf).bottom <= top + 18).sort((a, b) => shelfBox(b.shelf).bottom - shelfBox(a.shelf).bottom)[0]; }
+  if (it.kind === 'hang') { const top = y, edge = (g) => (g.shelf ? shelfBox(g.shelf).bottom : g.y + 6); f = fs.filter((g) => (g.shelf || (g.bg?.hang && !g.item)) && edge(g) <= top + 18).sort((a, b) => edge(b) - edge(a))[0]; }
   else { const bot = y + it.h - it.base; f = fs.filter((g) => g.y + sink(g) >= bot - 14).sort((a, b) => a.y + sink(a) - b.y - sink(b))[0]; }
   if (!f) return null;
   const [lo, hi] = span(f, fo); if (hi < lo) return null;
@@ -773,7 +775,8 @@ function render() {
   S.shelves.forEach((s) => drawShelf(s, L));
   const placed = S.items.map((p) => ({ p, q: placeOf(S, p), it: ITEM[p.id] })).filter((r) => r.q);
   // draw order: Forward/Back (z) first, then shelf by shelf, things stacked on top after what they stand on
-  placed.sort((a, b) => (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
+  // (a piece hanging over a background shelf's edge is drawn in front of what stands on it)
+  placed.sort((a, b) => (a.it.kind === 'hang') - (b.it.kind === 'hang') || (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
     const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? L.wall : it.kind === 'hang' ? L.hang : L.item;
     const g = el('g', { 'data-uid': p.uid });
