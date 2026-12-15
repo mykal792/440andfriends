@@ -5,7 +5,9 @@
 // trophy, confetti, banners) lives in 440-data docs/champions/.
 import Base from '../layouts/Base.astro';
 import { DATA_URL } from '../data/pages.js';
-import { ROWS, HERO, TITLE_GAMES } from '../lib/champions.js';
+import { ROWS, HERO, TITLE_GAMES, SEASONS } from '../lib/champions.js';
+import { seasonCard } from '../lib/champion-card.js';
+import '../styles/champion-season.css';
 import { avatarSvg } from '../lib/avatars.js';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
@@ -22,6 +24,15 @@ const COLS = [
   ['inSeason', 'In-Season', ''], ['points', 'Points', ''], ['allPlay', 'All-Play', ''],
 ];
 const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPlayNote' };
+const faceUrl = (style, k) => `${DATA_URL}${style}/${k}.svg`;
+const link = (k, html) => PROFILE.has(k) ? `<a class="cs-pl" href="${base}/profiles/${k}/">${html}</a>` : html;
+const card = (s, head) => seasonCard(s, { face: faceUrl, link, head, box: boxYears.has(s.year) ? `${base}/boxscores/?year=${s.year}` : `${base}/boxscores/` });
+const LATEST = SEASONS[0];
+// small face + name; a medal dot first for the podium columns
+const cell = (k, medal) => `${medal ? `<i class="dot ${medal}"></i>` : ''}<img class="ch-f" src="${faceUrl('avatars', k)}" alt="" loading="lazy" width="24" height="24">${who(k)}`;
+// titles per member, most first (ties: the more recent title first)
+const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.key, n: 0, last: 0 }).n++; m[s.key].last = Math.max(m[s.key].last, s.year); return m; }, {}))
+  .sort((a, b) => b.n - a.n || b.last - a.last);
 ---
 <Base title="Champions">
   <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-medium.woff) format('woff');font-weight:400 600;font-display:swap}`}></style>
@@ -51,9 +62,16 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
       </section>
     )}
 
-    <a class="ch-pill" href={`${base}/boxscores/`}><span>Box Scores</span></a>
+
+    {LATEST && <h2 class="ch-h"><span class="s4-dash"></span><span class="ch-ht">The {LATEST.year} season</span><span class="s4-dash"></span></h2>}
+    {LATEST && <div class="ch-latest" set:html={card(LATEST, false)} />}
 
     <h2 class="ch-h"><span class="s4-dash"></span><span class="ch-ht">Season Champions</span><span class="s4-dash"></span></h2>
+    <ul class="ch-titles" aria-label="Titles" data-even="150">
+      {TITLES.map((t) => (
+        <li><img src={faceUrl('avatars', t.key)} alt="" width="34" height="34" loading="lazy" /><span set:html={who(t.key)} /><b>{t.n}</b></li>
+      ))}
+    </ul>
     <div class="ch-seg" role="tablist" aria-label="Show">
       <span class="ch-thumb"></span>
       <button role="tab" class="on" aria-selected="true" data-v="podium">Podium</button>
@@ -66,22 +84,43 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
       </div>
       {ROWS.map((r) => (
         <div class="ch-row">
-          <span class="ch-y">{r.year}</span>
-          {COLS.map(([k, , medal]) => <span class={`c-${k}`} title={notes[k] ? r[notes[k]] : undefined} set:html={(medal ? `<i class="dot ${medal}"></i>` : '') + who(r[k])} />)}
+          <a class="ch-y ch-open" href={`#season-${r.year}`} aria-label={`${r.year} season`}>{r.year}</a>
+          {COLS.map(([k, , medal]) => k === 'first'
+            ? <a class="c-first ch-open" href={`#season-${r.year}`} set:html={`<i class="dot gold"></i><img class="ch-f" src="${faceUrl('avatars', r.first)}" alt="" loading="lazy" width="24" height="24"><span>${name(r.first)}</span>`} />
+            : <span class={`c-${k}`} title={notes[k] ? r[notes[k]] : undefined} set:html={cell(r[k], medal)} />)}
         </div>
       ))}
     </div>
+    <p class="ch-sub ch-sub2">Tap a year or a champion for that season</p>
 
     <h2 class="ch-h ch-h2"><span class="s4-dash"></span><span class="ch-ht">Banners</span><span class="s4-dash"></span></h2>
-    <p class="ch-sub">Tap a banner to see that year's championship box score</p>
+    <p class="ch-sub">Tap a banner for that champion's season</p>
     <div class="ch-banners">
       {ROWS.map((r) => (
-        <a class="ch-banner" href={boxYears.has(r.year) ? `${base}/boxscores/?year=${r.year}` : undefined}>
-          <img src={`${ART}banners/${r.year}.webp`} alt={`${r.year} champion banner`} loading="lazy" width="600" height="900" />
+        <a class="ch-banner ch-open" href={`#season-${r.year}`} aria-label={`${r.year} champion: ${name(r.first)}`}>
+          <img src={`${ART}banners/${r.year}.webp`} alt="" loading="lazy" width="600" height="900" />
         </a>
       ))}
     </div>
+    <a class="ch-pill" href={`${base}/boxscores/`}><span>Every title game box score</span></a>
   </div>
+
+  <!-- a champion's season: a drawer from the bottom, like the profile drawers; the cards wait in .cs-lib (a <template> here hung the dev server) -->
+  <div class="cs-pop" id="csPop" hidden>
+    <div class="cs-sh" tabindex="-1" role="dialog" aria-modal="true" aria-label="Champion's season">
+      <div class="cs-top">
+        <div class="cs-grab" aria-hidden="true"><i></i></div>
+        <div class="cs-nav">
+          <button type="button" class="cs-arr" data-d="1" aria-label="Older season"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="cs-navy" id="csYear"></span>
+          <button type="button" class="cs-arr" data-d="-1" aria-label="Newer season"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <button type="button" class="cs-x" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="cs-body" id="csBody"></div>
+    </div>
+  </div>
+  <div class="cs-lib" hidden>{SEASONS.map((s) => <div data-cs={s.year} set:html={card(s, true)} />)}</div>
 </Base>
 
 <style is:global>
@@ -134,7 +173,7 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   }
 
   /* ---- Box Scores pill ---- */
-  .ch-pill{display:table;margin:22px auto 0;border-radius:999px;background:#e4e4e4;padding:10px 21px 9px 22px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;transition:background-color .2s ease-out}
+  .ch-pill{display:table;margin:40px auto 0;border-radius:999px;background:#e4e4e4;padding:10px 21px 9px 22px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;transition:background-color .2s ease-out}
   @media (hover:hover){ .ch-pill:hover{background:#8aebc1} }
 
   /* ---- section headings ---- */
@@ -142,19 +181,36 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
   .ch-h .s4-dash{flex:1}
   .ch-ht{flex:none;margin:0 auto}
   .ch-sub{margin:-8px 0 26px;text-align:center;color:#6f6f6c;font:14px/1.4 'Madefor 440',system-ui,sans-serif}
+  .ch-sub2{margin:14px 0 0;font-size:13px}
+  .ch-latest{max-width:960px;margin:0 auto}
 
-  /* ---- Season Champions grid ---- */
-  /* bordered table, the owner's design: gray header row, a line between every cell */
-  .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden}
-  .ch-row{display:grid;grid-template-columns:90px repeat(6,minmax(0,1fr));border-bottom:3px solid #e4e4e4}
-  .ch-row:last-child{border-bottom:0}
-  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 16px;white-space:nowrap;border-left:3px solid #e4e4e4;font:400 13px/1.2 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
-  .ch-row>.ch-y{justify-content:center;border-left:0;font:400 13px/1.2 var(--r);letter-spacing:.04em}
-  .ch-head{background:#e4e4e4}
-  .ch-head>*{border-left-color:#e4e4e4;font:400 13px/1.2 var(--r)!important;letter-spacing:.04em}
-  .ch-row a,.ch-row span>span{border-radius:999px;padding:4px 8px 3px;margin:-4px -8px -3px;overflow:hidden;text-overflow:ellipsis;transition:background-color .2s ease-out}
-  @media (hover:hover){ .ch-row a:hover{background:#8aebc1} }
-  .dot{flex:none;width:11px;height:11px;border-radius:50%}
+  /* ---- titles: a chip per champion, most titles first ---- */
+  .ch-titles{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:960px;margin:0 auto 16px;padding:0}
+  .ch-titles li{display:flex;align-items:center;min-width:0;gap:7px;padding:3px 4px 3px 3px;border:3px solid #e4e4e4;border-radius:999px;font:400 12px/1 var(--r);letter-spacing:.04em}
+  .ch-titles img{width:26px;height:26px;border-radius:50%;display:block}
+  .ch-titles>li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ch-titles b{flex:none;display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#f6c835;font:400 13px/1 var(--r);font-weight:400}
+  .ch-titles a{border-radius:999px;padding:3px 6px 2px;margin:-3px -6px -2px;transition:background-color .2s ease-out}
+  @media (hover:hover){ .ch-titles a:hover{background:#8aebc1} }
+
+  /* ---- Season Champions table: one thin box (DESIGN.md > Boxes), 1px inset rules between rows ---- */
+  .ch-grid{max-width:960px;margin:0 auto;border:3px solid #e4e4e4;border-radius:22px;padding:6px 24px 8px;box-sizing:border-box}
+  .ch-row{display:grid;grid-template-columns:64px repeat(6,minmax(0,1fr));column-gap:14px;border-top:1px solid #e4e4e4}
+  .ch-row.ch-head{border-top:0;border-bottom:1px solid transparent}
+  .ch-row.ch-head+.ch-row{border-top:2px solid #e4e4e4}
+  .ch-row>*{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 0;white-space:nowrap;font:400 13px/1.2 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+  .ch-row>.ch-y{font:400 15px/1.2 var(--r);letter-spacing:.04em}
+  .ch-head>*{padding:12px 0 10px;color:#6f6f6c;font:400 12px/1.2 var(--r)!important;letter-spacing:.05em}
+  .ch-f{flex:none;width:24px;height:24px;border-radius:50%;display:block}
+  .ch-row span>a,.ch-row span>span{min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:999px;padding:4px 7px 3px;margin:-4px -7px -3px;transition:background-color .2s ease-out}
+  .ch-open{border-radius:12px;transition:background-color .2s ease-out}
+  .ch-row .c-first>span{overflow:hidden;text-overflow:ellipsis}
+  .ch-row .ch-open{margin:0 -8px;padding-left:8px;padding-right:8px}
+  @media (hover:hover){
+    .ch-row span>a:hover{background:#8aebc1}
+    .ch-row:has(.ch-open:hover) .ch-open{background:#8aebc1}
+  }
+  .dot{flex:none;width:10px;height:10px;border-radius:50%}
   .dot.gold{background:#f6c835}.dot.silver{background:#e2e2e2}.dot.bronze{background:#cd905e}
   .ch-seg{display:none}
   @media (max-width:760px){
@@ -163,21 +219,30 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
     .ch-seg button.on{color:#fff}
     .ch-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333333;z-index:-1;transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
     .ch-seg.awards .ch-thumb{transform:translateX(100%)}
-    .ch-grid{border-radius:16px}
-    .ch-row{grid-template-columns:52px repeat(3,minmax(0,1fr))}
-    .ch-row>*{padding:12px 8px;gap:5px;font-size:11px;letter-spacing:.01em}
-    .ch-row>.ch-y,.ch-head>*{font-size:11px!important}
-    .dot{width:8px;height:8px}
+    .ch-grid{border-radius:20px;padding:2px 14px 4px}
+    .ch-row{grid-template-columns:40px repeat(3,minmax(0,1fr));column-gap:6px}
+    .ch-row>*{padding:9px 0;gap:5px;font-size:10.5px;letter-spacing:.01em}
+    .ch-row>.ch-y{font-size:13px}
+    .ch-head>*{font-size:10.5px!important}
+    .ch-f{width:20px;height:20px}
+    .ch-grid .dot{display:none}
+    .ch-row .ch-open{margin:0 -5px;padding-left:5px;padding-right:5px}
     .ch-grid[data-v="podium"] :is(.c-inSeason,.c-points,.c-allPlay),
     .ch-grid[data-v="awards"] :is(.c-first,.c-second,.c-third){display:none}
+    .ch-titles{gap:6px}
+    .ch-titles li{font-size:11px;gap:6px}
+    .ch-titles img{width:24px;height:24px}
+    .ch-titles b{min-width:22px;height:22px;font-size:12px}
   }
+  /* phones: faces only where names can't fit */
+  @media (max-width:380px){ .ch-grid .ch-f{display:none} }
 
   /* ---- banner wall ---- */
   .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin:0 auto;gap:28px 48px}
-  .ch-banner{display:block;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
+  .ch-banner{display:block;border-radius:6px;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
   .ch-banner.in{opacity:1;transform:none}
   .ch-banner img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
-  @media (hover:hover){ .ch-banner.in[href]:hover{transition:transform .18s ease;transform:translateY(-6px)} }
+  @media (hover:hover){ .ch-banner.in:hover{transition:transform .18s ease;transform:translateY(-6px)} }
   .ch-banners>.ch-banner:last-child:nth-child(3n+1){grid-column:2}
   @media (max-width:600px){
     .ch-banners{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
@@ -188,6 +253,7 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
 </style>
 
 <script>
+  import { DATA_URL } from '../data/pages.js';
   // no art for this year yet: show the card drawn from data instead
   const art = document.querySelector('.ch-art img');
   const useCard = () => { document.querySelector('.ch-art')?.remove(); document.querySelector('.ch-card')?.removeAttribute('hidden'); };
@@ -213,4 +279,94 @@ const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPla
     }, { threshold: 0.1, rootMargin: '150px 0px -20px 0px' });
     banners.forEach((el) => io.observe(el));
   } else banners.forEach((el) => el.classList.add('in'));
+
+  // ---- a champion's season: the bars' readout, the title game's star, the drawer ----
+  const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const cap = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
+  function wire(root: Element) {
+    const read = root.querySelector('.cs-read');
+    root.querySelectorAll<HTMLElement>('.cs-bar').forEach((b) => {
+      const show = () => { root.querySelectorAll('.cs-bar.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); if (read) read.textContent = b.dataset.line || ''; };
+      b.addEventListener('click', show);
+      b.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) show(); });
+      b.addEventListener('focus', show);
+    });
+    // the title game's top scorer, from its box score (440-data docs/boxscores/<id>.json)
+    const mvp = root.querySelector<HTMLElement>('.cs-mvp');
+    if (mvp && !mvp.dataset.done) {
+      mvp.dataset.done = '1';
+      fetch(DATA_URL + 'boxscores/' + mvp.dataset.box + '.json').then((r) => (r.ok ? r.json() : Promise.reject())).then((g) => {
+        const side = [g.a, g.b].find((x) => x?.manager === mvp.dataset.me);
+        const p = (side?.players || []).filter((x: any) => x.pts != null).sort((a: any, b: any) => b.pts - a.pts)[0];
+        if (!p) return;
+        mvp.innerHTML = `<div><small>Star of the final</small><b>${esc(cap(p.first))} ${esc(p.last)}</b>${p.line ? `<em>${esc(p.line)}</em>` : ''}</div><span class="cs-mpts">${Number(p.pts).toFixed(1)}</span>`;
+        mvp.hidden = false;
+      }).catch(() => {});
+    }
+  }
+  document.querySelectorAll('.ch-latest .cs').forEach(wire);
+
+  const pop = document.getElementById('csPop') as HTMLElement;
+  const sh = pop.querySelector('.cs-sh') as HTMLElement;
+  const body = document.getElementById('csBody') as HTMLElement;
+  const yr = document.getElementById('csYear') as HTMLElement;
+  const YEARS = [...document.querySelectorAll<HTMLElement>('.cs-lib [data-cs]')].map((t) => Number(t.dataset.cs));   // newest first
+  let cur = 0, last: Element | null = null, closing = 0;
+  function show(y: number) {
+    const t = document.querySelector<HTMLElement>(`.cs-lib [data-cs="${y}"]`);
+    if (!t) return false;
+    cur = y; yr.textContent = String(y);
+    body.innerHTML = t.innerHTML; body.scrollTop = 0;
+    const i = YEARS.indexOf(y);
+    (pop.querySelector('.cs-arr[data-d="1"]') as HTMLButtonElement).disabled = i >= YEARS.length - 1;
+    (pop.querySelector('.cs-arr[data-d="-1"]') as HTMLButtonElement).disabled = i <= 0;
+    body.querySelectorAll('.cs').forEach(wire);
+    return true;
+  }
+  function open(y: number) {
+    if (!show(y)) return;
+    if (pop.hidden) {
+      last = document.activeElement; clearTimeout(closing);
+      pop.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('on')));
+      document.documentElement.style.overflow = 'hidden';
+      sh.focus({ preventScroll: true });
+    }
+  }
+  function close() {
+    pop.classList.remove('on'); sh.style.transform = '';
+    document.documentElement.style.overflow = '';
+    if (location.hash.startsWith('#season-')) history.replaceState(null, '', location.pathname + location.search);
+    closing = window.setTimeout(() => { pop.hidden = true; body.innerHTML = ''; }, 380);
+    (last as HTMLElement | null)?.focus?.({ preventScroll: true });
+  }
+  const fromHash = () => { const m = location.hash.match(/^#season-(\d{4})$/); if (m) open(Number(m[1])); else if (!pop.hidden) close(); };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a.ch-open');
+    if (!a) return;
+    e.preventDefault();
+    history.replaceState(null, '', a.getAttribute('href'));
+    fromHash();
+  });
+  pop.querySelectorAll<HTMLButtonElement>('.cs-arr').forEach((b) => b.addEventListener('click', () => {
+    const y = YEARS[YEARS.indexOf(cur) + Number(b.dataset.d)];
+    if (y) { show(y); history.replaceState(null, '', '#season-' + y); }
+  }));
+  pop.addEventListener('click', (e) => { if (e.target === pop || (e.target as Element).closest('.cs-x')) close(); });
+  addEventListener('keydown', (e) => {
+    if (pop.hidden) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') (pop.querySelector(`.cs-arr[data-d="${e.key === 'ArrowLeft' ? 1 : -1}"]`) as HTMLButtonElement)?.click();
+  });
+  addEventListener('hashchange', fromHash);
+  fromHash();
+  // pull the drawer down by its top bar to close it
+  const top = pop.querySelector('.cs-top') as HTMLElement;
+  let y0: number | null = null, dy = 0;
+  top.addEventListener('pointerdown', (e) => {
+    if ((e.target as Element).closest('button')) return;
+    y0 = e.clientY; dy = 0; top.setPointerCapture(e.pointerId); sh.style.transition = 'none';
+  });
+  top.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+  const drop = () => { if (y0 === null) return; y0 = null; sh.style.transition = ''; if (dy > 90) close(); else sh.style.transform = ''; };
+  top.addEventListener('pointerup', drop); top.addEventListener('pointercancel', drop);
 </script>

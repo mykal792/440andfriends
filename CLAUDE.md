@@ -311,6 +311,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the Touchdown Syndicate pick bar too; with no chat button a page can set `--s4-lift` on body, td.css does). While it shows,
   html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
+- Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Under the hero, "The <year> season" = the latest
+  champion's season card; every season has one (`src/lib/champion-card.js` from SEASONS in champions.js + `src/styles/champion-season.css`):
+  8 stat tiles, The story (auto facts: perfect season, low seed, repeat, biggest/highest final, comebacks, streaks, league leads),
+  Week by week bars (win green / loss red, playoffs charcoal, final gold, league-average tick, high score star; tap = readout line),
+  The run (playoff games + "Star of the final" fetched from 440-data boxscores/<id>.json + box score button), The draft (draft score,
+  rank that year, top 3 scorers with posRanks), The money (past-bank.json, profile money colors). A banner, a table year or champion
+  opens that season in a bottom drawer (#season-<year>, ◀ ▶ through the years). Cards sit in a hidden .cs-lib, not <template>
+  (a <template> with set:html hung the Astro dev server). Titles chips (most titles first, data-even) over the table; table = one box,
+  faces + names, 1px rules (phones: no medal dots).
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
   drawn from data instead) under the confetti GIF, all content 960px wide (grid names in Laro Soft Medium,
