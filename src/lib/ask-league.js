@@ -7,7 +7,7 @@ const go = form?.querySelector('.ag-go');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const X = '<button type="button" class="ag-x" aria-label="Close the answer"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3L3 11"/></svg></button>';
 const loginHref = (document.querySelector('a[href*="/login"]')?.getAttribute('href')) || 'login/';
-let asking = '';
+let asking = '', done = '';
 
 // sample questions: one picked at random each time the page opens
 const SAMPLES = [
@@ -43,7 +43,13 @@ function show(question, body) {
   box.innerHTML = `${X}<p class="ag-q">${esc(question)}</p>${body}`;
   box.hidden = false;
 }
-function sync() { if (go) go.disabled = q.value.trim().length < 2 || !!asking; }
+function sync() {
+  if (!go) return;
+  const clear = !asking && !!done && q.value.trim() === done; // the question just answered is still in the box
+  go.dataset.mode = clear ? 'clear' : 'ask';
+  go.setAttribute('aria-label', clear ? 'Clear the question' : 'Ask');
+  go.disabled = !clear && (q.value.trim().length < 2 || !!asking);
+}
 
 async function ask(v) {
   asking = v; sync();
@@ -64,7 +70,7 @@ async function ask(v) {
         : `<p class="ag-a">${esc(data.answer)}</p><div class="ag-foot">${data.source ? `<p class="ag-src">Source: ${esc(data.source)}</p>` : ''}<p class="ag-fine">The football gods can make mistakes.</p></div>`;
     }
   } catch { body = '<p class="ag-a ag-err">Ask isn’t switched on yet.</p>'; }
-  if (asking === v) { show(v, body); asking = ''; sync(); }
+  if (asking === v) { show(v, body); asking = ''; done = v; sync(); }
 }
 
 if (form) {
@@ -72,6 +78,7 @@ if (form) {
   q.addEventListener('input', sync);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (go.dataset.mode === 'clear') { q.value = ''; done = ''; box.hidden = true; box.innerHTML = ''; sync(); q.focus(); return; }
     const v = q.value.trim();
     if (v.length < 2 || asking) return;
     q.blur();
