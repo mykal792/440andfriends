@@ -54,6 +54,16 @@ export const PODCAST = {
 // Dot Pot: $dotValue to whoever has the week's highest-scoring STARTER at each position.
 // The pot = dotValue x positions x weeks. dots.json (440-data pull_dots.py) carries its own
 // pot numbers; these are the fallback and the page's rules text.
+// Live ticker (owner, Dec 2026: an ESPN-style score line along the bottom). The week's scores, who holds each dot, the
+// bonus + high score leaders, from 440-data scoreboard.json / top-players.json / bonus.json. on:false = gone everywhere;
+// pages = the pages that show it (LiveTicker.astro on that page). Game days only would be the next step if it goes site-wide.
+export const TICKER = {
+  on: true,
+  label: '440 Live',
+  refreshS: 60,
+  pxPerS: 70,          // scroll speed
+};
+
 export const DOT_POT = {
   on: true,
   positions: ['QB', 'RB', 'WR', 'TE'],

@@ -1,0 +1,101 @@
+// The live score ticker (owner, Dec 2026: "like watching ESPN and seeing the scores come in at the bottom").
+// One line along the bottom of the screen: the week's matchups (leader lit), who holds each dot right now, the bonus
+// category leader and the high score. Reads 440-data scoreboard.json + top-players.json + bonus.json every minute.
+// The arrow slides it down out of the way, leaving a small LIVE tab that brings it back (localStorage `tk-min`).
+// While it shows, html gets `s4-tk` and --tk-h, so the page's bottom, the chat button and the music player ride above it.
+const root = document.getElementById('s4tk');
+if (root) init(root);
+
+function init(root) {
+  const DATA = root.dataset.data, POS = JSON.parse(root.dataset.pos || '[]');
+  const SPEED = +root.dataset.speed || 70, EVERY = (+root.dataset.refresh || 60) * 1000;
+  const track = root.querySelector('.s4tk-track'), view = root.querySelector('.s4tk-view');
+  const html = document.documentElement;
+  const POS_COLOR = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const face = (k) => `<img class="s4tk-f" src="${DATA}avatars/${encodeURIComponent(k)}.svg" alt="" onerror="this.style.visibility='hidden'">`;
+  const pts = (n) => (n == null || isNaN(+n) ? '' : (+n).toFixed(2));
+  const cap = (s) => String(s || '').toUpperCase();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = {}, pending = null, shown = '', min = localStorage.getItem('tk-min') === '1';
+
+  async function get(f) { try { const r = await fetch(`${DATA}${f}?t=${Date.now()}`, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } }
+
+  async function load() {
+    const [sb, tp, bn] = await Promise.all([get('scoreboard.json'), get('top-players.json'), get('bonus.json')]);
+    if (!sb?.matchups?.length) { if (!shown) return; }
+    const wk = sb?.week, final = sb?.status && sb.status !== 'live';
+    root.querySelector('.s4tk-wk').innerHTML = wk ? `Week ${wk}${final ? ' · Final' : ''}` : '';
+    root.querySelector('.s4tk-nl').textContent = `${wk ? `Wk ${wk} ` : ''}${final ? 'Final' : 'Live'}`;
+    root.classList.toggle('final', !!final);
+    const parts = [];
+
+    // the matchups: the leader's name + score lit, a score that went up since the last pull flashes once
+    if (sb?.matchups?.length) {
+      const now = {};
+      const side = (t, lead) => { const s = +t.score || 0, up = last[t.face] != null && s > last[t.face]; now[t.face] = s;
+        return `<span class="s4tk-tm${lead ? ' lead' : ''}">${face(t.face)}<b>${esc(cap(t.name))}</b><em class="${up ? 'up' : ''}">${pts(s)}</em></span>`; };
+      const games = sb.matchups.map((m) => {
+        const a = m.home, b = m.away, left = (a.left || 0) + (b.left || 0);
+        const note = final || left === 0 ? 'Final' : `${left} to play`;
+        return `<span class="s4tk-it s4tk-g">${side(a, a.score > b.score)}<span class="s4tk-v"></span>${side(b, b.score > a.score)}<small>${note}</small></span>`;
+      });
+      last = now;
+      parts.push(sec('Scores') + games.join(''));
+    }
+
+    // who holds each dot (ties show everyone on it)
+    if (POS.length && tp?.players?.length) {
+      const dots = POS.map((q) => {
+        const list = tp.players.filter((p) => p.position === q && p.points > 0).sort((a, b) => b.points - a.points);
+        if (!list.length) return '';
+        const top = list.filter((p) => p.points === list[0].points);
+        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}">${q}</span>${top.map((p) =>
+          `<span class="s4tk-tm lead">${face(p.manager)}<b>${esc(cap(p.manager))}</b></span><span class="s4tk-pl">${esc(p.name)}</span>`).join('<span class="s4tk-and">&amp;</span>')}<em>${pts(list[0].points)}</em></span>`;
+      }).filter(Boolean);
+      if (dots.length) parts.push(sec('Dot Pot') + dots.join(''));
+    }
+
+    // the bonus category + high score leaders
+    const lv = bn?.live;
+    const lead = (c, title) => {
+      const ls = (c?.leaders || []).filter((l) => l.rank === 1); if (!ls.length) return '';
+      return sec(title) + `<span class="s4tk-it s4tk-b">${ls.map((l) => `<span class="s4tk-tm lead">${face(l.face)}<b>${esc(cap(l.manager))}</b></span><em>${esc(l.value)}</em>${l.detail ? `<span class="s4tk-pl">${esc(l.detail)}</span>` : ''}`).join('<span class="s4tk-and">&amp;</span>')}</span>`;
+    };
+    if (lv?.category) parts.push(lead(lv.category, `Bonus · ${lv.category.label}`));
+    if (lv?.high) parts.push(lead(lv.high, 'High score'));
+
+    const next = parts.filter(Boolean).join('');
+    if (!next) return;
+    if (!shown) { put(next); root.hidden = false; apply(); return; }
+    if (next !== shown) pending = next;     // swapped in when the line comes round, so it never jumps mid-read
+    if (reduced && pending) { put(pending); pending = null; }
+  }
+  const sec = (t) => `<span class="s4tk-sec">${esc(t)}</span>`;
+
+  function put(h) {
+    shown = h;
+    track.innerHTML = `<div class="s4tk-run">${h}</div>${reduced ? '' : `<div class="s4tk-run" aria-hidden="true">${h}</div>`}`;
+    requestAnimationFrame(() => {
+      const w = track.firstElementChild.getBoundingClientRect().width;
+      track.style.setProperty('--tk-run', `${w}px`);
+      track.style.animationDuration = `${Math.max(20, w / SPEED)}s`;
+    });
+  }
+  track.addEventListener('animationiteration', () => { if (pending) { put(pending); pending = null; } });
+
+  // slide it down / bring it back
+  function apply() {
+    root.classList.toggle('min', min);
+    const on = !root.hidden && !min;
+    html.classList.toggle('s4-tk', on);
+    html.style.setProperty('--tk-h', on ? `${root.querySelector('.s4tk-bar').offsetHeight}px` : '0px');
+  }
+  root.querySelector('.s4tk-min').addEventListener('click', () => { min = true; localStorage.setItem('tk-min', '1'); apply(); });
+  root.querySelector('.s4tk-nub').addEventListener('click', () => { min = false; localStorage.removeItem('tk-min'); apply(); });
+  addEventListener('resize', () => { if (!root.hidden) { apply(); if (shown) put(shown); } });
+
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}

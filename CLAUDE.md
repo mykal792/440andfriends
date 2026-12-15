@@ -920,6 +920,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (window.S4CardVoice); both pages set S4Keep while you're in voice or sitting, so going to the other table opens it in the keep-playing
   frame and a page in the frame drives the call on the page under it (window.parent.S4CardVoice). Blackjack strip #bjVoice (Join voice /
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
+- `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
+  ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
+  translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, "N to play" /
+  Final, a score that went up flashes mint), DOT POT (position pill, holder's face + name, player, points; ties all shown), BONUS ·
+  <category> and HIGH SCORE leaders. 440-data scoreboard.json + top-players.json + bonus.json every `TICKER.refreshS`; new data is
+  swapped in when the line comes round (animationiteration), never mid-read. The arrow at the right slides it down; a "WK N LIVE" tab
+  at the bottom center brings it back (localStorage `tk-min`). While up, html.s4-tk + --tk-h pad the page bottom and lift the chat
+  button (the music player follows it). Phones: 38px, no week label. Reduced motion = no roll, swipe it. On the poker + blackjack
+  pages for now (drop `<LiveTicker/>` on a page to add it); settings TICKER in league.js (on:false = gone). Owner's next idea: site-wide on game days.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

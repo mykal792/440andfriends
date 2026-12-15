@@ -1,0 +1,19 @@
+---
+// The live score ticker along the bottom of the screen (owner, Dec 2026). Drop <LiveTicker/> on a page to show it.
+// Drawn in the browser by src/lib/live-ticker.js; settings TICKER in src/data/league.js.
+import { TICKER, DOT_POT } from '../data/league.js';
+import { DATA_URL } from '../data/pages.js';
+import '../styles/live-ticker.css';
+---
+{TICKER.on && (
+  <div id="s4tk" class="s4tk" hidden data-data={DATA_URL} data-label={TICKER.label} data-refresh={TICKER.refreshS}
+    data-speed={TICKER.pxPerS} data-pos={JSON.stringify(DOT_POT.on ? DOT_POT.positions : [])}>
+    <div class="s4tk-bar" role="region" aria-label="Live scores">
+      <div class="s4tk-tag"><i class="s4tk-dot"></i><span class="s4tk-l">{TICKER.label}</span><span class="s4tk-wk"></span></div>
+      <div class="s4tk-view"><div class="s4tk-track"></div></div>
+      <button class="s4tk-min" type="button" aria-label="Hide the ticker"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button>
+    </div>
+    <button class="s4tk-nub" type="button" aria-label="Show the live ticker"><i></i><span class="s4tk-nl"></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 6.5 6 2l4.5 4.5"/></svg></button>
+  </div>
+)}
+<script>import '../lib/live-ticker.js';</script>
