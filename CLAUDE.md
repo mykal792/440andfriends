@@ -733,7 +733,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
   Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops; `hang: true` spots = the side shelves and lower
   cabinet tops take hanging pieces over their edge, drawn in front of that spot's pieces; a cabinet's bottom compartment lets tall pieces
-  rise past the divider) take shelf pieces there, drawn darker (.sk-bg filter)
+  rise past the divider; its floor y 430 sits behind the frame's bottom rail) take shelf pieces there, drawn darker (.sk-bg filter)
   plus a shadow laid over the pieces only (spot `shade` = [dark x, light x, alphas], masked by their outline), so the tower stays the focal
   point. Layer order is the owner's file: case/back.svg (room, side shelves, cabinets) > background pieces > case/glass.svg (cabinet glass +
   doors, the multiply gradients beside the tower, the tower's wood back). Both are put in flat (no nested <svg>, which is its own blend group:
@@ -742,6 +742,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   warm to full (svg.sk-boot, .sk-on, .sk-veil; a faint tick; reduced motion = fade). Every light off = the whole room dims under the veil (svg.sk-out).
   Shelf + crown shadows are plain black gradients (the kit files' multiply gradients turned into black at a(1 - gray)): the shadow
   layer sits in a clipped group, which is its own blend group, so multiply came out as a white haze with the lights off. A built shelf starts with the side lights on.
+  Room pieces in Edit (owner, Dec 2026; room view only): the two floating side shelves drag up and down (kit case.sideShelves: range, the back.svg
+  parts that ride along, cabBottom; layout `room.side[i]` = offset; what's on them rides along, a move stops where a piece would hit the
+  cabinets; tap > Back to its spot), and the light switch drags anywhere on either wall (case.switch.walls; `room.sw` {x, y}) or comes off
+  (tap > Remove switch, or drag it to the bin; `room.sw` false, shown faded in Edit only, tap > Put switch back).
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

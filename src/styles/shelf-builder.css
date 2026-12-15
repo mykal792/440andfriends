@@ -228,3 +228,7 @@
 .sk-svg .sk-grip-l{stroke:#333;stroke-width:2;stroke-linecap:round;fill:none}
 @media (hover:hover){.sk-svg .sk-grip:hover .sk-grip-k{fill:#8aebc1}}
 .sk-svg.dragging .sk-grip-k{fill:#8aebc1}
+/* Edit: the floating side shelves and the light switch can be picked up (owner, Dec 2026) */
+.sk-svg .sk-mv{fill:transparent;cursor:grab}
+.sk-svg.dragging .sk-mv{pointer-events:none}
+.sk-svg .sk-gone{opacity:.3}
