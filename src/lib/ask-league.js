@@ -43,7 +43,7 @@ function show(question, body) {
   box.innerHTML = `${X}<p class="ag-q">${esc(question)}</p>${body}`;
   box.hidden = false;
 }
-function sync() { if (go) go.disabled = q.value.trim().length < 2 || !!asking; }
+function sync() { if (go) go.hidden = !q.value; } // the Constitution's way: an X while there's text
 
 async function ask(v) {
   asking = v; sync();
@@ -70,6 +70,7 @@ async function ask(v) {
 if (form) {
   sync();
   q.addEventListener('input', sync);
+  go?.addEventListener('click', () => { q.value = ''; box.hidden = true; box.innerHTML = ''; sync(); q.focus(); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = q.value.trim();
