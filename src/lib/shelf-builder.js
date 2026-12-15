@@ -762,7 +762,7 @@ function render() {
   L.bg.classList.toggle('off', SIDE.length > 0 && SIDE.every((_, i) => !lit('side' + i)));
   const bgG = {}; BGS().forEach((b) => {
     L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}) }));
-    if (b.shade) { const x = Math.min(b.shade[0], b.shade[1]) - 40, w = Math.abs(b.shade[1] - b.shade[0]) + 80; L.bg.appendChild(el('rect', { x, y: b.ceil - 300, width: w, height: b.y - b.ceil + 320, fill: `url(#sk-shade-${b.id})`, mask: `url(#sk-mask-${b.id})`, 'pointer-events': 'none' })); }
+    if (b.shade) { const x = Math.min(b.shade[0], b.shade[1]) - 40, w = Math.abs(b.shade[1] - b.shade[0]) + 80; L.bg.appendChild(el('rect', { x, y: b.ceil - 300, width: w, height: b.y - b.ceil + 500, fill: `url(#sk-shade-${b.id})`, mask: `url(#sk-mask-${b.id})`, 'pointer-events': 'none' })); }
   });
   SIDE.forEach((e, i) => e?.classList.toggle('dark', !lit('side' + i)));
   const fx = kit.case.fixed;
