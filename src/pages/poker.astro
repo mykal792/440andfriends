@@ -7,14 +7,15 @@ import { POKER, COMMISH, BLACKJACK, CHIPS } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import { DATA_URL } from '../data/pages.js';
 import logoSvg from '../components/logo.svg?raw';
-import badBeat from '../components/bonus-art/week-10-icon.svg?raw';
+import tableIcon from '../components/icons/dark/card-table.svg?raw';
 import '../styles/dark.css';
 import '../styles/poker.css';
 // the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
-// the Weekly Bonus "Bad Beat" art (week 10) beside the title
-const beat = badBeat.replace(/ id="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true" focusable="false"');
+// the Card Table menu tile's art (dark version, the page is dark) beside the title, view box cut to the drawing
+const beat = tableIcon.replace(/ id="[^"]*"/g, '').replace(' class="s4-full"', '').replace(/viewBox="[^"]*"/, 'viewBox="375.3 620.85 49.4 56.1"')
+  .replace('<svg', '<svg aria-hidden="true" focusable="false"');
 // custom card backs: drop an SVG in src/components/poker-backs/ and it shows up as a choice (README there)
 const backFiles = import.meta.glob('../components/poker-backs/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const backs = Object.entries(backFiles).map(([f, svg]) => {

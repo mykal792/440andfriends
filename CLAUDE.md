@@ -742,7 +742,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   poker_buyins logs buy/cash, nights 8 AM-8 AM Eastern (poker_night); "The money" board: Tonight | All time + Settle up (fewest
   Venmos, poker.js settle()). Table settings (commish any time, anyone while the table is empty): buy-in, felt color
   (league.js POKER.felts, green default), card back (built-in skull flag, or any SVG in `src/components/poker-backs/`, README there;
-  poker_look). Title art = the Bad Beat bonus icon. Four-color deck (owner OK'd). Sounds are Web Audio, no files, mute per device
+  poker_look). Title art = the Card Table menu tile art (icons/dark/card-table.svg, view box cut to the drawing); lobby doors all #262626. Four-color deck (owner OK'd). Sounds are Web Audio, no files, mute per device
   (`pk-sound`). `/poker/?demo` (=raise/done/watch/omaha/draw) = a made-up hand from poker-demo.js, no log in. Voice chat: later.
   Games (migration 049, league.js POKER.games, Table settings > Game, poker_game; each hand keeps its own `game`): holdem; omaha =
   Pot-Limit Omaha (4 cards, exactly 2 + 3 board, poker_score_omaha; raise capped at the pot in poker_act and the slider); draw =
