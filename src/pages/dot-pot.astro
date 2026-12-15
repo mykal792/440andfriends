@@ -439,7 +439,8 @@ const pts1 = (v: number) => (+v).toFixed(1);
   .dpl-list li .tm{background:var(--soft)}
   .dpl-list small{flex-basis:100%;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
   /* stat lines stay on one line; a long one loops sideways (ticker() in dot-pot-live.js) */
-  .tk{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip!important}
+  /* text-size-adjust: iPhone Safari blew up the long (doubled) scrolling line to a bigger size than the rest */
+  .tk{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .tk>span{display:inline-block}
   .tk .cp{padding-left:40px}
   .tk.run>span{animation:dpl-tick var(--d,10s) linear infinite}
