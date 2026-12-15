@@ -56,12 +56,15 @@ export const PODCAST = {
 // pot numbers; these are the fallback and the page's rules text.
 // Live ticker (owner, Dec 2026: an ESPN-style score line along the bottom). The week's scores, who holds each dot, the
 // bonus + high score leaders, from 440-data scoreboard.json / top-players.json / bonus.json. on:false = gone everywhere;
-// pages = the pages that show it (LiveTicker.astro on that page). Game days only would be the next step if it goes site-wide.
+// Every page but home (Base.astro; a page can pass ticker={false}), game days only: from `from` (Thursday kickoff) until
+// `to` (the boards flip to the new week, 440-data pull_live.py FLIP_AT), Eastern time. Days: 0 = Sunday ... 6 = Saturday.
 export const TICKER = {
   on: true,
   label: '440 Live',
   refreshS: 60,
   pxPerS: 70,          // scroll speed
+  from: { day: 4, at: '20:00' },   // Thursday 8 PM ET
+  to: { day: 2, at: '06:30' },     // Tuesday 6:30 AM ET
 };
 
 export const DOT_POT = {

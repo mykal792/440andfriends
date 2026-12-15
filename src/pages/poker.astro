@@ -3,7 +3,6 @@
 // The game runs in Supabase (migration 048: deals, bets, side pots, hand ranking); this page
 // draws it (src/lib/poker.js) and sends moves. /poker/?demo shows a made-up hand, no log in needed.
 import Base from '../layouts/Base.astro';
-import LiveTicker from '../components/LiveTicker.astro';
 import { POKER, COMMISH, BLACKJACK, CHIPS } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import { DATA_URL } from '../data/pages.js';
@@ -104,7 +103,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div>{backs.map((b) => <div class="pk-back" data-key={b.key} data-name={b.name} set:html={b.svg}></div>)}</template>
     <div class="pk-toast" id="pkToast" role="status"></div>
   </div>
-  <LiveTicker/>
 </Base>
 
 <script>

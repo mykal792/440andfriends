@@ -943,8 +943,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   <category> (that week's Weekly Winners icon, bonus-art/week-N-icon.svg) and HIGH SCORE (the high score star) leaders. 440-data scoreboard.json + top-players.json + bonus.json every `TICKER.refreshS`; new data is
   swapped in when the line comes round (animationiteration), never mid-read. The arrow at the right slides it down; a "WK N LIVE" tab
   at the bottom center brings it back (localStorage `tk-min`). While up, html.s4-tk + --tk-h pad the page bottom and lift the chat
-  button (the music player follows it). Phones: 38px, the tag is just a pulsing dot + LIVE (no pill, no week). Reduced motion = no roll, swipe it. On the poker + blackjack
-  pages for now (drop `<LiveTicker/>` on a page to add it); settings TICKER in league.js (on:false = gone). Owner's next idea: site-wide on game days.
+  button (the music player follows it) and the Touchdown Syndicate pick bar. Phones: 38px, the tag is just a pulsing dot + LIVE (no pill, no week). Reduced motion = no roll, swipe it.
+  Every page but home (Base.astro; owner: home already shows it all; a page can pass `ticker={false}`), game days only: Thursday 8 PM ET
+  until the Tuesday 6:30 AM flip (TICKER.from / .to in league.js; `?tk=1` / `?tk=0` force it for testing). Look follows the page
+  (`data-look`): light pages = white bar, charcoal leaders, mint only on the tag (owner: less distracting); dark pages (poker,
+  blackjack) = the charcoal bar; Squid Game = dark with pink. Settings TICKER in league.js (on:false = gone).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

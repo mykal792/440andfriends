@@ -2,7 +2,6 @@
 // Blackjack (/blackjack/): the Card Room's second table. Everyone plays the dealer, play chips only (migration 054).
 // Logged out (or /blackjack/?demo) = the same table run in the browser (blackjack-local.js), nothing saved.
 import Base from '../layouts/Base.astro';
-import LiveTicker from '../components/LiveTicker.astro';
 import { BLACKJACK, CHIPS, POKER } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import logoSvg from '../components/logo.svg?raw';
@@ -51,7 +50,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <template id="bjArt"><div class="bj-flag" set:html={flag}></div></template>
     <div class="bj-toast" id="bjToast" role="status"></div>
   </div>
-  <LiveTicker/>
 </Base>
 
 <script>

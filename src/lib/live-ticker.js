@@ -19,10 +19,25 @@ function init(root) {
   const cap = (s) => String(s || '').toUpperCase();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = {}, pending = null, shown = '', min = localStorage.getItem('tk-min') === '1';
+  const FROM = JSON.parse(root.dataset.from || 'null'), TO = JSON.parse(root.dataset.to || 'null');
+  const force = new URLSearchParams(location.search).get('tk');   // ?tk=1 shows it any day, ?tk=0 never (testing)
+
+  // game days only: between FROM (Thursday kickoff) and TO (the Tuesday flip), Eastern time, minutes into the week
+  const weekMin = (d) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short',
+    hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) * 1440 + (+p.hour % 24) * 60 + +p.minute; };
+  const at = (w) => { const [h, m] = String(w.at || '0:0').split(':'); return w.day * 1440 + +h * 60 + +m; };
+  function gameDay() {
+    if (force === '1') return true; if (force === '0') return false;
+    if (!FROM || !TO) return true;
+    const n = weekMin(new Date()), a = at(FROM), b = at(TO);
+    return a <= b ? n >= a && n < b : n >= a || n < b;      // the window wraps over Sunday
+  }
 
   async function get(f) { try { const r = await fetch(`${DATA}${f}?t=${Date.now()}`, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } }
 
   async function load() {
+    if (!gameDay()) { if (!root.hidden) { root.hidden = true; shown = ''; pending = null; apply(); } return; }
     const [sb, tp, bn] = await Promise.all([get('scoreboard.json'), get('top-players.json'), get('bonus.json')]);
     if (!sb?.matchups?.length) { if (!shown) return; }
     const wk = sb?.week, final = sb?.status && sb.status !== 'live';
@@ -51,7 +66,7 @@ function init(root) {
         const list = tp.players.filter((p) => p.position === q && p.points > 0).sort((a, b) => b.points - a.points);
         if (!list.length) return '';
         const top = list.filter((p) => p.points === list[0].points);
-        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}">${q}</span>${top.map((p) =>
+        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}${q === 'WR' || q === 'TE' ? ';color:#333' : ''}">${q}</span>${top.map((p) =>
           `<span class="s4tk-tm lead">${face(p.manager)}<b>${esc(cap(p.manager))}</b></span><span class="s4tk-pl">${esc(p.name)}</span>`).join('<span class="s4tk-and">&amp;</span>')}<em>${pts(list[0].points)}</em></span>`;
       }).filter(Boolean);
       if (dots.length) parts.push(sec('Dot Pot') + dots.join(''));
@@ -95,6 +110,9 @@ function init(root) {
   root.querySelector('.s4tk-min').addEventListener('click', () => { min = true; localStorage.setItem('tk-min', '1'); apply(); });
   root.querySelector('.s4tk-nub').addEventListener('click', () => { min = false; localStorage.removeItem('tk-min'); apply(); });
   addEventListener('resize', () => { if (!root.hidden) { apply(); if (shown) put(shown); } });
+
+  // the theme: dark pages (poker, blackjack) keep the dark bar, Squid Game gets pink, every other page is light
+  root.dataset.look = html.dataset.theme === 'squid' ? 'squid' : html.dataset.theme ? 'dark' : 'light';
 
   load();
   setInterval(() => { if (!document.hidden) load(); }, EVERY);
