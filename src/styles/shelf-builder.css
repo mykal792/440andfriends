@@ -232,3 +232,6 @@
 .sk-svg .sk-mv{fill:transparent;cursor:grab}
 .sk-svg.dragging .sk-mv{pointer-events:none}
 .sk-svg .sk-gone{opacity:.3}
+
+/* the off light sits under the on light only for the flicker; once lit it's hidden so its edge never peeks out */
+.sk-svg:not(.sk-boot) .sk-offp{opacity:0}

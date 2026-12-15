@@ -654,7 +654,7 @@ function itemAt(p, x, y) {
   const sink = (g) => (g.mouth ? it.dip || 0 : 0);
   const fs = surfaces(S).filter((f) => mid > f.x0 - 10 && mid < f.x1 + 10 && (!f.mouth || it.dip));
   let f;
-  if (it.kind === 'hang') { const top = y, edge = (g) => (g.shelf ? shelfBox(g.shelf).bottom : g.y + 6); f = fs.filter((g) => (g.shelf || (g.bg?.hang && it.bgHang !== false && !g.item)) && edge(g) <= top + 18).sort((a, b) => edge(b) - edge(a))[0]; }
+  if (it.kind === 'hang') { const top = y + (it.tuck ?? 1.2) - 1.2, edge = (g) => (g.shelf ? shelfBox(g.shelf).bottom : g.y + 6); f = fs.filter((g) => (g.shelf || (g.bg?.hang && it.bgHang !== false && !g.item)) && edge(g) <= top + 18).sort((a, b) => edge(b) - edge(a))[0]; }
   else { const bot = y + it.h - it.base; f = fs.filter((g) => g.y + sink(g) >= bot - 14).sort((a, b) => a.y + sink(a) - b.y - sink(b))[0]; }
   if (!f) return null;
   const [lo, hi] = span(f, fo); if (hi < lo) return null;
@@ -748,7 +748,7 @@ function drawShelf(s, into) {
   const a = artOf(s), P = (part) => partOf(s, a, part);
   into.shadow.appendChild(use(a.key + '-shadow', P('shadow'), 0, 0, { class: 'sk-shadow' }));
   const on = lit(s.sid);
-  if (!s.noLight) { into.light.appendChild(use(a.key + '-lightOff', P('lightOff'))); if (on) into.light.appendChild(use(a.key + '-lightOn', P('lightOn'), 0, 0, { class: 'sk-on', style: `--d:${Math.round((s.top - IN.top) * 0.9)}ms` })); }
+  if (!s.noLight) { into.light.appendChild(use(a.key + '-lightOff', P('lightOff'), 0, 0, on ? { class: 'sk-offp' } : undefined)); if (on) into.light.appendChild(use(a.key + '-lightOn', P('lightOn'), 0, 0, { class: 'sk-on', style: `--d:${Math.round((s.top - IN.top) * 0.9)}ms` })); }
   const b = shelfBox(s);
   into.shelf.appendChild(el('g', { 'data-sid': s.sid }, [use(a.key + '-shelf', P('shelf'))]));
   into.shit.appendChild(el('g', { 'data-sid': s.sid }, [el('rect', { class: 'sk-hit', x: b.x0, y: b.top - 5, width: b.x1 - b.x0, height: b.bottom - b.top + 7 })]));
@@ -774,7 +774,7 @@ function render() {
   SIDE.forEach((e, i) => e?.classList.toggle('dark', !lit('side' + i)));
   const fx = kit.case.fixed;
   L.shadow.appendChild(use('crown-shadow', fx.shadow, 0, 0, { class: 'sk-shadow' }));
-  L.light.appendChild(use('crown-off', fx.lightOff));
+  L.light.appendChild(use('crown-off', fx.lightOff, 0, 0, lit('crown') ? { class: 'sk-offp' } : undefined));
   if (lit('crown')) L.light.appendChild(use('crown-on', fx.lightOn, 0, 0, { class: 'sk-on' }));
   const c = fx.lightOff; L.lit.appendChild(litHit('crown', c.x, c.y - 2, c.w, c.h + 4));
   (kit.case.sideStrips || []).forEach((b, i) => L.lit.appendChild(litHit('side' + i, b.x, b.y - 5 + sideDy(i), b.w, b.h + 10)));
