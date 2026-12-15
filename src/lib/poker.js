@@ -853,7 +853,7 @@ function setRows(v, bots) {
   const seg = (cls, items) => `<div class="pk-sg ${cls}">${items}</div>`;
   const rows = [
     // Money stays open, never folded (owner, Dec 2026: a real-money table was too easy to make by accident)
-    bots == null && !PRACTICE ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Money</span>${seg('n2', [[1, 'For fun'], [0, 'Real money']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === !!v.fun ? 'on' : ''}" data-fun="${k}" aria-pressed="${!!k === !!v.fun}">${n}</button>`).join(''))}</div>`
+    bots == null && !PRACTICE ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Money</span>${seg('n2', [[1, 'Friendly'], [0, 'Cash game']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === !!v.fun ? 'on' : ''}" data-fun="${k}" aria-pressed="${!!k === !!v.fun}">${n}</button>`).join(''))}</div>`
       + `<p class="pk-fine">${v.fun ? 'Play chips. Nobody\'s bank is touched.' : 'Buy-ins come out of each player\'s bank.'}</p></div>` : '',
     bots != null ? optRow('bots', 'Computer players', String(bots), seg('n5', [1, 2, 3, 4, 5].map((k) => `<button class="pk-sgb pk-d ${k === bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join(''))) : '',
     optRow('buyin', 'Buy-in', usd(v.cents), seg('n6', BUYINS.map((c) => `<button class="pk-sgb pk-d ${c === v.cents ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')
@@ -942,7 +942,7 @@ function drawStakes() {
   const g = gameOf(v.game), h = hand();
   const now = v.game === 'mixed' && h?.game && !setup ? ` (now ${esc(gameOf(h.game).name)})` : '';
   el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
-    : `<span class="pk-st">${t.fun ? '<i class="pk-fun pk-d">For fun</i>' : ''}<b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
+    : `<span class="pk-st">${t.fun ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
     ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
     ${!setup && ME && CHIPS.length ? `<button class="pk-cbtn" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}
     ${CPICK && !setup ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${PRACTICE || DEMO ? '' : ', at blackjack too'}.</p>
