@@ -288,7 +288,7 @@
 .pk-af select{max-width:180px}
 .pk-af .pk-own{width:110px;height:42px}
 .pk-af .pk-acts{flex:0 1 200px}.pk-af .pk-b{height:42px;font-size:12px}
-.pk-bnk{gap:12px}
+.pk-bnk{gap:12px;margin-bottom:18px}
 .pk-bnk .pk-acts{max-width:560px;width:100%;margin:0 auto}
 .pk-bt{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
 .pk-bt b{font-size:28px;line-height:1}.pk-bt span:last-child{color:var(--mute);font-size:14px}
