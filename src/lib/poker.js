@@ -1276,7 +1276,9 @@ root.addEventListener('input', (e) => {
 });
 let rw = 0;
 addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); segThumb($('#pkMode .pk-mode'), true); }); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+// "still here" for the idle sweep (migration 065: off the page 2 min = dealt out until back, 10 min away = stood up)
+const here = () => { if (DEMO || PRACTICE || !ME || document.hidden || !S?.seats?.some((x) => x.key === ME)) return; sb.rpc('card_here', { game: 'poker', tid: TID }).then(() => {}, () => {}); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { here(); load(); } });
 
 // ---------------------------------------------------------------- start
 // ---------------------------------------------------------------- lobby > set-up > the room
@@ -1402,7 +1404,8 @@ async function boot() {
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
-    setInterval(() => { if (!document.hidden) load(); }, 15000);      // in case Realtime drops
+    setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops
+    here();
   } catch (e) { console.warn('poker boot', e); }
 }
 boot();

@@ -218,6 +218,7 @@ function seatHtml(i, s, r) {
   const stack = showStack && bet ? chipStack(c, bet, Math.max(0, n - had)) : '';
   const tp = TV?.state === 'running' ? tvP(s.key) : null;
   let money = tp ? (tp.out_at != null ? 'Out' : tp.chips) : s.key === ME ? (S.chips ?? 0) : null;
+  if (money == null && s.away && !hands.length) money = 'Away';   // off the page 2+ min (migration 065; stood up after 10)
   // the payout is already in the count once the round settles: hold it back until the chips fly home, then count it up (slide)
   if (typeof money === 'number' && r?.phase === 'done' && flown !== r.id) money -= hands.reduce((a, h) => a + (h.paid || 0), 0);
   const cu = typeof money === 'number' && hands.length && flown === r?.id ? `data-cu="${esc(s.key)}" data-cv="${money}"` : '';
@@ -287,7 +288,7 @@ function draw() {
       el.dataset.k = s?.key || '';
     }
     const tpo = TV?.state === 'running' && s && tvP(s.key)?.out_at != null;
-    el.className = 'bj-seat' + (s ? '' : ' empty') + (tpo ? ' tout' : '') + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (s?.key === ME ? ' mine' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
+    el.className = 'bj-seat' + (s ? '' : ' empty') + (tpo ? ' tout' : '') + (s?.away && s.key !== ME ? ' aw' : '') + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (s?.key === ME ? ' mine' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
   }
   drawBar(); drawFeed();
 }
@@ -566,7 +567,9 @@ window.S4Keep = {
   back: 'Back to the table',
 };
 function paintSound() { const b = $('#bjSound'); b.setAttribute('aria-pressed', String(snd.on)); b.setAttribute('aria-label', snd.on ? 'Sound on' : 'Sound off'); b.classList.toggle('off', !snd.on); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+// "still here" for the idle sweep (migration 065: off the page 2 min = Away, 10 min = stood up)
+const here = () => { if (LOCAL || !ME || document.hidden || !S?.seats?.some((x) => x.key === ME)) return; sb.rpc('card_here', { game: 'bj', tid: TID }).then(() => {}, () => {}); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { here(); load(); } });
 
 // ---------------------------------------------------------------- lobby > set-up > the room (like the poker room)
 // Owner (Dec 2026): "I want the user experience to be very similar to the poker experience ... reach in the same places for
@@ -744,7 +747,8 @@ async function boot() {
     draw(); lb(); schedule(); syncTour();
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('bj-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bj_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
-    setInterval(() => { if (!document.hidden) load(); }, 15000);      // in case Realtime drops
+    setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops
+    here();
   } catch (e) {
     console.warn('blackjack boot', e);
     startLocal(ME, "The league table isn't open yet, so this one runs on your device: you against the dealer, play chips, nothing saved.");

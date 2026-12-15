@@ -874,6 +874,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   arrival still sees them. Lit cards have a gap between them (mint rings never touch).
   Dark mode: anything mint carries charcoal text. Sound: after the tab was hidden 1.5 s+ (or a bfcache return) the next tap
   builds a fresh audio context (iOS left the old one dead until a refresh).
+  Idle players (migration 065, owner Dec 2026: Scarpitti sat at blackjack all night with the page shut): each open table page pings
+  `card_here(game, tid)` every 15 s while on screen (seats.seen_at). Off the page 2 min = Away (poker deals him out and back in the
+  moment he's back on the page, `gone`; blackjack shows Away on a faded plate). pg_cron `card_sweep()` every minute stands him up:
+  poker 10 min away for any reason (away_at), blackjack 10 min off the page or 15 min with no bet (acted_at, set when his bet goes up);
+  never a running blackjack tournament player. poker_leave / bj_leave call poker_leave_as / bj_leave_as (same steps, any player).
   Bank fix (migration 054): Supabase refuses an UPDATE with no WHERE from the site ("UPDATE requires a WHERE clause"); every ver bump
   needs one (`where id is not null`). For fun (migration 055, owner Dec 2026): a Money row (Real money / For fun) in set-up + Table
   settings (`poker_fun`, only while nobody sits; owner Dec 2026: the Money row is never folded, Friendly | Cash game always showing (`.pk-om`; owner's names for For fun / Real money, the stakes tag reads FRIENDLY too), and a new set-up starts on Friendly); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets

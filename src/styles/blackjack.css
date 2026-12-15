@@ -285,7 +285,7 @@
 .bj .bj-tx{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:#333;color:#a3a3a0;display:grid;place-items:center;cursor:pointer;padding:0}
 .bj-tx svg{width:16px;height:16px}
 @media (hover:hover){.bj .bj-tx:hover{background:var(--mint);color:#333}}
-.bj-seat.tout .bj-face,.bj-seat.tout .bj-plate{opacity:.45}
+.bj-seat.tout .bj-face,.bj-seat.tout .bj-plate,.bj-seat.aw .bj-face,.bj-seat.aw .bj-plate{opacity:.45}
 .bj-foot{gap:22px}
 /* set-up: the poker set-up's look (game list with a radio + tap-to-open setting rows), dark */
 .bj-ts{display:flex;flex-direction:column;gap:14px}
