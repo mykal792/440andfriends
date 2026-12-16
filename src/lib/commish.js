@@ -13,6 +13,8 @@
 //               part in league_settings 'constitution:<part>'; the page shows them at once and the next
 //               build bakes them in (the Football Gods read them from then on). "Go back" deletes the row.
 //   Analytics   the site's own visit counts (src/lib/analytics.js, migration 039), first tile; drawn when it opens.
+//   Inbox       messages from the footer's mail icon + the weekly update drafts Claude writes (src/lib/commish-inbox.js,
+//               migration 066); first tile, #inbox opens it.
 //   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
@@ -25,6 +27,7 @@ import { drawDues } from './dues-calc.js';
 import { EDIT_PREFIX, FORMAT, htmlToText, loadEdits, sectionKey } from './constitution-text.js';
 import { I_MARK } from './info-mark.js';
 import { startAnalytics } from './analytics.js';
+import { drawInbox } from './commish-inbox.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const POS = DOT_POT.positions;
@@ -38,12 +41,13 @@ let root, started = false;
 // <template id="cmIcons"> by settings.astro). One section open at a time; which one is kept on this device
 // (localStorage `cm-tile`). Tap the open tile, or the section's title, to close it.
 const TILES = [
-  ['an', 'cmAn', 'Analytics', 'analytics'], ['dots', 'cmDots', 'Dot Pot', 'dot-pot'], ['squid', 'cmSquid', 'Squid Game', 'squid-game'],
+  ['inbox', 'cmInbox', 'Inbox', 'inbox'], ['an', 'cmAn', 'Analytics', 'analytics'], ['dots', 'cmDots', 'Dot Pot', 'dot-pot'], ['squid', 'cmSquid', 'Squid Game', 'squid-game'],
   ['score', 'cmScore', 'Scoring', 'scoring'], ['text', 'cmText', 'Constitution', 'constitution'], ['ai', 'cmAi', 'FB Gods', 'football-gods'],
   ['dues', 'cmDues', 'Dues Calc', 'dues'],
 ];
 let CUR = (() => { try { return localStorage.getItem('cm-tile') || null; } catch { return null; } })();
 if (location.hash === '#analytics') CUR = 'an';
+if (location.hash === '#inbox') CUR = 'inbox';
 const OPEN = new Proxy({}, { get: (_, k) => k === CUR });
 const fold = (key, title, note) => `<button type="button" class="cm-fold" data-fold="${key}" aria-expanded="${!!OPEN[key]}" aria-controls="cmb-${key}" aria-label="Close ${title.replace(/<[^>]*>/g, '')}">
   <h2 class="cm-h2">${title}</h2><span class="cm-note">${note}</span><span class="cm-x" aria-hidden="true"></span></button>`;
@@ -77,8 +81,10 @@ function pick(k, scroll) {
 function badges() {
   for (const [k, id] of TILES) {
     const t = root.querySelector(`[data-tile="${k}"] .cm-tn`); if (!t) continue;
-    const n = k === 'squid' ? parseInt(document.getElementById(id)?.querySelector('.cm-fold .cm-nfix')?.textContent, 10) : 0;
-    t.hidden = !n; t.textContent = n > 9 ? '9+' : n || '';
+    const n = k === 'squid' ? parseInt(document.getElementById(id)?.querySelector('.cm-fold .cm-nfix')?.textContent, 10) : k === 'inbox' ? +(document.getElementById(id)?.dataset.n || 0) : 0;
+    const v = n > 9 ? '9+' : String(n || '');
+    if (t.hidden !== !n) t.hidden = !n;
+    if (t.textContent !== v) t.textContent = v;   // only when it changes: this runs from a MutationObserver
   }
 }
 
@@ -105,7 +111,7 @@ export async function startCommish() {
   root.innerHTML = '<p class="cm-no">Loading…</p>';
   const me = await currentMember().catch(() => null);
   if (!me?.is_commish) { root.innerHTML = '<p class="cm-no">This part is for the commissioner.</p>'; started = false; return; }
-  root.innerHTML = `${tilesHtml()}<section class="cm-card cm-an" id="cmAn">${fold('an', 'Analytics', '<span id="cmAnNote">Visits, pages, map</span>')}${body('an', `<div id="an" data-base="${esc(document.getElementById('st')?.dataset.base || '')}"></div>`)}</section>
+  root.innerHTML = `${tilesHtml()}<section class="cm-card cm-ib" id="cmInbox"><p class="cm-no">Loading the inbox…</p></section><section class="cm-card cm-an" id="cmAn">${fold('an', 'Analytics', '<span id="cmAnNote">Visits, pages, map</span>')}${body('an', `<div id="an" data-base="${esc(document.getElementById('st')?.dataset.base || '')}"></div>`)}</section>
     <section class="cm-card" id="cmDots"><p class="cm-no">Loading the Dot Pot…</p></section>
     <section class="cm-card" id="cmSquid"><p class="cm-no">Loading the Squid Game…</p></section>
     <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
@@ -113,7 +119,7 @@ export async function startCommish() {
     <section class="cm-card" id="cmAi"><p class="cm-no">Loading the Football Gods…</p></section>
     <section class="cm-card" id="cmDues"></section>`;
   { const c = CUR; CUR = null; pick(c); }
-  new MutationObserver(badges).observe(root, { childList: true, subtree: true });
+  new MutationObserver(badges).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-n'] });
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     root.addEventListener('click', onClick);
@@ -121,6 +127,7 @@ export async function startCommish() {
     root.addEventListener('input', onInput);
   }
   root.addEventListener('an-totals', (e) => { const n = document.getElementById('cmAnNote'), d = e.detail; if (n && d) n.textContent = `${d.now ? `${d.now} on now · ` : ''}${(d.totals?.visitors || 0).toLocaleString()} visitors, ${d.days ? `${d.days} days` : 'all time'}`; });
+  drawInbox(document.getElementById('cmInbox'), fold, body).catch(() => {});
   loadDots();
   loadSq();
   loadScore();
@@ -462,6 +469,7 @@ async function saveAi(form, msg) {
 /* ------------------------------------------------------------------ events */
 async function onClick(e) {
   if (e.target.closest('#an')) return;   // Analytics handles its own taps
+  if (e.target.closest('#cmInbox') && !e.target.closest('.cm-fold, .cm-tile')) return;   // the inbox handles its own taps
   const ib = e.target.closest('.ib');
   if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const b = e.target.closest('button'); if (!b) return;
@@ -539,4 +547,5 @@ async function onSubmit(e) {
   say(document.querySelector(`#${form.id} .cm-msg`), 'Saved.');
 }
 
+addEventListener('hashchange', () => { const k = { '#inbox': 'inbox', '#analytics': 'an' }[location.hash]; if (k && started && root && CUR !== k) pick(k, true); });
 addEventListener('s4-auth', () => { if (started && root && !root.hidden) { started = false; startCommish(); } });

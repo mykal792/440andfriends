@@ -1,0 +1,272 @@
+// Settings > Commissioner > Inbox (owner, Dec 2026; migration 066). Two kinds of mail:
+//   Updates   the weekly update Claude drafts on Tuesday morning. Read it, fix words right on the page (Edit words),
+//             then Send back to Claude with notes (it redoes it and drops the new version here) or Publish (it
+//             goes on Updates as the week's update and the league is notified, like the .html upload).
+//   Messages  from the footer's mail icon (ContactCommish.astro): name, return email, message. Answer by email.
+// Claude's key: Claude reaches the inbox with a key made here (only its hash is saved). Paste the key into the Claude
+// environment's secrets as INBOX_BOT_KEY. The key can drop drafts and read the ones sent back, nothing else.
+import { sb } from './supabase.js';
+import { I_MARK } from './info-mark.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+const firstImg = (html) => (html.match(/<img[^>]+src="(https?:[^"]+)"/i) || [])[1] || null;
+const base = () => document.getElementById('st')?.dataset.base || '';
+const BACK = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
+const STATUS = { review: ['Ready to read', 'm'], changes: ['With Claude', 'g'], published: ['Published', 'k'] };
+
+const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
+
+export function drawInbox(card, fold, body) {
+  X.card = card; X.fold = fold; X.body = body;
+  if (!card.dataset.wired) {
+    card.dataset.wired = '1';
+    card.addEventListener('click', onClick);
+    card.addEventListener('submit', onSubmit);
+  }
+  return loadInbox();
+}
+
+export async function loadInbox() {
+  const [d, m, k] = await Promise.all([
+    sb.from('update_drafts').select('id,created_at,updated_at,season,week,title,status,notes,reply,version,read_at,post_id,published_at,wix_url').order('updated_at', { ascending: false }).limit(30),
+    sb.from('inbox_messages').select('*').order('created_at', { ascending: false }).limit(100),
+    sb.rpc('inbox_bot_info'),
+  ]);
+  X.err = d.error || m.error ? (/relation|does not exist|schema cache/i.test((d.error || m.error).message) ? 'Run database update #66 first.' : (d.error || m.error).message) : '';
+  HTML_ID = null;
+  X.drafts = d.data || []; X.msgs = m.data || []; X.keyAt = k.data || null;
+  draw();
+}
+
+const unread = () => X.drafts.filter((d) => d.status === 'review' && !d.read_at).length + X.msgs.filter((m) => !m.read_at).length;
+
+function draw() {
+  const n = unread();
+  X.card.dataset.n = n;
+  const inner = X.open ? draftView(X.drafts.find((d) => d.id === X.open)) : listView();
+  X.card.innerHTML = X.fold('inbox', 'Inbox', `<span>${n ? `${n} new` : 'Updates + messages'}</span>`) + X.body('inbox', inner);
+  if (X.open) mountFrame();
+}
+
+function listView() {
+  if (X.err) return `<p class="cm-no">${esc(X.err)}</p>`;
+  const drafts = X.drafts.length ? X.drafts.map((d) => {
+    const [label, tone] = STATUS[d.status] || STATUS.review;
+    const fresh = d.status === 'review' && !d.read_at;
+    return `<button type="button" class="ib-row ib-d${fresh ? ' new' : ''}" data-draft="${d.id}">
+      <span class="ib-wk"><small>Week</small><b>${d.week ?? '?'}</b></span>
+      <span class="ib-tx"><b>${esc(d.title)}</b><small>${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</small></span>
+      <span class="ib-st ${tone}">${label}</span></button>`;
+  }).join('') : '<p class="ib-none">No drafts yet. Claude drops the week\'s update here on Tuesday morning.</p>';
+  const msgs = X.msgs.length ? X.msgs.map((m) => {
+    const o = X.openMsg === m.id;
+    return `<div class="ib-m${m.read_at ? '' : ' new'}${o ? ' open' : ''}">
+      <button type="button" class="ib-row" data-msg="${m.id}" aria-expanded="${o}">
+        <span class="ib-dot" aria-hidden="true"></span>
+        <span class="ib-tx"><b>${esc(m.name)}</b><small>${esc(m.email)} · ${when(m.created_at)}</small>${o ? '' : `<span class="ib-pv">${esc(m.body.slice(0, 140))}</span>`}</span></button>
+      ${o ? `<div class="ib-mb"><p class="ib-body">${esc(m.body)}</p>
+        <p class="ib-from">${m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
+        <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to 440 & Friends')}">Reply by email</a>
+        <button type="button" class="cm-btn" data-unread="${m.id}">Mark unread</button>
+        <button type="button" class="cm-btn" data-mdel="${m.id}">${X.ask === 'm' + m.id ? 'Tap again to delete' : 'Delete'}</button></div></div>` : ''}
+    </div>`;
+  }).join('') : '<p class="ib-none">No messages. The mail icon at the bottom of every page sends them here.</p>';
+  return `<h3 class="ib-h">Weekly updates</h3><div class="ib-list">${drafts}</div>
+    <h3 class="ib-h">Messages</h3><div class="ib-list">${msgs}</div>
+    ${keyBox()}`;
+}
+
+function keyBox() {
+  return `<div class="ib-key"><div class="ib-kh"><h3 class="ib-h">Claude's key</h3>
+    <button type="button" class="ib" aria-expanded="false" aria-controls="ibKeyI" aria-label="About Claude's key">${I_MARK}</button></div>
+    <div class="ib-box" id="ibKeyI" hidden><p>Claude uses this key to drop the weekly update here and to pick up the ones you send back. It can't publish anything or read your messages.</p>
+    <p>Make a key, copy it, and paste it into your Claude environment's secrets as <b>INBOX_BOT_KEY</b>. It only shows once. Making a new one turns the old one off.</p></div>
+    ${X.key ? `<div class="ib-kv"><code>${esc(X.key)}</code><button type="button" class="cm-btn dark sm" data-kcopy>Copy</button></div><p class="ib-kn">Paste it into your environment's secrets as INBOX_BOT_KEY. It won't show again.</p>`
+      : `<p class="ib-kn">${X.keyAt ? `Key made ${when(X.keyAt)}.` : 'No key yet, so Claude can\'t reach the inbox.'}</p>`}
+    <div class="cm-btns"><button type="button" class="cm-btn sm" data-knew>${X.ask === 'key' ? 'Tap again: the old key stops working' : X.keyAt ? 'Make a new key' : 'Make a key'}</button></div></div>`;
+}
+
+function draftView(d) {
+  if (!d) { X.open = null; return listView(); }
+  const [label, tone] = STATUS[d.status] || STATUS.review;
+  const pub = d.status === 'published';
+  return `<div class="ib-dv">
+    <div class="ib-dh"><button type="button" class="ib-back" data-back>${BACK}<span>Inbox</span></button><span class="ib-st ${tone}">${label}</span></div>
+    <h3 class="ib-title">${esc(d.title)}</h3>
+    <p class="ib-meta">${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</p>
+    ${d.reply ? `<div class="ib-note"><b>From Claude</b><p>${esc(d.reply)}</p></div>` : ''}
+    ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b><p>${esc(d.notes || '')}</p><p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
+    ${pub ? `<div class="ib-note k"><b>On Updates</b><p>Published ${when(d.published_at)}.${d.wix_url ? '' : ' Claude puts a copy in 440-data for Wix at its next check-in.'}</p>
+      <div class="cm-btns">${d.post_id ? `<a class="cm-btn dark sm" href="${base()}/updates/#post-${d.post_id}">Open on Updates</a>` : ''}${d.wix_url ? `<button type="button" class="cm-btn sm" data-copy="${esc(d.wix_url)}">Copy the Wix link</button>` : ''}</div></div>` : ''}
+    <div class="ib-read">
+    ${pub ? '' : `<div class="ib-bar">
+      <label class="ib-sw"><input type="checkbox" data-edit ${X.edit ? 'checked' : ''}><span class="ib-knob" aria-hidden="true"></span><span>Edit words</span></label>
+      <span class="ib-hint">${X.edit ? 'Tap any text on the page and type.' : 'Turn on to fix words right on the page.'}</span>
+      <button type="button" class="cm-btn dark sm" data-save ${X.dirty ? '' : 'disabled'}>Save edits</button></div>`}
+    <div class="ib-doc${X.edit ? ' editing' : ''}" id="ibDoc"></div></div>
+    ${pub ? '' : `<form class="ib-send" id="ibBackF"><label class="ib-h" for="ibNotes">Send it back to Claude</label>
+      <textarea id="ibNotes" name="notes" rows="4" placeholder="What should change? e.g. Shorter Gateway Classic write-up, lose the Huggins joke, add Coyne's Plate odds.">${esc(d.status === 'changes' ? d.notes || '' : '')}</textarea>
+      <p class="cm-msg"></p>
+      <div class="cm-btns"><button type="submit" class="cm-btn">Send back with notes</button></div></form>
+    <div class="ib-pub"><h3 class="ib-h">Happy with it?</h3>
+      ${X.ask === 'pub' ? `<p class="ib-sm">This posts it on Updates as the week's update and notifies the league.</p>
+        <div class="cm-btns"><button type="button" class="cm-btn dark" data-pub>Publish it</button><button type="button" class="cm-btn" data-nopub>Not yet</button></div>`
+      : `<div class="cm-btns"><button type="button" class="cm-btn dark" data-pubask>Publish to Updates</button></div>`}
+      <p class="cm-msg" id="ibPubMsg"></p></div>`}
+  </div>`;
+}
+
+// the page itself, in a sandboxed frame (no scripts); Edit words turns on designMode from out here
+let FRAME = null, HTML = '', HTML_ID = null;
+async function mountFrame() {
+  const box = document.getElementById('ibDoc'); if (!box) return;
+  const id = X.open;
+  if (HTML_ID !== id) {
+    box.innerHTML = '<p class="cm-no">Loading the page…</p>';
+    const { data, error } = await sb.from('update_drafts').select('html').eq('id', id).single();
+    if (error) { box.innerHTML = `<p class="cm-no">${esc(error.message)}</p>`; return; }
+    if (X.open !== id) return;
+    HTML = data.html; HTML_ID = id;
+    box.innerHTML = '';
+  }
+  // a frame reloads whenever it's put back in the page, so each draw makes a fresh one from the saved page
+  FRAME = document.createElement('iframe');
+  FRAME.title = 'Update draft';
+  FRAME.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  FRAME.srcdoc = HTML.replace(/<head([^>]*)>/i, '<head$1><base target="_blank" data-s4>');
+  const f = FRAME;
+  const fit = () => { try { const b = f.contentDocument.body; if (!b) return; const cs = getComputedStyle(b);
+    const h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
+    if (Math.abs(h - f.offsetHeight) > 2) f.style.height = h + 'px'; } catch {} };
+  f.addEventListener('load', () => {
+    fit(); setTimeout(fit, 400); setTimeout(fit, 1500);
+    try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch {}
+    const doc = f.contentDocument;
+    doc.designMode = X.edit ? 'on' : 'off';
+    doc.addEventListener('input', () => { if (!X.dirty) { X.dirty = true; const s = X.card.querySelector('[data-save]'); if (s) s.disabled = false; } });
+    // links on the page don't open while editing (a tap is for the cursor)
+    doc.addEventListener('click', (e) => { if (X.edit && e.target.closest?.('a')) e.preventDefault(); }, true);
+  });
+  box.replaceChildren(f);
+}
+const frameHtml = () => {
+  const doc = FRAME.contentDocument;
+  doc.designMode = 'off';
+  const root = doc.documentElement.cloneNode(true);
+  root.querySelectorAll('base[data-s4]').forEach((b) => b.remove());
+  const dt = /^\s*<!doctype[^>]*>/i.exec(HTML);
+  return (dt ? dt[0] : '<!doctype html>') + root.outerHTML;
+};
+
+async function openDraft(id) {
+  X.open = id; X.edit = false; X.dirty = false; X.ask = null; FRAME = null; HTML_ID = null;
+  const d = X.drafts.find((x) => x.id === id);
+  if (d && !d.read_at) { d.read_at = new Date().toISOString(); sb.from('update_drafts').update({ read_at: d.read_at }).eq('id', id).then(() => {}); }
+  draw();
+  X.card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+async function saveEdits() {
+  if (!FRAME) return null;
+  const html = frameHtml();
+  const { error } = await sb.from('update_drafts').update({ html, updated_at: new Date().toISOString() }).eq('id', X.open);
+  if (FRAME.contentDocument) FRAME.contentDocument.designMode = X.edit ? 'on' : 'off';
+  if (error) return error;
+  HTML = html; X.dirty = false;
+  return null;
+}
+
+async function onClick(e) {
+  const ib = e.target.closest('.ib');
+  if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
+  const sw = e.target.closest('[data-edit]');
+  if (sw) {
+    X.edit = sw.checked;
+    try { FRAME.contentDocument.designMode = X.edit ? 'on' : 'off'; } catch {}
+    X.card.querySelector('.ib-doc')?.classList.toggle('editing', X.edit);
+    const h = X.card.querySelector('.ib-hint'); if (h) h.textContent = X.edit ? 'Tap any text on the page and type.' : 'Turn on to fix words right on the page.';
+    return;
+  }
+  const b = e.target.closest('button'); if (!b || b.dataset.fold) return;
+  if (b.dataset.draft) return openDraft(+b.dataset.draft);
+  if (b.hasAttribute('data-back')) {
+    if (X.dirty && X.ask !== 'leave') { X.ask = 'leave'; b.querySelector('span').textContent = 'Unsaved edits. Tap again to leave'; return; }
+    X.open = null; FRAME = null; X.ask = null; X.dirty = false; draw(); return;
+  }
+  if (b.hasAttribute('data-save')) {
+    b.disabled = true; b.textContent = 'Saving…';
+    const err = await saveEdits();
+    b.textContent = err ? "Didn't save" : 'Saved';
+    if (err) { b.disabled = false; return; }
+    setTimeout(() => { if (b.isConnected) b.textContent = 'Save edits'; }, 1800);
+    return;
+  }
+  if (b.dataset.msg) {
+    const id = +b.dataset.msg, m = X.msgs.find((x) => x.id === id);
+    X.openMsg = X.openMsg === id ? null : id; X.ask = null;
+    if (m && !m.read_at) { m.read_at = new Date().toISOString(); sb.from('inbox_messages').update({ read_at: m.read_at }).eq('id', id).then(() => {}); }
+    draw(); return;
+  }
+  if (b.dataset.unread) { const id = +b.dataset.unread; const m = X.msgs.find((x) => x.id === id); m.read_at = null; X.openMsg = null; await sb.from('inbox_messages').update({ read_at: null }).eq('id', id); draw(); return; }
+  if (b.dataset.mdel) {
+    const id = +b.dataset.mdel;
+    if (X.ask !== 'm' + id) { X.ask = 'm' + id; draw(); return; }
+    const { error } = await sb.from('inbox_messages').delete().eq('id', id);
+    if (error) { b.textContent = "Didn't delete"; return; }
+    X.msgs = X.msgs.filter((x) => x.id !== id); X.ask = null; X.openMsg = null; draw(); return;
+  }
+  if (b.hasAttribute('data-pubask')) { X.ask = 'pub'; redrawKeep(); return; }
+  if (b.hasAttribute('data-nopub')) { X.ask = null; redrawKeep(); return; }
+  if (b.hasAttribute('data-pub')) return publish(b);
+  if (b.dataset.copy) { navigator.clipboard?.writeText(b.dataset.copy); b.textContent = 'Copied'; return; }
+  if (b.hasAttribute('data-knew')) {
+    if (X.keyAt && X.ask !== 'key') { X.ask = 'key'; draw(); return; }
+    return makeKey(b);
+  }
+  if (b.hasAttribute('data-kcopy')) { navigator.clipboard?.writeText(X.key); b.textContent = 'Copied'; }
+}
+// redraw the draft view's buttons without reloading the frame
+function redrawKeep() {
+  const d = X.drafts.find((x) => x.id === X.open);
+  const tmp = document.createElement('div'); tmp.innerHTML = draftView(d);
+  const now = X.card.querySelector('.ib-pub'), next = tmp.querySelector('.ib-pub');
+  if (now && next) now.replaceWith(next);
+}
+
+async function publish(b) {
+  const d = X.drafts.find((x) => x.id === X.open), msg = document.getElementById('ibPubMsg');
+  b.disabled = true; b.textContent = 'Publishing…';
+  if (X.dirty) { const err = await saveEdits(); if (err) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Couldn't save your edits: " + err.message; msg.classList.add('bad'); return; } }
+  const html = FRAME ? frameHtml() : HTML;
+  const { data, error } = await sb.from('posts').insert({ kind: 'update', title: d.title, week: d.week, body_html: html, cover_url: firstImg(html), notify: true }).select('id').single();
+  if (error) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Didn't publish: " + error.message; msg.classList.add('bad'); return; }
+  const at = new Date().toISOString();
+  await sb.from('update_drafts').update({ status: 'published', post_id: data.id, published_at: at, updated_at: at }).eq('id', d.id);
+  Object.assign(d, { status: 'published', post_id: data.id, published_at: at, updated_at: at });
+  X.ask = null; X.edit = false; draw();
+}
+
+async function onSubmit(e) {
+  if (e.target.id !== 'ibBackF') return;
+  e.preventDefault();
+  const form = e.target, msg = form.querySelector('.cm-msg'), notes = form.notes.value.trim(), btn = form.querySelector('button');
+  if (!notes && !X.dirty) { msg.textContent = 'Write what should change first.'; msg.classList.add('bad'); return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  if (X.dirty) { const err = await saveEdits(); if (err) { btn.disabled = false; btn.textContent = 'Send back with notes'; msg.textContent = "Couldn't save your edits: " + err.message; msg.classList.add('bad'); return; } }
+  const at = new Date().toISOString();
+  const { error } = await sb.from('update_drafts').update({ status: 'changes', notes: notes || 'I fixed some words on the page. Keep my edits.', updated_at: at }).eq('id', X.open);
+  if (error) { btn.disabled = false; btn.textContent = 'Send back with notes'; msg.textContent = "Didn't send: " + error.message; msg.classList.add('bad'); return; }
+  const d = X.drafts.find((x) => x.id === X.open);
+  Object.assign(d, { status: 'changes', notes: notes || 'I fixed some words on the page. Keep my edits.', updated_at: at });
+  X.edit = false; draw();
+}
+
+async function makeKey(b) {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const key = 'inbox_' + [...bytes].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  b.disabled = true;
+  const { error } = await sb.rpc('inbox_bot_set', { p_hash: hash });
+  if (error) { b.disabled = false; b.textContent = "Didn't save: " + error.message; return; }
+  X.key = key; X.keyAt = new Date().toISOString(); X.ask = null; draw();
+}

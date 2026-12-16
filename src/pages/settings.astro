@@ -268,12 +268,14 @@ function tab(t, push = true) {
 }
 tabs.addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });
 addEventListener('resize', () => { if (!tabs.hidden) slide(); });
+// the bell's inbox notices link to #inbox: open the Commissioner tab (commish.js opens the Inbox tile)
+addEventListener('hashchange', () => { if (['#inbox', '#analytics', '#commish'].includes(location.hash) && ME?.is_commish) tab('commish', false); });
 
 async function load() {
   ME = await currentMember({ fresh: true });
   $('#stOut').hidden = !!ME; $('#stIn').hidden = !ME;
   tabs.hidden = !ME?.is_commish;
-  if (!tabs.hidden) { thumb.style.transition = 'none'; tab(['#commish', '#analytics'].includes(location.hash) ? 'commish' : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
+  if (!tabs.hidden) { thumb.style.transition = 'none'; tab(['#commish', '#analytics', '#inbox'].includes(location.hash) ? 'commish' : 'me', false); thumb.offsetWidth; thumb.style.transition = ''; }
   else $('#cm').hidden = true;
   if (!ME) return;
   if (!songsOn) { songsOn = true; startTeamSongs(document.getElementById('ts'), ME); }

@@ -37,6 +37,7 @@ const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.
 const UI = {
   profile: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20.2c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.04 5.38 L10.28 3.17 L13.72 3.17 L13.96 5.38 L15.29 5.94 L17.03 4.54 L19.46 6.97 L18.06 8.71 L18.62 10.04 L20.83 10.28 L20.83 13.72 L18.62 13.96 L18.06 15.29 L19.46 17.03 L17.03 19.46 L15.29 18.06 L13.96 18.62 L13.72 20.83 L10.28 20.83 L10.04 18.62 L8.71 18.06 L6.97 19.46 L4.54 17.03 L5.94 15.29 L5.38 13.96 L3.17 13.72 L3.17 10.28 L5.38 10.04 L5.94 8.71 L4.54 6.97 L6.97 4.54 L8.71 5.94Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 12.6 6.1 5.6h11.8l2.5 7v5a1.8 1.8 0 0 1-1.8 1.8H5.4a1.8 1.8 0 0 1-1.8-1.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3.8 12.6h4.6l1.3 2.4h4.6l1.3-2.4h4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 12h9M16.8 8.6 20.2 12l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 ---
@@ -59,6 +60,7 @@ const UI = {
         <div class="s4-umenu" id="s4UMenu" hidden>
           <a class="s4-label" href={href('profiles')}><span class="s4-ui" set:html={UI.profile} />Profile</a>
           <button class="s4-label" type="button" data-radio aria-pressed="false"><span class="s4-ui" set:html={RADIO} /><span data-radio-short>440 Radio</span></button>
+          <a class="s4-label s4-inb" href={href('settings') + '#inbox'} hidden><span class="s4-ui" set:html={UI.inbox} />Inbox<b class="s4-inbn" hidden></b></a>
           <a class="s4-label" href={href('settings')}><span class="s4-ui" set:html={UI.gear} />Settings</a>
           <button class="s4-label" type="button" id="s4Out"><span class="s4-ui" set:html={UI.out} />Log out</button>
         </div>
@@ -277,6 +279,8 @@ html[data-theme=squid] .s4-mode{display:none}
 .s4-umenu .s4-ui{flex:none;display:grid;place-items:center;width:30px;height:30px;margin:-4px 0 -4px -6px;border-radius:50%;background:#fff;color:var(--ink);transition:background .2s,color .2s}
 .s4-umenu .s4-ui svg{display:block;width:18px;height:18px}
 .s4-umenu a:hover .s4-ui,.s4-umenu button:hover .s4-ui{background:var(--panel)}
+.s4-umenu .s4-inbn{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--mint);color:var(--ink);font:400 11px/20px var(--display);text-align:center;letter-spacing:.02em}
+.s4-umenu .s4-inbn[hidden],.s4-umenu .s4-inb[hidden]{display:none}
 .s4-umenu .s4-r-pl .s4-ui,.s4-umenu .s4-r-pl:hover .s4-ui{background:var(--ink);color:var(--mint)}
 /* the bell: gray circle, black badge with mint numbers */
 .s4-me{display:flex;align-items:center;gap:4px;position:relative}
@@ -390,6 +394,21 @@ async function paint() {
   if (!me) return;
   box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
   box.querySelector('.s4-meName').textContent = me.display_name;
+  inboxItem(me);
+}
+// the commish's Inbox (migration 066): an avatar-menu item with the count of new mail
+async function inboxItem(me) {
+  const a = menu.querySelector('.s4-inb'), n = menu.querySelector('.s4-inbn');
+  a.hidden = !me?.is_commish;
+  if (!me?.is_commish) return;
+  try {
+    const [m, d] = await Promise.all([
+      sb.from('inbox_messages').select('id', { count: 'exact', head: true }).is('read_at', null),
+      sb.from('update_drafts').select('id', { count: 'exact', head: true }).is('read_at', null).eq('status', 'review'),
+    ]);
+    const c = (m.count || 0) + (d.count || 0);
+    n.hidden = !c; n.textContent = c > 9 ? '9+' : c;
+  } catch (e) {}
 }
 async function paintAll() { await paint(); const { data } = await sb.auth.getSession(); loadNotes(data.session ? await currentMember() : null).catch(() => {}); }
 const setMenu = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', open); if (open) setNotes(false); };
@@ -405,7 +424,7 @@ let NOTES = [], NAMES = {}, chan = null, myKey = null, PREF = {};
 const wanted = (n) => !(n.kind === 'rps' && String(n.body || '').startsWith('said:')) && PREF[{ post: 'posts', poll: 'polls', comment: 'mycm' }[n.kind] || n.kind]?.site !== false;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => { const s = (Date.now() - new Date(ts)) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 172800) return 'Yesterday'; return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const link = (n) => n.link ? base + n.link : n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'podcast-q' ? `${base}/podcast/#inbox` : n.kind === 'squid' ? `${base}/squid-game/` : n.kind === 'dues' ? `${base}/draft/weekend/` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
+const link = (n) => n.link ? base + n.link : n.kind === 'rps' ? `${base}/rps/` : n.kind === 'podcast' ? `${base}/podcast/` : n.kind === 'podcast-q' ? `${base}/podcast/#inbox` : n.kind === 'squid' ? `${base}/squid-game/` : n.kind === 'dues' ? `${base}/draft/weekend/` : n.kind === 'inbox' ? `${base}/settings/#inbox` : `${base}/updates/#${n.post_id ? 'post-' + n.post_id : n.poll_id ? 'poll-' + n.poll_id : ''}`;
 // RPS notices: a quick hit, not the play-by-play. The database writes the long
 // version; the bell boils it down by what kind of notice it is.
 
@@ -435,6 +454,7 @@ const text = (n) => {
   if (n.kind === 'rps') return rpsText(n, who);
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
+  if (n.kind === 'inbox') return `<span class="s4-rpst">INBOX</span>${esc(n.body)}`;   // "Message from Dana: ..." / "Your Week 15 Update is ready to read." (migration 066)
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
   if (n.kind === 'poker') return `<span class="s4-rpst">POKER</span>${who} ${esc(n.body)}`;   // "wants to cash out of poker. Venmo him $24.32." (migration 051)
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"

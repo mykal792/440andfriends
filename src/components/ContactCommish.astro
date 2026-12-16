@@ -1,0 +1,102 @@
+---
+// "Message the commish" (owner, Dec 2026): the footer's mail icon opens this form instead of an email app.
+// Anyone can send one (logged in or not): name, return email, message. It lands in the commish's inbox
+// (Settings > Commissioner > Inbox, migration 066 inbox_send) and rings his bell. He answers from his own email.
+// Any [data-contact] opens it. Signed-in members get their name + email filled in.
+---
+<dialog class="cc" id="ccDlg" aria-labelledby="cc-h">
+  <form class="cc-in" id="ccForm" novalidate>
+    <div class="cc-top">
+      <h2 class="cc-h" id="cc-h">Message the commish</h2>
+      <button type="button" class="cc-x" aria-label="Close" data-cc-close><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" /></svg></button>
+    </div>
+    <p class="cc-sub">Goes straight to the commissioner's inbox. He'll write back to the email you give.</p>
+    <label class="cc-l"><span>Your name</span><input name="name" autocomplete="name" maxlength="80" required /></label>
+    <label class="cc-l"><span>Your email</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required /></label>
+    <label class="cc-l"><span>Message</span><textarea name="body" rows="6" maxlength="5000" required></textarea></label>
+    <p class="cc-msg" role="status" aria-live="polite"></p>
+    <button type="submit" class="cc-send">Send</button>
+  </form>
+  <div class="cc-done" hidden>
+    <svg class="cc-ok" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#8aebc1"/><path d="M14.5 24.5l6.5 6.5 13-13" fill="none" stroke="#333" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2 class="cc-h">Sent</h2>
+    <p class="cc-sub">The commish has it. Watch your email for his answer.</p>
+    <button type="button" class="cc-send" data-cc-close>Done</button>
+  </div>
+</dialog>
+
+<style is:global>
+.cc{border:0;padding:0;border-radius:24px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:#fff;color:var(--ink);box-shadow:0 20px 50px #0000003a}
+.cc::backdrop{background:#33333380}
+.cc-in,.cc-done{padding:22px 22px 24px;display:grid;gap:14px}
+.cc-top{display:flex;align-items:center;gap:12px}
+.cc-h{margin:0;font:400 22px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.cc-x{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;border:0;background:#e4e4e4;display:grid;place-items:center;cursor:pointer;padding:0}
+.cc-x svg{width:12px;height:12px;stroke:#6f6f6c;stroke-width:2;stroke-linecap:round;fill:none}
+.cc-x:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+@media (hover:hover){.cc-x:hover{background:#8aebc1}.cc-x:hover svg{stroke:#333}}
+.cc-sub{margin:-4px 0 0;font-size:14px;line-height:1.45;color:#6f6f6c}
+.cc-l{display:grid;gap:6px}
+.cc-l span{font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c}
+.cc-l input,.cc-l textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);padding:11px 16px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
+.cc-l input{border-radius:999px;min-height:48px}
+.cc-l textarea{resize:vertical;min-height:130px;line-height:1.45}
+.cc-l input:focus,.cc-l textarea:focus{outline:none;border-color:#8aebc1}
+.cc-msg{margin:0;min-height:0;font-size:14px;color:#ed402e}
+.cc-msg:empty{display:none}
+.cc-send{justify-self:stretch;min-height:48px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:400 15px/1 var(--display);letter-spacing:.06em;padding:0 calc(20px - .06em) 0 20px;cursor:pointer;text-transform:uppercase}
+.cc-send:disabled{opacity:.5;cursor:default}
+@media (hover:hover){.cc-send:not(:disabled):hover{color:#8aebc1}}
+.cc-done{justify-items:center;text-align:center;padding-top:30px}
+.cc-done[hidden]{display:none}
+.cc-ok{width:56px;height:56px}
+html.cc-open{overflow:hidden}
+</style>
+
+<script>
+import { sb, currentMember } from '../lib/supabase.js';
+const dlg = document.getElementById('ccDlg');
+const form = document.getElementById('ccForm');
+const done = dlg.querySelector('.cc-done');
+const msg = form.querySelector('.cc-msg');
+const btn = form.querySelector('.cc-send');
+const f = { name: form.querySelector('[name=name]'), email: form.querySelector('[name=email]'), body: form.querySelector('[name=body]') };
+if (dlg.parentElement !== document.body) document.body.append(dlg);   // out of the home page's phone zoom
+
+async function fill() {
+  try {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return;
+    const me = await currentMember();
+    if (me && !f.name.value) f.name.value = me.display_name || '';
+    if (!f.email.value) f.email.value = data.session.user?.email || '';
+  } catch {}
+}
+function open() {
+  form.hidden = false; done.hidden = true; msg.textContent = ''; btn.disabled = false;
+  document.documentElement.classList.add('cc-open');
+  dlg.showModal();
+  fill().then(() => (f.name.value && f.email.value ? f.body : f.name).focus());
+}
+dlg.addEventListener('close', () => document.documentElement.classList.remove('cc-open'));
+document.addEventListener('click', (e) => {
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t) return;
+  if (t.closest('[data-contact]')) { e.preventDefault(); open(); return; }
+  if (t.closest('[data-cc-close]') || t === dlg) dlg.close();
+});
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = f.name.value.trim(), email = f.email.value.trim(), body = f.body.value.trim();
+  if (!name) { msg.textContent = 'Add your name.'; f.name.focus(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "That email doesn't look right."; f.email.focus(); return; }
+  if (body.length < 2) { msg.textContent = 'Write a message first.'; f.body.focus(); return; }
+  btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = '';
+  const { error } = await sb.rpc('inbox_send', { p_name: name, p_email: email, p_body: body, p_page: location.pathname });
+  btn.textContent = 'Send';
+  if (error) { btn.disabled = false; msg.textContent = error.message || "Didn't send. Try again."; return; }
+  f.body.value = '';
+  form.hidden = true; done.hidden = false;
+  done.querySelector('.cc-send').focus();
+});
+</script>

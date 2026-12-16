@@ -4,6 +4,7 @@ import skull from './footer-skull.svg?raw';
 import insta from './footer-insta.svg?raw';
 import mail from './footer-mail.svg?raw';
 import yahoo from './footer-yahoo.svg?raw';
+import ContactCommish from './ContactCommish.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <footer class="s4-foot">
@@ -19,7 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div class="s4-icons">
           <a href={`${base}/`} aria-label="Home" set:html={skull} />
           <a href={LINKS.instagram} aria-label="Instagram" set:html={insta} />
-          <a href={`mailto:${LINKS.email}`} aria-label={`Email ${LINKS.email}`} set:html={mail} />
+          <a href={`mailto:${LINKS.email}`} data-contact aria-label="Message the commissioner" set:html={mail} />
         </div>
         <a class="s4-yahoo" href={LINKS.yahooLeague} aria-label="Our league on Yahoo Fantasy" set:html={yahoo} />
       </div>
@@ -27,6 +28,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <p class="s4-credit">Fantasy data provided by <a href={LINKS.yahoo}>Yahoo Fantasy</a></p>
   </div>
 </footer>
+<ContactCommish />
 
 <style is:global>
 .s4-foot{background:#2e2e2e;color:#fff;padding:26px var(--gut) 22px;margin-top:var(--section-gap)}
