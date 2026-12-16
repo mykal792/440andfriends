@@ -859,6 +859,7 @@ function render() {
   placed.forEach(({ p, q, it }) => {
     const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : it.lean || p.deep ? L.wall : L.item;   // `lean` = a shelf piece that rests against the wall (foam finger), `p.deep` = one pushed Back twice: under the shelf shadows + lights like the wall pieces
     const g = el('g', { 'data-uid': p.uid });
+    if (it.screen && p.photo) g.style.setProperty('--sk-glass', '0');   // a frame's see-through opening drawn dim (var(--sk-glass) in its file) turns clear over a photo
     const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
     if (it.shadow && it.kind === 'hang') {
       // its shadow starts at the shelf's bottom edge, whatever the shelf / counter is (it seems to fall from behind it)
