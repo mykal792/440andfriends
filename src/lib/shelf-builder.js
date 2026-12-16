@@ -814,7 +814,8 @@ function render() {
   L.bg.classList.toggle('off', SIDE.length > 0 && SIDE.every((_, i) => !lit('side' + i)));
   L.sidew.classList.toggle('off', L.bg.classList.contains('off'));
   const bgG = {}; BGS().forEach((b) => {
-    L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}) }));
+    // spot `lift` = that spot's pieces a touch brighter than the shared .sk-bg dimming (owner: the counters were too dark)
+    L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}), ...(b.lift ? { style: `filter:brightness(${b.lift})` } : {}) }));
     if (b.shade) { const x = Math.min(b.shade[0], b.shade[1]) - 40, w = Math.abs(b.shade[1] - b.shade[0]) + 80; L.bg.appendChild(el('rect', { x, y: b.ceil - 300, width: w, height: b.y - b.ceil + 500, fill: `url(#sk-shade-${b.id})`, mask: `url(#sk-mask-${b.id})`, 'pointer-events': 'none' })); }
   });
   SIDE.forEach((e, i) => e?.classList.toggle('dark', !lit('side' + i)));

@@ -731,7 +731,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
   (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
-  Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops; `hang: true` spots = the side shelves and lower
+  Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops; spot `lift` brightens its pieces over the shared .sk-bg dimming (counters 1.15, owner: too dark); `hang: true` spots = the side shelves and lower
   cabinet tops take hanging pieces over their edge (not items with `bgHang: false`), drawn in front of that spot's pieces; a cabinet's bottom compartment lets tall pieces
   rise past the divider; its floor y 430 sits behind the frame's bottom rail) take shelf pieces there, drawn darker (.sk-bg filter)
   plus a shadow laid over the pieces only (spot `shade` = [dark x, light x, alphas], masked by their outline), so the tower stays the focal
