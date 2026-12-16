@@ -409,7 +409,7 @@ async function getBuilt(k) {
   return BUILT[k];
 }
 function fromBuilt(b) {
-  const st = { dark: b.sideLights === false ? SIDE.map((_, i) => 'side' + i) : [], shelves: b.shelves.map((s) => ({ sid: uid(), type: s.type, top: s.top, x: s.x ?? kit.shelves[s.type].x0, ...(s.noLight ? { noLight: true } : {}) })), items: [] };
+  const st = { dark: b.sideLights === false ? SIDE.map((_, i) => 'side' + i) : [], shelves: b.shelves.map((s) => ({ sid: uid(), type: s.type, top: s.top, x: s.x ?? kit.shelves[s.type].x0, ...(s.w ? { w: s.w } : {}), ...(s.noLight ? { noLight: true } : {}) })), items: [] };
   b.shelves.forEach((s, i) => { if (s.dark) st.dark.push(st.shelves[i].sid); });
   const rank = (e) => { const it = ITEM[e.id]; return it.kind === 'wall' ? -1e4 : it.kind === 'hang' ? 1e4 : -e.b; };
   b.items.filter((e) => ITEM[e.id]).sort((a, c) => rank(a) - rank(c)).forEach((e) => {
@@ -775,13 +775,13 @@ function screenPic(it, p, q) {
   if (url) g.appendChild(el('image', { href: url, x: b.x, y: b.y, width: b.w, height: b.h, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${cid})` }));
   return g;
 }
-// A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider) is drawn as a real copy, not a <use>:
+// A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider; or a moving picture: the lava lamp) is drawn as a real copy, not a <use>:
 // Safari keeps animations inside a <use> still (owner saw them move in the tray's <img> but sit still on the shelf).
 const MOVES = {};
 function use(k, p, dx = 0, dy = 0, at = {}) {
   const box = { x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at };
   const sy = svg?.querySelector('#sym-' + CSS.escape(k));
-  if (sy && (MOVES[k] ??= !!sy.querySelector('animate, animateTransform, animateMotion, set'))) {
+  if (sy && (MOVES[k] ??= !!sy.querySelector('animate, animateTransform, animateMotion, set, image'))) {
     const n = el('svg', { ...box, viewBox: sy.getAttribute('viewBox'), overflow: 'visible' });
     [...sy.childNodes].forEach((c) => n.appendChild(c.cloneNode(true)));
     return n;
