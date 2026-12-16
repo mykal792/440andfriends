@@ -719,7 +719,7 @@ const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal
 const myBal = () => PRACTICE ? 1e9 : bankRow(ME).bal;
 const canBuy = (c) => DEMO || PRACTICE || !!S?.table?.fun || myBal() >= c;   // a for-fun table never asks the bank
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-let ADD = 2000, PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
+let ADD = 2000, ADDWHO = null, ADDAMT = '20', PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
 function bankPanel() {
   const r = bankRow(ME), mine = (S.moves || []).filter((m) => m.key === ME);
   const opts = [2000, 5000, 10000], own = !opts.includes(ADD);
@@ -758,8 +758,8 @@ function bankBoard() {
           <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent ${usd(r.bal)}</button></div></div>`).join('')}</div>` : ''}
       ${pend.length ? `<div class="pk-mv">${pend.map((m) => `<div class="pk-mr k">${face(m.key)}<span><b>${esc(nm(m.key))}</b> added</span><b class="pk-d">${usd(m.amt)}</b><span>${when(m.at)}</span>
           <div class="pk-acts"><button class="pk-b pk-d" data-ok="${m.id}">Got it</button><button class="pk-b ghost pk-d" data-undo="${m.id}">Remove</button></div></div>`).join('')}</div>` : ''}
-      ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}">${esc(nm(k))}</option>`).join('')}</select>
-        <label class="pk-own on">$<input id="pkAddFor" type="number" min="1" max="1000" step="1" inputmode="numeric" value="20" aria-label="Amount, dollars"></label>
+      ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}"${k === ADDWHO ? ' selected' : ''}>${esc(nm(k))}</option>`).join('')}</select>
+        <label class="pk-own on">$<input id="pkAddFor" type="number" min="1" max="1000" step="1" inputmode="numeric" value="${esc(ADDAMT)}" aria-label="Amount, dollars"></label>
         <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="addFor">Add for him</button></div></div>` : ''}
       ${IS_COMMISH ? (WIPING ? `<div class="pk-po"><span>Reset everyone to $0? Every bank, buy-in and stat goes away (The money board too). For test money; there's no undo.${S.seats.length ? ' Close the table first.' : ''}</span>
         <div class="pk-acts"><button class="pk-b pk-d" data-x="wipe" ${S.seats.length ? 'disabled' : ''}>Reset everyone</button><button class="pk-b ghost pk-d" data-x="wipeX">Cancel</button></div></div>`
@@ -1176,7 +1176,7 @@ root.addEventListener('click', (e) => {
   }
   if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
-  if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); if (c > 0) rpc('poker_add', { cents: c, who: $('#pkAddWho').value }, true); return; }
+  if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const c = Math.round(+($('#pkPayAmt')?.value || 0) * 100), k = PAYK; PAYK = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
   if (x === 'payX') { PAYK = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }
@@ -1265,6 +1265,9 @@ root.addEventListener('change', (e) => {
   rpc('poker_blinds', { bb_cents: b });
 });
 function setBB(b) { S.table.bb = b; S.table.sb = Math.max(1, Math.floor(b / 2)); draw(); }
+// keep the banker's add-for-someone picks: the money board redraws (focusout, reloads) and used to snap back to the first name
+root.addEventListener('change', (e) => { if (e.target.id === 'pkAddWho') ADDWHO = e.target.value; });
+root.addEventListener('input', (e) => { if (e.target.id === 'pkAddFor') ADDAMT = e.target.value; else if (e.target.id === 'pkAddWho') ADDWHO = e.target.value; });
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'pkRange' && e.target.id !== 'pkAmt') return;
   const typed = e.target.id === 'pkAmt', h = live(), p = myPlayer(), maxTo = p.bet + mySeat().stack;      // all in
