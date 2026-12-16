@@ -415,6 +415,7 @@ function fromBuilt(b) {
   b.items.filter((e) => ITEM[e.id]).sort((a, c) => rank(a) - rank(c)).forEach((e) => {
     const it = ITEM[e.id], p = { uid: uid(), id: e.id };
     p.ov = true;
+    if (e.photo) p.photo = new URL(KIT + 'built/' + e.photo, location.href).href;   // a picture / GIF the owner put on a screen (built/media/)
     if (it.kind === 'wall') Object.assign(p, { on: 'wall', x: e.x, y: e.y });
     else {
       const fo = it.foot || [0, it.w], mid = e.x + (fo[0] + fo[1]) / 2;
