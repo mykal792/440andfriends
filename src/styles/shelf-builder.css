@@ -155,6 +155,25 @@
 @keyframes sk-twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 .sk-svg .sk-new{animation:sk-land .6s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:50% 100%}
 @keyframes sk-land{0%{transform:scale(1.35);opacity:.3}100%{transform:none;opacity:1}}
+/* the Plate: gray sky, two rain clouds drifting in, rain falling, the plate sinks in slowly with a little droop */
+.sk-earn.sad .sk-earn-art{background:linear-gradient(#cfd3d6,#eef0f1 70%)}
+.sk-earn-art .cloud{position:absolute;top:18px;height:46px;border-radius:30px;background:#8f969b;opacity:0;transition:opacity .5s .1s,transform 1.2s .1s cubic-bezier(.2,.8,.3,1)}
+.sk-earn-art .cloud::before,.sk-earn-art .cloud::after{content:"";position:absolute;bottom:18px;border-radius:50%;background:inherit}
+.sk-earn-art .cloud.c1{left:16%;width:120px;transform:translateX(-90px)}
+.sk-earn-art .cloud.c1::before{left:18px;width:54px;height:54px}.sk-earn-art .cloud.c1::after{left:56px;width:42px;height:42px}
+.sk-earn-art .cloud.c2{right:14%;top:34px;width:96px;height:38px;background:#a7adb1;transform:translateX(90px)}
+.sk-earn-art .cloud.c2::before{left:14px;width:44px;height:44px;bottom:14px}.sk-earn-art .cloud.c2::after{left:46px;width:34px;height:34px;bottom:14px}
+.sk-earn.in .cloud{opacity:1;transform:none;animation:sk-drift 6s ease-in-out 1.3s infinite alternate}
+.sk-earn-art .rain{position:absolute;left:14%;right:12%;top:62px;bottom:0;opacity:0;transition:opacity .4s .9s;
+  background:repeating-linear-gradient(100deg,transparent 0 14px,rgba(12,155,215,.45) 14px 15.5px,transparent 15.5px 27px);
+  background-size:100% 46px;-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
+.sk-earn.in .rain{opacity:1;animation:sk-rain .45s linear infinite}
+.sk-earn.sad .pc{transform:translateY(-60px);filter:drop-shadow(0 6px 8px rgba(0,0,0,.25)) saturate(.75)}
+.sk-earn.sad.in .pc{animation:sk-sink 1.6s cubic-bezier(.3,.7,.4,1) .5s forwards}
+@keyframes sk-drift{to{transform:translateX(10px)}}
+@keyframes sk-rain{to{background-position:-8px 46px}}
+@keyframes sk-sink{0%{transform:translateY(-60px);opacity:0}40%{opacity:1}75%{transform:translateY(10px) rotate(-4deg)}100%{transform:translateY(8px) rotate(-3deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.sk-earn.in .cloud,.sk-earn.in .rain{animation:none}.sk-earn.sad.in .pc{animation:none;transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sk-earn.in .rays,.sk-earn.in .glow,.sk-earn.in .spark{animation:none}.sk-earn.in .pc{animation:none;transform:none;opacity:1}}
 .sk-earn-b.one{grid-template-columns:1fr}
 /* background pieces (side shelves, behind the cabinet glass): sunk into the room's dark, darker still with the side lights off */

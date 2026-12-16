@@ -338,8 +338,11 @@ function winLine(it) {
   if (k === '1st' || it.id.startsWith('champ-trophy')) return ['Champion!', `Congratulations on winning the ${y} championship. The league trophy is yours until next year's title game.`];
   if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
   if (k === '3rd') return ['Third place', `You took bronze in ${y}.`];
-  if (k === 'plate') return ['The Plate', `You finished last in ${y}. Your plate goes on the wall.`];
+  if (k === 'plate') return ['Ouch. The Plate.', `You finished last in ${y}. Your plate goes on the wall, where everyone can see it.`];
   if (k === 'dk') return ['DraftKings champ', `You won the ${y} DraftKings Challenge.`];
+  if (it.id === 'squid-belt' && it.kept === 2) return ['The belt is back', `You won the ${y} Squid Game. The belt comes home to your shelf.`];
+  if (it.rival && it.kept === 2) { const t = it.rival.trophy, the = /^the /i.test(t) ? t.replace(/^The /, 'the ') : 'the ' + t;
+    return [`You won back ${the}`, `You took ${it.rival.name} back in ${y}. ${the[0].toUpperCase() + the.slice(1)} is home on your shelf.`]; }
   if (it.id === 'squid-belt' && it.kept) return ['Still the champ', `You won the ${y} Squid Game too. The belt stays on your shelf.`];
   if (it.rival && it.kept) { const t = it.rival.trophy, the = /^the /i.test(t) ? t.replace(/^The /, 'the ') : 'the ' + t;
     return [`You held ${the}`, `You won ${it.rival.name} again in ${y}. ${the[0].toUpperCase() + the.slice(1)} stays on your shelf another year.`]; }
@@ -354,11 +357,16 @@ function showWin() {
   const [h, line] = winLine(it), onShelf = S.items.some((p) => p.id === it.id);   // kept it and it's already up there
   earnEl = document.createElement('div'); earnEl.className = 'sk-earn'; earnEl.setAttribute('role', 'dialog'); earnEl.setAttribute('aria-modal', 'true'); earnEl.setAttribute('aria-label', h);
   const r = Math.min(150 / it.h, 210 / it.w), w = Math.round(it.w * r), hh = Math.round(it.h * r);   // shown big: 150px tall, never over 210 wide
-  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art"><i class="rays"></i><i class="glow"></i><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><div class="pc" style="width:${w}px;height:${hh}px">${pic(it)}</div></div>`
-    + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b${onShelf ? ' one' : ''}">${onShelf ? '<button class="sk-btn sk-d" data-a="later">Nice</button>' : '<button class="sk-btn sk-d" data-a="place">Place on shelf</button><button class="sk-btn ghost sk-d" data-a="later">Later</button>'}</div></div>`;
+  // the Plate (owner: a booby prize) gets rain clouds and a sad trombone instead of rays, sparkles and the chime
+  const sad = KIND(it) === 'plate';
+  if (sad) earnEl.classList.add('sad');
+  const fx = sad ? '<i class="cloud c1"></i><i class="cloud c2"></i><i class="rain"></i>'
+    : '<i class="rays"></i><i class="glow"></i><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span>';
+  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art">${fx}<div class="pc" style="width:${w}px;height:${hh}px">${pic(it)}</div></div>`
+    + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b${onShelf ? ' one' : ''}">${onShelf ? `<button class="sk-btn sk-d" data-a="later">${sad ? 'OK' : 'Nice'}</button>` : `<button class="sk-btn sk-d" data-a="place">${sad ? 'Hang it up' : 'Place on shelf'}</button><button class="sk-btn ghost sk-d" data-a="later">Later</button>`}</div></div>`;
   root.appendChild(earnEl);   // inside the lab so its fonts (Rotundo) apply
   requestAnimationFrame(() => earnEl?.classList.add('in'));
-  fanfare();
+  if (sad) wahwah(); else fanfare();
   const done = (place) => {
     markSeen(seenId(it));
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
@@ -396,6 +404,22 @@ function fanfare() {
       o.type = 'triangle'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i === 3 ? 0.6 : 0.22));
       o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.65);
+    });
+  } catch {}
+}
+
+// a sad trombone for the Plate: four notes sliding down, the last one long and wobbly (Web Audio, no file)
+function wahwah() {
+  try {
+    if (!AC) acWake(); if (!AC) return; if (AC.state !== 'running') AC.resume().catch(() => {});
+    const out = AC.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = 1300; out.connect(AC.destination);
+    [[293.66, 277.18], [277.18, 261.63], [261.63, 246.94], [246.94, 233.08]].forEach(([f0, f1], i) => {
+      const last = i === 3, t0 = AC.currentTime + 0.3 + i * 0.52, d = last ? 1.5 : 0.44;
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f1, t0 + d * 0.8);
+      if (last) { const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t0 + 0.25); lfo.stop(t0 + d); }
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.05); g.gain.setValueAtTime(0.06, t0 + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + d + 0.05);
     });
   } catch {}
 }

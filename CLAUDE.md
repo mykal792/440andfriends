@@ -721,7 +721,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   'squid' winner) and each rivalry trophy (winner of the pair's last Rivalry Week game, rivalries.json + matchups.json; built in
   shelf-lab.astro, `data-rivals`). Art until shelf-size pieces come: the Rivalry page's rivalry/trophies/<key>-cup.svg at RV_H 90 units
   (a kit item `rival-<key>` wins). Losing it takes it off his shelf; taking it pops up for the new holder (seen id = id@year, so a
-  win-back pops again). Wall pieces (the belt) auto-place on the first open wall spot. Keeping one pops up too (owner): a third award value
+  win-back pops again). Wall pieces (the belt) auto-place on the first open wall spot. Third award value: 1 = kept, 2 = won back (held it some earlier year, not last year: "You won back the Solo Cup" / "The belt is back").
+  A rivalry trophy changes hands as soon as scoreboard.json says Rivalry Week is FINAL (before the history pull has the game).
+  The Plate's pop-up is the sad one (`.sk-earn.sad`): gray sky, two rain clouds, rain, the plate sinks in with a droop, a sad
+  trombone (`wahwah()`), "Ouch. The Plate.", Hang it up / Later. Inventory with pictures: /mnt/project-files/shelf/shelf-inventory.xlsx. Keeping one pops up too (owner): a third award value
   `kept` (same holder as the year before) gives "You held the Hate Trophy" / "Still the champ"; if it's already on his shelf the pop-up
   has one "Nice" button, else Place on shelf / Later.
   Years on trophies are centered on the plate (kit label `box` = the black plate; size picked so the widest year fits with side

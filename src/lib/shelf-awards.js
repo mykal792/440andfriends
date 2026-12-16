@@ -4,6 +4,7 @@ import pastBank from '../data/live/past-bank.json';
 import medals from '../data/live/medals.json';
 import matchups from '../data/live/matchups.json';
 import seasons from '../data/live/seasons.json';
+import scoreboard from '../data/live/scoreboard.json';
 import { DATA_URL as D } from '../data/pages.js';
 import { PLATE, SQUID } from '../data/league.js';
 import { runSquid, scoresFromHistory } from './squid-engine.js';
@@ -33,23 +34,31 @@ async function build() {
   // Traveling trophies (owner: they change hands): only the CURRENT holder has them. The Squid Game belt = the latest
   // season's Squid winner (past-bank 'squid' rows); a rivalry trophy = whoever won the last Rivalry Week game of that pair
   // (440-data rivalry/rivalries.json + history/matchups.json, same rule as the profile's RIVALRY drawer).
-  // A third value = 1 when he already held it the year before (he kept it: "You held on to the belt").
+  // A third value = 1 when he already held it the year before (he kept it: "You held on to the belt"), 2 when he held it
+  // some earlier year but not last year (he won it back), 0 = a first win.
   const sqs = Object.entries(pastBank).flatMap(([k, yrs]) => Object.entries(yrs).filter(([, s]) => (s.list || []).some((e) => e.t === 'squid')).map(([y]) => [k, +y])).sort((a, b) => b[1] - a[1]);
   // the season going on: once its Squid Game has a champion (worked out by the engine from the scores + the duels and
   // rulings in Supabase, same as the Squid page), he holds the belt before the profiles' bank lists the prize.
   const now = SQUID?.on === false ? null : await squidNow(sqs[0]?.[1]);
-  if (now) add(now, ['squid', Math.max(...(matchups.games || []).map((g) => g.season)), sqs[0]?.[0] === now ? 1 : 0]);
-  else if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], sqs[1]?.[0] === sqs[0][0] ? 1 : 0]);
+  const how = (who, last, older) => (last === who ? 1 : older.includes(who) ? 2 : 0);
+  if (now) add(now, ['squid', Math.max(...(matchups.games || []).map((g) => g.season)), how(now, sqs[0]?.[0], sqs.slice(1).map((x) => x[0]))]);
+  else if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], how(sqs[0][0], sqs[1]?.[0], sqs.slice(2).map((x) => x[0]))]);
   const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const rivals = (await getJ(D + 'rivalry/rivalries.json')) || (await getJ('https://raw.githubusercontent.com/mykal792/440-data/main/docs/rivalry/rivalries.json'));
   const rivalList = [];
   for (const r of rivals?.rivalries || []) {
     const [m1, m2] = r.members;
-    const gs = (matchups.games || []).filter((x) => x.season >= rivals.start && x.week === rivals.week && [x.a.manager, x.b.manager].sort().join() === [m1, m2].sort().join() && x.winner_manager)
-      .sort((x, y) => x.season - y.season);
+    const pair = (a, b) => [a, b].sort().join() === [m1, m2].sort().join();
+    const gs = (matchups.games || []).filter((x) => x.season >= rivals.start && x.week === rivals.week && pair(x.a.manager, x.b.manager) && x.winner_manager)
+      .sort((x, y) => x.season - y.season).map((x) => ({ season: x.season, winner_manager: x.winner_manager }));
+    // given out right after Rivalry Week (owner): once the live board says this week's game is FINAL, before the history
+    // pull has it (that waits for Yahoo to roll the week over)
+    const live = scoreboard?.week === rivals.week && scoreboard.status === 'final' && (scoreboard.matchups || []).find((m) => pair(m.home?.face, m.away?.face));
+    const yr = Math.max(...(matchups.games || []).map((x) => x.season));
+    if (live && live.home.score !== live.away.score && !gs.some((x) => x.season === yr)) gs.push({ season: yr, winner_manager: live.home.score > live.away.score ? live.home.face : live.away.face });
     const g = gs[gs.length - 1], before = gs[gs.length - 2];
     rivalList.push({ key: r.key, trophy: r.trophy, name: r.name });
-    if (g) add(g.winner_manager, ['rv:' + r.key, g.season, before?.winner_manager === g.winner_manager ? 1 : 0]);
+    if (g) add(g.winner_manager, ['rv:' + r.key, g.season, how(g.winner_manager, before?.winner_manager, gs.slice(0, -2).map((x) => x.winner_manager))]);
   }
   for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the league (no profile)
   return { awards, rivalList };
