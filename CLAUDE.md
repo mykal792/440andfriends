@@ -732,7 +732,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
   (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
   Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops; `hang: true` spots = the side shelves and lower
-  cabinet tops take hanging pieces over their edge (not items with `bgHang: false`, e.g. the Masters flag), drawn in front of that spot's pieces; a cabinet's bottom compartment lets tall pieces
+  cabinet tops take hanging pieces over their edge (not items with `bgHang: false`), drawn in front of that spot's pieces; a cabinet's bottom compartment lets tall pieces
   rise past the divider; its floor y 430 sits behind the frame's bottom rail) take shelf pieces there, drawn darker (.sk-bg filter)
   plus a shadow laid over the pieces only (spot `shade` = [dark x, light x, alphas], masked by their outline), so the tower stays the focal
   point. Layer order is the owner's file: case/back.svg (room, side shelves, cabinets) > background pieces > case/glass.svg (cabinet glass +
@@ -759,6 +759,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Side-wall pieces are drawn INSIDE the room drawing, right after the walls (before back.svg part `m`, kit case.sideWallsAt), so the side
   shelves' shadows + glow and the cabinets fall over them; a shadow (kit case.sideShade [top y, bottom y, alphas], default 440-640,
   .6 -> .25) is laid over them only (mask of #sk-sidew). The room parts drawn after them take no taps.
+  Hanging shadows (owner, Dec 2026): a hang piece with kit `shadow` (the Masters flag) has its drop shadow split into its own symbol
+  (sym-<piece>-hs) and clipped at the shelf's / counter's bottom edge (bg spot `edge`), so it seems to fall from behind the shelf, no gap.
   A moved piece keeps everything of its own (photo/GIF on a screen, Forward/Back z, ...): land0 only swaps where it stands (owner: a framed photo vanished on a move).
   Touch moving (owner, Dec 2026: pieces were hard to grab): a picked piece (green dotted box) moves at once when touched anywhere inside
   its box, no hold, the page doesn't scroll (`inSel`/`selEl`); a moved piece stays picked on touch (`land` re-selects). Unpicked pieces

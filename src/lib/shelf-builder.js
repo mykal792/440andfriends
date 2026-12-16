@@ -90,6 +90,16 @@ async function load() {
     const s = el('symbol', { id: 'sym-' + k, viewBox: doc.getAttribute('viewBox'), overflow: 'visible', ...(shelfKeys.has(k) ? { preserveAspectRatio: 'none' } : {}) });
     [...doc.childNodes].forEach((n) => s.appendChild(document.importNode(n, true)));
     defs.appendChild(s);
+    // a hanging piece's own drop shadow (kit `shadow` = its group id) gets a symbol of its own, so it can be cut off at the
+    // shelf's bottom edge and look like it falls from behind the shelf (owner: no gap of light under the countertop);
+    // `<id>x` in that group = extra shadow running up behind the shelf, hidden in the file so the tray picture keeps its look
+    const it = parts[k]; const hs = it?.shadow && s.querySelector('#' + CSS.escape(`sk-${k}-${it.shadow}`));
+    if (hs) {
+      const t = el('symbol', { id: 'sym-' + k + '-hs', viewBox: s.getAttribute('viewBox'), overflow: 'visible' });
+      hs.remove(); hs.removeAttribute('id'); t.appendChild(hs);
+      const x = hs.querySelector('#' + CSS.escape(`sk-${k}-${it.shadow}x`)); if (x) { x.style.opacity = ''; x.removeAttribute('id'); }
+      defs.appendChild(t);
+    }
   }
   const nest = (doc, p) => { const g = el('svg', { x: p.x, y: p.y, width: p.w, height: p.h, viewBox: doc.getAttribute('viewBox'), overflow: 'visible' }); [...doc.childNodes].forEach((n) => g.appendChild(document.importNode(n, true))); return g; };
   // The room's own pieces go in flat (no nested <svg>) when they're drawn in master units: a nested <svg> is its own
@@ -847,6 +857,13 @@ function render() {
     const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : L.item;
     const g = el('g', { 'data-uid': p.uid });
     const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
+    if (it.shadow && it.kind === 'hang') {
+      // its shadow starts at the shelf's bottom edge, whatever the shelf / counter is (it seems to fall from behind it)
+      const edge = q.f?.shelf ? shelfBox(q.f.shelf).bottom : q.f?.bg ? q.f.bg.y + (q.f.bg.edge ?? 8) : q.y;
+      const cid = 'sk-hsc-' + p.uid; svg.querySelector('#' + CSS.escape(cid))?.remove();
+      svg.querySelector('defs').appendChild(el('clipPath', { id: cid }, [el('rect', { x: q.x - 40, y: edge, width: it.w + 80, height: it.h + 80 })]));
+      g.appendChild(el('g', { 'clip-path': `url(#${cid})`, 'pointer-events': 'none' }, [use(sym(it) + '-hs', { x: q.x, y: q.y, w: it.w, h: it.h })]));
+    }
     g.appendChild(use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h }));
     const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
     layer.appendChild(g);
