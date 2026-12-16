@@ -776,14 +776,14 @@ function screenPic(it, p, q) {
   if (url) g.appendChild(el('image', { href: url, x: b.x, y: b.y, width: b.w, height: b.h, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${cid})` }));
   return g;
 }
-// A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider; or a moving picture: the lava lamp) is drawn as a real copy, not a <use>:
+// A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider; or a moving picture, an animated WebP/GIF data url: the lava lamp; NOT the lights' still glow images) is drawn as a real copy, not a <use>:
 // Safari keeps animations inside a <use> still (owner saw them move in the tray's <img> but sit still on the shelf).
 const MOVES = {};
 function use(k, p, dx = 0, dy = 0, at = {}) {
   const box = { x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at };
   const sy = svg?.querySelector('#sym-' + CSS.escape(k));
-  if (sy && (MOVES[k] ??= !!sy.querySelector('animate, animateTransform, animateMotion, set, image'))) {
-    const n = el('svg', { ...box, viewBox: sy.getAttribute('viewBox'), overflow: 'visible' });
+  if (sy && (MOVES[k] ??= !!sy.querySelector('animate, animateTransform, animateMotion, set, image[href^="data:image/webp"], image[href^="data:image/gif"]'))) {
+    const n = el('svg', { ...box, viewBox: sy.getAttribute('viewBox'), overflow: 'visible', ...(sy.getAttribute('preserveAspectRatio') ? { preserveAspectRatio: sy.getAttribute('preserveAspectRatio') } : {}) });
     [...sy.childNodes].forEach((c) => n.appendChild(c.cloneNode(true)));
     return n;
   }
@@ -843,7 +843,8 @@ function render() {
     swE.style.display = sw0 || (editing() && room()) ? '' : 'none';
     swE.classList.toggle('sk-gone', !sw0);
   }
-  if (sw0 && room() && !editing()) L.lit.appendChild(litHit('all', sw0.x - 4, sw0.y - 4, sw0.w + 8, sw0.h + 8));
+  // the light switch works in view mode on every screen (phones showed it but had no tap area); a bigger finger target off the room view
+  if (sw0 && !editing()) { const q = room() ? 4 : 12; L.lit.appendChild(litHit('all', sw0.x - q, sw0.y - q, sw0.w + 2 * q, sw0.h + 2 * q)); }
   if (editing() && room()) {
     SS().forEach((o, i) => { const b = BGS().find((g) => g.id === o.bg); if (b) L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-side': i, x: b.x0 - 6, y: b.y - 9, width: b.x1 - b.x0 + 12, height: 17 })); });
     if (swE) { const at = sw0 || { ...swK, ...(S?.room?.swWas || {}) }; L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-sw': '1', x: at.x - 4, y: at.y - 4, width: at.w + 8, height: at.h + 8 })); }
