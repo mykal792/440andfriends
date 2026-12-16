@@ -1150,7 +1150,9 @@ function land0(e) {
   if (d.uid) S = JSON.parse(d.before);
   hist.push(before);
   if (d.kind === 'shelf') S.shelves.push({ ...d.spot, sid: uid() });
-  else { const old = d.uid && S.items.find((o) => o.uid === d.uid), q = { ...d.spot, uid: d.uid || uid() }; if (old && old.z) q.z = old.z; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); front(q); }
+  else { const old = d.uid && S.items.find((o) => o.uid === d.uid), q = { ...d.spot, uid: d.uid || uid() };
+    // a moved piece keeps what's its own (photo/GIF on a screen, its Forward/Back z, ...); only where it stands changes
+    if (old) for (const [k, v] of Object.entries(old)) if (!(k in q) && !['on', 'x', 'y', 'dx', 'ov'].includes(k)) q[k] = v; S.items = S.items.filter((o) => o.uid !== q.uid); S.items.push(q); front(q); }
   const n = settle(S);
   armed = null; save(); render(); drawTray(); say(''); backMsg(n); pop2();
   if (!d.uid && d.kind === 'item') askYear(S.items[S.items.length - 1]);

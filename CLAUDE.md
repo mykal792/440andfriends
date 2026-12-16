@@ -759,6 +759,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Side-wall pieces are drawn INSIDE the room drawing, right after the walls (before back.svg part `m`, kit case.sideWallsAt), so the side
   shelves' shadows + glow and the cabinets fall over them; a shadow (kit case.sideShade [top y, bottom y, alphas], default 440-640,
   .6 -> .25) is laid over them only (mask of #sk-sidew). The room parts drawn after them take no taps.
+  A moved piece keeps everything of its own (photo/GIF on a screen, Forward/Back z, ...): land0 only swaps where it stands (owner: a framed photo vanished on a move).
   Touch moving (owner, Dec 2026: pieces were hard to grab): a picked piece (green dotted box) moves at once when touched anywhere inside
   its box, no hold, the page doesn't scroll (`inSel`/`selEl`); a moved piece stays picked on touch (`land` re-selects). Unpicked pieces
   still need the short hold (HOLD 180 ms), so a swipe scrolls.
