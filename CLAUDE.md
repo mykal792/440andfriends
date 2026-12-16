@@ -746,6 +746,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   parts that ride along, cabBottom; layout `room.side[i]` = offset; what's on them rides along, a move stops where a piece would hit the
   cabinets; tap > Back to its spot), and the light switch drags anywhere on either wall (case.switch.walls; `room.sw` {x, y}), its x snapping to the middle of a shiplap board (case.switch.cols, never over a seam) or comes off
   (tap > Remove switch, or drag it to the bin; `room.sw` false, shown faded in Edit only, tap > Put switch back).
+  Side walls (owner, Dec 2026): wall pieces (frames, posters) also hang on the room's two side walls between the upper cabinets and
+  the chair rail (kit case.sideWalls, else case.switch.walls; room view only to put them there; never over a side shelf: `wallOK`),
+  drawn a touch darker than the tower in `.sk-sidew`, behind what stands on the side shelves; moving a side shelf onto one is refused.
+  Matted frames (frame-black-*/frame-wood-*): their mat path had a third sub-path that filled the opening white over the photo
+  (removed in 440-data); each `screen` = the mat opening + 0.6. Chair rail stays fixed (owner: will send other backgrounds instead).
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

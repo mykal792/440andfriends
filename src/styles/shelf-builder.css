@@ -160,6 +160,8 @@
 /* background pieces (side shelves, behind the cabinet glass): sunk into the room's dark, darker still with the side lights off */
 .sk-svg .sk-bg{filter:brightness(.55) saturate(.6);transition:filter .5s}
 .sk-svg .sk-bg.off{filter:brightness(.3) saturate(.6)}
+.sk-svg .sk-sidew{filter:brightness(.78) saturate(.85);transition:filter .5s}
+.sk-svg .sk-sidew.off{filter:brightness(.4) saturate(.6)}
 /* view first: the tray, Undo and Back to the original only while editing */
 .sk[data-mode=view] .sk-tray,.sk[data-mode=view] #skUndo,.sk[data-mode=view] #skReset{display:none}
 .sk[data-mode=view] .sk-main{grid-template-columns:auto;justify-content:center}

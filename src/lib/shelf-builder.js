@@ -105,6 +105,7 @@ async function load() {
     defs.appendChild(el('linearGradient', { id: 'sk-shade-' + b.id, gradientUnits: 'userSpaceOnUse', x1: b.shade[0], y1: 0, x2: b.shade[1], y2: 0 }, [el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': b.shade[2] ?? 0.62 }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': b.shade[3] ?? 0.3 })]));
     defs.appendChild(el('mask', { id: 'sk-mask-' + b.id, maskUnits: 'userSpaceOnUse', x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] }, [el('use', { href: '#sk-bgg-' + b.id, filter: 'url(#sk-white)' })]));
   });
+  svg.appendChild(L.sidew = el('g', { class: 'sk-sidew' }));
   svg.appendChild(L.bg = el('g', { class: 'sk-bg' }));
   if (inline.glass) svg.appendChild(el('g', { 'pointer-events': 'none' }, flat(inline.glass, kit.case.glass)));
   // the side lights painted into the background follow the Lights switch too
@@ -538,6 +539,14 @@ const sideDy = (i) => +(S?.room?.side?.[i] || 0);
 const sideOf = (id) => SS().findIndex((o) => o.bg === id);
 const BGS = () => (kit.case.bg || []).map((b) => { const i = sideOf(b.id), dy = i < 0 ? 0 : sideDy(i); return dy ? { ...b, y: b.y + dy, ceil: Math.max(b.ceil + dy, SS()[i].cabBottom ?? -1e9) } : b; });
 const swAt = () => { const k = kit.case.switch; if (!k) return null; const v = S?.room?.sw; return v === false ? null : v ? { ...k, x: v.x, y: v.y } : k; };
+// Side walls (owner, Dec 2026): wall pieces (frames, pictures) also hang on the room's two side walls, between the upper
+// cabinets and the chair rail (kit case.sideWalls, else the switch's walls), never over a side shelf. Room view only to put
+// them there; they're drawn a touch darker than the tower (.sk-sidew) and behind what stands on the side shelves.
+const WALLS = () => kit.case.sideWalls || kit.case.switch?.walls || [];
+const inTower = (x, y, it) => x >= IN.x0 - 0.5 && x + it.w <= IN.x1 + 0.5 && y >= IN.top - 0.5 && y + it.h <= IN.bottom + 0.5;
+const sideWall = (x, y, it) => WALLS().findIndex(([a, b, c, d]) => x >= a - 0.5 && x + it.w <= c + 0.5 && y >= b - 0.5 && y + it.h <= d + 0.5);
+const onSideShelf = (x, y, it) => SS().some((o) => { const b = BGS().find((g) => g.id === o.bg); return b && x < b.x1 + 6 && x + it.w > b.x0 - 6 && y < b.y + 18 && y + it.h > b.y - 2; });
+const wallOK = (x, y, it) => inTower(x, y, it) || (sideWall(x, y, it) >= 0 && !onSideShelf(x, y, it));
 const bgSurf = (b) => ({ id: 'bg:' + b.id, y: b.y + (R.bgSeat ?? R.seat ?? 1), x0: b.x0, x1: b.x1, ref: 0, root: b.y, lvl: 0, bg: b });
 function surf(st, id, depth = 0) {
   if (id === 'base') return BASE();
@@ -600,7 +609,7 @@ function span(f, fo) {
 }
 function itemOK(st, p, skip) {
   const it = ITEM[p.id], q = placeOf(st, p); if (!q) return false;
-  if (it.kind === 'wall') return q.x >= IN.x0 - 0.5 && q.x + it.w <= IN.x1 + 0.5 && q.y >= IN.top - 0.5 && q.y + it.h <= IN.bottom + 0.5;
+  if (it.kind === 'wall') return wallOK(q.x, q.y, it);
   { const [lo, hi] = span(q.f, ITEM[p.id].foot || [0, it.w]); if (q.x < lo - 0.5 || q.x > hi + 0.5) return false; }
   // a background shelf's edge (kit case.bg `hang`): medals / flags / towels hang over it; the room below is open
   if (it.kind === 'hang') { if (q.f.item || (!q.f.bg && !it.drape && q.y + it.h > floor(st, q.a, q.b, q.f.y) - 2)) return false; }
@@ -650,7 +659,11 @@ function shelfAt(s, top, x, from) {
 // where an item dropped with its bbox top-left near (x, y) lands; null = nowhere
 function itemAt(p, x, y) {
   const it = ITEM[p.id];
-  if (it.kind === 'wall') { const q = { ...p, on: 'wall', x: clamp(Math.round(x), IN.x0, IN.x1 - it.w), y: clamp(Math.round(y), IN.top, IN.bottom - it.h) }; return itemOK(S, q, p.uid) ? q : null; }
+  if (it.kind === 'wall') {
+    // over a side wall (room view): it stays on that wall; anywhere else: on the tower's back
+    const cx = x + it.w / 2, cy = y + it.h / 2, w = room() ? WALLS().find(([a, b, c, d]) => cx > a - 20 && cx < c + 20 && cy > b - 20 && cy < d + 20) : null;
+    const [a, b, c, d] = w || [IN.x0, IN.top, IN.x1, IN.bottom];
+    const q = { ...p, on: 'wall', x: clamp(Math.round(x), a, c - it.w), y: clamp(Math.round(y), b, d - it.h) }; return itemOK(S, q, p.uid) ? q : null; }
   const fo = it.foot || [0, it.w], mid = x + (fo[0] + fo[1]) / 2;
   const sink = (g) => (g.mouth ? it.dip || 0 : 0);
   const fs = surfaces(S).filter((f) => mid > f.x0 - 10 && mid < f.x1 + 10 && (!f.mouth || it.dip));
@@ -766,8 +779,9 @@ function yearText(it, p, q) {
   return t;
 }
 function render() {
-  ['bg', 'wall', 'shadow', 'light', 'hang', 'shelf', 'shit', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
+  ['bg', 'sidew', 'wall', 'shadow', 'light', 'hang', 'shelf', 'shit', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
   L.bg.classList.toggle('off', SIDE.length > 0 && SIDE.every((_, i) => !lit('side' + i)));
+  L.sidew.classList.toggle('off', L.bg.classList.contains('off'));
   const bgG = {}; BGS().forEach((b) => {
     L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}) }));
     if (b.shade) { const x = Math.min(b.shade[0], b.shade[1]) - 40, w = Math.abs(b.shade[1] - b.shade[0]) + 80; L.bg.appendChild(el('rect', { x, y: b.ceil - 300, width: w, height: b.y - b.ceil + 500, fill: `url(#sk-shade-${b.id})`, mask: `url(#sk-mask-${b.id})`, 'pointer-events': 'none' })); }
@@ -800,7 +814,7 @@ function render() {
   // (a piece hanging over a background shelf's edge is drawn in front of what stands on it)
   placed.sort((a, b) => (a.it.kind === 'hang') - (b.it.kind === 'hang') || (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
-    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? L.wall : it.kind === 'hang' ? L.hang : L.item;
+    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : L.item;
     const g = el('g', { 'data-uid': p.uid });
     const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
     g.appendChild(use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h }));
@@ -954,7 +968,8 @@ const itemsOK = (keep) => S.items.every((p) => { if (keep && !keep.has(p.uid)) r
 function sideTo(i, dy, keep) { const r = roomOf(); r.side ??= SS().map(() => 0); const was = r.side[i]; r.side[i] = dy;
   // and nothing standing on it, rule-breaker or not, may rise into the cabinets above
   const cb = SS()[i].cabBottom ?? -1e9, clear = S.items.every((p) => { const q = p.on === 'wall' ? null : placeOf(S, p); return q?.f?.bg?.id !== SS()[i].bg || ITEM[p.id].kind === 'hang' || q.y >= cb - 1 || dy >= was; });
-  if (clear && itemsOK(keep)) return true; r.side[i] = was; return false; }
+  const walls = S.items.every((p) => p.on !== 'wall' || inTower(p.x, p.y, ITEM[p.id]) || itemOK(S, p));
+  if (clear && walls && itemsOK(keep)) return true; r.side[i] = was; return false; }
 // the switch: anywhere on either wall (kit case.switch.walls), nearest spot to (x, y)
 function swClamp(x, y) {
   const k = kit.case.switch; let best = null;
