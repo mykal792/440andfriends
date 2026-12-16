@@ -542,7 +542,13 @@ const swAt = () => { const k = kit.case.switch; if (!k) return null; const v = S
 // Side walls (owner, Dec 2026): wall pieces (frames, pictures) also hang on the room's two side walls, between the upper
 // cabinets and the chair rail (kit case.sideWalls, else the switch's walls), never over a side shelf. Room view only to put
 // them there; they're drawn a touch darker than the tower (.sk-sidew) and behind what stands on the side shelves.
-const WALLS = () => kit.case.sideWalls || kit.case.switch?.walls || [];
+// The chair rail moves down in Edit (owner, Dec 2026: room for a frame on the side walls): S.room.rail = how far, 0..kit case.rail.max
+// (about halfway to the counters). The wainscoting comes with it: its panels shrink from the top so the rail never covers them,
+// and the side walls (frames, the switch) run down to the rail's new spot.
+const RAIL = () => kit.case.rail;
+const railDy = () => (RAIL() ? clamp(+(S?.room?.rail || 0), 0, RAIL().max) : 0);
+const wallsAt = (ws) => { const r = RAIL(), dy = railDy(); return dy ? ws.map(([a, b, c, d]) => [a, b, c, d >= r.y - 6 ? d + dy : d]) : ws; };
+const WALLS = () => wallsAt(kit.case.sideWalls || kit.case.switch?.walls || []);
 const inTower = (x, y, it) => x >= IN.x0 - 0.5 && x + it.w <= IN.x1 + 0.5 && y >= IN.top - 0.5 && y + it.h <= IN.bottom + 0.5;
 const sideWall = (x, y, it) => WALLS().findIndex(([a, b, c, d]) => x >= a - 0.5 && x + it.w <= c + 0.5 && y >= b - 0.5 && y + it.h <= d + 0.5);
 const onSideShelf = (x, y, it) => SS().some((o) => { const b = BGS().find((g) => g.id === o.bg); return b && x < b.x1 + 6 && x + it.w > b.x0 - 6 && y < b.y + 18 && y + it.h > b.y - 2; });
@@ -795,6 +801,15 @@ function render() {
   (kit.case.sideStrips || []).forEach((b, i) => L.lit.appendChild(litHit('side' + i, b.x, b.y - 5 + sideDy(i), b.w, b.h + 10)));
   // the side shelves where he put them (their light, glow and shadow ride along) and the switch where he put it
   SS().forEach((o, i) => o.parts.forEach((id) => { const e = L.back.querySelector('#sk-back-' + CSS.escape(id)); if (!e) return; e.dataset.tf ??= e.getAttribute('transform') || ''; const dy = sideDy(i); e.setAttribute('transform', (dy ? `translate(0 ${dy}) ` : '') + e.dataset.tf); }));
+  const rk = RAIL();
+  if (rk) {
+    const dy = railDy(), q = (id) => L.back.querySelector('#sk-back-' + CSS.escape(id));
+    const rl = q(rk.parts.rail), pn = q(rk.parts.panels), bg = q(rk.parts.bg);
+    if (rl) rl.setAttribute('transform', dy ? `translate(0 ${dy})` : '');
+    // panels shrink from the top, their bottoms stay put
+    if (pn) { const [t, b] = rk.panels, k = (b - t - dy) / (b - t); pn.setAttribute('transform', dy ? `translate(0 ${b}) scale(1 ${k}) translate(0 ${-b})` : ''); }
+    if (bg) { const [t, b] = rk.bg; bg.setAttribute('y', t + dy); bg.setAttribute('height', b - t - dy); }
+  }
   const swK = kit.case.switch, swE = swK?.part && L.back.querySelector('#sk-back-' + CSS.escape(swK.part)), sw0 = swAt();
   if (swE) {
     swE.dataset.tf ??= swE.getAttribute('transform') || '';
@@ -807,6 +822,7 @@ function render() {
   if (editing() && room()) {
     SS().forEach((o, i) => { const b = BGS().find((g) => g.id === o.bg); if (b) L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-side': i, x: b.x0 - 6, y: b.y - 9, width: b.x1 - b.x0 + 12, height: 17 })); });
     if (swE) { const at = sw0 || { ...swK, ...(S?.room?.swWas || {}) }; L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-sw': '1', x: at.x - 4, y: at.y - 4, width: at.w + 8, height: at.h + 8 })); }
+    if (rk) rk.grab.forEach(([a, c]) => L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-rail': '1', x: a, y: rk.y - 3 + railDy(), width: c - a, height: rk.h + 6 })));
   }
   S.shelves.forEach((s) => drawShelf(s, L));
   const placed = S.items.map((p) => ({ p, q: placeOf(S, p), it: ITEM[p.id] })).filter((r) => r.q);
@@ -831,6 +847,7 @@ function render() {
 }
 function boxOf(target) {
   if (target.side != null) { const b = BGS().find((g) => g.id === SS()[target.side]?.bg); return b && { x: b.x0 - 4, y: b.y - 1, w: b.x1 - b.x0 + 8, h: 11 }; }
+  if (target.rail) { const k = RAIL(), g = k.grab[0]; return { x: g[0], y: k.y + railDy(), w: g[1] - g[0], h: k.h }; }
   if (target.sw) { const k = kit.case.switch, a = swAt() || { ...k, ...(S?.room?.swWas || {}) }; return { x: a.x, y: a.y, w: a.w, h: a.h }; }
   if (target.uid) { const p = S.items.find((o) => o.uid === target.uid); if (!p) return null; const q = placeOf(S, p), it = ITEM[p.id]; return { x: q.x, y: q.y, w: it.w, h: it.h }; }
   const s = S.shelves.find((o) => o.sid === target.sid); if (!s) return null; const b = shelfBox(s); return { x: b.x0, y: b.top, w: b.x1 - b.x0, h: b.bottom - b.top };
@@ -857,6 +874,7 @@ function drawSel() {
     const i = sel.side;
     if (sideDy(i)) btn('Back to its spot', () => commit(() => { if (!sideTo(i, 0, okNow())) say("Something on it wouldn't fit there", 1800); }));
   }
+  else if (sel.rail) { if (railDy()) btn('Back to its spot', () => commit(() => { if (!railTo(0)) say('Move the frames up first', 1800); })); }
   else if (sel.sw) {
     if (swAt()) btn('Remove switch', () => commit(() => { roomOf().swWas = { x: swAt().x, y: swAt().y }; S.room.sw = false; }));
     else btn('Put switch back', () => commit(() => { const r = roomOf(); r.sw = r.swWas || undefined; if (!r.sw) delete r.sw; delete r.swWas; }));
@@ -970,10 +988,14 @@ function sideTo(i, dy, keep) { const r = roomOf(); r.side ??= SS().map(() => 0);
   const cb = SS()[i].cabBottom ?? -1e9, clear = S.items.every((p) => { const q = p.on === 'wall' ? null : placeOf(S, p); return q?.f?.bg?.id !== SS()[i].bg || ITEM[p.id].kind === 'hang' || q.y >= cb - 1 || dy >= was; });
   const walls = S.items.every((p) => p.on !== 'wall' || inTower(p.x, p.y, ITEM[p.id]) || itemOK(S, p));
   if (clear && walls && itemsOK(keep)) return true; r.side[i] = was; return false; }
+// the chair rail moved to dy: everything on the side walls (frames, the switch) must still be above it
+function railTo(dy) { const r = roomOf(), was = r.rail || 0; r.rail = clamp(dy, 0, RAIL().max); if (!r.rail) delete r.rail;
+  const sw = swAt(), okSw = !sw || WALLS().some(([a, b, c, d]) => sw.x >= a - 0.5 && sw.x + sw.w <= c + 0.5 && sw.y >= b - 0.5 && sw.y + sw.h <= d + 0.5);
+  if (okSw && S.items.every((p) => p.on !== 'wall' || itemOK(S, p))) return true; if (was) r.rail = was; else delete r.rail; return false; }
 // the switch: anywhere on either wall (kit case.switch.walls), nearest spot to (x, y)
 function swClamp(x, y) {
   const k = kit.case.switch; let best = null;
-  (k.walls || [[k.x, k.y, k.x + k.w, k.y + k.h]]).forEach(([a, b, c, d]) => {
+  (k.walls ? wallsAt(k.walls) : [[k.x, k.y, k.x + k.w, k.y + k.h]]).forEach(([a, b, c, d]) => {
     // x snaps to the middle of a shiplap board (kit case.switch.cols = board centers), never over a seam
     const cs = (k.cols || []).map((m) => m - k.w / 2).filter((v) => v >= a && v + k.w <= c);
     const qx = cs.length ? cs.reduce((p, v) => (Math.abs(v - x) < Math.abs(p - x) ? v : p)) : clamp(x, a, c - k.w);
@@ -1033,6 +1055,13 @@ function aim(e) {
     sideTo(d.i, got, d.keep); if (got !== cur) { d.moved = true; render(); }
     return;
   }
+  if (d.kind === 'rail') {                          // the chair rail: down / back up only, stops where a frame or the switch is in the way
+    const cur = railDy(), want = clamp(snap(P.y - d.oy) - RAIL().y, 0, RAIL().max);
+    let got = cur; const n = Math.max(1, Math.ceil(Math.abs(want - cur) / R.step));
+    for (let s = 1; s <= n; s++) { const v = +(cur + (want - cur) * s / n).toFixed(2); if (railTo(v)) got = v; else break; }
+    railTo(got); if (got !== cur) { d.moved = true; render(); }
+    return;
+  }
   if (d.kind === 'sw') {
     bin.classList.toggle('hot', overBin(e));
     const q = swClamp(P.x - d.ox, P.y - d.oy), r = roomOf();
@@ -1082,7 +1111,7 @@ function grip(d, P) {
 }
 function land(e) {
   const d = drag, toBin = overBin(e); drag = null; liftOff(); svg.classList.remove('dragging'); bin.hidden = true; bin.classList.remove('hot'); L.ui.replaceChildren();
-  if (d.kind === 'side' || d.kind === 'sw') {
+  if (d.kind === 'side' || d.kind === 'sw' || d.kind === 'rail') {
     if (d.kind === 'sw' && toBin) { S = JSON.parse(d.before); commit(() => { const r = roomOf(), a = swAt(); if (a) r.swWas = { x: a.x, y: a.y }; r.sw = false; }); pop2(); return; }
     if (d.moved) { hist.push(d.before); save(); pop2(); if ($('skUndo')) $('skUndo').disabled = false; }
     render(); return;
@@ -1136,7 +1165,7 @@ function startDrag(d, e, capEl) {
   drag = d; edge = null; select(null); armed = null; say('');
   svg.classList.add('dragging');
   if (d.uid || d.sid || d.kind === 'sw') bin.hidden = false;
-  else if (d.kind !== 'side') liftOn(d);
+  else if (d.kind !== 'side' && d.kind !== 'rail') liftOn(d);
   try { capEl.setPointerCapture(e.pointerId); } catch {}
   aim(e);
 }
@@ -1191,7 +1220,7 @@ function wire() {
       e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
       drag = { kind: 'grip', sid: sh.sid, side: gr.dataset.grip, x0: sh.x, x1: sh.x + SW(sh), before: JSON.stringify(S) }; svg.classList.add('dragging'); down = null; return;
     }
-    const g = editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw]') : null;
+    const g = editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail]') : null;
     unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
     if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
     else if (g) { try { svg.setPointerCapture(e.pointerId); } catch {} }
@@ -1207,6 +1236,8 @@ function wire() {
     if (down.g.dataset.side != null) {
       const i = +down.g.dataset.side, b = BGS().find((g) => g.id === SS()[i].bg);
       startDrag({ kind: 'side', i, oy: P.y - b.y, before }, e, svg);
+    } else if (down.g.dataset.rail) {
+      startDrag({ kind: 'rail', oy: P.y - RAIL().y - railDy(), before }, e, svg);
     } else if (down.g.dataset.sw) {
       const a = swAt() || { ...kit.case.switch, ...(S.room?.swWas || {}) };
       startDrag({ kind: 'sw', ox: P.x - a.x, oy: P.y - a.y, before }, e, svg);
@@ -1223,7 +1254,7 @@ function wire() {
   svg.addEventListener('pointerup', (e) => {
     if (drag) { land(e); unhold(); down = null; return; }
     if (!down) return; unhold(); const g = down.g; down = null;
-    if (g) { select(g.dataset.side != null ? { side: +g.dataset.side } : g.dataset.sw ? { sw: 1 } : g.dataset.uid ? { uid: g.dataset.uid } : { sid: g.dataset.sid }); if (g.dataset.side != null) say('Drag it up or down', 2000); else if (g.dataset.sw) say('Drag it anywhere on the wall', 2000); const sh = g.dataset.sid && S.shelves.find((o) => o.sid === g.dataset.sid); if (sh && STRETCH(sh)) say('Drag an end to make it longer or shorter', 2400); return; }
+    if (g) { select(g.dataset.side != null ? { side: +g.dataset.side } : g.dataset.rail ? { rail: 1 } : g.dataset.sw ? { sw: 1 } : g.dataset.uid ? { uid: g.dataset.uid } : { sid: g.dataset.sid }); if (g.dataset.side != null) say('Drag it up or down', 2000); else if (g.dataset.sw) say('Drag it anywhere on the wall', 2000); else if (g.dataset.rail) say('Drag it down to make room on the wall', 2200); const sh = g.dataset.sid && S.shelves.find((o) => o.sid === g.dataset.sid); if (sh && STRETCH(sh)) say('Drag an end to make it longer or shorter', 2400); return; }
     if (armed) {
       const P = pt(e);
       if (armed.kind === 'shelf') { const t = kit.shelves[armed.key]; const c = shelfAt({ sid: 'new', type: armed.key, top: 0, x: t.x0 }, P.y - 6, P.x - (t.x1 - t.x0) / 2); if (c) { commit(() => S.shelves.push({ ...c, sid: uid() })); pop2(); } else say("No room for a shelf there", 1600); }
