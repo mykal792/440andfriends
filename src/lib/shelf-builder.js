@@ -857,7 +857,7 @@ function render() {
   // (a piece hanging over a background shelf's edge is drawn in front of what stands on it)
   placed.sort((a, b) => (a.it.kind === 'hang') - (b.it.kind === 'hang') || (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
-    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : L.item;
+    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : it.lean ? L.wall : L.item;   // `lean` = a shelf piece that rests against the wall (foam finger): under the shelf shadows + lights like the wall pieces
     const g = el('g', { 'data-uid': p.uid });
     const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
     if (it.shadow && it.kind === 'hang') {
