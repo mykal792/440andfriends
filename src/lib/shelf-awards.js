@@ -5,7 +5,9 @@ import medals from '../data/live/medals.json';
 import matchups from '../data/live/matchups.json';
 import seasons from '../data/live/seasons.json';
 import { DATA_URL as D } from '../data/pages.js';
-import { PLATE } from '../data/league.js';
+import { PLATE, SQUID } from '../data/league.js';
+import { runSquid, scoresFromHistory } from './squid-engine.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
 let memo = null;
 export function shelfAwards() { return (memo = memo || build()); }
@@ -33,7 +35,11 @@ async function build() {
   // (440-data rivalry/rivalries.json + history/matchups.json, same rule as the profile's RIVALRY drawer).
   // A third value = 1 when he already held it the year before (he kept it: "You held on to the belt").
   const sqs = Object.entries(pastBank).flatMap(([k, yrs]) => Object.entries(yrs).filter(([, s]) => (s.list || []).some((e) => e.t === 'squid')).map(([y]) => [k, +y])).sort((a, b) => b[1] - a[1]);
-  if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], sqs[1]?.[0] === sqs[0][0] ? 1 : 0]);
+  // the season going on: once its Squid Game has a champion (worked out by the engine from the scores + the duels and
+  // rulings in Supabase, same as the Squid page), he holds the belt before the profiles' bank lists the prize.
+  const now = SQUID?.on === false ? null : await squidNow(sqs[0]?.[1]);
+  if (now) add(now, ['squid', Math.max(...(matchups.games || []).map((g) => g.season)), sqs[0]?.[0] === now ? 1 : 0]);
+  else if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], sqs[1]?.[0] === sqs[0][0] ? 1 : 0]);
   const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const rivals = (await getJ(D + 'rivalry/rivalries.json')) || (await getJ('https://raw.githubusercontent.com/mykal792/440-data/main/docs/rivalry/rivalries.json'));
   const rivalList = [];
@@ -47,4 +53,21 @@ async function build() {
   }
   for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the league (no profile)
   return { awards, rivalList };
+}
+
+// this season's Squid Game champion, if it is decided and newer than the last belt in the bank (else null)
+async function squidNow(lastYear) {
+  try {
+    const games = matchups.games || [];
+    const season = Math.max(...games.map((g) => g.season));
+    if (!(season > (lastYear || 0))) return null;
+    const scores = scoresFromHistory(games, season);
+    if (!scores[1]) return null;
+    const players = Object.keys(scores[1]).sort().map((id) => ({ id, name: id }));
+    const H = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY };
+    const get = (t, q) => fetch(`${SUPABASE_URL}/rest/v1/${t}?season=eq.${season}&select=${q}`, { headers: H }).then((r) => (r.ok ? r.json() : null));
+    const [duels, rulings] = await Promise.all([get('squid_duels', 'week,challenger,challenged,declined'), get('squid_rulings', 'key,winner')]);
+    if (!duels || !rulings) return null;   // can't see the duels: keep the bank's holder
+    return runSquid({ players, scores, duels, rulings, cfg: SQUID, season }).champion || null;
+  } catch { return null; }
 }
