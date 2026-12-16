@@ -5,7 +5,7 @@
 //   Messages  from the footer's mail icon (ContactCommish.astro): name, return email, message. Answer by email.
 // Claude's key: Claude reaches the inbox with a key made here (only its hash is saved). Paste the key into the Claude
 // environment's secrets as INBOX_BOT_KEY. The key can drop drafts and read the ones sent back, nothing else.
-import { sb } from './supabase.js';
+import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,11 +28,13 @@ export function drawInbox(card, fold, body) {
 }
 
 export async function loadInbox() {
-  const [d, m, k] = await Promise.all([
+  const [d, m, k, st] = await Promise.all([
     sb.from('update_drafts').select('id,created_at,updated_at,season,week,title,status,notes,reply,version,read_at,post_id,published_at,wix_url').order('updated_at', { ascending: false }).limit(30),
     sb.from('inbox_messages').select('*').order('created_at', { ascending: false }).limit(100),
     sb.rpc('inbox_bot_info'),
+    sb.from('update_style').select('notes,updated_at,updated_by').maybeSingle(),
   ]);
+  X.style = st.error ? null : (st.data || { notes: '', updated_at: null, updated_by: null });
   X.err = d.error || m.error ? (/relation|does not exist|schema cache/i.test((d.error || m.error).message) ? 'Run database update #66 first.' : (d.error || m.error).message) : '';
   HTML_ID = null;
   X.drafts = d.data || []; X.msgs = m.data || []; X.keyAt = k.data || null;
@@ -74,7 +76,21 @@ function listView() {
   }).join('') : '<p class="ib-none">No messages. The mail icon at the bottom of every page sends them here.</p>';
   return `<h3 class="ib-h">Weekly updates</h3><div class="ib-list">${drafts}</div>
     <h3 class="ib-h">Messages</h3><div class="ib-list">${msgs}</div>
-    ${keyBox()}`;
+    ${styleBox()}${keyBox()}`;
+}
+
+// what Claude has learned about his style (migration 067): Claude adds to it after each published update; he can edit it
+function styleBox() {
+  if (!X.style) return '';
+  const st = X.style;
+  return `<form class="ib-style" id="ibStyleF"><div class="ib-kh"><h3 class="ib-h">What Claude has learned</h3>
+    <button type="button" class="ib" aria-expanded="false" aria-controls="ibStyleI" aria-label="About what Claude has learned">${I_MARK}</button></div>
+    <div class="ib-box" id="ibStyleI" hidden><p>Claude reads these notes before every update. After you publish one, it compares its draft with what you published and your notes, and writes down what it learned: words you cut, jokes that landed, sections you moved.</p>
+    <p>Change or delete anything here. Claude goes by what you leave.</p></div>
+    <textarea name="notes" rows="6" placeholder="Nothing yet. Claude starts adding notes after your first published update.">${esc(st.notes || '')}</textarea>
+    <p class="ib-kn">${st.updated_at ? `Last changed ${when(st.updated_at)} by ${st.updated_by === 'claude' ? 'Claude' : 'you'}.` : ''}</p>
+    <p class="cm-msg"></p>
+    <div class="cm-btns"><button type="submit" class="cm-btn sm">Save notes</button></div></form>`;
 }
 
 function keyBox() {
@@ -247,6 +263,18 @@ async function publish(b) {
 }
 
 async function onSubmit(e) {
+  if (e.target.id === 'ibStyleF') {
+    e.preventDefault();
+    const form = e.target, msg = form.querySelector('.cm-msg'), btn = form.querySelector('[type=submit]');
+    const who = (await currentMember())?.key || null, at = new Date().toISOString(), notes = form.notes.value.trim();
+    btn.disabled = true;
+    const { error } = await sb.from('update_style').upsert({ id: 1, notes, updated_at: at, updated_by: who });
+    btn.disabled = false;
+    if (error) { msg.textContent = "Didn't save: " + error.message; msg.classList.add('bad'); return; }
+    X.style = { notes, updated_at: at, updated_by: who };
+    msg.classList.remove('bad'); msg.textContent = 'Saved. Claude goes by these from the next update.';
+    return;
+  }
   if (e.target.id !== 'ibBackF') return;
   e.preventDefault();
   const form = e.target, msg = form.querySelector('.cm-msg'), notes = form.notes.value.trim(), btn = form.querySelector('button');

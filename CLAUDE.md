@@ -469,6 +469,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   writes the page back), "Send back with notes" (status 'changes'; Claude's check-ins redo it on the same row, version + 1) or
   "Publish to Updates" (a normal kind 'update' post, league notified; then Claude copies it to 440-data docs/updates/ for Wix and
   saves `wix_url`). The key can never publish or read messages. Bell notices kind 'inbox' (bell only).
+  "What Claude has learned" (migration 067, `update_style`, one row of plain-text notes): Claude reads it before every draft and, after each
+  publish, compares its own last version (`update_drafts.bot_html`) with what he published and adds lasting lessons; he can edit it in the inbox.
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs
   (trophy-1/2/3 cups standing on one line at their shelf sizes, gold > silver > bronze, CUP_H 116.3/98.9/76.5
   shelf units x --k; owner tried the black league trophy and preferred the cups) and Season rows (Squid Game belt, Weekly Bonus with this week's category art, High Score star,
