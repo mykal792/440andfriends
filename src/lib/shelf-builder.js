@@ -105,7 +105,21 @@ async function load() {
     defs.appendChild(el('linearGradient', { id: 'sk-shade-' + b.id, gradientUnits: 'userSpaceOnUse', x1: b.shade[0], y1: 0, x2: b.shade[1], y2: 0 }, [el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': b.shade[2] ?? 0.62 }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': b.shade[3] ?? 0.3 })]));
     defs.appendChild(el('mask', { id: 'sk-mask-' + b.id, maskUnits: 'userSpaceOnUse', x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] }, [el('use', { href: '#sk-bgg-' + b.id, filter: 'url(#sk-white)' })]));
   });
-  svg.appendChild(L.sidew = el('g', { class: 'sk-sidew' }));
+  // side-wall pieces go INTO the room drawing, right after the walls (kit case.sideWallsAt = the first part drawn over them:
+  // the side shelves), so the side shelves' shadows + glow, the cabinets and their shadows all fall over them like the
+  // rest of the room (owner, Dec 2026: a frame there looked too bright). Those parts never take a tap.
+  // A shadow is laid over the pieces only (masked by their outline), darkest up under the cabinets (kit case.sideShade =
+  // [top y, bottom y, top alpha, bottom alpha]), like the background spots' `shade`.
+  L.sidew = el('g', { class: 'sk-sidew', id: 'sk-sidew' });
+  const sws = [L.sidew];
+  { const sh = kit.case.sideShade || [440, 640, 0.6, 0.25], bx = kit.case.box;
+    defs.appendChild(el('filter', { id: 'sk-white2' }, [el('feColorMatrix', { type: 'matrix', values: '0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0' })]));
+    defs.appendChild(el('linearGradient', { id: 'sk-shade-sidew', gradientUnits: 'userSpaceOnUse', x1: 0, y1: sh[0], x2: 0, y2: sh[1] }, [el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': sh[2] }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': sh[3] })]));
+    defs.appendChild(el('mask', { id: 'sk-mask-sidew', maskUnits: 'userSpaceOnUse', x: bx[0], y: bx[1], width: bx[2] - bx[0], height: bx[3] - bx[1] }, [el('use', { href: '#sk-sidew', filter: 'url(#sk-white2)' })]));
+    sws.push(el('rect', { x: bx[0], y: bx[1], width: bx[2] - bx[0], height: bx[3] - bx[1], fill: 'url(#sk-shade-sidew)', mask: 'url(#sk-mask-sidew)', 'pointer-events': 'none' })); }
+  { const at = L.back.querySelector('#sk-back-' + CSS.escape(kit.case.sideWallsAt || 'm'));
+    if (at) { sws.forEach((n) => at.parentNode.insertBefore(n, at)); for (let n = at; n; n = n.nextElementSibling) n.setAttribute('pointer-events', 'none'); }
+    else sws.forEach((n) => svg.appendChild(n)); }
   svg.appendChild(L.bg = el('g', { class: 'sk-bg' }));
   if (inline.glass) svg.appendChild(el('g', { 'pointer-events': 'none' }, flat(inline.glass, kit.case.glass)));
   // the side lights painted into the background follow the Lights switch too
@@ -1109,7 +1123,15 @@ function grip(d, P) {
   if (!shelfOK(moved, c, d.keep || (d.keep = okNow()))) return;
   S = moved; d.moved = true; render();
 }
+// touch: what was moved stays picked (green line), so it can be moved again straight away
 function land(e) {
+  const d = drag; land0(e);
+  if (e.pointerType !== 'touch' || !d) return;
+  const t = d.kind === 'side' ? { side: d.i } : d.kind === 'rail' ? { rail: 1 } : d.kind === 'sw' ? (swAt() ? { sw: 1 } : null)
+    : d.uid && S.items.some((o) => o.uid === d.uid) ? { uid: d.uid } : d.sid && S.shelves.some((o) => o.sid === d.sid) ? { sid: d.sid } : null;
+  if (t) select(t);
+}
+function land0(e) {
   const d = drag, toBin = overBin(e); drag = null; liftOff(); svg.classList.remove('dragging'); bin.hidden = true; bin.classList.remove('hot'); L.ui.replaceChildren();
   if (d.kind === 'side' || d.kind === 'sw' || d.kind === 'rail') {
     if (d.kind === 'sw' && toBin) { S = JSON.parse(d.before); commit(() => { const r = roomOf(), a = swAt(); if (a) r.swWas = { x: a.x, y: a.y }; r.sw = false; }); pop2(); return; }
@@ -1208,8 +1230,12 @@ function wire() {
   // the shelf: drag placed pieces; tap to pick one; tap an empty spot to place an armed tile
   // touch (owner: a thumb scrolling the page kept grabbing pieces): a piece only moves after a short press and hold
   // (HOLD ms, a little glow + buzz says it's picked up); a swipe that starts on a piece just scrolls. The grips move at once.
-  const HOLD = 220;
-  svg.addEventListener('touchstart', (e) => { if (editing() && e.target.closest('[data-grip]')) e.preventDefault(); }, { passive: false });
+  const HOLD = 180;
+  // A picked piece (green dotted line) moves at once (owner, Dec 2026: the hold made pieces hard to grab): a touch anywhere inside
+  // its box grabs it, no hold, and the page doesn't scroll. Not picked = the hold as before, so a swipe still scrolls.
+  const selEl = () => !sel ? null : svg.querySelector(sel.uid ? `g[data-uid="${CSS.escape(sel.uid)}"]` : sel.sid ? `[data-sid="${CSS.escape(sel.sid)}"]` : sel.side != null ? `[data-side="${sel.side}"]` : sel.sw ? '[data-sw]' : sel.rail ? '[data-rail]' : null);
+  const inSel = (cx, cy) => { if (!sel || !editing()) return false; const b = boxOf(sel); if (!b) return false; const P = pt({ clientX: cx, clientY: cy }), pad = 8 / (svg.getScreenCTM()?.a || 1); return P.x >= b.x - pad && P.x <= b.x + b.w + pad && P.y >= b.y - pad && P.y <= b.y + b.h + pad; };
+  svg.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (editing() && (e.target.closest('[data-grip]') || (t && e.touches.length === 1 && inSel(t.clientX, t.clientY)))) e.preventDefault(); }, { passive: false });
   svg.addEventListener('touchmove', (e) => { if (drag || down?.held) e.preventDefault(); }, { passive: false });
   let down = null;
   const unhold = () => { if (!down) return; clearTimeout(down.t); down.g?.classList.remove('sk-held'); };
@@ -1220,16 +1246,18 @@ function wire() {
       e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
       drag = { kind: 'grip', sid: sh.sid, side: gr.dataset.grip, x0: sh.x, x1: sh.x + SW(sh), before: JSON.stringify(S) }; svg.classList.add('dragging'); down = null; return;
     }
-    const g = editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail]') : null;
+    const pick = e.pointerType === 'touch' && inSel(e.clientX, e.clientY) ? selEl() : null;
+    const g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail]') : null);
     unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
-    if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
+    if (pick) { down.held = true; try { svg.setPointerCapture(e.pointerId); } catch {} }
+    else if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
     else if (g) { try { svg.setPointerCapture(e.pointerId); } catch {} }
   });
   svg.addEventListener('pointermove', (e) => {
     if (drag) { aim(e); return; }
     if (!down || !down.g || e.pointerId !== down.id) return;
     const far = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-    if (down.touch && !down.held) { if (far > 8) { unhold(); down = null; } return; }   // moved before the hold: a scroll
+    if (down.touch && !down.held) { if (far > 10) { unhold(); down = null; } return; }   // moved before the hold: a scroll
     if (far < 5) return;
     unhold();
     const P = pt({ clientX: down.x, clientY: down.y }), before = JSON.stringify(S);

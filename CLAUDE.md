@@ -756,6 +756,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   drawn spot; `room.rail` = how far. back.svg groups `rail` (rail + its lines) move, `panels` (wainscot panels) shrink from the top about
   their bottom, rect `wsc` (wainscot fill) starts lower; the side walls (frames, switch) run down to it (`wallsAt`); moving it up stops where
   a frame or the switch would be covered (`railTo`); tap > Back to its spot.
+  Side-wall pieces are drawn INSIDE the room drawing, right after the walls (before back.svg part `m`, kit case.sideWallsAt), so the side
+  shelves' shadows + glow and the cabinets fall over them; a shadow (kit case.sideShade [top y, bottom y, alphas], default 440-640,
+  .6 -> .25) is laid over them only (mask of #sk-sidew). The room parts drawn after them take no taps.
+  Touch moving (owner, Dec 2026: pieces were hard to grab): a picked piece (green dotted box) moves at once when touched anywhere inside
+  its box, no hold, the page doesn't scroll (`inSel`/`selEl`); a moved piece stays picked on touch (`land` re-selects). Unpicked pieces
+  still need the short hold (HOLD 180 ms), so a swipe scrolls.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
