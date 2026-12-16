@@ -857,7 +857,7 @@ function render() {
   // (a piece hanging over a background shelf's edge is drawn in front of what stands on it)
   placed.sort((a, b) => (a.it.kind === 'hang') - (b.it.kind === 'hang') || (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
-    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : it.lean ? L.wall : L.item;   // `lean` = a shelf piece that rests against the wall (foam finger): under the shelf shadows + lights like the wall pieces
+    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : it.lean || p.deep ? L.wall : L.item;   // `lean` = a shelf piece that rests against the wall (foam finger), `p.deep` = one pushed Back twice: under the shelf shadows + lights like the wall pieces
     const g = el('g', { 'data-uid': p.uid });
     const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
     if (it.shadow && it.kind === 'hang') {
@@ -1006,6 +1006,18 @@ function front(p) {
 function restack(id, dir) {
   const p = S.items.find((o) => o.uid === id); if (!p) return;
   const k = ITEM[p.id].kind, d = deps(S, id), zs = S.items.filter((o) => o !== p && !d.includes(o.uid) && ITEM[o.id].kind === k).map((o) => o.z || 0);
+  // one more step back (owner, Dec 2026): a shelf piece already behind everything goes under the shelf shadows + lights (`deep`,
+  // drawn with the wall pieces, like the foam finger); Forward brings it out from under them first. What stands on it comes along.
+  const deepOK = k === 'shelf' && !ITEM[p.id].lean && !placeOf(S, p)?.f?.bg;
+  if (deepOK && dir < 0 && !p.deep && (p.z || 0) < 0 && (p.z || 0) < Math.min(...zs)) {
+    commit(() => { S.items.forEach((o) => { if (o.uid === id || d.includes(o.uid)) o.deep = true; }); });
+    return say('Behind the shelf shadow', 1200);
+  }
+  if (dir < 0 && p.deep) return say('Already all the way back', 1200);
+  if (dir > 0 && p.deep) {
+    commit(() => { S.items.forEach((o) => { if (o.uid === id || d.includes(o.uid)) delete o.deep; }); });
+    return say('Out of the shadow', 1200);
+  }
   const z = dir > 0 ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
   commit(() => { S.items.forEach((o) => { if (o.uid === id || d.includes(o.uid)) o.z = z; }); });
   say(dir > 0 ? 'Moved to the front' : 'Moved to the back', 1200);
