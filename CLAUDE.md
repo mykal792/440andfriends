@@ -779,6 +779,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Touch moving (owner, Dec 2026: pieces were hard to grab): a picked piece (green dotted box) moves at once when touched anywhere inside
   its box, no hold, the page doesn't scroll (`inSel`/`selEl`); a moved piece stays picked on touch (`land` re-selects). Unpicked pieces
   still need the short hold (HOLD 180 ms), so a swipe scrolls.
+  Fridge (owner, Dec 2026): in Edit (room view) tap a lower side cabinet > "Put in a fridge" (either side or both; `room.fridge[L|R] = {sh}`;
+  fridge menu: Open/Close door, Add a shelf, Back to the cabinet). Art = 440-data shelf-kit/fridge/fridge-l|r.svg (cut from the owner's
+  open + closed files; groups back, glow, s1, s2, drinks (empty, for the drinks library to come), l0-off/on, top, closed, open, shadow),
+  placed by kit case.fridge, swapped for back.svg's `cabL` / `cabR`; tucks behind the tower; its top is the counter spot (pieces stand on it).
+  A tap on the door swings it (closed door folds on its hinge, open one swings out, `frDoor`), lights flicker on when it opens (off
+  by default, all off when it shuts), a tap on a light flips it (glow follows how many are on). The bottom shelf is fixed; the top and
+  middle shelves (each with its light) drag up / down in Edit with the door open, or come out (tap > Remove shelf). Lights / door state
+  aren't saved. Drinks: later, on the fridge shelves, any number of the same can.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

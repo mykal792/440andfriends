@@ -50,6 +50,11 @@ const EMBED = root.dataset.embed === '1';
 const Q = new URLSearchParams(location.search);
 let ME = null, SRV = null, PUBJ = null, saveT = 0, saving = null;
 const ITEM = {};
+// mini fridges (kit case.fridge): the layout keeps room.fridge[side] = { sh: [top, middle] } (shelf tops in the fridge art's
+// units, null = taken out); the door and the inside lights are just for fun, never saved (closed + off on every open)
+let FR = null;
+const FG = {}, CABB = {}, FS = { L: { open: false, lit: [0, 0, 0] }, R: { open: false, lit: [0, 0, 0] } };
+const SIDES = ['L', 'R'];
 const el = (tag, at = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const k in at) if (at[k] != null) e.setAttribute(k, at[k]); kids.forEach((c) => e.appendChild(c)); return e; };
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -106,6 +111,19 @@ async function load() {
   // blend group, so his multiply gradients (cabinet panes, the shading beside the tower) had nothing under them to darken.
   const flat = (doc, p) => { const v = (doc.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); if (v.length !== 4 || [p.x, p.y, p.w, p.h].some((n, i) => Math.abs(n - v[i]) > 0.01)) return [nest(doc, p)]; return [...doc.childNodes].map((n) => document.importNode(n, true)); };
   svg.appendChild(L.back = el('g', {}, flat(inline.back, kit.case.back)));
+  // the mini fridges (owner, Dec 2026): either lower cabinet can be swapped for one, drawn in the room right where that
+  // cabinet is (so it tucks behind the tower the same way); the cabinet is hidden while the fridge is in
+  FR = kit.case.fridge || null;
+  if (FR) await Promise.all(['L', 'R'].map(async (sd) => {
+    const f = FR[sd]; if (!f) return;
+    const t = await fetch(KIT + f.file).then((r) => (r.ok ? r.text() : null)).catch(() => null); if (!t) return;
+    const doc = dp.parseFromString(prefix(t, 'fr' + sd), 'image/svg+xml').documentElement;
+    const g = el('g', { class: 'sk-fr', transform: `translate(${f.x} ${f.y})`, style: 'display:none' });
+    [...doc.childNodes].forEach((n) => { const m = document.importNode(n, true); if (m.localName === 'defs') [...m.childNodes].forEach((d) => defs.appendChild(d)); else if (m.nodeType === 1) g.appendChild(m); });
+    const cab = L.back.querySelector('#sk-back-' + CSS.escape(f.cab));
+    if (cab) cab.after(g); else L.back.appendChild(g);
+    FG[sd] = g;
+  }));
   // background pieces (side shelves, behind the cabinet glass): darker, and the glass + door frames go over them
   BGS().forEach((b) => { if (b.clip) defs.appendChild(el('clipPath', { id: 'sk-clip-' + b.id }, [el('rect', { x: b.clip[0], y: b.clip[1], width: b.clip[2], height: b.clip[3] })])); });
   // background spots get a shadow over the pieces (`shade` = [dark x, light x, dark alpha, light alpha]): a gradient laid over the pieces
@@ -587,7 +605,85 @@ const BASE = () => ({ id: 'base', y: IN.bottom + 0.5, x0: IN.x0, x1: IN.x1, ref:
 const SS = () => kit.case.sideShelves || [];
 const sideDy = (i) => +(S?.room?.side?.[i] || 0);
 const sideOf = (id) => SS().findIndex((o) => o.bg === id);
-const BGS = () => (kit.case.bg || []).map((b) => { const i = sideOf(b.id), dy = i < 0 ? 0 : sideDy(i); return dy ? { ...b, y: b.y + dy, ceil: Math.max(b.ceil + dy, SS()[i].cabBottom ?? -1e9) } : b; });
+const BGS = () => (kit.case.bg || []).map((b) => { const fs = SIDES.find((sd) => FR?.[sd]?.bg === b.id && frOn(sd)); if (fs) b = { ...b, ...FR[fs].spot };   // a fridge's top is higher than the cabinet's
+  const i = sideOf(b.id), dy = i < 0 ? 0 : sideDy(i); return dy ? { ...b, y: b.y + dy, ceil: Math.max(b.ceil + dy, SS()[i].cabBottom ?? -1e9) } : b; });
+const frOn = (sd) => !!(FR?.[sd] && FG[sd] && S?.room?.fridge?.[sd]);
+const frSh = (sd) => { const v = S?.room?.fridge?.[sd]?.sh; return Array.isArray(v) && v.length === 2 ? v : FR.shelves.slice(); };
+// a fridge's boxes on the case: its whole body (+ the open door), each inside light, each shelf (the tower covers the part behind it)
+function frBox(sd) {
+  const f = FR[sd], o = FS[sd].open, h = f.hit, d = f.door;
+  let x0 = f.x + (o ? Math.min(h[0], d[0]) : h[0]), x1 = f.x + (o ? Math.max(h[2], d[2]) : h[2]);
+  if (f.max != null) x1 = Math.min(x1, f.max); if (f.min != null) x0 = Math.max(x0, f.min);
+  return { x: x0, y: f.y + h[1], w: x1 - x0, h: (o ? Math.max(h[3], d[3]) : h[3]) - h[1] };
+}
+const frLight = (sd, i) => { const f = FR[sd], sh = frSh(sd), y = i ? sh[i - 1] : null; if (i && y == null) return null; return { x: f.x + f.lx - 3, y: f.y + (i ? y + FR.ldy : FR.l0) - 3, w: FR.lw + 6, h: FR.lh + 6 }; };
+const frShelf = (sd, i) => { const f = FR[sd], y = frSh(sd)[i]; return y == null ? null : { x: f.x + f.sx[0], y: f.y + y, w: f.sx[1] - f.sx[0], h: FR.sh }; };
+// where a fridge shelf may go: under the top light / the shelf above, over the shelf below / the fixed bottom one
+function frRange(sd, i) { const sh = frSh(sd), g = FR.gap; const lo = i === 1 && sh[0] != null ? sh[0] + g : FR.ceil, hi = i === 0 && sh[1] != null ? sh[1] - g : FR.floor - g; return [lo, hi]; }
+function cabBox(sd) {
+  if (!CABB[sd]) { const c = L.back?.querySelector('#sk-back-' + CSS.escape(FR[sd].cab)); try { const b = c.getBBox(); if (b.width) CABB[sd] = { x: b.x, y: b.y, w: b.width, h: b.height }; } catch {} }
+  const b = CABB[sd]; if (!b) return null; const f = FR[sd];
+  // only the cabinet body (its shading runs far past it), never behind the tower
+  const s = kit.case.bg.find((g) => g.id === f.bg); let x0 = s ? s.x0 - 6 : b.x, x1 = s ? s.x1 + 6 : b.x + b.w;
+  if (f.max != null) x1 = Math.min(x1, f.max); if (f.min != null) x0 = Math.max(x0, f.min);
+  return { x: x0, y: s ? s.y : b.y, w: x1 - x0, h: (s ? 210 : b.h) };
+}
+// show the fridge (or the cabinet), its shelves where he put them, its lights, its door
+function frPaint(sd) {
+  const g = FG[sd]; if (!g) return; const on = frOn(sd), f = FR[sd];
+  g.style.display = on ? '' : 'none';
+  const cab = L.back.querySelector('#sk-back-' + CSS.escape(f.cab)); if (cab) cab.style.display = on ? 'none' : '';
+  if (!on) { FS[sd].open = false; FS[sd].lit = [0, 0, 0]; return; }
+  const q = (id) => g.querySelector('#sk-fr' + sd + '-' + id), st = FS[sd], sh = frSh(sd);
+  [0, 1].forEach((i) => { const e = q('s' + (i + 1)); if (!e) return; const y = sh[i]; e.style.display = y == null ? 'none' : ''; if (y != null) e.setAttribute('transform', `translate(0 ${(y - FR.shelves[i]).toFixed(2)})`); });
+  let n = 0, all = 0;
+  [['l0-off', 'l0-on'], ['s1-off', 's1-on'], ['s2-off', 's2-on']].forEach(([a, b], i) => { const lt = !!st.lit[i], A = q(a), B = q(b); if (A) A.style.display = lt ? 'none' : ''; if (B) B.style.display = lt ? '' : 'none'; if (!i || sh[i - 1] != null) { all++; if (lt) n++; } });
+  const gl = q('glow'); if (gl) gl.style.opacity = String(all ? n / all : 0);   // the inside brightens with every light that's on
+  if (!st.anim) { const c = q('closed'), o = q('open'); if (c) c.style.display = st.open ? 'none' : ''; if (o) o.style.display = st.open ? '' : 'none'; }
+}
+// the door swings: the closed door folds in on its hinge, then the open one swings out (and back). Opening = the inside
+// lights flicker on (owner); closing = they go off.
+function frDoor(sd, open) {
+  const st = FS[sd]; if (!frOn(sd) || (st.open === open && !st.anim)) return;
+  st.open = open; const g = FG[sd], f = FR[sd], c = g.querySelector(`#sk-fr${sd}-closed`), o = g.querySelector(`#sk-fr${sd}-open`);
+  const tf = (e) => (e.dataset.tf ??= e.getAttribute('transform') || '');
+  const set = (e, h, k) => e.setAttribute('transform', `translate(${h} 0) scale(${Math.max(k, 0.002).toFixed(3)} 1) translate(${-h} 0) ${tf(e)}`);
+  const [a, ha, b, hb] = open ? [c, f.hinge.closed, o, f.hinge.open] : [o, f.hinge.open, c, f.hinge.closed];
+  const T1 = open ? 150 : 210, T2 = open ? 230 : 150, t0 = performance.now(), tok = (st.tok = (st.tok || 0) + 1);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  st.anim = 1;
+  if (!open) st.lit = [0, 0, 0];
+  frPaint(sd); a.style.display = ''; b.style.display = 'none';
+  const ease = (t) => t * t, out = (t) => 1 - (1 - t) * (1 - t);
+  const step = (now) => {
+    if (st.tok !== tok) return;
+    const t = now - t0;
+    if (reduce || t >= T1 + T2) { a.setAttribute('transform', tf(a)); b.setAttribute('transform', tf(b)); a.style.display = 'none'; b.style.display = ''; st.anim = 0; if (!open) { doorThud(); } else frFlicker(sd); render(); return; }
+    if (t < T1) set(a, ha, 1 - ease(t / T1)); else { a.style.display = 'none'; b.style.display = ''; set(b, hb, out((t - T1) / T2)); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  if (open) doorPop();
+}
+// the inside lights catch one after another, a little out of step, then stay on
+function frFlicker(sd) {
+  const st = FS[sd], tok = st.tok, seq = [[0, 1], [70, 0], [120, 1], [190, 0], [260, 1]];
+  [0, 1, 2].forEach((i) => { const d = 60 + i * 120 + Math.random() * 50; seq.forEach(([t, v]) => setTimeout(() => { if (st.tok !== tok || !st.open) return; st.lit[i] = v; frPaint(sd); }, d + t)); });
+  setTimeout(() => buzz(), 120);
+}
+function frLightTap(sd, i) { const st = FS[sd]; st.lit[i] = st.lit[i] ? 0 : 1; frPaint(sd); pop2(st.lit[i] ? 1 : 0); }
+// door sounds (Web Audio, quiet): a soft seal pop opening, a dull thump shutting
+function doorPop() { try { if (!AC) acWake(); if (!AC) return; const t0 = AC.currentTime, n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * 0.08, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); n.buffer = b; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const g = AC.createGain(); g.gain.value = 0.25; n.connect(f); f.connect(g); g.connect(AC.destination); n.start(t0); } catch {} }
+function doorThud() { try { if (!AC) acWake(); if (!AC) return; const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.12); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.18); } catch {} }
+// fridge shelf moves: a shelf can only go where it fits between its neighbours
+function frShelfTo(sd, i, y) { const r = roomOf(); const sh = frSh(sd).slice(); const [lo, hi] = frRange(sd, i); sh[i] = +clamp(y, lo, hi).toFixed(2); r.fridge[sd].sh = sh; }
+function frAddShelf(sd) {
+  const sh = frSh(sd).slice(), i = sh.findIndex((v) => v == null); if (i < 0) return false;
+  sh[i] = FR.shelves[i]; roomOf().fridge[sd].sh = sh;
+  const [lo, hi] = frRange(sd, i); if (lo > hi) { sh[i] = null; roomOf().fridge[sd].sh = sh; return false; }
+  frShelfTo(sd, i, (FR.shelves[i] >= lo && FR.shelves[i] <= hi) ? FR.shelves[i] : (lo + hi) / 2); return true;
+}
+
 const swAt = () => { const k = kit.case.switch; if (!k) return null; const v = S?.room?.sw; return v === false ? null : v ? { ...k, x: v.x, y: v.y } : k; };
 // Side walls (owner, Dec 2026): wall pieces (frames, pictures) also hang on the room's two side walls, between the upper
 // cabinets and the chair rail (kit case.sideWalls, else the switch's walls), never over a side shelf. Room view only to put
@@ -876,6 +972,15 @@ function render() {
     if (swE) { const at = sw0 || { ...swK, ...(S?.room?.swWas || {}) }; L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-sw': '1', x: at.x - 4, y: at.y - 4, width: at.w + 8, height: at.h + 8 })); }
     if (rk) rk.grab.forEach(([a, c]) => L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-rail': '1', x: a, y: rk.y - 3 + railDy(), width: c - a, height: rk.h + 6 })));
   }
+  // fridges: tap = open / shut the door (Edit: pick it); open: tap a light; Edit + open: drag a shelf. Edit in the room view: tap a cabinet to swap it
+  if (FR) SIDES.forEach((sd) => {
+    frPaint(sd);
+    if (!frOn(sd)) { if (FG[sd] && editing() && room()) { const b = cabBox(sd); if (b) L.lit.appendChild(el('rect', { class: 'sk-lit', 'data-cab': sd, x: b.x, y: b.y, width: b.w, height: b.h })); } return; }
+    const b = frBox(sd); L.lit.appendChild(el('rect', { class: 'sk-lit', 'data-fridge': sd, x: b.x, y: b.y, width: b.w, height: b.h }));
+    if (!FS[sd].open) return;
+    if (editing()) [0, 1].forEach((i) => { const k = frShelf(sd, i); if (k) L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-fshelf': sd + i, x: k.x, y: k.y - 5, width: k.w, height: k.h + 6 })); });
+    [0, 1, 2].forEach((i) => { const k = frLight(sd, i); if (k) L.lit.appendChild(el('rect', { class: 'sk-lit', 'data-flight': sd + i, x: k.x, y: k.y + 1, width: k.w, height: k.h - 1, rx: 3 })); });
+  });
   S.shelves.forEach((s) => drawShelf(s, L));
   const placed = S.items.map((p) => ({ p, q: placeOf(S, p), it: ITEM[p.id] })).filter((r) => r.q);
   // draw order: Forward/Back (z) first, then shelf by shelf, things stacked on top after what they stand on
@@ -906,6 +1011,9 @@ function render() {
   svg.classList.toggle('sk-out', !lightIds(S).some(lit));
 }
 function boxOf(target) {
+  if (target.fridge) return frOn(target.fridge) ? frBox(target.fridge) : null;
+  if (target.cab) return frOn(target.cab) ? null : cabBox(target.cab);
+  if (target.fsh) { const sd = target.fsh[0], i = +target.fsh[1]; return frOn(sd) && FS[sd].open ? frShelf(sd, i) : null; }
   if (target.side != null) { const b = BGS().find((g) => g.id === SS()[target.side]?.bg); return b && { x: b.x0 - 4, y: b.y - 1, w: b.x1 - b.x0 + 8, h: 11 }; }
   if (target.rail) { const k = RAIL(), g = k.grab[0]; return { x: g[0], y: k.y + railDy(), w: g[1] - g[0], h: k.h }; }
   if (target.sw) { const k = kit.case.switch, a = swAt() || { ...k, ...(S?.room?.swWas || {}) }; return { x: a.x, y: a.y, w: a.w, h: a.h }; }
@@ -930,7 +1038,21 @@ function drawSel() {
   pop.style.top = Math.max(py, 48) + 'px';
   pop.replaceChildren();
   const btn = (t, f) => { const x = document.createElement('button'); x.textContent = t; x.onclick = f; pop.appendChild(x); };
-  if (sel.side != null) {
+  if (sel.cab) {
+    const sd = sel.cab;
+    btn('Put in a fridge', () => { commit(() => { const r = roomOf(); r.fridge ??= {}; r.fridge[sd] = { sh: FR.shelves.slice() }; backMsg(settle(S)); }); select({ fridge: sd }); });
+  }
+  else if (sel.fridge) {
+    const sd = sel.fridge, st = FS[sd];
+    btn(st.open ? 'Close door' : 'Open door', () => { frDoor(sd, !st.open); if (st.open) say('Drag a shelf up or down', 2200); setTimeout(render, 420); });
+    if (frSh(sd).some((v) => v == null)) btn('Add a shelf', () => commit(() => { if (!frAddShelf(sd)) say('No room for another shelf', 1800); }));
+    btn('Back to the cabinet', () => { commit(() => { const r = roomOf(); delete r.fridge[sd]; if (!Object.keys(r.fridge).length) delete r.fridge; FS[sd].open = false; backMsg(settle(S)); }); select(null); });
+  }
+  else if (sel.fsh) {
+    const sd = sel.fsh[0], i = +sel.fsh[1];
+    btn('Remove shelf', () => { commit(() => { const sh = frSh(sd).slice(); sh[i] = null; roomOf().fridge[sd].sh = sh; }); select(null); });
+  }
+  else if (sel.side != null) {
     const i = sel.side;
     if (sideDy(i)) btn('Back to its spot', () => commit(() => { if (!sideTo(i, 0, okNow())) say("Something on it wouldn't fit there", 1800); }));
   }
@@ -1127,6 +1249,11 @@ function aim(e) {
     sideTo(d.i, got, d.keep); if (got !== cur) { d.moved = true; render(); }
     return;
   }
+  if (d.kind === 'fshelf') {                        // a fridge shelf: up / down between its neighbours
+    const f = FR[d.sd], cur = frSh(d.sd)[d.i]; frShelfTo(d.sd, d.i, snap(P.y - d.oy - f.y));
+    if (frSh(d.sd)[d.i] !== cur) { d.moved = true; render(); }
+    return;
+  }
   if (d.kind === 'rail') {                          // the chair rail: down / back up only, stops where a frame or the switch is in the way
     const cur = railDy(), want = clamp(snap(P.y - d.oy) - RAIL().y, 0, RAIL().max);
     let got = cur; const n = Math.max(1, Math.ceil(Math.abs(want - cur) / R.step));
@@ -1185,13 +1312,13 @@ function grip(d, P) {
 function land(e) {
   const d = drag; land0(e);
   if (e.pointerType !== 'touch' || !d) return;
-  const t = d.kind === 'side' ? { side: d.i } : d.kind === 'rail' ? { rail: 1 } : d.kind === 'sw' ? (swAt() ? { sw: 1 } : null)
+  const t = d.kind === 'fshelf' ? { fsh: d.sd + d.i } : d.kind === 'side' ? { side: d.i } : d.kind === 'rail' ? { rail: 1 } : d.kind === 'sw' ? (swAt() ? { sw: 1 } : null)
     : d.uid && S.items.some((o) => o.uid === d.uid) ? { uid: d.uid } : d.sid && S.shelves.some((o) => o.sid === d.sid) ? { sid: d.sid } : null;
   if (t) select(t);
 }
 function land0(e) {
   const d = drag, toBin = overBin(e); drag = null; liftOff(); svg.classList.remove('dragging'); bin.hidden = true; bin.classList.remove('hot'); L.ui.replaceChildren();
-  if (d.kind === 'side' || d.kind === 'sw' || d.kind === 'rail') {
+  if (d.kind === 'side' || d.kind === 'sw' || d.kind === 'rail' || d.kind === 'fshelf') {
     if (d.kind === 'sw' && toBin) { S = JSON.parse(d.before); commit(() => { const r = roomOf(), a = swAt(); if (a) r.swWas = { x: a.x, y: a.y }; r.sw = false; }); pop2(); return; }
     if (d.moved) { hist.push(d.before); save(); pop2(); if ($('skUndo')) $('skUndo').disabled = false; }
     render(); return;
@@ -1247,7 +1374,7 @@ function startDrag(d, e, capEl) {
   drag = d; edge = null; select(null); armed = null; say('');
   svg.classList.add('dragging');
   if (d.uid || d.sid || d.kind === 'sw') bin.hidden = false;
-  else if (d.kind !== 'side' && d.kind !== 'rail') liftOn(d);
+  else if (d.kind !== 'side' && d.kind !== 'rail' && d.kind !== 'fshelf') liftOn(d);
   try { capEl.setPointerCapture(e.pointerId); } catch {}
   aim(e);
 }
@@ -1293,7 +1420,7 @@ function wire() {
   const HOLD = 180;
   // A picked piece (green dotted line) moves at once (owner, Dec 2026: the hold made pieces hard to grab): a touch anywhere inside
   // its box grabs it, no hold, and the page doesn't scroll. Not picked = the hold as before, so a swipe still scrolls.
-  const selEl = () => !sel ? null : svg.querySelector(sel.uid ? `g[data-uid="${CSS.escape(sel.uid)}"]` : sel.sid ? `[data-sid="${CSS.escape(sel.sid)}"]` : sel.side != null ? `[data-side="${sel.side}"]` : sel.sw ? '[data-sw]' : sel.rail ? '[data-rail]' : null);
+  const selEl = () => !sel ? null : svg.querySelector(sel.uid ? `g[data-uid="${CSS.escape(sel.uid)}"]` : sel.sid ? `[data-sid="${CSS.escape(sel.sid)}"]` : sel.side != null ? `[data-side="${sel.side}"]` : sel.sw ? '[data-sw]' : sel.rail ? '[data-rail]' : sel.fsh ? `[data-fshelf="${sel.fsh}"]` : null);
   const inSel = (cx, cy) => { if (!sel || !editing()) return false; const b = boxOf(sel); if (!b) return false; const P = pt({ clientX: cx, clientY: cy }), pad = 8 / (svg.getScreenCTM()?.a || 1); return P.x >= b.x - pad && P.x <= b.x + b.w + pad && P.y >= b.y - pad && P.y <= b.y + b.h + pad; };
   svg.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (editing() && (e.target.closest('[data-grip]') || (t && e.touches.length === 1 && inSel(t.clientX, t.clientY)))) e.preventDefault(); }, { passive: false });
   svg.addEventListener('touchmove', (e) => { if (drag || down?.held) e.preventDefault(); }, { passive: false });
@@ -1307,7 +1434,7 @@ function wire() {
       drag = { kind: 'grip', sid: sh.sid, side: gr.dataset.grip, x0: sh.x, x1: sh.x + SW(sh), before: JSON.stringify(S) }; svg.classList.add('dragging'); down = null; return;
     }
     const pick = e.pointerType === 'touch' && inSel(e.clientX, e.clientY) ? selEl() : null;
-    const g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail]') : null);
+    const g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail],[data-fshelf],[data-fridge],[data-cab]') : null);
     unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
     if (pick) { down.held = true; try { svg.setPointerCapture(e.pointerId); } catch {} }
     else if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
@@ -1319,9 +1446,13 @@ function wire() {
     const far = Math.hypot(e.clientX - down.x, e.clientY - down.y);
     if (down.touch && !down.held) { if (far > 10) { unhold(); down = null; } return; }   // moved before the hold: a scroll
     if (far < 5) return;
+    if (down.g.dataset.fridge || down.g.dataset.cab) { if (far > 10) { unhold(); down = null; } return; }   // fridge / cabinet: taps only
     unhold();
     const P = pt({ clientX: down.x, clientY: down.y }), before = JSON.stringify(S);
-    if (down.g.dataset.side != null) {
+    if (down.g.dataset.fshelf) {
+      const sd = down.g.dataset.fshelf[0], i = +down.g.dataset.fshelf[1];
+      startDrag({ kind: 'fshelf', sd, i, oy: P.y - FR[sd].y - frSh(sd)[i], before }, e, svg);
+    } else if (down.g.dataset.side != null) {
       const i = +down.g.dataset.side, b = BGS().find((g) => g.id === SS()[i].bg);
       startDrag({ kind: 'side', i, oy: P.y - b.y, before }, e, svg);
     } else if (down.g.dataset.rail) {
@@ -1342,6 +1473,9 @@ function wire() {
   svg.addEventListener('pointerup', (e) => {
     if (drag) { land(e); unhold(); down = null; return; }
     if (!down) return; unhold(); const g = down.g; down = null;
+    if (g && g.dataset.fridge) { select({ fridge: g.dataset.fridge }); return; }
+    if (g && g.dataset.cab) { select({ cab: g.dataset.cab }); say('Swap it for a fridge', 2000); return; }
+    if (g && g.dataset.fshelf) { select({ fsh: g.dataset.fshelf }); say('Drag it up or down', 2000); return; }
     if (g) { select(g.dataset.side != null ? { side: +g.dataset.side } : g.dataset.rail ? { rail: 1 } : g.dataset.sw ? { sw: 1 } : g.dataset.uid ? { uid: g.dataset.uid } : { sid: g.dataset.sid }); if (g.dataset.side != null) say('Drag it up or down', 2000); else if (g.dataset.sw) say('Drag it anywhere on the wall', 2000); else if (g.dataset.rail) say('Drag it down to make room on the wall', 2200); const sh = g.dataset.sid && S.shelves.find((o) => o.sid === g.dataset.sid); if (sh && STRETCH(sh)) say('Drag an end to make it longer or shorter', 2400); return; }
     if (armed) {
       const P = pt(e);
@@ -1349,6 +1483,8 @@ function wire() {
       else { const it = ITEM[armed.key]; const q = itemAt({ uid: 'new', id: armed.key }, P.x - it.w / 2, it.kind === 'hang' ? P.y - 4 : it.kind === 'wall' ? P.y - it.h / 2 : P.y - it.h + (it.base || 0)); if (q) { const nw = { ...q, uid: uid() }; armed = null; commit(() => { S.items.push(nw); front(nw); }); say(''); pop2(); askYear(nw); } else say("That doesn't fit there", 1600); }
       return;
     }
+    const fl = e.target.closest('[data-flight]'); if (fl) { frLightTap(fl.dataset.flight[0], +fl.dataset.flight[1]); return; }
+    const fd = e.target.closest('[data-fridge]'); if (fd) { select(null); frDoor(fd.dataset.fridge, !FS[fd.dataset.fridge].open); return; }
     const lt = e.target.closest('[data-light]'); if (lt) { select(null); if (lt.dataset.light === 'all') flipAll(); else flipLight(lt.dataset.light); return; }
     select(null);
   });
