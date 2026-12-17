@@ -23,7 +23,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <div class="sk-ctl">
         <div class="sk-ctl1">
           <label class="sk-who" id="skWhoL" hidden><span class="sk-d">Shelf of</span><select id="skWho" aria-label="Shelf of"></select></label>
-          <button class="sk-btn ghost sk-d" id="skWin" hidden>Test a win</button>
           <button class="sk-sw" id="skLights" role="switch" aria-checked="true"><span class="sk-sw-t"><i></i></span><span class="sk-d">Lights</span></button>
         </div>
         <div class="sk-acts">
@@ -42,7 +41,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div class="sk-hint" id="skHint" hidden></div>
       </div>
       <aside class="sk-tray" id="skTray">
-        <div class="sk-th" id="skHead" hidden><button class="sk-back" type="button" id="skBack">Categories</button><b class="sk-tt" id="skTT"></b><span class="sk-tn" id="skTN"></span></div>
+        <div class="sk-th" id="skHead" hidden><button class="sk-cback" type="button" id="skCatBack">Categories</button><b class="sk-tt" id="skTT"></b><span class="sk-tn" id="skTN"></span></div>
         <div class="sk-cats" id="skCats"></div>
         <div class="sk-tiles" id="skTiles" hidden></div>
         <div class="sk-bin" id="skBin" hidden><span class="sk-d">Drop here to put it away</span></div>

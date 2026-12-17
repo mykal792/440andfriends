@@ -25,7 +25,7 @@
 //   Earned!  a win he hasn't seen yet (not in seen list) pops up one at a time: the piece zooms in over turning rays, a line
 //            ("Congratulations on winning the 2025 championship"), Place on shelf (first open spot, top shelf down) or Later
 //            (it waits in the tray). First open of a member marks everything he has as seen. Lab: localStorage
-//            'shelf-lab-seen:<key>' + a "Test a win" button that replays his newest; on profiles the seen list goes on his account.
+//            'shelf-lab-seen:<key>' (the "Test a win" button was taken out, owner Dec 2026); on profiles the seen list goes on his account.
 //   Saving   (migration 064, member_shelves) every change saves a DRAFT on his account (shelf_save, a moment after the last
 //            change) and on this device (localStorage 'shelf-lab:<key>' with its time; the newer of the two opens). Publish
 //            copies it to PUBLISHED = what the profile's SHELF drawer shows. Only the member himself, or the commish, may save.
@@ -251,7 +251,7 @@ async function pickWho() {
   const ask = Q.get('who');
   if (ME.is_commish) {
     who = [ask, localStorage.getItem(LS + '-who'), ME.key].find((k) => k && list.includes(k));
-    const sel = $('skWho'); $('skWhoL').hidden = false; $('skWin').hidden = false;
+    const sel = $('skWho'); $('skWhoL').hidden = false;
     sel.replaceChildren(...list.map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = nameOf(k).toUpperCase(); return o; }));
     sel.value = who;
     sel.onchange = async () => { await flush(); who = sel.value; try { localStorage.setItem(LS + '-who', who); } catch {} whoBits(); load2(); };
@@ -1173,7 +1173,7 @@ function drawTray() {
   if ((tab === 'trophy' || tab === 'medal') && !tiles.children.length) { const n = document.createElement('p'); n.className = 'sk-none'; n.textContent = tab === 'trophy' ? 'No trophies yet. Win one and it shows up here.' : 'No Big Dots yet. Win one and it shows up here.'; tiles.appendChild(n); }
   if (armed && armed.kind === 'shelf') tiles.querySelector(`[data-key="${armed.key}"]`)?.classList.add('armed');
 }
-$('skBack')?.addEventListener('click', () => { home = true; drawTray(); cats.scrollTo(0, 0); });
+$('skCatBack')?.addEventListener('click', () => { home = true; drawTray(); cats.scrollTo(0, 0); });
 
 // ---------- changes ----------
 function commit(f) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); f(); save(); render(); drawTray(); }
@@ -1553,13 +1553,6 @@ function wire() {
   $('skUndo').onclick = () => { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; pop.hidden = true; save(); render(); drawTray(); };
   $('skReset').onclick = () => commit(() => { S = tidy(start()); });
   $('skPub').onclick = async () => { $('skPub').disabled = true; if (await push(true)) say("Published. It's in the drawer now.", 2600); else status(); };
-  // lab only: replay his newest win as if it were new (it comes out of the layout first so Place on shelf has something to do)
-  $('skWin').onclick = () => {
-    const it = MINE.slice().sort((a, b) => yearIn(b) - yearIn(a))[0];
-    if (!it) return say('Nothing won yet for this member', 1800);
-    const p = S.items.find((o) => o.id === it.id); if (p) { const d = deps(S, p.uid); S.items = S.items.filter((o) => o !== p && !d.includes(o.uid)); save(); render(); drawTray(); }
-    earnQ = [it]; showWin();
-  };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && earnEl) earnEl.querySelector('[data-a=later]').click(); });
 }
 
