@@ -220,7 +220,7 @@ export const LINES = (() => {
   return {
     weeks: weeks.map((w) => ({ week: w.week, short: w.short })),
     playoff: PLAYOFF,
-    teams: keys.map((k) => ({ key: k, name: names[k] || k.toUpperCase(), color: color[k], std: std[k], pow: pow[k], score: score[k] })),
+    teams: keys.map((k) => ({ key: k, name: names[k] || k.toUpperCase(), color: color[k], dark: TEAM_COLORS[k] || color[k], std: std[k], pow: pow[k], score: score[k] })),
   };
 })();
 

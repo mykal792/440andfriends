@@ -4,7 +4,8 @@
 // sections is the same everywhere (--section-gap in the layout).
 import Base from '../layouts/Base.astro';
 import Widget from '../components/Widget.astro';
-import { PLAY_JS } from '../lib/power-lines-play.js';
+import { BRIDGE_JS } from '../lib/power-lines-bridge.js';
+import PowerLines from '../components/PowerLines.astro';
 import BonusSection from '../components/BonusSection.astro';
 import WhatsNew from '../components/WhatsNew.astro';
 import AskGods from '../components/AskGods.astro';
@@ -60,7 +61,8 @@ import '../styles/profiles-grid.css';
       go(); setInterval(go, 5 * 60000);
     </script>
     <Widget file="site-player-profiles.html" id="profiles" label="Player profiles" width={980} />
-    <Widget file="standings-and-power-lines.html" id="standings" label="Standings and power lines" width={944} replaceJs={PLAY_JS} />
+    <Widget file="standings-and-power-lines.html" id="standings" label="Standings and power lines" width={944} replaceJs={BRIDGE_JS} />
+    <PowerLines id="power-lines" dark />
     <script is:inline define:vars={{ fullStandings: import.meta.env.BASE_URL.replace(/\/$/, '') + '/standings/' }}>
       // the widget's corner button (Wix's "Archive" link) leads to the full Standings page here
       { const a = document.querySelector('[data-widget="standings"] .archive');
@@ -140,6 +142,9 @@ import '../styles/profiles-grid.css';
 .s4-home-stack>#chopping-block{margin-top:var(--g-squid)}
 .s4-home-stack>#profiles{margin-top:calc(var(--g-prof) - 12px);margin-bottom:-17px}
 .s4-home-stack>#standings{margin-top:var(--g-stand)}
+/* the widget's own lines card gives way to the shared Power Lines (dark), the widget's 14px card gap above it */
+[data-widget=standings] .card.climb{display:none}
+.s4-home-stack>#power-lines{margin-top:14px;width:min(944px,100%);align-self:center;box-sizing:border-box}
 .s4-home-stack>#bonus{margin-top:calc(var(--g-bonus) - 4px)}
 .s4-home-stack>#draftkings{margin-top:var(--g-dk)}
 /* the home page keeps its own top gap (the other pages use --page-top) */
