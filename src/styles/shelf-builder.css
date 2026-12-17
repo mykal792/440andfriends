@@ -263,9 +263,9 @@
 @media (min-width:700px){.sk-tray .sk-cats{flex:1 1 auto;min-height:0}}
 .sk-th{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0 0 12px}
 .sk-th[hidden],.sk-cats[hidden],.sk-tiles[hidden]{display:none}
-.sk-back{justify-self:start;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);height:32px;padding:0 calc(12px - .03em) 0 10px;font:400 10.5px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
-.sk-back::before{content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:2px}
-@media (hover:hover){.sk-back:hover{background:var(--ink);color:#fff}}
+.sk-cback{position:relative;justify-self:start;display:inline-flex;align-items:center;border:0;border-radius:999px;background:var(--soft);color:var(--ink);height:32px;padding:0 calc(25px - .03em) 0 25px;font:400 10.5px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.sk-cback::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:6px;margin-top:-3px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}   /* the arrow sits in the left padding, so the word is dead center */
+@media (hover:hover){.sk-cback:hover{background:var(--ink);color:#fff}}
 .sk-tt{font:400 17px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
 .sk-tn{justify-self:end;font-size:12px;color:var(--mute)}
 .sk-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:auto;padding:2px;align-content:start}

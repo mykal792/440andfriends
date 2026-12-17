@@ -664,7 +664,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
 - `src/pages/shelf-lab.astro` + `src/lib/shelf-builder.js` + `src/styles/shelf-builder.css` — Shelf lab (/shelf-lab/, hidden, not in
   pages.js) = where a member builds his trophy shelf (owner, Dec 2026). Logged out = a log-in card; signed in = your own shelf only
-  (the commish gets the "Shelf of" picker + Test a win; `?who=<key>`, `?edit` opens in Edit; localhost only: `?me=<key>` plays a member).
+  (the commish gets the "Shelf of" picker; `?who=<key>`, `?edit` opens in Edit; localhost only: `?me=<key>` plays a member).
   Saving (migration 064 `member_shelves`, `shelf_load(k)` = published for anyone + draft for him/commish, `shelf_save(k, layout, publish)`
   = him or the commish): every change saves a DRAFT on his account ~1.2 s after the last one (and on the device, localStorage with its
   time; the newer opens), status line under the subtitle; mint Publish = copies it to PUBLISHED (reads "Published" when they match).
@@ -700,7 +700,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   a piece may hang over the edge as long as its middle is on the top (`span()`), so any book stacks on any book, offset.
   Tray menu (owner, Dec 2026: too many bubbles): no tab switch or chips. The tray opens on category tiles (Trophies, Medals, Shelves, Wall,
   then a "Stuff" label and one tile per kit `subs` category; each shows its squarest piece + a count); a tap opens it, with a "Categories"
-  back pill + the name on top (`home`, `openCat`, `catList`). Desktop (1101px+): the tray is 420px, 4 across. Phones: one sideways row.
+  back pill (`#skCatBack.sk-cback`; its arrow sits in the left padding so the word is dead center; NOT #skBack/.sk-back, that is the "‹ Profile" link) + the name on top (`home`, `openCat`, `catList`). Desktop (1101px+): the tray is 420px, 4 across. Phones: one sideways row.
   A fridge piece's layout is cleaned with ITS layout's fridge (`frSpot(sd, i, st)`): checking against the page's old S dropped every
   fridge piece from a published / server-draft shelf.
   Earned only (owner): tabs Trophies (open first) / Stuff / Medals / Wall / Shelves; Trophies + Medals hold only what that member
@@ -743,7 +743,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Two shelves (owner, Dec 2026): the tray offers Large (full) + Small (kit `trayShelves`); a small shelf (any type but full, incl. old short/mid) has a width `s.w`
   (70 to the inside width) set by dragging the round grips on its ends while it's picked (`grip()`; pieces on it keep their wall spot); drawn with the
   kit art nearest its width stretched sideways (`artOf`/`partOf`, shelf symbols preserveAspectRatio none). Pieces that already break the rules (a built
-  flag in a cup) don't block moving/stretching a shelf (`okNow`). Controls (owner: were jumbled on phones): Shelf of + Test a win + Lights on one line,
+  flag in a cup) don't block moving/stretching a shelf (`okNow`). Controls (owner: were jumbled on phones): Shelf of + Lights on one line (Test a win taken out, owner Dec 2026),
   then Edit/Done, Undo, Reset (= back to the original), Publish as one row of equal 36px pills. Sound: the Web Audio context is woken on every tap
   until it runs + a silent blip + audioSession 'playback' (iPad had no sound), rebuilt after the tab was away. View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
