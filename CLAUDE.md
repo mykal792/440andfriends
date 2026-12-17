@@ -812,7 +812,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   face + name + fantasy team name in caps (seasons.json, newest) = the profile link (an s4-pln: "View profile" pill in line with
   the name on a mouse hover, the site's View profile bubble on touch); gold / silver / bronze circles with his 1st / 2nd / 3rd place
   counts (shelf-awards.js, none = no circle); a pencil circle top right on your own shelf (commish: every shelf) -> /shelf-lab/?edit; your card + face get a mint edge.
-  No shelf = "coming soon".
+  No shelf = "coming soon". The phone pan (arrows + dots + swipe) is `src/lib/shelf-pan.js` (`panNav`), shared with the profile SHELF
+  drawer, which on phones (<=640px) opens in the same zoom frame (owner: the same in both).
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
