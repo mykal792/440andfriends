@@ -780,8 +780,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   its box, no hold, the page doesn't scroll (`inSel`/`selEl`); a moved piece stays picked on touch (`land` re-selects). Unpicked pieces
   still need the short hold (HOLD 180 ms), so a swipe scrolls.
   Fridge (owner, Dec 2026): in Edit (room view) tap a lower side cabinet > "Put in a fridge" (either side or both; `room.fridge[L|R] = {sh}`;
-  fridge menu: Open/Close door, Add a shelf, Back to the cabinet). Art = 440-data shelf-kit/fridge/fridge-l|r.svg (cut from the owner's
-  open + closed files; groups back, glow, s1, s2, drinks (empty, for the drinks library to come), l0-off/on, top, closed, open, shadow),
+  fridge menu: Open/Close door, Add a shelf, Back to the cabinet). Art = 440-data shelf-kit/fridge/fridge-l|r.svg (the owner's Updated
+  Fridge file, Dec 2026: left as drawn, right = its mirror; open door from his first file; groups floor (its own floor shade, hides cabXfloor),
+  back, s1x/s2x (each movable shelf's shade + lights, under the glow and posts), glow, base, s1/s2 (shelves), floorshelf, drinks (empty, for the
+  drinks library to come), l0-off/on, top, shadow, leg, closed, open),
   placed by kit case.fridge, swapped for back.svg's `cabL` / `cabR`; tucks behind the tower; its top is the counter spot (pieces stand on it).
   A tap on the door swings it (closed door folds on its hinge, open one swings out, `frDoor`), lights flicker on when it opens (off
   by default, all off when it shuts), a tap on a light flips it (glow follows how many are on). The bottom shelf is fixed; the top and

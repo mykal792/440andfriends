@@ -640,9 +640,11 @@ function frPaint(sd) {
   const g = FG[sd]; if (!g) return; const on = frOn(sd), f = FR[sd];
   g.style.display = on ? '' : 'none';
   const cab = L.back.querySelector('#sk-back-' + CSS.escape(f.cab)); if (cab) cab.style.display = on ? 'none' : '';
+  const cf = L.back.querySelector('#sk-back-' + CSS.escape(f.cab + 'floor')); if (cf) cf.style.display = on && g.querySelector(`#sk-fr${sd}-floor`) ? 'none' : '';   // the fridge file brings its own floor shade
   if (!on) { FS[sd].open = false; FS[sd].lit = [0, 0, 0]; return; }
   const q = (id) => g.querySelector('#sk-fr' + sd + '-' + id), st = FS[sd], sh = frSh(sd);
-  [0, 1].forEach((i) => { const e = q('s' + (i + 1)); if (!e) return; const y = sh[i]; e.style.display = y == null ? 'none' : ''; if (y != null) e.setAttribute('transform', `translate(0 ${(y - FR.shelves[i]).toFixed(2)})`); });
+  // a movable shelf = its shelf (s1) + its shade and light (s1x, drawn under the glow and the side posts in the owner's file)
+  [0, 1].forEach((i) => ['', 'x'].forEach((k) => { const e = q('s' + (i + 1) + k); if (!e) return; const y = sh[i]; e.style.display = y == null ? 'none' : ''; if (y != null) e.setAttribute('transform', `translate(0 ${(y - FR.shelves[i]).toFixed(2)})`); }));
   let n = 0, all = 0;
   [['l0-off', 'l0-on'], ['s1-off', 's1-on'], ['s2-off', 's2-on']].forEach(([a, b], i) => { const lt = !!st.lit[i], A = q(a), B = q(b); if (A) A.style.display = lt ? 'none' : ''; if (B) B.style.display = lt ? '' : 'none'; if (!i || sh[i - 1] != null) { all++; if (lt) n++; } });
   const gl = q('glow'); if (gl) gl.style.opacity = String(all ? n / all : 0);   // the inside brightens with every light that's on
