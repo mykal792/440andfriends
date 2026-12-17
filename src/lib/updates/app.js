@@ -15,6 +15,7 @@ import { initDrag } from './drag.js';
 import { rte, initEditor, closePops, resetEditor, syncTools, uploading, isEmpty } from './editor.js';
 import { pFace, pName } from '../profile-link.js';
 import { mentionsOn, atText } from '../mentions.js';
+import { slotsOf, savePolls as saveSlotPolls } from './inline-polls.js';
 mentionsOn('.cbox .edit');   // @name in a comment bells that member (migration 046)
 
 const root = document.getElementById('upd');
@@ -295,36 +296,10 @@ function framePoll(p, justIdx) {
     <div class="fp-r">${p.opts.map((o, j) => `<span>${j ? fcs(o) : ''}<b>${pct(o)}%</b>${plural(nv(o), 'pick')}${j ? '' : fcs(o)}</span>`).join('')}</div>` : ''}
     <p class="fp-m">${meta.join(' · ')}</p>`;
 }
-// <div data-poll="N" data-poll-q="Question?" data-poll-opts="A|B" [data-poll-members="a|b"]
-//   [data-poll-closes="2026-12-06T13:00:00-05:00"] [data-poll-results="voters|everyone"]>
-function inlineSlots(html) {
-  if (!/data-poll-q/.test(html)) return [];
-  const d = new DOMParser().parseFromString(html, 'text/html');
-  return [...d.querySelectorAll('[data-poll][data-poll-q]')].map((el) => {
-    const opts = (el.dataset.pollOpts || '').split('|').map((x) => x.trim()).filter(Boolean);
-    const mem = (el.dataset.pollMembers || '').split('|').map((x) => x.trim().toLowerCase());
-    const closes = el.dataset.pollCloses && !isNaN(Date.parse(el.dataset.pollCloses)) ? new Date(el.dataset.pollCloses).toISOString() : null;
-    return { n: +el.dataset.poll, question: el.dataset.pollQ.trim(), closes, results: el.dataset.pollResults === 'everyone' ? 'everyone' : 'voters',
-      opts: opts.map((label, i) => ({ label, member_key: LEAGUE.includes(mem[i]) ? mem[i] : null })) };
-  }).filter((x) => Number.isInteger(x.n) && x.question && x.opts.length >= 2);
-}
+const inlineSlots = (html) => slotsOf(html, LEAGUE);
 // Only these polls carry in_update: they stay out of the Polls tab and the home page.
 const inlineReady = async () => !(await sb.from('polls').select('in_update').limit(1)).error;
-async function saveInlinePolls(postId, html) {
-  const slots = inlineSlots(html); if (!slots.length) return 0;
-  const { data: have } = await sb.from('polls').select('position').eq('post_id', postId).eq('in_update', true);
-  const taken = new Set((have || []).map((x) => x.position));
-  let made = 0;
-  for (const s of slots) {
-    if (taken.has(s.n)) continue;
-    const { data, error } = await sb.from('polls').insert({ post_id: postId, position: s.n, question: s.question, results: s.results, show_who: true, closes_at: s.closes, notify: false, in_update: true }).select('id').single();
-    if (error) throw error;
-    const r = await sb.from('poll_options').insert(s.opts.map((o, i) => ({ poll_id: data.id, position: i, label: o.label, member_key: o.member_key })));
-    if (r.error) throw r.error;
-    made++;
-  }
-  return made;
-}
+const saveInlinePolls = (postId, html) => saveSlotPolls(sb, postId, html, LEAGUE);
 // the composer's preview: the pick cards drawn with no votes (tapping does nothing)
 function previewFramePolls(f, html) {
   const slots = inlineSlots(html); if (!slots.length) return 0;
