@@ -698,7 +698,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   shared sk- prefix let an item's gradient paint the back's cabinet glass red.
   A shelf's light can come off: shelf tap menu Remove light / Add light (`s.noLight`; its shadow stays). On another item's flat top
   a piece may hang over the edge as long as its middle is on the top (`span()`), so any book stacks on any book, offset.
-  Stuff tab: a row of category chips (kit `subs`, item `sub`; All first; wraps on desktop, scrolls sideways on iPad/phone).
+  Tray menu (owner, Dec 2026: too many bubbles): no tab switch or chips. The tray opens on category tiles (Trophies, Medals, Shelves, Wall,
+  then a "Stuff" label and one tile per kit `subs` category; each shows its squarest piece + a count); a tap opens it, with a "Categories"
+  back pill + the name on top (`home`, `openCat`, `catList`). Desktop (1101px+): the tray is 420px, 4 across. Phones: one sideways row.
+  A fridge piece's layout is cleaned with ITS layout's fridge (`frSpot(sd, i, st)`): checking against the page's old S dropped every
+  fridge piece from a published / server-draft shelf.
   Earned only (owner): tabs Trophies (open first) / Stuff / Medals / Wall / Shelves; Trophies + Medals hold only what that member
   won, worked out at build in shelf-lab.astro (`data-awards`: past-bank 1st/2nd/3rd + DraftKings wins, medals.json Big Dots). A dated
   kit piece is used when there is one (trophy-gold-2019; a 2024 title = champ-trophy-2024), else the blank (`label`) with the year

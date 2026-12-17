@@ -41,9 +41,9 @@ const LS = 'shelf-lab';
 const lsKey = () => LS + ':' + who;
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
-const stage = $('skStage'), tray = $('skTray'), tiles = $('skTiles'), subs = $('skSubs'), tabs = $('skTabs'), pop = $('skPop'), hint = $('skHint'), bin = $('skBin');
+const stage = $('skStage'), tray = $('skTray'), tiles = $('skTiles'), cats = $('skCats'), head = $('skHead'), pop = $('skPop'), hint = $('skHint'), bin = $('skBin');
 
-let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, drag = null, tab = 'trophy', sub = 'all', who = null, MINE = [];
+let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, drag = null, tab = 'trophy', sub = 'all', home = true, who = null, MINE = [];
 const AW = JSON.parse(root.dataset.awards || '{}');
 const RIVALS = JSON.parse(root.dataset.rivals || '[]');
 const EMBED = root.dataset.embed === '1';
@@ -395,7 +395,7 @@ function showWin() {
   const done = (place) => {
     markSeen(seenId(it));
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
-    if (place) placeWin(it); else if (!onShelf) { tab = it.cat; drawTray(); say('It\'s waiting in your tray', 1800); }
+    if (place) placeWin(it); else if (!onShelf) { openCat(it.cat); say('It\'s waiting in your tray', 1800); }
     setTimeout(showWin, place ? 900 : 300);
   };
   const pb = earnEl.querySelector('[data-a=place]'); if (pb) pb.onclick = () => done(true);
@@ -411,8 +411,8 @@ function placeWin(it) {
   if (it.kind === 'wall') for (let y = IN.top + 8; !q && y <= IN.bottom - it.h; y += 6) for (let x = IN.x0 + 4; !q && x <= IN.x1 - it.w; x += 6) q = itemAt(p, x, y);
   else if (it.kind === 'hang') for (const s of shelves) { const b = shelfBox(s); for (let x = Math.max(b.x0, IN.x0); !q && x <= Math.min(b.x1, IN.x1) - it.w; x += 3) { const t = itemAt(p, x, b.bottom - 2); if (t && t.on === s.sid) q = t; } if (q) break; }
   else for (const f of [...shelves.map(shelfSurf), BASE()]) { for (let x = f.x0; !q && x <= f.x1 - it.w; x += 3) { const t = itemAt(p, x, f.y - it.h + (it.base || 0)); if (t && t.on === f.id) q = t; } if (q) break; }
-  tab = it.cat; armed = null;
-  if (!q) { drawTray(); say('No room on the shelf yet. It\'s waiting in your tray', 2600); return; }
+  armed = null;
+  if (!q) { openCat(it.cat); say('No room on the shelf yet. It\'s waiting in your tray', 2600); return; }
   const nw = { ...q, uid: uid() };
   commit(() => S.items.push(nw)); pop2(); select({ uid: nw.uid });
   const g = L.item.querySelector(`[data-uid="${nw.uid}"]`) || L.hang.querySelector(`[data-uid="${nw.uid}"]`);
@@ -562,7 +562,7 @@ function save() {
 const TOWER_W = 560, ROOM_W = 900, PHONE_VW = 500;
 function fit() {
   const f = kit.case.front;
-  const col = stage.parentElement.clientWidth - (!wide() || !editing() ? 0 : matchMedia('(min-width:1100px)').matches ? 350 : 346);
+  const col = stage.parentElement.clientWidth - (!wide() || !editing() ? 0 : matchMedia('(min-width:1100px)').matches ? 440 : 346);
   const bx = kit.case.box; let vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   // phones, looking (owner, Dec 2026: "too zoomed in"): the whole tower fits the screen under the pinned header, with the
   // room showing either side of it; then "zoom in a little": never more than PHONE_VW units across, so the cabinets are cut
@@ -615,7 +615,8 @@ const sideOf = (id) => SS().findIndex((o) => o.bg === id);
 const BGS = () => (kit.case.bg || []).map((b) => { const fs = SIDES.find((sd) => FR?.[sd]?.bg === b.id && frOn(sd)); if (fs) b = { ...b, ...FR[fs].spot };   // a fridge's top is higher than the cabinet's
   const i = sideOf(b.id), dy = i < 0 ? 0 : sideDy(i); return dy ? { ...b, y: b.y + dy, ceil: Math.max(b.ceil + dy, SS()[i].cabBottom ?? -1e9) } : b; });
 const frOn = (sd) => !!(FR?.[sd] && FG[sd] && S?.room?.fridge?.[sd]);
-const frSh = (sd) => { const v = S?.room?.fridge?.[sd]?.sh; return Array.isArray(v) && v.length === 2 ? v : FR.shelves.slice(); };
+// st = the layout being checked (a layout from the database is cleaned before it becomes S: fridge pieces were dropped from the drawer)
+const frSh = (sd, st = S) => { const v = st?.room?.fridge?.[sd]?.sh; return Array.isArray(v) && v.length === 2 ? v : FR.shelves.slice(); };
 // a fridge's boxes on the case: its whole body (+ the open door), each inside light, each shelf (the tower covers the part behind it)
 function frBox(sd) {
   const f = FR[sd], o = FS[sd].open, h = f.hit, d = f.door;
@@ -713,8 +714,8 @@ const wallOK = (x, y, it) => inTower(x, y, it) || (sideWall(x, y, it) >= 0 && !o
 // i = 0 top, 1 middle (both movable / removable), 2 the fixed bottom one. Shaped like a background spot (y, x0, x1, ceil) with
 // `fr` = the side, so the checks for background spots (x range, headroom) work as they are; never `hang`. The headroom stops
 // under the light hanging from the shelf above (or the top light).
-function frSpot(sd, i) {
-  if (!frOn(sd)) return null; const f = FR[sd], sh = frSh(sd), top = i < 2 ? sh[i] : FR.floor; if (top == null) return null;
+function frSpot(sd, i, st = S) {
+  if (!(FR?.[sd] && st?.room?.fridge?.[sd])) return null; const f = FR[sd], sh = frSh(sd, st), top = i < 2 ? sh[i] : FR.floor; if (top == null) return null;
   let above = FR.l0 + FR.lh; for (let j = i - 1; j >= 0; j--) if (sh[j] != null) { above = sh[j] + FR.ldy + FR.lh; break; }
   return { id: 'fr' + sd + i, fr: sd, y: f.y + top, x0: f.x + f.sx[0] + 1.5, x1: f.x + f.sx[1] - 1.5, ceil: f.y + above, edge: FR.sh };
 }
@@ -723,7 +724,7 @@ const bgSurf = (b) => ({ id: 'bg:' + b.id, y: b.y + (R.bgSeat ?? R.seat ?? 1), x
 function surf(st, id, depth = 0) {
   if (id === 'base') return BASE();
   if (id.startsWith('bg:')) { const b = BGS().find((o) => 'bg:' + o.id === id); return b ? bgSurf(b) : null; }
-  if (id.startsWith('fr:')) { const b = FR && frSpot(id[3], +id[4]); return b ? frSurf(b) : null; }
+  if (id.startsWith('fr:')) { const b = FR && frSpot(id[3], +id[4], st); return b ? frSurf(b) : null; }
   const m = id.startsWith('m:');
   if (!m && !id.startsWith('i:')) { const s = st.shelves.find((o) => o.sid === id); return s ? shelfSurf(s) : null; }
   if (depth > 8) return null;
@@ -738,7 +739,7 @@ function surf(st, id, depth = 0) {
 function surfaces(st, shelvesOnly) {
   const out = st.shelves.map(shelfSurf); out.push(BASE());
   if (room()) BGS().forEach((b) => out.push(bgSurf(b)));
-  if (room() && FR) SIDES.forEach((sd) => { if (FS[sd].open) [0, 1, 2].forEach((i) => { const b = frSpot(sd, i); if (b) out.push(frSurf(b)); }); });   // only with the door open
+  if (room() && FR) SIDES.forEach((sd) => { if (FS[sd].open) [0, 1, 2].forEach((i) => { const b = frSpot(sd, i, st); if (b) out.push(frSurf(b)); }); });   // only with the door open
   if (!shelvesOnly) st.items.forEach((p) => { for (const [k, c] of [['top', 'i:'], ['mouth', 'm:']]) if (ITEM[p.id][k]) { const f = surf(st, c + p.uid); if (f) out.push(f); } });
   return out;
 }
@@ -1125,35 +1126,54 @@ function ghost(kind, key, p, ok) {
 }
 
 // ---------- tray ----------
-const TABS = [['trophy', 'Trophies'], ['stuff', 'Stuff'], ['medal', 'Medals'], ['wall', 'Wall'], ['shelf', 'Shelves']];
+// Owner (Dec 2026): no row of tab bubbles. The tray opens on a grid of category tiles (Trophies, Medals, Shelves, Wall, then each
+// Stuff category); a tap opens that one, and a "Categories" button at the top goes back.
+const MAIN = [['trophy', 'Trophies'], ['medal', 'Medals'], ['shelf', 'Shelves'], ['wall', 'Wall']];
+const catItems = (t, sb) => t === 'trophy' || t === 'medal' ? MINE.filter((it) => it.cat === t)
+  : kit.items.filter((it) => it.cat === t && (!it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || (it.sub || 'random') === sb));
+// the category tile shows its most square piece (a flat book or a long banner reads poorly that small)
+const squarest = (its) => its.slice().sort((a, b) => Math.min(b.w, b.h) / Math.max(b.w, b.h) - Math.min(a.w, a.h) / Math.max(a.w, a.h))[0];
+function catList() {
+  const subList = (kit.subs || []).filter(([k]) => catItems('stuff', k).length);
+  return [...MAIN.map(([t, n]) => ({ t, sb: 'all', n })), ...(subList.length ? subList.map(([k, n]) => ({ t: 'stuff', sb: k, n, stuff: true })) : [{ t: 'stuff', sb: 'all', n: 'Stuff', stuff: true }])];
+}
+function openCat(t, sb = 'all') {
+  tab = t; sub = sb;
+  home = false; drawTray(); tiles.scrollTo(0, 0);
+}
 function drawTray() {
   if (EMBED) return;
-  if (!tabs.querySelector('button')) TABS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.t = k; b.textContent = n; b.onclick = () => { tab = k; drawTray(); }; tabs.appendChild(b); });
-  tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
-  // a narrow tray (or a device with wider letters): shrink the tab labels until they fit the switch
-  tabs.classList.remove('tight', 'tighter');
-  if (tabs.scrollWidth > tabs.clientWidth + 1) { tabs.classList.add('tight'); if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('tighter'); }
-  const on = tabs.querySelector('button.on'), th = tabs.querySelector('.thumb');
-  if (on) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; }
-  // Stuff has its own small categories (kit.subs; an item's `sub`, anything else = Random)
-  const subList = tab === 'stuff' ? (kit.subs || []).filter(([k]) => kit.items.some((it) => it.cat === 'stuff' && (it.sub || 'random') === k)) : [];
-  subs.hidden = !subList.length;
-  if (subList.length) {
-    if (sub !== 'all' && !subList.some(([k]) => k === sub)) sub = 'all';
-    subs.replaceChildren(...[['all', 'All'], ...subList].map(([k, n]) => { const b = document.createElement('button'); b.className = 'sk-d' + (k === sub ? ' on' : ''); b.textContent = n; b.onclick = () => { sub = k; drawTray(); tiles.scrollTo(0, 0); }; return b; }));
+  head.hidden = home; cats.hidden = !home; tiles.hidden = home;
+  if (home) {
+    const list = catList(); let lab = false;
+    cats.replaceChildren();
+    list.forEach((c) => {
+      if (c.stuff && !lab) { lab = true; const h = document.createElement('p'); h.className = 'sk-cl'; h.textContent = 'Stuff'; cats.appendChild(h); }
+      const its = c.t === 'shelf' ? null : catItems(c.t, c.sb), n = c.t === 'shelf' ? (kit.trayShelves || Object.keys(kit.shelves)).length : its.length;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sk-cat' + (n ? '' : ' none');
+      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? pic(squarest(its)) : '<span class="sk-cat-0"></span>';
+      b.innerHTML = `<span class="sk-cat-p">${art}</span><span class="sk-cat-n">${c.n}</span><span class="sk-cat-c">${n}</span>`;
+      b.onclick = () => openCat(c.t, c.sb);
+      cats.appendChild(b);
+    });
+    return;
   }
+  const cur = catList().find((c) => c.t === tab && c.sb === sub) || { n: (MAIN.find(([t]) => t === tab) || [, 'Stuff'])[1] };
+  $('skTT').textContent = cur.n;
   tiles.replaceChildren();
   const used = new Set(S.items.map((p) => p.id));
   const tile = (d, name, inner) => { const b = document.createElement('button'); b.className = 'sk-tile'; Object.assign(b.dataset, d); b.innerHTML = inner + `<span>${name}</span>`; b.title = name; tiles.appendChild(b); return b; };
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
-  else (tab === 'trophy' || tab === 'medal' ? MINE.filter((it) => it.cat === tab) : kit.items.filter((it) => it.cat === tab && (!it.who || it.who === who) && (tab !== 'stuff' || sub === 'all' || (it.sub || 'random') === sub))).forEach((it) => {
+  else catItems(tab, sub).forEach((it) => {
     const b = tile({ kind: 'item', key: it.id }, it.name, pic(it));
     if (used.has(it.id) && !it.many && !it.drink) b.classList.add('used');   // kit `drink` (beer, bottles, cups): as many as he likes (owner: a fridge full of the same can)
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
+  $('skTN').textContent = tiles.children.length;
   if ((tab === 'trophy' || tab === 'medal') && !tiles.children.length) { const n = document.createElement('p'); n.className = 'sk-none'; n.textContent = tab === 'trophy' ? 'No trophies yet. Win one and it shows up here.' : 'No Big Dots yet. Win one and it shows up here.'; tiles.appendChild(n); }
   if (armed && armed.kind === 'shelf') tiles.querySelector(`[data-key="${armed.key}"]`)?.classList.add('armed');
 }
+$('skBack')?.addEventListener('click', () => { home = true; drawTray(); cats.scrollTo(0, 0); });
 
 // ---------- changes ----------
 function commit(f) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); f(); save(); render(); drawTray(); }
