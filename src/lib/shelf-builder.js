@@ -120,8 +120,6 @@ async function load() {
     const doc = dp.parseFromString(prefix(t, 'fr' + sd), 'image/svg+xml').documentElement;
     const g = el('g', { class: 'sk-fr', transform: `translate(${f.x} ${f.y})`, style: 'display:none' });
     [...doc.childNodes].forEach((n) => { const m = document.importNode(n, true); if (m.localName === 'defs') [...m.childNodes].forEach((d) => defs.appendChild(d)); else if (m.nodeType === 1) g.appendChild(m); });
-    const cab = L.back.querySelector('#sk-back-' + CSS.escape(f.cab));
-    if (cab) cab.after(g); else L.back.appendChild(g);
     FG[sd] = g;
   }));
   // background pieces (side shelves, behind the cabinet glass): darker, and the glass + door frames go over them
@@ -150,6 +148,15 @@ async function load() {
     else sws.forEach((n) => svg.appendChild(n)); }
   svg.appendChild(L.bg = el('g', { class: 'sk-bg' }));
   if (inline.glass) svg.appendChild(el('g', { 'pointer-events': 'none' }, flat(inline.glass, kit.case.glass)));
+  // fridges go over the glass layer (owner, Dec 2026): the shading strips beside the tower run down past the counters and
+  // fell across a fridge; the fridge stands in front of them (its own shadow file shades it by the tower)
+  // each is cut at the tower's side (kit case.fridge.cut = the tower's outer x on that side), so the tower still covers its back edge
+  SIDES.forEach((sd) => {
+    if (!FG[sd]) return; const c = FR.cut?.[sd]; if (c == null) { svg.appendChild(FG[sd]); return; }
+    const bx = kit.case.box, x0 = sd === 'L' ? bx[0] : c, x1 = sd === 'L' ? c : bx[2];
+    defs.appendChild(el('clipPath', { id: 'sk-frclip-' + sd, clipPathUnits: 'userSpaceOnUse' }, [el('rect', { x: x0, y: bx[1], width: x1 - x0, height: bx[3] - bx[1] })]));
+    svg.appendChild(el('g', { 'clip-path': `url(#sk-frclip-${sd})` }, [FG[sd]]));
+  });
   // the side lights painted into the background follow the Lights switch too
   SIDE = (kit.case.lightIds?.on || []).map((id) => { const e = L.back.querySelector('#sk-back-' + id); e?.classList.add('sk-lt', 'sk-on'); return e; });
   svg.appendChild(L.wall = el('g'));
@@ -639,6 +646,7 @@ function frPaint(sd) {
   let n = 0, all = 0;
   [['l0-off', 'l0-on'], ['s1-off', 's1-on'], ['s2-off', 's2-on']].forEach(([a, b], i) => { const lt = !!st.lit[i], A = q(a), B = q(b); if (A) A.style.display = lt ? 'none' : ''; if (B) B.style.display = lt ? '' : 'none'; if (!i || sh[i - 1] != null) { all++; if (lt) n++; } });
   const gl = q('glow'); if (gl) gl.style.opacity = String(all ? n / all : 0);   // the inside brightens with every light that's on
+  const dr = q('drinks'); if (dr) dr.style.filter = `brightness(${(0.62 + 0.38 * (all ? n / all : 0)).toFixed(2)})`;   // and so does what's in it
   if (!st.anim) { const c = q('closed'), o = q('open'); if (c) c.style.display = st.open ? 'none' : ''; if (o) o.style.display = st.open ? '' : 'none'; }
 }
 // the door swings: the closed door folds in on its hinge, then the open one swings out (and back). Opening = the inside
@@ -699,10 +707,21 @@ const inTower = (x, y, it) => x >= IN.x0 - 0.5 && x + it.w <= IN.x1 + 0.5 && y >
 const sideWall = (x, y, it) => WALLS().findIndex(([a, b, c, d]) => x >= a - 0.5 && x + it.w <= c + 0.5 && y >= b - 0.5 && y + it.h <= d + 0.5);
 const onSideShelf = (x, y, it) => SS().some((o) => { const b = BGS().find((g) => g.id === o.bg); return b && x < b.x1 + 6 && x + it.w > b.x0 - 6 && y < b.y + 18 && y + it.h > b.y - 2; });
 const wallOK = (x, y, it) => inTower(x, y, it) || (sideWall(x, y, it) >= 0 && !onSideShelf(x, y, it));
+// the fridge's three shelves are surfaces too (owner, Dec 2026: anything that fits goes in the fridge; drinks library to come):
+// i = 0 top, 1 middle (both movable / removable), 2 the fixed bottom one. Shaped like a background spot (y, x0, x1, ceil) with
+// `fr` = the side, so the checks for background spots (x range, headroom) work as they are; never `hang`. The headroom stops
+// under the light hanging from the shelf above (or the top light).
+function frSpot(sd, i) {
+  if (!frOn(sd)) return null; const f = FR[sd], sh = frSh(sd), top = i < 2 ? sh[i] : FR.floor; if (top == null) return null;
+  let above = FR.l0 + FR.lh; for (let j = i - 1; j >= 0; j--) if (sh[j] != null) { above = sh[j] + FR.ldy + FR.lh; break; }
+  return { id: 'fr' + sd + i, fr: sd, y: f.y + top, x0: f.x + f.sx[0] + 1.5, x1: f.x + f.sx[1] - 1.5, ceil: f.y + above, edge: FR.sh };
+}
+const frSurf = (b) => ({ id: 'fr:' + b.fr + b.id.slice(-1), y: b.y + (R.bgSeat ?? R.seat ?? 1), x0: b.x0, x1: b.x1, ref: 0, root: b.y, lvl: 0, bg: b });
 const bgSurf = (b) => ({ id: 'bg:' + b.id, y: b.y + (R.bgSeat ?? R.seat ?? 1), x0: b.x0, x1: b.x1, ref: 0, root: b.y, lvl: 0, bg: b });
 function surf(st, id, depth = 0) {
   if (id === 'base') return BASE();
   if (id.startsWith('bg:')) { const b = BGS().find((o) => 'bg:' + o.id === id); return b ? bgSurf(b) : null; }
+  if (id.startsWith('fr:')) { const b = FR && frSpot(id[3], +id[4]); return b ? frSurf(b) : null; }
   const m = id.startsWith('m:');
   if (!m && !id.startsWith('i:')) { const s = st.shelves.find((o) => o.sid === id); return s ? shelfSurf(s) : null; }
   if (depth > 8) return null;
@@ -717,6 +736,7 @@ function surf(st, id, depth = 0) {
 function surfaces(st, shelvesOnly) {
   const out = st.shelves.map(shelfSurf); out.push(BASE());
   if (room()) BGS().forEach((b) => out.push(bgSurf(b)));
+  if (room() && FR) SIDES.forEach((sd) => { if (FS[sd].open) [0, 1, 2].forEach((i) => { const b = frSpot(sd, i); if (b) out.push(frSurf(b)); }); });   // only with the door open
   if (!shelvesOnly) st.items.forEach((p) => { for (const [k, c] of [['top', 'i:'], ['mouth', 'm:']]) if (ITEM[p.id][k]) { const f = surf(st, c + p.uid); if (f) out.push(f); } });
   return out;
 }
@@ -934,6 +954,8 @@ function render() {
   ['bg', 'sidew', 'wall', 'shadow', 'light', 'hang', 'shelf', 'shit', 'lit', 'item', 'ui'].forEach((k) => L[k].replaceChildren());
   L.bg.classList.toggle('off', SIDE.length > 0 && SIDE.every((_, i) => !lit('side' + i)));
   L.sidew.classList.toggle('off', L.bg.classList.contains('off'));
+  // what's in each fridge goes in its drinks layer (behind the door glass, under its lights + top), in room units
+  const frG = {}; if (FR) SIDES.forEach((sd) => { const d = FG[sd]?.querySelector(`#sk-fr${sd}-drinks`); if (!d) return; d.replaceChildren(frG[sd] = el('g', { transform: `translate(${-FR[sd].x} ${-FR[sd].y})` })); });
   const bgG = {}; BGS().forEach((b) => {
     // spot `lift` = that spot's pieces a touch brighter than the shared .sk-bg dimming (owner: the counters were too dark)
     L.bg.appendChild(bgG[b.id] = el('g', { id: 'sk-bgg-' + b.id, ...(b.clip ? { 'clip-path': `url(#sk-clip-${b.id})` } : {}), ...(b.lift ? { style: `filter:brightness(${b.lift})` } : {}) }));
@@ -976,7 +998,9 @@ function render() {
   if (FR) SIDES.forEach((sd) => {
     frPaint(sd);
     if (!frOn(sd)) { if (FG[sd] && editing() && room()) { const b = cabBox(sd); if (b) L.lit.appendChild(el('rect', { class: 'sk-lit', 'data-cab': sd, x: b.x, y: b.y, width: b.w, height: b.h })); } return; }
-    const b = frBox(sd); L.lit.appendChild(el('rect', { class: 'sk-lit', 'data-fridge': sd, x: b.x, y: b.y, width: b.w, height: b.h }));
+    // Edit with the door open: only the door takes the tap (fridge menu), so the pieces inside can be picked and moved
+    const b = frBox(sd), dd = FR[sd].door, door = editing() && FS[sd].open;
+    L.lit.appendChild(el('rect', door ? { class: 'sk-lit', 'data-fridge': sd, x: FR[sd].x + dd[0], y: FR[sd].y + dd[1], width: dd[2] - dd[0], height: dd[3] - dd[1] } : { class: 'sk-lit', 'data-fridge': sd, x: b.x, y: b.y, width: b.w, height: b.h }));
     if (!FS[sd].open) return;
     if (editing()) [0, 1].forEach((i) => { const k = frShelf(sd, i); if (k) L.lit.appendChild(el('rect', { class: 'sk-mv', 'data-fshelf': sd + i, x: k.x, y: k.y - 5, width: k.w, height: k.h + 6 })); });
     [0, 1, 2].forEach((i) => { const k = frLight(sd, i); if (k) L.lit.appendChild(el('rect', { class: 'sk-lit', 'data-flight': sd + i, x: k.x, y: k.y + 1, width: k.w, height: k.h - 1, rx: 3 })); });
@@ -987,7 +1011,7 @@ function render() {
   // (a piece hanging over a background shelf's edge is drawn in front of what stands on it)
   placed.sort((a, b) => (a.it.kind === 'hang') - (b.it.kind === 'hang') || (a.p.z || 0) - (b.p.z || 0) || (a.q.f?.root || 0) - (b.q.f?.root || 0) || (a.q.f?.lvl || 0) - (b.q.f?.lvl || 0) || a.q.x - b.q.x);
   placed.forEach(({ p, q, it }) => {
-    const layer = q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : it.lean || p.deep ? L.wall : L.item;   // `lean` = a shelf piece that rests against the wall (foam finger), `p.deep` = one pushed Back twice: under the shelf shadows + lights like the wall pieces
+    const layer = q.f?.bg?.fr ? frG[q.f.bg.fr] : q.f?.bg ? bgG[q.f.bg.id] : it.kind === 'wall' ? (inTower(q.x, q.y, it) ? L.wall : L.sidew) : it.kind === 'hang' ? L.hang : it.lean || p.deep ? L.wall : L.item;   // `lean` = a shelf piece that rests against the wall (foam finger), `p.deep` = one pushed Back twice: under the shelf shadows + lights like the wall pieces
     const g = el('g', { 'data-uid': p.uid });
     if (it.screen && p.photo) g.style.setProperty('--sk-glass', '0');   // a frame's see-through opening drawn dim (var(--sk-glass) in its file) turns clear over a photo
     const sp = screenPic(it, p, q); if (sp) g.appendChild(sp);
@@ -1050,7 +1074,7 @@ function drawSel() {
   }
   else if (sel.fsh) {
     const sd = sel.fsh[0], i = +sel.fsh[1];
-    btn('Remove shelf', () => { commit(() => { const sh = frSh(sd).slice(); sh[i] = null; roomOf().fridge[sd].sh = sh; }); select(null); });
+    btn('Remove shelf', () => { commit(() => { const sh = frSh(sd).slice(); sh[i] = null; roomOf().fridge[sd].sh = sh; backMsg(settle(S)); }); select(null); });
   }
   else if (sel.side != null) {
     const i = sel.side;
@@ -1122,7 +1146,7 @@ function drawTray() {
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
   else (tab === 'trophy' || tab === 'medal' ? MINE.filter((it) => it.cat === tab) : kit.items.filter((it) => it.cat === tab && (tab !== 'stuff' || sub === 'all' || (it.sub || 'random') === sub))).forEach((it) => {
     const b = tile({ kind: 'item', key: it.id }, it.name, pic(it));
-    if (used.has(it.id) && !it.many) b.classList.add('used');
+    if (used.has(it.id) && !it.many && !it.drink) b.classList.add('used');   // kit `drink` (beer, bottles, cups): as many as he likes (owner: a fridge full of the same can)
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
   if ((tab === 'trophy' || tab === 'medal') && !tiles.children.length) { const n = document.createElement('p'); n.className = 'sk-none'; n.textContent = tab === 'trophy' ? 'No trophies yet. Win one and it shows up here.' : 'No Big Dots yet. Win one and it shows up here.'; tiles.appendChild(n); }
@@ -1251,6 +1275,8 @@ function aim(e) {
   }
   if (d.kind === 'fshelf') {                        // a fridge shelf: up / down between its neighbours
     const f = FR[d.sd], cur = frSh(d.sd)[d.i]; frShelfTo(d.sd, d.i, snap(P.y - d.oy - f.y));
+    const inside = S.items.filter((p) => p.on !== 'wall' && placeOf(S, p)?.f?.bg?.fr === d.sd);
+    if (!inside.every((p) => itemOK(S, p))) frShelfTo(d.sd, d.i, cur);   // a piece in the fridge would no longer fit: the shelf stops
     if (frSh(d.sd)[d.i] !== cur) { d.moved = true; render(); }
     return;
   }

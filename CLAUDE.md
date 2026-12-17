@@ -786,7 +786,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   A tap on the door swings it (closed door folds on its hinge, open one swings out, `frDoor`), lights flicker on when it opens (off
   by default, all off when it shuts), a tap on a light flips it (glow follows how many are on). The bottom shelf is fixed; the top and
   middle shelves (each with its light) drag up / down in Edit with the door open, or come out (tap > Remove shelf). Lights / door state
-  aren't saved. Drinks: later, on the fridge shelves, any number of the same can.
+  aren't saved. The fridges are drawn over case/glass.svg (the shading strips beside the tower used to fall across them), each cut
+  at the tower's side (kit case.fridge.cut) so the tower still covers its back edge; the floor shade on a cabinet's outer side is its
+  own back.svg group (`cabLfloor` / `cabRfloor`), so it stays with a fridge too. Pieces go IN the fridge (room view, door open, Edit):
+  its three shelves are surfaces `fr:<L|R><0|1|2>` (`frSpot`/`frSurf`, shaped like a bg spot; headroom stops under the light above),
+  drawn in the fridge's `drinks` group (behind the door glass, dimmer with its lights off); Edit + open = only the door takes the tap.
+  A shelf stops moving where a piece in the fridge would no longer fit; Remove shelf / Back to the cabinet send its pieces to the tray.
+  Kit `drink: true` (beer, bottles, cups, Spark cans) = no limit in the tray, any number of the same one (drinks library to come).
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
