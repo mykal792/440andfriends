@@ -54,6 +54,7 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { medalsView, wireMedals } from '../../lib/medals.js';
   import { liveDots } from '../../lib/super-dots.js';
   import { currentMember } from '../../lib/supabase.js';
+  import { panNav } from '../../lib/shelf-pan.js';
   // the widget's MEDALS button is called BIG DOTS on this site (owner, Dec 2026). profile-stats.html is shared with Wix,
   // so the label is changed here once the widget has drawn it, not in the widget.
   const relabel = () => document.querySelectorAll('g.pbtn').forEach((g) => {
@@ -89,7 +90,9 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
       ed.href = import.meta.env.BASE_URL.replace(/\/$/, '') + '/shelf-lab/?edit' + (me.key === who ? '' : '&who=' + who);
       ed.textContent = me.key === who ? 'Edit my shelf' : `Edit ${label}'s shelf`; ed.hidden = false;
     }).catch(() => {});
-    const sk = box.querySelector('.sk')!;
+    const sk = box.querySelector('.sk') as HTMLElement;
+    // phones: the Trophy Room's view, zoomed in on the tower with arrows + dots to look at each wall (src/lib/shelf-pan.js)
+    if (matchMedia('(max-width:640px)').matches) { sk.dataset.frame = 'zoom'; panNav(sk); }
     sk.addEventListener('sk-empty', () => oldShelf(who, label).then((b) => sk.replaceWith(b || Object.assign(document.createElement('div'), { innerHTML: soon(label + "'s trophy shelf") }))), { once: true });
     box.dataset.fresh = '1';
     return Promise.resolve((shelfB = box));

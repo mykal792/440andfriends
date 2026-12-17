@@ -223,6 +223,7 @@
 .sk[data-embed="1"] .sk-load{color:transparent;min-height:min(62vh,560px);padding:0}
 .s4-shelf-ed{display:inline-block;text-decoration:none;border-radius:999px;background:#333333;color:#fff;padding:12px calc(18px - .04em) 12px 18px;font:400 12px/1 'Rotundo 440','Rotundo',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:background .15s,color .15s}
 @media (hover:hover){.s4-shelf-ed:hover{color:#8aebc1}}
+.s4-shelf-ed[hidden]{display:none}
 /* the controls (owner, Dec 2026: "streamline the buttons, they're jumbled"): whose shelf + lights on one line, then the
    action buttons as ONE row of equal pills, all the same height. Phones: the two lines stack full width. */
 .sk-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px}
@@ -262,6 +263,7 @@
 .sk-tray>.sk-th{flex:none}
 @media (min-width:700px){.sk-tray .sk-cats{flex:1 1 auto;min-height:0}}
 .sk-th{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0 0 12px}
+@media (max-width:1099px){.sk-th{grid-template-columns:auto minmax(0,1fr) auto}.sk-th .sk-tt{justify-self:center}}   /* iPad + phone trays are narrow: a long name (FRIDGE, TROPHIES) ran under the back pill */
 .sk-th[hidden],.sk-cats[hidden],.sk-tiles[hidden]{display:none}
 .sk-cback{position:relative;justify-self:start;display:inline-flex;align-items:center;border:0;border-radius:999px;background:var(--soft);color:var(--ink);height:32px;padding:0 calc(25px - .03em) 0 25px;font:400 10.5px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .sk-cback::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:6px;margin-top:-3px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}   /* the arrow sits in the left padding, so the word is dead center */
@@ -273,6 +275,7 @@
 .sk-cat{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px 8px;cursor:pointer;transition:box-shadow .2s}
 .sk-cat-p{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 .sk-cat-p img,.sk-cat-p>svg{max-width:78%;max-height:100%;object-fit:contain;pointer-events:none;transition:transform .2s}
+.sk-cat-p>svg{width:64%;height:100%}
 .sk-cat-p .sk-shelf-pic{width:100%}
 .sk-cat-n{font:400 12px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
 .sk-cat-c{position:absolute;top:7px;right:7px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:var(--mute);font-size:10px;line-height:20px;text-align:center;padding:0 5px}
@@ -291,3 +294,39 @@
 }
 .sk-cat .sk-shelf-pic{display:flex;align-items:center;justify-content:center}
 .sk-cat .sk-shelf-pic i{display:block;height:9px;border-radius:3px;background:#5a595c;box-shadow:0 0 0 2px #201d1e}
+
+/* phones, zoomed in on the tower (Trophy Room frames + the profile SHELF drawer, src/lib/shelf-pan.js): the arrows sit at the bottom
+   with the dots, over the floor (never over the shelves), quiet until used */
+.sk[data-frame=zoom] .sk-stage svg{touch-action:pan-y}
+.sv-nav{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none}
+.sv-ar{pointer-events:auto;width:26px;height:26px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;
+background:rgba(0,0,0,.38);color:rgba(255,255,255,.85);cursor:pointer;transition:opacity .25s;-webkit-tap-highlight-color:transparent}
+.sv-ar svg{width:10px;height:10px}
+.sv-ar[aria-hidden=true]{opacity:.25;pointer-events:none}
+.sv-dots{display:flex;gap:6px}
+.sv-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .25s,transform .25s}
+.sv-dots i.on{background:#fff;transform:scale(1.25)}
+/* "Request an item" (owner, Dec 2026): the last thing on the category home; a strip on iPad/desktop, a tile on phones */
+.sk-req{grid-column:1/-1;margin-top:10px;padding:14px;border:3px dashed var(--panel);border-radius:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sk-req-t{flex:1 1 150px;margin:0;font-size:13px;line-height:1.35;color:var(--mute)}
+.sk-req-t b{color:var(--ink);font-weight:600}
+.sk-rq{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:0 calc(16px - .03em) 0 12px;font:400 11px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.sk-rq i{position:relative;width:16px;height:16px;border-radius:50%;background:var(--mint);flex:none}
+.sk-rq i::before,.sk-rq i::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:2px;margin:-1px 0 0 -4px;border-radius:1px;background:var(--ink)}
+.sk-rq i::after{transform:rotate(90deg)}
+@media (hover:hover){.sk-rq:hover{color:var(--mint)}}
+.cc-l em{font-style:normal;text-transform:none;letter-spacing:0;font-family:'Madefor 440','Madefor',system-ui,sans-serif}
+@media (max-width:699px){
+  .sk-req{grid-column:auto;margin:0;padding:0;border-width:2px;display:block}
+  .sk-req-t{display:none}
+  .sk-rq{width:100%;height:100%;flex-direction:column;justify-content:center;gap:6px;border-radius:10px;background:none;color:var(--ink);padding:6px 4px;font-size:10px;white-space:normal;text-align:center;line-height:1.1}
+  .sk-rq i{width:26px;height:26px;background:var(--ink)}
+  .sk-rq i::before,.sk-rq i::after{width:12px;margin-left:-6px;background:var(--mint)}
+}
+/* shelf lab, phones, editing: the Trophy Room's arrows + dots ride just above the pinned tray (shelf-pan.js host) */
+.sk-tray>.sv-nav{bottom:calc(100% + 10px)}
+.sk-tray>.sv-nav .sv-ar{width:32px;height:32px;background:rgba(0,0,0,.5)}
+.sk-tray>.sv-nav .sv-ar svg{width:12px;height:12px}
+@media (min-width:700px){.sk-tray>.sv-nav{display:none}}
+/* the tap menu wraps onto a second row instead of running off a phone's edge (owner, Dec 2026) */
+.sk-pop{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 12px);border-radius:21px}

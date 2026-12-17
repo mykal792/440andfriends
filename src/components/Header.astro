@@ -58,7 +58,7 @@ const UI = {
           <a class="s4-nf" href={href('settings')}>Alert and email settings</a>
         </div>
         <div class="s4-umenu" id="s4UMenu" hidden>
-          <a class="s4-label" href={href('profiles')}><span class="s4-ui" set:html={UI.profile} />Profile</a>
+          <a class="s4-label" id="s4MyProf" href={href('profiles')}><span class="s4-ui" set:html={UI.profile} />Profile</a>
           <button class="s4-label" type="button" data-radio aria-pressed="false"><span class="s4-ui" set:html={RADIO} /><span data-radio-short>440 Radio</span></button>
           <a class="s4-label s4-inb" href={href('settings') + '#inbox'} hidden><span class="s4-ui" set:html={UI.inbox} />Inbox<b class="s4-inbn" hidden></b></a>
           <a class="s4-label" href={href('settings')}><span class="s4-ui" set:html={UI.gear} />Settings</a>
@@ -105,6 +105,8 @@ try {
     document.getElementById('s4-hdr').classList.add('s4-in'); s4b.hidden = false;
     s4b.querySelector('.s4-meAv').src = s4b.dataset.base + '/avatars/' + s4m.key + '.svg';
     s4b.querySelector('.s4-meName').textContent = s4m.name || '';
+    var s4p = document.getElementById('s4MyProf'), s4k = window.S4_PROFILE_KEYS;
+    if (!s4k || s4k.indexOf(s4m.key) >= 0) s4p.href = s4p.getAttribute('href') + s4m.key + '/';
   }
 } catch (e) {}
 </script>
@@ -137,7 +139,7 @@ try {
 html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr.s4-open{--p:1}
 .s4-hdr.s4-open,.s4-hdr.s4-closing{transition:--p .45s ease}
-.s4-hdr .s4-bar{position:relative;height:var(--H);width:var(--hdrW);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px}
+.s4-hdr .s4-bar{position:relative;z-index:2;height:var(--H);width:var(--hdrW);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px}
 .s4-hdr .s4-left,.s4-hdr .s4-right{pointer-events:auto;transform:translate3d(0,calc((var(--C) - var(--H))/2*var(--p)),0);will-change:transform}
 .s4-hdr .s4-left{justify-self:start;display:flex;align-items:center}
 .s4-hdr .s4-right{justify-self:end;display:flex;align-items:center;gap:clamp(18px,3vw,40px)}
@@ -394,7 +396,13 @@ async function paint() {
   if (!me) return;
   box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
   box.querySelector('.s4-meName').textContent = me.display_name;
+  myProfile(me.key);
   inboxItem(me);
+}
+// Profile in the avatar menu opens your own profile (the full list only if you don't have one yet)
+function myProfile(key) {
+  const a = document.getElementById('s4MyProf'), list = a.getAttribute('href').replace(/profiles\/.*$/, 'profiles/');
+  a.href = (window.S4_PROFILE_KEYS || []).includes(key) ? `${list}${key}/` : list;
 }
 // the commish's Inbox (migration 066): an avatar-menu item with the count of new mail
 async function inboxItem(me) {
@@ -455,6 +463,7 @@ const text = (n) => {
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
   if (n.kind === 'inbox') return `<span class="s4-rpst">INBOX</span>${esc(n.body)}`;   // "Message from Dana: ..." / "Your Week 15 Update is ready to read." (migration 066)
+  if (n.kind === 'shelf') return `<span class="s4-rpst">SHELF</span>${esc(n.body)}`;   // "Your shelf request is in: ..." (migration 069)
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
   if (n.kind === 'poker') return `<span class="s4-rpst">POKER</span>${who} ${esc(n.body)}`;   // "wants to cash out of poker. Venmo him $24.32." (migration 051)
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"

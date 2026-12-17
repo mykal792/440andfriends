@@ -8,6 +8,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { slotsOf, savePolls } from './updates/inline-polls.js';
+import { DATA_URL } from '../data/pages.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
@@ -17,6 +18,28 @@ const BACK = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.1
 const STATUS = { review: ['Ready to read', 'm'], changes: ['With Claude', 'g'], published: ['Published', 'k'] };
 
 const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
+
+// a Shelf lab request (migration 068): the item, what he wrote, and the picture he linked
+const okUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
+function shelfBody(m) {
+  return `<p class="ib-item"><small>Item</small>${esc(m.item || '')}</p>
+    ${m.body ? `<p class="ib-body">${esc(m.body)}</p>` : ''}
+    ${okUrl(m.image_url) ? `<a class="ib-pic" href="${esc(m.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(m.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>${esc(m.image_url)}</span></a>` : ''}
+    ${doneBox(m)}`;
+}
+// "Added it" (migration 069): once the piece is in the kit, pick it and the member gets a bell notice + the pop-up on his shelf
+let KITS = null;
+const kitItems = () => KITS || (KITS = fetch(DATA_URL + 'shelf-kit/kit.json', { cache: 'no-cache' }).then((r) => r.json())
+  .then((k) => (k.items || []).filter((it) => !it.of && it.cat !== 'trophy' && it.cat !== 'medal' && !it.who).map((it) => ({ id: it.id, name: it.name || it.id }))).catch(() => { KITS = null; return []; }));
+function doneBox(m) {
+  if (!m.member_key) return '';
+  if (m.done_item) return `<div class="ib-note k ib-done"><b>Added to the kit</b><p>${esc(m.done_name || m.done_item)} · ${esc(m.name)} was told ${when(m.done_at)}${m.seen_at ? ' and has seen it' : ''}.</p>
+    <div class="cm-btns"><button type="button" class="cm-btn sm" data-sundo="${m.id}">${X.ask === 'u' + m.id ? 'Tap again to take it back' : 'Take it back'}</button></div></div>`;
+  kitItems().then((list) => { const dl = document.getElementById('ibKitL'); if (dl && !dl.children.length) dl.innerHTML = list.map((it) => `<option value="${esc(it.name)}"></option>`).join(''); });
+  return `<form class="ib-note g ib-done" id="ibDoneF" data-id="${m.id}"><b>Made it?</b><p>Once the piece is in the kit, pick it here. ${esc(m.name)} gets a bell notice and a pop-up on his shelf to put it up.</p>
+    <input name="item" list="ibKitL" autocomplete="off" placeholder="Start typing the piece's name" required><datalist id="ibKitL"></datalist>
+    <p class="cm-msg"></p><div class="cm-btns"><button type="submit" class="cm-btn dark sm">Added it · tell ${esc(m.name.split(' ')[0])}</button></div></form>`;
+}
 
 export function drawInbox(card, fold, body) {
   X.card = card; X.fold = fold; X.body = body;
@@ -78,8 +101,8 @@ function listView() {
     const m = r.m;
     return `<button type="button" class="ib-r${m.read_at ? '' : ' new'}${X.openMsg === m.id ? ' on' : ''}" data-msg="${m.id}">
       <span class="ib-dot" aria-hidden="true"></span><span class="ib-fr">${esc(m.name)}</span><span class="ib-wh">${short(m.created_at)}</span>
-      <span class="ib-sj">Message</span><span class="ib-st w">${m.member_key ? 'Member' : 'Visitor'}</span>
-      <span class="ib-pv">${esc(m.body.slice(0, 160))}</span></button>`;
+      <span class="ib-sj">${m.kind === 'shelf' ? 'Shelf request: ' + esc(m.item || '') : 'Message'}</span><span class="ib-st ${m.kind === 'shelf' && m.done_item ? 'k' : 'w'}">${m.kind === 'shelf' ? (m.done_item ? 'Added' : 'Shelf') : m.member_key ? 'Member' : 'Visitor'}</span>
+      <span class="ib-pv">${esc((m.kind === 'shelf' ? m.body || m.image_url || '' : m.body).slice(0, 160))}</span></button>`;
   }).join('');
   const none = X.box === 'msg' ? 'No messages. The mail icon at the bottom of every page sends them here.'
     : X.box === 'up' ? "No updates yet. Claude drops the week's update here on Tuesday morning." : 'Nothing here yet.';
@@ -100,9 +123,9 @@ function msgView(m) {
   return `<div class="ib-mv"><div class="ib-dh">${backBtn()}</div>
     <h3 class="ib-title">${esc(m.name)}</h3>
     <p class="ib-meta">${esc(m.email)} · ${when(m.created_at)}</p>
-    <p class="ib-body">${esc(m.body)}</p>
-    <p class="ib-from">${m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
-    <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to 440 & Friends')}">Reply by email</a>
+    ${m.kind === 'shelf' ? shelfBody(m) : `<p class="ib-body">${esc(m.body)}</p>`}
+    <p class="ib-from">${m.kind === 'shelf' ? 'Sent from the Shelf lab' : m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
+    <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(m.kind === 'shelf' ? 'Re: your shelf request (' + m.item + ')' : 'Re: your message to 440 & Friends')}">Reply by email</a>
     <button type="button" class="cm-btn" data-unread="${m.id}">Mark unread</button>
     <button type="button" class="cm-btn" data-mdel="${m.id}">${X.ask === 'm' + m.id ? 'Tap again to delete' : 'Delete'}</button></div></div>`;
 }
@@ -259,6 +282,14 @@ async function onClick(e) {
     setTimeout(() => { if (b.isConnected) b.textContent = 'Save edits'; }, 1800);
     return;
   }
+  if (b.dataset.sundo) {
+    const id = +b.dataset.sundo;
+    if (X.ask !== 'u' + id) { X.ask = 'u' + id; draw(); return; }
+    X.ask = null;
+    const { error } = await sb.rpc('shelf_request_done', { p_id: id, p_item: null });
+    if (!error) { const m = X.msgs.find((x) => x.id === id); if (m) Object.assign(m, { done_item: null, done_name: null, done_at: null, seen_at: null }); }
+    draw(); return;
+  }
   if (b.dataset.msg) {
     const id = +b.dataset.msg, m = X.msgs.find((x) => x.id === id);
     if (guard()) return;
@@ -313,6 +344,19 @@ async function publish(b) {
 }
 
 async function onSubmit(e) {
+  if (e.target.id === 'ibDoneF') {
+    e.preventDefault();
+    const form = e.target, msg = form.querySelector('.cm-msg'), btn = form.querySelector('[type=submit]'), id = +form.dataset.id;
+    const typed = form.item.value.trim().toLowerCase(), list = await kitItems();
+    const it = list.find((x) => x.name.toLowerCase() === typed) || list.find((x) => x.id === typed);
+    if (!it) { msg.textContent = "That's not in the kit yet. Pick a name from the list."; msg.classList.add('bad'); return; }
+    btn.disabled = true;
+    const { error } = await sb.rpc('shelf_request_done', { p_id: id, p_item: it.id, p_name: it.name });
+    btn.disabled = false;
+    if (error) { msg.textContent = /function|schema cache/i.test(error.message) ? 'Run database update #69 first.' : error.message; msg.classList.add('bad'); return; }
+    const m = X.msgs.find((x) => x.id === id); if (m) Object.assign(m, { done_item: it.id, done_name: it.name, done_at: new Date().toISOString(), seen_at: null, read_at: m.read_at || new Date().toISOString() });
+    draw(); return;
+  }
   if (e.target.id === 'ibStyleF') {
     e.preventDefault();
     const form = e.target, msg = form.querySelector('.cm-msg'), btn = form.querySelector('[type=submit]');

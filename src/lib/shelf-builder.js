@@ -35,6 +35,7 @@
 //            an 'sk-empty' event so the drawer shows the old picture shelf. Lights still flip there, nothing is saved.
 // Undo / Back to the original. Lights on/off.
 import { sb, currentMember } from './supabase.js';
+import { panNav } from './shelf-pan.js';
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
 const LS = 'shelf-lab';
@@ -47,9 +48,12 @@ let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, 
 const AW = JSON.parse(root.dataset.awards || '{}');
 const RIVALS = JSON.parse(root.dataset.rivals || '[]');
 const EMBED = root.dataset.embed === '1';
+// Trophy room (src/pages/shelf-view.astro, one per frame): data-frame="room" | "tower" = always that view, as wide as the frame
+const FRAME = root.dataset.frame || '';
 const Q = new URLSearchParams(location.search);
 let ME = null, SRV = null, PUBJ = null, saveT = 0, saving = null;
 const ITEM = {};
+if (!FRAME && !EMBED) panNav(root, { host: tray, swipe: false });   // phones, editing: look at each wall (phonePan)
 // mini fridges (kit case.fridge): the layout keeps room.fridge[side] = { sh: [top, middle] } (shelf tops in the fridge art's
 // units, null = taken out); the door and the inside lights are just for fun, never saved (closed + off on every open)
 let FR = null;
@@ -120,6 +124,13 @@ async function load() {
     const doc = dp.parseFromString(prefix(t, 'fr' + sd), 'image/svg+xml').documentElement;
     const g = el('g', { class: 'sk-fr', transform: `translate(${f.x} ${f.y})`, style: 'display:none' });
     [...doc.childNodes].forEach((n) => { const m = document.importNode(n, true); if (m.localName === 'defs') [...m.childNodes].forEach((d) => defs.appendChild(d)); else if (m.nodeType === 1) g.appendChild(m); });
+    // owner (Dec 2026): a soft shadow over the fridge's side by the tower pushes it back so the shelf stays the focus
+    // (kit case.fridge.shade = [how far it reaches, darkest alpha], from the tower's edge = case.fridge.cut)
+    const sh = FR.shade || [80, 0.45], c = FR.cut?.[sd]; if (c != null && sh[0] > 0) {
+      const ex = c - f.x, x0 = sd === 'R' ? ex : ex - sh[0], gid = 'sk-frshade-' + sd;
+      defs.appendChild(el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: ex, y1: 0, x2: sd === 'R' ? ex + sh[0] : ex - sh[0], y2: 0 }, [el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': sh[1] }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 })]));
+      g.appendChild(el('rect', { class: 'sk-frshade', x: x0, y: f.hit[1], width: sh[0], height: f.hit[3] + 8 - f.hit[1], fill: `url(#${gid})`, 'pointer-events': 'none' }));
+    }
     FG[sd] = g;
   }));
   // background pieces (side shelves, behind the cabinet glass): darker, and the glass + door frames go over them
@@ -235,6 +246,68 @@ function pic(it) {
   const l = it.label;
   return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text></svg>`;
 }
+// Tray tiles (owner, Dec 2026): no drop shadow and the piece centered over its name. The files bake their shadow in as a
+// dark see-through copy of the shape set off to one side, so a dark, faint, stroke-less shape that mostly lies off the rest
+// of the drawing (sampled with elementsFromPoint) is taken out of a tray-only copy of the symbol; shading laid over the piece
+// stays. The tile's view box is cut to what's left. Worked out once per piece in an invisible measuring <svg>.
+const TRAY = {};
+let meter = null;
+function trayBox(k) {
+  if (TRAY[k] !== undefined) return TRAY[k];
+  const src = svg?.isConnected && document.getElementById('sym-' + k); if (!src) return null;   // not drawn yet: try again next time
+  const vb = (src.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); if (vb.length !== 4) return (TRAY[k] = null);
+  if (src.querySelector('animateMotion')) return (TRAY[k] = null);   // walks about its box (the spider): keep the whole box
+  const Z = Math.min(8, 400 / Math.max(vb[2], vb[3]));   // drawn big enough to sample
+  if (!meter) { meter = el('svg', { 'aria-hidden': 'true' }); document.body.appendChild(meter); }
+  meter.setAttribute('style', `position:fixed;left:0;top:0;opacity:0;z-index:2147483647;pointer-events:auto;width:${vb[2] * Z}px;height:${vb[3] * Z}px`);
+  meter.setAttribute('viewBox', vb.join(' '));
+  const g = el('g'); [...src.childNodes].forEach((n) => g.appendChild(n.cloneNode(true))); meter.replaceChildren(g);
+  const o = meter.getBoundingClientRect();
+  const dark = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; const v = m[1].split(',').map(Number); return v[0] < 64 && v[1] < 64 && v[2] < 64 && (v[3] == null || v[3] > 0); };
+  const opa = (n) => { let a = +getComputedStyle(n).fillOpacity; for (let e = n; e && e !== g; e = e.parentNode) a *= +getComputedStyle(e).opacity; return a; };
+  const shapes = [...g.querySelectorAll('path,rect,polygon,ellipse,circle,polyline')].filter((n) => !n.closest('defs,clipPath,mask,symbol,pattern,linearGradient,radialGradient'));
+  const cand = new Set(), solid = [];
+  shapes.forEach((n) => {
+    const st = getComputedStyle(n), r = n.getBoundingClientRect(); if (!(r.width || r.height) || st.display === 'none') return;
+    if (dark(st.fill) && (st.stroke === 'none' || +st.strokeWidth === 0 || dark(st.stroke)) && opa(n) < 0.7) cand.add(n); else solid.push(n);
+  });
+  const ub = (ns) => ns.reduce((a, n) => { const r = n.getBoundingClientRect(); return r.width || r.height ? [Math.min(a[0], r.left), Math.min(a[1], r.top), Math.max(a[2], r.right), Math.max(a[3], r.bottom)] : a; }, [1e9, 1e9, -1e9, -1e9]);
+  const sb = ub(solid), tol = Math.max(sb[2] - sb[0], sb[3] - sb[1]) * 0.015;
+  const cut = [];
+  cand.forEach((n) => {
+    const r = n.getBoundingClientRect(); let on = 0, off = 0;
+    // drawn under everything (before the first solid shape), or reaching past the rest of the drawing (the offset copy) = shadow
+    if (solid[0] && n.compareDocumentPosition(solid[0]) & Node.DOCUMENT_POSITION_FOLLOWING) { cut.push(n); return; }
+    if (r.left < sb[0] - tol || r.top < sb[1] - tol || r.right > sb[2] + tol || r.bottom > sb[3] + tol) { cut.push(n); return; }
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      const hit = document.elementsFromPoint(r.left + (r.width * i) / 10, r.top + (r.height * j) / 10);
+      if (!hit.includes(n)) continue; on++;
+      if (!hit.some((h) => h !== n && g.contains(h) && !cand.has(h))) off++;
+    }
+    if (on && off / on > 0.12) cut.push(n);
+  });
+  const u = ub([...solid, ...[...cand].filter((n) => !cut.includes(n))]);
+  cut.forEach((n) => n.remove());
+  meter.setAttribute('style', 'position:fixed;left:-99999px;top:0;opacity:0;pointer-events:none');
+  if (u[0] > u[2]) { meter.replaceChildren(); return (TRAY[k] = null); }
+  const m = (v, i) => (v - (i % 2 ? o.top : o.left)) / Z + vb[i % 2];
+  const x0 = m(u[0], 0), y0 = m(u[1], 1), x1 = m(u[2], 0), y1 = m(u[3], 1);
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.03;   // room for the outline strokes
+  const box = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2].map((v) => +v.toFixed(2));
+  let id = 'sym-' + k;
+  if (cut.length) { id += '-t'; const t = el('symbol', { id, viewBox: vb.join(' '), overflow: 'visible' }); [...g.childNodes].forEach((n) => t.appendChild(n)); svg.querySelector('defs').appendChild(t); }
+  meter.replaceChildren();
+  return (TRAY[k] = { id, box, w: vb[2], h: vb[3], x: vb[0], y: vb[1] });
+}
+// a tray tile's picture: trayBox's shadow-free copy, cut to the drawing; falls back to pic()
+function trayPic(it) {
+  const t = trayBox(sym(it)); if (!t) return pic(it);
+  const l = it.of && it.label;
+  const yr = l ? `<text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text>` : '';
+  const w = it.w, h = it.h, sx = w / t.w, sy = h / t.h;
+  const b = [t.box[0] - t.x, t.box[1] - t.y, t.box[2], t.box[3]].map((v, i) => +(v * (i % 2 ? sy : sx)).toFixed(2));
+  return `<svg viewBox="${b.join(' ')}" aria-hidden="true"><use href="#${t.id}" width="${w}" height="${h}"/>${yr}</svg>`;
+}
 // Whose shelf. Drawer: the profile's member. Lab: your own; the commish picks anyone (?who=, else the last pick, else his own).
 async function whoAmI() {
   const dev = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.get('me');
@@ -293,6 +366,7 @@ function clean(x) {
   if (!st || !Array.isArray(st.shelves) || !Array.isArray(st.items)) return null;
   st.dark = Array.isArray(st.dark) ? st.dark : [];
   st.shelves = st.shelves.filter((o) => o && kit.shelves[o.type]);
+  unalias(st);
   st.items = st.items.filter((o) => o && ITEM[o.id]);
   st.items = st.items.filter((o) => o.on === 'wall' || placeOf(st, o));
   return st;
@@ -327,10 +401,15 @@ function status(note) {
   state(same ? `Published · this is what's in ${his} drawer` : PUBJ ? 'Draft saved · changes not published yet' : `Draft saved · not published yet (${his} drawer shows the original)`, same ? 'ok' : '');
 }
 // what he holds now decides what stays up: trophies + medals he didn't win (or no longer holds) go back, with what stood on them
+// kit.alias: a retired id -> its new id, or [new id, shift] for a piece whose box was cut (the NES lost its cord): it stays where it was
+function unalias(st) {
+  const AL = kit.alias || {};
+  st.items.forEach((p) => { const a = p && AL[p.id]; if (!a) return; if (Array.isArray(a)) { p.id = a[0]; if (p.dx != null) p.dx = +(p.dx + a[1]).toFixed(2); else if (p.x != null) p.x += a[1]; } else p.id = a; });
+}
 function tidy(st) {
   const ok = new Set(MINE.map((it) => it.id));
   // retired kit ids (kit.alias, e.g. the old "-small" copies that became the only size) keep their spot
-  const AL = kit.alias || {}; st.items.forEach((p) => { if (AL[p.id]) p.id = AL[p.id]; });
+  unalias(st);
   // his reign is over: the big trophy on his shelf turns into that year's gold cup, in the same spot when it fits
   st.items.forEach((p) => { const m = p.id.match(/^champ-trophy-(\d{4})$/); const cup = m && 'trophy-gold-' + m[1];
     if (m && !ok.has(p.id) && ok.has(cup) && !st.items.some((o) => o.id === cup)) { const was = p.id; p.id = cup; if (!itemOK(st, p, p.uid)) p.id = was; } });
@@ -350,15 +429,28 @@ let earnQ = [];
 function newWins() {
   earnQ = []; earnEl?.remove(); earnEl = null;
   const seen = getSeen();
+  readyReqs();
   if (!seen) { setSeen(MINE.map(seenId)); return; }   // first visit: what he already has isn't news
   // a reign that ended turned his big trophy into a gold cup: that's not news
   MINE.forEach((it) => { const m = it.id.match(/^trophy-gold-(\d{4})$/); if (m && seen.includes('champ-trophy-' + m[1]) && !seen.includes(it.id)) { seen.push(it.id); setSeen(seen); } });
   earnQ = MINE.filter((it) => !seen.includes(seenId(it))).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
   showWin();
 }
+// a piece he asked for is in the kit now (the commish tapped "Added it" in his inbox, migration 069): same pop-up, once
+async function readyReqs() {
+  if (EMBED || !ME || who !== ME.key) return;
+  const demo = ME.dev && Q.get('req');   // localhost: ?req=<kit id> shows the pop-up
+  if (ME.dev && !demo) return;
+  const { data } = demo ? { data: [{ id: 0, done_item: demo }] } : await sb.rpc('shelf_ready').then((r) => r, () => ({ data: null }));
+  const add = (data || []).filter((r) => ITEM[r.done_item] && !earnQ.some((q) => q.req?.id === r.id)).map((r) => ({ ...ITEM[r.done_item], req: r }));
+  if (!add.length) return;
+  earnQ.push(...add);
+  if (!earnEl) showWin();
+}
 const yearIn = (it) => +(it.held || it.year || (it.id.match(/(\d{4})$/) || [])[1] || 0);
 const KIND = (it) => { const k = Object.keys(BLANK).find((x) => BLANK[x] === (it.of || it.id.replace(/-\d{4}$/, '')) ); return it.id.startsWith('champ-trophy') ? '1st' : k; };
 function winLine(it) {
+  if (it.req) return ['Your request is in', `${it.name} is in the inventory now. It's yours to put on your shelf.`];
   const y = yearIn(it), k = KIND(it);
   if (k === '1st' || it.id.startsWith('champ-trophy')) return ['Champion!', `Congratulations on winning the ${y} championship. The league trophy is yours until next year's title game.`];
   if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
@@ -379,21 +471,23 @@ function winLine(it) {
 let earnEl = null;
 function showWin() {
   const it = earnQ.shift(); if (!it) return;
-  const [h, line] = winLine(it), onShelf = S.items.some((p) => p.id === it.id);   // kept it and it's already up there
+  const [h, line] = winLine(it), onShelf = !it.req && S.items.some((p) => p.id === it.id);   // kept it and it's already up there
   earnEl = document.createElement('div'); earnEl.className = 'sk-earn'; earnEl.setAttribute('role', 'dialog'); earnEl.setAttribute('aria-modal', 'true'); earnEl.setAttribute('aria-label', h);
-  const r = Math.min(150 / it.h, 210 / it.w), w = Math.round(it.w * r), hh = Math.round(it.h * r);   // shown big: 150px tall, never over 210 wide
+  // the piece without its baked-in drop shadow (trayPic, owner Dec 2026: the shadow pushed it off center), sized by what's left
+  const t = trayBox(sym(it)), bw = t ? t.box[2] * it.w / t.w : it.w, bh = t ? t.box[3] * it.h / t.h : it.h;
+  const r = Math.min(150 / bh, 210 / bw), w = Math.round(bw * r), hh = Math.round(bh * r);   // shown big: 150px tall, never over 210 wide
   // the Plate (owner: a booby prize) gets rain clouds and a sad trombone instead of rays, sparkles and the chime
   const sad = KIND(it) === 'plate';
   if (sad) earnEl.classList.add('sad');
   const fx = sad ? '<i class="cloud c1"></i><i class="cloud c2"></i><i class="rain"></i>'
     : '<i class="rays"></i><i class="glow"></i><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span>';
-  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art">${fx}<div class="pc" style="width:${w}px;height:${hh}px">${pic(it)}</div></div>`
+  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art">${fx}<div class="pc" style="width:${w}px;height:${hh}px">${trayPic(it)}</div></div>`
     + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b${onShelf ? ' one' : ''}">${onShelf ? `<button class="sk-btn sk-d" data-a="later">${sad ? 'OK' : 'Nice'}</button>` : `<button class="sk-btn sk-d" data-a="place">${sad ? 'Hang it up' : 'Place on shelf'}</button><button class="sk-btn ghost sk-d" data-a="later">Later</button>`}</div></div>`;
   root.appendChild(earnEl);   // inside the lab so its fonts (Rotundo) apply
   requestAnimationFrame(() => earnEl?.classList.add('in'));
   if (sad) wahwah(); else fanfare();
   const done = (place) => {
-    markSeen(seenId(it));
+    if (it.req) { if (it.req.id) sb.rpc('shelf_ready_seen', { p_id: it.req.id }).then(() => {}, () => {}); } else markSeen(seenId(it));
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
     if (place) placeWin(it); else if (!onShelf) { openCat(it.cat); say('It\'s waiting in your tray', 1800); }
     setTimeout(showWin, place ? 900 : 300);
@@ -562,6 +656,11 @@ function save() {
 const TOWER_W = 560, ROOM_W = 900, PHONE_VW = 500;
 function fit() {
   const f = kit.case.front;
+  if (FRAME) {
+    const w = stage.parentElement.clientWidth, vb = frameVB();
+    svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px'; stage.style.width = w + 'px';
+    return;
+  }
   const col = stage.parentElement.clientWidth - (!wide() || !editing() ? 0 : matchMedia('(min-width:1100px)').matches ? 440 : 346);
   const bx = kit.case.box; let vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   // phones, looking (owner, Dec 2026: "too zoomed in"): the whole tower fits the screen under the pinned header, with the
@@ -575,11 +674,50 @@ function fit() {
     svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = col + 'px'; svg.style.height = (col * vh / vw) + 'px'; stage.style.width = col + 'px';
     return;
   }
+  // phones, editing (owner, Dec 2026): zoomed in on the tower like before, but the room is there to edit too; arrows + dots
+  // (shelf-pan.js, edit only) ease the view to the left / right wall and back (PAN, the Trophy Room's three stops)
+  if (phonePan()) vb = editVB();
   svg.setAttribute('viewBox', vb.join(' '));
   const w = Math.min(col, room() ? ROOM_W : TOWER_W);
   svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px';
   stage.style.width = w + 'px';
 }
+
+// Trophy room frames (data-frame): room = the whole room; tower = the tower alone; crop = cut in to the counter tops (the bg spots'
+// outer edges); zoom = a ZOOM_W-wide window of the crop that pans in three stops (-1 left wall, 0 the tower, 1 right wall) on an
+// 'sk-pan' event {detail: step | to}, easing the view across (no free scrolling: it always comes to rest on a stop).
+const ZOOM_W = 430, CROP_PAD = 14;
+let PAN = 0, panAt = null, panT = 0;
+function cropBox() {
+  const bx = kit.case.box, xs = (kit.case.bg || []).flatMap((b) => [b.x0, b.x1]);
+  const x0 = xs.length ? Math.max(bx[0], Math.min(...xs) - CROP_PAD) : bx[0], x1 = xs.length ? Math.min(bx[2], Math.max(...xs) + CROP_PAD) : bx[2];
+  return [x0, bx[1], x1 - x0, bx[3] - bx[1]];
+}
+function panX(p, w0 = ZOOM_W) {
+  const c = cropBox(), f = kit.case.front, w = Math.min(w0, c[2]);
+  return p < 0 ? c[0] : p > 0 ? c[0] + c[2] - w : clamp(f.x + f.w / 2 - w / 2, c[0], c[0] + c[2] - w);
+}
+function frameVB() {
+  const f = kit.case.front, bx = kit.case.box;
+  if (FRAME === 'tower') return [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
+  if (FRAME === 'crop') return cropBox();
+  if (FRAME === 'zoom') { const c = cropBox(); return [panAt ?? panX(PAN), c[1], Math.min(ZOOM_W, c[2]), c[3]]; }
+  return [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]];
+}
+const phonePan = () => !FRAME && !wide() && editing() && BGS().length > 0;
+function editVB() { const f = kit.case.front, w = f.w + 12; return [panAt ?? panX(PAN, w), f.y - 6, w, f.h + 12]; }
+const panVB = () => (FRAME ? frameVB() : editVB());
+function panTo(p) {
+  if (!svg || (FRAME !== 'zoom' && !phonePan())) return;
+  PAN = clamp(p, -1, 1); root.dataset.pan = PAN;
+  const pw = FRAME ? ZOOM_W : kit.case.front.w + 12, a = panAt ?? panX(0, pw), b = panX(PAN, pw), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+  cancelAnimationFrame(panT);
+  const step = (t) => { const k = D ? Math.min(1, (t - t0) / D) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    panAt = a + (b - a) * e; const vb = panVB(); svg.setAttribute('viewBox', vb.join(' '));
+    if (k < 1) panT = requestAnimationFrame(step); else panAt = null; };
+  panT = requestAnimationFrame(step);
+}
+if (FRAME === 'zoom' || !EMBED) root.addEventListener('sk-pan', (e) => panTo(e.detail?.to ?? PAN + (e.detail?.step || 0)));
 
 // ---------- geometry ----------
 const T = (s) => kit.shelves[s.type];
@@ -922,7 +1060,7 @@ function screenPic(it, p, q) {
 }
 // A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider; or a moving picture, an animated WebP/GIF data url: the lava lamp; NOT the lights' still glow images) is drawn as a real copy, not a <use>:
 // Safari keeps animations inside a <use> still (owner saw them move in the tray's <img> but sit still on the shelf).
-const MOVES = {};
+const MOVES = {}, MV = new Map(), WALK = {};
 function use(k, p, dx = 0, dy = 0, at = {}) {
   const box = { x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at };
   const sy = svg?.querySelector('#sym-' + CSS.escape(k));
@@ -1025,7 +1163,11 @@ function render() {
       svg.querySelector('defs').appendChild(el('clipPath', { id: cid }, [el('rect', { x: q.x - 40, y: edge, width: it.w + 80, height: it.h + 80 })]));
       g.appendChild(el('g', { 'clip-path': `url(#${cid})`, 'pointer-events': 'none' }, [use(sym(it) + '-hs', { x: q.x, y: q.y, w: it.w, h: it.h })]));
     }
-    g.appendChild(use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h }));
+    // a moving piece (the spider) keeps its own drawing from the last redraw, so a tap doesn't send it back to the start of its walk
+    const mk = sym(it) + '|' + q.x + '|' + q.y, old = MV.get(p.uid);
+    const art = old && old.k === mk ? old.n : use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h });
+    if (art.tagName === 'svg') { MV.set(p.uid, { k: mk, n: art }); if (WALK[sym(it)] ??= !!art.querySelector('animateMotion')) g.appendChild(el('rect', { x: q.x, y: q.y, width: it.w, height: it.h, fill: 'transparent', class: 'sk-walkhit' })); }   // a walker is small and on the move: its whole path box takes the tap
+    g.appendChild(art);
     const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
     layer.appendChild(g);
   });
@@ -1130,12 +1272,16 @@ function ghost(kind, key, p, ok) {
 // Stuff category); a tap opens that one, and a "Categories" button at the top goes back.
 const MAIN = [['trophy', 'Trophies'], ['medal', 'Medals'], ['shelf', 'Shelves'], ['wall', 'Wall']];
 const catItems = (t, sb) => t === 'trophy' || t === 'medal' ? MINE.filter((it) => it.cat === t)
-  : kit.items.filter((it) => it.cat === t && (!it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || (it.sub || 'random') === sb));
+  : kit.items.filter((it) => it.cat === t && (!it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || subOf(it) === sb));
+// kit subAlias folds one Stuff category into another (owner, Dec 2026: the fridge drinks live with Beer)
+const subOf = (it) => (kit.subAlias || {})[it.sub || 'random'] || it.sub || 'random';
+// the tile's picture: the piece the kit names for it (subs [key, name, piece], catPics for the main ones), else the most square one
+const tilePic = (its, want) => (want && its.find((it) => it.id === want || it.of === want || it.id.startsWith(want + '-'))) || squarest(its);
 // the category tile shows its most square piece (a flat book or a long banner reads poorly that small)
 const squarest = (its) => its.slice().sort((a, b) => Math.min(b.w, b.h) / Math.max(b.w, b.h) - Math.min(a.w, a.h) / Math.max(a.w, a.h))[0];
 function catList() {
   const subList = (kit.subs || []).filter(([k]) => catItems('stuff', k).length);
-  return [...MAIN.map(([t, n]) => ({ t, sb: 'all', n })), ...(subList.length ? subList.map(([k, n]) => ({ t: 'stuff', sb: k, n, stuff: true })) : [{ t: 'stuff', sb: 'all', n: 'Stuff', stuff: true }])];
+  return [...MAIN.map(([t, n]) => ({ t, sb: 'all', n, pic: kit.catPics?.[t] })), ...(subList.length ? subList.map(([k, n, pic]) => ({ t: 'stuff', sb: k, n, pic, stuff: true })) : [{ t: 'stuff', sb: 'all', n: 'Stuff', stuff: true }])];
 }
 function openCat(t, sb = 'all') {
   tab = t; sub = sb;
@@ -1151,11 +1297,15 @@ function drawTray() {
       if (c.stuff && !lab) { lab = true; const h = document.createElement('p'); h.className = 'sk-cl'; h.textContent = 'Stuff'; cats.appendChild(h); }
       const its = c.t === 'shelf' ? null : catItems(c.t, c.sb), n = c.t === 'shelf' ? (kit.trayShelves || Object.keys(kit.shelves)).length : its.length;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'sk-cat' + (n ? '' : ' none');
-      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? pic(squarest(its)) : '<span class="sk-cat-0"></span>';
+      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? trayPic(tilePic(its, c.pic)) : '<span class="sk-cat-0"></span>';
       b.innerHTML = `<span class="sk-cat-p">${art}</span><span class="sk-cat-n">${c.n}</span><span class="sk-cat-c">${n}</span>`;
       b.onclick = () => openCat(c.t, c.sb);
       cats.appendChild(b);
     });
+    // owner (Dec 2026): ask the commish for a piece that isn't in the kit (src/lib/shelf-request.js opens the form)
+    const rq = document.createElement('div'); rq.className = 'sk-req';
+    rq.innerHTML = `<p class="sk-req-t"><b>Don't see it?</b> Ask the commish to add it.</p><button type="button" class="sk-rq" data-shelf-req><i aria-hidden="true"></i><span>Request an item</span></button>`;
+    cats.appendChild(rq);
     return;
   }
   const cur = catList().find((c) => c.t === tab && c.sb === sub) || { n: (MAIN.find(([t]) => t === tab) || [, 'Stuff'])[1] };
@@ -1165,8 +1315,8 @@ function drawTray() {
   const tile = (d, name, inner) => { const b = document.createElement('button'); b.className = 'sk-tile'; Object.assign(b.dataset, d); b.innerHTML = inner + `<span>${name}</span>`; b.title = name; tiles.appendChild(b); return b; };
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
   else catItems(tab, sub).forEach((it) => {
-    const b = tile({ kind: 'item', key: it.id }, it.name, pic(it));
-    if (used.has(it.id) && !it.many && !it.drink) b.classList.add('used');   // kit `drink` (beer, bottles, cups): as many as he likes (owner: a fridge full of the same can)
+    const b = tile({ kind: 'item', key: it.id }, it.name, trayPic(it));
+    if (used.has(it.id) && !it.many && ['trophy', 'medal'].includes(it.cat)) b.classList.add('used');   // owner (Dec 2026): any piece as many times as he likes (frames, boxes, cans); trophies + medals (what he won) stay one each
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
   $('skTN').textContent = tiles.children.length;
@@ -1252,13 +1402,14 @@ const overBin = (e) => { if (bin.hidden) return false; const r = bin.getBounding
 // iPad (any way up) + desktop: tray beside the tower; phones: tray pinned under it
 const wide = () => matchMedia('(min-width:700px)').matches;
 // iPad/desktop see the whole room (side shelves + cabinets); phones see the tower
-const room = () => wide() && BGS().length > 0 && (!editing() || matchMedia('(min-width:1100px)').matches);
+const room = () => BGS().length > 0 && (FRAME ? FRAME !== 'tower' : editing() ? !wide() || matchMedia('(min-width:1100px)').matches : wide());
 // View first (owner): the shelf opens built; Edit brings out the tray, Undo and Back to the original. iPad portrait edits the
 // tower only (the room would be too small beside the tray); iPad landscape + desktop edit the whole room.
 let MODE = 'view';
 const editing = () => MODE === 'edit';
 function setMode(m) {
   MODE = m; root.dataset.mode = m; armed = null; select(null);
+  if (!FRAME) { cancelAnimationFrame(panT); panAt = null; PAN = 0; root._panGo?.(0, true); }
   const b = $('skEdit'); if (b) b.textContent = m === 'edit' ? 'Done' : 'Edit shelf';
   fit(); pinTray(); render(); drawTray();
 }
@@ -1475,6 +1626,10 @@ function wire() {
   let down = null;
   // a piece in the fridge sits under the fridge's shelf grips + light tap areas: a press on one of those grabs the piece instead
   const frPiece = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.('.sk-fr [data-uid]'))?.closest('[data-uid]') || null;
+  // the tap areas of the room parts (a lower cabinet's "Put in a fridge", the chair rail, a side shelf, the switch) sit over
+  // everything; a press on a piece standing in front of them (chips on a counter, the Terrible Towel over a cabinet door)
+  // grabs the piece (owner: whatever is in front takes the tap). Side-wall pieces hang behind the side shelves, so they never win.
+  const roomPiece = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.('[data-uid]') && !n.closest('.sk-sidew,.sk-ghost'))?.closest('[data-uid]') || null;
   const unhold = () => { if (!down) return; clearTimeout(down.t); down.g?.classList.remove('sk-held'); };
   svg.addEventListener('pointerdown', (e) => {
     const gr = editing() && sel?.sid ? e.target.closest('[data-grip]') : null;
@@ -1485,7 +1640,7 @@ function wire() {
     }
     const pick = e.pointerType === 'touch' && inSel(e.clientX, e.clientY) ? selEl() : null;
     let g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail],[data-fshelf],[data-fridge],[data-cab]') : null);
-    if (editing() && !pick && !g?.dataset.uid) { const f = frPiece(e); if (f) g = f; }
+    if (editing() && !pick && !g?.dataset.uid) { const f = frPiece(e) || (g && (g.dataset.cab || g.dataset.rail || g.dataset.side != null || g.dataset.sw) ? roomPiece(e) : null); if (f) g = f; }
     unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
     if (pick) { down.held = true; try { svg.setPointerCapture(e.pointerId); } catch {} }
     else if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
