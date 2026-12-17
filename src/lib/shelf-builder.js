@@ -334,7 +334,7 @@ function tidy(st) {
   // his reign is over: the big trophy on his shelf turns into that year's gold cup, in the same spot when it fits
   st.items.forEach((p) => { const m = p.id.match(/^champ-trophy-(\d{4})$/); const cup = m && 'trophy-gold-' + m[1];
     if (m && !ok.has(p.id) && ok.has(cup) && !st.items.some((o) => o.id === cup)) { const was = p.id; p.id = cup; if (!itemOK(st, p, p.uid)) p.id = was; } });
-  const bad = st.items.filter((p) => ['trophy', 'medal'].includes(ITEM[p.id]?.cat) && !ok.has(p.id)).map((p) => p.uid);
+  const bad = st.items.filter((p) => (['trophy', 'medal'].includes(ITEM[p.id]?.cat) && !ok.has(p.id)) || (ITEM[p.id]?.who && ITEM[p.id].who !== who)).map((p) => p.uid);   // a kit piece with `who` is his alone
   if (bad.length) { const all = [...bad]; bad.forEach((u) => all.push(...deps(st, u))); st.items = st.items.filter((p) => !all.includes(p.uid)); }
   st.items = st.items.filter((p) => ITEM[p.id]);
   return st;
@@ -1146,7 +1146,7 @@ function drawTray() {
   const used = new Set(S.items.map((p) => p.id));
   const tile = (d, name, inner) => { const b = document.createElement('button'); b.className = 'sk-tile'; Object.assign(b.dataset, d); b.innerHTML = inner + `<span>${name}</span>`; b.title = name; tiles.appendChild(b); return b; };
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
-  else (tab === 'trophy' || tab === 'medal' ? MINE.filter((it) => it.cat === tab) : kit.items.filter((it) => it.cat === tab && (tab !== 'stuff' || sub === 'all' || (it.sub || 'random') === sub))).forEach((it) => {
+  else (tab === 'trophy' || tab === 'medal' ? MINE.filter((it) => it.cat === tab) : kit.items.filter((it) => it.cat === tab && (!it.who || it.who === who) && (tab !== 'stuff' || sub === 'all' || (it.sub || 'random') === sub))).forEach((it) => {
     const b = tile({ kind: 'item', key: it.id }, it.name, pic(it));
     if (used.has(it.id) && !it.many && !it.drink) b.classList.add('used');   // kit `drink` (beer, bottles, cups): as many as he likes (owner: a fridge full of the same can)
     if (armed && armed.key === it.id) b.classList.add('armed');
