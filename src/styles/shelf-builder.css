@@ -323,3 +323,10 @@ background:rgba(0,0,0,.38);color:rgba(255,255,255,.85);cursor:pointer;transition
   .sk-rq i{width:26px;height:26px;background:var(--ink)}
   .sk-rq i::before,.sk-rq i::after{width:12px;margin-left:-6px;background:var(--mint)}
 }
+/* shelf lab, phones, editing: the Trophy Room's arrows + dots ride just above the pinned tray (shelf-pan.js host) */
+.sk-tray>.sv-nav{bottom:calc(100% + 10px)}
+.sk-tray>.sv-nav .sv-ar{width:32px;height:32px;background:rgba(0,0,0,.5)}
+.sk-tray>.sv-nav .sv-ar svg{width:12px;height:12px}
+@media (min-width:700px){.sk-tray>.sv-nav{display:none}}
+/* the tap menu wraps onto a second row instead of running off a phone's edge (owner, Dec 2026) */
+.sk-pop{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 12px);border-radius:21px}

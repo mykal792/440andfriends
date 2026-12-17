@@ -35,6 +35,7 @@
 //            an 'sk-empty' event so the drawer shows the old picture shelf. Lights still flip there, nothing is saved.
 // Undo / Back to the original. Lights on/off.
 import { sb, currentMember } from './supabase.js';
+import { panNav } from './shelf-pan.js';
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
 const LS = 'shelf-lab';
@@ -52,6 +53,7 @@ const FRAME = root.dataset.frame || '';
 const Q = new URLSearchParams(location.search);
 let ME = null, SRV = null, PUBJ = null, saveT = 0, saving = null;
 const ITEM = {};
+if (!FRAME && !EMBED) panNav(root, { host: tray, swipe: false });   // phones, editing: look at each wall (phonePan)
 // mini fridges (kit case.fridge): the layout keeps room.fridge[side] = { sh: [top, middle] } (shelf tops in the fridge art's
 // units, null = taken out); the door and the inside lights are just for fun, never saved (closed + off on every open)
 let FR = null;
@@ -664,6 +666,9 @@ function fit() {
     svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = col + 'px'; svg.style.height = (col * vh / vw) + 'px'; stage.style.width = col + 'px';
     return;
   }
+  // phones, editing (owner, Dec 2026): zoomed in on the tower like before, but the room is there to edit too; arrows + dots
+  // (shelf-pan.js, edit only) ease the view to the left / right wall and back (PAN, the Trophy Room's three stops)
+  if (phonePan()) vb = editVB();
   svg.setAttribute('viewBox', vb.join(' '));
   const w = Math.min(col, room() ? ROOM_W : TOWER_W);
   svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px';
@@ -680,8 +685,8 @@ function cropBox() {
   const x0 = xs.length ? Math.max(bx[0], Math.min(...xs) - CROP_PAD) : bx[0], x1 = xs.length ? Math.min(bx[2], Math.max(...xs) + CROP_PAD) : bx[2];
   return [x0, bx[1], x1 - x0, bx[3] - bx[1]];
 }
-function panX(p) {
-  const c = cropBox(), f = kit.case.front, w = Math.min(ZOOM_W, c[2]);
+function panX(p, w0 = ZOOM_W) {
+  const c = cropBox(), f = kit.case.front, w = Math.min(w0, c[2]);
   return p < 0 ? c[0] : p > 0 ? c[0] + c[2] - w : clamp(f.x + f.w / 2 - w / 2, c[0], c[0] + c[2] - w);
 }
 function frameVB() {
@@ -691,17 +696,20 @@ function frameVB() {
   if (FRAME === 'zoom') { const c = cropBox(); return [panAt ?? panX(PAN), c[1], Math.min(ZOOM_W, c[2]), c[3]]; }
   return [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]];
 }
+const phonePan = () => !FRAME && !wide() && editing() && BGS().length > 0;
+function editVB() { const f = kit.case.front, w = f.w + 12; return [panAt ?? panX(PAN, w), f.y - 6, w, f.h + 12]; }
+const panVB = () => (FRAME ? frameVB() : editVB());
 function panTo(p) {
-  if (FRAME !== 'zoom' || !svg) return;
+  if (!svg || (FRAME !== 'zoom' && !phonePan())) return;
   PAN = clamp(p, -1, 1); root.dataset.pan = PAN;
-  const a = panAt ?? panX(0), b = panX(PAN), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+  const pw = FRAME ? ZOOM_W : kit.case.front.w + 12, a = panAt ?? panX(0, pw), b = panX(PAN, pw), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
   cancelAnimationFrame(panT);
   const step = (t) => { const k = D ? Math.min(1, (t - t0) / D) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    panAt = a + (b - a) * e; const vb = frameVB(); svg.setAttribute('viewBox', vb.join(' '));
+    panAt = a + (b - a) * e; const vb = panVB(); svg.setAttribute('viewBox', vb.join(' '));
     if (k < 1) panT = requestAnimationFrame(step); else panAt = null; };
   panT = requestAnimationFrame(step);
 }
-if (FRAME === 'zoom') root.addEventListener('sk-pan', (e) => panTo(e.detail?.to ?? PAN + (e.detail?.step || 0)));
+if (FRAME === 'zoom' || !EMBED) root.addEventListener('sk-pan', (e) => panTo(e.detail?.to ?? PAN + (e.detail?.step || 0)));
 
 // ---------- geometry ----------
 const T = (s) => kit.shelves[s.type];
@@ -1382,13 +1390,14 @@ const overBin = (e) => { if (bin.hidden) return false; const r = bin.getBounding
 // iPad (any way up) + desktop: tray beside the tower; phones: tray pinned under it
 const wide = () => matchMedia('(min-width:700px)').matches;
 // iPad/desktop see the whole room (side shelves + cabinets); phones see the tower
-const room = () => (FRAME ? FRAME !== 'tower' : wide()) && BGS().length > 0 && (!editing() || matchMedia('(min-width:1100px)').matches);
+const room = () => BGS().length > 0 && (FRAME ? FRAME !== 'tower' : editing() ? !wide() || matchMedia('(min-width:1100px)').matches : wide());
 // View first (owner): the shelf opens built; Edit brings out the tray, Undo and Back to the original. iPad portrait edits the
 // tower only (the room would be too small beside the tray); iPad landscape + desktop edit the whole room.
 let MODE = 'view';
 const editing = () => MODE === 'edit';
 function setMode(m) {
   MODE = m; root.dataset.mode = m; armed = null; select(null);
+  if (!FRAME) { cancelAnimationFrame(panT); panAt = null; PAN = 0; root._panGo?.(0, true); }
   const b = $('skEdit'); if (b) b.textContent = m === 'edit' ? 'Done' : 'Edit shelf';
   fit(); pinTray(); render(); drawTray();
 }
