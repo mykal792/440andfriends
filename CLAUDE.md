@@ -435,7 +435,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
   `#commish` opens it; `/commish/` just forwards there; no Commissioner item in the avatar menu). `src/lib/commish.js` +
-  `src/styles/commish.css`. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles, one-line labels: FB Gods, Dues Calc; Analytics has a
+  `src/styles/commish.css`. From 900px the Commissioner tab uses the whole page column (`.st-wide` on #st, settings.astro) and the tiles sit 8 in one row. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles, one-line labels: FB Gods, Dues Calc; Analytics has a
   stand-in icon until the owner draws one), 4 across; a tap opens that ONE section under the grid (tile keeps a charcoal edge; localStorage
   `cm-tile`; the section's title row has a close X). Squid Game's tile shows a count when picks/ties need him. Sections:
   Dot Pot fixes: step through settled weeks (ledger fetched fresh from raw GitHub, build copy as fallback), a white row per position;
@@ -461,7 +461,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The Payouts pop-up uses it once its season has started (season.json), at build and again on open; the Constitution reads it too.
   440-data still pays from bonus-categories.json: copy the published amounts there for the new season.
 - Commissioner's inbox (owner, Dec 2026; migration 066; `src/lib/commish-inbox.js`, first tile in Settings > Commissioner, `#inbox`
-  opens it; "Inbox" + new count in the avatar menu for the commish only). Messages: the footer's mail icon opens
+  opens it; "Inbox" + new count in the avatar menu for the commish only). Laid out like an email app (owner, Dec 2026): one list of drafts + messages, newest first, with an All | Updates | Messages switch; rows = dot, sender, date, subject, status pill, preview. From an 820px card it shows the list on the left and the open item in a reading pane on the right; narrower = list, then the item with a Back button. Claude's notes + the bot key sit behind one button under the list. Unsaved word edits block opening something else ("Save your edits first"). Messages: the footer's mail icon opens
   `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped) instead of
   an email app; he answers from his own email (Reply by email = mailto). Weekly updates: Claude writes the draft Tuesday morning and
   drops it in `update_drafts` with a key (440-data `update_inbox.py`, env secret INBOX_BOT_KEY; the commish makes the key in the inbox,

@@ -15,7 +15,7 @@ const base = () => document.getElementById('st')?.dataset.base || '';
 const BACK = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
 const STATUS = { review: ['Ready to read', 'm'], changes: ['With Claude', 'g'], published: ['Published', 'k'] };
 
-const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
+const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
 
 export function drawInbox(card, fold, body) {
   X.card = card; X.fold = fold; X.body = body;
@@ -41,42 +41,72 @@ export async function loadInbox() {
   draw();
 }
 
+const short = (ts) => { const d = new Date(ts), now = new Date(), o = { timeZone: 'America/New_York' };
+  return d.toLocaleDateString('en-US', o) === now.toLocaleDateString('en-US', o) ? d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { ...o, month: 'short', day: 'numeric' }); };
+const wide = () => (X.card?.clientWidth || 0) >= 820;
 const unread = () => X.drafts.filter((d) => d.status === 'review' && !d.read_at).length + X.msgs.filter((m) => !m.read_at).length;
 
 function draw() {
   const n = unread();
   X.card.dataset.n = n;
-  const inner = X.open ? draftView(X.drafts.find((d) => d.id === X.open)) : listView();
+  if (X.open && !X.drafts.some((d) => d.id === X.open)) X.open = null;
+  const sel = X.open ? 'd' : X.openMsg ? 'm' : X.cfg ? 'c' : '';
+  const pane = X.open ? draftView(X.drafts.find((d) => d.id === X.open)) : X.openMsg ? msgView(X.msgs.find((m) => m.id === X.openMsg)) : X.cfg ? cfgView() : emptyView();
+  const inner = X.err ? `<p class="cm-no">${esc(X.err)}</p>` : `<div class="ib-mail${sel ? ' sel' : ''}"><div class="ib-side">${listView()}</div><div class="ib-pane">${pane}</div></div>`;
   X.card.innerHTML = X.fold('inbox', 'Inbox', `<span>${n ? `${n} new` : 'Updates + messages'}</span>`) + X.body('inbox', inner);
   if (X.open) mountFrame();
 }
 
+// one list like an email inbox: newest first, weekly updates (from Claude) and messages mixed; All | Updates | Messages
 function listView() {
-  if (X.err) return `<p class="cm-no">${esc(X.err)}</p>`;
-  const drafts = X.drafts.length ? X.drafts.map((d) => {
-    const [label, tone] = STATUS[d.status] || STATUS.review;
-    const fresh = d.status === 'review' && !d.read_at;
-    return `<button type="button" class="ib-row ib-d${fresh ? ' new' : ''}" data-draft="${d.id}">
-      <span class="ib-wk"><small>Week</small><b>${d.week ?? '?'}</b></span>
-      <span class="ib-tx"><b>${esc(d.title)}</b><small>${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</small></span>
-      <span class="ib-st ${tone}">${label}</span></button>`;
-  }).join('') : '<p class="ib-none">No drafts yet. Claude drops the week\'s update here on Tuesday morning.</p>';
-  const msgs = X.msgs.length ? X.msgs.map((m) => {
-    const o = X.openMsg === m.id;
-    return `<div class="ib-m${m.read_at ? '' : ' new'}${o ? ' open' : ''}">
-      <button type="button" class="ib-row" data-msg="${m.id}" aria-expanded="${o}">
-        <span class="ib-dot" aria-hidden="true"></span>
-        <span class="ib-tx"><b>${esc(m.name)}</b><small>${esc(m.email)} · ${when(m.created_at)}</small>${o ? '' : `<span class="ib-pv">${esc(m.body.slice(0, 140))}</span>`}</span></button>
-      ${o ? `<div class="ib-mb"><p class="ib-body">${esc(m.body)}</p>
-        <p class="ib-from">${m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
-        <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to 440 & Friends')}">Reply by email</a>
-        <button type="button" class="cm-btn" data-unread="${m.id}">Mark unread</button>
-        <button type="button" class="cm-btn" data-mdel="${m.id}">${X.ask === 'm' + m.id ? 'Tap again to delete' : 'Delete'}</button></div></div>` : ''}
-    </div>`;
-  }).join('') : '<p class="ib-none">No messages. The mail icon at the bottom of every page sends them here.</p>';
-  return `<h3 class="ib-h">Weekly updates</h3><div class="ib-list">${drafts}</div>
-    <h3 class="ib-h">Messages</h3><div class="ib-list">${msgs}</div>
-    ${styleBox()}${keyBox()}`;
+  const rows = [
+    ...X.drafts.map((d) => ({ t: 'd', at: d.updated_at, d })),
+    ...X.msgs.map((m) => ({ t: 'm', at: m.created_at, m })),
+  ].filter((r) => X.box === 'all' || (X.box === 'up') === (r.t === 'd')).sort((a, b) => (a.at < b.at ? 1 : -1));
+  const nU = X.drafts.filter((d) => d.status === 'review' && !d.read_at).length, nM = X.msgs.filter((m) => !m.read_at).length;
+  const seg = [['all', 'All', nU + nM], ['up', 'Updates', nU], ['msg', 'Messages', nM]];
+  const i = seg.findIndex((x) => x[0] === X.box);
+  const list = rows.map((r) => {
+    if (r.t === 'd') {
+      const d = r.d, [label, tone] = STATUS[d.status] || STATUS.review, fresh = d.status === 'review' && !d.read_at;
+      return `<button type="button" class="ib-r${fresh ? ' new' : ''}${X.open === d.id ? ' on' : ''}" data-draft="${d.id}">
+        <span class="ib-dot" aria-hidden="true"></span><span class="ib-fr">Claude</span><span class="ib-wh">${short(d.updated_at)}</span>
+        <span class="ib-sj">${esc(d.title)}${d.version > 1 ? ` <i>v${d.version}</i>` : ''}</span><span class="ib-st ${tone}">${label}</span>
+        <span class="ib-pv">${esc(d.reply || 'The week\'s update, ready for you to read.')}</span></button>`;
+    }
+    const m = r.m;
+    return `<button type="button" class="ib-r${m.read_at ? '' : ' new'}${X.openMsg === m.id ? ' on' : ''}" data-msg="${m.id}">
+      <span class="ib-dot" aria-hidden="true"></span><span class="ib-fr">${esc(m.name)}</span><span class="ib-wh">${short(m.created_at)}</span>
+      <span class="ib-sj">Message</span><span class="ib-st w">${m.member_key ? 'Member' : 'Visitor'}</span>
+      <span class="ib-pv">${esc(m.body.slice(0, 160))}</span></button>`;
+  }).join('');
+  const none = X.box === 'msg' ? 'No messages. The mail icon at the bottom of every page sends them here.'
+    : X.box === 'up' ? "No updates yet. Claude drops the week's update here on Tuesday morning." : 'Nothing here yet.';
+  return `<div class="ib-seg" style="--i:${i}" role="tablist" aria-label="Show">${seg.map(([k, l, c]) =>
+      `<button type="button" role="tab" data-box="${k}" aria-selected="${k === X.box}">${l}${c ? ` <b>${c}</b>` : ''}</button>`).join('')}</div>
+    <div class="ib-rows">${list || `<p class="ib-none">${none}</p>`}</div>
+    <button type="button" class="ib-cfg${X.cfg ? ' on' : ''}" data-cfg><span>Claude's notes + key</span>${X.keyAt ? '' : '<b>Set up</b>'}</button>`;
+}
+
+const backBtn = () => `<button type="button" class="ib-back" data-back>${BACK}<span>Inbox</span></button>`;
+function emptyView() {
+  const n = unread();
+  return `<div class="ib-empty"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="12" width="36" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 15l16 12 16-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+    <p>${n ? `${n} new. Pick one on the left to read it.` : 'Pick something on the left to read it.'}</p></div>`;
+}
+function msgView(m) {
+  if (!m) { X.openMsg = null; return emptyView(); }
+  return `<div class="ib-mv"><div class="ib-dh">${backBtn()}</div>
+    <h3 class="ib-title">${esc(m.name)}</h3>
+    <p class="ib-meta">${esc(m.email)} · ${when(m.created_at)}</p>
+    <p class="ib-body">${esc(m.body)}</p>
+    <p class="ib-from">${m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
+    <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to 440 & Friends')}">Reply by email</a>
+    <button type="button" class="cm-btn" data-unread="${m.id}">Mark unread</button>
+    <button type="button" class="cm-btn" data-mdel="${m.id}">${X.ask === 'm' + m.id ? 'Tap again to delete' : 'Delete'}</button></div></div>`;
+}
+function cfgView() {
+  return `<div class="ib-cv"><div class="ib-dh">${backBtn()}</div>${styleBox()}${keyBox()}</div>`;
 }
 
 // what Claude has learned about his style (migration 067): Claude adds to it after each published update; he can edit it
@@ -108,9 +138,9 @@ function draftView(d) {
   const [label, tone] = STATUS[d.status] || STATUS.review;
   const pub = d.status === 'published';
   return `<div class="ib-dv">
-    <div class="ib-dh"><button type="button" class="ib-back" data-back>${BACK}<span>Inbox</span></button><span class="ib-st ${tone}">${label}</span></div>
-    <h3 class="ib-title">${esc(d.title)}</h3>
-    <p class="ib-meta">${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</p>
+    <div class="ib-dh">${backBtn()}</div>
+    <div class="ib-th"><h3 class="ib-title">${esc(d.title)}</h3><span class="ib-st ${tone}">${label}</span></div>
+    <p class="ib-meta">From Claude · ${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</p>
     ${d.reply ? `<div class="ib-note"><b>From Claude</b><p>${esc(d.reply)}</p></div>` : ''}
     ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b><p>${esc(d.notes || '')}</p><p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
     ${pub ? `<div class="ib-note k"><b>On Updates</b><p>Published ${when(d.published_at)}.${d.wix_url ? '' : ' Claude puts a copy in 440-data for Wix at its next check-in.'}</p>
@@ -176,12 +206,21 @@ const frameHtml = () => {
 };
 
 async function openDraft(id) {
-  X.open = id; X.edit = false; X.dirty = false; X.ask = null; FRAME = null; HTML_ID = null;
+  X.open = id; X.openMsg = null; X.cfg = false; X.edit = false; X.dirty = false; X.ask = null; FRAME = null; HTML_ID = null;
   const d = X.drafts.find((x) => x.id === id);
   if (d && !d.read_at) { d.read_at = new Date().toISOString(); sb.from('update_drafts').update({ read_at: d.read_at }).eq('id', id).then(() => {}); }
   draw();
-  X.card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  top();
 }
+// a narrow box shows one pane at a time: bring the top of it into view
+const top = () => { if (!wide()) X.card.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+// unsaved word edits: don't drop them by opening something else
+function guard() {
+  if (!(X.dirty && X.open)) return false;
+  const s = X.card.querySelector('[data-save]'); if (s) { s.textContent = 'Save your edits first'; setTimeout(() => { if (s.isConnected) s.textContent = 'Save edits'; }, 2200); s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  return true;
+}
+function leave() { X.open = null; X.openMsg = null; X.cfg = false; FRAME = null; X.ask = null; X.dirty = false; X.edit = false; }
 async function saveEdits() {
   if (!FRAME) return null;
   const html = frameHtml();
@@ -204,11 +243,13 @@ async function onClick(e) {
     return;
   }
   const b = e.target.closest('button'); if (!b || b.dataset.fold) return;
-  if (b.dataset.draft) return openDraft(+b.dataset.draft);
+  if (b.dataset.draft) { if (+b.dataset.draft !== X.open && guard()) return; return openDraft(+b.dataset.draft); }
   if (b.hasAttribute('data-back')) {
     if (X.dirty && X.ask !== 'leave') { X.ask = 'leave'; b.querySelector('span').textContent = 'Unsaved edits. Tap again to leave'; return; }
-    X.open = null; FRAME = null; X.ask = null; X.dirty = false; draw(); return;
+    leave(); draw(); top(); return;
   }
+  if (b.dataset.box) { X.box = b.dataset.box; draw(); return; }
+  if (b.hasAttribute('data-cfg')) { if (guard()) return; leave(); X.cfg = true; draw(); top(); return; }
   if (b.hasAttribute('data-save')) {
     b.disabled = true; b.textContent = 'Saving…';
     const err = await saveEdits();
@@ -219,9 +260,10 @@ async function onClick(e) {
   }
   if (b.dataset.msg) {
     const id = +b.dataset.msg, m = X.msgs.find((x) => x.id === id);
-    X.openMsg = X.openMsg === id ? null : id; X.ask = null;
+    if (guard()) return;
+    leave(); X.openMsg = id;
     if (m && !m.read_at) { m.read_at = new Date().toISOString(); sb.from('inbox_messages').update({ read_at: m.read_at }).eq('id', id).then(() => {}); }
-    draw(); return;
+    draw(); top(); return;
   }
   if (b.dataset.unread) { const id = +b.dataset.unread; const m = X.msgs.find((x) => x.id === id); m.read_at = null; X.openMsg = null; await sb.from('inbox_messages').update({ read_at: null }).eq('id', id); draw(); return; }
   if (b.dataset.mdel) {

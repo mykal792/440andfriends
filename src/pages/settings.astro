@@ -103,6 +103,8 @@ const ROWS = [
 
 <style>
 .st{max-width:680px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+/* Commissioner tab (owner, Dec 2026: too narrow on desktop): the full page column from 900px up */
+@media (min-width:900px){.st.st-wide{max-width:none}}
 #stIn{display:flex;flex-direction:column;gap:18px}
 #stIn[hidden],.st-card[hidden]{display:none}
 .st-card{background:var(--panel);border-radius:26px;padding:26px clamp(18px,5vw,32px)}
@@ -262,6 +264,7 @@ function tab(t, push = true) {
   if (!ME?.is_commish) t = 'me';
   tabs.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
   $('#stIn').hidden = !ME || t !== 'me'; $('#cm').hidden = t !== 'commish';
+  $('#st').classList.toggle('st-wide', t === 'commish');  // the Commissioner tab uses the whole page column on desktop
   if (!tabs.hidden) slide();
   if (push) history.replaceState(null, '', t === 'commish' ? '#commish' : location.pathname);
   if (t === 'commish') startCommish();
