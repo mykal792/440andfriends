@@ -17,6 +17,14 @@ const STATUS = { review: ['Ready to read', 'm'], changes: ['With Claude', 'g'], 
 
 const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
 
+// a Shelf lab request (migration 068): the item, what he wrote, and the picture he linked
+const okUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
+function shelfBody(m) {
+  return `<p class="ib-item"><small>Item</small>${esc(m.item || '')}</p>
+    ${m.body ? `<p class="ib-body">${esc(m.body)}</p>` : ''}
+    ${okUrl(m.image_url) ? `<a class="ib-pic" href="${esc(m.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(m.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>${esc(m.image_url)}</span></a>` : ''}`;
+}
+
 export function drawInbox(card, fold, body) {
   X.card = card; X.fold = fold; X.body = body;
   if (!card.dataset.wired) {
@@ -77,8 +85,8 @@ function listView() {
     const m = r.m;
     return `<button type="button" class="ib-r${m.read_at ? '' : ' new'}${X.openMsg === m.id ? ' on' : ''}" data-msg="${m.id}">
       <span class="ib-dot" aria-hidden="true"></span><span class="ib-fr">${esc(m.name)}</span><span class="ib-wh">${short(m.created_at)}</span>
-      <span class="ib-sj">Message</span><span class="ib-st w">${m.member_key ? 'Member' : 'Visitor'}</span>
-      <span class="ib-pv">${esc(m.body.slice(0, 160))}</span></button>`;
+      <span class="ib-sj">${m.kind === 'shelf' ? 'Shelf request: ' + esc(m.item || '') : 'Message'}</span><span class="ib-st w">${m.kind === 'shelf' ? 'Shelf' : m.member_key ? 'Member' : 'Visitor'}</span>
+      <span class="ib-pv">${esc((m.kind === 'shelf' ? m.body || m.image_url || '' : m.body).slice(0, 160))}</span></button>`;
   }).join('');
   const none = X.box === 'msg' ? 'No messages. The mail icon at the bottom of every page sends them here.'
     : X.box === 'up' ? "No updates yet. Claude drops the week's update here on Tuesday morning." : 'Nothing here yet.';
@@ -99,9 +107,9 @@ function msgView(m) {
   return `<div class="ib-mv"><div class="ib-dh">${backBtn()}</div>
     <h3 class="ib-title">${esc(m.name)}</h3>
     <p class="ib-meta">${esc(m.email)} · ${when(m.created_at)}</p>
-    <p class="ib-body">${esc(m.body)}</p>
-    <p class="ib-from">${m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
-    <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to 440 & Friends')}">Reply by email</a>
+    ${m.kind === 'shelf' ? shelfBody(m) : `<p class="ib-body">${esc(m.body)}</p>`}
+    <p class="ib-from">${m.kind === 'shelf' ? 'Sent from the Shelf lab' : m.member_key ? 'Sent by a league member, signed in' : 'Sent from outside the league'}${m.page ? ` · from ${esc(m.page)}` : ''}</p>
+    <div class="cm-btns"><a class="cm-btn dark" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(m.kind === 'shelf' ? 'Re: your shelf request (' + m.item + ')' : 'Re: your message to 440 & Friends')}">Reply by email</a>
     <button type="button" class="cm-btn" data-unread="${m.id}">Mark unread</button>
     <button type="button" class="cm-btn" data-mdel="${m.id}">${X.ask === 'm' + m.id ? 'Tap again to delete' : 'Delete'}</button></div></div>`;
 }

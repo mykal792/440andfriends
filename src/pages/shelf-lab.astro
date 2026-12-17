@@ -50,6 +50,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
 </Base>
 
+<dialog class="cc" id="srDlg" aria-labelledby="sr-h">
+  <form class="cc-in" id="srForm" novalidate>
+    <div class="cc-top">
+      <h2 class="cc-h" id="sr-h">Request an item</h2>
+      <button type="button" class="cc-x" aria-label="Close" data-sr-close><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" /></svg></button>
+    </div>
+    <p class="cc-sub">Something you want on your shelf that isn't in the kit? Tell the commish.</p>
+    <label class="cc-l"><span>Item name</span><input name="item" maxlength="120" required /></label>
+    <label class="cc-l"><span>Description <em>(optional)</em></span><textarea name="desc" rows="4" maxlength="2000"></textarea></label>
+    <label class="cc-l"><span>Link to an image <em>(optional)</em></span><input name="image" type="url" inputmode="url" maxlength="1000" placeholder="https://" /></label>
+    <p class="cc-msg" role="status" aria-live="polite"></p>
+    <button type="submit" class="cc-send">Submit</button>
+  </form>
+  <div class="cc-done" hidden>
+    <svg class="cc-ok" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#8aebc1"/><path d="M14.5 24.5l6.5 6.5 13-13" fill="none" stroke="#333" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2 class="cc-h">Request sent</h2>
+    <p class="cc-sub">Your request has been sent to the commissioner for his consideration.</p>
+    <button type="button" class="cc-send" data-sr-close>Done</button>
+  </div>
+</dialog>
+
 <script>
+import '../lib/shelf-request.js';
 import '../lib/shelf-builder.js';
 </script>

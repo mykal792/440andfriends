@@ -700,7 +700,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   a piece may hang over the edge as long as its middle is on the top (`span()`), so any book stacks on any book, offset.
   Tray menu (owner, Dec 2026: too many bubbles): no tab switch or chips. The tray opens on category tiles (Trophies, Medals, Shelves, Wall,
   then a "Stuff" label and one tile per kit `subs` category; each shows its squarest piece + a count); a tap opens it, with a "Categories"
-  back pill (`#skCatBack.sk-cback`; its arrow sits in the left padding so the word is dead center; NOT #skBack/.sk-back, that is the "‹ Profile" link) + the name on top (`home`, `openCat`, `catList`). Desktop (1101px+): the tray is 420px, 4 across. Phones: one sideways row.
+  back pill (`#skCatBack.sk-cback`; its arrow sits in the left padding so the word is dead center; NOT #skBack/.sk-back, that is the "‹ Profile" link) + the name on top (`home`, `openCat`, `catList`). Desktop (1101px+): the tray is 420px, 4 across. Phones: one sideways row. Request an item (owner, Dec 2026): the last thing on the category home (a dashed strip "Don't see it?" + button on iPad/desktop, a dashed + tile at the end of the row on phones; `[data-shelf-req]`) opens a pop-up in shelf-lab.astro (#srDlg, the footer form's .cc look): item name, description (optional), link to an image (optional); Submit = `shelf_request()` (migration 068, members only, name/email from his account, 5 per 10 min) -> "Your request has been sent to the commissioner for his consideration." It lands in the commish inbox as kind 'shelf' (inbox_messages.kind/item/image_url; "Shelf request" tag, item, words, the picture + its link) and rings his bell. `src/lib/shelf-request.js`.
   A fridge piece's layout is cleaned with ITS layout's fridge (`frSpot(sd, i, st)`): checking against the page's old S dropped every
   fridge piece from a published / server-draft shelf.
   Earned only (owner): tabs Trophies (open first) / Stuff / Medals / Wall / Shelves; Trophies + Medals hold only what that member
@@ -798,7 +798,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   its three shelves are surfaces `fr:<L|R><0|1|2>` (`frSpot`/`frSurf`, shaped like a bg spot; headroom stops under the light above),
   drawn in the fridge's `drinks` group (behind the door glass, dimmer with its lights off); Edit + open = only the door takes the tap.
   A shelf stops moving where a piece in the fridge would no longer fit; Remove shelf / Back to the cabinet send its pieces to the tray.
-  Kit `drink: true` (beer, bottles, cups, Spark cans) = no limit in the tray, any number of the same one. Drinks library (owner's fridge
+  Fridge shading (owner, Dec 2026): the fridge files' multiply shades are black at alpha a(1 - gray) (the clipped fridge group is its own blend group, so multiply showed a white haze beside the fridge), and a gradient over the fridge's tower side (kit case.fridge.shade [reach, alpha] from case.fridge.cut, `.sk-frshade`) pushes it back. Kit `drink: true` (beer, bottles, cups, Spark cans) = no limit in the tray, any number of the same one. Drinks library (owner's fridge
   inventory, Dec 2026): 440-data items/drink-*.svg, Stuff tab chip Fridge (sub 'fridge'), incl. single cans cut from the pyramid packs
   (Busch Light, High Life, American Light, Untold). The fridge art takes no taps (`.sk-fr` pointer-events none, only its drinks group);
   a press on a fridge shelf grip / light over a piece grabs the piece (`frPiece`), and pieces in the fridge may overlap.
