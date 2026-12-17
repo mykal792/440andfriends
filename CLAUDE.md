@@ -806,11 +806,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   page, A-Z, so nobody has to open each profile. Each shelf = `src/pages/shelf-view.astro` (bare page, no header) in a lazy
   frame: the same shelf builder + saved layout as the profile SHELF drawer (published > built file), so a change shows in both.
   The builder's root `data-frame` = room | tower | crop (cut in to the counter tops: the bg spots' outer edges + CROP_PAD) |
-  zoom (phones: a ZOOM_W-wide window on the tower; a swipe or the side arrows ease it to the left / right wall and back, three
+  zoom (phones: a ZOOM_W-wide window on the tower; a swipe or the small arrows at the bottom beside the dots ease it to the left / right wall and back, three
   stops with dots, never free panning; 'sk-pan' event). The frame posts its height / 'empty' to the page (postMessage `sk-view`).
   Owner's layout: a row of faces on top (even rows, tap = glide to that shelf), 2 across on iPad/desktop, 1 on phones. Card header:
-  face + name = the profile link (an s4-pln: "View profile" pill on a mouse hover, the site's View profile bubble on touch); a
-  pencil circle top right on your own shelf (commish: every shelf) -> /shelf-lab/?edit; your card + face get a mint edge.
+  face + name + fantasy team name in caps (seasons.json, newest) = the profile link (an s4-pln: "View profile" pill in line with
+  the name on a mouse hover, the site's View profile bubble on touch); gold / silver / bronze circles with his 1st / 2nd / 3rd place
+  counts (shelf-awards.js, none = no circle); a pencil circle top right on your own shelf (commish: every shelf) -> /shelf-lab/?edit; your card + face get a mint edge.
   No shelf = "coming soon".
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals

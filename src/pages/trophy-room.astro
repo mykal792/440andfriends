@@ -2,19 +2,28 @@
 // Trophy Room (owner, Dec 2026): every member's trophy shelf on one page, so you can look through them all without opening
 // each profile. Each shelf is the profile SHELF drawer's own shelf (shelf-view.astro in a frame: the same builder and the
 // same saved layout, published > the owner's built file), so a change shows in both places. A row of faces on top jumps to a
-// shelf. A card per member, 2 across (phones 1): face + name = the link to his profile ("View profile" on a mouse hover; touch
+// shelf. A card per member, 2 across (phones 1): face + name (fantasy team name in caps under it) = the link to his profile ("View profile" on a mouse hover; touch
 // gets the site's View profile bubble, profile-pop.js, since the link is an s4-pln), a
 // pencil top right on your own shelf (the commish: on everyone's) = the Shelf lab in Edit, then the shelf: iPad/desktop cut in
 // to the counter tops (frame=crop); phones zoomed in on the tower, a swipe / the side arrows ease to each wall (frame=zoom).
 // Frames load as they come near the screen. No shelf yet = "coming soon".
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
-import { allMembers, FULL_NAMES } from '../data/members.js';
+import { allMembers } from '../data/members.js';
+import seasonsAll from '../data/live/seasons.json';
 import { avatarSvg } from '../lib/avatars.js';
 import { profileHref } from '../lib/profile-link.js';
+import { shelfAwards } from '../lib/shelf-awards.js';
+// 1st / 2nd / 3rd place finishes per member (the same list that puts the cups on his shelf)
+const { awards } = await shelfAwards();
+const PLACES = [['1st', 'gold', 'championship', 'championships'], ['2nd', 'silver', 'runner-up finish', 'runner-up finishes'], ['3rd', 'bronze', 'third-place finish', 'third-place finishes']];
+const cups = (k: string) => PLACES.map(([p, cls, one, many]) => { const n = ((awards as any)[k] || []).filter((a: any[]) => a[0] === p).length; return { n, cls, label: `${n} ${n === 1 ? one : many}` }; }).filter((c) => c.n);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const nice = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
-const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: (FULL_NAMES as Record<string, string>)[m.key] || '' }))
+// each member's fantasy team name from the newest season that has him (new members: "Team name TBD", like the Constitution)
+const TEAM: Record<string, string> = {};
+for (const x of [...(seasonsAll as any).seasons].sort((a: any, b: any) => a.season - b.season)) for (const t of x.teams || []) if (t.manager && t.team_name) TEAM[t.manager] = t.team_name;
+const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), team: TEAM[m.key] || 'Team name TBD' }))
   .sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="Trophy Room">
@@ -34,9 +43,9 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: 
           <div class="tr-hd">
             <a class="tr-who s4-pln" href={profileHref(m.key)}>
               <span class="tr-face" set:html={avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' })} />
-              <span class="tr-nm"><span class="tr-name">{m.name}</span>{m.full && m.full.toUpperCase() !== m.name && <span class="tr-full">{m.full}</span>}</span>
-              <span class="tr-tip" aria-hidden="true">View profile</span>
+              <span class="tr-nm"><span class="tr-l1"><span class="tr-name">{m.name}</span><span class="tr-tip" aria-hidden="true">View profile</span></span><span class="tr-full">{m.team}</span></span>
             </a>
+            {cups(m.key).length > 0 && <span class="tr-cups">{cups(m.key).map((c) => <span class={'tr-cup ' + c.cls} title={c.label} aria-label={c.label}>{c.n}</span>)}</span>}
             <a class="tr-ed" data-edit href={`${base}/shelf-lab/?edit&who=${m.key}`} hidden aria-label="Edit shelf" title="Edit shelf"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l.7-3.3L13.4 4a1.6 1.6 0 0 1 2.3 0l.3.3a1.6 1.6 0 0 1 0 2.3l-8.7 8.7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M11.8 5.6l2.6 2.6" stroke="currentColor" stroke-width="1.9"/></svg></a>
           </div>
           <div class="tr-shelf">
@@ -117,10 +126,11 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: 
   .tr-face{display:block;width:44px;height:44px;flex:none;transition:transform .2s}
   .tr-face svg{display:block;width:100%;height:100%}
   .tr-nm{display:flex;flex-direction:column;min-width:0}
+  .tr-l1{display:flex;align-items:center;gap:10px;min-width:0}
   .tr-name{align-self:flex-start;margin:0 -5px;padding:3px 5px 1px;border-radius:6px;font:400 22px/1 var(--R);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;transition:background .15s}
-  .tr-full{margin-top:3px;font:400 13px/1.2 var(--M);color:#8a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-full{margin-top:4px;font:400 12px/1.2 var(--M);text-transform:uppercase;letter-spacing:.05em;color:#8a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* "View profile" shows beside the name on a mouse hover (the face + name are the link) */
-  .tr-tip{flex:none;margin-left:2px;padding:6px calc(10px - .04em) 5px 10px;border-radius:999px;background:#333;color:#8aebc1;font:400 11px/1 var(--R);
+  .tr-tip{flex:none;padding:6px calc(10px - .04em) 5px 10px;border-radius:999px;background:#333;color:#8aebc1;font:400 11px/1 var(--R);
     text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;opacity:0;transform:translateX(-6px);transition:opacity .18s,transform .18s;pointer-events:none}
   @media (hover:hover){
     a.tr-who.s4-pln:hover{background:none;box-shadow:none}
@@ -129,6 +139,13 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: 
     .tr-who:hover .tr-tip{opacity:1;transform:none}
   }
   @media (hover:none){.tr-tip{display:none}}
+  .tr-card.me .tr-tip{display:none}   /* your own shelf: no View profile pill (owner) */
+  /* trophy counts: a gold / silver / bronze circle per place he finished, the count inside (none = no circle) */
+  .tr-cups{margin-left:auto;flex:none;display:flex;gap:6px}
+  .tr-cup{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;padding-top:1px;font:400 14px/1 var(--R);color:#333}
+  .tr-cup.gold{background:#f6c835}.tr-cup.silver{background:#e2e2e2}.tr-cup.bronze{background:#cd905e}
+  @media (max-width:640px){.tr-cups{gap:4px}.tr-cup{width:26px;height:26px;font-size:13px}}
+  .tr-cups + .tr-ed{margin-left:8px}
   .tr-ed{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e4e4e4;color:#333;transition:background .15s}
   .tr-ed svg{width:18px;height:18px}
   .tr-ed[hidden]{display:none}

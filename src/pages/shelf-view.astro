@@ -29,12 +29,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     .sk[data-frame] .sk-stage{border-radius:0;width:100%}
     .sk[data-frame] .sk-load{min-height:0;aspect-ratio:var(--ar,767/930);color:transparent;padding:0}
     .sk[data-frame=zoom] .sk-stage svg{touch-action:pan-y}
-    .sv-ar{position:absolute;top:50%;z-index:3;width:34px;height:34px;margin-top:-17px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;
-      background:rgba(255,255,255,.9);color:#333;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:opacity .25s;-webkit-tap-highlight-color:transparent}
-    .sv-ar svg{width:14px;height:14px}
-    .sv-ar.l{left:8px}.sv-ar.r{right:8px}
-    .sv-ar[aria-hidden=true]{opacity:0;pointer-events:none}
-    .sv-dots{position:absolute;left:0;right:0;bottom:10px;z-index:3;display:flex;justify-content:center;gap:6px;pointer-events:none}
+    /* phones: the arrows sit at the bottom with the dots, over the floor (never over the shelves), quiet until used */
+    .sv-nav{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none}
+    .sv-ar{pointer-events:auto;width:26px;height:26px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;
+      background:rgba(0,0,0,.38);color:rgba(255,255,255,.85);cursor:pointer;transition:opacity .25s;-webkit-tap-highlight-color:transparent}
+    .sv-ar svg{width:10px;height:10px}
+    .sv-ar[aria-hidden=true]{opacity:.25;pointer-events:none}
+    .sv-dots{display:flex;gap:6px}
     .sv-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .25s,transform .25s}
     .sv-dots i.on{background:#fff;transform:scale(1.25)}
   </style>
@@ -50,16 +51,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     // phones: swipe left / right (or the arrows) to look at each wall; vertical swipes still scroll the page
     if (frame === 'zoom') {
       const stage = root.querySelector('#skStage') as HTMLElement;
-      const arrow = (d: number) => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${d < 0 ? 'M9 2L4 7l5 5' : 'M5 2l5 5-5 5'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const arrow = (d: number) => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${d < 0 ? 'M9 2L4 7l5 5' : 'M5 2l5 5-5 5'}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       const L = Object.assign(document.createElement('button'), { className: 'sv-ar l', type: 'button', innerHTML: arrow(-1) }); L.setAttribute('aria-label', 'Look left');
       const R = Object.assign(document.createElement('button'), { className: 'sv-ar r', type: 'button', innerHTML: arrow(1) }); R.setAttribute('aria-label', 'Look right');
       const dots = Object.assign(document.createElement('div'), { className: 'sv-dots', innerHTML: '<i></i><i class="on"></i><i></i>' });
+      const nav = Object.assign(document.createElement('div'), { className: 'sv-nav' }); nav.append(L, dots, R);
       let at = 0;
       const go = (p: number) => { at = Math.max(-1, Math.min(1, p)); root.dispatchEvent(new CustomEvent('sk-pan', { detail: { to: at } }));
         L.setAttribute('aria-hidden', String(at === -1)); R.setAttribute('aria-hidden', String(at === 1));
         dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === at + 1)); };
       L.onclick = () => go(at - 1); R.onclick = () => go(at + 1);
-      const show = () => { if (!stage.querySelector('svg') || L.isConnected) return; stage.append(L, R, dots); go(0); };
+      const show = () => { if (!stage.querySelector('svg') || nav.isConnected) return; stage.append(nav); go(0); };
       new MutationObserver(show).observe(stage, { childList: true });
       let x0: number | null = null, y0 = 0;
       stage.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; }, { passive: true });
