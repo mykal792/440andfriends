@@ -1,7 +1,9 @@
 ---
 // One member's trophy shelf on its own, no header or footer: the Trophy Room (/trophy-room/) puts one of these in a frame
 // per member. Same builder, same saved layout as the profile's SHELF drawer (published > the owner's built file), so a
-// change shows in both. /shelf-view/?who=<key>&frame=room|tower. View only: the lights flip, nothing is saved.
+// change shows in both. /shelf-view/?who=<key>&frame=room|tower|crop|zoom (crop = cut in to the counter tops; zoom = phones: the
+// tower big, a swipe or the side arrows ease the view to the left / right wall and back, always resting on one of three stops).
+// View only: the lights flip, nothing is saved.
 // The frame tells the page around it how tall it is and whether there is a shelf at all (postMessage 'sk-view').
 import { DATA_URL } from '../data/pages.js';
 import '../styles/shelf-builder.css';
@@ -25,7 +27,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     .sk[data-frame]{padding:0}
     .sk[data-frame] .sk-main{display:block}
     .sk[data-frame] .sk-stage{border-radius:0;width:100%}
-    .sk[data-frame] .sk-load{min-height:0;aspect-ratio:767/930;color:transparent;padding:0}
+    .sk[data-frame] .sk-load{min-height:0;aspect-ratio:var(--ar,767/930);color:transparent;padding:0}
+    .sk[data-frame=zoom] .sk-stage svg{touch-action:pan-y}
+    .sv-ar{position:absolute;top:50%;z-index:3;width:34px;height:34px;margin-top:-17px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;
+      background:rgba(255,255,255,.9);color:#333;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:opacity .25s;-webkit-tap-highlight-color:transparent}
+    .sv-ar svg{width:14px;height:14px}
+    .sv-ar.l{left:8px}.sv-ar.r{right:8px}
+    .sv-ar[aria-hidden=true]{opacity:0;pointer-events:none}
+    .sv-dots{position:absolute;left:0;right:0;bottom:10px;z-index:3;display:flex;justify-content:center;gap:6px;pointer-events:none}
+    .sv-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .25s,transform .25s}
+    .sv-dots i.on{background:#fff;transform:scale(1.25)}
   </style>
 </head>
 <body>
@@ -33,7 +44,29 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <script>
     const q = new URLSearchParams(location.search), root = document.getElementById('sk')!;
     const who = (q.get('who') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
-    root.dataset.who = who; root.dataset.frame = q.get('frame') === 'tower' ? 'tower' : 'room';
+    const frame = ['room', 'tower', 'crop', 'zoom'].includes(q.get('frame') || '') ? q.get('frame')! : 'crop';
+    root.dataset.who = who; root.dataset.frame = frame;
+    root.style.setProperty('--ar', frame === 'zoom' ? '430/930' : frame === 'crop' ? '650/930' : '767/930');
+    // phones: swipe left / right (or the arrows) to look at each wall; vertical swipes still scroll the page
+    if (frame === 'zoom') {
+      const stage = root.querySelector('#skStage') as HTMLElement;
+      const arrow = (d: number) => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${d < 0 ? 'M9 2L4 7l5 5' : 'M5 2l5 5-5 5'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const L = Object.assign(document.createElement('button'), { className: 'sv-ar l', type: 'button', innerHTML: arrow(-1) }); L.setAttribute('aria-label', 'Look left');
+      const R = Object.assign(document.createElement('button'), { className: 'sv-ar r', type: 'button', innerHTML: arrow(1) }); R.setAttribute('aria-label', 'Look right');
+      const dots = Object.assign(document.createElement('div'), { className: 'sv-dots', innerHTML: '<i></i><i class="on"></i><i></i>' });
+      let at = 0;
+      const go = (p: number) => { at = Math.max(-1, Math.min(1, p)); root.dispatchEvent(new CustomEvent('sk-pan', { detail: { to: at } }));
+        L.setAttribute('aria-hidden', String(at === -1)); R.setAttribute('aria-hidden', String(at === 1));
+        dots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === at + 1)); };
+      L.onclick = () => go(at - 1); R.onclick = () => go(at + 1);
+      const show = () => { if (!stage.querySelector('svg') || L.isConnected) return; stage.append(L, R, dots); go(0); };
+      new MutationObserver(show).observe(stage, { childList: true });
+      let x0: number | null = null, y0 = 0;
+      stage.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; }, { passive: true });
+      stage.addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) go(at + (dx < 0 ? 1 : -1)); }, { passive: true });
+      stage.addEventListener('pointercancel', () => { x0 = null; });
+    }
     const tell = (m: Record<string, unknown>) => { if (parent !== window) parent.postMessage({ sk: 'sk-view', who, ...m }, location.origin); };
     root.addEventListener('sk-empty', () => tell({ empty: true }), { once: true });
     let was = '';

@@ -565,7 +565,7 @@ const TOWER_W = 560, ROOM_W = 900, PHONE_VW = 500;
 function fit() {
   const f = kit.case.front;
   if (FRAME) {
-    const bx = kit.case.box, vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12], w = stage.parentElement.clientWidth;
+    const w = stage.parentElement.clientWidth, vb = frameVB();
     svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px'; stage.style.width = w + 'px';
     return;
   }
@@ -587,6 +587,39 @@ function fit() {
   svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px';
   stage.style.width = w + 'px';
 }
+
+// Trophy room frames (data-frame): room = the whole room; tower = the tower alone; crop = cut in to the counter tops (the bg spots'
+// outer edges); zoom = a ZOOM_W-wide window of the crop that pans in three stops (-1 left wall, 0 the tower, 1 right wall) on an
+// 'sk-pan' event {detail: step | to}, easing the view across (no free scrolling: it always comes to rest on a stop).
+const ZOOM_W = 430, CROP_PAD = 14;
+let PAN = 0, panAt = null, panT = 0;
+function cropBox() {
+  const bx = kit.case.box, xs = (kit.case.bg || []).flatMap((b) => [b.x0, b.x1]);
+  const x0 = xs.length ? Math.max(bx[0], Math.min(...xs) - CROP_PAD) : bx[0], x1 = xs.length ? Math.min(bx[2], Math.max(...xs) + CROP_PAD) : bx[2];
+  return [x0, bx[1], x1 - x0, bx[3] - bx[1]];
+}
+function panX(p) {
+  const c = cropBox(), f = kit.case.front, w = Math.min(ZOOM_W, c[2]);
+  return p < 0 ? c[0] : p > 0 ? c[0] + c[2] - w : clamp(f.x + f.w / 2 - w / 2, c[0], c[0] + c[2] - w);
+}
+function frameVB() {
+  const f = kit.case.front, bx = kit.case.box;
+  if (FRAME === 'tower') return [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
+  if (FRAME === 'crop') return cropBox();
+  if (FRAME === 'zoom') { const c = cropBox(); return [panAt ?? panX(PAN), c[1], Math.min(ZOOM_W, c[2]), c[3]]; }
+  return [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]];
+}
+function panTo(p) {
+  if (FRAME !== 'zoom' || !svg) return;
+  PAN = clamp(p, -1, 1); root.dataset.pan = PAN;
+  const a = panAt ?? panX(0), b = panX(PAN), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+  cancelAnimationFrame(panT);
+  const step = (t) => { const k = D ? Math.min(1, (t - t0) / D) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    panAt = a + (b - a) * e; const vb = frameVB(); svg.setAttribute('viewBox', vb.join(' '));
+    if (k < 1) panT = requestAnimationFrame(step); else panAt = null; };
+  panT = requestAnimationFrame(step);
+}
+if (FRAME === 'zoom') root.addEventListener('sk-pan', (e) => panTo(e.detail?.to ?? PAN + (e.detail?.step || 0)));
 
 // ---------- geometry ----------
 const T = (s) => kit.shelves[s.type];
@@ -1259,7 +1292,7 @@ const overBin = (e) => { if (bin.hidden) return false; const r = bin.getBounding
 // iPad (any way up) + desktop: tray beside the tower; phones: tray pinned under it
 const wide = () => matchMedia('(min-width:700px)').matches;
 // iPad/desktop see the whole room (side shelves + cabinets); phones see the tower
-const room = () => (FRAME ? FRAME === 'room' : wide()) && BGS().length > 0 && (!editing() || matchMedia('(min-width:1100px)').matches);
+const room = () => (FRAME ? FRAME !== 'tower' : wide()) && BGS().length > 0 && (!editing() || matchMedia('(min-width:1100px)').matches);
 // View first (owner): the shelf opens built; Edit brings out the tray, Undo and Back to the original. iPad portrait edits the
 // tower only (the room would be too small beside the tray); iPad landscape + desktop edit the whole room.
 let MODE = 'view';

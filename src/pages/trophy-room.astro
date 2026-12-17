@@ -1,14 +1,17 @@
 ---
 // Trophy Room (owner, Dec 2026): every member's trophy shelf on one page, so you can look through them all without opening
 // each profile. Each shelf is the profile SHELF drawer's own shelf (shelf-view.astro in a frame: the same builder and the
-// same saved layout, published > the owner's built file), so a change shows in both places. A card per member: face + name
-// on top (both open his profile), the shelf, then View profile and, on your own shelf (the commish: on everyone's), Edit.
+// same saved layout, published > the owner's built file), so a change shows in both places. A row of faces on top jumps to a
+// shelf. A card per member, 2 across (phones 1): face + name = the link to his profile ("View profile" on a mouse hover; touch
+// gets the site's View profile bubble, profile-pop.js, since the link is an s4-pln), a
+// pencil top right on your own shelf (the commish: on everyone's) = the Shelf lab in Edit, then the shelf: iPad/desktop cut in
+// to the counter tops (frame=crop); phones zoomed in on the tower, a swipe / the side arrows ease to each wall (frame=zoom).
 // Frames load as they come near the screen. No shelf yet = "coming soon".
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import { allMembers, FULL_NAMES } from '../data/members.js';
 import { avatarSvg } from '../lib/avatars.js';
-import { pFace, pName, profileHref } from '../lib/profile-link.js';
+import { profileHref } from '../lib/profile-link.js';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const nice = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
 const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: (FULL_NAMES as Record<string, string>)[m.key] || '' }))
@@ -20,23 +23,25 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: 
       <h1 class="tr-h1">Trophy Room</h1>
       <p class="tr-sub">Every shelf in the league. Tap a light to flip it.</p>
     </header>
+    <nav class="tr-faces" data-even="46" aria-label="Jump to a shelf">
+      {people.map((m) => (
+        <a class="tr-jump" href={'#shelf-' + m.key} data-k={m.key}><span class="tr-jf" set:html={avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' })} /><span class="tr-jn">{m.name}</span></a>
+      ))}
+    </nav>
     <div class="tr-grid">
       {people.map((m) => (
         <article class="tr-card" id={'shelf-' + m.key} data-k={m.key} data-nice={m.nice}>
           <div class="tr-hd">
-            <Fragment set:html={pFace(m.key, `<span class="tr-face">${avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' })}</span>`)} />
-            <div class="tr-who">
-              <h2 class="tr-name"><Fragment set:html={pName(m.key, m.name)} /></h2>
-              {m.full && m.full.toUpperCase() !== m.name && <p class="tr-full">{m.full}</p>}
-            </div>
+            <a class="tr-who s4-pln" href={profileHref(m.key)}>
+              <span class="tr-face" set:html={avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' })} />
+              <span class="tr-nm"><span class="tr-name">{m.name}</span>{m.full && m.full.toUpperCase() !== m.name && <span class="tr-full">{m.full}</span>}</span>
+              <span class="tr-tip" aria-hidden="true">View profile</span>
+            </a>
+            <a class="tr-ed" data-edit href={`${base}/shelf-lab/?edit&who=${m.key}`} hidden aria-label="Edit shelf" title="Edit shelf"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l.7-3.3L13.4 4a1.6 1.6 0 0 1 2.3 0l.3.3a1.6 1.6 0 0 1 0 2.3l-8.7 8.7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M11.8 5.6l2.6 2.6" stroke="currentColor" stroke-width="1.9"/></svg></a>
           </div>
           <div class="tr-shelf">
-            <iframe src={`${base}/shelf-view/?who=${m.key}`} title={`${m.nice}'s trophy shelf`} loading="lazy"></iframe>
+            <iframe data-src={`${base}/shelf-view/?who=${m.key}`} title={`${m.nice}'s trophy shelf`} loading="lazy"></iframe>
             <p class="tr-soon" hidden>{m.nice}'s shelf is coming soon</p>
-          </div>
-          <div class="tr-acts">
-            <a class="tr-b ghost" href={profileHref(m.key)}>View profile</a>
-            <a class="tr-b" data-edit href={`${base}/shelf-lab/?edit&who=${m.key}`} hidden>Edit</a>
           </div>
         </article>
       ))}
@@ -49,56 +54,86 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: 
   const root = document.getElementById('tr')!;
   const base = root.dataset.base || '';
   const card = (k: string) => root.querySelector<HTMLElement>(`.tr-card[data-k="${CSS.escape(k)}"]`);
+  const frames = () => Array.from(root.querySelectorAll<HTMLIFrameElement>('.tr-shelf iframe'));
+  // phones: the zoomed-in view that pans wall to wall (swipe / arrows inside the shelf); iPad + desktop: cut in to the counters
+  const phone = matchMedia('(max-width:640px)');
+  const load = () => frames().forEach((f) => { const k = f.closest<HTMLElement>('.tr-card')!; k.classList.remove('in');
+    f.src = f.dataset.src + '&frame=' + (phone.matches ? 'zoom' : 'crop'); });
+  load(); phone.addEventListener('change', load);
   // each frame says how tall its shelf drew, or that the member has no shelf yet
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.data?.sk !== 'sk-view') return;
-    const c = card(e.data.who); if (!c) return;
-    const f = c.querySelector('iframe')!;
-    if (!Array.from(root.querySelectorAll('iframe')).some((x) => x.contentWindow === e.source)) return;
+    const f = frames().find((x) => x.contentWindow === e.source); if (!f) return;
+    const c = f.closest<HTMLElement>('.tr-card')!;
     if (e.data.empty) { f.hidden = true; c.querySelector<HTMLElement>('.tr-soon')!.hidden = false; c.classList.add('empty'); return; }
     if (e.data.h) f.style.height = e.data.h + 'px';
     if (e.data.ready) c.classList.add('in');
   });
-  // Edit: your own shelf (the commish: every shelf); your own card gets a mint edge
+  // the face row: a tap glides to that shelf
+  root.querySelectorAll<HTMLAnchorElement>('.tr-jump').forEach((a) => a.addEventListener('click', (e) => {
+    const c = card(a.dataset.k!); if (!c) return; e.preventDefault();
+    c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    history.replaceState(null, '', '#shelf-' + a.dataset.k);
+  }));
+  // the pencil: on your own shelf (the commish: on every shelf, like the drawer's Edit button)
   currentMember().then((me: any) => {
     if (!me) return;
     root.querySelectorAll<HTMLElement>('.tr-card').forEach((c) => {
       const k = c.dataset.k!, mine = k === me.key;
+      if (mine) { c.classList.add('me'); root.querySelector(`.tr-jump[data-k="${CSS.escape(k)}"]`)?.classList.add('me'); }
       if (!mine && !me.is_commish) return;
       const a = c.querySelector<HTMLAnchorElement>('[data-edit]')!;
-      a.href = base + '/shelf-lab/?edit' + (mine ? '' : '&who=' + k);
-      a.textContent = mine ? 'Edit my shelf' : `Edit ${c.dataset.nice}'s shelf`;
-      a.hidden = false; c.classList.add('can');
-      if (mine) c.classList.add('me');
+      const label = mine ? 'Edit my shelf' : `Edit ${c.dataset.nice}'s shelf`;
+      a.href = base + '/shelf-lab/?edit' + (mine ? '' : '&who=' + k); a.title = label; a.setAttribute('aria-label', label); a.hidden = false;
     });
   }).catch(() => {});
 </script>
 
 <style is:global>
   .tr{--R:var(--display);--M:'Madefor 440','Madefor',system-ui,sans-serif;padding:var(--page-top) 0 72px;color:#333}
-  .tr-top{margin:0 0 24px}
+  .tr-top{margin:0 0 20px}
   .tr-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
   .tr-sub{margin:8px 0 0;font:400 15px/1.35 var(--M);color:#6f6f6c}
-  .tr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
-  @media (max-width:1099px){.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
-  @media (max-width:640px){.tr-grid{grid-template-columns:minmax(0,1fr);gap:20px}}
-  .tr-card{border:3px solid #e4e4e4;border-radius:18px;overflow:hidden;background:#fff;scroll-margin-top:120px}
+  /* the face row: every row the same count (even-rows.js) */
+  .tr-faces{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 8px;margin:0 0 28px}
+  .tr-jump{display:flex;flex-direction:column;align-items:center;gap:6px;color:#333;text-decoration:none;min-width:0}
+  .tr-jf{display:block;width:100%;max-width:56px;aspect-ratio:1;border-radius:50%;transition:transform .2s,box-shadow .2s}
+  .tr-jf svg{display:block;width:100%;height:100%}
+  .tr-jn{font:400 11px/1 var(--R);text-transform:uppercase;letter-spacing:.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tr-jump.me .tr-jf{box-shadow:0 0 0 3px #8aebc1}
+  @media (hover:hover){.tr-jump:hover .tr-jf{transform:translateY(-2px)}}
+  .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+  @media (max-width:1099px){.tr-grid{gap:16px}}
+  @media (max-width:640px){.tr-grid{grid-template-columns:minmax(0,1fr);gap:20px}.tr-jn{font-size:8px;letter-spacing:.01em}.tr-faces{gap:10px 6px;margin-bottom:22px}}
+  .tr-card{border:3px solid #e4e4e4;border-radius:18px;overflow:hidden;background:#fff;scroll-margin-top:190px}
+  @media (max-width:767px){.tr-card{scroll-margin-top:96px}}
   .tr-card.me{border-color:#8aebc1}
-  .tr-hd{display:flex;align-items:center;gap:12px;padding:12px 14px}
-  .tr-face{display:block;width:44px;height:44px;flex:none}
+  .tr-hd{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px}
+  .tr-who{position:relative;display:flex;align-items:center;gap:12px;min-width:0;color:inherit;text-decoration:none}
+  .tr-face{display:block;width:44px;height:44px;flex:none;transition:transform .2s}
   .tr-face svg{display:block;width:100%;height:100%}
-  .tr-who{min-width:0}
-  .tr-name{margin:0;font:400 22px/1 var(--R);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tr-full{margin:4px 0 0;font:400 13px/1.2 var(--M);color:#8a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-nm{display:flex;flex-direction:column;min-width:0}
+  .tr-name{align-self:flex-start;margin:0 -5px;padding:3px 5px 1px;border-radius:6px;font:400 22px/1 var(--R);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;transition:background .15s}
+  .tr-full{margin-top:3px;font:400 13px/1.2 var(--M);color:#8a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* "View profile" shows beside the name on a mouse hover (the face + name are the link) */
+  .tr-tip{flex:none;margin-left:2px;padding:6px calc(10px - .04em) 5px 10px;border-radius:999px;background:#333;color:#8aebc1;font:400 11px/1 var(--R);
+    text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;opacity:0;transform:translateX(-6px);transition:opacity .18s,transform .18s;pointer-events:none}
+  @media (hover:hover){
+    a.tr-who.s4-pln:hover{background:none;box-shadow:none}
+    .tr-who:hover .tr-name{background:#d0f7e6}
+    .tr-who:hover .tr-face{transform:translateY(-2px)}
+    .tr-who:hover .tr-tip{opacity:1;transform:none}
+  }
+  @media (hover:none){.tr-tip{display:none}}
+  .tr-ed{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e4e4e4;color:#333;transition:background .15s}
+  .tr-ed svg{width:18px;height:18px}
+  .tr-ed[hidden]{display:none}
+  @media (hover:hover){.tr-ed:hover{background:#8aebc1}}
   .tr-shelf{position:relative;background:#262626}
-  .tr-shelf iframe{display:block;width:100%;aspect-ratio:767/930;border:0;opacity:0;transition:opacity .4s}
+  .tr-shelf iframe{display:block;width:100%;aspect-ratio:650/930;border:0;opacity:0;transition:opacity .4s}
+  @media (max-width:640px){.tr-shelf iframe{aspect-ratio:430/930}}
   .tr-card.in .tr-shelf iframe{opacity:1}
-  .tr-soon{margin:0;aspect-ratio:767/930;display:grid;place-items:center;padding:20px;text-align:center;background:#f4f4f3;font:400 13px/1.3 var(--M);text-transform:uppercase;letter-spacing:.06em;color:#8a8a87}
-  .tr-acts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px 14px}
-  .tr-card.can .tr-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tr-b{display:flex;align-items:center;justify-content:center;height:38px;padding:1px calc(12px - .04em) 0 12px;border-radius:999px;background:#333;color:#fff;text-decoration:none;font:400 13px/1 var(--R);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tr-b.ghost{background:#fff;color:#333;box-shadow:inset 0 0 0 3px #e4e4e4}
-  .tr-b[hidden],.tr-soon[hidden],.tr-shelf iframe[hidden]{display:none}
+  .tr-soon{margin:0;aspect-ratio:650/930;display:grid;place-items:center;padding:20px;text-align:center;background:#f4f4f3;font:400 13px/1.3 var(--M);text-transform:uppercase;letter-spacing:.06em;color:#8a8a87}
+  .tr-soon[hidden],.tr-shelf iframe[hidden]{display:none}
   @media (max-width:640px){.tr-soon{aspect-ratio:auto;min-height:110px}}
-  @media (hover:hover){.tr-b:hover{background:#8aebc1;color:#333;box-shadow:none}}
 </style>
