@@ -69,6 +69,10 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: 
     if (e.data.h) f.style.height = e.data.h + 'px';
     if (e.data.ready) c.classList.add('in');
   });
+  // the face row: one row of 12 on desktop, 6 + 6 on iPad and phones (names fit); even-rows.js sets the columns
+  const row = root.querySelector<HTMLElement>('.tr-faces')!;
+  const rowMin = () => { const v = innerWidth >= 1100 ? '46' : innerWidth > 640 ? '72' : '46'; if (row.dataset.even !== v) { row.dataset.even = v; dispatchEvent(new Event('resize')); } };
+  rowMin(); addEventListener('resize', rowMin);
   // the face row: a tap glides to that shelf
   root.querySelectorAll<HTMLAnchorElement>('.tr-jump').forEach((a) => a.addEventListener('click', (e) => {
     const c = card(a.dataset.k!); if (!c) return; e.preventDefault();
