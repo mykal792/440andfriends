@@ -30,7 +30,8 @@ const DATA_FILES = { 'bank-ledger.json': 'bank-ledger.json', 'bonus-categories.j
   'docs/history/seasons.json': 'seasons.json', 'docs/history/matchups.json': 'matchups.json',
   'docs/scoreboard.json': 'scoreboard.json', 'docs/dots.json': 'dots.json', 'docs/history/drafts.json': 'drafts.json', 'docs/bonus.json': 'bonus.json', 'docs/dk.json': 'dk.json',
   'docs/history/no1-stats.json': 'no1-stats.json', 'docs/history/medals.json': 'medals.json',
-  'docs/medals/rows/cards.json': 'medal-cards.json' };   // the owner's season panels (docs/medals/rows/<year>.svg): where each card sits
+  'docs/medals/rows/cards.json': 'medal-cards.json',
+  'docs/illustrations/illustrations.json': 'illustrations.json' };   // the Illustrations page: styles + who has a drawing in each   // the owner's season panels (docs/medals/rows/<year>.svg): where each card sits
 
 let updated = 0;
 for (const file of FILES) {

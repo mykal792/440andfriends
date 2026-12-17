@@ -366,6 +366,7 @@ function clean(x) {
   if (!st || !Array.isArray(st.shelves) || !Array.isArray(st.items)) return null;
   st.dark = Array.isArray(st.dark) ? st.dark : [];
   st.shelves = st.shelves.filter((o) => o && kit.shelves[o.type]);
+  unalias(st);
   st.items = st.items.filter((o) => o && ITEM[o.id]);
   st.items = st.items.filter((o) => o.on === 'wall' || placeOf(st, o));
   return st;
@@ -400,10 +401,15 @@ function status(note) {
   state(same ? `Published · this is what's in ${his} drawer` : PUBJ ? 'Draft saved · changes not published yet' : `Draft saved · not published yet (${his} drawer shows the original)`, same ? 'ok' : '');
 }
 // what he holds now decides what stays up: trophies + medals he didn't win (or no longer holds) go back, with what stood on them
+// kit.alias: a retired id -> its new id, or [new id, shift] for a piece whose box was cut (the NES lost its cord): it stays where it was
+function unalias(st) {
+  const AL = kit.alias || {};
+  st.items.forEach((p) => { const a = p && AL[p.id]; if (!a) return; if (Array.isArray(a)) { p.id = a[0]; if (p.dx != null) p.dx = +(p.dx + a[1]).toFixed(2); else if (p.x != null) p.x += a[1]; } else p.id = a; });
+}
 function tidy(st) {
   const ok = new Set(MINE.map((it) => it.id));
   // retired kit ids (kit.alias, e.g. the old "-small" copies that became the only size) keep their spot
-  const AL = kit.alias || {}; st.items.forEach((p) => { if (AL[p.id]) p.id = AL[p.id]; });
+  unalias(st);
   // his reign is over: the big trophy on his shelf turns into that year's gold cup, in the same spot when it fits
   st.items.forEach((p) => { const m = p.id.match(/^champ-trophy-(\d{4})$/); const cup = m && 'trophy-gold-' + m[1];
     if (m && !ok.has(p.id) && ok.has(cup) && !st.items.some((o) => o.id === cup)) { const was = p.id; p.id = cup; if (!itemOK(st, p, p.uid)) p.id = was; } });
@@ -1054,7 +1060,7 @@ function screenPic(it, p, q) {
 }
 // A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider; or a moving picture, an animated WebP/GIF data url: the lava lamp; NOT the lights' still glow images) is drawn as a real copy, not a <use>:
 // Safari keeps animations inside a <use> still (owner saw them move in the tray's <img> but sit still on the shelf).
-const MOVES = {};
+const MOVES = {}, MV = new Map(), WALK = {};
 function use(k, p, dx = 0, dy = 0, at = {}) {
   const box = { x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at };
   const sy = svg?.querySelector('#sym-' + CSS.escape(k));
@@ -1157,7 +1163,11 @@ function render() {
       svg.querySelector('defs').appendChild(el('clipPath', { id: cid }, [el('rect', { x: q.x - 40, y: edge, width: it.w + 80, height: it.h + 80 })]));
       g.appendChild(el('g', { 'clip-path': `url(#${cid})`, 'pointer-events': 'none' }, [use(sym(it) + '-hs', { x: q.x, y: q.y, w: it.w, h: it.h })]));
     }
-    g.appendChild(use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h }));
+    // a moving piece (the spider) keeps its own drawing from the last redraw, so a tap doesn't send it back to the start of its walk
+    const mk = sym(it) + '|' + q.x + '|' + q.y, old = MV.get(p.uid);
+    const art = old && old.k === mk ? old.n : use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h });
+    if (art.tagName === 'svg') { MV.set(p.uid, { k: mk, n: art }); if (WALK[sym(it)] ??= !!art.querySelector('animateMotion')) g.appendChild(el('rect', { x: q.x, y: q.y, width: it.w, height: it.h, fill: 'transparent', class: 'sk-walkhit' })); }   // a walker is small and on the move: its whole path box takes the tap
+    g.appendChild(art);
     const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
     layer.appendChild(g);
   });
@@ -1306,7 +1316,7 @@ function drawTray() {
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
   else catItems(tab, sub).forEach((it) => {
     const b = tile({ kind: 'item', key: it.id }, it.name, trayPic(it));
-    if (used.has(it.id) && !it.many && !it.drink) b.classList.add('used');   // kit `drink` (beer, bottles, cups): as many as he likes (owner: a fridge full of the same can)
+    if (used.has(it.id) && !it.many && ['trophy', 'medal'].includes(it.cat)) b.classList.add('used');   // owner (Dec 2026): any piece as many times as he likes (frames, boxes, cans); trophies + medals (what he won) stay one each
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
   $('skTN').textContent = tiles.children.length;

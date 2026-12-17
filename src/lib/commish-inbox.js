@@ -7,6 +7,7 @@
 // environment's secrets as INBOX_BOT_KEY. The key can drop drafts and read the ones sent back, nothing else.
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
+import { slotsOf, savePolls } from './updates/inline-polls.js';
 import { DATA_URL } from '../data/pages.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -329,10 +330,17 @@ async function publish(b) {
   const html = FRAME ? frameHtml() : HTML;
   const { data, error } = await sb.from('posts').insert({ kind: 'update', title: d.title, week: d.week, body_html: html, cover_url: firstImg(html), notify: true }).select('id').single();
   if (error) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Didn't publish: " + error.message; msg.classList.add('bad'); return; }
+  // picks built into the update (data-poll slots) become its polls, as when posted from Updates
+  let pollErr = null;
+  if (slotsOf(html).length) {
+    try { const mem = await sb.from('members').select('key').eq('active', true); await savePolls(sb, data.id, html, (mem.data || []).map((m) => m.key)); }
+    catch (err) { pollErr = err; }
+  }
   const at = new Date().toISOString();
   await sb.from('update_drafts').update({ status: 'published', post_id: data.id, published_at: at, updated_at: at }).eq('id', d.id);
   Object.assign(d, { status: 'published', post_id: data.id, published_at: at, updated_at: at });
   X.ask = null; X.edit = false; draw();
+  if (pollErr) alert("It's on Updates, but its pick didn't get made: " + pollErr.message);
 }
 
 async function onSubmit(e) {
