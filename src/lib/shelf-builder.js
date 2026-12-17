@@ -47,6 +47,8 @@ let SIDE = [], kit, IN, R, S, svg, L = {}, hist = [], sel = null, armed = null, 
 const AW = JSON.parse(root.dataset.awards || '{}');
 const RIVALS = JSON.parse(root.dataset.rivals || '[]');
 const EMBED = root.dataset.embed === '1';
+// Trophy room (src/pages/shelf-view.astro, one per frame): data-frame="room" | "tower" = always that view, as wide as the frame
+const FRAME = root.dataset.frame || '';
 const Q = new URLSearchParams(location.search);
 let ME = null, SRV = null, PUBJ = null, saveT = 0, saving = null;
 const ITEM = {};
@@ -562,6 +564,11 @@ function save() {
 const TOWER_W = 560, ROOM_W = 900, PHONE_VW = 500;
 function fit() {
   const f = kit.case.front;
+  if (FRAME) {
+    const bx = kit.case.box, vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12], w = stage.parentElement.clientWidth;
+    svg.setAttribute('viewBox', vb.join(' ')); svg.style.width = w + 'px'; svg.style.height = (w * vb[3] / vb[2]) + 'px'; stage.style.width = w + 'px';
+    return;
+  }
   const col = stage.parentElement.clientWidth - (!wide() || !editing() ? 0 : matchMedia('(min-width:1100px)').matches ? 440 : 346);
   const bx = kit.case.box; let vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   // phones, looking (owner, Dec 2026: "too zoomed in"): the whole tower fits the screen under the pinned header, with the
@@ -1252,7 +1259,7 @@ const overBin = (e) => { if (bin.hidden) return false; const r = bin.getBounding
 // iPad (any way up) + desktop: tray beside the tower; phones: tray pinned under it
 const wide = () => matchMedia('(min-width:700px)').matches;
 // iPad/desktop see the whole room (side shelves + cabinets); phones see the tower
-const room = () => wide() && BGS().length > 0 && (!editing() || matchMedia('(min-width:1100px)').matches);
+const room = () => (FRAME ? FRAME === 'room' : wide()) && BGS().length > 0 && (!editing() || matchMedia('(min-width:1100px)').matches);
 // View first (owner): the shelf opens built; Edit brings out the tray, Undo and Back to the original. iPad portrait edits the
 // tower only (the room would be too small beside the tray); iPad landscape + desktop edit the whole room.
 let MODE = 'view';

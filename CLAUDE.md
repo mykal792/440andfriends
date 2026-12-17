@@ -802,6 +802,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   inventory, Dec 2026): 440-data items/drink-*.svg, Stuff tab chip Fridge (sub 'fridge'), incl. single cans cut from the pyramid packs
   (Busch Light, High Life, American Light, Untold). The fridge art takes no taps (`.sk-fr` pointer-events none, only its drinks group);
   a press on a fridge shelf grip / light over a piece grabs the piece (`frPiece`), and pieces in the fridge may overlap.
+- `src/pages/trophy-room.astro` — Trophy Room (owner, Dec 2026; the menu's Trophy Room tile): every member's trophy shelf on one
+  page, A-Z, so nobody has to open each profile. Each shelf = `src/pages/shelf-view.astro` (bare page, no header) in a lazy
+  frame: the same shelf builder + saved layout as the profile SHELF drawer (published > built file), so a change shows in both.
+  The builder's root `data-frame="room"|"tower"` = always that view, as wide as the frame; the frame posts its height /
+  'empty' to the page (postMessage `sk-view`). Card: face + name (link to the profile), full name, shelf, View profile and
+  Edit (own shelf = "Edit my shelf", mint card edge; commish = Edit on every shelf) -> /shelf-lab/?edit. No shelf = "coming soon".
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,

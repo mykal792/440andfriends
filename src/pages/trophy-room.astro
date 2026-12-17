@@ -1,0 +1,104 @@
+---
+// Trophy Room (owner, Dec 2026): every member's trophy shelf on one page, so you can look through them all without opening
+// each profile. Each shelf is the profile SHELF drawer's own shelf (shelf-view.astro in a frame: the same builder and the
+// same saved layout, published > the owner's built file), so a change shows in both places. A card per member: face + name
+// on top (both open his profile), the shelf, then View profile and, on your own shelf (the commish: on everyone's), Edit.
+// Frames load as they come near the screen. No shelf yet = "coming soon".
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import { allMembers, FULL_NAMES } from '../data/members.js';
+import { avatarSvg } from '../lib/avatars.js';
+import { pFace, pName, profileHref } from '../lib/profile-link.js';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const nice = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
+const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), full: (FULL_NAMES as Record<string, string>)[m.key] || '' }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title="Trophy Room">
+  <div class="tr" id="tr" data-base={base}>
+    <header class="tr-top">
+      <h1 class="tr-h1">Trophy Room</h1>
+      <p class="tr-sub">Every shelf in the league. Tap a light to flip it.</p>
+    </header>
+    <div class="tr-grid">
+      {people.map((m) => (
+        <article class="tr-card" id={'shelf-' + m.key} data-k={m.key} data-nice={m.nice}>
+          <div class="tr-hd">
+            <Fragment set:html={pFace(m.key, `<span class="tr-face">${avatarSvg(m.key, 'avatars', { attrs: 'aria-hidden="true"' })}</span>`)} />
+            <div class="tr-who">
+              <h2 class="tr-name"><Fragment set:html={pName(m.key, m.name)} /></h2>
+              {m.full && m.full.toUpperCase() !== m.name && <p class="tr-full">{m.full}</p>}
+            </div>
+          </div>
+          <div class="tr-shelf">
+            <iframe src={`${base}/shelf-view/?who=${m.key}`} title={`${m.nice}'s trophy shelf`} loading="lazy"></iframe>
+            <p class="tr-soon" hidden>{m.nice}'s shelf is coming soon</p>
+          </div>
+          <div class="tr-acts">
+            <a class="tr-b ghost" href={profileHref(m.key)}>View profile</a>
+            <a class="tr-b" data-edit href={`${base}/shelf-lab/?edit&who=${m.key}`} hidden>Edit</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { currentMember } from '../lib/supabase.js';
+  const root = document.getElementById('tr')!;
+  const base = root.dataset.base || '';
+  const card = (k: string) => root.querySelector<HTMLElement>(`.tr-card[data-k="${CSS.escape(k)}"]`);
+  // each frame says how tall its shelf drew, or that the member has no shelf yet
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.data?.sk !== 'sk-view') return;
+    const c = card(e.data.who); if (!c) return;
+    const f = c.querySelector('iframe')!;
+    if (!Array.from(root.querySelectorAll('iframe')).some((x) => x.contentWindow === e.source)) return;
+    if (e.data.empty) { f.hidden = true; c.querySelector<HTMLElement>('.tr-soon')!.hidden = false; c.classList.add('empty'); return; }
+    if (e.data.h) f.style.height = e.data.h + 'px';
+    if (e.data.ready) c.classList.add('in');
+  });
+  // Edit: your own shelf (the commish: every shelf); your own card gets a mint edge
+  currentMember().then((me: any) => {
+    if (!me) return;
+    root.querySelectorAll<HTMLElement>('.tr-card').forEach((c) => {
+      const k = c.dataset.k!, mine = k === me.key;
+      if (!mine && !me.is_commish) return;
+      const a = c.querySelector<HTMLAnchorElement>('[data-edit]')!;
+      a.href = base + '/shelf-lab/?edit' + (mine ? '' : '&who=' + k);
+      a.textContent = mine ? 'Edit my shelf' : `Edit ${c.dataset.nice}'s shelf`;
+      a.hidden = false; c.classList.add('can');
+      if (mine) c.classList.add('me');
+    });
+  }).catch(() => {});
+</script>
+
+<style is:global>
+  .tr{--R:var(--display);--M:'Madefor 440','Madefor',system-ui,sans-serif;padding:var(--page-top) 0 72px;color:#333}
+  .tr-top{margin:0 0 24px}
+  .tr-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
+  .tr-sub{margin:8px 0 0;font:400 15px/1.35 var(--M);color:#6f6f6c}
+  .tr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+  @media (max-width:1099px){.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+  @media (max-width:640px){.tr-grid{grid-template-columns:minmax(0,1fr);gap:20px}}
+  .tr-card{border:3px solid #e4e4e4;border-radius:18px;overflow:hidden;background:#fff;scroll-margin-top:120px}
+  .tr-card.me{border-color:#8aebc1}
+  .tr-hd{display:flex;align-items:center;gap:12px;padding:12px 14px}
+  .tr-face{display:block;width:44px;height:44px;flex:none}
+  .tr-face svg{display:block;width:100%;height:100%}
+  .tr-who{min-width:0}
+  .tr-name{margin:0;font:400 22px/1 var(--R);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-full{margin:4px 0 0;font:400 13px/1.2 var(--M);color:#8a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-shelf{position:relative;background:#262626}
+  .tr-shelf iframe{display:block;width:100%;aspect-ratio:767/930;border:0;opacity:0;transition:opacity .4s}
+  .tr-card.in .tr-shelf iframe{opacity:1}
+  .tr-soon{margin:0;aspect-ratio:767/930;display:grid;place-items:center;padding:20px;text-align:center;background:#f4f4f3;font:400 13px/1.3 var(--M);text-transform:uppercase;letter-spacing:.06em;color:#8a8a87}
+  .tr-acts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px 14px}
+  .tr-card.can .tr-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tr-b{display:flex;align-items:center;justify-content:center;height:38px;padding:1px calc(12px - .04em) 0 12px;border-radius:999px;background:#333;color:#fff;text-decoration:none;font:400 13px/1 var(--R);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-b.ghost{background:#fff;color:#333;box-shadow:inset 0 0 0 3px #e4e4e4}
+  .tr-b[hidden],.tr-soon[hidden],.tr-shelf iframe[hidden]{display:none}
+  @media (max-width:640px){.tr-soon{aspect-ratio:auto;min-height:110px}}
+  @media (hover:hover){.tr-b:hover{background:#8aebc1;color:#333;box-shadow:none}}
+</style>

@@ -1,0 +1,46 @@
+---
+// One member's trophy shelf on its own, no header or footer: the Trophy Room (/trophy-room/) puts one of these in a frame
+// per member. Same builder, same saved layout as the profile's SHELF drawer (published > the owner's built file), so a
+// change shows in both. /shelf-view/?who=<key>&frame=room|tower. View only: the lights flip, nothing is saved.
+// The frame tells the page around it how tall it is and whether there is a shelf at all (postMessage 'sk-view').
+import { DATA_URL } from '../data/pages.js';
+import '../styles/shelf-builder.css';
+import { shelfAwards } from '../lib/shelf-awards.js';
+const { awards, rivalList } = await shelfAwards();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Trophy shelf | 440 & Friends</title>
+  <style is:global set:html={`
+    @font-face { font-family: 'Rotundo 440'; src: url(${base}/fonts/rotundo.otf) format('opentype'); font-display: swap; ascent-override: 85%; descent-override: 15%; line-gap-override: 0%; }
+    @font-face { font-family: 'Madefor 440'; src: url(${base}/fonts/madefor.woff) format('woff'); font-display: swap; }
+  `}></style>
+  <style is:global>
+    html,body{margin:0;background:transparent;overflow:hidden}
+    .sk[data-frame]{padding:0}
+    .sk[data-frame] .sk-main{display:block}
+    .sk[data-frame] .sk-stage{border-radius:0;width:100%}
+    .sk[data-frame] .sk-load{min-height:0;aspect-ratio:767/930;color:transparent;padding:0}
+  </style>
+</head>
+<body>
+  <div class="sk" id="sk" data-embed="1" data-mode="view" data-kit={DATA_URL + 'shelf-kit/'} data-awards={JSON.stringify(awards)} data-rivals={JSON.stringify(rivalList)}><div class="sk-main"><div class="sk-stage" id="skStage"><div class="sk-load" id="skLoad">Loading the shelf…</div><div class="sk-pop" id="skPop" hidden></div><div class="sk-hint" id="skHint" hidden></div></div><aside class="sk-tray" id="skTray" hidden><div class="sk-tiles" id="skTiles"></div><div class="sk-bin" id="skBin" hidden></div></aside></div></div>
+  <script>
+    const q = new URLSearchParams(location.search), root = document.getElementById('sk')!;
+    const who = (q.get('who') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    root.dataset.who = who; root.dataset.frame = q.get('frame') === 'tower' ? 'tower' : 'room';
+    const tell = (m: Record<string, unknown>) => { if (parent !== window) parent.postMessage({ sk: 'sk-view', who, ...m }, location.origin); };
+    root.addEventListener('sk-empty', () => tell({ empty: true }), { once: true });
+    let was = '';
+    const size = () => { const h = Math.ceil(root.getBoundingClientRect().height), ready = !!root.querySelector('#skStage svg'), k = h + ':' + ready; if (h && k !== was) { was = k; tell({ h, ready }); } };
+    new ResizeObserver(size).observe(root);
+    new MutationObserver(size).observe(root.querySelector('#skStage')!, { childList: true });
+    if (who) import('../lib/shelf-builder.js');
+  </script>
+</body>
+</html>
