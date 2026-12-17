@@ -1037,6 +1037,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   until the Tuesday 6:30 AM flip (TICKER.from / .to in league.js; `?tk=1` / `?tk=0` force it for testing). Look follows the page
   (`data-look`): light pages = white bar, charcoal leaders, NEVER mint on white (owner): the tag is a charcoal pill with mint text, section pills + the score flash charcoal (phones: charcoal LIVE + green dot); dark pages (poker,
   blackjack) = the charcoal bar; Squid Game = dark with pink. Dot Pot position pills in the ticker always have WHITE text, WR + TE included (owner, Dec 2026: never black text on a colored pill). Settings TICKER in league.js (on:false = gone).
+- `src/pages/illustrations.astro` — Illustrations (owner, Dec 2026; was the Wix gallery): one box, a row per member (A-Z, name links
+  to the profile), a column per style from 440-data `docs/illustrations/illustrations.json` (synced to src/data/live; styles newest
+  first: 2024 Jersey, 2024 Head, 2020, Doodle, 2017; no drawing = a blank gray spot). Tiles show the 420px thumbs; a tap opens a
+  dialog with the full 1800px JPG, ◀ ▶ / swipe / arrow keys through his styles, and Download (fetched as a blob so it saves even
+  from another address; on touch devices the share sheet, so Save Image goes to Photos; failing that it opens in a new tab).
+  Phones: the name sits over its row. New drawings/styles = 440-data only (README in docs/illustrations/).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
