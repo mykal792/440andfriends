@@ -122,6 +122,13 @@ async function load() {
     const doc = dp.parseFromString(prefix(t, 'fr' + sd), 'image/svg+xml').documentElement;
     const g = el('g', { class: 'sk-fr', transform: `translate(${f.x} ${f.y})`, style: 'display:none' });
     [...doc.childNodes].forEach((n) => { const m = document.importNode(n, true); if (m.localName === 'defs') [...m.childNodes].forEach((d) => defs.appendChild(d)); else if (m.nodeType === 1) g.appendChild(m); });
+    // owner (Dec 2026): a soft shadow over the fridge's side by the tower pushes it back so the shelf stays the focus
+    // (kit case.fridge.shade = [how far it reaches, darkest alpha], from the tower's edge = case.fridge.cut)
+    const sh = FR.shade || [80, 0.45], c = FR.cut?.[sd]; if (c != null && sh[0] > 0) {
+      const ex = c - f.x, x0 = sd === 'R' ? ex : ex - sh[0], gid = 'sk-frshade-' + sd;
+      defs.appendChild(el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: ex, y1: 0, x2: sd === 'R' ? ex + sh[0] : ex - sh[0], y2: 0 }, [el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': sh[1] }), el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 })]));
+      g.appendChild(el('rect', { class: 'sk-frshade', x: x0, y: f.hit[1], width: sh[0], height: f.hit[3] + 8 - f.hit[1], fill: `url(#${gid})`, 'pointer-events': 'none' }));
+    }
     FG[sd] = g;
   }));
   // background pieces (side shelves, behind the cabinet glass): darker, and the glass + door frames go over them
@@ -1196,6 +1203,10 @@ function drawTray() {
       b.onclick = () => openCat(c.t, c.sb);
       cats.appendChild(b);
     });
+    // owner (Dec 2026): ask the commish for a piece that isn't in the kit (src/lib/shelf-request.js opens the form)
+    const rq = document.createElement('div'); rq.className = 'sk-req';
+    rq.innerHTML = `<p class="sk-req-t"><b>Don't see it?</b> Ask the commish to add it.</p><button type="button" class="sk-rq" data-shelf-req><i aria-hidden="true"></i><span>Request an item</span></button>`;
+    cats.appendChild(rq);
     return;
   }
   const cur = catList().find((c) => c.t === tab && c.sb === sub) || { n: (MAIN.find(([t]) => t === tab) || [, 'Stuff'])[1] };
