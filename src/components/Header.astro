@@ -455,6 +455,7 @@ const text = (n) => {
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
   if (n.kind === 'inbox') return `<span class="s4-rpst">INBOX</span>${esc(n.body)}`;   // "Message from Dana: ..." / "Your Week 15 Update is ready to read." (migration 066)
+  if (n.kind === 'shelf') return `<span class="s4-rpst">SHELF</span>${esc(n.body)}`;   // "Your shelf request is in: ..." (migration 069)
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
   if (n.kind === 'poker') return `<span class="s4-rpst">POKER</span>${who} ${esc(n.body)}`;   // "wants to cash out of poker. Venmo him $24.32." (migration 051)
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"

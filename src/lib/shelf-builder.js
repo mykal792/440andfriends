@@ -421,15 +421,28 @@ let earnQ = [];
 function newWins() {
   earnQ = []; earnEl?.remove(); earnEl = null;
   const seen = getSeen();
+  readyReqs();
   if (!seen) { setSeen(MINE.map(seenId)); return; }   // first visit: what he already has isn't news
   // a reign that ended turned his big trophy into a gold cup: that's not news
   MINE.forEach((it) => { const m = it.id.match(/^trophy-gold-(\d{4})$/); if (m && seen.includes('champ-trophy-' + m[1]) && !seen.includes(it.id)) { seen.push(it.id); setSeen(seen); } });
   earnQ = MINE.filter((it) => !seen.includes(seenId(it))).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
   showWin();
 }
+// a piece he asked for is in the kit now (the commish tapped "Added it" in his inbox, migration 069): same pop-up, once
+async function readyReqs() {
+  if (EMBED || !ME || who !== ME.key) return;
+  const demo = ME.dev && Q.get('req');   // localhost: ?req=<kit id> shows the pop-up
+  if (ME.dev && !demo) return;
+  const { data } = demo ? { data: [{ id: 0, done_item: demo }] } : await sb.rpc('shelf_ready').then((r) => r, () => ({ data: null }));
+  const add = (data || []).filter((r) => ITEM[r.done_item] && !earnQ.some((q) => q.req?.id === r.id)).map((r) => ({ ...ITEM[r.done_item], req: r }));
+  if (!add.length) return;
+  earnQ.push(...add);
+  if (!earnEl) showWin();
+}
 const yearIn = (it) => +(it.held || it.year || (it.id.match(/(\d{4})$/) || [])[1] || 0);
 const KIND = (it) => { const k = Object.keys(BLANK).find((x) => BLANK[x] === (it.of || it.id.replace(/-\d{4}$/, '')) ); return it.id.startsWith('champ-trophy') ? '1st' : k; };
 function winLine(it) {
+  if (it.req) return ['Your request is in', `${it.name} is in the inventory now. It's yours to put on your shelf.`];
   const y = yearIn(it), k = KIND(it);
   if (k === '1st' || it.id.startsWith('champ-trophy')) return ['Champion!', `Congratulations on winning the ${y} championship. The league trophy is yours until next year's title game.`];
   if (k === '2nd') return ['Runner-up', `Second place in ${y}. Here's your silver.`];
@@ -450,7 +463,7 @@ function winLine(it) {
 let earnEl = null;
 function showWin() {
   const it = earnQ.shift(); if (!it) return;
-  const [h, line] = winLine(it), onShelf = S.items.some((p) => p.id === it.id);   // kept it and it's already up there
+  const [h, line] = winLine(it), onShelf = !it.req && S.items.some((p) => p.id === it.id);   // kept it and it's already up there
   earnEl = document.createElement('div'); earnEl.className = 'sk-earn'; earnEl.setAttribute('role', 'dialog'); earnEl.setAttribute('aria-modal', 'true'); earnEl.setAttribute('aria-label', h);
   const r = Math.min(150 / it.h, 210 / it.w), w = Math.round(it.w * r), hh = Math.round(it.h * r);   // shown big: 150px tall, never over 210 wide
   // the Plate (owner: a booby prize) gets rain clouds and a sad trombone instead of rays, sparkles and the chime
@@ -464,7 +477,7 @@ function showWin() {
   requestAnimationFrame(() => earnEl?.classList.add('in'));
   if (sad) wahwah(); else fanfare();
   const done = (place) => {
-    markSeen(seenId(it));
+    if (it.req) { if (it.req.id) sb.rpc('shelf_ready_seen', { p_id: it.req.id }).then(() => {}, () => {}); } else markSeen(seenId(it));
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
     if (place) placeWin(it); else if (!onShelf) { openCat(it.cat); say('It\'s waiting in your tray', 1800); }
     setTimeout(showWin, place ? 900 : 300);

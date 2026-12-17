@@ -7,6 +7,7 @@
 // environment's secrets as INBOX_BOT_KEY. The key can drop drafts and read the ones sent back, nothing else.
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
+import { DATA_URL } from '../data/pages.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
@@ -22,7 +23,21 @@ const okUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
 function shelfBody(m) {
   return `<p class="ib-item"><small>Item</small>${esc(m.item || '')}</p>
     ${m.body ? `<p class="ib-body">${esc(m.body)}</p>` : ''}
-    ${okUrl(m.image_url) ? `<a class="ib-pic" href="${esc(m.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(m.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>${esc(m.image_url)}</span></a>` : ''}`;
+    ${okUrl(m.image_url) ? `<a class="ib-pic" href="${esc(m.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(m.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>${esc(m.image_url)}</span></a>` : ''}
+    ${doneBox(m)}`;
+}
+// "Added it" (migration 069): once the piece is in the kit, pick it and the member gets a bell notice + the pop-up on his shelf
+let KITS = null;
+const kitItems = () => KITS || (KITS = fetch(DATA_URL + 'shelf-kit/kit.json', { cache: 'no-cache' }).then((r) => r.json())
+  .then((k) => (k.items || []).filter((it) => !it.of && it.cat !== 'trophy' && it.cat !== 'medal' && !it.who).map((it) => ({ id: it.id, name: it.name || it.id }))).catch(() => { KITS = null; return []; }));
+function doneBox(m) {
+  if (!m.member_key) return '';
+  if (m.done_item) return `<div class="ib-note k ib-done"><b>Added to the kit</b><p>${esc(m.done_name || m.done_item)} · ${esc(m.name)} was told ${when(m.done_at)}${m.seen_at ? ' and has seen it' : ''}.</p>
+    <div class="cm-btns"><button type="button" class="cm-btn sm" data-sundo="${m.id}">${X.ask === 'u' + m.id ? 'Tap again to take it back' : 'Take it back'}</button></div></div>`;
+  kitItems().then((list) => { const dl = document.getElementById('ibKitL'); if (dl && !dl.children.length) dl.innerHTML = list.map((it) => `<option value="${esc(it.name)}"></option>`).join(''); });
+  return `<form class="ib-note g ib-done" id="ibDoneF" data-id="${m.id}"><b>Made it?</b><p>Once the piece is in the kit, pick it here. ${esc(m.name)} gets a bell notice and a pop-up on his shelf to put it up.</p>
+    <input name="item" list="ibKitL" autocomplete="off" placeholder="Start typing the piece's name" required><datalist id="ibKitL"></datalist>
+    <p class="cm-msg"></p><div class="cm-btns"><button type="submit" class="cm-btn dark sm">Added it · tell ${esc(m.name.split(' ')[0])}</button></div></form>`;
 }
 
 export function drawInbox(card, fold, body) {
@@ -85,7 +100,7 @@ function listView() {
     const m = r.m;
     return `<button type="button" class="ib-r${m.read_at ? '' : ' new'}${X.openMsg === m.id ? ' on' : ''}" data-msg="${m.id}">
       <span class="ib-dot" aria-hidden="true"></span><span class="ib-fr">${esc(m.name)}</span><span class="ib-wh">${short(m.created_at)}</span>
-      <span class="ib-sj">${m.kind === 'shelf' ? 'Shelf request: ' + esc(m.item || '') : 'Message'}</span><span class="ib-st w">${m.kind === 'shelf' ? 'Shelf' : m.member_key ? 'Member' : 'Visitor'}</span>
+      <span class="ib-sj">${m.kind === 'shelf' ? 'Shelf request: ' + esc(m.item || '') : 'Message'}</span><span class="ib-st ${m.kind === 'shelf' && m.done_item ? 'k' : 'w'}">${m.kind === 'shelf' ? (m.done_item ? 'Added' : 'Shelf') : m.member_key ? 'Member' : 'Visitor'}</span>
       <span class="ib-pv">${esc((m.kind === 'shelf' ? m.body || m.image_url || '' : m.body).slice(0, 160))}</span></button>`;
   }).join('');
   const none = X.box === 'msg' ? 'No messages. The mail icon at the bottom of every page sends them here.'
@@ -266,6 +281,14 @@ async function onClick(e) {
     setTimeout(() => { if (b.isConnected) b.textContent = 'Save edits'; }, 1800);
     return;
   }
+  if (b.dataset.sundo) {
+    const id = +b.dataset.sundo;
+    if (X.ask !== 'u' + id) { X.ask = 'u' + id; draw(); return; }
+    X.ask = null;
+    const { error } = await sb.rpc('shelf_request_done', { p_id: id, p_item: null });
+    if (!error) { const m = X.msgs.find((x) => x.id === id); if (m) Object.assign(m, { done_item: null, done_name: null, done_at: null, seen_at: null }); }
+    draw(); return;
+  }
   if (b.dataset.msg) {
     const id = +b.dataset.msg, m = X.msgs.find((x) => x.id === id);
     if (guard()) return;
@@ -313,6 +336,19 @@ async function publish(b) {
 }
 
 async function onSubmit(e) {
+  if (e.target.id === 'ibDoneF') {
+    e.preventDefault();
+    const form = e.target, msg = form.querySelector('.cm-msg'), btn = form.querySelector('[type=submit]'), id = +form.dataset.id;
+    const typed = form.item.value.trim().toLowerCase(), list = await kitItems();
+    const it = list.find((x) => x.name.toLowerCase() === typed) || list.find((x) => x.id === typed);
+    if (!it) { msg.textContent = "That's not in the kit yet. Pick a name from the list."; msg.classList.add('bad'); return; }
+    btn.disabled = true;
+    const { error } = await sb.rpc('shelf_request_done', { p_id: id, p_item: it.id, p_name: it.name });
+    btn.disabled = false;
+    if (error) { msg.textContent = /function|schema cache/i.test(error.message) ? 'Run database update #69 first.' : error.message; msg.classList.add('bad'); return; }
+    const m = X.msgs.find((x) => x.id === id); if (m) Object.assign(m, { done_item: it.id, done_name: it.name, done_at: new Date().toISOString(), seen_at: null, read_at: m.read_at || new Date().toISOString() });
+    draw(); return;
+  }
   if (e.target.id === 'ibStyleF') {
     e.preventDefault();
     const form = e.target, msg = form.querySelector('.cm-msg'), btn = form.querySelector('[type=submit]');
