@@ -1060,7 +1060,7 @@ function screenPic(it, p, q) {
 }
 // A piece that moves (SMIL in its file: the bobblehead, the Newton's cradle, the spider; or a moving picture, an animated WebP/GIF data url: the lava lamp; NOT the lights' still glow images) is drawn as a real copy, not a <use>:
 // Safari keeps animations inside a <use> still (owner saw them move in the tray's <img> but sit still on the shelf).
-const MOVES = {};
+const MOVES = {}, MV = new Map(), WALK = {};
 function use(k, p, dx = 0, dy = 0, at = {}) {
   const box = { x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, ...at };
   const sy = svg?.querySelector('#sym-' + CSS.escape(k));
@@ -1163,7 +1163,11 @@ function render() {
       svg.querySelector('defs').appendChild(el('clipPath', { id: cid }, [el('rect', { x: q.x - 40, y: edge, width: it.w + 80, height: it.h + 80 })]));
       g.appendChild(el('g', { 'clip-path': `url(#${cid})`, 'pointer-events': 'none' }, [use(sym(it) + '-hs', { x: q.x, y: q.y, w: it.w, h: it.h })]));
     }
-    g.appendChild(use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h }));
+    // a moving piece (the spider) keeps its own drawing from the last redraw, so a tap doesn't send it back to the start of its walk
+    const mk = sym(it) + '|' + q.x + '|' + q.y, old = MV.get(p.uid);
+    const art = old && old.k === mk ? old.n : use(sym(it), { x: q.x, y: q.y, w: it.w, h: it.h });
+    if (art.tagName === 'svg') { MV.set(p.uid, { k: mk, n: art }); if (WALK[sym(it)] ??= !!art.querySelector('animateMotion')) g.appendChild(el('rect', { x: q.x, y: q.y, width: it.w, height: it.h, fill: 'transparent', class: 'sk-walkhit' })); }   // a walker is small and on the move: its whole path box takes the tap
+    g.appendChild(art);
     const yt = yearText(it, p, q); if (yt) g.appendChild(yt);
     layer.appendChild(g);
   });
