@@ -263,6 +263,7 @@
 .sk-tray>.sk-th{flex:none}
 @media (min-width:700px){.sk-tray .sk-cats{flex:1 1 auto;min-height:0}}
 .sk-th{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0 0 12px}
+@media (max-width:1099px){.sk-th{grid-template-columns:auto minmax(0,1fr) auto}.sk-th .sk-tt{justify-self:center}}   /* iPad + phone trays are narrow: a long name (FRIDGE, TROPHIES) ran under the back pill */
 .sk-th[hidden],.sk-cats[hidden],.sk-tiles[hidden]{display:none}
 .sk-cback{position:relative;justify-self:start;display:inline-flex;align-items:center;border:0;border-radius:999px;background:var(--soft);color:var(--ink);height:32px;padding:0 calc(25px - .03em) 0 25px;font:400 10.5px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .sk-cback::before{content:"";position:absolute;left:12px;top:50%;width:6px;height:6px;margin-top:-3px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}   /* the arrow sits in the left padding, so the word is dead center */
@@ -274,6 +275,7 @@
 .sk-cat{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px 8px;cursor:pointer;transition:box-shadow .2s}
 .sk-cat-p{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 .sk-cat-p img,.sk-cat-p>svg{max-width:78%;max-height:100%;object-fit:contain;pointer-events:none;transition:transform .2s}
+.sk-cat-p>svg{width:64%;height:100%}
 .sk-cat-p .sk-shelf-pic{width:100%}
 .sk-cat-n{font:400 12px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
 .sk-cat-c{position:absolute;top:7px;right:7px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:var(--mute);font-size:10px;line-height:20px;text-align:center;padding:0 5px}

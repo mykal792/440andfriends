@@ -244,6 +244,68 @@ function pic(it) {
   const l = it.label;
   return `<svg viewBox="0 0 ${it.w} ${it.h}" aria-hidden="true"><use href="#sym-${sym(it)}" width="${it.w}" height="${it.h}"/><text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text></svg>`;
 }
+// Tray tiles (owner, Dec 2026): no drop shadow and the piece centered over its name. The files bake their shadow in as a
+// dark see-through copy of the shape set off to one side, so a dark, faint, stroke-less shape that mostly lies off the rest
+// of the drawing (sampled with elementsFromPoint) is taken out of a tray-only copy of the symbol; shading laid over the piece
+// stays. The tile's view box is cut to what's left. Worked out once per piece in an invisible measuring <svg>.
+const TRAY = {};
+let meter = null;
+function trayBox(k) {
+  if (TRAY[k] !== undefined) return TRAY[k];
+  const src = svg?.isConnected && document.getElementById('sym-' + k); if (!src) return null;   // not drawn yet: try again next time
+  const vb = (src.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); if (vb.length !== 4) return (TRAY[k] = null);
+  if (src.querySelector('animateMotion')) return (TRAY[k] = null);   // walks about its box (the spider): keep the whole box
+  const Z = Math.min(8, 400 / Math.max(vb[2], vb[3]));   // drawn big enough to sample
+  if (!meter) { meter = el('svg', { 'aria-hidden': 'true' }); document.body.appendChild(meter); }
+  meter.setAttribute('style', `position:fixed;left:0;top:0;opacity:0;z-index:2147483647;pointer-events:auto;width:${vb[2] * Z}px;height:${vb[3] * Z}px`);
+  meter.setAttribute('viewBox', vb.join(' '));
+  const g = el('g'); [...src.childNodes].forEach((n) => g.appendChild(n.cloneNode(true))); meter.replaceChildren(g);
+  const o = meter.getBoundingClientRect();
+  const dark = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; const v = m[1].split(',').map(Number); return v[0] < 64 && v[1] < 64 && v[2] < 64 && (v[3] == null || v[3] > 0); };
+  const opa = (n) => { let a = +getComputedStyle(n).fillOpacity; for (let e = n; e && e !== g; e = e.parentNode) a *= +getComputedStyle(e).opacity; return a; };
+  const shapes = [...g.querySelectorAll('path,rect,polygon,ellipse,circle,polyline')].filter((n) => !n.closest('defs,clipPath,mask,symbol,pattern,linearGradient,radialGradient'));
+  const cand = new Set(), solid = [];
+  shapes.forEach((n) => {
+    const st = getComputedStyle(n), r = n.getBoundingClientRect(); if (!(r.width || r.height) || st.display === 'none') return;
+    if (dark(st.fill) && (st.stroke === 'none' || +st.strokeWidth === 0 || dark(st.stroke)) && opa(n) < 0.7) cand.add(n); else solid.push(n);
+  });
+  const ub = (ns) => ns.reduce((a, n) => { const r = n.getBoundingClientRect(); return r.width || r.height ? [Math.min(a[0], r.left), Math.min(a[1], r.top), Math.max(a[2], r.right), Math.max(a[3], r.bottom)] : a; }, [1e9, 1e9, -1e9, -1e9]);
+  const sb = ub(solid), tol = Math.max(sb[2] - sb[0], sb[3] - sb[1]) * 0.015;
+  const cut = [];
+  cand.forEach((n) => {
+    const r = n.getBoundingClientRect(); let on = 0, off = 0;
+    // drawn under everything (before the first solid shape), or reaching past the rest of the drawing (the offset copy) = shadow
+    if (solid[0] && n.compareDocumentPosition(solid[0]) & Node.DOCUMENT_POSITION_FOLLOWING) { cut.push(n); return; }
+    if (r.left < sb[0] - tol || r.top < sb[1] - tol || r.right > sb[2] + tol || r.bottom > sb[3] + tol) { cut.push(n); return; }
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      const hit = document.elementsFromPoint(r.left + (r.width * i) / 10, r.top + (r.height * j) / 10);
+      if (!hit.includes(n)) continue; on++;
+      if (!hit.some((h) => h !== n && g.contains(h) && !cand.has(h))) off++;
+    }
+    if (on && off / on > 0.12) cut.push(n);
+  });
+  const u = ub([...solid, ...[...cand].filter((n) => !cut.includes(n))]);
+  cut.forEach((n) => n.remove());
+  meter.setAttribute('style', 'position:fixed;left:-99999px;top:0;opacity:0;pointer-events:none');
+  if (u[0] > u[2]) { meter.replaceChildren(); return (TRAY[k] = null); }
+  const m = (v, i) => (v - (i % 2 ? o.top : o.left)) / Z + vb[i % 2];
+  const x0 = m(u[0], 0), y0 = m(u[1], 1), x1 = m(u[2], 0), y1 = m(u[3], 1);
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.03;   // room for the outline strokes
+  const box = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2].map((v) => +v.toFixed(2));
+  let id = 'sym-' + k;
+  if (cut.length) { id += '-t'; const t = el('symbol', { id, viewBox: vb.join(' '), overflow: 'visible' }); [...g.childNodes].forEach((n) => t.appendChild(n)); svg.querySelector('defs').appendChild(t); }
+  meter.replaceChildren();
+  return (TRAY[k] = { id, box, w: vb[2], h: vb[3], x: vb[0], y: vb[1] });
+}
+// a tray tile's picture: trayBox's shadow-free copy, cut to the drawing; falls back to pic()
+function trayPic(it) {
+  const t = trayBox(sym(it)); if (!t) return pic(it);
+  const l = it.of && it.label;
+  const yr = l ? `<text class="sk-year" x="${l.x}" y="${l.y}" font-size="${l.size}" fill="${l.fill}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ''}>${it.year}</text>` : '';
+  const w = it.w, h = it.h, sx = w / t.w, sy = h / t.h;
+  const b = [t.box[0] - t.x, t.box[1] - t.y, t.box[2], t.box[3]].map((v, i) => +(v * (i % 2 ? sy : sx)).toFixed(2));
+  return `<svg viewBox="${b.join(' ')}" aria-hidden="true"><use href="#${t.id}" width="${w}" height="${h}"/>${yr}</svg>`;
+}
 // Whose shelf. Drawer: the profile's member. Lab: your own; the commish picks anyone (?who=, else the last pick, else his own).
 async function whoAmI() {
   const dev = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.get('me');
@@ -1202,7 +1264,7 @@ function drawTray() {
       if (c.stuff && !lab) { lab = true; const h = document.createElement('p'); h.className = 'sk-cl'; h.textContent = 'Stuff'; cats.appendChild(h); }
       const its = c.t === 'shelf' ? null : catItems(c.t, c.sb), n = c.t === 'shelf' ? (kit.trayShelves || Object.keys(kit.shelves)).length : its.length;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'sk-cat' + (n ? '' : ' none');
-      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? pic(tilePic(its, c.pic)) : '<span class="sk-cat-0"></span>';
+      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? trayPic(tilePic(its, c.pic)) : '<span class="sk-cat-0"></span>';
       b.innerHTML = `<span class="sk-cat-p">${art}</span><span class="sk-cat-n">${c.n}</span><span class="sk-cat-c">${n}</span>`;
       b.onclick = () => openCat(c.t, c.sb);
       cats.appendChild(b);
@@ -1220,7 +1282,7 @@ function drawTray() {
   const tile = (d, name, inner) => { const b = document.createElement('button'); b.className = 'sk-tile'; Object.assign(b.dataset, d); b.innerHTML = inner + `<span>${name}</span>`; b.title = name; tiles.appendChild(b); return b; };
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
   else catItems(tab, sub).forEach((it) => {
-    const b = tile({ kind: 'item', key: it.id }, it.name, pic(it));
+    const b = tile({ kind: 'item', key: it.id }, it.name, trayPic(it));
     if (used.has(it.id) && !it.many && !it.drink) b.classList.add('used');   // kit `drink` (beer, bottles, cups): as many as he likes (owner: a fridge full of the same can)
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
