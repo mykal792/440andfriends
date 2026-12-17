@@ -467,7 +467,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   drops it in `update_drafts` with a key (440-data `update_inbox.py`, env secret INBOX_BOT_KEY; the commish makes the key in the inbox,
   only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit words" = designMode in the frame (Save edits
   writes the page back), "Send back with notes" (status 'changes'; Claude's check-ins redo it on the same row, version + 1) or
-  "Publish to Updates" (a normal kind 'update' post, league notified; then Claude copies it to 440-data docs/updates/ for Wix and
+  "Publish to Updates" (a normal kind 'update' post, league notified; its data-poll slots become polls too, through `src/lib/updates/inline-polls.js`, shared with the Updates composer; then Claude copies it to 440-data docs/updates/ for Wix and
   saves `wix_url`). The key can never publish or read messages. Bell notices kind 'inbox' (bell only).
   "What Claude has learned" (migration 067, `update_style`, one row of plain-text notes): Claude reads it before every draft and, after each
   publish, compares its own last version (`update_drafts.bot_html`) with what he published and adds lasting lessons; he can edit it in the inbox.
