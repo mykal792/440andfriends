@@ -1177,12 +1177,16 @@ function ghost(kind, key, p, ok) {
 // Stuff category); a tap opens that one, and a "Categories" button at the top goes back.
 const MAIN = [['trophy', 'Trophies'], ['medal', 'Medals'], ['shelf', 'Shelves'], ['wall', 'Wall']];
 const catItems = (t, sb) => t === 'trophy' || t === 'medal' ? MINE.filter((it) => it.cat === t)
-  : kit.items.filter((it) => it.cat === t && (!it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || (it.sub || 'random') === sb));
+  : kit.items.filter((it) => it.cat === t && (!it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || subOf(it) === sb));
+// kit subAlias folds one Stuff category into another (owner, Dec 2026: the fridge drinks live with Beer)
+const subOf = (it) => (kit.subAlias || {})[it.sub || 'random'] || it.sub || 'random';
+// the tile's picture: the piece the kit names for it (subs [key, name, piece], catPics for the main ones), else the most square one
+const tilePic = (its, want) => (want && its.find((it) => it.id === want || it.of === want || it.id.startsWith(want + '-'))) || squarest(its);
 // the category tile shows its most square piece (a flat book or a long banner reads poorly that small)
 const squarest = (its) => its.slice().sort((a, b) => Math.min(b.w, b.h) / Math.max(b.w, b.h) - Math.min(a.w, a.h) / Math.max(a.w, a.h))[0];
 function catList() {
   const subList = (kit.subs || []).filter(([k]) => catItems('stuff', k).length);
-  return [...MAIN.map(([t, n]) => ({ t, sb: 'all', n })), ...(subList.length ? subList.map(([k, n]) => ({ t: 'stuff', sb: k, n, stuff: true })) : [{ t: 'stuff', sb: 'all', n: 'Stuff', stuff: true }])];
+  return [...MAIN.map(([t, n]) => ({ t, sb: 'all', n, pic: kit.catPics?.[t] })), ...(subList.length ? subList.map(([k, n, pic]) => ({ t: 'stuff', sb: k, n, pic, stuff: true })) : [{ t: 'stuff', sb: 'all', n: 'Stuff', stuff: true }])];
 }
 function openCat(t, sb = 'all') {
   tab = t; sub = sb;
@@ -1198,7 +1202,7 @@ function drawTray() {
       if (c.stuff && !lab) { lab = true; const h = document.createElement('p'); h.className = 'sk-cl'; h.textContent = 'Stuff'; cats.appendChild(h); }
       const its = c.t === 'shelf' ? null : catItems(c.t, c.sb), n = c.t === 'shelf' ? (kit.trayShelves || Object.keys(kit.shelves)).length : its.length;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'sk-cat' + (n ? '' : ' none');
-      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? pic(squarest(its)) : '<span class="sk-cat-0"></span>';
+      const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? pic(tilePic(its, c.pic)) : '<span class="sk-cat-0"></span>';
       b.innerHTML = `<span class="sk-cat-p">${art}</span><span class="sk-cat-n">${c.n}</span><span class="sk-cat-c">${n}</span>`;
       b.onclick = () => openCat(c.t, c.sb);
       cats.appendChild(b);
@@ -1526,6 +1530,10 @@ function wire() {
   let down = null;
   // a piece in the fridge sits under the fridge's shelf grips + light tap areas: a press on one of those grabs the piece instead
   const frPiece = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.('.sk-fr [data-uid]'))?.closest('[data-uid]') || null;
+  // the tap areas of the room parts (a lower cabinet's "Put in a fridge", the chair rail, a side shelf, the switch) sit over
+  // everything; a press on a piece standing in front of them (chips on a counter, the Terrible Towel over a cabinet door)
+  // grabs the piece (owner: whatever is in front takes the tap). Side-wall pieces hang behind the side shelves, so they never win.
+  const roomPiece = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.('[data-uid]') && !n.closest('.sk-sidew,.sk-ghost'))?.closest('[data-uid]') || null;
   const unhold = () => { if (!down) return; clearTimeout(down.t); down.g?.classList.remove('sk-held'); };
   svg.addEventListener('pointerdown', (e) => {
     const gr = editing() && sel?.sid ? e.target.closest('[data-grip]') : null;
@@ -1536,7 +1544,7 @@ function wire() {
     }
     const pick = e.pointerType === 'touch' && inSel(e.clientX, e.clientY) ? selEl() : null;
     let g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail],[data-fshelf],[data-fridge],[data-cab]') : null);
-    if (editing() && !pick && !g?.dataset.uid) { const f = frPiece(e); if (f) g = f; }
+    if (editing() && !pick && !g?.dataset.uid) { const f = frPiece(e) || (g && (g.dataset.cab || g.dataset.rail || g.dataset.side != null || g.dataset.sw) ? roomPiece(e) : null); if (f) g = f; }
     unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
     if (pick) { down.held = true; try { svg.setPointerCapture(e.pointerId); } catch {} }
     else if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }
