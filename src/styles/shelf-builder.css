@@ -79,6 +79,7 @@
 .sk-svg g.sk-held{filter:drop-shadow(0 0 5px rgba(138,235,193,.95))}
 .sk-svg .sk-shadow{mix-blend-mode:multiply}
 .sk-svg .sk-sel{fill:none;stroke:var(--mint);stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.sk-svg .sk-fr{pointer-events:none}.sk-svg .sk-fr [id$="-drinks"]{pointer-events:visiblePainted}
 .sk-svg .sk-ghost{opacity:.88;pointer-events:none}
 .sk-svg .sk-ghost.bad{opacity:.5}
 .sk-svg .sk-ring{fill:none;stroke:var(--mint);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}

@@ -1453,6 +1453,8 @@ function wire() {
   svg.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (editing() && (e.target.closest('[data-grip]') || (t && e.touches.length === 1 && inSel(t.clientX, t.clientY)))) e.preventDefault(); }, { passive: false });
   svg.addEventListener('touchmove', (e) => { if (drag || down?.held) e.preventDefault(); }, { passive: false });
   let down = null;
+  // a piece in the fridge sits under the fridge's shelf grips + light tap areas: a press on one of those grabs the piece instead
+  const frPiece = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.closest?.('.sk-fr [data-uid]'))?.closest('[data-uid]') || null;
   const unhold = () => { if (!down) return; clearTimeout(down.t); down.g?.classList.remove('sk-held'); };
   svg.addEventListener('pointerdown', (e) => {
     const gr = editing() && sel?.sid ? e.target.closest('[data-grip]') : null;
@@ -1462,7 +1464,8 @@ function wire() {
       drag = { kind: 'grip', sid: sh.sid, side: gr.dataset.grip, x0: sh.x, x1: sh.x + SW(sh), before: JSON.stringify(S) }; svg.classList.add('dragging'); down = null; return;
     }
     const pick = e.pointerType === 'touch' && inSel(e.clientX, e.clientY) ? selEl() : null;
-    const g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail],[data-fshelf],[data-fridge],[data-cab]') : null);
+    let g = pick || (editing() ? e.target.closest('[data-uid],[data-sid],[data-side],[data-sw],[data-rail],[data-fshelf],[data-fridge],[data-cab]') : null);
+    if (editing() && !pick && !g?.dataset.uid) { const f = frPiece(e); if (f) g = f; }
     unhold(); down = { x: e.clientX, y: e.clientY, g, id: e.pointerId, touch: e.pointerType === 'touch' };
     if (pick) { down.held = true; try { svg.setPointerCapture(e.pointerId); } catch {} }
     else if (g && down.touch) { const me = down; me.t = setTimeout(() => { if (down !== me) return; me.held = true; g.classList.add('sk-held'); navigator.vibrate?.(8); try { svg.setPointerCapture(me.id); } catch {} }, HOLD); }

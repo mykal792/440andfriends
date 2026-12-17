@@ -794,7 +794,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   its three shelves are surfaces `fr:<L|R><0|1|2>` (`frSpot`/`frSurf`, shaped like a bg spot; headroom stops under the light above),
   drawn in the fridge's `drinks` group (behind the door glass, dimmer with its lights off); Edit + open = only the door takes the tap.
   A shelf stops moving where a piece in the fridge would no longer fit; Remove shelf / Back to the cabinet send its pieces to the tray.
-  Kit `drink: true` (beer, bottles, cups, Spark cans) = no limit in the tray, any number of the same one (drinks library to come).
+  Kit `drink: true` (beer, bottles, cups, Spark cans) = no limit in the tray, any number of the same one. Drinks library (owner's fridge
+  inventory, Dec 2026): 440-data items/drink-*.svg, Stuff tab chip Fridge (sub 'fridge'), incl. single cans cut from the pyramid packs
+  (Busch Light, High Life, American Light, Untold). The fridge art takes no taps (`.sk-fr` pointer-events none, only its drinks group);
+  a press on a fridge shelf grip / light over a piece grabs the piece (`frPiece`), and pieces in the fridge may overlap.
 - `src/pages/poker.astro` + `src/lib/poker.js` + `src/lib/poker-sound.js` + `src/styles/poker.css` — The Card Room (/poker/; was "Hold'em",
   renamed Dec 2026 since it holds more than one game, then "The Card Table" (owner, Dec 2026: rolls off the tongue); name = POKER.name in league.js; a TEMPORARY "Card Table" menu tile in pages.js (slug poker, icon card-table.svg = the Bad Beat art without its circle); the chat tab reads Card Table (room key stays cardroom)). A live no-limit table, members only. The GAME runs in Supabase (migration 048): poker_start deals
   (deck + holes in poker_hands/poker_players, no grants), poker_act (fold/check/call/raise-to), poker_advance (turns, streets,
