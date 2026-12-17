@@ -83,7 +83,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Updates section (posts, polls, comments, likes, Roll Call), drawn in the browser
   from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
   Member HTML is cleaned with DOMPurify; commish weekly updates (.html files)
-  show in a sandboxed frame (no scripts). Picks built into an update: a slot like
+  show in a sandboxed frame (no scripts). Desktop (mouse, 1101px+; owner Dec 2026): an open post uses the whole page column
+  (1040px, not 820) and app.js lays DESK_CSS into the update's frame once it is 900px+ wide (the template's 720px .wrap runs
+  the full frame, bigger type); older Wix-era updates keep their own layout. Picks built into an update: a slot like
   `<div data-poll="0" data-poll-q="Who takes the Solo Cup?" data-poll-opts="SCHILLING|SCARPITTI"
   data-poll-members="schilling|scarpitti" data-poll-closes="2026-12-06T13:00:00-05:00">`
   becomes a poll when the update is published (`polls.in_update`, migration 008) and

@@ -468,6 +468,27 @@ function clean(html) {
 }
 DOMPurify.addHook('afterSanitizeAttributes', (n) => { if (n.tagName === 'A' && n.getAttribute('href')) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); } });
 
+// Desktop layer for the weekly update (owner, Dec 2026: it was a narrow column on desktop).
+// The update template is built phone-first with a 720px cap; once the frame is 900px+ wide
+// (desktop) its column runs the whole frame and the sections spread out. Only rules that
+// match the template's classes, so older updates with their own layout are left alone.
+const DESK_CSS = `@media (min-width:900px){
+  body{font-size:17px}
+  .wrap{max-width:none;padding:24px 28px 56px}
+  .hero{padding:30px 34px 32px}
+  .hero h1{font-size:64px}
+  .lede .big1{font-size:36px}
+  .lede p:not(.big1){font-size:18px}
+  .bh h2{font-size:28px}
+  .cols{column-gap:40px}
+  .next{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dot .c{width:min(140px,100%)}
+  .gs img{width:140px}
+  .side img{width:min(140px,100%)}
+}`;
+function desk(f) { try { const d = f.contentDocument; if (!d || !d.head || d.getElementById('s4-desk')) return;
+  const st = d.createElement('style'); st.id = 's4-desk'; st.textContent = DESK_CSS; d.head.append(st); } catch (e) {} }
+
 // The commish's designed weekly updates are full HTML pages: shown in a frame
 // that can't run scripts, sized to fit its content.
 function updateFrame(html) {
@@ -485,7 +506,7 @@ function updateFrame(html) {
   const fit = () => { try { const d = f.contentDocument, b = d.body; if (!b) return; const cs = getComputedStyle(b);
     const h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
     if (Math.abs(h - f.offsetHeight) > 2) f.style.height = h + 'px'; } catch (e) {} };
-  f.addEventListener('load', () => { fit(); setTimeout(fit, 400); setTimeout(fit, 1500); try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) {} });
+  f.addEventListener('load', () => { desk(f); fit(); setTimeout(fit, 400); setTimeout(fit, 1500); try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) {} });
   return f;
 }
 
