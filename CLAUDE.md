@@ -363,7 +363,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Power Lines (Standings tab, under the table; light version of the home widget's lines): Standings | Power switch,
   smooth cubic curves (handles 0.42 of a column, like home), faces ride the line heads (lowest drawn last, traced on
   top), no playoff line (places 1-4 just in black), the profile song bar's football scrubs weeks (exponential chase) +
-  play button. Power rank (standings.js LINES, POWER_FORMULA) = 50% season all-play + 25% last-3-weeks all-play + 25%
+  play button (Play = one steady glide, 850 ms a week, no stop at each week; faces kept on the week line by `evenT`; pause eases on to the next week; the home widget gets the same through Widget `replaceJs` from `src/lib/power-lines-play.js`, Wix keeps week-by-week). Power rank (standings.js LINES, POWER_FORMULA) = 50% season all-play + 25% last-3-weeks all-play + 25%
   real win %, ties by PF. Team colors = the home widget's, kept in src/data/league.js TEAM_COLORS (new members get
   SPARE_COLORS until given one; the home widget's PALETTE needs Cam/Chipper's two in 2027). Name buttons
   all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
