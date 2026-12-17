@@ -467,13 +467,15 @@ function showWin() {
   const it = earnQ.shift(); if (!it) return;
   const [h, line] = winLine(it), onShelf = !it.req && S.items.some((p) => p.id === it.id);   // kept it and it's already up there
   earnEl = document.createElement('div'); earnEl.className = 'sk-earn'; earnEl.setAttribute('role', 'dialog'); earnEl.setAttribute('aria-modal', 'true'); earnEl.setAttribute('aria-label', h);
-  const r = Math.min(150 / it.h, 210 / it.w), w = Math.round(it.w * r), hh = Math.round(it.h * r);   // shown big: 150px tall, never over 210 wide
+  // the piece without its baked-in drop shadow (trayPic, owner Dec 2026: the shadow pushed it off center), sized by what's left
+  const t = trayBox(sym(it)), bw = t ? t.box[2] * it.w / t.w : it.w, bh = t ? t.box[3] * it.h / t.h : it.h;
+  const r = Math.min(150 / bh, 210 / bw), w = Math.round(bw * r), hh = Math.round(bh * r);   // shown big: 150px tall, never over 210 wide
   // the Plate (owner: a booby prize) gets rain clouds and a sad trombone instead of rays, sparkles and the chime
   const sad = KIND(it) === 'plate';
   if (sad) earnEl.classList.add('sad');
   const fx = sad ? '<i class="cloud c1"></i><i class="cloud c2"></i><i class="rain"></i>'
     : '<i class="rays"></i><i class="glow"></i><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span>';
-  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art">${fx}<div class="pc" style="width:${w}px;height:${hh}px">${pic(it)}</div></div>`
+  earnEl.innerHTML = `<div class="sk-earn-card"><div class="sk-earn-art">${fx}<div class="pc" style="width:${w}px;height:${hh}px">${trayPic(it)}</div></div>`
     + `<p class="sk-earn-k sk-d">${h}</p><p class="sk-earn-t">${line}</p><div class="sk-earn-b${onShelf ? ' one' : ''}">${onShelf ? `<button class="sk-btn sk-d" data-a="later">${sad ? 'OK' : 'Nice'}</button>` : `<button class="sk-btn sk-d" data-a="place">${sad ? 'Hang it up' : 'Place on shelf'}</button><button class="sk-btn ghost sk-d" data-a="later">Later</button>`}</div></div>`;
   root.appendChild(earnEl);   // inside the lab so its fonts (Rotundo) apply
   requestAnimationFrame(() => earnEl?.classList.add('in'));
