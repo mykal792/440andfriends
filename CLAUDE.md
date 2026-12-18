@@ -237,13 +237,22 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   then QUARTERBACK · 2023 SEASON); stat tiles = number in Rotundo over a Madefor caps label, Fantasy 4 + season 8 (`seasonFull`, per-game
   line under). The banner sits flush with the card's left edge (the card's edge is drawn on top by ::after). Card dots are `calm` (still:
   one hello hop when shown, then only when played with); super-dots.js `poke`: tap = hop, quick taps go higher (3rd flips), press and hold
-  = squash then a big flipping hop, mouse over = glance + blink; a tap on a dot never opens the card. Only the big dot moves on its own. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), recolored to the position (`--dc`), each of a member's
-  medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
+  = squash then a big flipping hop, mouse over = glance + blink; a tap on a dot never opens the card. Only the big dot moves on its own. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), ONE per position (owner, Dec 2026: dots.json `pos`; qb red,
+  rb blue, wr green, te orange); super-dots.js also pulls faces (hop = surprised, flip = laugh, hold = squint, mouse = cocked brow, and
+  on a mouse nearby dots turn their face toward the pointer, `.gaze`); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
   MEDALS in league.js, name 'Big Dots') = the Dot Pot page's 4th tab (`src/components/BigDots.astro`, `#bigdots`): the page title art
   swaps to BIG DOTS (`src/components/icons/big-dots-title.svg`, `#dp[data-tab=bigdots]`), All-time leaderboard (styled like the Dot Pot
   board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
-  restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" strip
-  (top season points per position from drafts.json `pts`, as of drafts.updated) with an "All Big Dots" button. /medals/ forwards to
+  restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" box
+  (owner, Dec 2026): a card per position for the leader (top season points from drafts.json `pts`, as of drafts.updated): banner, his
+  Big Dot (calm: one hello hop, then only looks around + blinks), his NFL library drawing ("Not pictured" gray box when there's none),
+  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back.
+  A tap flips it (`.bdr-c.flip`, `src/lib/big-dots-race.js`) to the back: no banner, a big lively dot top center with room to bounce,
+  name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
+  opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
+  from 440-data `history/race.json` (pull_race_stats.py, by hand), matched by name; "All Big Dots" button in Rotundo
+  (owner: Rotundo on every button + pill); titled with the BIG DOTS lettering (big-dots-title.svg), then
+  a small Madefor "<year> RACE / Season points as of <date>" block beside it; an (i) after it says what the race is (`.bdr-how`). /medals/ forwards to
   /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap

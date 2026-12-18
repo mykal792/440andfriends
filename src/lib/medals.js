@@ -45,20 +45,20 @@ export function medalTable(list, only) {
 export const medalImg = (pos, base, cls = 'md-medal') => `<img class="${cls}" src="${base}medals/medal-${esc(pos)}.svg" alt="${esc(POS_NAME[pos] || pos)} medal" width="52" height="97" loading="lazy">`;
 // a medal square: the owner's own (440-data medals/tiles/<year>-<POS>.svg, m.tile) or, where he hasn't drawn
 // one yet, medalTile() below in the same look
-// ---- Super Dots: the owner's animated dots (440-data docs/super-dots/, synced to src/data/live/super-dots/).
-// Each medal wears one: picked from all of them by year + position + player (so it's always the same one, and
-// the same position isn't always the same face), painted in the position's color (--dc). Every copy gets its own
-// ids and its own clock; liveDots() in src/lib/super-dots.js makes them hop at random and on a tap.
+// ---- Big Dots: the owner's animated dots (440-data docs/super-dots/, synced to src/data/live/super-dots/).
+// ONE dot per position (owner, Dec 2026): dots.json says which drawing is QB / RB / WR / TE, painted in the
+// position's color (--dc). Every copy gets its own ids and its own clock; liveDots() in src/lib/super-dots.js
+// makes them hop at random and on a tap. A position with no drawing gets none (the spot stays empty).
 const SD_SVG = import.meta.glob('../data/live/super-dots/*.svg', { query: '?raw', import: 'default', eager: true });
 const SD_LIST = Object.values(import.meta.glob('../data/live/super-dots/dots.json', { import: 'default', eager: true }))[0] || [];
 const sdSvg = (n) => SD_SVG[`../data/live/super-dots/${n}.svg`];
 const hash = (t) => [...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 let sdN = 0;
 export function superDot(m, cls = 'sdot') {
-  const opts = SD_LIST.filter((d) => sdSvg(d.name));
-  if (!opts.length) return '';
-  const h = hash(`${m.year}${m.pos}${m.player}`), d = opts.find((o) => o.name === m.dot) || opts[h % opts.length], id = `sd-${d.name}`, k = `${id}-${sdN++}`;
-  const shift = (h % 900) / 100;   // 0-9 s into its own loops
+  const d = SD_LIST.find((o) => o.pos === m.pos && sdSvg(o.name));
+  if (!d) return '';
+  const h = hash(`${m.year}${m.pos}${m.player}`), id = `sd-${d.name}`, k = `${id}-${sdN++}`;
+  const shift = (h % 900) / 100;   // 0-9 s into its own loops, so two copies never move in step
   return sdSvg(d.name).split(id).join(k)
     .replace(/(animation:[^;}]*? )-([\d.]+)s/g, (x, a, v) => `${a}-${(+v + shift).toFixed(2)}s`)
     .replace('<svg ', `<svg class="${cls}" style="--dc:${POS_COLOR[m.pos] || '#989898'}" `);
@@ -158,9 +158,7 @@ const playerCard = (m, base) => {
     + `<span class="mdc-yr">${m.year}</span></span>`;
 };
 export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
-  // one member's medals each get a different character (shuffled per member; repeats only past 12)
-  const order = SD_LIST.filter((d) => sdSvg(d.name)).map((d) => d.name).sort((a, b) => hash(who + a) - hash(who + b));
-  const mine = medalList(data).filter((m) => m.who === who).map((m, i) => ({ ...m, dot: order.length ? order[i % order.length] : '' }));
+  const mine = medalList(data).filter((m) => m.who === who);
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
   // the counts: one pill per position + TOT in charcoal, and a line saying the cards open
