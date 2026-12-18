@@ -85,7 +85,7 @@ const pts1 = (v: number) => (+v).toFixed(1);
           <p>Tap a card to flip it for his numbers. The race under the cards shows the top {RACE_N} at that position and how far each is behind.</p>
           <p>Only drafted players count. Points are updated through the day; the stat lines come from nflverse.</p>
         </div>
-        <p class="bdr-tip">Tap a card for his numbers and who's chasing him</p>
+        <p class="bdr-tip">Tap a card for his stats</p>
         <ol class="bdr-cards">{RACE.map((r, i) => { const x = r.lead, rows = caseRows(x); return (
           <li data-pos={r.pos} style={`--pc:${POS_COLOR[r.pos]}`}>
             <button type="button" class={`bdr-c${i ? '' : ' on'}`} data-pos={r.pos} aria-pressed="false" aria-label={`${POS_LONG[r.pos]}: ${x.player}, ${pts1(x.pts)} points. Show his stats and the race`}>
