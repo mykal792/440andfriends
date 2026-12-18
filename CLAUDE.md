@@ -228,8 +228,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
-  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. BIG DOTS (the widget's MEDALS button, relabeled by a MutationObserver in `[key].astro`; the widget is shared with Wix) = `medalsView` in
-  `src/lib/medals.js` + `src/styles/medals.css`: count pills (QB/RB/WR/TE + charcoal TOT), "Tap a card for his stats", player cards from the
+  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. BIG DOTS (the widget's MEDALS button, medal icon kept, relabeled by a MutationObserver in `[key].astro` (finds the <text> reading MEDALS; the widget's text has no class); the widget is shared with Wix) = `medalsView` in
+  `src/lib/medals.js` + `src/styles/medals.css`. Redesign (owner, Dec 2026): a white header box with the four position dots big (bouncing when he has won one, faded at 0) over his count + position name, "N BIG DOTS · Tap a card for his stats", then a white box per year holding the shared Big Dots cards (`bdCard` with back:false, a Rd · Pick chip; card CSS in `src/styles/bd-card.css`, shared with the Dot Pot page; banner snap `src/lib/bd-snap.js`); year boxes span as many of 4 columns as they have cards (2 on phones), so years share rows. A tap opens the full-page stats (no flip). Phones: face + a big dot side by side, name centered under, then the race card back's simple rows (caseRows) instead of the 8 tiles. Older notes: count pills (QB/RB/WR/TE + charcoal TOT), "Tap a card for his stats", player cards from the
   owner's Josh Allen / CMC mock-ups (position banner, small animated dot top right, drawing in its gray box, first name, LAST NAME, year
   between position-color rules; cqw units; 2 across phones, 4 iPad, 5 desktop); a tap takes over the view (class `full`: counts, hint and cards step aside so the
   player shows once; "All Big Dots" back button returns to the same scroll spot, ◀ ▶ "N of M" steps through his others): face, name, meta,
@@ -242,11 +242,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   on a mouse nearby dots turn their face toward the pointer, `.gaze`); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
   MEDALS in league.js, name 'Big Dots') = the Dot Pot page's 4th tab (`src/components/BigDots.astro`, `#bigdots`): the page title art
   swaps to BIG DOTS (`src/components/icons/big-dots-title.svg`, `#dp[data-tab=bigdots]`), All-time leaderboard (styled like the Dot Pot
-  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
+  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner, Dec 2026: each year in one thin 3px #e4e4e4 box, no gray panel; the Live race's flip cards, built by the shared `src/lib/bd-card.js` `bdCard()` (the race uses it too), fronts WITHOUT a dot, the back = big dot + stats; the four dots show once, inside the QB/RB/WR/TE switch buttons (`.md-sd`), charcoal thumb; All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
   restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" box
   (owner, Dec 2026): a card per position for the leader (top season points from drafts.json `pts`, as of drafts.updated): banner, his
   Big Dot (calm: one hello hop, then only looks around + blinks), his NFL library drawing ("Not pictured" gray box when there's none),
-  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back.
+  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back, max(3px, 1.65cqw) wide so the stroke grows with the card (owner: desktop looked thin). Banners are a whole-pixel height (CSS round()) and big-dots-race.js moves each onto a screen pixel, so every position's letters sit the same (owner: WR / TE read high).
   A tap flips it (`.bdr-c.flip`, `src/lib/big-dots-race.js`) to the back: no banner, a big lively dot top center with room to bounce,
   name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
   opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
@@ -398,16 +398,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
   scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
-  top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
-  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
+  top, the happy animated avatar (440-data avatars-won as <img>, avatars-dance if missing; owner, Dec 2026), name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
+  phones; #categories). Champs (#past-champs; was Past Champs): year drop-down (no arrows; opens on THIS season = settled weeks from the ledger, owner Dec 2026) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
   in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races; one gray-bordered card, face + name
-  drop-down inside it; folded by default to one line ("2026: 0 bonuses"), Details opens it; 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
-  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
-  season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
-  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Past Champs view; year drop-down hidden): a row per category
+  drop-down inside it; always open, no Details fold (owner, Dec 2026); the 4 counts sit beside the name on desktop, under it on iPad/phones): the signed-in member (currentMember),
+  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, then "Won in <year>": a tile per category / high score won this season (art, week, name,
+  number; nothing when none). No empty badges, best or Never won (owner: dropped). That member's
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Champs view; year drop-down hidden): a row per category
   (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
   The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
@@ -1054,6 +1054,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   dialog with the full 1800px JPG, ◀ ▶ / swipe / arrow keys through his styles, and Download (fetched as a blob so it saves even
   from another address; on touch devices the share sheet, so Save Image goes to Photos; failing that it opens in a new tab).
   Phones: the name sits over its row. New drawings/styles = 440-data only (README in docs/illustrations/).
+- `src/pages/ryder-cup.astro` + `src/lib/ryder.js` + `src/styles/ryder.css` + `src/data/ryder.js` — The Ryder Cup (owner, Dec 2026; was the
+  Wix scorecard + its Velo "RyderCupState"): Draft Weekend yard games, Team USA vs Team Europe, one scorecard per year. Supabase
+  migration 070: `ryder_years` (setup = teams usa/eur, capUsa/capEur, guests, events [{id, game, format, type golf|race|win, size, n,
+  holes|to}], rules overrides; matches keyed '<event id>.<n>' so changing events never shuffles results), public read + Realtime;
+  writes only via `ryder_set_match` / `ryder_save_setup` (`is_ryder_editor()` = commish or `ryder_editors`; commish adds them in
+  Teams & games); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
+  scoreboard (first to total/2 + .5), Matches | Players | All time (cup by year, each game USA-EUR, every player GP/W-L-H/win%/pts,
+  tap = by game). Editors: "Keep score" (holes tap-cycle USA > halved > EUR, +/- for races, winner buttons, two-tap Clear) and
+  "Teams & games" sheet. Golf = match play, clinched "2 & 1". Team colors USA red / Europe blue (flags), as fills + big numbers only.
+  Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
+  results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
+  Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

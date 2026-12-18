@@ -1,3 +1,4 @@
+import './bd-snap.js';
 // The Dot Pot page's Big Dots race (Live tab, owner Dec 2026): a tap on a leader's card flips it to the numbers behind
 // his lead and opens "The race" (top 6) at his position; tap it again to flip it back. The QB / RB / WR / TE switch over
 // the race picks a position too (the pill slides). A tap on the dot itself is the dot's (super-dots.js), not the card's.
@@ -31,3 +32,4 @@ if (box) {
   if (thumb) { thumb.style.transition = 'none'; slide(); thumb.offsetWidth; thumb.style.transition = ''; }
   addEventListener('resize', slide); addEventListener('dp-tab', slide); document.fonts?.ready.then(slide);
 }
+

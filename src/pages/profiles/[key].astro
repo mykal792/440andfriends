@@ -12,6 +12,7 @@ import { NET_BANK_JS } from '../../lib/profile-net-bank.js';
 import '../../styles/rivalry.css';
 import '../../styles/draft-profile.css';
 import '../../styles/medals.css';
+import '../../styles/bd-card.css';
 import '../../styles/shelf-builder.css';
 import { shelfAwards } from '../../lib/shelf-awards.js';
 
@@ -52,14 +53,15 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
   import { draftProfile } from '../../lib/draft-profile';
   import { rivalryProfile } from '../../lib/rivalry-profile';
   import { medalsView, wireMedals } from '../../lib/medals.js';
+  import '../../lib/bd-snap.js';
   import { liveDots } from '../../lib/super-dots.js';
   import { currentMember } from '../../lib/supabase.js';
   import { panNav } from '../../lib/shelf-pan.js';
   // the widget's MEDALS button is called BIG DOTS on this site (owner, Dec 2026). profile-stats.html is shared with Wix,
   // so the label is changed here once the widget has drawn it, not in the widget.
   const relabel = () => document.querySelectorAll('g.pbtn').forEach((g) => {
-    const t = g.querySelector('text.lab');
-    if (t && t.textContent === 'MEDALS') { t.textContent = 'BIG DOTS'; g.setAttribute('aria-label', 'Big Dots'); }
+    const t = [...g.querySelectorAll('text')].find((x) => x.textContent === 'MEDALS');
+    if (t) { t.textContent = 'BIG DOTS'; g.setAttribute('aria-label', 'Big Dots'); }
   });
   relabel(); new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
   import { MEDALS } from '../../data/league.js';
