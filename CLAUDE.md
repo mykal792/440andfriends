@@ -242,11 +242,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   on a mouse nearby dots turn their face toward the pointer, `.gaze`); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
   MEDALS in league.js, name 'Big Dots') = the Dot Pot page's 4th tab (`src/components/BigDots.astro`, `#bigdots`): the page title art
   swaps to BIG DOTS (`src/components/icons/big-dots-title.svg`, `#dp[data-tab=bigdots]`), All-time leaderboard (styled like the Dot Pot
-  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
+  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner, Dec 2026: each year in one thin 3px #e4e4e4 box, no gray panel; the Live race's flip cards, built by the shared `src/lib/bd-card.js` `bdCard()` (the race uses it too), fronts WITHOUT a dot, the back = big dot + stats; the four dots show once, inside the QB/RB/WR/TE switch buttons (`.md-sd`), charcoal thumb; All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
   restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" box
   (owner, Dec 2026): a card per position for the leader (top season points from drafts.json `pts`, as of drafts.updated): banner, his
   Big Dot (calm: one hello hop, then only looks around + blinks), his NFL library drawing ("Not pictured" gray box when there's none),
-  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back.
+  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back, max(3px, 1.65cqw) wide so the stroke grows with the card (owner: desktop looked thin).
   A tap flips it (`.bdr-c.flip`, `src/lib/big-dots-race.js`) to the back: no banner, a big lively dot top center with room to bounce,
   name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
   opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
