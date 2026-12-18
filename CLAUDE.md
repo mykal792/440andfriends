@@ -473,7 +473,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   440-data still pays from bonus-categories.json: copy the published amounts there for the new season.
 - Commissioner's inbox (owner, Dec 2026; migration 066; `src/lib/commish-inbox.js`, first tile in Settings > Commissioner, `#inbox`
   opens it; "Inbox" + new count in the avatar menu for the commish only). Laid out like an email app (owner, Dec 2026): one list of drafts + messages, newest first, with an All | Updates | Messages switch; rows = dot, sender, date, subject, status pill, preview. From an 820px card it shows the list on the left and the open item in a reading pane on the right; narrower = list, then the item with a Back button. Claude's notes + the bot key sit behind one button under the list. Unsaved word edits block opening something else ("Save your edits first"). Messages: the footer's mail icon opens
-  `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped) instead of
+  `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped; its global style is `dialog.cc`, a bare `.cc` hit the podcast rows' comment count) instead of
   an email app; he answers from his own email (Reply by email = mailto). Weekly updates: Claude writes the draft Tuesday morning and
   drops it in `update_drafts` with a key (440-data `update_inbox.py`, env secret INBOX_BOT_KEY; the commish makes the key in the inbox,
   only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit words" = designMode in the frame (Save edits
