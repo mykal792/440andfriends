@@ -16,7 +16,7 @@ const FLAG = { usa: document.getElementById('rcFlagUsa').innerHTML, eur: documen
 const T = RYDER.teams, SIDES = ['usa', 'eur'];
 const ARROW = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
 
-const S = { years: {}, list: [], year: null, view: 'matches', me: null, editor: false, keep: false, sort: 'pts', open: new Set(), saving: 0, updated: null };
+const S = { years: {}, list: [], year: null, view: 'matches', me: null, editor: false, keep: false, sort: 'pts', open: new Set(), pick: {}, all: new Set(), saving: 0, updated: null };
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -127,7 +127,10 @@ function drawBoard() {
       <i style="left:${pct(t.target)}%"></i><i style="left:${100 - pct(t.target)}%"></i>
     </div>
     <div class="rc-note">${live ? '<span class="rc-live"><b></b>Live</span>' : ''}<span>First to ${fmt(t.target)} wins the cup · ${t.total} matches${t.done && t.done < t.total ? ` · ${t.done} played` : ''}</span></div>
-    ${banner}`;
+    ${banner}
+    <div class="rc-teams">${SIDES.map((s) => `<div class="rc-tg ${s}"><div class="rc-tgh">${flag(s, 'xs')}<span>${T[s].name}</span></div><div class="rc-team">${(y.setup[s] || []).map((k) => {
+      const cap = y.setup[s === 'usa' ? 'capUsa' : 'capEur'] === k;
+      return `<div class="rc-tp"><span class="rc-tf">${pFace(k, face(k, 'tm'))}${cap ? '<span class="rc-c" title="Captain" aria-label="Captain">C</span>' : ''}</span><span class="nm">${who(k)}</span></div>`; }).join('')}</div></div>`).join('')}</div>`;
 }
 
 // ---------- Matches ----------
@@ -176,14 +179,14 @@ function pickHtml(x, m) {
     .map(([v, l]) => `<button type="button" data-m="${x.id}" data-win="${v}" class="${w === v ? 'on ' + W(v) : ''}">${l}</button>`).join('')}
     <button type="button" class="rc-clear" data-m="${x.id}" data-clear>Clear</button></div>`;
 }
-function matchRow(x, y) {
+function matchRow(x, y, no = x.no) {
   const m = y.matches?.[x.id], r = result(m, x.ev);
   let extra = '';
   if (x.ev.type === 'golf') extra = holesHtml(x, m, r) + (S.keep ? `<div class="rc-pick"><button type="button" class="rc-clear" data-m="${x.id}" data-clear>Clear</button></div>` : '');
   else if (x.ev.type === 'race') extra = raceHtml(x, m) + (S.keep ? pickHtml(x, m) : '');
   else if (S.keep) extra = pickHtml(x, m);
   return `<div class="rc-m${S.keep ? ' keep' : ''}" data-id="${x.id}">
-    <div class="rc-mh"><span class="rc-mno">Match ${x.no}</span>${resPill(r)}</div>
+    <div class="rc-mh"><span class="rc-mt"><span class="rc-mno">Match ${no}</span>${x.ev.format ? `<span class="rc-mf">${esc(x.ev.format)}</span>` : ''}</span>${resPill(r)}</div>
     <div class="rc-vsrow">${sideHtml(x, m, 'usa', r)}<span class="rc-v">vs</span>${sideHtml(x, m, 'eur', r)}</div>
     ${extra}
   </div>`;
@@ -197,28 +200,47 @@ function dupWarn(ev, y) {
   }
   return '';
 }
+// One box per game (all of Bucket Golf together, whatever its formats); a switch steps through its matches,
+// "All N matches" stacks them.
+function gamesOf(y) {
+  const out = new Map();
+  for (const x of matchesOf(y.setup)) { const g = x.ev.game || 'Game'; if (!out.has(g)) out.set(g, []); out.get(g).push(x); }
+  return out;
+}
+function shownMatch(game, list, y) {
+  const key = `${S.year}|${game}`, cur = list.find((x) => x.id === S.pick[key]);
+  if (cur) return cur;
+  const played = list.some((x) => W(result(y.matches?.[x.id], x.ev).winner));
+  return (played && list.find((x) => !W(result(y.matches?.[x.id], x.ev).winner))) || list[0];
+}
 function drawMatches() {
-  const y = S.years[S.year], ms = matchesOf(y.setup), rules = { ...RYDER.rules, ...(y.setup.rules || {}) };
+  const y = S.years[S.year], rules = { ...RYDER.rules, ...(y.setup.rules || {}) };
   let html = '';
-  for (const ev of y.setup.events || []) {
-    const mine = ms.filter((x) => x.ev === ev); if (!mine.length) continue;
+  for (const [game, list] of gamesOf(y)) {
     const t = { usa: 0, eur: 0 };
-    mine.forEach((x) => { const w = W(result(y.matches?.[x.id], ev).winner); if (w === 'tie') { t.usa += .5; t.eur += .5; } else if (w) t[w]++; });
-    const range = mine.length > 1 ? `Matches ${mine[0].no}–${mine[mine.length - 1].no}` : `Match ${mine[0].no}`;
-    const rid = `rcR-${ev.id}`, rule = rules[ev.game];
-    html += `<section class="rc-card rc-ev">
+    list.forEach((x) => { const w = W(result(y.matches?.[x.id], x.ev).winner); if (w === 'tie') { t.usa += .5; t.eur += .5; } else if (w) t[w]++; });
+    const gid = game.toLowerCase().replace(/[^a-z0-9]+/g, '-'), rid = `rcR-${gid}`, rule = rules[game];
+    const all = S.all.has(`${S.year}|${game}`), pick = shownMatch(game, list, y);
+    const evs = [...new Set(list.map((x) => x.ev))];
+    const sw = list.length > 1 && !all ? `<div class="rc-seg rc-mseg" role="tablist" aria-label="${esc(game)} matches"><span class="thumb"></span>${list.map((x, i) => {
+      const w = W(result(y.matches?.[x.id], x.ev).winner);
+      return `<button type="button" role="tab" data-pick="${esc(game)}" data-id="${x.id}" class="${x === pick ? 'on' : ''}" aria-selected="${x === pick}" aria-label="Match ${i + 1}${w ? (w === 'tie' ? ', halved' : `, ${T[w].short} won`) : ''}">${i + 1}${w ? `<i class="${w}"></i>` : ''}</button>`;
+    }).join('')}</div>` : '';
+    const body = all || list.length === 1 ? list.map((x, i) => matchRow(x, y, i + 1)).join('') : matchRow(pick, y, list.indexOf(pick) + 1);
+    html += `<section class="rc-card rc-ev" data-game="${esc(game)}">
       <div class="rc-evh">
-        <div class="rc-evt"><span class="rc-eye">${range}</span>
-          <div class="rc-evn"><h3>${esc(ev.game)}</h3>${rule ? `<button type="button" class="rc-ib" aria-expanded="${S.open.has(rid)}" aria-controls="${rid}" aria-label="How to play ${esc(ev.game)}" data-rules="${rid}">${I_MARK}</button>` : ''}</div>
-          <span class="rc-fmt">${esc(ev.format || '')}</span></div>
+        <div class="rc-evt"><span class="rc-eye">${list.length} ${list.length === 1 ? 'match' : 'matches'}</span>
+          <div class="rc-evn"><h3>${esc(game)}</h3>${rule ? `<button type="button" class="rc-ib" aria-expanded="${S.open.has(rid)}" aria-controls="${rid}" aria-label="How to play ${esc(game)}" data-rules="${rid}">${I_MARK}</button>` : ''}</div></div>
         <div class="rc-evs"><span class="usa">${fmt(t.usa)}</span><span class="dash">–</span><span class="eur">${fmt(t.eur)}</span></div>
       </div>
       ${rule ? `<div class="rc-rules" id="${rid}"${S.open.has(rid) ? '' : ' hidden'}>${esc(rule).split(/\n\n+/).map((p) => `<p>${p}</p>`).join('')}</div>` : ''}
-      ${S.keep ? dupWarn(ev, y) : ''}
-      <div class="rc-ms">${mine.map((x) => matchRow(x, y)).join('')}</div>
+      ${S.keep ? evs.map((ev) => dupWarn(ev, y)).find(Boolean) || '' : ''}
+      ${sw}
+      <div class="rc-ms${all ? ' all' : ''}">${body}</div>
+      ${list.length > 1 ? `<button type="button" class="rc-allb${all ? ' open' : ''}" data-all="${esc(game)}" aria-expanded="${all}">${all ? 'One at a time' : `All ${list.length} matches`}${ARROW}</button>` : ''}
     </section>`;
   }
-  return html || '<p class="rc-empty">No events set up for this year yet.</p>';
+  return html ? `<div class="rc-games">${html}</div>` : '<p class="rc-empty">No events set up for this year yet.</p>';
 }
 
 // ---------- Players (this year) ----------
@@ -317,6 +339,7 @@ function draw() {
   }
   const body = document.getElementById('rcBody');
   keepPlace(() => { body.innerHTML = S.view === 'players' ? drawPlayers() : S.view === 'all' ? drawAll() : drawMatches(); });
+  body.querySelectorAll('.rc-mseg').forEach((ms) => { slide(ms); const on = ms.querySelector('button.on'); if (on && ms.scrollWidth > ms.clientWidth) ms.scrollLeft = on.offsetLeft - (ms.clientWidth - on.offsetWidth) / 2; });
   root.classList.toggle('keeping', S.keep && S.view === 'matches');
 }
 
@@ -471,6 +494,8 @@ root.addEventListener('click', (e) => {
   if (b.hasAttribute('data-keep')) { S.keep = !S.keep; if (S.keep) S.view = 'matches'; draw(); return; }
   if (b.hasAttribute('data-setup')) { openSetup(S.year); return; }
   if (b.dataset.rules) { const id = b.dataset.rules; S.open.has(id) ? S.open.delete(id) : S.open.add(id); const box = document.getElementById(id); box.hidden = !S.open.has(id); b.setAttribute('aria-expanded', String(S.open.has(id))); return; }
+  if (b.dataset.pick != null) { const seg = b.closest('.rc-seg'), from = seg.querySelector('button.on'); S.pick[`${S.year}|${b.dataset.pick}`] = b.dataset.id; draw(); const card = [...root.querySelectorAll('.rc-ev')].find((c) => c.dataset.game === b.dataset.pick); const ns = card?.querySelector('.rc-mseg'); if (ns) { slide(ns, from && ns.querySelector(`[data-id="${from.dataset.id}"]`)); } return; }
+  if (b.dataset.all != null) { const k = `${S.year}|${b.dataset.all}`; S.all.has(k) ? S.all.delete(k) : S.all.add(k); draw(); return; }
   if (b.dataset.sort) { S.sort = b.dataset.sort; draw(); return; }
   if (b.dataset.po) { const id = 'p-' + b.dataset.po; S.open.has(id) ? S.open.delete(id) : S.open.add(id); draw(); return; }
   if (!S.keep || !S.editor) return;

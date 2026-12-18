@@ -1060,8 +1060,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   holes|to}], rules overrides; matches keyed '<event id>.<n>' so changing events never shuffles results), public read + Realtime;
   writes only via `ryder_set_match` / `ryder_save_setup` (`is_ryder_editor()` = commish or `ryder_editors`; commish adds them in
   Teams & games); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
-  scoreboard (first to total/2 + .5), Matches | Players | All time (cup by year, each game USA-EUR, every player GP/W-L-H/win%/pts,
-  tap = by game). Editors: "Keep score" (holes tap-cycle USA > halved > EUR, +/- for races, winner buttons, two-tap Clear) and
+  scoreboard (first to total/2 + .5) with the two teams under it (flags, faces, C = captain), Matches | Players | All time (cup by year, each game USA-EUR, every player GP/W-L-H/win%/pts,
+  tap = by game). Matches = ONE box per game (owner: all of Bucket Golf together, whatever its formats), a numbered switch steps through its matches (format shown on the match, a dot = who won it), "All N matches" stacks them; 2 boxes across from 1000px. Editors: "Keep score" (holes tap-cycle USA > halved > EUR, +/- for races, winner buttons, two-tap Clear) and
   "Teams & games" sheet. Golf = match play, clinched "2 & 1". Team colors USA red / Europe blue (flags), as fills + big numbers only.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
