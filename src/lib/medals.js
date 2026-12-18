@@ -163,7 +163,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
   // the header (owner, Dec 2026): each position's Big Dot, big and bouncing, with how many of them he's won
-  const sum = `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i>${esc(POS_NAME[p] || p)}</i></div>`).join('')}</div>`
+  const sum = `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i><span class="mdv-ln">${esc(POS_NAME[p] || p)}</span><span class="mdv-sn">${p}</span></i></div>`).join('')}</div>`
     + `<p class="mdv-hint"><b>${mine.length} Big Dot${mine.length === 1 ? '' : 's'}</b><span>Tap a card for his stats</span></p>`;
   // then one Big Dots card each (bd-card.js; owner, Dec 2026: not grouped by year, the year rides in the chip);
   // a tap opens his full season below (no flip here)

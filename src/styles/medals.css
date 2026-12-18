@@ -398,6 +398,7 @@
 .mdv-sd .sdot{display:block;width:100%;height:auto;overflow:visible}
 .mdv-hc b{margin-top:2px;font:400 40px/1 var(--R);color:var(--ink)}
 .mdv-hc i{font:600 11.5px/1.1 var(--M);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:center}
+.mdv-sn{display:none}
 .mdv-hc.none .mdv-sd{opacity:.28;filter:grayscale(1)}
 .mdv-hc.none b{color:#bababa}
 .mdv .mdv-hint{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:0 0 16px}
@@ -406,12 +407,13 @@
 .mdv.full>.mdv-d{border:3px solid #e4e4e4}
 .mdv-lite{display:none}
 @media (max-width:600px){
-  .mdv .mdv-sum{padding:14px 4px 12px;border-radius:18px;margin-bottom:10px}
+  .mdv .mdv-sum{padding:14px 4px 12px;border-radius:18px;margin-bottom:0}
   .mdv-sd{width:70%}
   .mdv-hc{gap:4px}
   .mdv-hc b{font-size:28px}
-  .mdv-hc i{font-size:9px;letter-spacing:.04em}
-  .mdv .mdv-hint{flex-direction:column;align-items:center;gap:5px;margin-bottom:12px}
+  .mdv-hc i{font-size:11px;letter-spacing:.08em}
+  .mdv-ln{display:none}.mdv-sn{display:inline}
+  .mdv .mdv-hint{flex-direction:column;align-items:center;gap:3px;margin:16px 0}
           /* his season on a phone (owner): the drawing and a BIG dot side by side, the words full width under them,
      then the fantasy numbers and the card back's five stat rows (simpler than iPad / desktop) */
   .mdv-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:14px;align-items:center}
