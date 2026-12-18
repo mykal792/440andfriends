@@ -391,7 +391,7 @@
 /* ---- the drawer's Big Dots, Dec 2026 (owner): the By season look ----
    Header = each position's Big Dot, big and bouncing, with how many he's won (faded at 0); then a box a year holding
    that year's cards (bd-card.js, the same card as the By season tab, no flip: a tap opens the full page below) */
-.mdv .mdv-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 14px;padding:18px 10px 16px;background:#fff;border-radius:22px}
+.mdv .mdv-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 14px;padding:18px 10px 16px;background:#fff;border:3px solid #e4e4e4;border-radius:22px}
 .mdv-hc{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;border-left:2px solid #e4e4e4}
 .mdv-hc:first-child{border-left:0}
 .mdv-sd{display:block;width:min(118px,64%);line-height:0}
@@ -402,13 +402,8 @@
 .mdv-hc.none b{color:#bababa}
 .mdv .mdv-hint{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:0 0 16px}
 .mdv-hint b{font:400 15px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
-.mdv-yrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* a year's box spans as many columns as it has cards, so every card is about one size and short years share a row */
-.mdv-ys{grid-column:span min(var(--n),4);min-width:0;padding:16px 18px 20px;background:#fff;border:3px solid #e4e4e4;border-radius:22px}
-.mdv-yh{margin:0 0 12px 4px;font:400 24px/1 var(--R);letter-spacing:.03em}
-.mdv-ys .bdr-cards{grid-template-columns:repeat(min(var(--n),4),minmax(0,1fr));padding:0}
-.mdv.full>.mdv-yrs{display:none}
-.mdv-d{border:3px solid #e4e4e4}
+.mdv.full>.mdv-d{border:3px solid #e4e4e4}
 .mdv-lite{display:none}
 @media (max-width:600px){
   .mdv .mdv-sum{padding:14px 4px 12px;border-radius:18px;margin-bottom:10px}
@@ -417,11 +412,7 @@
   .mdv-hc b{font-size:28px}
   .mdv-hc i{font-size:9px;letter-spacing:.04em}
   .mdv .mdv-hint{flex-direction:column;align-items:center;gap:5px;margin-bottom:12px}
-  .mdv-yrs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .mdv-ys{grid-column:span min(var(--n),2);padding:12px 10px 14px;border-radius:18px}
-  .mdv-ys .bdr-cards{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr))}
-  .mdv-yh{font-size:20px;margin:0 0 10px 4px}
-  /* his season on a phone (owner): the drawing and a BIG dot side by side, the words full width under them,
+          /* his season on a phone (owner): the drawing and a BIG dot side by side, the words full width under them,
      then the fantasy numbers and the card back's five stat rows (simpler than iPad / desktop) */
   .mdv-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:14px;align-items:center}
   .mdv-id,.mdv-hd{display:contents}
