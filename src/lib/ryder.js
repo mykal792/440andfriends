@@ -1,0 +1,532 @@
+// The Ryder Cup page (/ryder-cup/): Team USA vs Team Europe at Draft Weekend, a scorecard per year.
+// Data = Supabase ryder_years (migration 070): read by anyone, live through Realtime, written only by the
+// scorekeepers (the commish + ryder_editors) through ryder_set_match / ryder_save_setup.
+// Views: Matches (this year's scorecard; editors get "Keep score"), Players (this year), All time (every year).
+import { sb, currentMember } from './supabase.js';
+import { RYDER } from '../data/ryder.js';
+import { pFace, pName } from './profile-link.js';
+import { I_MARK } from './info-mark.js';
+import { keepPlace, noteTap } from './keep-place.js';
+
+const root = document.getElementById('rc');
+const BASE = root.dataset.base, DATA = root.dataset.data;
+const NAMES = JSON.parse(root.dataset.names);          // member key -> NAME (caps)
+const HAS_AV = new Set(JSON.parse(root.dataset.avatars));
+const FLAG = { usa: document.getElementById('rcFlagUsa').innerHTML, eur: document.getElementById('rcFlagEur').innerHTML };
+const T = RYDER.teams, SIDES = ['usa', 'eur'];
+const ARROW = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
+
+const S = { years: {}, list: [], year: null, view: 'matches', me: null, editor: false, keep: false, sort: 'pts', open: new Set(), saving: 0, updated: null };
+
+// ---------- helpers ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const guest = (k) => RYDER.guests[k] || (S.years[S.year]?.setup?.guests || {})[k];
+const allGuests = () => Object.assign({}, RYDER.guests, ...Object.values(S.years).map((y) => y.setup?.guests || {}));
+const nice = (k) => { const g = allGuests()[k]; if (g) return g.name; const n = NAMES[k] || k || ''; return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); };
+const fmt = (n) => (Number.isInteger(n) ? String(n) : (Math.floor(n) ? Math.floor(n) : '') + '½');
+const face = (k, cls = '') => {
+  const g = allGuests()[k];
+  const src = HAS_AV.has(k) ? `${BASE}/avatars/${k}.svg` : g?.face ? DATA + g.face : '';
+  const img = src ? `<img class="rc-fc ${cls}" src="${src}" alt="" loading="lazy">` : `<span class="rc-fc rc-ini ${cls}">${esc((nice(k) || '?')[0])}</span>`;
+  return img;
+};
+const who = (k, link = true) => (link ? pName(k, esc(nice(k))) : esc(nice(k)));
+const flag = (s, cls = '') => `<span class="rc-flag ${cls}" aria-hidden="true">${FLAG[s]}</span>`;
+const other = (s) => (s === 'usa' ? 'eur' : 'usa');
+const W = (w) => (w === 'USA' ? 'usa' : w === 'EUR' ? 'eur' : w === 'TIE' ? 'tie' : null);
+
+// events -> numbered matches: [{id:'bg1.1', no:1, ev}]
+function matchesOf(setup) {
+  const out = []; let no = 0;
+  for (const ev of setup?.events || []) for (let i = 1; i <= (ev.n || 0); i++) out.push({ id: `${ev.id}.${i}`, no: ++no, ev });
+  return out;
+}
+// match play: who's up, and whether it's over
+function golf(holes = [], n = 9) {
+  let diff = 0, played = 0, clinched = false;
+  for (let i = 0; i < n; i++) {
+    const h = holes[i]; if (h == null) break;
+    played++; if (h === 'USA') diff++; else if (h === 'EUR') diff--;
+    if (n - played > 0 && Math.abs(diff) > n - played) { clinched = true; break; }
+  }
+  const lead = diff > 0 ? 'USA' : 'EUR', left = n - played;
+  if (clinched) return { winner: lead, label: `${lead} wins ${Math.abs(diff)} & ${left}`, played, diff, clinched };
+  if (played === n) return diff === 0 ? { winner: 'TIE', label: 'Halved', played, diff } : { winner: lead, label: `${lead} wins ${Math.abs(diff)} up`, played, diff };
+  if (!played) return { winner: null, label: 'Not started', played, diff };
+  return { winner: null, label: diff === 0 ? `All square thru ${played}` : `${lead} ${Math.abs(diff)} up thru ${played}`, played, diff };
+}
+function result(m, ev) {
+  if (!m) return { winner: null, label: 'Not started' };
+  if (ev.type === 'golf') return golf(m.holes, ev.holes || 9);
+  const w = m.winner || null;
+  if (ev.type === 'race' && !w && m.score && (m.score.usa || m.score.eur)) return { winner: null, label: `${m.score.usa}–${m.score.eur}` };
+  return { winner: w, label: w === 'USA' ? 'USA wins' : w === 'EUR' ? 'Europe wins' : w === 'TIE' ? 'Halved' : (m.usa?.some(Boolean) ? 'Up next' : 'Not started') };
+}
+function tally(y) {
+  const t = { usa: 0, eur: 0, done: 0, total: 0 };
+  for (const x of matchesOf(y.setup)) {
+    t.total++;
+    const w = W(result(y.matches?.[x.id], x.ev).winner);
+    if (w === 'tie') { t.usa += 0.5; t.eur += 0.5; } else if (w) t[w] += 1;
+    if (w) t.done++;
+  }
+  t.target = t.total / 2 + 0.5;
+  t.champ = t.usa >= t.target ? 'usa' : t.eur >= t.target ? 'eur' : t.done === t.total && t.total ? (t.usa === t.eur ? 'tie' : t.usa > t.eur ? 'usa' : 'eur') : null;
+  return t;
+}
+
+// ---------- load ----------
+async function load(year) {
+  let q = sb.from('ryder_years').select('year, setup, matches, updated_at, updated_by');
+  if (year) q = q.eq('year', year);
+  const { data, error } = await q;
+  if (error) { if (!year) document.getElementById('rcBody').innerHTML = `<p class="rc-empty">The Ryder Cup couldn't load (${esc(error.message)}).</p>`; return; }
+  for (const r of data || []) S.years[r.year] = r;
+  S.list = Object.keys(S.years).map(Number).sort((a, b) => a - b);
+}
+const pickYear = () => {
+  const want = +(new URLSearchParams(location.search).get('year') || 0);
+  if (S.years[want]) return want;
+  const played = S.list.filter((y) => Object.keys(S.years[y].matches || {}).length);
+  // the newest year that has started, else the newest year with results
+  const started = S.list.filter((y) => Object.values(S.years[y].matches || {}).some((m) => m?.winner || m?.holes?.some(Boolean) || m?.score?.usa || m?.score?.eur));
+  return started.length ? started[started.length - 1] : played.length ? played[played.length - 1] : S.list[S.list.length - 1];
+};
+
+// ---------- draw: header bits ----------
+function drawYears() {
+  const el = document.getElementById('rcYears');
+  el.innerHTML = `<span class="thumb"></span>` + S.list.map((y) => `<button type="button" data-year="${y}" class="${y === S.year ? 'on' : ''}">${y}</button>`).join('')
+    + (S.editor ? `<button type="button" class="rc-add" data-newyear aria-label="Start ${S.list[S.list.length - 1] + 1}">+</button>` : '');
+  slide(el);
+}
+function slide(seg, from) {
+  const th = seg.querySelector('.thumb'), on = seg.querySelector('button.on');
+  if (!th || !on) return;
+  if (from) { th.style.transition = 'none'; th.style.left = from.offsetLeft + 'px'; th.style.width = from.offsetWidth + 'px'; th.offsetWidth; th.style.transition = ''; }
+  th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px';
+}
+
+function drawBoard() {
+  const y = S.years[S.year], t = tally(y), el = document.getElementById('rcBoard');
+  const pct = (n) => (t.total ? (n / t.total) * 100 : 0);
+  const live = S.updated && Date.now() - S.updated < 15 * 60000 && !t.champ;
+  const banner = t.champ === 'tie' ? `<div class="rc-champ tie">The ${S.year} Ryder Cup is tied, ${fmt(t.usa)} to ${fmt(t.eur)}</div>`
+    : t.champ ? `<div class="rc-champ">${flag(t.champ)}<span>${T[t.champ].name} wins the ${S.year} Ryder Cup</span></div>` : '';
+  el.innerHTML = `
+    <div class="rc-sb">
+      ${SIDES.map((s, i) => `${i ? '<div class="rc-vs">vs</div>' : ''}
+        <div class="rc-tm ${s}${t.champ === s ? ' won' : ''}">
+          ${flag(s, 'big')}
+          <div class="rc-tn">${T[s].name}</div>
+          <div class="rc-num">${fmt(t[s])}</div>
+        </div>`).join('')}
+    </div>
+    <div class="rc-bar" role="img" aria-label="${T.usa.name} ${fmt(t.usa)}, ${T.eur.name} ${fmt(t.eur)}">
+      <span class="u" style="width:${pct(t.usa)}%"></span><span class="e" style="width:${pct(t.eur)}%"></span>
+      <i style="left:${pct(t.target)}%"></i><i style="left:${100 - pct(t.target)}%"></i>
+    </div>
+    <div class="rc-note">${live ? '<span class="rc-live"><b></b>Live</span>' : ''}<span>First to ${fmt(t.target)} wins the cup · ${t.total} matches${t.done && t.done < t.total ? ` · ${t.done} played` : ''}</span></div>
+    ${banner}`;
+}
+
+// ---------- Matches ----------
+function slotSel(mid, side, i, cur, ev) {
+  const y = S.years[S.year], roster = y.setup[side] || [];
+  return `<select class="rc-sel ${side}" data-m="${mid}" data-side="${side}" data-i="${i}" aria-label="${T[side].short} player ${i + 1}">
+    <option value="">${ev.size === 1 ? 'Player' : `Player ${i + 1}`}</option>
+    ${roster.map((k) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(nice(k))}</option>`).join('')}</select>`;
+}
+function sideHtml(x, m, side, r) {
+  const ps = (m?.[side] || []).filter(Boolean), w = W(r.winner);
+  const mark = w === side ? 'w' : w === 'tie' ? 't' : w ? 'l' : '';
+  if (S.keep) {
+    const cur = m?.[side] || [];
+    return `<div class="rc-side ${side} edit">${Array.from({ length: x.ev.size }, (_, i) => `<div class="rc-slot">${cur[i] ? face(cur[i], 'sm') : `<span class="rc-fc sm rc-empty-fc"></span>`}${slotSel(x.id, side, i, cur[i], x.ev)}</div>`).join('')}</div>`;
+  }
+  if (!ps.length) return `<div class="rc-side ${side} ${mark}"><span class="rc-tbd">${T[side].short} · TBD</span></div>`;
+  return `<div class="rc-side ${side} ${mark}">
+    <span class="rc-fcs">${ps.map((k) => pFace(k, face(k))).join('')}</span>
+    <span class="rc-nms">${ps.map((k) => `<span>${who(k)}</span>`).join('')}</span>
+  </div>`;
+}
+function resPill(r) {
+  const w = W(r.winner);
+  return `<span class="rc-res ${w || (r.diff ? (r.diff > 0 ? 'lead-usa' : 'lead-eur') : '')}">${w && w !== 'tie' ? flag(w, 'sm') : ''}${esc(r.label)}</span>`;
+}
+function holesHtml(x, m, r) {
+  const n = x.ev.holes || 9, hs = m?.holes || [];
+  const cells = Array.from({ length: n }, (_, i) => {
+    const h = W(hs[i]), dead = !h && r.clinched && i >= r.played;
+    const inner = `<span class="no">${i + 1}</span><span class="dot ${h || ''}${dead ? ' dead' : ''}">${h === 'tie' ? '<i></i>' : ''}</span>`;
+    return S.keep ? `<button type="button" class="rc-h" data-hole="${i}" data-m="${x.id}" aria-label="Hole ${i + 1}: ${h ? (h === 'tie' ? 'halved' : T[h].short) : 'not played'}">${inner}</button>`
+      : `<span class="rc-h">${inner}</span>`;
+  }).join('');
+  return `<div class="rc-holes" style="--n:${n}">${cells}</div>`;
+}
+function raceHtml(x, m) {
+  const sc = m?.score || { usa: 0, eur: 0 };
+  if (!S.keep) return (sc.usa || sc.eur) ? `<div class="rc-score"><b class="usa">${sc.usa}</b><span>–</span><b class="eur">${sc.eur}</b><em>to ${x.ev.to}</em></div>` : '';
+  const one = (s) => `<div class="rc-ctr ${s}"><span class="lb">${T[s].short}</span><button type="button" data-m="${x.id}" data-sc="${s}" data-d="-1" aria-label="${T[s].short} minus one">–</button><b>${sc[s]}</b><button type="button" data-m="${x.id}" data-sc="${s}" data-d="1" aria-label="${T[s].short} plus one">+</button></div>`;
+  return `<div class="rc-ctrs">${one('usa')}<span class="to">First to ${x.ev.to}</span>${one('eur')}</div>`;
+}
+function pickHtml(x, m) {
+  const w = m?.winner || null;
+  return `<div class="rc-pick">${[['USA', `${T.usa.short} won`], ['TIE', 'Halved'], ['EUR', `${T.eur.short} won`]]
+    .map(([v, l]) => `<button type="button" data-m="${x.id}" data-win="${v}" class="${w === v ? 'on ' + W(v) : ''}">${l}</button>`).join('')}
+    <button type="button" class="rc-clear" data-m="${x.id}" data-clear>Clear</button></div>`;
+}
+function matchRow(x, y) {
+  const m = y.matches?.[x.id], r = result(m, x.ev);
+  let extra = '';
+  if (x.ev.type === 'golf') extra = holesHtml(x, m, r) + (S.keep ? `<div class="rc-pick"><button type="button" class="rc-clear" data-m="${x.id}" data-clear>Clear</button></div>` : '');
+  else if (x.ev.type === 'race') extra = raceHtml(x, m) + (S.keep ? pickHtml(x, m) : '');
+  else if (S.keep) extra = pickHtml(x, m);
+  return `<div class="rc-m${S.keep ? ' keep' : ''}" data-id="${x.id}">
+    <div class="rc-mh"><span class="rc-mno">Match ${x.no}</span>${resPill(r)}</div>
+    <div class="rc-vsrow">${sideHtml(x, m, 'usa', r)}<span class="rc-v">vs</span>${sideHtml(x, m, 'eur', r)}</div>
+    ${extra}
+  </div>`;
+}
+function dupWarn(ev, y) {
+  if (ev.size < 2) return '';
+  const seen = { usa: new Set(), eur: new Set() };
+  for (let i = 1; i <= ev.n; i++) {
+    const m = y.matches?.[`${ev.id}.${i}`]; if (!m) continue;
+    for (const s of SIDES) { const p = (m[s] || []).filter(Boolean); if (p.length === 2) { const k = [...p].sort().join('|'); if (seen[s].has(k)) return '<p class="rc-warn">A pairing repeats in this event</p>'; seen[s].add(k); } }
+  }
+  return '';
+}
+function drawMatches() {
+  const y = S.years[S.year], ms = matchesOf(y.setup), rules = { ...RYDER.rules, ...(y.setup.rules || {}) };
+  let html = '';
+  for (const ev of y.setup.events || []) {
+    const mine = ms.filter((x) => x.ev === ev); if (!mine.length) continue;
+    const t = { usa: 0, eur: 0 };
+    mine.forEach((x) => { const w = W(result(y.matches?.[x.id], ev).winner); if (w === 'tie') { t.usa += .5; t.eur += .5; } else if (w) t[w]++; });
+    const range = mine.length > 1 ? `Matches ${mine[0].no}–${mine[mine.length - 1].no}` : `Match ${mine[0].no}`;
+    const rid = `rcR-${ev.id}`, rule = rules[ev.game];
+    html += `<section class="rc-card rc-ev">
+      <div class="rc-evh">
+        <div class="rc-evt"><span class="rc-eye">${range}</span>
+          <div class="rc-evn"><h3>${esc(ev.game)}</h3>${rule ? `<button type="button" class="rc-ib" aria-expanded="${S.open.has(rid)}" aria-controls="${rid}" aria-label="How to play ${esc(ev.game)}" data-rules="${rid}">${I_MARK}</button>` : ''}</div>
+          <span class="rc-fmt">${esc(ev.format || '')}</span></div>
+        <div class="rc-evs"><span class="usa">${fmt(t.usa)}</span><span class="dash">–</span><span class="eur">${fmt(t.eur)}</span></div>
+      </div>
+      ${rule ? `<div class="rc-rules" id="${rid}"${S.open.has(rid) ? '' : ' hidden'}>${esc(rule).split(/\n\n+/).map((p) => `<p>${p}</p>`).join('')}</div>` : ''}
+      ${S.keep ? dupWarn(ev, y) : ''}
+      <div class="rc-ms">${mine.map((x) => matchRow(x, y)).join('')}</div>
+    </section>`;
+  }
+  return html || '<p class="rc-empty">No events set up for this year yet.</p>';
+}
+
+// ---------- Players (this year) ----------
+function playerStats(years) {
+  const P = {};
+  for (const yr of years) {
+    const y = S.years[yr];
+    for (const s of SIDES) for (const k of y.setup[s] || []) { P[k] ??= { k, gp: 0, w: 0, l: 0, h: 0, pts: 0, years: {}, games: {}, res: [] }; P[k].years[yr] = s; P[k].team = s; }
+    for (const x of matchesOf(y.setup)) {
+      const m = y.matches?.[x.id], w = W(result(m, x.ev).winner); if (!m || !w) continue;
+      for (const s of SIDES) for (const k of (m[s] || []).filter(Boolean)) {
+        const p = (P[k] ??= { k, gp: 0, w: 0, l: 0, h: 0, pts: 0, years: { [yr]: s }, games: {}, res: [], team: s });
+        const g = (p.games[x.ev.game] ??= { gp: 0, w: 0, l: 0, h: 0, pts: 0 });
+        const o = w === 'tie' ? 'h' : w === s ? 'w' : 'l', pt = o === 'w' ? 1 : o === 'h' ? .5 : 0;
+        p.gp++; g.gp++; p[o]++; g[o]++; p.pts += pt; g.pts += pt; p.res.push(o);
+      }
+    }
+  }
+  return P;
+}
+const rec = (p) => `${p.w}-${p.l}${p.h ? '-' + p.h : ''}`;
+const MARKS = { w: '<span class="rc-mk w" title="Won"></span>', l: '<span class="rc-mk l" title="Lost"></span>', h: '<span class="rc-mk h" title="Halved"></span>' };
+function drawPlayers() {
+  const y = S.years[S.year], P = playerStats([S.year]);
+  const col = (s) => `<section class="rc-card rc-team">
+    <div class="rc-th">${flag(s)}<h3>${T[s].name}</h3><span class="rc-tsum">${fmt(tally(y)[s])} pts</span></div>
+    ${(y.setup[s] || []).map((k) => { const p = P[k] || { gp: 0, w: 0, l: 0, h: 0, pts: 0, res: [] }; return `<div class="rc-pr">
+      ${pFace(k, face(k))}<div class="rc-pn"><span class="nm">${who(k)}${(y.setup[s === 'usa' ? 'capUsa' : 'capEur'] === k) ? '<span class="rc-cap">Captain</span>' : ''}</span>
+      <span class="rc-mks">${p.res.map((o) => MARKS[o]).join('')}</span></div>
+      <div class="rc-ps"><b>${fmt(p.pts)}</b><span>${p.gp ? rec(p) : '–'}</span></div></div>`; }).join('')}
+  </section>`;
+  return `<div class="rc-two">${col('usa')}${col('eur')}</div>
+    <p class="rc-key">${MARKS.w} won ${MARKS.h} halved ${MARKS.l} lost · points = 1 a win, ½ a halved match</p>`;
+}
+
+// ---------- All time ----------
+function drawAll() {
+  const done = S.list.filter((yr) => tally(S.years[yr]).done);
+  if (!done.length) return '<p class="rc-empty">No results yet.</p>';
+  // cups
+  const cups = { usa: 0, eur: 0 };
+  const rows = [...done].reverse().map((yr) => {
+    const t = tally(S.years[yr]); if (t.champ === 'usa' || t.champ === 'eur') cups[t.champ]++;
+    const lead = t.champ || (t.usa > t.eur ? 'usa' : t.eur > t.usa ? 'eur' : null);
+    return `<button type="button" class="rc-yr" data-year="${yr}">
+      <span class="y">${yr}</span>
+      <span class="wn">${lead ? flag(lead) : ''}<span>${t.champ === 'tie' ? 'Tied' : t.champ ? T[t.champ].name : `${lead ? T[lead].short + ' leads' : 'All square'} (${t.done} of ${t.total})`}</span></span>
+      <span class="sc"><b class="usa">${fmt(t.usa)}</b><span>–</span><b class="eur">${fmt(t.eur)}</b></span></button>`;
+  }).join('');
+  // games
+  const G = {};
+  for (const yr of done) { const y = S.years[yr]; for (const x of matchesOf(y.setup)) { const w = W(result(y.matches?.[x.id], x.ev).winner); if (!w) continue; const g = (G[x.ev.game] ??= { usa: 0, eur: 0, tie: 0, n: 0 }); g[w]++; g.n++; } }
+  const games = Object.entries(G).sort((a, b) => b[1].n - a[1].n).map(([name, g]) => {
+    const pu = (g.usa + g.tie / 2) / g.n * 100;
+    return `<div class="rc-gr"><span class="gn">${esc(name)}</span>
+      <span class="gb"><span class="u" style="width:${pu}%"></span><span class="e" style="width:${100 - pu}%"></span></span>
+      <span class="gs"><b>${g.usa}</b>–<b>${g.eur}</b>${g.tie ? `<em>${g.tie} halved</em>` : ''}</span></div>`;
+  }).join('');
+  // players
+  const P = Object.values(playerStats(done)).filter((p) => p.gp);
+  const key = S.sort, dir = key === 'nm' ? 1 : -1;
+  const val = { pts: (p) => p.pts, gp: (p) => p.gp, pct: (p) => (p.gp ? (p.w + p.h / 2) / p.gp : 0), nm: (p) => nice(p.k) };
+  P.sort((a, b) => { const A = val[key](a), B = val[key](b); return (A < B ? -1 : A > B ? 1 : 0) * dir || b.pts - a.pts || a.gp - b.gp; });
+  const th = (k, l) => `<button type="button" class="rc-sort${S.sort === k ? ' on' : ''}" data-sort="${k}">${l}</button>`;
+  const prow = (p) => {
+    const open = S.open.has('p-' + p.k), yrs = Object.keys(p.years);
+    return `<div class="rc-ap${open ? ' open' : ''}">
+      <button type="button" class="rc-apr" data-po="${p.k}" aria-expanded="${open}">
+        ${face(p.k)}<span class="nm">${esc(nice(p.k))}<span class="tm">${yrs.map((yr) => flag(p.years[yr], 'xs')).join('')}</span></span>
+        <span class="c">${p.gp}</span><span class="c">${rec(p)}</span><span class="c">${Math.round((p.w + p.h / 2) / p.gp * 100)}%</span><span class="c b">${fmt(p.pts)}</span>
+        <span class="ar">${ARROW}</span></button>
+      ${open ? `<div class="rc-apx">${Object.entries(p.games).map(([g, s]) => `<div><span>${esc(g)}</span><span>${s.gp} played</span><span>${rec(s)}</span><b>${fmt(s.pts)} ${s.pts === 1 ? 'pt' : 'pts'}</b></div>`).join('')}
+        <div class="yrs">${yrs.map((yr) => `${yr}: ${T[p.years[yr]].name}`).join(' · ')}</div></div>` : ''}
+    </div>`;
+  };
+  return `
+    <section class="rc-card"><div class="rc-ch"><h3>The cup</h3><span class="rc-cups">${SIDES.map((s) => `${flag(s, 'sm')}<b>${cups[s]}</b>`).join('')}</span></div>${rows}</section>
+    <section class="rc-card"><div class="rc-ch"><h3>By game</h3><span class="rc-sub">Matches won, every year</span></div>${games}</section>
+    <section class="rc-card rc-allp"><div class="rc-ch"><h3>Players</h3><span class="rc-sub">Every year</span></div>
+      <div class="rc-aph"><span></span>${th('nm', 'Player')}${th('gp', 'GP')}<span class="c">W-L-H</span>${th('pct', 'Win %')}${th('pts', 'Pts')}<span></span></div>
+      ${P.map(prow).join('')}</section>`;
+}
+
+// ---------- draw everything ----------
+function draw() {
+  if (!S.year) return;
+  drawYears(); drawBoard();
+  const seg = document.getElementById('rcSeg');
+  seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view)); slide(seg);
+  const tools = document.getElementById('rcTools');
+  tools.hidden = !S.editor;
+  if (S.editor) {
+    tools.innerHTML = `<button type="button" class="rc-btn${S.keep ? ' on' : ''}" data-keep>${S.keep ? 'Done' : 'Keep score'}</button>
+      <button type="button" class="rc-btn ghost" data-setup>Teams &amp; games</button>
+      <span class="rc-save" id="rcSave">${S.saving ? 'Saving…' : ''}</span>`;
+  }
+  const body = document.getElementById('rcBody');
+  keepPlace(() => { body.innerHTML = S.view === 'players' ? drawPlayers() : S.view === 'all' ? drawAll() : drawMatches(); });
+  root.classList.toggle('keeping', S.keep && S.view === 'matches');
+}
+
+// ---------- saving ----------
+const pend = {};
+function setMatch(id, m) {
+  const y = S.years[S.year];
+  y.matches = { ...(y.matches || {}) };
+  if (m) y.matches[id] = m; else delete y.matches[id];
+  draw();
+  clearTimeout(pend[id]);
+  S.saving++; status();
+  const yr = S.year;
+  pend[id] = setTimeout(async () => {
+    const { error } = await sb.rpc('ryder_set_match', { p_year: yr, p_id: id, p_match: S.years[yr].matches?.[id] ?? null });
+    S.saving = Math.max(0, S.saving - 1); status(error ? `Didn't save: ${error.message}` : 'Saved');
+  }, 350);
+}
+function status(msg) { const el = document.getElementById('rcSave'); if (el) { el.textContent = S.saving ? 'Saving…' : msg || ''; el.classList.toggle('err', /Didn't/.test(msg || '')); } }
+const cur = (id) => JSON.parse(JSON.stringify(S.years[S.year].matches?.[id] || {}));
+const evOf = (id) => S.years[S.year].setup.events.find((e) => e.id === id.split('.')[0]);
+function blank(ev) { const m = { usa: Array(ev.size).fill(''), eur: Array(ev.size).fill(''), winner: null }; if (ev.type === 'golf') m.holes = Array(ev.holes || 9).fill(null); if (ev.type === 'race') m.score = { usa: 0, eur: 0 }; return m; }
+
+// ---------- Teams & games (editors) ----------
+const dlg = document.getElementById('rcSetup');
+let D = null;   // the setup being edited
+function openSetup(year, from) {
+  const src = S.years[from ?? year]?.setup || { usa: [], eur: [], events: RYDER.template };
+  D = { year, isNew: !S.years[year], ...JSON.parse(JSON.stringify(src)) };
+  D.rules = { ...RYDER.rules, ...(D.rules || {}) };
+  D.guests = { ...(D.guests || {}) };
+  drawSetup(); dlg.showModal();
+}
+function drawSetup() {
+  const everyone = [...Object.keys(NAMES), ...Object.keys(allGuests()), ...Object.keys(D.guests)].filter((k, i, a) => a.indexOf(k) === i);
+  const taken = new Set([...D.usa, ...D.eur]);
+  const team = (s) => `<div class="rs-team"><div class="rs-tt">${flag(s, 'sm')}<b>${T[s].name}</b></div>
+    ${D[s].map((k, i) => `<div class="rs-p">${face(k, 'sm')}<span>${esc(nice(k))}</span>
+      <label class="rs-capl"><input type="radio" name="cap-${s}" data-cap="${s}" value="${k}"${D[s === 'usa' ? 'capUsa' : 'capEur'] === k ? ' checked' : ''}> Captain</label>
+      <button type="button" class="rs-x" data-rm="${s}" data-i="${i}" aria-label="Take ${esc(nice(k))} off">×</button></div>`).join('')}
+    ${D.gin === s ? `<div class="rs-gin"><input class="rs-in" placeholder="Fill-in's name" aria-label="Fill-in's name"><button type="button" class="rc-btn" data-guest="${s}">Add</button></div>` : ''}
+    <select class="rs-add" data-addto="${s}"><option value="">+ Add a player</option>${everyone.filter((k) => !taken.has(k)).map((k) => `<option value="${k}">${esc(nice(k))}</option>`).join('')}<option value="+guest">+ Someone else (fill-in)…</option></select></div>`;
+  const evRow = (e, i) => `<div class="rs-ev" data-ev="${i}">
+    <div class="rs-evh"><b>${i + 1}</b>
+      <input class="rs-in" data-f="game" value="${esc(e.game)}" placeholder="Game" aria-label="Game">
+      <input class="rs-in" data-f="format" value="${esc(e.format || '')}" placeholder="Format" aria-label="Format">
+      <span class="rs-mv"><button type="button" data-mv="-1" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-mv="1" aria-label="Move down"${i < D.events.length - 1 ? '' : ' disabled'}>↓</button><button type="button" data-del aria-label="Remove event">×</button></span></div>
+    <div class="rs-evo">
+      <label>Scored by <select data-f="type">${RYDER.types.map((t) => `<option value="${t.key}"${t.key === e.type ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label>
+      <label>Players a side <select data-f="size"><option value="1"${e.size === 1 ? ' selected' : ''}>1</option><option value="2"${e.size === 2 ? ' selected' : ''}>2</option></select></label>
+      <label>Matches <input type="number" min="1" max="12" data-f="n" value="${e.n}"></label>
+      ${e.type === 'golf' ? `<label>Holes <input type="number" min="1" max="18" data-f="holes" value="${e.holes || 9}"></label>` : ''}
+      ${e.type === 'race' ? `<label>Play to <input type="number" min="1" max="99" data-f="to" value="${e.to || 21}"></label>` : ''}
+    </div></div>`;
+  const games = [...new Set(D.events.map((e) => e.game).filter(Boolean))];
+  const n = D.events.reduce((a, e) => a + (+e.n || 0), 0);
+  dlg.querySelector('.rs-body').innerHTML = `
+    <h2>${D.year} Teams &amp; games</h2>
+    <div class="rs-teams">${team('usa')}${team('eur')}</div>
+    <h4>Events <span>${n} matches · first to ${fmt(n / 2 + .5)} wins</span></h4>
+    ${D.events.map(evRow).join('')}
+    <button type="button" class="rc-btn ghost" data-addev>+ Add an event</button>
+    <h4>How to play</h4>
+    ${games.map((g) => `<label class="rs-rule"><span>${esc(g)}</span><textarea data-rule="${esc(g)}" rows="5">${esc(D.rules[g] || '')}</textarea></label>`).join('')}
+    ${S.me?.is_commish ? `<h4>Scorekeepers <span>besides you</span></h4><div class="rs-eds" id="rsEds">Loading…</div>` : ''}
+    <p class="rs-msg" id="rsMsg"></p>`;
+  if (S.me?.is_commish) drawEditors();
+}
+async function drawEditors() {
+  const el = document.getElementById('rsEds'); if (!el) return;
+  const { data } = await sb.from('ryder_editors').select('member_key');
+  const eds = (data || []).map((r) => r.member_key);
+  el.innerHTML = eds.map((k) => `<span class="rs-ed">${face(k, 'xs')}${esc(nice(k))}<button type="button" data-unedit="${k}" aria-label="Remove ${esc(nice(k))}">×</button></span>`).join('')
+    + `<select data-edit><option value="">+ Let someone keep score</option>${Object.keys(NAMES).filter((k) => k !== S.me.key && !eds.includes(k)).map((k) => `<option value="${k}">${esc(nice(k))}</option>`).join('')}</select>`;
+}
+dlg.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.dataset.addto) {
+    let k = t.value; if (!k) return;
+    if (k === '+guest') { D.gin = t.dataset.addto; drawSetup(); dlg.querySelector('.rs-gin input')?.focus(); return; }
+    D[t.dataset.addto].push(k); drawSetup(); return;
+  }
+  if (t.dataset.cap) { D[t.dataset.cap === 'usa' ? 'capUsa' : 'capEur'] = t.value; return; }
+  if (t.dataset.rule != null) { D.rules[t.dataset.rule] = t.value; return; }
+  if (t.dataset.edit !== undefined && t.matches('[data-edit]')) {
+    if (!t.value) return;
+    const { error } = await sb.from('ryder_editors').insert({ member_key: t.value });
+    if (error) document.getElementById('rsMsg').textContent = error.message;
+    drawEditors(); return;
+  }
+  const row = t.closest('.rs-ev'); if (!row || !t.dataset.f) return;
+  const ev = D.events[+row.dataset.ev], f = t.dataset.f;
+  ev[f] = ['size', 'n', 'holes', 'to'].includes(f) ? Math.max(1, +t.value || 1) : t.value;
+  if (f === 'type') { if (ev.type === 'golf') ev.holes ||= 9; if (ev.type === 'race') ev.to ||= 21; }
+  drawSetup();
+});
+dlg.addEventListener('input', (e) => {   // text boxes keep their typing without a redraw
+  const t = e.target, row = t.closest('.rs-ev');
+  if (row && (t.dataset.f === 'game' || t.dataset.f === 'format')) D.events[+row.dataset.ev][t.dataset.f] = t.value;
+  if (t.dataset.rule != null) D.rules[t.dataset.rule] = t.value;
+});
+dlg.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rm) { const s = b.dataset.rm, k = D[s][+b.dataset.i]; D[s].splice(+b.dataset.i, 1); if (D.capUsa === k) D.capUsa = ''; if (D.capEur === k) D.capEur = ''; drawSetup(); }
+  else if (b.dataset.mv) { const i = +b.closest('.rs-ev').dataset.ev, j = i + +b.dataset.mv; [D.events[i], D.events[j]] = [D.events[j], D.events[i]]; drawSetup(); }
+  else if (b.hasAttribute('data-del')) {
+    const i = +b.closest('.rs-ev').dataset.ev;
+    if (hasResults(D.events[i]) && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Remove it and its results?'; return; }
+    D.events.splice(i, 1); drawSetup();
+  }
+  else if (b.hasAttribute('data-addev')) {
+    let id = 'ev' + (D.events.length + 1); while (D.events.some((x) => x.id === id)) id += 'x';
+    D.events.push({ id, game: '', format: '', type: 'win', size: 2, n: 3 }); drawSetup();
+  }
+  else if (b.dataset.guest) {
+    const name = (b.previousElementSibling.value || '').trim(); if (!name) return;
+    let k = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guest';
+    if (!NAMES[k] && !allGuests()[k]) D.guests[k] = { name };
+    if (!D.usa.includes(k) && !D.eur.includes(k)) D[b.dataset.guest].push(k);
+    D.gin = null; drawSetup();
+  }
+  else if (b.dataset.unedit) { await sb.from('ryder_editors').delete().eq('member_key', b.dataset.unedit); drawEditors(); }
+  else if (b.hasAttribute('data-close')) dlg.close();
+  else if (b.hasAttribute('data-save')) saveSetup();
+});
+function hasResults(ev) {
+  const y = S.years[D.year];
+  return !!y && Object.keys(y.matches || {}).some((id) => id.startsWith(ev.id + '.'));
+}
+async function saveSetup() {
+  const msg = document.getElementById('rsMsg');
+  if (D.events.some((e) => !e.game.trim())) { msg.textContent = 'Every event needs a game name.'; return; }
+  const rules = {}; for (const [g, txt] of Object.entries(D.rules)) if (D.events.some((e) => e.game === g) && txt.trim() && txt.trim() !== (RYDER.rules[g] || '').trim()) rules[g] = txt.trim();
+  const setup = { usa: D.usa, eur: D.eur, capUsa: D.capUsa || '', capEur: D.capEur || '', events: D.events.map((e) => ({ ...e, game: e.game.trim(), format: (e.format || '').trim() })) };
+  if (Object.keys(rules).length) setup.rules = rules;
+  const used = new Set([...D.usa, ...D.eur]), g = Object.fromEntries(Object.entries(D.guests).filter(([k]) => used.has(k)));
+  if (Object.keys(g).length) setup.guests = g;
+  msg.textContent = 'Saving…';
+  const { error } = await sb.rpc('ryder_save_setup', { p_year: D.year, p_setup: setup });
+  if (error) { msg.textContent = `Didn't save: ${error.message}`; return; }
+  await load(D.year); S.year = D.year; dlg.close(); draw();
+}
+
+// ---------- taps ----------
+root.addEventListener('click', noteTap, true);
+root.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.year && !b.closest('.rc-yr')) { const from = document.querySelector('#rcYears button.on'); S.year = +b.dataset.year; history.replaceState(null, '', `?year=${S.year}${location.hash}`); draw(); slide(document.getElementById('rcYears'), from); return; }
+  if (b.closest('.rc-yr')) { S.year = +b.dataset.year; S.view = 'matches'; history.replaceState(null, '', `?year=${S.year}`); draw(); document.getElementById('rcBoard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (b.hasAttribute('data-newyear')) { const ny = S.list[S.list.length - 1] + 1; openSetup(ny, S.list[S.list.length - 1]); return; }
+  if (b.dataset.v) { const from = document.querySelector('#rcSeg button.on'); S.view = b.dataset.v; draw(); slide(document.getElementById('rcSeg'), from); return; }
+  if (b.hasAttribute('data-keep')) { S.keep = !S.keep; if (S.keep) S.view = 'matches'; draw(); return; }
+  if (b.hasAttribute('data-setup')) { openSetup(S.year); return; }
+  if (b.dataset.rules) { const id = b.dataset.rules; S.open.has(id) ? S.open.delete(id) : S.open.add(id); const box = document.getElementById(id); box.hidden = !S.open.has(id); b.setAttribute('aria-expanded', String(S.open.has(id))); return; }
+  if (b.dataset.sort) { S.sort = b.dataset.sort; draw(); return; }
+  if (b.dataset.po) { const id = 'p-' + b.dataset.po; S.open.has(id) ? S.open.delete(id) : S.open.add(id); draw(); return; }
+  if (!S.keep || !S.editor) return;
+  const id = b.dataset.m; if (!id) return;
+  const ev = evOf(id); if (!ev) return;
+  const m = { ...blank(ev), ...cur(id) };
+  if (b.dataset.hole != null) {
+    const i = +b.dataset.hole, order = [null, 'USA', 'TIE', 'EUR'];
+    m.holes = Array.from({ length: ev.holes || 9 }, (_, j) => m.holes?.[j] ?? null);
+    m.holes[i] = order[(order.indexOf(m.holes[i] ?? null) + 1) % order.length];
+    m.winner = golf(m.holes, ev.holes || 9).winner;
+  } else if (b.dataset.sc) {
+    const s = b.dataset.sc; m.score = { usa: 0, eur: 0, ...(m.score || {}) };
+    m.score[s] = Math.max(0, (m.score[s] || 0) + +b.dataset.d);
+    if (!m.winner && ev.to) { if (m.score.usa >= ev.to && m.score.usa > m.score.eur) m.winner = 'USA'; else if (m.score.eur >= ev.to && m.score.eur > m.score.usa) m.winner = 'EUR'; }
+  } else if (b.dataset.win) {
+    m.winner = m.winner === b.dataset.win ? null : b.dataset.win;
+  } else if (b.hasAttribute('data-clear')) {
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to clear'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Clear'; }, 3000); return; }
+    setMatch(id, null); return;
+  } else return;
+  setMatch(id, m);
+});
+root.addEventListener('change', (e) => {
+  const t = e.target; if (!t.matches('.rc-sel') || !S.keep) return;
+  const ev = evOf(t.dataset.m); const m = { ...blank(ev), ...cur(t.dataset.m) };
+  m[t.dataset.side] = Array.from({ length: ev.size }, (_, i) => m[t.dataset.side]?.[i] || '');
+  m[t.dataset.side][+t.dataset.i] = t.value;
+  setMatch(t.dataset.m, m);
+});
+
+// ---------- start ----------
+(async () => {
+  await load();
+  if (!S.list.length) { document.getElementById('rcBody').innerHTML ||= '<p class="rc-empty">No Ryder Cup yet.</p>'; return; }
+  S.year = pickYear();
+  S.updated = Date.parse(S.years[S.year].updated_at) || null;
+  const h = location.hash.slice(1); if (['matches', 'players', 'all'].includes(h)) S.view = h;
+  draw();
+  root.classList.add('ready');
+  // localhost only: ?editor shows the scorekeeper tools (saves still need a real scorekeeper)
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('editor')) { S.editor = true; S.me = { key: 'schilling', is_commish: true }; draw(); }
+  S.me = (await currentMember()) || S.me;
+  if (S.me) {
+    const { data } = await sb.rpc('is_ryder_editor');
+    S.editor = S.editor || !!data;
+    if (S.editor) draw();
+  }
+  // live: any change to any year (a scorekeeper on another phone) redraws, unless it's our own save echoing back
+  sb.channel('ryder').on('postgres_changes', { event: '*', schema: 'public', table: 'ryder_years' }, async ({ new: r }) => {
+    if (!r?.year) { await load(); draw(); return; }
+    if (S.saving && r.updated_by === S.me?.key) return;
+    const keepOpen = document.activeElement?.matches?.('.rc-sel');
+    S.years[r.year] = r; S.list = Object.keys(S.years).map(Number).sort((a, b) => a - b);
+    if (r.year === S.year) S.updated = Date.parse(r.updated_at) || Date.now();
+    if (!keepOpen) draw();
+  }).subscribe();
+  setInterval(() => { if (S.year) drawBoard(); }, 60000);
+})();
