@@ -1038,8 +1038,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
-  translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, "N to play" /
-  Final, a score that went up flashes mint), DOT POT (position pill, holder's face + name, player, points; ties all shown), BONUS ·
+  translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
+  score (owner: never both teams added together, so at most 9) / Final, a score that went up flashes mint), DOT POT (position pill, holder's face + name, player, points; ties all shown), BONUS ·
   <category> (that week's Weekly Winners icon, bonus-art/week-N-icon.svg) and HIGH SCORE (the high score star) leaders. 440-data scoreboard.json + top-players.json + bonus.json every `TICKER.refreshS`; new data is
   swapped in when the line comes round (animationiteration), never mid-read. The arrow at the right slides it down; a "WK N LIVE" tab
   at the bottom center brings it back (localStorage `tk-min`). While up, html.s4-tk + --tk-h pad the page bottom and lift the chat
