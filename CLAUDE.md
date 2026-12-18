@@ -245,10 +245,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
   restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" box
   (owner, Dec 2026): a card per position for the leader (top season points from drafts.json `pts`, as of drafts.updated): banner, his
-  Big Dot, his NFL library drawing ("Not pictured" gray box when there's none), name, points, manager; a tap flips it (`.bdr-c.flip`,
-  `src/lib/big-dots-race.js`) to why he leads (points, per game, 5 stat rows, "+N on <next>") and opens "The race" under the cards at
-  his position (QB/RB/WR/TE sliding switch, top 6 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
-  from 440-data `history/race.json` (pull_race_stats.py, by hand), matched by name; "All Big Dots" button. /medals/ forwards to
+  Big Dot (calm: one hello hop, then only looks around + blinks), his NFL library drawing ("Not pictured" gray box when there's none),
+  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back.
+  A tap flips it (`.bdr-c.flip`, `src/lib/big-dots-race.js`) to the back: no banner, a big lively dot top center with room to bounce,
+  name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
+  opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
+  from 440-data `history/race.json` (pull_race_stats.py, by hand), matched by name; "All Big Dots" button in Rotundo
+  (owner: Rotundo on every button + pill); an (i) after the title says what the race is (`.bdr-how`). /medals/ forwards to
   /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
