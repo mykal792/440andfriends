@@ -298,6 +298,9 @@ const pts1 = (v: number) => (+v).toFixed(1);
   .bdr-c{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;color:inherit;text-align:center;font:inherit;-webkit-tap-highlight-color:transparent}
   .bdr-in{position:relative;display:grid;height:100%;transition:transform .6s cubic-bezier(.3,1.25,.5,1);transform-style:preserve-3d}
   .bdr-c.flip .bdr-in{transform:rotateY(180deg)}
+  /* iPhone Safari lets animated SVG (the dots) show through backface-visibility: hide the face turned away once the card is edge-on */
+  .bdr-f,.bdr-b{transition:visibility 0s .25s}
+  .bdr-c.flip .bdr-f,.bdr-c:not(.flip) .bdr-b{visibility:hidden}
   .bdr-f,.bdr-b{grid-area:1/1;position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;background:#fff;border-radius:18px;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;padding:calc(11cqw + 3px) 0 calc(7cqw + 3px)}
   .bdr-b{transform:rotateY(180deg);background:#fafaf9}
   .bdr-f::after,.bdr-b::after{content:'';position:absolute;inset:0;border:3px solid var(--pc);border-radius:inherit;pointer-events:none}
