@@ -163,14 +163,12 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
   // the header (owner, Dec 2026): each position's Big Dot, big and bouncing, with how many of them he's won
-  const sum = `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i>${esc(POS_NAME[p] || p)}</i></div>`).join('')}</div>`
+  const sum = `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i><span class="mdv-ln">${esc(POS_NAME[p] || p)}</span><span class="mdv-sn">${p}</span></i></div>`).join('')}</div>`
     + `<p class="mdv-hint"><b>${mine.length} Big Dot${mine.length === 1 ? '' : 's'}</b><span>Tap a card for his stats</span></p>`;
-  // then the By season cards (bd-card.js), a box a year; a tap opens his full season below (no flip here)
-  const years = [...new Set(mine.map((m) => m.year))];
-  const chip = (m) => (m.how === 'draft' && m.round ? `Rd ${m.round} · Pick ${m.pick}` : m.how === 'commish' ? "Commish's call" : 'Not drafted');
-  const nIn = (y) => mine.filter((m) => m.year === y).length;
-  const tiles = '<div class="mdv-yrs">' + years.map((y) => `<section class="mdv-ys" style="--n:${nIn(y)}"><h4 class="mdv-yh">${y}</h4><ol class="bdr-cards mdv-grid">${mine.map((m, i) => (m.year !== y ? ''
-    : `<li style="--pc:${POS_COLOR[m.pos]}">${bdCard(m, { art: base + 'nfl-players/', year: m.year, mgr: chip(m), back: false, attrs: `data-i="${i}" aria-expanded="false"`, label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}. Show his season` })}</li>`)).join('')}</ol></section>`).join('') + '</div>';
+  // then one Big Dots card each (bd-card.js; owner, Dec 2026: not grouped by year, the year rides in the chip);
+  // a tap opens his full season below (no flip here)
+  const chip = (m) => `${m.year} · ` + (m.how === 'draft' && m.round ? `Rd ${m.round} · Pick ${m.pick}` : m.how === 'commish' ? "Commish's call" : 'Not drafted');
+  const tiles = `<ol class="bdr-cards mdv-grid">${mine.map((m, i) => `<li style="--pc:${POS_COLOR[m.pos]}">${bdCard(m, { art: base + 'nfl-players/', year: m.year, mgr: chip(m), back: false, attrs: `data-i="${i}" aria-expanded="false"`, label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}. Show his season` })}</li>`).join('')}</ol>`;
   const arrow = (d) => `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${d > 0 ? 'M2 1.6Q2 .4 3 1l5.4 4.2q.8.8 0 1.6L3 11Q2 11.6 2 10.4Z' : 'M8 1.6Q8 .4 7 1L1.6 5.2q-.8.8 0 1.6L7 11q1 .6 1-.6Z'}" fill="currentColor"/></svg>`;
   const detail = mine.map((m, i) => {
     const box = ([l, v, u]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small>${u ? `<em>${esc(u)}</em>` : ''}</span>`;

@@ -286,4 +286,13 @@ const members = allMembers(season).sort((a, b) => a.name.localeCompare(b.name)).
      gray #a2a0a0 captions, box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules. */
   .s4-pop-body{container-type:inline-size}
   @media (prefers-reduced-motion:reduce){.s4-pop,.s4-pop-sh,.s4-shelf,.s4-pop-thumb{transition:none}}
+  /* white drawer (owner, Dec 2026): the site's light-page look, like Standings / Dot Pot / Bonus: no gray panel,
+     every box is white with the 3px #e4e4e4 stroke; the switch + close X sit on light gray */
+  .s4-pop-sh{background:#fff}
+  .s4-pop-tabs{background:#e4e4e4}
+  .s4-pop-x{background:#e4e4e4}
+  .s4-pop-av{background:#e4e4e4}
+  .s4-pop-body .dp-card,.s4-pop-body .dp-key{border:3px solid #e4e4e4}
+  .s4-pop-body .dp-years{background:#fff}
+  .s4-pop-body .dp-years button::before{background:#f4f4f3}
 </style>
