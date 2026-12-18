@@ -1047,13 +1047,26 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Every page but home (Base.astro; owner: home already shows it all; a page can pass `ticker={false}`), game days only: Thursday 8 PM ET
   until the Tuesday 6:30 AM flip (TICKER.from / .to in league.js; `?tk=1` / `?tk=0` force it for testing). Look follows the page
   (`data-look`): light pages = white bar, charcoal leaders, NEVER mint on white (owner): the tag is a charcoal pill with mint text, section pills + the score flash charcoal (phones: charcoal LIVE + green dot); dark pages (poker,
-  blackjack) = the charcoal bar; Squid Game = dark with pink. Dot Pot position pills in the ticker always have WHITE text, WR + TE included (owner, Dec 2026: never black text on a colored pill). Settings TICKER in league.js (on:false = gone).
+  blackjack) = the charcoal bar; Squid Game = dark with pink. Dot Pot position pills in the ticker always have WHITE text, WR + TE included (owner, Dec 2026: never black text on a colored pill). Their letters are centered on the capitals (baseline to cap top, the Q's tail ignored; owner): plain padding only moves
+  them a whole pixel, so the letters sit in an <i> nudged up by `--tk-capy` (-.4px). Settings TICKER in league.js (on:false = gone).
 - `src/pages/illustrations.astro` — Illustrations (owner, Dec 2026; was the Wix gallery): one box, a row per member (A-Z, name links
   to the profile), a column per style from 440-data `docs/illustrations/illustrations.json` (synced to src/data/live; styles newest
   first: 2024 Jersey, 2024 Head, 2020, Doodle, 2017; no drawing = a blank gray spot). Tiles show the 420px thumbs; a tap opens a
   dialog with the full 1800px JPG, ◀ ▶ / swipe / arrow keys through his styles, and Download (fetched as a blob so it saves even
   from another address; on touch devices the share sheet, so Save Image goes to Photos; failing that it opens in a new tab).
   Phones: the name sits over its row. New drawings/styles = 440-data only (README in docs/illustrations/).
+- `src/pages/ryder-cup.astro` + `src/lib/ryder.js` + `src/styles/ryder.css` + `src/data/ryder.js` — The Ryder Cup (owner, Dec 2026; was the
+  Wix scorecard + its Velo "RyderCupState"): Draft Weekend yard games, Team USA vs Team Europe, one scorecard per year. Supabase
+  migration 070: `ryder_years` (setup = teams usa/eur, capUsa/capEur, guests, events [{id, game, format, type golf|race|win, size, n,
+  holes|to}], rules overrides; matches keyed '<event id>.<n>' so changing events never shuffles results), public read + Realtime;
+  writes only via `ryder_set_match` / `ryder_save_setup` (`is_ryder_editor()` = commish or `ryder_editors`; commish adds them in
+  Teams & games); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
+  scoreboard (first to total/2 + .5), Matches | Players | All time (cup by year, each game USA-EUR, every player GP/W-L-H/win%/pts,
+  tap = by game). Editors: "Keep score" (holes tap-cycle USA > halved > EUR, +/- for races, winner buttons, two-tap Clear) and
+  "Teams & games" sheet. Golf = match play, clinched "2 & 1". Team colors USA red / Europe blue (flags), as fills + big numbers only.
+  Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
+  results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
+  Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
