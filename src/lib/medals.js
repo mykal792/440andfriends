@@ -5,6 +5,7 @@
 // each card sits in its panel, so a card is cropped straight out of the panel (no copies of the art).
 // Everything here returns plain HTML strings, so it runs in Astro and in the browser alike.
 import { MEDALS } from '../data/league.js';
+import { bdCard, caseRows } from './bd-card.js';
 
 export const POS = MEDALS.positions;
 export const POS_NAME = { QB: 'Quarterback', RB: 'Running Back', WR: 'Wide Receiver', TE: 'Tight End', K: 'Kicker', DEF: 'Defense' };
@@ -161,9 +162,15 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   const mine = medalList(data).filter((m) => m.who === who);
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
-  // the counts: one pill per position + TOT in charcoal, and a line saying the cards open
-  const sum = `<div class="mdv-sum">${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}<span class="mdv-pc tot" style="--pc:#333"><i>TOT</i><b>${mine.length}</b></span></div><p class="mdv-hint">Tap a card for his stats</p>`;
-  const tiles = `<ol class="mdv-cards">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${playerCard(m, base)}</button></li>`).join('')}</ol>`;
+  // the header (owner, Dec 2026): each position's Big Dot, big and bouncing, with how many of them he's won
+  const sum = `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i>${esc(POS_NAME[p] || p)}</i></div>`).join('')}</div>`
+    + `<p class="mdv-hint"><b>${mine.length} Big Dot${mine.length === 1 ? '' : 's'}</b><span>Tap a card for his stats</span></p>`;
+  // then the By season cards (bd-card.js), a box a year; a tap opens his full season below (no flip here)
+  const years = [...new Set(mine.map((m) => m.year))];
+  const chip = (m) => (m.how === 'draft' && m.round ? `Rd ${m.round} · Pick ${m.pick}` : m.how === 'commish' ? "Commish's call" : 'Not drafted');
+  const nIn = (y) => mine.filter((m) => m.year === y).length;
+  const tiles = '<div class="mdv-yrs">' + years.map((y) => `<section class="mdv-ys" style="--n:${nIn(y)}"><h4 class="mdv-yh">${y}</h4><ol class="bdr-cards mdv-grid">${mine.map((m, i) => (m.year !== y ? ''
+    : `<li style="--pc:${POS_COLOR[m.pos]}">${bdCard(m, { art: base + 'nfl-players/', year: m.year, mgr: chip(m), back: false, attrs: `data-i="${i}" aria-expanded="false"`, label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}. Show his season` })}</li>`)).join('')}</ol></section>`).join('') + '</div>';
   const arrow = (d) => `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${d > 0 ? 'M2 1.6Q2 .4 3 1l5.4 4.2q.8.8 0 1.6L3 11Q2 11.6 2 10.4Z' : 'M8 1.6Q8 .4 7 1L1.6 5.2q-.8.8 0 1.6L7 11q1 .6 1-.6Z'}" fill="currentColor"/></svg>`;
   const detail = mine.map((m, i) => {
     const box = ([l, v, u]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small>${u ? `<em>${esc(u)}</em>` : ''}</span>`;
@@ -185,7 +192,8 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       </div>
       <div class="mdv-stats">
         <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fan.map(box).join('')}</div></div>
-        <div class="mdv-g"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
+        <div class="mdv-g mdv-full"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
+        ${caseRows(m).length ? `<div class="mdv-g mdv-lite"><p class="mdv-sh">${m.year} season</p><div class="mdv-rows">${caseRows(m).map(([l, v]) => `<span><i>${esc(l)}</i><b>${esc(v)}</b></span>`).join('')}</div></div>` : ''}
       </div>
     </section>`;
   }).join('');
@@ -202,10 +210,10 @@ export function wireMedals(root) {
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
   };
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('.mdv-t, .mdv-back, .mdv-go');
+    const t = e.target.closest('.mdv .bdr-c[data-i], .mdv-back, .mdv-go');
     if (!t || !root.contains(t)) return;
     const v = t.closest('.mdv'), sc = scroller(v);
-    if (t.matches('.mdv-t')) {
+    if (t.matches('.bdr-c')) {
       v.dataset.y = String(sc.scrollTop); v.dataset.from = t.dataset.i;
       show(v, t.dataset.i);
       v.scrollIntoView({ block: 'start' });
@@ -216,7 +224,7 @@ export function wireMedals(root) {
     } else {
       show(v, null);
       sc.scrollTop = +(v.dataset.y || 0);
-      v.querySelector(`.mdv-t[data-i="${v.dataset.from || 0}"]`)?.focus({ preventScroll: true });
+      v.querySelector(`.bdr-c[data-i="${v.dataset.from || 0}"]`)?.focus({ preventScroll: true });
     }
   });
 }

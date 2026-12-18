@@ -26,11 +26,12 @@ export const caseLine = (x) => x.g == null ? '' : x.pos === 'QB'
 
 // opts: art = base url of the NFL player library, year (seeds the dot), mgr = manager's name, mgrFace = his face html,
 // frontDot = draw the small calm dot top right of the front (the race; By season leaves it off: owner, too many dots),
-// on = lit (shadow), label = the button's aria-label
-export function bdCard(x, { art = '', year = '', mgr = '', mgrFace = '', frontDot = false, on = false, label = '' } = {}) {
+// on = lit (shadow), label = the button's aria-label, back = draw the stats back (false: the card opens something else,
+// the profile drawer's full page), attrs = extra attributes on the button
+export function bdCard(x, { art = '', year = '', mgr = '', mgrFace = '', frontDot = false, on = false, label = '', back = true, attrs = '' } = {}) {
   const pos = x.pos, rows = caseRows(x), nfl = x.nfl || x.team || '';
   const ln = lastName(x.player);
-  return `<button type="button" class="bdr-c${on ? ' on' : ''}" data-pos="${pos}" aria-pressed="false" aria-label="${esc(label || `${POS_LONG[pos]}: ${x.player}, ${pts1(x.pts)} points. Show his stats`)}">`
+  return `<button type="button" class="bdr-c${on ? ' on' : ''}" data-pos="${pos}"${back ? ' aria-pressed="false"' : ''} ${attrs} aria-label="${esc(label || `${POS_LONG[pos]}: ${x.player}, ${pts1(x.pts)} points. Show his stats`)}">`
     + `<span class="bdr-in"><span class="bdr-f">`
     + `<span class="bdr-ban">${POS_LONG[pos]}</span>`
     + (frontDot ? `<span class="bdr-dot">${superDot({ year, pos, player: x.player }, 'sdot calm')}</span>` : '')
@@ -39,11 +40,11 @@ export function bdCard(x, { art = '', year = '', mgr = '', mgrFace = '', frontDo
     + `<span class="bdr-ln" style="--n:${Math.max(6, ln.length)}">${esc(ln)}</span>`
     + `<span class="bdr-pt"><b>${pts1(x.pts)}</b> pts</span>`
     + `<span class="bdr-mg">${mgrFace}<b>${esc(mgr)}</b></span>`
-    + `</span><span class="bdr-b" aria-hidden="true">`
+    + (back ? `</span><span class="bdr-b" aria-hidden="true">`
     + `<span class="bdr-bdot">${superDot({ year, pos, player: x.player + ' back' }, 'sdot')}</span>`
     + `<span class="bdr-bn">${esc(x.player)}<small>${esc([nfl, x.g != null && `${x.g} games`].filter(Boolean).join(' · '))}</small></span>`
     + `<span class="bdr-big"><b>${pts1(x.pts)}</b><small>pts${x.g ? ` · ${(x.pts / x.g).toFixed(1)} a game` : ''}</small></span>`
     + (rows.length ? `<span class="bdr-rows">${rows.map(([l, v]) => `<span><i>${l}</i><b>${v}</b></span>`).join('')}</span>` : `<span class="bdr-nost">Stats come with the next pull</span>`)
-    + `<span class="bdr-bpos">${POS_LONG[pos]}</span>`
+    + `<span class="bdr-bpos">${POS_LONG[pos]}</span>` : '')
     + `</span></span></button>`;
 }
