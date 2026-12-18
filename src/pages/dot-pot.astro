@@ -269,7 +269,7 @@ const ART = DATA_URL + 'nfl-players/';
   .bdr-dot,.bdr-bdot{transition:visibility 0s .09s}
   .bdr-f,.bdr-b{grid-area:1/1;position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;background:#fff;border-radius:18px;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;padding:calc(11cqw + 3px) 0 calc(7cqw + 3px)}
   .bdr-b{transform:rotateY(180deg);background:#fafaf9}
-  .bdr-f::after,.bdr-b::after{content:'';position:absolute;inset:0;border:3px solid var(--pc);border-radius:inherit;pointer-events:none}
+  .bdr-f::after,.bdr-b::after{content:'';position:absolute;inset:0;border:max(3px,1.65cqw) solid var(--pc);border-radius:inherit;pointer-events:none}
   /* every card wears its position's color (owner); the picked one (the race below shows his position) lifts a little */
   .bdr-c{transition:transform .25s}
   .bdr-c.on .bdr-f,.bdr-c.on .bdr-b{box-shadow:0 6px 16px rgba(var(--rgb),.25)}
