@@ -246,7 +246,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" box
   (owner, Dec 2026): a card per position for the leader (top season points from drafts.json `pts`, as of drafts.updated): banner, his
   Big Dot (calm: one hello hop, then only looks around + blinks), his NFL library drawing ("Not pictured" gray box when there's none),
-  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back, max(3px, 1.65cqw) wide so the stroke grows with the card (owner: desktop looked thin).
+  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back, max(3px, 1.65cqw) wide so the stroke grows with the card (owner: desktop looked thin). Banners are a whole-pixel height (CSS round()) and big-dots-race.js moves each onto a screen pixel, so every position's letters sit the same (owner: WR / TE read high).
   A tap flips it (`.bdr-c.flip`, `src/lib/big-dots-race.js`) to the back: no banner, a big lively dot top center with room to bounce,
   name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
   opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
