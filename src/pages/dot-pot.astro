@@ -79,7 +79,7 @@ const pts1 = (v: number) => (+v).toFixed(1);
       <ol class="dpl-list"></ol>
       </div>
       {RACE.length > 0 && <div class="dp-card dpl-box bdr" data-pos={RACE[0].pos}>
-        <div class="bdr-hd"><h2 class="dp-h2">{META.year} Big Dots race</h2><button class="ib" type="button" aria-expanded="false" aria-controls="bdr-how" aria-label="What the Big Dots race is" set:html={I_MARK}></button><span class="bdr-as">{RACE_AS && `Season points as of ${RACE_AS}`}</span><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
+        <div class="bdr-hd"><h2 class="bdr-logo" aria-label={`${MEDALS.name} race`} set:html={bdTitle} /><span class="bdr-as"><b>{META.year} race</b>{RACE_AS && <span>Season points as of {RACE_AS}</span>}</span><button class="ib" type="button" aria-expanded="false" aria-controls="bdr-how" aria-label="What the Big Dots race is" set:html={I_MARK}></button><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
         <div class="ib-box bdr-how" id="bdr-how" hidden>
           <p>A Big Dot goes to the drafted {POS.slice(0, -1).join(', ')} and {POS.at(-1)} with the most fantasy points over the whole season (the league's fantasy weeks). These are this season's leaders so far, with the team that drafted each one.</p>
           <p>Tap a card to flip it for his numbers. The race under the cards shows the top {RACE_N} at that position and how far each is behind.</p>
@@ -282,10 +282,12 @@ const pts1 = (v: number) => (+v).toFixed(1);
      his Big Dot, points, manager) that flips to the numbers behind it, then "The race": the top 6 at the picked position */
   .bdr{margin-top:14px}
   .bdr-hd{display:flex;align-items:center;gap:12px;margin:0 12px 6px;flex-wrap:wrap}
-  .bdr-hd .dp-h2{margin:0}
-  .bdr-as{font:500 12px/1.2 var(--M);color:var(--mute)}
+  .bdr-logo{margin:0;line-height:0}
+  .bdr-logo svg{display:block;height:28px;width:auto}
+  .bdr-as{display:flex;flex-direction:column;gap:2px;font:500 12px/1.2 var(--M);color:var(--mute);padding-left:12px;border-left:2px solid #e4e4e4}
+  .bdr-as b{font:600 12.5px/1.2 var(--M);text-transform:uppercase;letter-spacing:.06em;color:#333}
   .bdr-all{margin-left:auto;display:inline-flex;align-items:center;gap:9px;height:36px;padding:1px 15px 0 calc(18px - .04em);border:0;border-radius:99px;background:var(--panel);color:var(--ink);font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
-  .bdr-hd .ib{margin-left:-4px}
+  .bdr-hd .ib{margin-left:-2px}
   .bdr .bdr-how{margin:6px auto 12px 12px;max-width:620px}
   .bdr-all svg{width:8px;height:12px;transform:rotate(180deg)}
   .bdr-all svg path{fill:#6f6f6c}
@@ -364,7 +366,9 @@ const pts1 = (v: number) => (+v).toFixed(1);
   @media (max-width:600px){
     .bdr{margin-top:10px}
     .bdr-hd{margin:2px 6px 4px;gap:6px 10px}
-    .bdr-as{order:3;flex-basis:100%;font-size:11px}
+    .bdr-logo svg{height:22px}
+    .bdr-as{order:3;flex-basis:100%;flex-direction:row;gap:8px;font-size:11px;padding-left:0;border-left:0}
+    .bdr-as b{font-size:11px}
     .bdr .bdr-how{margin:4px 6px 12px;font-size:12.5px}
     .bdr-tip{margin:0 6px 12px;font-size:11.5px}
     .bdr-all{height:30px;font-size:11.5px;padding:0 11px 0 13px}

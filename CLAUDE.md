@@ -251,7 +251,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
   opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
   from 440-data `history/race.json` (pull_race_stats.py, by hand), matched by name; "All Big Dots" button in Rotundo
-  (owner: Rotundo on every button + pill); an (i) after the title says what the race is (`.bdr-how`). /medals/ forwards to
+  (owner: Rotundo on every button + pill); titled with the BIG DOTS lettering (big-dots-title.svg), then
+  a small Madefor "<year> RACE / Season points as of <date>" block beside it; an (i) after it says what the race is (`.bdr-how`). /medals/ forwards to
   /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
