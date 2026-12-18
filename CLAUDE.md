@@ -398,16 +398,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
   scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
-  top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
-  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
+  top, the happy animated avatar (440-data avatars-won as <img>, avatars-dance if missing; owner, Dec 2026), name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
+  phones; #categories). Champs (#past-champs; was Past Champs): year drop-down (no arrows; opens on THIS season = settled weeks from the ledger, owner Dec 2026) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
   in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races; one gray-bordered card, face + name
-  drop-down inside it; folded by default to one line ("2026: 0 bonuses"), Details opens it; 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
-  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
-  season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
-  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Past Champs view; year drop-down hidden): a row per category
+  drop-down inside it; always open, no Details fold (owner, Dec 2026); the 4 counts sit beside the name on desktop, under it on iPad/phones): the signed-in member (currentMember),
+  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, then "Won in <year>": a tile per category / high score won this season (art, week, name,
+  number; nothing when none). No empty badges, best or Never won (owner: dropped). That member's
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Champs view; year drop-down hidden): a row per category
   (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
   The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
