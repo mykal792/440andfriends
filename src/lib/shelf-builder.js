@@ -653,7 +653,7 @@ function save() {
 // Building view = the center tower on every screen (owner: bigger pieces); the room around it is for the profiles.
 // Phones: the column's width; iPad/desktop: up to TOWER_W px wide. The page scrolls; a drag near the top or
 // bottom edge scrolls it too (edgeScroll).
-const TOWER_W = 560, ROOM_W = 900, PHONE_VW = 500;
+const TOWER_W = 560, ROOM_W = 900, PHONE_VW = 500, ROOM_CUT = 13;
 function fit() {
   const f = kit.case.front;
   if (FRAME) {
@@ -662,7 +662,10 @@ function fit() {
     return;
   }
   const col = stage.parentElement.clientWidth - (!wide() || !editing() ? 0 : matchMedia('(min-width:1100px)').matches ? 440 : 346);
-  const bx = kit.case.box; let vb = room() ? [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
+  // looking at the whole room (profile drawer, iPad/desktop): cut ROOM_CUT units off each side, the room drawing's dark outer
+  // edge showed as a gap left and right (owner, Dec 2026: "clip in slightly")
+  const bx = kit.case.box, cut = editing() ? 0 : ROOM_CUT;
+  let vb = room() ? [bx[0] + cut, bx[1], bx[2] - bx[0] - 2 * cut, bx[3] - bx[1]] : [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   // phones, looking (owner, Dec 2026: "too zoomed in"): the whole tower fits the screen under the pinned header, with the
   // room showing either side of it; then "zoom in a little": never more than PHONE_VW units across, so the cabinets are cut
   // but the light switch (moved right for this) still shows
@@ -702,7 +705,7 @@ function frameVB() {
   if (FRAME === 'tower') return [f.x - 6, f.y - 6, f.w + 12, f.h + 12];
   if (FRAME === 'crop') return cropBox();
   if (FRAME === 'zoom') { const c = cropBox(); return [panAt ?? panX(PAN), c[1], Math.min(ZOOM_W, c[2]), c[3]]; }
-  return [bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1]];
+  return [bx[0] + ROOM_CUT, bx[1], bx[2] - bx[0] - 2 * ROOM_CUT, bx[3] - bx[1]];
 }
 const phonePan = () => !FRAME && !wide() && editing() && BGS().length > 0;
 function editVB() { const f = kit.case.front, w = f.w + 12; return [panAt ?? panX(PAN, w), f.y - 6, w, f.h + 12]; }
