@@ -12,7 +12,8 @@ import bdTitle from '../components/icons/big-dots-title.svg?raw';
 import { I_MARK } from '../lib/info-mark.js';
 import BigDots from '../components/BigDots.astro';
 import { MEDALS } from '../data/league.js';
-import { superDot, POS_COLOR } from '../lib/medals.js';
+import { POS_COLOR } from '../lib/medals.js';
+import { bdCard, caseLine, pts1, POS_LONG } from '../lib/bd-card.js';
 import drafts from '../data/live/drafts.json';
 import medals from '../data/live/medals.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -39,23 +40,7 @@ const RACE = !BD_ON || !rs ? [] : POS.map((p: string) => {
   return t[0] ? { pos: p, lead: t[0], next: t[1], list: t } : null;
 }).filter(Boolean) as any[];
 const RACE_AS = (drafts as any).updated ? new Date((drafts as any).updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
-const POS_LONG: any = { QB: 'Quarterback', RB: 'Running back', WR: 'Wide receiver', TE: 'Tight end' };
-const lastName = (n: string) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w.slice(1).join(' ') : w[0]; };
-const firstName = (n: string) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] : ''; };
-const c0 = (v: any) => (v == null ? '—' : Math.round(+v).toLocaleString('en-US'));
-// the stats that make his case, per position: [label, value] rows for the card's back, and one short line for the list
-const caseRows = (x: any): [string, string][] => x.g == null ? [] : x.pos === 'QB'
-  ? [['Pass yards', c0(x.pass_yds)], ['Pass TD', c0(x.pass_td)], ['Interceptions', c0(x.int)], ['Rush yards', c0(x.rush_yds)], ['Rush TD', c0(x.rush_td)]]
-  : x.pos === 'RB'
-    ? [['Rush yards', c0(x.rush_yds)], ['Rush TD', c0(x.rush_td)], ['Catches', c0(x.rec)], ['Rec yards', c0(x.rec_yds)], ['Rec TD', c0(x.rec_td)]]
-    : [['Catches', c0(x.rec)], ['Targets', c0(x.tgt)], ['Rec yards', c0(x.rec_yds)], ['Rec TD', c0(x.rec_td)], ['Yards a catch', x.rec ? (x.rec_yds / x.rec).toFixed(1) : '—']];
-const caseLine = (x: any) => x.g == null ? '' : x.pos === 'QB'
-  ? `${c0(x.pass_yds)} yds · ${c0(x.pass_td)} TD · ${c0(x.int)} INT · ${c0(x.rush_yds)} rush yds`
-  : x.pos === 'RB'
-    ? `${c0(x.rush_yds)} rush yds · ${c0(x.rush_td)} TD · ${c0(x.rec)} rec · ${c0(x.rec_yds)} yds · ${c0(x.rec_td)} TD`
-    : `${c0(x.rec)} rec · ${c0(x.rec_yds)} yds · ${c0(x.rec_td)} TD · ${c0(x.tgt)} targets`;
 const ART = DATA_URL + 'nfl-players/';
-const pts1 = (v: number) => (+v).toFixed(1);
 ---
 <Base title="Dot Pot">
   <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-bold.woff2) format('woff2');font-weight:700;font-display:swap}`}></style>
@@ -86,29 +71,8 @@ const pts1 = (v: number) => (+v).toFixed(1);
           <p>Only drafted players count. Points are updated through the day; the stat lines come from nflverse.</p>
         </div>
         <p class="bdr-tip">Tap a card for his stats</p>
-        <ol class="bdr-cards">{RACE.map((r, i) => { const x = r.lead, rows = caseRows(x); return (
-          <li data-pos={r.pos} style={`--pc:${POS_COLOR[r.pos]}`}>
-            <button type="button" class={`bdr-c${i ? '' : ' on'}`} data-pos={r.pos} aria-pressed="false" aria-label={`${POS_LONG[r.pos]}: ${x.player}, ${pts1(x.pts)} points. Show his stats and the race`}>
-              <span class="bdr-in">
-                <span class="bdr-f">
-                  <span class="bdr-ban">{POS_LONG[r.pos]}</span>
-                  <span class="bdr-dot" set:html={superDot({ year: META.year, pos: r.pos, player: x.player }, 'sdot calm')} />
-                  {x.face ? <span class="bdr-art"><img src={ART + x.face} alt="" loading="lazy" /></span> : <span class="bdr-art none"><b>Not pictured</b></span>}
-                  <span class="bdr-fn">{firstName(x.player)}</span>
-                  <span class="bdr-ln" style={`--n:${Math.max(6, lastName(x.player).length)}`}>{lastName(x.player)}</span>
-                  <span class="bdr-pt"><b>{pts1(x.pts)}</b> pts</span>
-                  <span class="bdr-mg"><Fragment set:html={face(x.manager, 'bdr-av')} /><b>{NAMES[x.manager] || String(x.manager).toUpperCase()}</b></span>
-                </span>
-                <span class="bdr-b" aria-hidden="true">
-                  <span class="bdr-bdot" set:html={superDot({ year: META.year, pos: r.pos, player: x.player + ' back' }, 'sdot')} />
-                  <span class="bdr-bn">{x.player}<small>{[x.nfl, x.g != null && `${x.g} games`].filter(Boolean).join(' · ')}</small></span>
-                  <span class="bdr-big"><b>{pts1(x.pts)}</b><small>pts{x.g ? ` · ${(x.pts / x.g).toFixed(1)} a game` : ''}</small></span>
-                  {rows.length > 0 ? <span class="bdr-rows">{rows.map(([l, v]) => <span><i>{l}</i><b>{v}</b></span>)}</span> : <span class="bdr-nost">Stats come with the next pull</span>}
-                  <span class="bdr-bpos">{POS_LONG[r.pos]}</span>
-                </span>
-              </span>
-            </button>
-          </li>); })}</ol>
+        <ol class="bdr-cards">{RACE.map((r, i) => { const x = r.lead; return (
+          <li data-pos={r.pos} style={`--pc:${POS_COLOR[r.pos]}`} set:html={bdCard({ ...x, pos: r.pos }, { art: ART, year: META.year, frontDot: true, on: !i, mgr: NAMES[x.manager] || String(x.manager).toUpperCase(), mgrFace: face(x.manager, 'bdr-av'), label: `${POS_LONG[r.pos]}: ${x.player}, ${pts1(x.pts)} points. Show his stats and the race` })} />); })}</ol>
         <div class="bdr-race">
           <div class="bdr-rhd">
             <h3 class="bdr-rt">The race <span>Top {RACE_N}</span></h3>
