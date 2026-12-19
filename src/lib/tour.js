@@ -41,17 +41,23 @@ const STEPS = [
     text: 'Sort by anything, see who\'s lucky, play the Schedule Swap, check the playoff odds, and look back at every past season.' },
   { page: '/', el: '.lc-fab', auth: 'in', when: () => shown($('.lc-fab')), pad: 6, title: 'League chat',
     text: 'Chat with the league from any page. You can DM one guy or start a group chat too. A green glow means someone\'s on.' },
+  { page: '/updates/', el: '#upd .head', title: 'Updates and polls, redesigned',
+    text: 'The commish\'s weekly updates, posts from anyone and every poll back to 2018. Flip to Polls to vote. React with the site\'s own reactions, reply to a comment, or @mention a guy to ping him.' },
   { page: '/td-syndicate/', el: '.tds .top', title: 'Touchdown Syndicate',
     text: 'New game. Each week pick one player to score a touchdown on Sunday. Once a guy is taken, he\'s gone. 50¢ a pick, and the leaderboard ranks hit rate and how you did against the odds.' },
   { page: '/poker/', el: ['.pk-tt', '.pk-sub'], title: 'The Card Table',
     text: 'Live poker with the league (Hold\'em, Omaha, 5-Card Draw) plus blackjack, with voice chat at the table. No one around? Practice against the computer any time.' },
+  { page: '/trophy-room/', el: ['.tr-top', '.tr-faces'], title: 'The Trophy Room',
+    text: 'Everyone\'s trophy shelf on one page. Tap a face to jump to his shelf, and tap a light to flip it on or off.' },
+  { page: '/trophy-room/', el: '.tr-card', title: 'Build your own shelf',
+    text: 'New: your shelf is yours to set up. Move your trophies around, add shelves, hang your medals, fill it with stuff (beer, bobbleheads, a TV playing your own photo or GIF) and publish it. Log in, then tap the pencil on your shelf or Edit my shelf on your profile.' },
   { page: '/constitution/', el: '#cnAsk', title: 'The Constitution',
     text: 'Every rule in one place. Search it, or type a question and the Football Gods answer it from the rule book.' },
   { page: '/constitution/', el: ['#sign .cn-sline', '#sign .cn-line'], gap: 70, title: 'Sign it',
     text: 'At the bottom, each of us signs for the season. Draw your signature with your finger or type it in a script font.' },
   { page: '/constitution/', el: '.s4-drop .s4-grid', before: () => menu(true), after: () => menu(false),
-    rings: ['trophy-room', 'rps', 'podcast', 'draft', 'squid-game'].map(tile), title: 'Plenty more to find',
-    text: 'Squid Game, Rock Paper Scissors against anyone, every draft pick graded, the Trophy Room with everyone\'s shelf, the Podcast and more. Poke around.' },
+    rings: ['squid-game', 'rps', 'draft', 'podcast', 'ryder-cup'].map(tile), title: 'Plenty more to find',
+    text: 'Squid Game, Rock Paper Scissors against anyone, every draft pick graded, the Podcast, the Ryder Cup scorecard and more. Poke around.' },
   { page: '/constitution/', center: true, last: true, title: 'That\'s the tour',
     text: 'Want to see it again? Tap your face up top and pick Site tour, or tap Take the tour at the bottom of any page.' },
 ];
@@ -145,6 +151,12 @@ function place(b, s) {
     x = Math.min(vw - w - m, Math.max(m, b.left + b.width / 2 - w / 2));
     if (b.bottom + 14 + h <= vh - m) { y = b.bottom + 14; side = 'up'; }
     else if (b.top - 14 - h >= m) { y = b.top - 14 - h; side = 'down'; }
+    else if (b.right + 14 + w <= vw - m || b.left - 14 - w >= m) {   // beside it (a tall box, like a shelf card)
+      x = b.right + 14 + w <= vw - m ? b.right + 14 : b.left - 14 - w; side = x > b.left ? 'left' : 'right';
+      const vt = Math.max(b.top, hdrH()), vb = Math.min(b.bottom, vh);
+      y = Math.min(vh - h - m, Math.max(hdrH() + m, (vt + vb) / 2 - h / 2));
+      bub.style.setProperty('--ay', Math.min(h - 26, Math.max(26, (vt + vb) / 2 - y)) + 'px');
+    }
     else {   // no room above or below: over the box at the bottom, off to the side the rings aren't on
       y = vh - h - m;
       const rs = (s.rings || []).map((q) => $(q)).filter(shown).map((e) => e.getBoundingClientRect());
