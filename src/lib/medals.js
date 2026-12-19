@@ -6,6 +6,8 @@
 // Everything here returns plain HTML strings, so it runs in Astro and in the browser alike.
 import { MEDALS } from '../data/league.js';
 import { bdCard, caseRows } from './bd-card.js';
+import { I_MARK } from './info-mark.js';
+import BD_TITLE from '../components/icons/big-dots-title.svg?raw';
 
 export const POS = MEDALS.positions;
 export const POS_NAME = { QB: 'Quarterback', RB: 'Running Back', WR: 'Wide Receiver', TE: 'Tight End', K: 'Kicker', DEF: 'Defense' };
@@ -158,12 +160,18 @@ const playerCard = (m, base) => {
     + `${playerFace(m, base, 'mdc-face')}<span class="mdc-fn">${esc(first)}</span><span class="mdc-ln" style="--n:${Math.max(6, last.length)}">${esc(last)}</span>`
     + `<span class="mdc-yr">${m.year}</span></span>`;
 };
-export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
+export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '', title = false } = {}) {
   const mine = medalList(data).filter((m) => m.who === who);
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
   // the header (owner, Dec 2026): each position's Big Dot, big and bouncing, with how many of them he's won
-  const sum = `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i><span class="mdv-ln">${esc(POS_NAME[p] || p)}</span><span class="mdv-sn">${p}</span></i></div>`).join('')}</div>`
+  // the drawer's title (owner, Dec 2026): the BIG DOTS lettering + an (i) saying what they are
+  const one = MEDALS.one || 'Big Dot';
+  const head = title ? `<div class="mdv-title"><span class="mdv-tart" role="img" aria-label="${esc(MEDALS.name || 'Big Dots')}">${BD_TITLE}</span>`
+    + `<button class="md-ib mdv-ib" type="button" aria-expanded="false" aria-label="What are ${esc(MEDALS.name || 'Big Dots')}?">${I_MARK}</button></div>`
+    + `<div class="md-tip mdv-tip" hidden><p>Each season the top-scoring <b>QB</b>, <b>RB</b>, <b>WR</b> and <b>TE</b> in the league (league points over the fantasy weeks, never week 18) earns a ${esc(one)}.</p>`
+    + `<p>It goes to the team that drafted him. When a team picked him up and had him most of the season, the commish can give it to that team.</p></div>` : '';
+  const sum = head + `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i><span class="mdv-ln">${esc(POS_NAME[p] || p)}</span><span class="mdv-sn">${p}</span></i></div>`).join('')}</div>`
     + `<p class="mdv-hint"><b>${mine.length} Big Dot${mine.length === 1 ? '' : 's'}</b><span>Tap a card for his stats</span></p>`;
   // then one Big Dots card each (bd-card.js; owner, Dec 2026: not grouped by year, the year rides in the chip);
   // a tap opens his full season below (no flip here)
@@ -200,6 +208,36 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
 // tap a card: his season takes over the view (the cards, counts and hint step aside, so he isn't shown twice);
 // Back returns to the cards where you were; the arrows step through the member's other Big Dots in place.
 const scroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; };
+// the tapped card flies to where his face sits in the stats, shrinking as it goes, then the face takes over
+// and the stats rise in under it (owner, Dec 2026: a smoother way in than a cut)
+function fly(card, r0, a0, d) {
+  const face = d && d.querySelector('.mdv-face'), art = card.querySelector('.bdr-art');
+  if (!face || !art || !card.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!a0 || !a0.width) return;
+  d.classList.add('mdv-fly');
+  requestAnimationFrame(() => {
+    const r1 = face.getBoundingClientRect();
+    const k = r1.width / a0.width;
+    // the clone sits in a box the card's width that is its own size container, so its cqw sizes match the card's
+    const ghost = document.createElement('div');
+    ghost.className = 'mdv-ghost'; ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = `position:fixed;left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px;margin:0;z-index:2147483000;pointer-events:none;transform-origin:0 0;container-type:inline-size;--pc:${getComputedStyle(card).getPropertyValue('--pc')}`;
+    const c = card.cloneNode(true); c.removeAttribute('data-i'); ghost.appendChild(c);
+    document.body.appendChild(ghost);
+    // the card's drawing lands on the face; everything else on the card fades as it goes
+    const dx = r1.left - r0.left - (a0.left - r0.left) * k, dy = r1.top - r0.top - (a0.top - r0.top) * k;
+    const T = 560, ease = 'cubic-bezier(.3,.7,.2,1)';
+    const g = ghost.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], { duration: T, easing: ease, fill: 'forwards' });
+    c.querySelectorAll('*').forEach((el) => {
+      if (el === art || art.contains(el) || el.querySelector('.bdr-art') || el.closest('.bdr-art')) return;
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T * .45, easing: 'ease-out', fill: 'forwards' });
+    });
+    ghost.classList.add('go');
+    face.animate([{ opacity: 0 }, { opacity: 0, offset: .82 }, { opacity: 1 }], { duration: T + 80 });
+    const done = () => { ghost.remove(); d.classList.remove('mdv-fly'); };
+    g.onfinish = () => setTimeout(done, 60); g.oncancel = done;
+  });
+}
 export function wireMedals(root) {
   if (!root || root.dataset.mdv) return;
   root.dataset.mdv = '1';
@@ -208,13 +246,21 @@ export function wireMedals(root) {
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
   };
   root.addEventListener('click', (e) => {
+    const ib = e.target.closest('.mdv-ib');
+    if (ib && root.contains(ib)) {
+      const tip = ib.closest('.mdv').querySelector('.mdv-tip'), open = ib.getAttribute('aria-expanded') !== 'true';
+      ib.setAttribute('aria-expanded', String(open)); if (tip) tip.hidden = !open;
+      return;
+    }
     const t = e.target.closest('.mdv .bdr-c[data-i], .mdv-back, .mdv-go');
     if (!t || !root.contains(t)) return;
     const v = t.closest('.mdv'), sc = scroller(v);
     if (t.matches('.bdr-c')) {
       v.dataset.y = String(sc.scrollTop); v.dataset.from = t.dataset.i;
+      const r0 = t.getBoundingClientRect(), a0 = t.querySelector('.bdr-art')?.getBoundingClientRect();
       show(v, t.dataset.i);
       v.scrollIntoView({ block: 'start' });
+      fly(t, r0, a0, v.querySelector('.mdv-d:not([hidden])'));
       v.querySelector('.mdv-d:not([hidden]) .mdv-back')?.focus({ preventScroll: true });
     } else if (t.matches('.mdv-go')) {
       show(v, t.dataset.go);
