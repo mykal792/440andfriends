@@ -34,7 +34,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
   `icons/dark/<icon>.svg` (dark, gray strokes + mint), each dark one shifted to sit exactly where its light one does. Both are in every
   tile; the menu's DARK MODE switch (under the tiles, right) puts `s4-mdk` on html (localStorage `s4-mdark` '1'/'0'; unset = dark only on
-  theme="dark" pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game keeps its own menu. Start of site-wide dark mode.
+  theme="dark" and Squid Game pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game uses this dark menu too (owner, Dec 2026; its old black-and-white menu is gone). Start of site-wide dark mode.
+  Stroked icons: a closed stroked path can show a miter spike at its start corner (Illustrator's tiny corner curves + the default miter join); add stroke-linejoin:round to that path (done on rivalry.svg). Dark RPS = the light rps.svg recolored (same shapes and spot).
   The old art the TD Syndicate / Podcast / Updates pages show as titles is kept in `icons/page/`.
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
