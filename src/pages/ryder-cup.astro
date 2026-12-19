@@ -2,7 +2,7 @@
 // The Ryder Cup (owner, Dec 2026; was the Wix scorecard): Draft Weekend's yard games, Team USA vs Team Europe.
 // One scorecard per year in Supabase (migration 070, ryder_years), drawn in the browser by src/lib/ryder.js:
 // a year switch, the score, then Matches | Players | All time. Anyone can look; it updates live. The commish (and
-// whoever he adds) gets "Keep score" (taps on the matches) and "Teams & games" (rosters, captains, events, rules).
+// whoever he adds) gets an Edit pencil on each match (who plays + the score) and "Set up teams & games".
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
@@ -41,6 +41,12 @@ const eur = `<svg viewBox="0 0 57 38" aria-hidden="true"><rect width="57" height
       <div class="rc-tools" id="rcTools" hidden></div>
     </div>
     <div id="rcBody"></div>
+
+    <dialog class="rs rm" id="rcMatch" aria-label="Edit match">
+      <button type="button" class="rs-close" data-close aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="rs-body"></div>
+      <div class="rs-foot"><button type="button" class="rc-btn" data-close>Done</button></div>
+    </dialog>
 
     <dialog class="rs" id="rcSetup" aria-label="Teams and games">
       <button type="button" class="rs-close" data-close aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>

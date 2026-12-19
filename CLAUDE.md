@@ -1060,10 +1060,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   migration 070: `ryder_years` (setup = teams usa/eur, capUsa/capEur, guests, events [{id, game, format, type golf|race|win, size, n,
   holes|to}], rules overrides; matches keyed '<event id>.<n>' so changing events never shuffles results), public read + Realtime;
   writes only via `ryder_set_match` / `ryder_save_setup` (`is_ryder_editor()` = commish or `ryder_editors`; commish adds them in
-  Teams & games); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
-  scoreboard (first to total/2 + .5) with the two teams under it (flags, faces, C = captain), Matches | Players | All time (cup by year, each game USA-EUR, every player GP/W-L-H/win%/pts,
-  tap = by game). Matches = ONE box per game (owner: all of Bucket Golf together, whatever its formats), a numbered switch steps through its matches (format shown on the match, a dot = who won it), "All N matches" stacks them; 2 boxes across from 1000px. Editors: "Keep score" (holes tap-cycle USA > halved > EUR, +/- for races, winner buttons, two-tap Clear) and
-  "Teams & games" sheet. Golf = match play, clinched "2 & 1". Team colors USA red / Europe blue (flags), as fills + big numbers only.
+  the set-up sheet); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
+  scoreboard (first to total/2 + .5): each team's faces (3 a row, C = captain) under its own flag + score, a VS line between,
+  ONE white mark mid-bar (owner, 2nd pass Dec 2026). Matches | Players | All time. Matches = ONE full-width box per game, in play
+  order, stacked (owner: never columns), a numbered switch steps through its matches (format on the match, a dot = who won), "All N
+  matches" stacks them. Results in team colors (owner override of the palette: USA red / Europe blue pills, the winning side tinted
+  in its color, loser faded). Editors: an Edit pencil on each match opens the match editor (`#rcMatch`, drawMatchEd): tap faces to
+  pick who plays (a full side drops its first pick; faded = already in another match of that game), then score (holes tap-cycle
+  USA > halved > EUR, +/- for races, winner buttons, two-tap Clear). No "Keep score" mode. "Set up teams & games" sheet: 1 Teams
+  (Captain toggle, x, add / fill-in), 2 Games in play order (game + format, Scored by / Players a side chips, steppers, move/remove),
+  rules folded, 3 Scorekeepers (commish). All time: All-time points leaderboard first (rank, sortable, bar in his team's color, tap =
+  by game), then the cup by year, then By game bars that are always full width (USA / halved gray / Europe shares of all matches).
+  Golf = match play, clinched "2 & 1".
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
