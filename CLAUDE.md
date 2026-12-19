@@ -1061,9 +1061,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   holes|to}], rules overrides; matches keyed '<event id>.<n>' so changing events never shuffles results), public read + Realtime;
   writes only via `ryder_set_match` / `ryder_save_setup` (`is_ryder_editor()` = commish or `ryder_editors`; commish adds them in
   the set-up sheet); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
-  scoreboard (first to total/2 + .5): each team's faces (3 a row, C = captain) under its own flag + score, a VS line between,
-  ONE white mark mid-bar (owner, 2nd pass Dec 2026). Matches | Players | All time. Matches = ONE full-width box per game, in play
-  order, stacked (owner: never columns), a numbered switch steps through its matches (format on the match, a dot = who won), "All N
+  layout follows the old Wix page (owner): the scoreboard on its own (flag, team, score each side, VS, ONE white mark mid-bar; first to
+  total/2 + .5), then "The teams" in their own box (two columns, flag + name over each roster, C = captain), then Matches | Players |
+  All time. Halves are drawn in Rotundo's own digits (`fmt` -> `.hf` 1/2; Rotundo has no ½ glyph). Matches = one full-width box per
+  RUN of a game in play order (`gamesOf`: back-to-back events of a game share a box, so Bucket Golf opens with the pairs and closes
+  with singles in its own box), stacked (owner: never columns), a numbered switch steps through its matches (format on the match, a dot = who won), "All N
   matches" stacks them. Results in team colors (owner override of the palette: USA red / Europe blue pills, the winning side tinted
   in its color, loser faded). Editors: an Edit pencil on each match opens the match editor (`#rcMatch`, drawMatchEd): tap faces to
   pick who plays (a full side drops its first pick; faded = already in another match of that game), then score (holes tap-cycle

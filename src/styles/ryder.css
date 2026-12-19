@@ -35,21 +35,32 @@
 .rc-flag.sm{width:16px;border-radius:2px}
 .rc-flag.xs{width:12px;border-radius:2px}
 
-/* scoreboard: each team under its flag + score, a VS line between them */
+/* scoreboard: flag, team and score each side, VS between (the teams have their own box under it) */
 .rc-board{padding-top:28px}
-.rc-sb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:12px}
+.rc-sb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
 .rc-tm{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-width:0}
 .rc-tn{font:400 13px/1 var(--R);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.rc-num{font:400 clamp(48px,8vw,76px)/.9 var(--R);letter-spacing:.01em}
+.rc-num{font:400 clamp(56px,9vw,88px)/.9 var(--R);letter-spacing:.01em}
 .rc-tm.usa .rc-num{color:var(--usa)}
 .rc-tm.eur .rc-num{color:var(--eur)}
-.rc-vs{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0}
-.rc-vs span{flex:1;width:2px;border-radius:2px;background:var(--panel)}
-.rc-vs b{font:400 13px/1 var(--R);color:#b4b4b1;text-transform:uppercase;letter-spacing:.08em}
-.rc-team{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 8px;margin:12px auto 0;max-width:calc(3 * 72px + 2 * 8px)}
-.rc-tp{display:flex;flex-direction:column;align-items:center;gap:7px;width:72px;min-width:0}
+.rc-vs b{font:400 14px/1 var(--R);color:#b4b4b1;text-transform:uppercase;letter-spacing:.08em}
+/* halves in Rotundo's own digits */
+.hf{display:inline-block;white-space:nowrap;font-family:var(--R);font-size:.5em;line-height:1;margin-left:.05em}
+.hf sup,.hf sub{font-size:1em;line-height:1;vertical-align:baseline;position:relative}
+.hf sup{top:-.72em}
+.hf i{font-style:normal;margin:0 .01em;position:relative;top:-.3em}
+.rc-note .hf,.rs-h .hf{font-size:.75em}
+/* the teams */
+.rc-tms{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
+.rc-tc{min-width:0;padding:0 12px}
+.rc-tc+.rc-tc{border-left:2px solid var(--panel)}
+.rc-tch{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 16px;font:400 15px/1 var(--R);text-transform:uppercase;letter-spacing:.05em}
+.rc-tch b{font-weight:400}
+.rc-tch .rc-flag{width:34px;border-radius:3px}
+.rc-team{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 10px;margin:0 auto;max-width:calc(3 * 76px + 2 * 10px)}
+.rc-tp{display:flex;flex-direction:column;align-items:center;gap:7px;width:76px;min-width:0}
 .rc-tf{position:relative;display:block}
-.rc-fc.tm{width:52px;height:52px}
+.rc-fc.tm{width:56px;height:56px}
 .rc-tp .nm{font:400 10.5px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 .rc-tp .nm a{color:inherit}
 .rc-c{position:absolute;right:-4px;top:-2px;width:19px;height:19px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:400 10px/1 var(--R);box-shadow:0 0 0 2px #fff}
@@ -67,8 +78,12 @@
 .rc-champ .rc-flag{width:26px;box-shadow:0 0 0 2px #fff}
 @media (max-width:600px){
   .rc-sb{gap:6px}
-  .rc-team{gap:10px 2px;max-width:calc(3 * 46px + 2 * 2px)}
-  .rc-tp{width:46px;gap:5px}
+  .rc-tc{padding:0 4px}
+  .rc-tch{font-size:12px;gap:6px}
+  .rc-tch .rc-flag{width:24px}
+  .rc-team{gap:12px 6px;max-width:calc(2 * 60px + 6px)}
+  .rc-tp{width:60px;gap:5px}
+  .rc-eye .f{display:none}
   .rc-fc.tm{width:38px;height:38px}
   .rc-tp .nm{font-size:8.5px;letter-spacing:0}
   .rc-c{width:15px;height:15px;font-size:8px;right:-3px}
