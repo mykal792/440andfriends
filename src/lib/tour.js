@@ -17,6 +17,8 @@ const menu = (open) => { const h = $('#s4-hdr'); if (!h || h.classList.contains(
 const tile = (slug) => `.s4-drop .s4-tile[data-slug="${slug}"] .s4-box`;
 
 const STEPS = [
+  { page: '/', el: '#s4Login', auth: 'out', when: () => !signedIn(), title: 'Start here: log in',
+    text: 'Tap Log in up here and type your personal email (the one the commish has on file). We email you a code, you type it in, and you\'re in. No password. You log in once on each device you use: phone, iPad, computer.' },
   { page: '/', el: '#menuBtn', title: 'The menu moved',
     text: 'The menu that used to sit in the middle of the page now lives up here, top right, on every page. Tap it any time.' },
   { page: '/', el: '.s4-drop .s4-grid', before: () => menu(true), after: () => menu(false), title: 'Every page, one tap away',
@@ -25,8 +27,6 @@ const STEPS = [
     text: 'The pages people open most also sit in this row, right under the header.' },
   { page: '/', el: '#s4Me', auth: 'in', when: signedIn, title: 'Your corner',
     text: 'Tap your face for your profile, 440 Radio (every team song on shuffle) and your settings. The bell lights up for replies, @mentions and your turn in games.' },
-  { page: '/', el: '#s4Login', auth: 'out', when: () => !signedIn(), title: 'Log in',
-    text: 'Log in with your email (no password, we send you a code) to vote in polls, comment, chat, play the games and sign the Constitution.' },
   { page: '/', el: '#ag form', title: 'Ask the Football Gods',
     text: 'New. Ask anything about league history: who\'s won the most money, your record against Greg, the worst draft pick ever. They answer from every game since 2013, with a little attitude.' },
   { page: '/', el: '#agI', pad: 8, title: 'See an (i)? Tap it',

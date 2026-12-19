@@ -56,9 +56,9 @@ import '../styles/profiles-grid.css';
     <script is:inline define:vars={{ dotPage: import.meta.env.BASE_URL.replace(/\/$/, '') + '/dot-pot/' }}>
       // the widget's "See the Dot Pot leaderboard" link (Wix page) leads to the Dot Pot page here
       { const a = document.getElementById('dpSeeBoard'); if (a) { a.href = dotPage; a.removeAttribute('target'); } }
-      // and a "Full Dot Pot" button on the week row, like Full Standings (owner, Dec 2026)
-      { const nav = document.querySelector('[data-widget="dot-pot"] .dp__nav');
-        if (nav) nav.insertAdjacentHTML('beforeend', `<a class="s4-fullbtn" href="${dotPage}">Full Dot Pot<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg></a>`); }
+      // ...as a "Full Dot Pot" pill, like Full Bonus / Full Standings, under the box (not up by the title's dots; owner, Dec 2026)
+      { const a = document.getElementById('dpSeeBoard');
+        if (a) { a.classList.add('s4-fullbtn', 'below'); a.innerHTML = 'Full Dot Pot<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg>'; } }
     </script>
     <Widget file="site-squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />
     <script>
@@ -76,7 +76,7 @@ import '../styles/profiles-grid.css';
       { const a = document.querySelector('[data-widget="standings"] .archive');
         if (a) { a.href = fullStandings; a.removeAttribute('target'); a.removeAttribute('rel');
           const l = a.querySelector('.arch-label'); if (l) l.textContent = 'Full Standings';
-          const i = a.querySelector('svg'); if (i) i.innerHTML = '<path d="M5 20V11M12 20V5M19 20v-6M3 20h18"/>'; } }
+          const i = a.querySelector('svg'); if (i) { i.setAttribute('viewBox', '0 0 9.3 15.6'); i.classList.add('s4-tri'); i.innerHTML = '<path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z"/>'; a.append(i); } } }
     </script>
     <BonusSection />
     <Widget file="dk-block.html" id="draftkings" label="DraftKings challenge and high scores" width={902} />
@@ -168,15 +168,19 @@ html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
 .s4-fullbtn{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:7px;height:32px;padding:1px 13px 0 14.5px;
   border-radius:999px;background:#fff;color:#333333;text-decoration:none;white-space:nowrap;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;transition:background .15s}
 .s4-fullbtn svg{width:6px;height:10px;flex:none;margin-top:-1px}
-[data-widget=dot-pot] .dp__nav{position:relative}
-[data-widget=dot-pot] .s4-fullbtn{right:0;background:#e4e4e4}
+/* the Dot Pot's sits under its box, centered (the old "See the Dot Pot leaderboard" link) */
+html [data-widget=dot-pot] .s4-fullbtn.below{position:static;transform:none;width:max-content;margin:28px auto;background:#e4e4e4;font-size:13px;color:#333333;opacity:1}
+/* Full Standings: the same plain triangle, no bar-chart icon */
+[data-widget=standings] .archive svg.s4-tri{width:.55em;height:.9em;fill:currentColor;stroke:none}
 @media (hover:hover){.s4-fullbtn:hover,[data-widget=dot-pot] .s4-fullbtn:hover{background:#8aebc1}}
 .s4-fullbtn:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
 @media (max-width:600px){
   /* phones: a small round button with just the arrow (like Full Standings' round icon) */
   .s4-fullbtn{right:10px;width:22px;height:22px;padding:0 0 0 1.5px;justify-content:center;font-size:0;gap:0}
   .s4-fullbtn svg{width:5px;height:8px;margin:0}
-  [data-widget=dot-pot] .s4-fullbtn{right:0}
+  html [data-widget=dot-pot] .s4-fullbtn.below{width:max-content;height:22px;gap:4px;padding:1px 9px 0 10px;margin:16px auto;font-size:8.5px}
+  html [data-widget=dot-pot] .s4-fullbtn.below svg{width:4px;height:7px}
+  [data-widget=standings] .archive svg.s4-tri{width:6px;height:10px;margin-left:1.5px}
 }
 /* waiver wire: same space below it as above it */
 [data-widget=draftkings] .tickbar{margin-bottom:25px!important}
