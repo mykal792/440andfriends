@@ -12,10 +12,11 @@ import bdTitle from '../components/icons/big-dots-title.svg?raw';
 import { I_MARK } from '../lib/info-mark.js';
 import BigDots from '../components/BigDots.astro';
 import { MEDALS } from '../data/league.js';
-import { superDot, POS_COLOR } from '../lib/medals.js';
+import { POS_COLOR } from '../lib/medals.js';
+import { bdCard, caseLine, pts1, POS_LONG } from '../lib/bd-card.js';
 import drafts from '../data/live/drafts.json';
 import medals from '../data/live/medals.json';
-import sdList from '../data/live/super-dots/dots.json';
+import '../styles/bd-card.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const face = (k, cls = 'dp-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} dp-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
 const href = (k) => `${base}/profiles/${k}/`;
@@ -29,17 +30,21 @@ const left = META.weeks - META.settled;
 // the top-scoring drafted QB / RB / WR / TE so far (season points from 440-data history/drafts.json, pull_drafts.py)
 const BD_ON = MEDALS.on && Object.keys((medals as any).seasons || {}).length > 0;
 const rs: any = ((drafts as any).seasons || []).find((x: any) => +x.season === +META.year);
-const SD = (sdList as any[]).map((d) => d.name);
-const RACE = !BD_ON || !rs ? [] : POS.map((p: string, i: number) => {
-  const t = rs.picks.filter((x: any) => x.pos === p && x.pts != null).sort((a: any, b: any) => b.pts - a.pts);
-  return t[0] ? { pos: p, lead: t[0], next: t[1], dot: SD.length ? SD[(i * 3 + 1) % SD.length] : '' } : null;
+// race.json (440-data pull_race_stats.py): each position's top drafted players with their season stats + drawing.
+// The order and points come from drafts.json (fresher, every 30 min); the stats are matched by name.
+const RJ: any = Object.values(import.meta.glob('../data/live/race.json', { import: 'default', eager: true }))[0] || {};
+const RSTAT: any = Object.fromEntries(Object.values((+RJ.season === +META.year && RJ.pos) || {}).flat().map((x: any) => [x.player, x]));
+const RACE_N = 5;   // the leader + the next 4 (owner: top 5 is plenty for a season race)
+const RACE = !BD_ON || !rs ? [] : POS.map((p: string) => {
+  const t = rs.picks.filter((x: any) => x.pos === p && x.pts != null).sort((a: any, b: any) => b.pts - a.pts).slice(0, RACE_N)
+    .map((x: any) => ({ ...(RSTAT[x.player] || {}), ...x }));
+  return t[0] ? { pos: p, lead: t[0], next: t[1], list: t } : null;
 }).filter(Boolean) as any[];
 const RACE_AS = (drafts as any).updated ? new Date((drafts as any).updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
-const lastName = (n: string) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w.slice(1).join(' ') : w[0]; };
-const firstName = (n: string) => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] : ''; };
-const pts1 = (v: number) => (+v).toFixed(1);
+const ART = DATA_URL + 'nfl-players/';
 ---
 <Base title="Dot Pot">
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${base}/fonts/laro-soft-bold.woff2) format('woff2');font-weight:700;font-display:swap}`}></style>
   <div class="dp" id="dp">
     <div class="dp-top">
       <h1 class="dp-h1"><span class="dp-logo" role="img" aria-label="The Dot Pot" set:html={title} />{BD_ON && <span class="dp-logo dp-bdlogo" role="img" aria-label={MEDALS.name} set:html={bdTitle} />}<button type="button" class="dp-shake" aria-label="Pour the dots (tilt or shake your phone)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="3.2" fill="#ed402e"/><circle cx="4.5" cy="10" r="3.2" fill="#0c9bd7"/><circle cx="15.5" cy="10" r="3.2" fill="#2eb57b"/><circle cx="10" cy="15.5" r="3.2" fill="#f4862c"/></svg></button></h1>
@@ -59,16 +64,32 @@ const pts1 = (v: number) => (+v).toFixed(1);
       </div>
       <ol class="dpl-list"></ol>
       </div>
-      {RACE.length > 0 && <div class="dp-card dpl-box bdr">
-        <div class="bdr-hd"><h2 class="dp-h2">{META.year} Big Dots race</h2><span class="bdr-as">{RACE_AS && `Season points as of ${RACE_AS}`}</span><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
-        <ol class="bdr-list">{RACE.map((r) => (
-          <li style={`--pc:${POS_COLOR[r.pos]}`}>
-            <span class="bdr-dot" set:html={superDot({ year: META.year, pos: r.pos, player: r.lead.player, dot: r.dot }, 'sdot calm')} />
-            <span class="bdr-pos">{r.pos}</span>
-            <span class="bdr-pl"><small>{firstName(r.lead.player)}</small><b>{lastName(r.lead.player)}</b></span>
-            <span class="bdr-pts"><span><b>{pts1(r.lead.pts)}</b> pts</span>{r.next && <em>+{pts1(r.lead.pts - r.next.pts)} on {lastName(r.next.player)}</em>}</span>
-            <span class="bdr-mg"><Fragment set:html={face(r.lead.manager, 'bdr-av')} /><b>{NAMES[r.lead.manager] || String(r.lead.manager).toUpperCase()}</b></span>
-          </li>))}</ol>
+      {RACE.length > 0 && <div class="dp-card dpl-box bdr" data-pos={RACE[0].pos}>
+        <div class="bdr-hd"><h2 class="bdr-logo" aria-label={`${MEDALS.name} race`} set:html={bdTitle} /><span class="bdr-as"><b>{META.year} race</b>{RACE_AS && <span>Season points as of {RACE_AS}</span>}</span><button class="ib" type="button" aria-expanded="false" aria-controls="bdr-how" aria-label="What the Big Dots race is" set:html={I_MARK}></button><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
+        <div class="ib-box bdr-how" id="bdr-how" hidden>
+          <p>A Big Dot goes to the drafted {POS.slice(0, -1).join(', ')} and {POS.at(-1)} with the most fantasy points over the whole season (the league's fantasy weeks). These are this season's leaders so far, with the team that drafted each one.</p>
+          <p>Tap a card to flip it for his numbers. The race under the cards shows the top {RACE_N} at that position and how far each is behind.</p>
+          <p>Only drafted players count. Points are updated through the day; the stat lines come from nflverse.</p>
+        </div>
+        <p class="bdr-tip">Tap a card for his stats</p>
+        <ol class="bdr-cards">{RACE.map((r, i) => { const x = r.lead; return (
+          <li data-pos={r.pos} style={`--pc:${POS_COLOR[r.pos]}`} set:html={bdCard({ ...x, pos: r.pos }, { art: ART, year: META.year, frontDot: true, on: !i, mgr: NAMES[x.manager] || String(x.manager).toUpperCase(), mgrFace: face(x.manager, 'bdr-av'), label: `${POS_LONG[r.pos]}: ${x.player}, ${pts1(x.pts)} points. Show his stats and the race` })} />); })}</ol>
+        <div class="bdr-race">
+          <div class="bdr-rhd">
+            <h3 class="bdr-rt">The race <span>Top {RACE_N}</span></h3>
+            <div class="dpl-seg bdr-seg" role="tablist" aria-label="Big Dots race position"><span class="thumb"></span>{RACE.map((r, i) => <button type="button" class={i ? '' : 'on'} data-pos={r.pos} role="tab" aria-selected={i ? 'false' : 'true'}>{r.pos}</button>)}</div>
+          </div>
+          {RACE.map((r, i) => (
+            <ol class="bdr-list" data-pos={r.pos} hidden={i > 0}>{r.list.map((x: any, j: number) => (
+              <li class={j ? '' : 'lead'}>
+                <span class="rk">{j + 1}</span>
+                <span class="pl"><span class="nm">{x.player}</span>{x.nfl && <i class="tm">{x.nfl}</i>}{caseLine(x) && <small>{caseLine(x)}</small>}</span>
+                <span class="mg" set:html={nLink(x.manager, `<b>${NAMES[x.manager] || String(x.manager).toUpperCase()}</b>`)} />
+                <span class="pt"><b>{pts1(x.pts)}</b>{j > 0 && <em>−{pts1(r.lead.pts - x.pts)}</em>}</span>
+              </li>))}</ol>
+          ))}
+          {RJ.through > 0 && <p class="bdr-foot">Stats through Week {RJ.through} (nflverse) · drafted players only</p>}
+        </div>
       </div>}
     </section>
 
@@ -147,7 +168,7 @@ const pts1 = (v: number) => (+v).toFixed(1);
   </div>
 </Base>
 
-<script>import '../lib/dot-pot-live.js'; import '../lib/dot-shaker.js';
+<script>import '../lib/dot-pot-live.js'; import '../lib/dot-shaker.js'; import '../lib/big-dots-race.js';
   import { liveDots } from '../lib/super-dots.js';
   liveDots(document.querySelector('.bdr') || document.createElement('div'));
   // "All Big Dots" on the race strip opens the Big Dots tab
@@ -222,37 +243,65 @@ const pts1 = (v: number) => (+v).toFixed(1);
 </script>
 
 <style is:global>
-  /* Big Dots race (Live, under Top 10): this season's leader at each position so far, his dot, his manager */
+  /* Big Dots race (Live, under Top 10; owner, Dec 2026): a card per position for this season's leader (his drawing,
+     his Big Dot, points, manager) that flips to the numbers behind it, then "The race": the top 6 at the picked position */
   .bdr{margin-top:14px}
-  .bdr-hd{display:flex;align-items:center;gap:12px;margin:0 12px 12px;flex-wrap:wrap}
-  .bdr-hd .dp-h2{margin:0}
-  .bdr-as{font:500 12px/1.2 var(--M);color:var(--mute)}
-  .bdr-all{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px 0 16px;border:0;border-radius:99px;background:var(--panel);color:var(--ink);font:600 12.5px/1 var(--M);cursor:pointer}
+  .bdr-hd{display:flex;align-items:center;gap:12px;margin:0 12px 6px;flex-wrap:wrap}
+  .bdr-logo{margin:0;line-height:0}
+  .bdr-logo svg{display:block;height:28px;width:auto}
+  .bdr-as{display:flex;flex-direction:column;gap:2px;font:500 12px/1.2 var(--M);color:var(--mute);padding-left:12px;border-left:2px solid #e4e4e4}
+  .bdr-as b{font:600 12.5px/1.2 var(--M);text-transform:uppercase;letter-spacing:.06em;color:#333}
+  .bdr-all{margin-left:auto;display:inline-flex;align-items:center;gap:9px;height:36px;padding:1px 15px 0 calc(18px - .04em);border:0;border-radius:99px;background:var(--panel);color:var(--ink);font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+  .bdr-hd .ib{margin-left:-2px}
+  .bdr .bdr-how{margin:6px auto 12px 12px;max-width:620px}
   .bdr-all svg{width:8px;height:12px;transform:rotate(180deg)}
   .bdr-all svg path{fill:#6f6f6c}
   @media (hover:hover){.bdr-all:hover{background:var(--mint)}.bdr-all:hover svg path{fill:var(--ink)}}
-  .bdr-list{list-style:none;margin:0;padding:0 4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .bdr-list li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#f4f4f3;border-radius:16px;padding:12px 10px 14px;border-top:4px solid var(--pc)}
-  .bdr-dot{width:84px;height:84px;margin:-4px 0 0;line-height:0}
-  .bdr-dot .sdot{width:100%;height:100%;overflow:visible}
-  .bdr-pos{margin:2px 0 8px;min-width:38px;padding:5px calc(9px - .04em) 4px 9px;border-radius:99px;background:var(--pc);color:#fff;font:400 11px/1 var(--R);letter-spacing:.04em}
-  .bdr-pl{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%}
-  .bdr-pl small{font:500 11px/1 var(--M);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-  .bdr-pl b{font:400 19px/1.05 var(--R);letter-spacing:.03em;text-transform:uppercase;font-weight:400;max-width:100%;overflow-wrap:anywhere}
-  .bdr-pts{margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 12px/1 var(--M);color:var(--mute)}
-  .bdr-pts b{font:400 16px/1 var(--R);color:var(--ink);font-weight:400}
-  .bdr-pts em{font-style:normal;font-size:11px;color:#8a8a87}
-  .bdr-mg{margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:#fff}
-  .bdr-mg b{font:600 11.5px/1 var(--M);letter-spacing:.03em;text-transform:uppercase}
-  .bdr-av{width:24px;height:24px;display:block;border-radius:50%}
+  .bdr-tip{margin:0 12px 14px;font:500 12px/1.3 var(--M);color:var(--mute)}
+  /* the race under the cards: top 6 at one position, rules in its color */
+  .bdr-race{margin:22px 4px 0;padding-top:18px;border-top:2px solid #e4e4e4}
+  .bdr-rhd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 8px 12px}
+  .bdr-rt{margin:0;font:400 20px/1 var(--R);letter-spacing:.02em;text-transform:uppercase}
+  .bdr-rt span{margin-left:6px;font:600 12px/1 var(--M);letter-spacing:.05em;color:var(--mute)}
+  .bdr-list{list-style:none;margin:0;padding:0}
+  .bdr-list li{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(90px,150px) 96px;align-items:center;column-gap:14px;padding:10px 12px;border-top:2px solid rgba(var(--rgb),.35)}
+  .bdr-list li:first-child{border-top:0}
+  .bdr-list li.lead{background:rgba(var(--rgb),.1);border-radius:12px}
+  .bdr-list li.lead+li{border-top-color:transparent}
+  .bdr-list .rk{font:400 16px/1 var(--R);text-align:center}
+  .bdr-list li.lead .rk{display:grid;place-items:center;width:28px;height:28px;margin:0 auto;border-radius:50%;background:var(--c);color:#fff;font-size:14px;padding-top:1px;box-sizing:border-box}
+  .bdr-list .pl{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px;min-width:0}
+  .bdr-list .nm{font:600 13px/1.2 var(--M);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:calc(100% - 44px)}
+  .bdr-list .tm{font:600 10px/1 var(--M);font-style:normal;letter-spacing:.05em;padding:3px 6px;border-radius:99px;background:var(--soft);color:var(--mute)}
+  .bdr-list small{flex-basis:100%;font:500 12px/1.2 var(--M);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bdr-list .mg{min-width:0;font:400 15px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bdr-list .mg b{font-weight:400}
+  .bdr-list .pt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-variant-numeric:tabular-nums}
+  .bdr-list .pt b{font:400 18px/1 var(--R)}
+  .bdr-list .pt em{font:600 11px/1 var(--M);font-style:normal;color:#ff697b}
+  .bdr-foot{margin:12px 12px 0;font:500 11.5px/1.3 var(--M);color:#8a8a87}
   @media (max-width:600px){
     .bdr{margin-top:10px}
-    .bdr-hd{margin:2px 6px 10px;gap:6px 10px}
-    .bdr-as{order:3;flex-basis:100%;font-size:11px}
-    .bdr-all{height:30px;font-size:11.5px;padding:0 11px 0 13px}
-    .bdr-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
-    .bdr-dot{width:70px;height:70px}
-    .bdr-pl b{font-size:16px}
+    .bdr-hd{margin:2px 6px 4px;gap:6px 10px}
+    .bdr-logo svg{height:20px}
+    .bdr-as{order:3;flex-basis:100%;flex-direction:row;gap:8px;font-size:11px;padding-left:0;border-left:0}
+    .bdr-as b{font-size:11px}
+    .bdr .bdr-how{margin:4px 6px 12px;font-size:12.5px}
+    .bdr-tip{margin:0 6px 12px;font-size:11.5px}
+    .bdr-all{height:28px;gap:6px;font-size:10.5px;padding:2px 10px 0 calc(12px - .04em)}
+    .bdr-all svg{width:6px;height:9px}
+    .bdr-race{margin:18px 0 0;padding-top:14px}
+    .bdr-rhd{flex-direction:column;align-items:stretch;gap:10px;margin:0 2px 10px}
+    .bdr-seg{display:grid;grid-template-columns:repeat(4,1fr)}
+    .bdr-seg button{justify-content:center;padding:10px 0}
+    .bdr-list li{grid-template-columns:22px minmax(0,1fr) 54px;column-gap:8px;padding:9px 6px;row-gap:3px}
+    .bdr-list .rk{font-size:13px;grid-row:1 / 3}
+    .bdr-list li.lead .rk{width:22px;height:22px;font-size:11px}
+    .bdr-list .pl{grid-column:2}
+    .bdr-list .mg{grid-column:2;grid-row:2;font-size:12px}
+    .bdr-list .pt{grid-column:3;grid-row:1 / 3}
+    .bdr-list .pt b{font-size:15px}
+    .bdr-list small{font-size:11px}
   }
 
   .dp{--ink:#333;--panel:#e4e4e4;--soft:#f0f0ee;--mute:#6f6f6c;--mint:#8aebc1;--mintp:#e9fbf3;

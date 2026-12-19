@@ -93,7 +93,7 @@ const UI = {
 // Dark menu: '1' on, '0' off, nothing = dark only on the site's dark pages (data-theme=dark). Set before the menu can open.
 try {
   var s4d = localStorage.getItem('s4-mdark'), s4h = document.documentElement;
-  if (s4d === '1' || (s4d === null && s4h.dataset.theme === 'dark')) s4h.classList.add('s4-mdk');
+  if (s4d === '1' || (s4d === null && (s4h.dataset.theme === 'dark' || s4h.dataset.theme === 'squid'))) s4h.classList.add('s4-mdk');
   document.getElementById('s4Dark').setAttribute('aria-checked', s4h.classList.contains('s4-mdk'));
 } catch (e) {}
 // Signed in last time on this device: show your name right away instead of flashing LOG IN
@@ -233,19 +233,18 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-tile .s4-box svg.s4-dk{opacity:0}
 .s4-drop,.s4-tile .s4-box{transition:background-color .3s,box-shadow .22s ease-out}
 .s4-tile .s4-box svg.s4-lt,.s4-tile .s4-box svg.s4-dk{transition:transform .25s cubic-bezier(.3,1.3,.5,1),opacity .3s}
-html.s4-mdk:not([data-theme=squid]) .s4-drop{background:#58595b;box-shadow:0 12px 24px #0006}
-html.s4-mdk:not([data-theme=squid]) .s4-tile{color:#e4e4e4}
-html.s4-mdk:not([data-theme=squid]) .s4-tile .s4-box{background:#333;box-shadow:inset 0 0 0 0 var(--mint),6px 6px 16px #00000040}
-html.s4-mdk:not([data-theme=squid]) .s4-tile .s4-box svg.s4-lt{opacity:0}
-html.s4-mdk:not([data-theme=squid]) .s4-tile .s4-box svg.s4-dk{opacity:1}
-@media (hover:hover){ html.s4-mdk:not([data-theme=squid]) .s4-tile:hover .s4-box{box-shadow:inset 0 0 0 6px var(--mint),6px 6px 16px #00000040} }
-html.s4-mdk:not([data-theme=squid]) .s4-tile.s4-down .s4-box{box-shadow:inset 0 0 0 var(--press,6px) var(--mint),6px 6px 16px #00000040}
-html.s4-mdk:not([data-theme=squid]) .s4-tile .s4-tn{box-shadow:0 0 0 3px #58595b}
-html.s4-mdk:not([data-theme=squid]) .s4-handle::after{background:#8d8e90}
-html.s4-mdk:not([data-theme=squid]) .s4-handle:hover::after{background:var(--mint)}
-html.s4-mdk:not([data-theme=squid]) .s4-mode{color:#e4e4e4}
-html.s4-mdk:not([data-theme=squid]) .s4-msw:not([aria-checked=true]){background:#333}
-html[data-theme=squid] .s4-mode{display:none}
+html.s4-mdk .s4-drop{background:#58595b;box-shadow:0 12px 24px #0006}
+html.s4-mdk .s4-tile{color:#e4e4e4}
+html.s4-mdk .s4-tile .s4-box{background:#333;box-shadow:inset 0 0 0 0 var(--mint),6px 6px 16px #00000040}
+html.s4-mdk .s4-tile .s4-box svg.s4-lt{opacity:0}
+html.s4-mdk .s4-tile .s4-box svg.s4-dk{opacity:1}
+@media (hover:hover){ html.s4-mdk .s4-tile:hover .s4-box{box-shadow:inset 0 0 0 6px var(--mint),6px 6px 16px #00000040} }
+html.s4-mdk .s4-tile.s4-down .s4-box{box-shadow:inset 0 0 0 var(--press,6px) var(--mint),6px 6px 16px #00000040}
+html.s4-mdk .s4-tile .s4-tn{box-shadow:0 0 0 3px #58595b}
+html.s4-mdk .s4-handle::after{background:#8d8e90}
+html.s4-mdk .s4-handle:hover::after{background:var(--mint)}
+html.s4-mdk .s4-mode{color:#e4e4e4}
+html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 
 @media (max-width:700px){
   .s4-hdr .s4-right .s4-ryder,.s4-hdr .s4-right .s4-radio{display:none}

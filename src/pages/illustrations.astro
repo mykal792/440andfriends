@@ -1,0 +1,200 @@
+---
+// Illustrations (owner, Dec 2026; was the Wix Illustrations gallery): every drawing of every member, one row per member,
+// one column per style (newest first), so anyone can grab one for a profile picture anywhere. A tap opens the drawing big
+// with a Download button (the full 1800px JPG) and ◀ ▶ through that member's other styles.
+// Content = 440-data docs/illustrations/ (README there): <style>/<key>.jpg (full), thumbs/<style>/<key>.jpg (420px), and
+// illustrations.json (styles in order, their names, who has one), synced to src/data/live/illustrations.json.
+// A member with no drawing in a style gets a blank spot; a new style shows up once it's in the json.
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import ill from '../data/live/illustrations.json';
+import { allMembers } from '../data/members.js';
+import { DATA_URL } from '../data/pages.js';
+import { profileHref } from '../lib/profile-link.js';
+
+const ART = DATA_URL + 'illustrations/';
+const styles = (ill as any).styles as { id: string; name: string; members: string[] }[];
+const NAMES: Record<string, string> = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
+const keys = [...new Set(styles.flatMap((s) => s.members))].sort((a, b) => (NAMES[a] || a).localeCompare(NAMES[b] || b));
+const nice = (k: string) => { const n = NAMES[k] || k; return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); };
+const has = (s: { members: string[] }, k: string) => s.members.includes(k);
+const ARROW = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+---
+<Base title="Illustrations">
+  <div class="il" id="il" data-art={ART}>
+    <header class="il-top">
+      <h1 class="il-h1">Illustrations</h1>
+      <p class="il-sub">Every drawing of every member. Tap one to download it.</p>
+    </header>
+    <section class="il-box" style={`--n:${styles.length}`}>
+      <div class="il-row il-head" aria-hidden="true">
+        <span class="il-nm"></span>
+        {styles.map((s) => <span class="il-col">{s.name}</span>)}
+      </div>
+      {keys.map((k) => (
+        <div class="il-row" data-k={k}>
+          {NAMES[k] ? <a class="il-nm s4-pln" href={profileHref(k)}>{NAMES[k]}</a> : <span class="il-nm">{nice(k)}</span>}
+          {styles.map((s) => has(s, k)
+            ? <button class="il-t" type="button" data-k={k} data-s={s.id} data-sn={s.name} data-who={nice(k)} aria-label={`${nice(k)}, ${s.name}`} title={s.name}>
+                <img src={`${ART}thumbs/${s.id}/${k}.jpg`} alt="" loading="lazy" decoding="async" width="420" height="420" />
+              </button>
+            : <span class="il-t il-none" aria-hidden="true"></span>)}
+        </div>
+      ))}
+    </section>
+
+    <dialog class="il-dlg" id="ilDlg" aria-label="Illustration">
+      <div class="il-dbox">
+        <button class="il-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <div class="il-dhd"><span class="il-dwho"></span><span class="il-dst"></span></div>
+        <div class="il-dpic">
+          <button class="il-nav il-prev" type="button" data-step="-1" aria-label="Previous style" set:html={ARROW('M12.5 4.5L7 10l5.5 5.5')} />
+          <img class="il-big" alt="" />
+          <button class="il-nav il-next" type="button" data-step="1" aria-label="Next style" set:html={ARROW('M7.5 4.5L13 10l-5.5 5.5')} />
+        </div>
+        <div class="il-dots" aria-hidden="true"></div>
+        <button class="il-dl" type="button" data-dl>Download</button>
+        <p class="il-note">1800 × 1800 JPG</p>
+      </div>
+    </dialog>
+  </div>
+</Base>
+
+<script>
+  const root = document.getElementById('il')!;
+  const ART = root.dataset.art || '';
+  const dlg = document.getElementById('ilDlg') as HTMLDialogElement;
+  const big = dlg.querySelector<HTMLImageElement>('.il-big')!;
+  let list: HTMLElement[] = [];   // the open member's drawings, in column order
+  let at = 0;
+
+  const full = (t: HTMLElement) => `${ART}${t.dataset.s}/${t.dataset.k}.jpg`;
+  function show(i: number) {
+    at = (i + list.length) % list.length;
+    const t = list[at];
+    dlg.querySelector('.il-dwho')!.textContent = t.dataset.who || '';
+    dlg.querySelector('.il-dst')!.textContent = t.dataset.sn || '';
+    // the thumb (already loaded) shows at once, the full picture takes over when it's in
+    const th = t.querySelector('img')!.currentSrc || t.querySelector('img')!.src;
+    big.src = th;
+    const want = full(t);
+    const im = new Image();
+    im.onload = () => { if (list[at] === t) big.src = want; };
+    im.src = want;
+    big.alt = `${t.dataset.who}, ${t.dataset.sn}`;
+    dlg.querySelector('.il-dots')!.innerHTML = list.map((_, j) => `<i class="${j === at ? 'on' : ''}"></i>`).join('');
+    dlg.classList.toggle('one', list.length < 2);
+  }
+  root.querySelectorAll<HTMLElement>('button.il-t').forEach((t) => t.addEventListener('click', () => {
+    list = Array.from(root.querySelectorAll<HTMLElement>(`button.il-t[data-k="${CSS.escape(t.dataset.k!)}"]`));
+    show(list.indexOf(t));
+    dlg.showModal();
+  }));
+  dlg.querySelectorAll<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(at + Number(b.dataset.step))));
+  dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });   // a tap on the backdrop
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(at - 1);
+    if (e.key === 'ArrowRight') show(at + 1);
+  });
+  // swipe sideways on the picture = next / previous
+  let x0: number | null = null;
+  big.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  big.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40 && list.length > 1) show(at + (dx < 0 ? 1 : -1)); });
+
+  // Download: the picture comes from the 440-data site (another address after launch), where a plain download link
+  // only opens it, so it's fetched and saved from memory. If that fails, it opens in a new tab to save from there.
+  const dl = dlg.querySelector<HTMLButtonElement>('[data-dl]')!;
+  dl.addEventListener('click', async () => {
+    const t = list[at];
+    const url = full(t);
+    const name = `440-${t.dataset.k}-${t.dataset.s}.jpg`;
+    dl.disabled = true; dl.textContent = 'Saving…';
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.blob();
+      const file = new File([blob], name, { type: 'image/jpeg' });
+      // phones: the share sheet has Save Image (Photos), which is what people want there
+      const touch = matchMedia('(hover: none)').matches;
+      if (touch && (navigator as any).canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); } catch {}
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+    } catch {
+      window.open(url, '_blank', 'noopener');
+    }
+    dl.disabled = false; dl.textContent = 'Download';
+  });
+</script>
+
+<style is:global>
+  .il{--R:var(--display);--M:'Madefor 440','Madefor',system-ui,sans-serif;padding:var(--page-top) 0 72px;color:#333}
+  .il-top{margin:0 0 20px}
+  .il-h1{margin:0;font:400 clamp(32px,4.4vw,50px)/1 var(--R);text-transform:uppercase;letter-spacing:.02em}
+  .il-sub{margin:8px 0 0;font:400 15px/1.35 var(--M);color:#6f6f6c}
+
+  /* one box (DESIGN.md > Boxes), a 2px rule under the style names, 1px inset rules between members */
+  .il-box{border:3px solid #e4e4e4;border-radius:22px;padding:6px 24px 10px;background:#fff}
+  .il-row{display:grid;grid-template-columns:120px repeat(var(--n),minmax(0,1fr));gap:14px;align-items:center;padding:12px 0;border-top:1px solid #e4e4e4}
+  .il-head{border-top:0;border-bottom:2px solid #e4e4e4;padding:12px 0 10px}
+  .il-head + .il-row{border-top:0}
+  .il-col{font:600 12px/1.2 var(--M);text-transform:uppercase;letter-spacing:.05em;color:#8a8a87;text-align:center}
+  .il-nm{justify-self:start;margin:0 -5px;padding:3px 5px 1px;border-radius:6px;font:400 20px/1 var(--R);text-transform:uppercase;letter-spacing:.03em;color:#333;text-decoration:none;white-space:nowrap}
+  .il-t{display:block;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:16px;background:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .il-t img{display:block;width:100%;height:100%;object-fit:contain;border-radius:16px}
+  .il-none{background:#f6f6f5;cursor:default;width:62%;justify-self:center}
+  @media (hover:hover){
+    .il-t:not(.il-none):hover{box-shadow:0 0 0 3px #8aebc1}
+    a.il-nm:hover{background:#d0f7e6}
+  }
+  .il-t:focus-visible{outline:0;box-shadow:0 0 0 3px #8aebc1}
+
+  /* iPad: a touch tighter */
+  @media (max-width:1100px){
+    .il-box{padding:4px 20px 8px}
+    .il-row{grid-template-columns:96px repeat(var(--n),minmax(0,1fr));gap:10px}
+    .il-nm{font-size:17px}
+  }
+  /* phones: the name sits over its row, the drawings take the full width */
+  @media (max-width:640px){
+    .il-box{border-radius:20px;padding:2px 12px 6px}
+    .il-row{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;padding:10px 0 8px}
+    .il-row .il-nm{grid-column:1 / -1;margin-bottom:2px;font-size:16px}
+    .il-head .il-nm{display:none}
+    .il-col{font-size:9px;letter-spacing:.02em;white-space:nowrap}
+    .il-t,.il-t img{border-radius:10px}
+  }
+
+  /* the big view */
+  .il-dlg{padding:0;border:0;border-radius:22px;background:#fff;color:#333;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 18px 60px rgba(0,0,0,.25);overflow:auto}
+  .il-dlg::backdrop{background:rgba(51,51,51,.55)}
+  .il-dbox{position:relative;padding:22px 22px 18px;display:flex;flex-direction:column;align-items:center}
+  .il-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
+  .il-x svg{width:18px;height:18px}
+  .il-x:focus-visible,.il-nav:focus-visible,.il-dl:focus-visible{outline:0;box-shadow:0 0 0 3px #8aebc1}
+  .il-dhd{align-self:flex-start;display:flex;flex-direction:column;gap:5px;padding-right:44px}
+  .il-dwho{font:400 24px/1 var(--R);text-transform:uppercase;letter-spacing:.03em}
+  .il-dst{font:600 12px/1.2 var(--M);text-transform:uppercase;letter-spacing:.05em;color:#8a8a87}
+  .il-dpic{position:relative;width:100%;margin-top:10px}
+  .il-big{display:block;width:100%;aspect-ratio:1;object-fit:contain;user-select:none;-webkit-user-drag:none}
+  .il-nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:#e4e4e4;color:#333;display:grid;place-items:center;cursor:pointer;padding:0}
+  .il-nav svg{width:18px;height:18px}
+  .il-prev{left:-6px}
+  .il-next{right:-6px}
+  @media (hover:hover){.il-nav:hover,.il-x:hover{background:#8aebc1;color:#333}}
+  .il-dots{display:flex;gap:6px;margin:6px 0 14px}
+  .il-dots i{width:7px;height:7px;border-radius:50%;background:#e4e4e4}
+  .il-dots i.on{background:#333}
+  .il-dlg.one .il-nav,.il-dlg.one .il-dots{display:none}
+  .il-dlg.one .il-dl{margin-top:14px}
+  .il-dl{min-width:200px;height:44px;border:0;border-radius:999px;background:#333;color:#fff;cursor:pointer;
+    font:400 16px/1 var(--R);text-transform:uppercase;letter-spacing:.06em;padding:0 calc(24px - .06em) 0 24px}
+  .il-dl:disabled{opacity:.6;cursor:default}
+  @media (hover:hover){.il-dl:not(:disabled):hover{background:#8aebc1;color:#333}}
+  .il-note{margin:8px 0 0;font:400 12px/1.2 var(--M);color:#8a8a87}
+</style>

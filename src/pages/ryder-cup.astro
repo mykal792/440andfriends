@@ -1,0 +1,62 @@
+---
+// The Ryder Cup (owner, Dec 2026; was the Wix scorecard): Draft Weekend's yard games, Team USA vs Team Europe.
+// One scorecard per year in Supabase (migration 070, ryder_years), drawn in the browser by src/lib/ryder.js:
+// a year switch, the score, then Matches | Players | All time. Anyone can look; it updates live. The commish (and
+// whoever he adds) gets an Edit pencil on each match (who plays + the score) and "Set up teams & games".
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import { allMembers } from '../data/members.js';
+import { DATA_URL } from '../data/pages.js';
+import '../styles/ryder.css';
+
+const NAMES = Object.fromEntries(allMembers(season as any).map((m) => [m.key, m.name]));
+const files = import.meta.glob('../data/live/avatars/*.svg', { eager: false });
+const AVATARS = Object.keys(files).map((f) => f.split('/').pop()!.replace('.svg', ''));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// flags (same box, 3:2-ish): plain drawings so they stay crisp at any size
+const usa = `<svg viewBox="0 0 57 38" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<rect y="${(i * 38) / 13}" width="57" height="${38 / 13 + 0.05}" fill="${i % 2 ? '#fff' : '#c8102e'}"/>`).join('')}<rect width="24" height="${(38 / 13) * 7}" fill="#0a3161"/>${Array.from({ length: 5 }, (_, r) => Array.from({ length: r % 2 ? 4 : 5 }, (_, c) => `<circle cx="${(r % 2 ? 4.4 : 2.4) + c * 4.3}" cy="${2.6 + r * 3.9}" r=".95" fill="#fff"/>`).join('')).join('')}</svg>`;
+const star = (cx: number, cy: number) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.75 : 1.8; p.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`); } return `<polygon points="${p.join(' ')}" fill="#fbed1d"/>`; };
+const eur = `<svg viewBox="0 0 57 38" aria-hidden="true"><rect width="57" height="38" fill="#0554a2"/>${Array.from({ length: 12 }, (_, i) => star(28.5 + 12 * Math.cos((i * Math.PI) / 6), 19 + 12 * Math.sin((i * Math.PI) / 6))).join('')}</svg>`;
+---
+<Base title="Ryder Cup">
+  <div class="rc" id="rc" data-base={base} data-data={DATA_URL} data-names={JSON.stringify(NAMES)} data-avatars={JSON.stringify(AVATARS)}>
+    <template id="rcFlagUsa"><Fragment set:html={usa} /></template>
+    <template id="rcFlagEur"><Fragment set:html={eur} /></template>
+    <header class="rc-top">
+      <div>
+        <h1 class="rc-h1">Ryder Cup</h1>
+        <p class="rc-tag">Team USA vs Team Europe · the Draft Weekend yard games</p>
+      </div>
+      <div class="rc-seg rc-years" id="rcYears" role="tablist" aria-label="Year"></div>
+    </header>
+    <section class="rc-card rc-board" id="rcBoard" aria-live="polite"><div class="rc-load">Loading the scorecard…</div></section>
+    <section class="rc-card rc-teams" id="rcTeams"></section>
+    <div class="rc-bar2">
+      <div class="rc-seg rc-views" id="rcSeg" role="tablist">
+        <span class="thumb"></span>
+        <button type="button" data-v="matches" class="on">Matches</button>
+        <button type="button" data-v="players">Players</button>
+        <button type="button" data-v="all">All time</button>
+      </div>
+      <div class="rc-tools" id="rcTools" hidden></div>
+    </div>
+    <div id="rcBody"></div>
+
+    <dialog class="rs rm" id="rcMatch" aria-label="Edit match">
+      <button type="button" class="rs-close" data-close aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="rs-body"></div>
+      <div class="rs-foot"><button type="button" class="rc-btn" data-close>Done</button></div>
+    </dialog>
+
+    <dialog class="rs" id="rcSetup" aria-label="Teams and games">
+      <button type="button" class="rs-close" data-close aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="rs-body"></div>
+      <div class="rs-foot"><button type="button" class="rc-btn ghost" data-close>Cancel</button><button type="button" class="rc-btn" data-save>Save</button></div>
+    </dialog>
+  </div>
+</Base>
+
+<script>
+  import '../lib/ryder.js';
+</script>

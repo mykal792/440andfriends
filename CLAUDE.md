@@ -34,7 +34,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
   `icons/dark/<icon>.svg` (dark, gray strokes + mint), each dark one shifted to sit exactly where its light one does. Both are in every
   tile; the menu's DARK MODE switch (under the tiles, right) puts `s4-mdk` on html (localStorage `s4-mdark` '1'/'0'; unset = dark only on
-  theme="dark" pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game keeps its own menu. Start of site-wide dark mode.
+  theme="dark" and Squid Game pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game uses this dark menu too (owner, Dec 2026; its old black-and-white menu is gone). Start of site-wide dark mode.
+  Stroked icons: a closed stroked path can show a miter spike at its start corner (Illustrator's tiny corner curves + the default miter join); add stroke-linejoin:round to that path (done on rivalry.svg). Dark RPS = the light rps.svg recolored (same shapes and spot).
   The old art the TD Syndicate / Podcast / Updates pages show as titles is kept in `icons/page/`.
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
@@ -83,7 +84,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Updates section (posts, polls, comments, likes, Roll Call), drawn in the browser
   from Supabase. Ported from the signed-off mockup in `design/updates-mockup/`.
   Member HTML is cleaned with DOMPurify; commish weekly updates (.html files)
-  show in a sandboxed frame (no scripts). Picks built into an update: a slot like
+  show in a sandboxed frame (no scripts). Desktop (mouse, 1101px+; owner Dec 2026): an open post uses the whole page column
+  (1040px, not 820) and app.js lays DESK_CSS into the update's frame once it is 900px+ wide (the template's 720px .wrap runs
+  the full frame, bigger type); older Wix-era updates keep their own layout. Picks built into an update: a slot like
   `<div data-poll="0" data-poll-q="Who takes the Solo Cup?" data-poll-opts="SCHILLING|SCARPITTI"
   data-poll-members="schilling|scarpitti" data-poll-closes="2026-12-06T13:00:00-05:00">`
   becomes a poll when the update is published (`polls.in_update`, migration 008) and
@@ -223,11 +226,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the year's picks with PLAYER / POS / TEAM on the right; chips on phones). It is styled in the profile widget's own
   units (`--u` = one profile artboard unit, from the drawer's width) so it matches the profile: Rotundo for titles, years, big
   numbers; Made for Text (caps) for the Best/Worst rows, the Draft Selections list, the legend and sentences; box titles over a 1.5u #e1e1e1 rule, sections titled between 2u rules, #f6f6f6 tiles. The drawer header shows the
-  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
+  member's avatar (head on a solid white circle) + name and a sliding SHELF | DRAFT | RIVALRY | MEDALS switch (drawer is WHITE (owner, Dec 2026): no gray panel, every box white with the 3px #e4e4e4 stroke like Standings / Dot Pot; switch track + close X #e4e4e4; scoped rules at the end of [key].astro's global style) (the drawers are one), centered on the drawer in the name row from 900px up (own row below 900px; row sits lower; X in the drawer's top right corner; side margins `--side`, wider on
   iPad/desktop), its own row on phones. YEARS: a member with every season gets the full-height column; fewer seasons get
   that same spacing, so the box is shorter (`space()` in draft-profile.ts). Position pills are
-  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. BIG DOTS (the widget's MEDALS button, relabeled by a MutationObserver in `[key].astro`; the widget is shared with Wix) = `medalsView` in
-  `src/lib/medals.js` + `src/styles/medals.css`: count pills (QB/RB/WR/TE + charcoal TOT), "Tap a card for his stats", player cards from the
+  Rotundo text pills (`posPill`, a touch taller than the old art); K is kicker purple #A55CEC, DST gray #989898. RIVALRY = `src/lib/rivalry-profile.ts`: the member's Rivalry Week rivalry from 440-data `docs/rivalry/rivalries.json` (pairs, names, trophy art in `rivalry/trophies/<key>.svg`, start year, week) + `history/matchups.json` + `scoreboard.json`: trophy in color if he holds it (won the last Rivalry Week game), faded if not, live score during Rivalry Week, his side always on the left, Rivalry Week wins/avg/high, results, all-time head-to-head bar. No rivalry (Cam, Chipper until 2027) = coming soon. BIG DOTS (the widget's MEDALS button, medal icon kept, relabeled by a MutationObserver in `[key].astro` (finds the <text> reading MEDALS; the widget's text has no class); the widget is shared with Wix) = `medalsView` in
+  `src/lib/medals.js` + `src/styles/medals.css`. Redesign (owner, Dec 2026): a white header box with the four position dots big (bouncing when he has won one, faded at 0) over his count + position name, "N BIG DOTS · Tap a card for his stats" (phones: labels read QB / RB / WR / TE, the two lines stacked tight and centered between the header box and the cards); above it the BIG DOTS lettering + an (i) saying what they are (drawer only, medalsView `title`). A tapped card flies to the stats: its drawing shrinks onto his face spot while the rest of the card fades, then the stats rise in (`fly` in medals.js, a fixed clone in a container box so its cqw sizes hold). The stats box is stroked in his position color; All Big Dots is Rotundo; the step arrows have no circles, then one shared Big Dots card each, never grouped by year (`bdCard` with back:false, a "2025 · Rd 1 · Pick 7" chip; card CSS in `src/styles/bd-card.css`, shared with the Dot Pot page; banner snap `src/lib/bd-snap.js`); 4 across iPad/desktop, 2 on phones. A tap opens the full-page stats (no flip). Phones: face + a big dot side by side, name centered under, then the race card back's simple rows (caseRows) instead of the 8 tiles. Older notes: count pills (QB/RB/WR/TE + charcoal TOT), "Tap a card for his stats", player cards from the
   owner's Josh Allen / CMC mock-ups (position banner, small animated dot top right, drawing in its gray box, first name, LAST NAME, year
   between position-color rules; cqw units; 2 across phones, 4 iPad, 5 desktop); a tap takes over the view (class `full`: counts, hint and cards step aside so the
   player shows once; "All Big Dots" back button returns to the same scroll spot, ◀ ▶ "N of M" steps through his others): face, name, meta,
@@ -235,13 +238,22 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   then QUARTERBACK · 2023 SEASON); stat tiles = number in Rotundo over a Madefor caps label, Fantasy 4 + season 8 (`seasonFull`, per-game
   line under). The banner sits flush with the card's left edge (the card's edge is drawn on top by ::after). Card dots are `calm` (still:
   one hello hop when shown, then only when played with); super-dots.js `poke`: tap = hop, quick taps go higher (3rd flips), press and hold
-  = squash then a big flipping hop, mouse over = glance + blink; a tap on a dot never opens the card. Only the big dot moves on its own. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), recolored to the position (`--dc`), each of a member's
-  medals a different character (shuffled per member); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
+  = squash then a big flipping hop, mouse over = glance + blink; a tap on a dot never opens the card. Only the big dot moves on its own. Dots: 440-data `docs/super-dots/` (synced to src/data/live/super-dots/), ONE per position (owner, Dec 2026: dots.json `pos`; qb red,
+  rb blue, wr green, te orange); super-dots.js also pulls faces (hop = surprised, flip = laugh, hold = squint, mouse = cocked brow, and
+  on a mouse nearby dots turn their face toward the pointer, `.gaze`); `src/lib/super-dots.js` liveDots = random hops + tap to hop. Big Dots (was Super Dots / the Wix Medals tab;
   MEDALS in league.js, name 'Big Dots') = the Dot Pot page's 4th tab (`src/components/BigDots.astro`, `#bigdots`): the page title art
   swaps to BIG DOTS (`src/components/icons/big-dots-title.svg`, `#dp[data-tab=bigdots]`), All-time leaderboard (styled like the Dot Pot
-  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner's season cards, All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
-  restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" strip
-  (top season points per position from drafts.json `pts`, as of drafts.updated) with an "All Big Dots" button. /medals/ forwards to
+  board; no $ pill until the league approves the $25, the (i) explains it), then By season (owner, Dec 2026: each year in one thin 3px #e4e4e4 box, no gray panel; the Live race's flip cards, built by the shared `src/lib/bd-card.js` `bdCard()` (the race uses it too), fronts WITHOUT a dot, the back = big dot + stats; the four dots show once, inside the QB/RB/WR/TE switch buttons (`.md-sd`), charcoal thumb; All/position switch, which holds the page still: the section keeps its height ~700ms and the switch stays put on screen (Safari jumped); its pill is placed again by a ResizeObserver since the tab starts hidden;
+  restyle to the drawer card look + one dot character per position when the owner sends them). Live shows a "<year> Big Dots race" box
+  (owner, Dec 2026): a card per position for the leader (top season points from drafts.json `pts`, as of drafts.updated): banner, his
+  Big Dot (calm: one hello hop, then only looks around + blinks), his NFL library drawing ("Not pictured" gray box when there's none),
+  first name in Laro Soft Bold (no SemiBold file yet), last name, points, manager; card edges ALWAYS the position color, front and back, max(3px, 1.65cqw) wide so the stroke grows with the card (owner: desktop looked thin). Banners are a whole-pixel height (CSS round()) and big-dots-race.js moves each onto a screen pixel, so every position's letters sit the same (owner: WR / TE read high).
+  A tap flips it (`.bdr-c.flip`, `src/lib/big-dots-race.js`) to the back: no banner, a big lively dot top center with room to bounce,
+  name + big points in Rotundo, 5 stat rows (numbers in Madefor), a position pill (position color, white Rotundo) at the bottom; it
+  opens "The race" under the cards at his position (QB/RB/WR/TE sliding switch, top 5 = `RACE_N`: stat line, NFL team, manager, points, gap behind). Stats + drawings
+  from 440-data `history/race.json` (pull_race_stats.py, by hand), matched by name; "All Big Dots" button in Rotundo
+  (owner: Rotundo on every button + pill); titled with the BIG DOTS lettering (big-dots-title.svg), then
+  a small Madefor "<year> RACE / Season points as of <date>" block beside it; an (i) after it says what the race is (`.bdr-how`). /medals/ forwards to
   /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
@@ -387,16 +399,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
   scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
-  top, face, name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
-  phones; #categories). Past Champs (#past-champs): year drop-down (no arrows) + Bonus | High Score | By Category switch, rows in
+  top, the happy animated avatar (440-data avatars-won as <img>, avatars-dance if missing; owner, Dec 2026), name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
+  phones; #categories). Champs (#past-champs; was Past Champs): year drop-down (no arrows; opens on THIS season = settled weeks from the ledger, owner Dec 2026) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
   in the league (Patrick, Steve left out). Your Bonuses (#mine, after the races; one gray-bordered card, face + name
-  drop-down inside it; folded by default to one line ("2026: 0 bonuses"), Details opens it; 4 stat boxes in one row on iPad/desktop): the signed-in member (currentMember),
-  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, the
-  season's category badges (won = color + mint ring), high score weeks, best categories, Never won chips. That member's
-  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Past Champs view; year drop-down hidden): a row per category
+  drop-down inside it; always open, no Details fold (owner, Dec 2026); the 4 counts sit beside the name on desktop, under it on iPad/phones): the signed-in member (currentMember),
+  else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, then "Won in <year>": a tile per category / high score won this season (art, week, name,
+  number; nothing when none). No empty badges, best or Never won (owner: dropped). That member's
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Champs view; year drop-down hidden): a row per category
   (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
   The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
@@ -462,7 +474,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   440-data still pays from bonus-categories.json: copy the published amounts there for the new season.
 - Commissioner's inbox (owner, Dec 2026; migration 066; `src/lib/commish-inbox.js`, first tile in Settings > Commissioner, `#inbox`
   opens it; "Inbox" + new count in the avatar menu for the commish only). Laid out like an email app (owner, Dec 2026): one list of drafts + messages, newest first, with an All | Updates | Messages switch; rows = dot, sender, date, subject, status pill, preview. From an 820px card it shows the list on the left and the open item in a reading pane on the right; narrower = list, then the item with a Back button. Claude's notes + the bot key sit behind one button under the list. Unsaved word edits block opening something else ("Save your edits first"). Messages: the footer's mail icon opens
-  `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped) instead of
+  `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped; its global style is `dialog.cc`, a bare `.cc` hit the podcast rows' comment count) instead of
   an email app; he answers from his own email (Reply by email = mailto). Weekly updates: Claude writes the draft Tuesday morning and
   drops it in `update_drafts` with a key (440-data `update_inbox.py`, env secret INBOX_BOT_KEY; the commish makes the key in the inbox,
   only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit words" = designMode in the frame (Save edits
@@ -749,7 +761,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   until it runs + a silent blip + audioSession 'playback' (iPad had no sound), rebuilt after the tab was away. View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
-  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room; iPad portrait edits the tower only. Phones in Edit (owner, Dec 2026): zoomed in on the tower but the room is editable too; the Trophy Room's arrows + dots (shelf-pan.js `panNav`, host = the tray, no swipe) ride just above the pinned tray and ease the view to each wall (`phonePan`, `editVB`); the tap menu (.sk-pop) wraps to a second row instead of running off the screen. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
+  (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room (viewing, not editing: ROOM_CUT 13 units cut off each side, the drawing's dark outer edge showed as a gap, owner Dec 2026); iPad portrait edits the tower only. Phones in Edit (owner, Dec 2026): zoomed in on the tower but the room is editable too; the Trophy Room's arrows + dots (shelf-pan.js `panNav`, host = the tray, no swipe) ride just above the pinned tray and ease the view to each wall (`phonePan`, `editVB`); the tap menu (.sk-pop) wraps to a second row instead of running off the screen. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
   Background spots (kit case.bg: side shelves, upper cabinets, lower cabinet tops; spot `lift` brightens its pieces over the shared .sk-bg dimming (side shelves 1.15, counters 1.32, owner: too dark); `hang: true` spots = the side shelves and lower
   cabinet tops take hanging pieces over their edge (not items with `bgHang: false`), drawn in front of that spot's pieces; a cabinet's bottom compartment lets tall pieces
   rise past the divider; its floor y 430 sits behind the frame's bottom rail) take shelf pieces there, drawn darker (.sk-bg filter)
@@ -1027,8 +1039,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
-  translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, "N to play" /
-  Final, a score that went up flashes mint), DOT POT (position pill, holder's face + name, player, points; ties all shown), BONUS ·
+  translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
+  score (owner: never both teams added together, so at most 9) / Final, a score that went up flashes mint), DOT POT (position pill, holder's face + name, player, points; ties all shown), BONUS ·
   <category> (that week's Weekly Winners icon, bonus-art/week-N-icon.svg) and HIGH SCORE (the high score star) leaders. 440-data scoreboard.json + top-players.json + bonus.json every `TICKER.refreshS`; new data is
   swapped in when the line comes round (animationiteration), never mid-read. The arrow at the right slides it down; a "WK N LIVE" tab
   at the bottom center brings it back (localStorage `tk-min`). While up, html.s4-tk + --tk-h pad the page bottom and lift the chat
@@ -1036,7 +1048,36 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Every page but home (Base.astro; owner: home already shows it all; a page can pass `ticker={false}`), game days only: Thursday 8 PM ET
   until the Tuesday 6:30 AM flip (TICKER.from / .to in league.js; `?tk=1` / `?tk=0` force it for testing). Look follows the page
   (`data-look`): light pages = white bar, charcoal leaders, NEVER mint on white (owner): the tag is a charcoal pill with mint text, section pills + the score flash charcoal (phones: charcoal LIVE + green dot); dark pages (poker,
-  blackjack) = the charcoal bar; Squid Game = dark with pink. Dot Pot position pills in the ticker always have WHITE text, WR + TE included (owner, Dec 2026: never black text on a colored pill). Settings TICKER in league.js (on:false = gone).
+  blackjack) = the charcoal bar; Squid Game = dark with pink. Dot Pot position pills in the ticker always have WHITE text, WR + TE included (owner, Dec 2026: never black text on a colored pill). Their letters are centered on the capitals (baseline to cap top, the Q's tail ignored; owner): plain padding only moves
+  them a whole pixel, so the letters sit in an <i> nudged up by `--tk-capy` (-.4px). Settings TICKER in league.js (on:false = gone).
+- `src/pages/illustrations.astro` — Illustrations (owner, Dec 2026; was the Wix gallery): one box, a row per member (A-Z, name links
+  to the profile), a column per style from 440-data `docs/illustrations/illustrations.json` (synced to src/data/live; styles newest
+  first: 2024 Jersey, 2024 Head, 2020, Doodle, 2017; no drawing = a blank gray spot). Tiles show the 420px thumbs; a tap opens a
+  dialog with the full 1800px JPG, ◀ ▶ / swipe / arrow keys through his styles, and Download (fetched as a blob so it saves even
+  from another address; on touch devices the share sheet, so Save Image goes to Photos; failing that it opens in a new tab).
+  Phones: the name sits over its row. New drawings/styles = 440-data only (README in docs/illustrations/).
+- `src/pages/ryder-cup.astro` + `src/lib/ryder.js` + `src/styles/ryder.css` + `src/data/ryder.js` — The Ryder Cup (owner, Dec 2026; was the
+  Wix scorecard + its Velo "RyderCupState"): Draft Weekend yard games, Team USA vs Team Europe, one scorecard per year. Supabase
+  migration 070: `ryder_years` (setup = teams usa/eur, capUsa/capEur, guests, events [{id, game, format, type golf|race|win, size, n,
+  holes|to}], rules overrides; matches keyed '<event id>.<n>' so changing events never shuffles results), public read + Realtime;
+  writes only via `ryder_set_match` / `ryder_save_setup` (`is_ryder_editor()` = commish or `ryder_editors`; commish adds them in
+  the set-up sheet); `ryder_drop_year` (commish, no results). Page: year switch (editors get + = start next year from the last),
+  layout follows the old Wix page (owner): the scoreboard on its own (flag, team, score each side, VS, ONE white mark mid-bar; first to
+  total/2 + .5), then "The teams" in their own box (two columns, flag + name over each roster, C = captain), then Matches | Players |
+  All time. Halves are drawn in Rotundo's own digits (`fmt` -> `.hf` 1/2; Rotundo has no ½ glyph). Matches = one full-width box per
+  RUN of a game in play order (`gamesOf`: back-to-back events of a game share a box, so Bucket Golf opens with the pairs and closes
+  with singles in its own box), stacked (owner: never columns), a numbered switch steps through its matches (format on the match, a dot = who won), "All N
+  matches" stacks them. Results in team colors (owner override of the palette: USA red / Europe blue pills, the winning side tinted
+  in its color, loser faded). Editors: an Edit pencil on each match opens the match editor (`#rcMatch`, drawMatchEd): tap faces to
+  pick who plays (a full side drops its first pick; faded = already in another match of that game), then score (holes tap-cycle
+  USA > halved > EUR, +/- for races, winner buttons, two-tap Clear). No "Keep score" mode. "Set up teams & games" sheet: 1 Teams
+  (Captain toggle, x, add / fill-in), 2 Games in play order (game + format, Scored by / Players a side chips, steppers, move/remove),
+  rules folded, 3 Scorekeepers (commish). All time: All-time points leaderboard first (rank, sortable, bar in his team's color, tap =
+  by game), then the cup by year, then By game bars that are always full width (USA / halved gray / Europe shares of all matches).
+  Golf = match play, clinched "2 & 1".
+  Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
+  results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
+  Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

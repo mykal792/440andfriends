@@ -13,15 +13,14 @@
 import { DATA_URL } from '../data/pages.js';
 import { MEDALS } from '../data/league.js';
 import { allMembers } from '../data/members.js';
-import { medalList, medalTable, medalsView, cardArt, ribbonArt, plainCard, seasonStats, howLine, esc, POS, POS_NAME, POS_COLOR, POS_INK } from '../lib/medals.js';
+import { medalList, medalTable, medalsView, superDot, esc, POS, POS_NAME, POS_COLOR, POS_INK } from '../lib/medals.js';
+import { bdCard } from '../lib/bd-card.js';
 import { I_MARK } from '../lib/info-mark.js';
 import { avatarSvg } from '../lib/avatars.js';
 import season from '../data/live/season.json';
 import data from '../data/live/medals.json';
-import geo from '../data/live/medal-cards.json';
 import '../styles/medals.css';
 
-const ART = DATA_URL + 'medals/rows/';
 const members = allMembers(season);
 const PROFILE = new Set(members.map((m) => m.key));
 const NAMES = Object.fromEntries(members.map((m) => [m.key, m.name]));
@@ -44,32 +43,14 @@ const SHOW_Y = 3;
 const TABS = ['ALL', ...POS];
 const ARROW = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#c4c4c4"/></svg>';
 
+// a season's card = the Live race's card (bd-card.js): banner, drawing, name, points, manager; no dot on the front
+// (owner, Dec 2026: the dots once each in the position switch, and big on a card's back when it flips)
 function card(m) {
-  const front = cardArt(m, geo, ART) || plainCard(m, nameOf, DATA_URL);
-  const w = m.player.trim().split(/\s+/);
-  return `<li class="md-c" data-pos="${m.pos}" style="--pc:${POS_COLOR[m.pos]};--pi:${POS_INK[m.pos]}">
-  <span class="md-cy">${m.year}</span>
-  <div class="md-card">
-    <div class="md-in">
-      <div class="md-f md-front">${front}
-        <button type="button" class="md-stats" aria-label="${esc(m.player)}'s ${m.year} season">Stats</button>
-      </div>
-      <div class="md-f md-back" aria-hidden="true">
-        <span class="md-bban">${m.year} &middot; ${m.pos}${m.finish || ''}</span>
-        <span class="md-bnm"><small>${esc(w.length > 1 ? w[0] : '')}</small><b>${esc(w.length > 1 ? w.slice(1).join(' ') : w[0])}</b>${m.team ? `<i>${esc(m.team)}</i>` : ''}</span>
-        <span class="md-sh">Fantasy</span>
-        <span class="md-r"><small>Points</small><b>${m.pts != null ? (+m.pts).toFixed(1) : '—'}</b></span>
-        <span class="md-r"><small>Finished</small><b>${m.finish ? m.pos + m.finish : '—'}</b></span>
-        <span class="md-sh">${m.year} stats</span>
-        <span class="md-r"><small>Games</small><b>${m.g ?? '—'}</b></span>
-        ${seasonStats(m).map(([l, v]) => `<span class="md-r"><small>${esc(l)}</small><b>${esc(v)}</b></span>`).join('')}
-        <span class="md-how">${esc(howLine(m, nameOf))}</span>
-        <span class="md-bmg"><small>Manager</small><b>${esc(nameOf(m.who))}</b></span>
-        <button type="button" class="md-stats md-back-b" tabindex="-1">Back</button>
-      </div>
-    </div>
-  </div>
-</li>`;
+  const mgr = nameOf(m.who);
+  return `<li class="md-c" data-pos="${m.pos}" style="--pc:${POS_COLOR[m.pos]}"><span class="md-cy">${m.year}</span>`
+    + bdCard(m, { art: DATA_URL + 'nfl-players/', year: m.year, mgr, mgrFace: avatarSvg(m.who, 'avatars', { className: 'bdr-av' }) || '',
+      label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}, ${(+m.pts).toFixed(1)} points. Show his stats` })
+    + '</li>';
 }
 ---
 
@@ -122,16 +103,16 @@ function card(m) {
     </section>
 
     <section class="md-seasons" data-pos="ALL" aria-labelledby="md-cards-h">
-      <div class="md-ch"><h2 class="md-h2" id="md-cards-h">By season</h2></div>
+      <div class="md-ch"><h2 class="md-h2" id="md-cards-h">By season</h2><p class="md-ctip">Tap a card for his stats</p></div>
       <div class="md-seg" role="tablist" aria-label="Position">
         <i class="md-thumb" aria-hidden="true"></i>
-        {TABS.map((p, i) => <button type="button" role="tab" data-pos={p} style={`--pc:${POS_COLOR[p] || '#333'};--pi:${POS_INK[p] || '#fff'}`} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}><span class="full">{p === 'ALL' ? 'All' : POS_NAME[p]}</span><span class="abbr">{p === 'ALL' ? 'All' : p}</span></button>)}
+        {TABS.map((p, i) => <button type="button" role="tab" data-pos={p} style={`--pc:${POS_COLOR[p] || '#333'};--pi:${POS_INK[p] || '#fff'}`} aria-selected={i === 0 ? 'true' : 'false'} class:list={{ on: i === 0 }}>{p !== 'ALL' && <span class="md-sd" aria-hidden="true" set:html={superDot({ year: 0, pos: p, player: 'switch ' + p }, 'sdot calm')} />}<span class="full">{p === 'ALL' ? 'All' : POS_NAME[p]}</span><span class="abbr">{p === 'ALL' ? 'All' : p}</span></button>)}
       </div>
       <div class="md-years">
         {YEARS.map((y, i) => (
           <div class="md-year" data-old={i >= SHOW_Y ? '1' : undefined}>
-            <h3 class="md-yh"><Fragment set:html={ribbonArt(y, geo, ART) || `<span class="md-ribp">${y}</span>`} /></h3>
-            <ol class="md-grid"><Fragment set:html={LIST.filter((m) => m.year === y).map(card).join('')} /></ol>
+            <h3 class="md-yh">{y}</h3>
+            <ol class="md-grid bdr-cards"><Fragment set:html={LIST.filter((m) => m.year === y).map(card).join('')} /></ol>
           </div>
         ))}
       </div>
@@ -187,17 +168,15 @@ function card(m) {
       board.querySelectorAll('.sd-head button').forEach((x) => { x.classList.toggle('on', x === h); x.toggleAttribute('data-up', dir === 1); });
     });
   }
-  // cards: STATS flips to the season, BACK flips back
-  document.querySelectorAll<HTMLElement>('.md-card').forEach((c) => c.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('.md-stats')) return;
+  // cards (the Live race's): a tap flips one to his season and back; a tap on the dot is the dot's (super-dots.js)
+  document.querySelector('.md-seasons')?.addEventListener('click', (e) => {
+    const c = (e.target as Element).closest('.bdr-c') as HTMLElement | null;
+    if (!c) return;
     const on = !c.classList.contains('flip');
     c.classList.toggle('flip', on);
-    c.querySelector('.md-front')!.setAttribute('aria-hidden', String(on));
-    c.querySelector('.md-back')!.setAttribute('aria-hidden', String(!on));
-    const fb = c.querySelector('.md-front .md-stats') as HTMLElement, bb = c.querySelector('.md-back-b') as HTMLElement;
-    fb.tabIndex = on ? -1 : 0; bb.tabIndex = on ? 0 : -1;
-    if ((e as MouseEvent).detail === 0) (on ? bb : fb).focus({ preventScroll: true });   // keyboard only: a tap shows no focus ring
-  }));
+    c.setAttribute('aria-pressed', String(on));
+    c.querySelector('.bdr-b')?.setAttribute('aria-hidden', String(!on));
+  });
   // position switch (the pill slides and takes the position's color) + Show all
   const box = document.querySelector<HTMLElement>('.md-seasons');
   if (box) {
@@ -206,8 +185,7 @@ function card(m) {
     const more = box.querySelector<HTMLButtonElement>('.md-more');
     const place = (b: HTMLButtonElement, slide: boolean) => {
       if (!slide) thumb.style.transition = 'none';
-      thumb.style.background = getComputedStyle(b).getPropertyValue('--pc');
-      thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+            thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft - 4}px)`;
       if (!slide) { void thumb.offsetWidth; thumb.style.transition = ''; }
     };
     let hold = 0;

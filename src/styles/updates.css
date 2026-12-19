@@ -912,3 +912,10 @@ html.upd-lock{overflow:hidden}
 }
 /* nine reactions: keep the whole picker on screen on phones */
 @media (max-width:600px){.rx-pick button,.rx.sm .rx-pick button{width:34px;height:34px}.rx-pick svg,.rx.sm .rx-pick svg{width:25px;height:25px}}
+
+/* desktop (owner, Dec 2026): an open post uses the whole page column, not the 820px one,
+   so a weekly update isn't a thin strip down the middle. The update's own wide layout is
+   laid on inside its frame by app.js (DESK_CSS). */
+@media (hover:hover) and (min-width:1101px){
+  .post,.doc{max-width:none}
+}

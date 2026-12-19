@@ -50,11 +50,11 @@ function init(root) {
     if (sb?.matchups?.length) {
       const now = {};
       const side = (t, lead) => { const s = +t.score || 0, up = last[t.face] != null && s > last[t.face]; now[t.face] = s;
-        return `<span class="s4tk-tm${lead ? ' lead' : ''}">${face(t.face)}<b>${esc(cap(t.name))}</b><em class="${up ? 'up' : ''}">${pts(s)}</em></span>`; };
+        return `<span class="s4tk-tm${lead ? ' lead' : ''}">${face(t.face)}<b>${esc(cap(t.name))}</b><em class="${up ? 'up' : ''}">${pts(s)}</em>${!final && t.left > 0 ? `<small>${t.left} to play</small>` : ''}</span>`; };
       const games = sb.matchups.map((m) => {
-        const a = m.home, b = m.away, left = (a.left || 0) + (b.left || 0);
-        const note = final || left === 0 ? 'Final' : `${left} to play`;
-        return `<span class="s4tk-it s4tk-g">${side(a, a.score > b.score)}<span class="s4tk-v"></span>${side(b, b.score > a.score)}<small>${note}</small></span>`;
+        // each team's own starters still to play (at most 9), not the two added together
+        const a = m.home, b = m.away, done = final || !((a.left || 0) + (b.left || 0));
+        return `<span class="s4tk-it s4tk-g">${side(a, a.score > b.score)}<span class="s4tk-v"></span>${side(b, b.score > a.score)}${done ? '<small>Final</small>' : ''}</span>`;
       });
       last = now;
       parts.push(sec('Scores') + games.join(''));
@@ -66,7 +66,7 @@ function init(root) {
         const list = tp.players.filter((p) => p.position === q && p.points > 0).sort((a, b) => b.points - a.points);
         if (!list.length) return '';
         const top = list.filter((p) => p.points === list[0].points);
-        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}">${q}</span>${top.map((p) =>
+        return `<span class="s4tk-it s4tk-d"><span class="s4tk-pos" style="background:${POS_COLOR[q] || '#989898'}"><i>${q}</i></span>${top.map((p) =>
           `<span class="s4tk-tm lead">${face(p.manager)}<b>${esc(cap(p.manager))}</b></span><span class="s4tk-pl">${esc(p.name)}</span>`).join('<span class="s4tk-and">&amp;</span>')}<em>${pts(list[0].points)}</em></span>`;
       }).filter(Boolean);
       if (dots.length) parts.push(sec('Dot Pot') + dots.join(''));

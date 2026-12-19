@@ -5,6 +5,9 @@
 // each card sits in its panel, so a card is cropped straight out of the panel (no copies of the art).
 // Everything here returns plain HTML strings, so it runs in Astro and in the browser alike.
 import { MEDALS } from '../data/league.js';
+import { bdCard, caseRows } from './bd-card.js';
+import { I_MARK } from './info-mark.js';
+import BD_TITLE from '../components/icons/big-dots-title.svg?raw';
 
 export const POS = MEDALS.positions;
 export const POS_NAME = { QB: 'Quarterback', RB: 'Running Back', WR: 'Wide Receiver', TE: 'Tight End', K: 'Kicker', DEF: 'Defense' };
@@ -45,20 +48,20 @@ export function medalTable(list, only) {
 export const medalImg = (pos, base, cls = 'md-medal') => `<img class="${cls}" src="${base}medals/medal-${esc(pos)}.svg" alt="${esc(POS_NAME[pos] || pos)} medal" width="52" height="97" loading="lazy">`;
 // a medal square: the owner's own (440-data medals/tiles/<year>-<POS>.svg, m.tile) or, where he hasn't drawn
 // one yet, medalTile() below in the same look
-// ---- Super Dots: the owner's animated dots (440-data docs/super-dots/, synced to src/data/live/super-dots/).
-// Each medal wears one: picked from all of them by year + position + player (so it's always the same one, and
-// the same position isn't always the same face), painted in the position's color (--dc). Every copy gets its own
-// ids and its own clock; liveDots() in src/lib/super-dots.js makes them hop at random and on a tap.
+// ---- Big Dots: the owner's animated dots (440-data docs/super-dots/, synced to src/data/live/super-dots/).
+// ONE dot per position (owner, Dec 2026): dots.json says which drawing is QB / RB / WR / TE, painted in the
+// position's color (--dc). Every copy gets its own ids and its own clock; liveDots() in src/lib/super-dots.js
+// makes them hop at random and on a tap. A position with no drawing gets none (the spot stays empty).
 const SD_SVG = import.meta.glob('../data/live/super-dots/*.svg', { query: '?raw', import: 'default', eager: true });
 const SD_LIST = Object.values(import.meta.glob('../data/live/super-dots/dots.json', { import: 'default', eager: true }))[0] || [];
 const sdSvg = (n) => SD_SVG[`../data/live/super-dots/${n}.svg`];
 const hash = (t) => [...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 let sdN = 0;
 export function superDot(m, cls = 'sdot') {
-  const opts = SD_LIST.filter((d) => sdSvg(d.name));
-  if (!opts.length) return '';
-  const h = hash(`${m.year}${m.pos}${m.player}`), d = opts.find((o) => o.name === m.dot) || opts[h % opts.length], id = `sd-${d.name}`, k = `${id}-${sdN++}`;
-  const shift = (h % 900) / 100;   // 0-9 s into its own loops
+  const d = SD_LIST.find((o) => o.pos === m.pos && sdSvg(o.name));
+  if (!d) return '';
+  const h = hash(`${m.year}${m.pos}${m.player}`), id = `sd-${d.name}`, k = `${id}-${sdN++}`;
+  const shift = (h % 900) / 100;   // 0-9 s into its own loops, so two copies never move in step
   return sdSvg(d.name).split(id).join(k)
     .replace(/(animation:[^;}]*? )-([\d.]+)s/g, (x, a, v) => `${a}-${(+v + shift).toFixed(2)}s`)
     .replace('<svg ', `<svg class="${cls}" style="--dc:${POS_COLOR[m.pos] || '#989898'}" `);
@@ -157,15 +160,23 @@ const playerCard = (m, base) => {
     + `${playerFace(m, base, 'mdc-face')}<span class="mdc-fn">${esc(first)}</span><span class="mdc-ln" style="--n:${Math.max(6, last.length)}">${esc(last)}</span>`
     + `<span class="mdc-yr">${m.year}</span></span>`;
 };
-export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '' } = {}) {
-  // one member's medals each get a different character (shuffled per member; repeats only past 12)
-  const order = SD_LIST.filter((d) => sdSvg(d.name)).map((d) => d.name).sort((a, b) => hash(who + a) - hash(who + b));
-  const mine = medalList(data).filter((m) => m.who === who).map((m, i) => ({ ...m, dot: order.length ? order[i % order.length] : '' }));
+export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '').toUpperCase(), nice = '', title = false } = {}) {
+  const mine = medalList(data).filter((m) => m.who === who);
   if (!mine.length) return `<div class="mdv mdv-none"><p>${esc(nice || 'He')} hasn't won a ${MEDALS.one || 'medal'} yet.</p></div>`;
   const by = Object.fromEntries(POS.map((p) => [p, mine.filter((m) => m.pos === p).length]));
-  // the counts: one pill per position + TOT in charcoal, and a line saying the cards open
-  const sum = `<div class="mdv-sum">${POS.map((p) => `<span class="mdv-pc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><i>${p}</i><b>${by[p]}</b></span>`).join('')}<span class="mdv-pc tot" style="--pc:#333"><i>TOT</i><b>${mine.length}</b></span></div><p class="mdv-hint">Tap a card for his stats</p>`;
-  const tiles = `<ol class="mdv-cards">${mine.map((m, i) => `<li><button type="button" class="mdv-t" data-i="${i}" aria-expanded="false" aria-label="${m.year} ${esc(POS_NAME[m.pos])}: ${esc(m.player)}">${playerCard(m, base)}</button></li>`).join('')}</ol>`;
+  // the header (owner, Dec 2026): each position's Big Dot, big and bouncing, with how many of them he's won
+  // the drawer's title (owner, Dec 2026): the BIG DOTS lettering + an (i) saying what they are
+  const one = MEDALS.one || 'Big Dot';
+  const head = title ? `<div class="mdv-title"><span class="mdv-tart" role="img" aria-label="${esc(MEDALS.name || 'Big Dots')}">${BD_TITLE}</span>`
+    + `<button class="md-ib mdv-ib" type="button" aria-expanded="false" aria-label="What are ${esc(MEDALS.name || 'Big Dots')}?">${I_MARK}</button></div>`
+    + `<div class="md-tip mdv-tip" hidden><p>Each season the top-scoring <b>QB</b>, <b>RB</b>, <b>WR</b> and <b>TE</b> in the league (league points over the fantasy weeks, never week 18) earns a ${esc(one)}.</p>`
+    + `<p>It goes to the team that drafted him. When a team picked him up and had him most of the season, the commish can give it to that team.</p></div>` : '';
+  const sum = head + `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i><span class="mdv-ln">${esc(POS_NAME[p] || p)}</span><span class="mdv-sn">${p}</span></i></div>`).join('')}</div>`
+    + `<p class="mdv-hint"><b>${mine.length} Big Dot${mine.length === 1 ? '' : 's'}</b><span>Tap a card for his stats</span></p>`;
+  // then one Big Dots card each (bd-card.js; owner, Dec 2026: not grouped by year, the year rides in the chip);
+  // a tap opens his full season below (no flip here)
+  const chip = (m) => `${m.year} · ` + (m.how === 'draft' && m.round ? `Rd ${m.round} · Pick ${m.pick}` : m.how === 'commish' ? "Commish's call" : 'Not drafted');
+  const tiles = `<ol class="bdr-cards mdv-grid">${mine.map((m, i) => `<li style="--pc:${POS_COLOR[m.pos]}">${bdCard(m, { art: base + 'nfl-players/', year: m.year, mgr: chip(m), back: false, attrs: `data-i="${i}" aria-expanded="false"`, label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}. Show his season` })}</li>`).join('')}</ol>`;
   const arrow = (d) => `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${d > 0 ? 'M2 1.6Q2 .4 3 1l5.4 4.2q.8.8 0 1.6L3 11Q2 11.6 2 10.4Z' : 'M8 1.6Q8 .4 7 1L1.6 5.2q-.8.8 0 1.6L7 11q1 .6 1-.6Z'}" fill="currentColor"/></svg>`;
   const detail = mine.map((m, i) => {
     const box = ([l, v, u]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small>${u ? `<em>${esc(u)}</em>` : ''}</span>`;
@@ -187,7 +198,8 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       </div>
       <div class="mdv-stats">
         <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fan.map(box).join('')}</div></div>
-        <div class="mdv-g"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
+        <div class="mdv-g mdv-full"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
+        ${caseRows(m).length ? `<div class="mdv-g mdv-lite"><p class="mdv-sh">${m.year} season</p><div class="mdv-rows">${caseRows(m).map(([l, v]) => `<span><i>${esc(l)}</i><b>${esc(v)}</b></span>`).join('')}</div></div>` : ''}
       </div>
     </section>`;
   }).join('');
@@ -196,6 +208,36 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
 // tap a card: his season takes over the view (the cards, counts and hint step aside, so he isn't shown twice);
 // Back returns to the cards where you were; the arrows step through the member's other Big Dots in place.
 const scroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; };
+// the tapped card flies to where his face sits in the stats, shrinking as it goes, then the face takes over
+// and the stats rise in under it (owner, Dec 2026: a smoother way in than a cut)
+function fly(card, r0, a0, d) {
+  const face = d && d.querySelector('.mdv-face'), art = card.querySelector('.bdr-art');
+  if (!face || !art || !card.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!a0 || !a0.width) return;
+  d.classList.add('mdv-fly');
+  requestAnimationFrame(() => {
+    const r1 = face.getBoundingClientRect();
+    const k = r1.width / a0.width;
+    // the clone sits in a box the card's width that is its own size container, so its cqw sizes match the card's
+    const ghost = document.createElement('div');
+    ghost.className = 'mdv-ghost'; ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = `position:fixed;left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px;margin:0;z-index:2147483000;pointer-events:none;transform-origin:0 0;container-type:inline-size;--pc:${getComputedStyle(card).getPropertyValue('--pc')}`;
+    const c = card.cloneNode(true); c.removeAttribute('data-i'); ghost.appendChild(c);
+    document.body.appendChild(ghost);
+    // the card's drawing lands on the face; everything else on the card fades as it goes
+    const dx = r1.left - r0.left - (a0.left - r0.left) * k, dy = r1.top - r0.top - (a0.top - r0.top) * k;
+    const T = 560, ease = 'cubic-bezier(.3,.7,.2,1)';
+    const g = ghost.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], { duration: T, easing: ease, fill: 'forwards' });
+    c.querySelectorAll('*').forEach((el) => {
+      if (el === art || art.contains(el) || el.querySelector('.bdr-art') || el.closest('.bdr-art')) return;
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T * .45, easing: 'ease-out', fill: 'forwards' });
+    });
+    ghost.classList.add('go');
+    face.animate([{ opacity: 0 }, { opacity: 0, offset: .82 }, { opacity: 1 }], { duration: T + 80 });
+    const done = () => { ghost.remove(); d.classList.remove('mdv-fly'); };
+    g.onfinish = () => setTimeout(done, 60); g.oncancel = done;
+  });
+}
 export function wireMedals(root) {
   if (!root || root.dataset.mdv) return;
   root.dataset.mdv = '1';
@@ -204,13 +246,21 @@ export function wireMedals(root) {
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
   };
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('.mdv-t, .mdv-back, .mdv-go');
+    const ib = e.target.closest('.mdv-ib');
+    if (ib && root.contains(ib)) {
+      const tip = ib.closest('.mdv').querySelector('.mdv-tip'), open = ib.getAttribute('aria-expanded') !== 'true';
+      ib.setAttribute('aria-expanded', String(open)); if (tip) tip.hidden = !open;
+      return;
+    }
+    const t = e.target.closest('.mdv .bdr-c[data-i], .mdv-back, .mdv-go');
     if (!t || !root.contains(t)) return;
     const v = t.closest('.mdv'), sc = scroller(v);
-    if (t.matches('.mdv-t')) {
+    if (t.matches('.bdr-c')) {
       v.dataset.y = String(sc.scrollTop); v.dataset.from = t.dataset.i;
+      const r0 = t.getBoundingClientRect(), a0 = t.querySelector('.bdr-art')?.getBoundingClientRect();
       show(v, t.dataset.i);
       v.scrollIntoView({ block: 'start' });
+      fly(t, r0, a0, v.querySelector('.mdv-d:not([hidden])'));
       v.querySelector('.mdv-d:not([hidden]) .mdv-back')?.focus({ preventScroll: true });
     } else if (t.matches('.mdv-go')) {
       show(v, t.dataset.go);
@@ -218,7 +268,7 @@ export function wireMedals(root) {
     } else {
       show(v, null);
       sc.scrollTop = +(v.dataset.y || 0);
-      v.querySelector(`.mdv-t[data-i="${v.dataset.from || 0}"]`)?.focus({ preventScroll: true });
+      v.querySelector(`.bdr-c[data-i="${v.dataset.from || 0}"]`)?.focus({ preventScroll: true });
     }
   });
 }
