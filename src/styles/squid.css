@@ -34,15 +34,6 @@ html[data-theme=squid] .s4-pill[href$="/squid-game/"]{box-shadow:inset 0 0 0 3px
 @media (hover:hover){ html[data-theme=squid] .s4-pill:hover{background:var(--sq-pink);color:#fff} }
 html[data-theme=squid] .s4-pills-dash{opacity:.22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E")}
 
-/* the menu panel drops in dark too: white tiles on board gray, a pink edge on hover/press */
-html[data-theme=squid] .s4-drop{background:var(--sq-board);box-shadow:0 12px 24px #0008}
-html[data-theme=squid] .s4-tile{color:#fff}
-html[data-theme=squid] .s4-tile .s4-box{box-shadow:inset 0 0 0 0 var(--sq-pink),6px 6px 16px #0006}
-@media (hover:hover){ html[data-theme=squid] .s4-tile:hover .s4-box{box-shadow:inset 0 0 0 6px var(--sq-pink),6px 6px 16px #0006} }
-html[data-theme=squid] .s4-tile.s4-down .s4-box{box-shadow:inset 0 0 0 var(--press,6px) var(--sq-pink),6px 6px 16px #0006}
-html[data-theme=squid] .s4-tile .s4-tn{box-shadow:0 0 0 3px var(--sq-board)}
-html[data-theme=squid] .s4-handle::after{background:#6D6E71}
-html[data-theme=squid] .s4-handle:hover::after{background:var(--sq-pink)}
 /* 440 Radio button in the header */
 html[data-theme=squid] .s4-hdr .s4-radio{background:#262626;color:#fff}
 html[data-theme=squid] .s4-hdr .s4-radio.s4-r-pl{background:#fff;color:#191919}
