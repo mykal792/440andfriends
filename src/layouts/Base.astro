@@ -4,6 +4,7 @@ import Pills from '../components/Pills.astro';
 import Footer from '../components/Footer.astro';
 import Chat from '../components/Chat.astro';
 import LiveTicker from '../components/LiveTicker.astro';
+import Tour from '../components/Tour.astro';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 import { PODCAST } from '../data/league.js';
@@ -145,6 +146,7 @@ const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
   <Footer />
   {ticker && <LiveTicker/>}
   <Chat />
+  <Tour />
   <script>import '../lib/even-rows.js'; import '../lib/profile-pop.js'; import '../lib/song-player.js'; import '../lib/track.js';</script>
 </body>
 </html>

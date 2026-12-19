@@ -37,6 +37,11 @@ import '../styles/profiles-grid.css';
           if (st.textContent === 'PRESEASON' && n > 1) st.textContent = 'PREGAME'; };
         if (st) { fix(); new MutationObserver(fix).observe(st, { childList: true, characterData: true, subtree: true }); } }
     </script>
+    <script is:inline define:vars={{ bonusPage: import.meta.env.BASE_URL.replace(/\/$/, '') + '/bonus/' }}>
+      // a "Full Bonus" button on the Bonus Board bar (like Full Standings), opening the Bonus page (owner, Dec 2026)
+      { const bar = document.querySelector('[data-widget="scoreboard"] #rbRaces')?.previousElementSibling;
+        if (bar) bar.insertAdjacentHTML('beforeend', `<a class="s4-fullbtn" href="${bonusPage}">Full Bonus<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg></a>`); }
+    </script>
     <AskGods />
     <div class="s4n" id="s4n" role="region" aria-label="Notices"><PokerBanner /><WhatsNew /></div>
     <script is:inline>
@@ -51,6 +56,9 @@ import '../styles/profiles-grid.css';
     <script is:inline define:vars={{ dotPage: import.meta.env.BASE_URL.replace(/\/$/, '') + '/dot-pot/' }}>
       // the widget's "See the Dot Pot leaderboard" link (Wix page) leads to the Dot Pot page here
       { const a = document.getElementById('dpSeeBoard'); if (a) { a.href = dotPage; a.removeAttribute('target'); } }
+      // and a "Full Dot Pot" button on the week row, like Full Standings (owner, Dec 2026)
+      { const nav = document.querySelector('[data-widget="dot-pot"] .dp__nav');
+        if (nav) nav.insertAdjacentHTML('beforeend', `<a class="s4-fullbtn" href="${dotPage}">Full Dot Pot<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg></a>`); }
     </script>
     <Widget file="site-squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />
     <script>
@@ -156,6 +164,20 @@ html [data-widget=scoreboard] .rb__titlewrap{margin-top:-34px!important}
 html [data-widget=scoreboard] .rb__titlewrap + .ag{margin-top:34px;margin-bottom:22px}
 @media (max-width:600px){ html [data-widget=scoreboard] .rb__titlewrap + .ag{margin-top:14px} }
 html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
+/* "Full Bonus" (Bonus Board bar) and "Full Dot Pot" (week row): the home box's way into its page, like Full Standings */
+.s4-fullbtn{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:7px;height:32px;padding:1px 13px 0 14.5px;
+  border-radius:999px;background:#fff;color:#333333;text-decoration:none;white-space:nowrap;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;transition:background .15s}
+.s4-fullbtn svg{width:6px;height:10px;flex:none;margin-top:-1px}
+[data-widget=dot-pot] .dp__nav{position:relative}
+[data-widget=dot-pot] .s4-fullbtn{right:0;background:#e4e4e4}
+@media (hover:hover){.s4-fullbtn:hover,[data-widget=dot-pot] .s4-fullbtn:hover{background:#8aebc1}}
+.s4-fullbtn:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+@media (max-width:600px){
+  /* phones: a small round button with just the arrow (like Full Standings' round icon) */
+  .s4-fullbtn{right:10px;width:22px;height:22px;padding:0 0 0 1.5px;justify-content:center;font-size:0;gap:0}
+  .s4-fullbtn svg{width:5px;height:8px;margin:0}
+  [data-widget=dot-pot] .s4-fullbtn{right:0}
+}
 /* waiver wire: same space below it as above it */
 [data-widget=draftkings] .tickbar{margin-bottom:25px!important}
 /* Phones: a 290px column scaled up to the screen width (see script above).

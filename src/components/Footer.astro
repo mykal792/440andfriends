@@ -25,7 +25,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <a class="s4-yahoo" href={LINKS.yahooLeague} aria-label="Our league on Yahoo Fantasy" set:html={yahoo} />
       </div>
     </div>
-    <p class="s4-credit">Fantasy data provided by <a href={LINKS.yahoo}>Yahoo Fantasy</a></p>
+    <div class="s4-fbot"><button type="button" class="s4-ftour" data-tour>Take the tour</button><p class="s4-credit">Fantasy data provided by <a href={LINKS.yahoo}>Yahoo Fantasy</a></p></div>
   </div>
 </footer>
 <ContactCommish />
@@ -45,7 +45,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .s4-foot .s4-icons a:hover svg{fill:var(--mint)}
 .s4-foot .s4-yahoo{display:block;width:96px}
 .s4-foot .s4-yahoo svg{width:100%;height:auto;fill:#fff;display:block}
-.s4-foot .s4-credit{font-size:12px;text-align:right;margin:8px 0 0;opacity:.9}
+.s4-foot .s4-credit{font-size:12px;text-align:right;margin:0;opacity:.9}
+/* the welcome tour, again (src/lib/tour.js) */
+.s4-foot .s4-fbot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.s4-foot .s4-ftour{border:0;background:none;padding:0;color:#fff;font:400 12px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:color .2s}
+@media (hover:hover){.s4-foot .s4-ftour:hover{color:var(--mint)}}
 .s4-foot .s4-credit a{text-decoration:underline}
 /* tablets: links on one row, icons on the row below */
 @media (min-width:701px) and (max-width:960px){
@@ -56,5 +60,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .s4-foot .s4-cols{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
   .s4-foot .s4-side{grid-column:1/-1;justify-items:start;margin-top:8px}
   .s4-foot .s4-credit{text-align:left}
+  .s4-foot .s4-fbot{flex-direction:column-reverse;align-items:flex-start;gap:16px;margin-top:20px}
 }
 </style>

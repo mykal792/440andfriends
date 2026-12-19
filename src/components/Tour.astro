@@ -1,0 +1,49 @@
+---
+// The welcome card + spotlight tour (src/lib/tour.js). In Base.astro, so every page can carry it on.
+---
+<script>import '../lib/tour.js';</script>
+<style is:global>
+/* the page dims everywhere but the hole; the hole's own shadow is the dimming */
+.s4t{position:fixed;inset:0;z-index:2147483100;pointer-events:none;opacity:0;transition:opacity .25s;
+  --tf:'Madefor 440','Madefor',ui-sans-serif,system-ui,sans-serif}
+.s4t.on{opacity:1;pointer-events:auto}
+.s4t-catch{position:absolute;inset:0}
+.s4t-hole{position:fixed;left:50%;top:50%;width:0;height:0;border-radius:18px;pointer-events:none;
+  box-shadow:0 0 0 3px #8aebc1,0 0 0 200vmax rgba(25,25,25,.62);
+  transition:left .35s cubic-bezier(.3,1,.4,1),top .35s cubic-bezier(.3,1,.4,1),width .35s cubic-bezier(.3,1,.4,1),height .35s cubic-bezier(.3,1,.4,1),opacity .2s}
+.s4t.nohole .s4t-hole{width:0!important;height:0!important;left:50%!important;top:50%!important;box-shadow:0 0 0 200vmax rgba(25,25,25,.62)}
+.s4t-ring{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #8aebc1;pointer-events:none;transition:opacity .2s;animation:s4tPulse 1.6s ease-in-out infinite}
+@keyframes s4tPulse{50%{box-shadow:0 0 0 5px #8aebc1}}
+/* the bubble */
+.s4t-bub{position:fixed;left:0;top:0;box-sizing:border-box;padding:20px 20px 16px;background:#fff;border-radius:22px;color:#333333;
+  box-shadow:0 14px 40px rgba(0,0,0,.28);font-family:var(--tf);transition:transform .35s cubic-bezier(.3,1,.4,1),opacity .2s}
+.s4t.busy .s4t-bub{opacity:0}
+.s4t-bub[data-arrow]::before{content:'';position:absolute;left:calc(var(--ax) - 9px);width:18px;height:18px;background:#fff;border-radius:3px;transform:rotate(45deg);display:none}
+.s4t-bub[data-arrow=up]::before{display:block;top:-7px}
+.s4t-bub[data-arrow=down]::before{display:block;bottom:-7px}
+.s4t-x{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;padding:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer}
+.s4t-x svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none}
+.s4t-x:focus-visible,.s4t-b:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.s4t-h{margin:2px 40px 8px 0;font:400 20px/1.15 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.s4t-p{margin:0 0 10px;font-size:15px;line-height:1.45}
+.s4t-ft{display:flex;align-items:center;gap:8px;margin-top:14px}
+.s4t-n{flex:1;font-size:12px;color:#8a8a87;letter-spacing:.02em}
+.s4t-b{height:40px;padding:1px 19.5px 0 20px;border:0;border-radius:999px;background:#333333;color:#8aebc1;cursor:pointer;
+  font:400 14px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;transition:background .15s,color .15s}
+.s4t-b.ghost{background:#e4e4e4;color:#333333}
+@media (hover:hover){.s4t-b:hover,.s4t-b.ghost:hover{background:#8aebc1;color:#333333}}
+/* the welcome card */
+.s4t-bub.wel{text-align:center;padding:26px 24px 20px}
+.s4t-bub.wel .s4t-h{margin:8px 10px 12px;font-size:28px}
+.s4t-bub.wel .s4t-h small{display:block;margin-bottom:5px;font-size:14px;letter-spacing:.06em;color:#8a8a87}
+.s4t-flag{width:96px;margin:0 auto}
+.s4t-flag svg{display:block;width:100%;height:auto}
+.s4t-ft.col{flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
+.s4t-ft.col .s4t-b{height:46px;font-size:15px}
+@media (max-width:767px){
+  .s4t-bub{padding:18px 16px 14px;border-radius:20px}
+  .s4t-h{font-size:18px}
+  .s4t-p{font-size:14.5px}
+}
+@media (prefers-reduced-motion:reduce){.s4t-hole,.s4t-bub{transition:none}.s4t-ring{animation:none}}
+</style>
