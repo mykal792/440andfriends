@@ -15,6 +15,9 @@ const signedIn = () => !!$('#s4-hdr')?.classList.contains('s4-in');
 const shown = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden'; };
 const menu = (open) => { const h = $('#s4-hdr'); if (!h || h.classList.contains('s4-open') === open) return; $('#menuBtn')?.click(); };
 const tile = (slug) => `.s4-drop .s4-tile[data-slug="${slug}"] .s4-box`;
+// Draft Weekend: a section's title row and what's right under it (the cards themselves run long)
+const dwHead = (re) => { const h = [...document.querySelectorAll('#dwView .dw-h, #dwView .dw-sh')].find((e) => re.test(e.textContent)); return h ? [h, h.nextElementSibling].filter(Boolean) : []; };
+const dwTab = (t) => () => document.querySelector(`#dwTabs button[data-t="${t}"]:not(.on)`)?.click();
 
 const STEPS = [
   { page: '/', el: '#s4Login', auth: 'out', when: () => !signedIn(), title: 'Start here: log in',
@@ -47,6 +50,20 @@ const STEPS = [
     text: 'New game. Each week pick one player to score a touchdown on Sunday. Once a guy is taken, he\'s gone. 50¢ a pick, and the leaderboard ranks hit rate and how you did against the odds.' },
   { page: '/poker/', el: ['.pk-tt', '.pk-sub'], title: 'The Card Table',
     text: 'Live poker with the league (Hold\'em, Omaha, 5-Card Draw) plus blackjack, with voice chat at the table. No one around? Practice against the computer any time.' },
+  { page: '/draft/', el: '.dsw', pad: 8, title: 'The Draft, two ways',
+    text: 'History is every draft since 2013: every pick graded, the best and worst picks, and each guy\'s draft profile. Draft Weekend is our in-person draft trip. Flip between them here.' },
+  { page: '/draft/weekend/', el: ['.dw-top', '.dw-out'], auth: 'out', title: 'Draft Weekend',
+    text: 'Log in and this page runs the whole trip: the countdown, the draft order and your dues, who\'s coming, what everyone\'s bringing, the schedule and the money. You can even post an Airbnb for next year\'s house and vote on it.' },
+  { page: '/draft/weekend/', el: '#dwTabs', auth: 'in', before: dwTab('draft'), pad: 8, title: 'Draft Weekend, all in one place',
+    text: 'The Draft has the countdown, the draft order and your dues. The Weekend has the house, who\'s coming, who\'s bringing what and the schedule. Money is the cost split and who\'s paid.' },
+  { page: '/draft/weekend/', el: '.dw-you2', auth: 'in', before: dwTab('draft'), title: 'Your quick look',
+    text: 'Tell everyone you\'re in, see what you\'re bringing and what you owe. Each button jumps right to that spot.' },
+  { page: '/draft/weekend/', el: () => dwHead(/Houses to consider/), auth: 'in', before: dwTab('weekend'), title: 'Houses to consider',
+    text: 'Found a place for next year? Post the Airbnb or Vrbo link here instead of the group chat. Everyone gets one vote, and each house has its own comments.' },
+  { page: '/draft/weekend/', el: () => dwHead(/Each guy/), auth: 'in', before: dwTab('weekend'), title: 'Your list',
+    text: 'Take something from Up for grabs and it lands on your list. Add your own "I\'m bringing" lines too, so nobody shows up with the same thing.' },
+  { page: '/draft/weekend/', el: () => dwHead(/^\s*Schedule/), auth: 'in', before: dwTab('weekend'), title: 'The schedule',
+    text: 'Every day of the trip, hour by hour: when doors open, meals, the draft itself. Anything marked up for grabs can be taken with one tap.' },
   { page: '/trophy-room/', el: ['.tr-top', '.tr-faces'], title: 'The Trophy Room',
     text: 'Everyone\'s trophy shelf on one page. Tap a face to jump to his shelf, and tap a light to flip it on or off.' },
   { page: '/trophy-room/', el: '.tr-card', title: 'Build your own shelf',
@@ -185,6 +202,7 @@ async function step(i, dir = 1) {
   cur = i; sessionStorage.setItem(AT, JSON.stringify({ i, dir }));
   build(); root.classList.add('on', 'busy'); root.classList.remove('welcome');
   rings.forEach((r) => r.remove()); rings = [];
+  if (s.auth && s.auth !== (signedIn() ? 'in' : 'out')) return step(i + dir, dir);
   if (s.when && !s.when()) { await wait(400); if (my === token && s.when && !s.when()) return step(i + dir, dir); }
   s.before?.();
   let b = s.center ? null : await find(s, my);

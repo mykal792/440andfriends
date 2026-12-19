@@ -264,6 +264,7 @@
 
 /* logged out */
 .dw-out{max-width:520px;margin:20px auto;text-align:center;padding:32px 24px}
+.dw-out .dw-btn{color:#fff}
 .dw-out h2{margin:0 0 8px;font-size:20px}.dw-out p{margin:0 0 18px;color:var(--mute)}
 
 /* EDIT MODE */
