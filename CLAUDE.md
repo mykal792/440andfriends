@@ -367,7 +367,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   real win %, ties by PF. Team colors = the home widget's, kept in src/data/league.js TEAM_COLORS (new members get
   SPARE_COLORS until given one; the home widget's PALETTE needs Cam/Chipper's two in 2027). Name buttons
   all one width, the color dot pinned at the left edge (dots line up), name centered: desktop/iPad 2 rows, phones 2 across.
-  Phones: week label + play on one row, the bar full width under it. Light pages use TEAM_COLORS_LIGHT where a color
+  Phones: week label + play on one row, the bar full width under it. Phones (chart under 560px): the chart is spread out, about 4 weeks on screen (`SHOW`), and scrolls sideways (edge fades); the place numbers stay pinned on the left (`.pl-rk`), and the view follows the week shown (~74% across) while it plays or scrubs; a finger on it lets go (owner, Dec 2026: no jamming all 14 weeks into a phone). Light pages use TEAM_COLORS_LIGHT where a color
   is too pale on white (Scarpitti). Cam/Chipper colors are set (lime, violet). All explanation is behind the (i).
   Archive (was the Past Standings page; the switch stays on top so there's no back button; standings.js PAST from seasons.json):
   a row of season buttons under the switch (this year first = goes back to the Standings tab, then every finished season,

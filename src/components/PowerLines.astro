@@ -33,8 +33,11 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
     <p>Tap a face or a name to trace that team. Drag the football (or press play) to watch the season move week by week.</p>
   </div>
   <div class="pl-plot" style={`--n:${DATA.teams.length}`}>
-    <svg class="pl-svg" aria-label="Place by week for every team"></svg>
-    <div class="pl-faces">{DATA.teams.map((t) => <button class="pl-face" data-k={t.key} style={`--c:${col(t)}`} aria-label={`Trace ${t.name}`} set:html={plFaces[t.key]} />)}</div>
+    <svg class="pl-rk" aria-hidden="true"></svg>
+    <div class="pl-scroll"><div class="pl-in">
+      <svg class="pl-svg" aria-label="Place by week for every team"></svg>
+      <div class="pl-faces">{DATA.teams.map((t) => <button class="pl-face" data-k={t.key} style={`--c:${col(t)}`} aria-label={`Trace ${t.name}`} set:html={plFaces[t.key]} />)}</div>
+    </div></div>
   </div>
   <div class="pl-scrub">
     <span class="pl-wk"></span>
@@ -56,6 +59,11 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
     const range = pl.querySelector('.pl-range') as HTMLInputElement, track = pl.querySelector('.pl-track') as HTMLElement;
     const wkEl = pl.querySelector('.pl-wk') as HTMLElement, play = pl.querySelector('.pl-play') as HTMLElement;
     const dark = pl.classList.contains('pl-dark');
+    // Phones: the chart is wider than the screen (about SHOW weeks at a time) and scrolls sideways; the place
+    // numbers stay put on the left, and the view follows the week being shown (kept ~74% across) as it plays.
+    const rkSvg = pl.querySelector('.pl-rk') as SVGSVGElement, scroller = pl.querySelector('.pl-scroll') as HTMLElement, inner = pl.querySelector('.pl-in') as HTMLElement;
+    const SHOW = 4, RK = 22;
+    let sw = 0, cw = 0, followC = NaN, fRaf = 0, want = 0;
     const n = L.teams.length, W = L.weeks.length, LAST = W - 1;
     let mode: 'std' | 'pow' = 'std'; const sel = new Set<string>();
     let shownWk = LAST, shownSel = '';
@@ -92,21 +100,54 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
     function layout() {
       const w = plot.clientWidth, narrow = w < 560;
       G = { w, narrow, left: narrow ? 24 : 34, top: narrow ? 36 : 42, row: narrow ? 40 : 46, fs: narrow ? 28 : 34, col: 0 };
-      G.col = (w - G.left - (narrow ? 20 : 26)) / Math.max(1, LAST);
       const h = G.top + (n - 1) * G.row + 22;
-      svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('width', String(w)); svg.setAttribute('height', String(h));
+      const scroll = narrow && LAST > SHOW;
+      plot.classList.toggle('sc', scroll);
+      if (scroll) { // spread out: SHOW weeks fill the view, the rest is a swipe away
+        sw = w - RK; G.left = G.fs / 2 + 8;
+        G.col = (sw - G.left - 6) / SHOW;
+        cw = Math.ceil(G.left + LAST * G.col + G.fs / 2 + 8);
+      } else { sw = cw = w; G.col = (w - G.left - (narrow ? 20 : 26)) / Math.max(1, LAST); }
+      scroller.style.marginLeft = scroll ? RK + 'px' : '';
+      inner.style.width = scroll ? cw + 'px' : '';
+      svg.setAttribute('viewBox', `0 0 ${cw} ${h}`); svg.setAttribute('width', String(cw)); svg.setAttribute('height', String(h));
       plot.style.height = h + 'px';
-      let bg = '';
-      for (let r = 1; r <= n; r++) bg += `<line class="g" x1="${G.left - 10}" x2="${w}" y1="${y(r)}" y2="${y(r)}"/><text class="rk${r <= L.playoff ? ' in' : ''}" x="${G.left - 16}" y="${y(r) + 4.5}" text-anchor="end">${r}</text>`;
-      const every = narrow && W > 8 ? 2 : 1;
-      L.weeks.forEach((wk: any, i: number) => { bg += `<text class="wk" data-i="${i}" x="${x(i)}" y="12" text-anchor="middle"${(LAST - i) % every ? ' visibility="hidden"' : ''}>${narrow ? wk.week : wk.short}</text>`; });
+      let bg = '', rk = '';
+      for (let r = 1; r <= n; r++) {
+        const num = `<text class="rk${r <= L.playoff ? ' in' : ''}" x="${scroll ? RK - 8 : G.left - 16}" y="${y(r) + 4.5}" text-anchor="end">${r}</text>`;
+        bg += `<line class="g" x1="${scroll ? 0 : G.left - 10}" x2="${cw}" y1="${y(r)}" y2="${y(r)}"/>` + (scroll ? '' : num);
+        if (scroll) rk += num;
+      }
+      rkSvg.setAttribute('viewBox', `0 0 ${RK} ${h}`); rkSvg.setAttribute('width', String(RK)); rkSvg.setAttribute('height', String(h)); rkSvg.innerHTML = rk;
+      const every = narrow && !scroll && W > 8 ? 2 : 1;
+      L.weeks.forEach((wk: any, i: number) => { bg += `<text class="wk" data-i="${i}" x="${x(i)}" y="12" text-anchor="middle"${(LAST - i) % every ? ' visibility="hidden"' : ''}>${narrow && !scroll ? wk.week : wk.short}</text>`; });
       bg += `<line class="now" x1="0" x2="0" y1="20" y2="${h - 6}"/>`;
       svg.innerHTML = `<g class="bg">${bg}</g><g class="lines">${L.teams.map((t: any) => `<g class="ln" data-k="${t.key}"><title>${t.name}</title><path stroke="${dark ? t.dark : t.color}"/>${t.std.map((_: any, i: number) => `<circle data-i="${i}" r="${narrow ? 2.6 : 3.2}" fill="${dark ? t.dark : t.color}"/>`).join('')}</g>`).join('')}</g>`;
       faces.querySelectorAll<HTMLElement>('.pl-face').forEach((f) => { f.style.width = f.style.height = G.fs + 'px'; });
       faces.classList.add('ready');
-      frame(cur);
+      followC = NaN; frame(cur, true);
     }
-    function frame(c: number) {
+    // keep the week being shown ~74% across the phone's view; eases, and lets go when a finger takes over
+    function follow(c: number, snap: boolean) {
+      if (!plot.classList.contains('sc') || c === followC) return;
+      followC = c;
+      want = Math.max(0, Math.min(cw - sw, x(c) - sw * 0.74));
+      if (snap) { cancelAnimationFrame(fRaf); fRaf = 0; scroller.scrollLeft = want; edges(); return; }
+      if (fRaf) return;
+      const step = () => {
+        const gap = want - scroller.scrollLeft;
+        if (Math.abs(gap) < 0.5) { scroller.scrollLeft = want; fRaf = 0; return; }
+        scroller.scrollLeft += gap * 0.2;
+        fRaf = requestAnimationFrame(step);
+      };
+      fRaf = requestAnimationFrame(step);
+    }
+    const letGo = () => { cancelAnimationFrame(fRaf); fRaf = 0; };
+    ['pointerdown', 'touchstart', 'wheel'].forEach((ev) => scroller.addEventListener(ev, letGo, { passive: true }));
+    // edge fades say there's more to either side
+    const edges = () => { const sl = scroller.scrollLeft; scroller.classList.toggle('fl', sl > 2); scroller.classList.toggle('fr', sl < cw - sw - 2); };
+    scroller.addEventListener('scroll', edges, { passive: true });
+    function frame(c: number, snap = false) {
       const i = Math.max(0, Math.min(LAST, Math.round(c))), any = sel.size > 0;
       svg.querySelectorAll<SVGTextElement>('.wk').forEach((t) => t.classList.toggle('on', +t.dataset.i! === i));
       const now = svg.querySelector('.now')!; now.setAttribute('x1', String(x(c))); now.setAttribute('x2', String(x(c)));
@@ -137,6 +178,7 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
       if (sk !== shownSel) { shownSel = sk; pl.dispatchEvent(new CustomEvent('s4-pl-sel', { bubbles: true, detail: { keys: [...sel] } })); }
       pl.querySelectorAll<HTMLElement>('.pl-chip').forEach((ch) => { ch.setAttribute('aria-pressed', String(sel.has(ch.dataset.k!))); ch.classList.toggle('dim', any && !sel.has(ch.dataset.k!)); });
       (pl.querySelector('.pl-clear') as HTMLElement).hidden = !any;
+      follow(c, snap);
     }
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     function goTo(i: number, snap = false) {
@@ -224,9 +266,17 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
   .pl-faces:not(.ready){visibility:hidden}
   @media (max-width:600px){.pl-plot{min-height:calc(58px + (var(--n) - 1) * 40px)}}
   .pl-svg{display:block;overflow:visible}
+  .pl-scroll,.pl-in{position:relative;height:100%}
+  .pl-rk{position:absolute;left:0;top:0;display:none;overflow:visible}
+  .pl-plot.sc .pl-rk{display:block}
+  .pl-plot.sc .pl-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .pl-plot.sc .pl-scroll::-webkit-scrollbar{display:none}
+  .pl-plot.sc .pl-scroll.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px);mask-image:linear-gradient(90deg,transparent,#000 22px)}
+  .pl-plot.sc .pl-scroll.fr{-webkit-mask-image:linear-gradient(270deg,transparent,#000 22px);mask-image:linear-gradient(270deg,transparent,#000 22px)}
+  .pl-plot.sc .pl-scroll.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
   .pl-svg .g{stroke:var(--panel);stroke-width:1}
   .pl-svg .cut{stroke:var(--mint);stroke-width:2;stroke-dasharray:4 4}
-  .pl-svg .rk{font:400 13px/1 var(--R);fill:#a2a0a0}.pl-svg .rk.in{fill:var(--ink)}
+  .pl-svg .rk,.pl-rk .rk{font:400 13px/1 var(--R);fill:#a2a0a0}.pl-svg .rk.in,.pl-rk .rk.in{fill:var(--ink)}
   .pl-svg .wk{font:400 11px/1 var(--R);fill:#a2a0a0;letter-spacing:.04em}
   .pl-svg .ln path{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
   .pl-svg .ln{cursor:pointer;transition:opacity .25s}
@@ -264,7 +314,7 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
   .pl-br{display:none}
   @media (hover:hover){.pl-chip:hover{background:var(--mintp)}.pl-chip[aria-pressed=true]:hover{background:var(--ink)}}
   @media (max-width:600px){
-    .pl-title h2{font-size:18px}.pl-svg .rk{font-size:11px}
+    .pl-title h2{font-size:18px}.pl-svg .rk,.pl-rk .rk{font-size:11px}
     .pl-chips{--gap:6px}
     .st-card.pl{padding:20px 16px 18px}
     .pl-top{gap:16px}
@@ -286,7 +336,7 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
   .pl-dark .pl-seg{background:#494848}
   .pl-dark .pl-seg .thumb{background:var(--mint)}
   .pl-dark .pl-seg button{color:#fff}.pl-dark .pl-seg button.on{color:#333}
-  .pl-dark .pl-svg .rk{fill:#808083}.pl-dark .pl-svg .rk.in{fill:var(--mint)}
+  .pl-dark .pl-svg .rk,.pl-dark .pl-rk .rk{fill:#808083}.pl-dark .pl-svg .rk.in,.pl-dark .pl-rk .rk.in{fill:var(--mint)}
   .pl-dark .pl-svg .wk{fill:#808083}.pl-dark .pl-svg .wk.on{fill:#fff}
   .pl-dark .pl-svg .now{stroke:#5d5c5c}
   .pl-dark .pl-svg .ln circle{stroke:#333}
