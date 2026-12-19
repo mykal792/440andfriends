@@ -437,3 +437,24 @@
   .mdv-rows i{font:600 11.5px/1 var(--M);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
   .mdv-rows b{font:700 14px/1 var(--M);font-variant-numeric:tabular-nums}
 }
+/* drawer title (owner, Dec 2026): the BIG DOTS lettering + an (i) */
+.mdv-title{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 16px}
+.mdv-tart{display:block;height:30px}.mdv-tart svg{display:block;height:100%;width:auto}
+.mdv-tip{margin:-4px auto 16px}
+@media (max-width:600px){.mdv-title{margin:0 0 12px}.mdv-tart{height:24px}}
+.mdv.full>.mdv-title,.mdv.full>.mdv-tip{display:none}
+/* a tapped card flies to the face spot, then the stats rise in */
+.mdv-d.mdv-fly{animation:none}
+.mdv-d.mdv-fly .mdv-id,.mdv-d.mdv-fly .mdv-stats,.mdv-d.mdv-fly .mdv-cd{animation:mdv-in .45s .28s ease both}
+.mdv-d.mdv-fly .mdv-bar{animation:mdv-fade .3s .2s ease both}
+@keyframes mdv-fade{from{opacity:0}to{opacity:1}}
+.mdv-ghost .bdr-f{transition:background-color .25s,box-shadow .25s}.mdv-ghost .bdr-f::after{transition:opacity .25s}
+.mdv-ghost.go .bdr-f{background-color:transparent;box-shadow:none}.mdv-ghost.go .bdr-f::after{opacity:0}
+/* his season box takes his position's color (owner, Dec 2026) */
+.mdv.full .mdv-d{border-color:var(--pc)}
+/* All Big Dots in Rotundo; the step arrows lose their circles */
+.mdv-back{font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;padding:1px 16px 0 13px}
+.mdv-go{background:none;width:28px}
+.mdv-go svg{width:10px;height:12px;color:var(--ink)}
+@media (hover:hover){.mdv-go:hover{background:none}.mdv-go:hover svg{color:var(--pc,var(--ink))}}
+@media (max-width:600px){.mdv-back{font-size:12px}.mdv-go{width:26px;height:32px}}
