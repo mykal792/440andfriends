@@ -1078,6 +1078,22 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
+- Home page phases (owner, Dec 2026; `src/lib/home-phase.js`): the landing page follows the league's state every year, from
+  440-data scoreboard.json week + season.json league (regular_weeks, playoff_teams) + seasons.json end_week: season (match-ups,
+  bonus board, Dot Pot) -> playoffs (weeks after the regular season, before the last) -> final (the last playoff week). Owner's
+  plan for later phases: champion (homage ~a month), offseason / preseason (draft countdown + order). `.s4-home-stack[data-phase]`
+  (set at build in index.astro, kept current by playoffs.js) hides #scoreboard + #dot-pot in the playoff phases; Ask the Football
+  Gods + the notices then sit under the playoff board. Playoffs = `src/components/Playoffs.astro` + `src/lib/playoffs-view.js`
+  (model + markup, shared by build and browser) + `src/lib/playoffs.js` (live every PLAYOFFS.refreshS) + `src/styles/playoffs.css`
+  (class prefix `pyo-`; `po-` is the Payouts pop-up's). Semifinal week: "<year> PLAYOFFS" lettering (CSS, Rotundo), a bracket box
+  (1 v 4 left, 2 v 3 right, seeds from seasons.json playoff_seed / season.json's last regular week ranks), avatars-motion (jersey) with
+  the head over the card's top edge, live score + "N to play · Proj", leader mint, the leader's bracket arm charcoal, the trophy
+  (440-data champions/hero-trophy.svg) in the middle; final = winner avatars-won + ADVANCES, loser avatars-lost faded. Phones: semis
+  stacked, the trophy between them. Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,
+  build fallback matchups.json), 3rd place (bronze cup), consolation (seeds 5-8: "5 vs 8" / "6 vs 7", then 5th / 7th place;
+  PLAYOFFS.consolation in league.js). No full-body avatars exist yet; drop them in and swap the style in playoffs-view.js `av()`.
+  Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
+  labels the games "Playoffs" after the regular season (data-reg on LiveTicker).
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

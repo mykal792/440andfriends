@@ -28,6 +28,18 @@ export const SQUID = {
   tieBreak: { game: 'rps', bestOf: 7 },   // exact ties: Rock Paper Scissors, best of 7
 };
 
+// Playoffs (owner, Dec 2026): from the first week after the regular season the home page swaps the match-ups,
+// bonus board and Dot Pot for the playoff bracket (src/components/Playoffs.astro). Team counts and weeks come from
+// the data (season.json league.regular_weeks / playoff_teams, seasons.json end_week + playoff_seed), not from here.
+// consolation: how many teams play for 5th on (Yahoo: the next 4 seeds); 0 = no consolation box.
+// on:false = the home page stays on the in-season boards all year.
+export const PLAYOFFS = {
+  on: true,
+  consolation: 4,
+  refreshS: 60,
+  names: { final: 'Championship', third: '3rd place', semi: 'Semifinals', cons: 'Consolation' },
+};
+
 // Each member's line color on the power lines (the home page widget's colors, so a member
 // wears the same color everywhere). A member with no color here gets the next spare one.
 export const TEAM_COLORS = {
