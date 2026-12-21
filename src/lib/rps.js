@@ -14,8 +14,6 @@ import scissorsSvg from '../components/rps/scissors.svg?raw';
 const root = document.getElementById('rps');
 // QUICK = loaded on another page by rps-quick.js (the bell's Throw): only the pop-up, no page
 const QUICK = root.dataset.quick === '1';
-let howOpen = false;                                   // the How it works box stays as you left it across redraws
-root.addEventListener('toggle', (e) => { if (e.target.matches?.('details.how')) howOpen = e.target.open; }, true);
 const BASE = root.dataset.base;
 const $ = (s) => root.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,14 +120,6 @@ function play() {
       ${wait.map(card).join('') || '<div class="empty">No throws out right now.</div>'}</div>` : ''}
   </div><div>
     <div class="sec"><h2 class="d">Around the league</h2>${feed.length ? `<div class="feed">${feed.map(feedRow).join('')}</div>` : '<div class="empty">No finished matches yet. Be the first.</div>'}</div>
-    <details class="note how"${howOpen ? ' open' : ''}><summary><b>How it works</b><i class="chev" aria-hidden="true"></i></summary><div>Pick who and how long: best of 3, 5 or 7. The challenger throws first. The other guy answers without seeing it, then both throws show.
-      Whoever answered throws first next round, so it goes back and forth. Ties replay. First to 2, 3 or 4 round wins takes the match.
-      The big numbers on a card are round wins.<br><br>
-      <b>Alerts.</b> Site bell: challenged, your turn, match over, nudges (one nudge a day per match).
-      One email if a throw has sat for 5 days. A challenge nobody answers in 7 days just goes away (no result). Once a match has started, 7 days with no throw and the guy who was waiting wins by forfeit.<br><br>
-      <b>Public matches.</b> Flip a match to Public when it's settling something (a tie in the Dot Pot, a bet). The whole league gets a bell notice,
-      it shows under Live for the league, and anyone can tap in and watch it round by round. A throw stays hidden until it's answered.
-      Everything else stays between the two of you until it's over; then anyone can tap a result to see the throws.</div></details>
   </div></div>`;
 }
 const playing = () => ME && !NOT_PLAYERS.includes(ME.key);
@@ -384,7 +374,8 @@ root.addEventListener('click', noteTap, true);
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button, .gc'); if (!t) { if (e.target === ov) close(); return; }
   const d = t.dataset;
-  if (d.v) { VIEW = d.v; try { history.replaceState(null, '', VIEW === 'records' ? '#records' : location.pathname); } catch (er) {} render(); }
+  if (t.matches('.ib')) { const box = $('#rpsHow'); box.hidden = !box.hidden; t.setAttribute('aria-expanded', String(!box.hidden)); }
+  else if (d.v) { VIEW = d.v; try { history.replaceState(null, '', VIEW === 'records' ? '#records' : location.pathname); } catch (er) {} render(); }
   else if ('challenge' in d) challengeSheet(1);
   else if (d.h2h) { H2H = d.h2h; render(); }
   else if (d.opp) challengeSheet(2, d.opp);

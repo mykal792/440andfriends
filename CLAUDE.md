@@ -177,6 +177,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   live in 440-data `docs/wix-archive/`. Imported weekly updates store a 440-data URL in
   `body_html`, which the page fetches and shows in the sandboxed frame.
 - `src/pages/rps.astro` + `src/lib/rps.js` + `src/styles/rps.css` — Rock Paper Scissors
+  Header (owner, Dec 2026): one mint circle where the owner's hand pumps down and turns rock > paper > scissors on a loop (CSS only,
+  `.rh`; reduced motion = rock), ROCK / PAPER / SCISSORS stacked, the (i) after SCISSORS opens How it works (`#rpsHow`, was a <details>).
+  No gray boxes on the page: cards, feed, empty notes and Records boxes are white with the 3px #e4e4e4 stroke (the match pop-up kept its gray).
   (migration 018: rps_matches/rps_rounds, throws only via rps_throw/rps_challenge/rps_nudge,
   read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
   7-day forfeit; migration 040: a challenge never answered (no throw from the other guy) is deleted after 7 days instead, no result,
@@ -1148,7 +1151,7 @@ Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
 add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
 domain's DNS (at Whois) at GitHub Pages.
 
-- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page is a <details>, closed by default; RPS uses an (i) by its title.
   Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
   its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.
   Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).
