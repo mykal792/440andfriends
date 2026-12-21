@@ -52,13 +52,26 @@ export function playoffModel(d) {
   return m;
 }
 
+// The "<year> PLAYOFFS" lettering, drawn like the owner's "2026 FANTASY SEASON" art on the scoreboard: white letters with a
+// charcoal outline, riding an arch, over a charcoal 3D depth (copies stepped down). Rotundo.
+function titleArt(year) {
+  const y = esc(year);
+  const depth = [14, 12, 10, 8, 6, 4, 2].map((d) => `<use href="#pyo-tt" y="${d}"/>`).join('');
+  return `<svg class="pyo-art" viewBox="0 0 640 140" role="img" aria-label="${y} Playoffs">
+    <defs><path id="pyo-arc" d="M20 120 Q320 40 620 120"/>
+    <text id="pyo-tt" text-anchor="middle" font-size="66" style="font-family:var(--display);font-size:66px;letter-spacing:0"><textPath href="#pyo-arc" startOffset="50%">${y} PLAYOFFS</textPath></text></defs>
+    <g fill="#333" stroke="#333" stroke-width="13" stroke-linejoin="round">${depth}</g>
+    <use href="#pyo-tt" fill="#fff" stroke="#333" stroke-width="13" stroke-linejoin="round" paint-order="stroke"/>
+  </svg>`;
+}
+
 // opts: { data: 440-data base url, trophy (3rd place cup svg markup) }
 export function playoffHtml(m, opts = {}) {
   const D = opts.data || '';
   const stTag = { pre: 'Pregame', live: 'Live', final: 'Final' }[m.st];
   const round = m.phase === 'final' ? `${N.final} week` : N.semi;
   const head = `<header class="pyo-hd">
-    <h2 class="pyo-title"><span class="pyo-w pyo-w1">${esc(m.year)}</span> <span class="pyo-w pyo-w2">Playoffs</span></h2>
+    <h2 class="pyo-title">${titleArt(m.year)}</h2>
     <div class="pyo-sub"><span class="pyo-st s-${m.st}"><i></i>${stTag}</span><span class="pyo-rd">${round} · Week ${esc(m.week)}</span><span class="pyo-upd" data-upd="${esc(m.updated || '')}"></span></div>
   </header>`;
 
