@@ -1081,6 +1081,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
+- Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
+  writes the og: tags (addresses follow SITE_URL / SITE_BASE, so launch day needs nothing). Pictures = `public/share/` 1200x630 PNGs (phones
+  can't show SVG): league logo + name beside the menu icon on a white tile, or the member's avatar (`share/profiles/<key>.png`), on mint;
+  Squid Game on pink; `league.png` = home + anything without its own. After adding a page or member, or changing an icon or avatar:
+  `node scripts/share-cards.cjs ../440-data/docs/ [names]`. Pages not in the menu borrow one (`COUSINS`). The part of a link after # never
+  reaches the preview, so one update (`/updates/#post-..`) shows the Updates card.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
