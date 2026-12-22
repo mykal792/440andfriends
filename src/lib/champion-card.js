@@ -26,6 +26,7 @@ const MONEY = [
  * @param o.link (key, html) -> html, a profile link where the member has a profile
  * @param o.box  box score url for the title game
  * @param o.head draw the face + name header (the drawer; the page's hero already shows it)
+ * @param o.banner (year) -> that year's banner art url (the drawer header shows it on the right)
  */
 export function seasonCard(s, o) {
   const face = (k, cls = 'cs-face') => `<img class="${cls}" src="${o.face('avatars', k)}" alt="" loading="lazy" width="28" height="28">`;
@@ -33,13 +34,14 @@ export function seasonCard(s, o) {
   const fin = s.run[s.run.length - 1];
 
   const head = !o.head ? '' : `
-    <header class="cs-hd">
-      <div class="cs-hface"><img src="${o.face('avatars-won', s.key)}" onerror="this.onerror=null;this.src='${o.face('avatars-motion', s.key)}'" alt="" width="98" height="105" loading="lazy"></div>
+    <header class="cs-hd${o.banner ? ' ban' : ''}">
+      <div class="cs-hstk"><div class="cs-hface"><img src="${o.face('avatars-won', s.key)}" onerror="this.onerror=null;this.src='${o.face('avatars-motion', s.key)}'" alt="" width="98" height="105" loading="lazy"></div>
       <div class="cs-htxt">
         <span class="cs-yr">${s.year} Champion</span>
-        <h3>${o.link(s.key, `<span class="cs-first">${esc(s.first)}</span> ${esc(s.last)}`)}</h3>
-        <p>${esc(s.team)}<span>No. ${s.seed} seed</span><span>${s.titles.length === 1 ? 'First title' : ordinal(s.titles.length) + ' title'}</span></p>
-      </div>
+        <h3>${esc(s.last)}</h3>
+        <p><b class="cs-team">${esc(s.team)}</b><span>No. ${s.seed} seed</span><span>${s.titles.length === 1 ? 'First title' : ordinal(s.titles.length) + ' title'}</span></p>
+      </div></div>
+      ${o.banner ? `<div class="cs-hban"><img src="${o.banner(s.year)}" alt="${s.year} champion banner: ${esc(s.team)}" width="252" height="380" loading="lazy" onerror="if(!this.dataset.f&&/\.svg$/.test(this.src)){this.dataset.f='1';this.src=this.src.replace(/\.svg$/,'.webp')}else{this.parentNode.classList.add('none')}"></div>` : ''}
     </header>`;
 
   const tiles = `
