@@ -45,6 +45,8 @@ const settled = WEEKS.length ? Math.max(...WEEKS.map((w) => w.week)) : 0;
 export const META = {
   year: dots.season || season.season || new Date().getFullYear(),
   dotValue, total, weeks, settled,
+  // the pot runs `weeks` weeks (the regular season) and never into the playoffs: true once the last one is settled
+  done: settled >= weeks,
   paid: pot.paid_out ?? 0,
   left: pot.remaining ?? total,
   // the most dots at each position (that column's leader gets the mint ring)

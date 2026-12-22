@@ -460,6 +460,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The feed only has starters. Live is two boxes: the week (dot holders) and Top 10 (own box, small gap; its border is gray
   until a position is tapped, then that position's color). Signed in (`currentMember()`), your name sits in a pill tinted with
   the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there).
+  The pot ends with the regular season (owner, Dec 2026: no Week 16; `META.weeks` / `META.done` in dot-pot.js, `data-last` for the browser):
+  after Week 15 Live stays on that week, FINAL, the arrows stop there, and a "<year> Dot Pot · COMPLETE" box on top names who won the most
+  dots with a button to the Big Dots race, which runs through the last fantasy week (seasons.json end_week, 17), then reads Final (`BD_DONE`).
   Dots toy (`src/lib/dot-shaker.js`, owner's try-out, may be removed): the round button after the logo pours red/blue/green/orange
   dots into the Week box (canvas over it, pointer-events none); they roll with tilt (deviceorientation, iOS asks on the tap),
   jump on a shake (devicemotion), pop up where you tap / get pushed by the mouse; tap the button again to pop them away.

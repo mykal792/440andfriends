@@ -16,6 +16,8 @@ import { POS_COLOR } from '../lib/medals.js';
 import { bdCard, caseLine, pts1, POS_LONG } from '../lib/bd-card.js';
 import drafts from '../data/live/drafts.json';
 import medals from '../data/live/medals.json';
+import seasons from '../data/live/seasons.json';
+import scoreboard from '../data/live/scoreboard.json';
 import '../styles/bd-card.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const face = (k, cls = 'dp-av') => avatarSvg(k, 'avatars', { className: cls }) || `<span class="${cls} dp-ini">${String(NAMES[k] || k).slice(0, 2)}</span>`;
@@ -41,6 +43,11 @@ const RACE = !BD_ON || !rs ? [] : POS.map((p: string) => {
   return t[0] ? { pos: p, lead: t[0], next: t[1], list: t } : null;
 }).filter(Boolean) as any[];
 const RACE_AS = (drafts as any).updated ? new Date((drafts as any).updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
+// The Dot Pot ends with the regular season (META.weeks); the Big Dots race runs on through the last fantasy week
+const SEAS: any = (Array.isArray(seasons) ? seasons : (seasons as any).seasons || []).find((s: any) => +s.season === +META.year) || {};
+const BD_END = +SEAS.end_week || 0;
+const BD_DONE = !!SEAS.finished || (BD_END > 0 && (+scoreboard.week > BD_END || (+scoreboard.week === BD_END && scoreboard.status === 'final')));
+const LEADERS = META.done && ROWS[0]?.n ? ROWS.filter((r) => r.n === ROWS[0].n) : [];
 const ART = DATA_URL + 'nfl-players/';
 ---
 <Base title="Dot Pot">
@@ -51,10 +58,18 @@ const ART = DATA_URL + 'nfl-players/';
       <div class="dp-seg" role="tablist" aria-label="Dot Pot views"><span class="thumb"></span><button class="on" data-tab="live">Live</button><button data-tab="board">Leaderboard</button><button data-tab="weeks"><span class="no-ph">Week by week</span><span class="ph-only">Weeks</span></button>{BD_ON && <button data-tab="bigdots">Big Dots</button>}</div>
     </div>
 
-    <section class="dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)} data-settled={JSON.stringify(Object.fromEntries(WEEKS.map((w) => [w.week, Object.fromEntries(w.cells.map((c) => [c.pos, c.keys]))])))}>
+    <section class="dpl" data-pane="live" id="dpl" data-data={DATA_URL} data-pos={JSON.stringify(POS)} data-top="10" data-names={JSON.stringify(NAMES)} data-last={META.weeks} data-settled={JSON.stringify(Object.fromEntries(WEEKS.map((w) => [w.week, Object.fromEntries(w.cells.map((c) => [c.pos, c.keys]))])))}>
+      {META.done && <div class="dp-card dpl-end">
+        <span class="dpl-endf">{LEADERS.map((r) => <Fragment set:html={fLink(r.key, face(r.key, 'dpl-enda'))} />)}</span>
+        <div class="dpl-endt">
+          <h2 class="dp-h2">{META.year} Dot Pot<span class="dpl-st">Complete</span></h2>
+          <p>{LEADERS.length > 0 && <><b>{LEADERS.map((r) => r.name).join(' & ')}</b> won the most dots: {LEADERS[0].n}, worth ${LEADERS[0].won}{LEADERS.length > 1 && ' each'}. </>}{RACE.length > 0 && (BD_DONE ? `The ${MEDALS.name} are final too.` : `The ${MEDALS.name} race is still on${BD_END ? ` through Week ${BD_END}` : ''}.`)}</p>
+        </div>
+        {RACE.length > 0 && <button type="button" class="bdr-all dpl-togo">{MEDALS.name} race<Fragment set:html={DROP} /></button>}
+      </div>}
       <div class="dp-card dpl-box">
-      <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">This week</span></h2><span class="dpl-step"><button type="button" class="dpl-go" data-d="-1" aria-label="Earlier week" disabled set:html={DROP}></button><button type="button" class="dpl-go nx" data-d="1" aria-label="Later week" disabled set:html={DROP}></button></span><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
-      <p class="dpl-cap dpl-lcap">Who holds each dot right now</p>
+      <div class="dpl-hd"><h2 class="dp-h2"><span class="dpl-wk">{META.done ? `Week ${META.weeks}` : 'This week'}</span></h2><span class="dpl-step"><button type="button" class="dpl-go" data-d="-1" aria-label="Earlier week" disabled set:html={DROP}></button><button type="button" class="dpl-go nx" data-d="1" aria-label="Later week" disabled set:html={DROP}></button></span><span class="dpl-st pregame">…</span><span class="dpl-upd"></span></div>
+      <p class="dpl-cap dpl-lcap">{META.done ? 'Who won each dot' : 'Who holds each dot right now'}</p>
       <div class="dpl-lead">{POS.map((q) => <div class="dpl-row empty" data-pos={q}><span class="dpl-pos">{q}</span><span class="dpl-faces"><span class="dpl-face"><span class="dpl-av blank"></span></span></span><b class="dpl-mg"></b><span class="dpl-pl"><span class="dpl-nl"><span class="nm">Loading…</span></span></span><span class="dpl-pts">—</span></div>)}</div>
       </div>
       <div class="dp-card dpl-box dpl-t10box">
@@ -65,9 +80,9 @@ const ART = DATA_URL + 'nfl-players/';
       <ol class="dpl-list"></ol>
       </div>
       {RACE.length > 0 && <div class="dp-card dpl-box bdr" data-pos={RACE[0].pos}>
-        <div class="bdr-hd"><h2 class="bdr-logo" aria-label={`${MEDALS.name} race`} set:html={bdTitle} /><span class="bdr-as"><b>{META.year} race</b>{RACE_AS && <span>Season points as of {RACE_AS}</span>}</span><button class="ib" type="button" aria-expanded="false" aria-controls="bdr-how" aria-label="What the Big Dots race is" set:html={I_MARK}></button><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
+        <div class="bdr-hd"><h2 class="bdr-logo" aria-label={`${MEDALS.name} race`} set:html={bdTitle} /><span class="bdr-as"><b>{META.year} race</b>{BD_DONE ? <span>Final</span> : RACE_AS && <span>Season points as of {RACE_AS}{BD_END > 0 && ` · ends after Week ${BD_END}`}</span>}</span><button class="ib" type="button" aria-expanded="false" aria-controls="bdr-how" aria-label="What the Big Dots race is" set:html={I_MARK}></button><button type="button" class="bdr-all">All Big Dots<Fragment set:html={DROP} /></button></div>
         <div class="ib-box bdr-how" id="bdr-how" hidden>
-          <p>A Big Dot goes to the drafted {POS.slice(0, -1).join(', ')} and {POS.at(-1)} with the most fantasy points over the whole season (the league's fantasy weeks). These are this season's leaders so far, with the team that drafted each one.</p>
+          <p>A Big Dot goes to the drafted {POS.slice(0, -1).join(', ')} and {POS.at(-1)} with the most fantasy points over the whole season{BD_END > 0 ? `, Weeks 1–${BD_END}, playoffs included` : " (the league's fantasy weeks)"}. {BD_DONE ? "These are this season's winners" : "These are this season's leaders so far"}, with the team that drafted each one.</p>
           <p>Tap a card to flip it for his numbers. The race under the cards shows the top {RACE_N} at that position and how far each is behind.</p>
           <p>Only drafted players count. Points are updated through the day; the stat lines come from nflverse.</p>
         </div>
@@ -106,7 +121,7 @@ const ART = DATA_URL + 'nfl-players/';
       <div class="ib-box" id="dp-how" hidden>
         <p>Every week, ${META.dotValue} goes to whoever started the highest-scoring {POS.slice(0, -1).join(', ')} and {POS.at(-1)} in the league. That's a dot.</p>
         <p>A tie goes to the higher team score that week; only an equal team score splits the dot.</p>
-        <p>Bench points don't count. A week counts once the commish settles it.</p>
+        <p>Bench points don't count. A week counts once the commish settles it. The Dot Pot runs Weeks 1–{META.weeks} and ends with the regular season.</p>
       </div>
       <div class="dp-head dp-grid">
         <button class="c-rk on" data-sort="n" aria-label="Sort by most dots">#</button>
@@ -141,7 +156,7 @@ const ART = DATA_URL + 'nfl-players/';
           </div>
         ))}
       </div>
-      <p class="dp-foot">{META.settled ? `Through Week ${META.settled}` : 'No weeks settled yet'} · ${META.paid} paid out · ${META.dotValue} a dot</p>
+      <p class="dp-foot">{META.done ? `Final · all ${META.weeks} weeks` : META.settled ? `Through Week ${META.settled}` : 'No weeks settled yet'} · ${META.paid} paid out · ${META.dotValue} a dot</p>
     </section>
 
     <section class="dp-card dp-wk" data-pane="weeks" hidden>
@@ -172,9 +187,14 @@ const ART = DATA_URL + 'nfl-players/';
   import { liveDots } from '../lib/super-dots.js';
   liveDots(document.querySelector('.bdr') || document.createElement('div'));
   // "All Big Dots" on the race strip opens the Big Dots tab
-  document.querySelector('.bdr-all')?.addEventListener('click', () => {
+  document.querySelector('.bdr .bdr-all')?.addEventListener('click', () => {
     (document.querySelector('.dp-seg [data-tab="bigdots"]') as HTMLElement | null)?.click();
     document.getElementById('dp')?.scrollIntoView({ block: 'start' });
+  });
+  // the "Dot Pot is complete" box jumps down to the race that's still going
+  document.querySelector('.dpl-togo')?.addEventListener('click', () => {
+    const box = document.querySelector('.bdr') as HTMLElement, hd = document.querySelector('.s4-hdr-space')?.getBoundingClientRect().height || 90;
+    scrollTo({ top: scrollY + box.getBoundingClientRect().top - hd - 12, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   });
 </script>
 <script>
@@ -423,6 +443,14 @@ const ART = DATA_URL + 'nfl-players/';
   .dpl[hidden]{display:none}
   .dpl-box{padding:22px 24px 20px}
   .dpl-t10box{transition:border-color .3s}
+  /* the pot is over (after its last week): who won the most dots + the way to the Big Dots race */
+  .dpl-end{display:flex;align-items:center;gap:16px;padding:16px 24px 16px 36px}
+  .dpl-endf{display:flex;flex:none}
+  .dpl-enda{width:52px;height:52px;border-radius:50%;display:block}
+  .dpl-endt{min-width:0;flex:1}
+  .dpl-end .dp-h2{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+  .dpl-end p{margin:7px 0 0;font:500 13.5px/1.45 var(--M);color:var(--mute)}
+  .dpl-end p b{font-weight:600;color:var(--ink)}
   .dpl-t10box[data-pos]{border-color:var(--c)}
   .dpl-hd{display:flex;align-items:center;gap:12px;margin:0 12px}
   .dpl-hd .dp-h2{margin:0}
@@ -576,6 +604,11 @@ const ART = DATA_URL + 'nfl-players/';
     .dp-board{padding-top:16px}
     .dpl{gap:10px}
     .dpl-box{padding:16px 12px 12px}
+    .dpl-end{flex-wrap:wrap;gap:12px;padding:14px 14px 14px 12px}
+    .dpl-enda{width:44px;height:44px}
+    .dpl-end p{font-size:12.5px}
+    .dpl-endt{flex:1 1 calc(100% - 56px)}
+    .dpl-togo{margin:0 0 0 56px}
     .dpl-hd{margin:0;gap:8px}
     .dpl-upd{font-size:10.5px;white-space:nowrap;align-self:flex-start;margin-top:2px}
     .dpl-hd{gap:6px}.dpl-hd .dp-h2{font-size:17px}
