@@ -17,6 +17,8 @@ const menu = (open) => { const h = $('#s4-hdr'); if (!h || h.classList.contains(
 const tile = (slug) => `.s4-drop .s4-tile[data-slug="${slug}"] .s4-box`;
 // Draft Weekend: a section's title row and what's right under it (the cards themselves run long)
 const dwHead = (re) => { const h = [...document.querySelectorAll('#dwView .dw-h, #dwView .dw-sh')].find((e) => re.test(e.textContent)); return h ? [h, h.nextElementSibling].filter(Boolean) : []; };
+const dpTab = (t) => () => document.querySelector(`.dp-seg [data-tab="${t}"]:not(.on)`)?.click();
+const shake = (on) => () => { const b = document.querySelector('.dp-shake'); if (b && b.classList.contains('on') !== on) b.click(); };
 const dwTab = (t) => () => document.querySelector(`#dwTabs button[data-t="${t}"]:not(.on)`)?.click();
 
 const STEPS = [
@@ -30,10 +32,8 @@ const STEPS = [
     text: 'The pages people open most also sit in this row, right under the header.' },
   { page: '/', el: '#s4Me', auth: 'in', when: signedIn, title: 'Your corner',
     text: 'Tap your face for your profile, 440 Radio (every team song on shuffle) and your settings. The bell lights up for replies, @mentions and your turn in games.' },
-  { page: '/', el: '#ag form', title: 'Ask the Football Gods',
-    text: 'New. Ask anything about league history: who\'s won the most money, your record against Greg, the worst draft pick ever. They answer from every game since 2013, with a little attitude.' },
-  { page: '/', el: '#agI', pad: 8, title: 'See an (i)? Tap it',
-    text: 'Every (i) on the site opens the rules or how something works. This one shows what the gods know and don\'t know.' },
+  { page: '/', el: '[data-gods]', pad: 8, title: 'Ask the Football Gods',
+    text: 'New. Tap the eye up here and a question box opens. Ask anything about league history: who\'s won the most money, your record against Greg, the worst draft pick ever. They answer from every game since 2013, with a little attitude.' },
   { page: '/', el: '#s4n', when: () => shown($('#s4n')), title: 'What\'s new',
     text: 'New weekly updates, polls, poker nights and your turn in Rock Paper Scissors show up right here. Tap the x to clear one.' },
   { page: '/', el: '[data-widget="scoreboard"] .s4-fullbtn', title: 'Every box opens up',
@@ -42,12 +42,22 @@ const STEPS = [
     text: 'The Dot Pot page has the season leaderboard, who won each week, and the new Big Dots race for the top player at each position.' },
   { page: '/', el: '[data-widget="standings"] .archive', title: 'Full Standings',
     text: 'Sort by anything, see who\'s lucky, play the Schedule Swap, check the playoff odds, and look back at every past season.' },
+  { page: '/', el: '#power-lines .pl-i', pad: 8, title: 'See an (i)? Tap it',
+    text: 'Every (i) on the site opens the rules or how something works. This one explains how the Power Lines rank everyone.' },
   { page: '/', el: '.lc-fab', auth: 'in', when: () => shown($('.lc-fab')), pad: 6, title: 'League chat',
     text: 'Chat with the league from any page. You can DM one guy or start a group chat too. A green glow means someone\'s on.' },
   { page: '/updates/', el: '#upd .head', title: 'Updates and polls, redesigned',
     text: 'The commish\'s weekly updates, posts from anyone and every poll back to 2018. Flip to Polls to vote. React with the site\'s own reactions, reply to a comment, or @mention a guy to ping him.' },
+  { page: '/dot-pot/', el: '.dp-seg', before: dpTab('live'), pad: 8, title: 'The full Dot Pot',
+    text: 'Live is this week\'s race for each position\'s dot, with the top 10 at each spot. Leaderboard is the season, Week by week shows who won each dot.' },
+  { page: '/dot-pot/', el: ['.dp-shake', '#dpl .dpl-box'], before: () => { dpTab('live')(); setTimeout(shake(true), 600); }, after: shake(false), title: 'Pour the dots',
+    text: 'Just for fun: this button pours dots into the box. On a phone, tilt it to roll them around and shake it to make them jump. Tap the button again to suck them back in.' },
+  { page: '/dot-pot/', el: ['.dp-top', '.dp-seg'], before: dpTab('bigdots'), after: dpTab('live'), title: 'Big Dots',
+    text: 'What used to be Medals is now Big Dots: the season\'s top QB, RB, WR and TE. Watch this year\'s race, see the all-time leaderboard, and tap a card to flip it for his stats.' },
   { page: '/td-syndicate/', el: '.tds .top', title: 'Touchdown Syndicate',
     text: 'New game. Each week pick one player to score a touchdown on Sunday. Once a guy is taken, he\'s gone. 50¢ a pick, and the leaderboard ranks hit rate and how you did against the odds.' },
+  { page: '/rps/', el: '#rps .top', title: 'Rock Paper Scissors',
+    text: 'Challenge anyone to best of 3, 5 or 7 and play it out over days. You throw, he answers without seeing yours, then both show. Each match has its own chat, and the bell tells you when it\'s your turn.' },
   { page: '/poker/', el: ['.pk-tt', '.pk-sub'], title: 'The Card Table',
     text: 'Live poker with the league (Hold\'em, Omaha, 5-Card Draw) plus blackjack, with voice chat at the table. No one around? Practice against the computer any time.' },
   { page: '/draft/', el: '.dsw', pad: 8, title: 'The Draft, two ways',
@@ -72,10 +82,14 @@ const STEPS = [
     text: 'Every rule in one place. Search it, or type a question and the Football Gods answer it from the rule book.' },
   { page: '/constitution/', el: ['#sign .cn-sline', '#sign .cn-line'], gap: 70, title: 'Sign it',
     text: 'At the bottom, each of us signs for the season. Draw your signature with your finger or type it in a script font.' },
-  { page: '/constitution/', el: '.s4-drop .s4-grid', before: () => menu(true), after: () => menu(false),
+  { page: '/settings/', el: ['#ts .ts-hd', '#ts .st-sub'], auth: 'in', title: 'Your settings',
+    text: 'Upload your own team songs here, up to 20. Pick the one that plays on your profile or shuffle them, and it ends up on 440 Radio too. Below that, choose which alerts come to the bell or your email.' },
+  { page: '/settings/', el: '#stOut', auth: 'out', title: 'Your settings',
+    text: 'Once you\'re logged in, this is where you upload your team songs (up to 20) for your profile and 440 Radio, and choose which alerts come to the bell or your email. Tap your face up top, then Settings.' },
+  { page: '/settings/', el: '.s4-drop .s4-grid', before: () => menu(true), after: () => menu(false),
     rings: ['squid-game', 'rps', 'draft', 'podcast', 'ryder-cup'].map(tile), title: 'Plenty more to find',
     text: 'Squid Game, Rock Paper Scissors against anyone, every draft pick graded, the Podcast, the Ryder Cup scorecard and more. Poke around.' },
-  { page: '/constitution/', center: true, last: true, title: 'That\'s the tour',
+  { page: '/settings/', center: true, last: true, title: 'That\'s the tour',
     text: 'Want to see it again? Tap your face up top and pick Site tour, or tap Take the tour at the bottom of any page.' },
 ];
 
