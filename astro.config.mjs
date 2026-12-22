@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 
-// While the site is previewed on GitHub Pages it lives under /440andfriends.
-// On launch day (440andfriends.com) set SITE_BASE to "/" in the deploy workflow.
+// The live site (www.440andfriends.com) sets SITE_BASE="/" in the deploy workflow.
+// Left unset (local builds) it keeps the old preview path /440andfriends.
 const base = process.env.SITE_BASE ?? '/440andfriends';
 
 export default defineConfig({

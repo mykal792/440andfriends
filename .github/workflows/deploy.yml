@@ -32,6 +32,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # the site lives at the root of its own domain (launch day, Dec 2026)
+          SITE_BASE: /
+          SITE_URL: https://www.440andfriends.com
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

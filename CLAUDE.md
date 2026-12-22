@@ -16,7 +16,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Never ask for the database password. Never put the service_role key, the Resend key (Supabase Vault
   `resend_api_key`), ODDS_API_KEY (GitHub Secrets) or a GIPHY key in chat or in a repo. The owner sets the
   GitHub secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD; never ask for them.
-- Don't touch the Wix nameservers or the existing www CNAME. Leave Resend "Enable receiving" off.
+- DNS is at Cloudflare (owner moved it off Wix, Dec 2026); change records only when the owner asks. Leave Resend "Enable receiving" off.
 - Never change the 440-data files the Wix site uses; edit only the site-* copies. Ask before changing the
   live 440-data Python data scripts.
 - The owner's email is private.
@@ -1214,15 +1214,14 @@ platform yet. But write new work so it can move over later without a rewrite:
 - Supabase data (posts, polls, chat, notifications, settings) should be easy to keep walled off
   per league later.
 
-## Launch day
-Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
-add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
-domain's DNS (at Whois) at GitHub Pages.
+## Launch day (done Dec 2026)
+The site lives at https://www.440andfriends.com (bare domain forwards to www). deploy.yml builds with `SITE_BASE=/` and
+`SITE_URL=https://www.440andfriends.com`; `public/CNAME` holds the domain; pages are indexable (Base.astro noindex defaults to
+false); `public.site_url()` = the new address (migration 072). Domain registered at Whois, DNS at Cloudflare (moved off Wix's
+nameservers Dec 2026; website records DNS only: GitHub Pages A/AAAA + www CNAME mykal792.github.io; Resend: resend._domainkey TXT,
+send + rsend CNAMEs, _dmarc TXT; no MX). Wix is no longer involved. The old mykal792.github.io/440andfriends address forwards here.
+Local builds without SITE_BASE still use /440andfriends.
 
-- TD picks: first come, first served, NO limit on picking the same player again (owner, Dec 2026: it's a group bet; the once-a-season
-  rule came out with migration 071, and a 3-pick cap on star scorers was built and dropped before it went live). Still one pick per member and
-  one member per player each week. If someone hogs a star, the owner's idea: a player you've used is on hold for you until Saturday 8 PM ET,
-  then goes to whoever claimed him with the fewest uses. Weeks 1-4 the board shows last season's touchdowns (`TD` in league.js).
 - TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" is always an (i) right after the page title (owner, Dec 2026: Syndicate, RPS, Squid Game board), never a section on the page.
   Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
   its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.

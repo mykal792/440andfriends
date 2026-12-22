@@ -13,7 +13,7 @@ import { sharePreview } from '../lib/share.js';
 // theme: a page's own look for the whole page, header included (e.g. 'squid' = dark, Squid Game page)
 // ticker: the live score line along the bottom on game days (every page but home; false = not on this page)
 interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean; theme?: string; ticker?: boolean }
-const { title, description = '440 & Friends Fantasy Football League', noindex = true, home = false, theme, ticker = !home } = Astro.props;
+const { title, description = '440 & Friends Fantasy Football League', noindex = false, home = false, theme, ticker = !home } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // who has a profile page: faces and names anywhere on the site link there (src/lib/profile-link.js)
 const profileKeys = allMembers(season).map((m) => m.key);

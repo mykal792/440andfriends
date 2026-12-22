@@ -11,7 +11,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const SITE = (Deno.env.get('SITE_URL') || 'https://mykal792.github.io/440andfriends').replace(/\/$/, '');
+const SITE = (Deno.env.get('SITE_URL') || 'https://www.440andfriends.com').replace(/\/$/, '');
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
