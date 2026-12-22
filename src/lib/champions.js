@@ -44,11 +44,12 @@ function best(list, ...keys) {
   })[0];
 }
 
+// the big name is always his league display name (the key, like everywhere else on the site; owner: Greg is GREG,
+// not CAMERON); his real first name goes above it only when the display name isn't his first name (MIKE / SCHILLING)
 export function fullName(key) {
-  const n = FULL_NAMES[key];
-  if (!n) return { first: '', last: String(key).toUpperCase() };
-  const i = n.indexOf(' ');
-  return { first: n.slice(0, i).toUpperCase(), last: n.slice(i + 1).toUpperCase() };
+  const last = String(key).toUpperCase(), n = FULL_NAMES[key];
+  const first = n ? n.split(' ')[0].toUpperCase() : '';
+  return { first: first && !last.startsWith(first) ? first : '', last };
 }
 
 // one row per finished season, newest first

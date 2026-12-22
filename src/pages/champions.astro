@@ -48,7 +48,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
           <div class="ch-side"><img class="ch-hban" src={`${ART}banners/${HERO.year}.svg`} alt={`${HERO.year} champion banner: ${HERO.team}`} width="252" height="380" onerror="if(!this.dataset.f&&/\.svg$/.test(this.src)){this.dataset.f='1';this.src=this.src.replace(/\.svg$/,'.webp')}else{this.parentNode.classList.add('none')}" /></div>
         </div>
         <div class="ch-who">
-          <span class="ch-hfirst">{HERO.first}</span>
+          {HERO.first && <span class="ch-hfirst">{HERO.first}</span>}
           <span class="ch-hlast" set:html={PROFILE.has(HERO.key) ? `<a href="${base}/profiles/${HERO.key}/">${HERO.last}</a>` : HERO.last} />
           <span class="ch-hteam">{HERO.team}</span>   <!-- shown only when the banner (which carries the team name) is missing -->
           <!-- Let's party: the cannons fire and the song starts (the commish's party song, else his team song) -->
