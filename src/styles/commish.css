@@ -381,8 +381,11 @@
 .ib-note.k b{color:var(--mint)}
 .ib-sm{margin:6px 0 0;font-size:13px;color:#6f6f6c}
 .ib-note.k .ib-sm{color:#bababa}
-.ib-bar{position:sticky;top:calc(var(--page-top, 90px) + 8px);z-index:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px;padding:8px 8px 8px 14px;border-radius:999px;background:#fff;box-shadow:0 6px 16px #0000001a}
-.ib-hint{flex:1;min-width:0;font-size:13px;color:#6f6f6c}
+.ib-bar{position:sticky;top:calc(var(--ib-pin, 90px) + 8px);z-index:4;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px;padding:8px 8px 8px 14px;border-radius:999px;background:#fff;box-shadow:0 6px 16px #0000001a}
+.ib-hint{flex:1;min-width:0;font-size:13px;line-height:1.35;color:#6f6f6c}
+.ib-hint.bad{color:#ed402e}
+.ib-bts{display:flex;gap:8px}
+.ib-bts svg{width:15px;height:15px;margin:-3px 0}
 /* on/off switch: the knob slides (DESIGN.md > Switches) */
 .ib-sw{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .ib-sw input{position:absolute;opacity:0;pointer-events:none}
@@ -401,10 +404,11 @@
 .cm-ib .cm-msg:empty{display:none}
 .cm-ib .cm-msg.bad{color:#ed402e}
 @container (max-width:520px){
-      .ib-hint{order:3;flex-basis:100%;padding:0 4px 4px}
-  .ib-hint{order:3;flex-basis:100%;padding:0 4px 4px}
   .ib-bar{border-radius:20px}
-  .ib-bar .cm-btn{margin-left:auto}
+  .ib-bar{gap:8px 12px;padding:10px}
+  .ib-hint{font-size:12px}
+  .ib-bts{flex-basis:100%}
+  .ib-bts .cm-btn{flex:1;min-height:34px}
   .ib-title{font-size:20px}
 }
 .ib-style textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.5;color:var(--ink);padding:12px 16px;border:3px solid #fff;border-radius:18px;background:#fff;resize:vertical;min-height:120px;margin-bottom:6px}
@@ -418,7 +422,7 @@
   .ib-mail{grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:18px;align-items:start}
   .ib-mail.sel .ib-side{display:flex}
   .ib-mail:not(.sel) .ib-pane{display:block}
-  .ib-side{position:sticky;top:calc(var(--page-top,90px) + 8px)}
+  .ib-side{position:sticky;top:calc(var(--ib-pin,90px) + 8px)}
   .ib-pane .ib-back{display:none}
   .ib-pane .ib-dh{display:none}
   .ib-pane .ib-title,.ib-pane .ib-th{margin-top:0}

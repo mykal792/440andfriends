@@ -1,6 +1,6 @@
 // Settings > Commissioner > Inbox (owner, Dec 2026; migration 066). Two kinds of mail:
-//   Updates   the weekly update Claude drafts on Tuesday morning. Read it, fix words right on the page (Edit words),
-//             then Send back to Claude with notes (it redoes it and drops the new version here) or Publish (it
+//   Updates   the weekly update Claude drafts on Tuesday morning. Read it, fix words and pictures right on the page
+//             (Edit page + Add picture, updates/page-edit.js), then Send back to Claude with notes (it redoes it and drops the new version here) or Publish (it
 //             goes on Updates as the week's update and the league is notified, like the .html upload).
 //   Messages  from the footer's mail icon (ContactCommish.astro): name, return email, message. Answer by email.
 // Claude's key: Claude reaches the inbox with a key made here (only its hash is saved). Paste the key into the Claude
@@ -8,6 +8,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { slotsOf, savePolls } from './updates/inline-polls.js';
+import { pageEditor, uploadPicture, PIC_ICON } from './updates/page-edit.js';
 import { DATA_URL } from '../data/pages.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,12 +42,21 @@ function doneBox(m) {
     <p class="cm-msg"></p><div class="cm-btns"><button type="submit" class="cm-btn dark sm">Added it · tell ${esc(m.name.split(' ')[0])}</button></div></form>`;
 }
 
+// how far down the pinned site header reaches, so the edit bar sticks right under it (Add picture + Save stay in reach)
+function setPin() {
+  let y = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0);
+  const pr = document.querySelector('.s4-pills-stick');
+  if (pr?.offsetParent) y = Math.max(y, (parseFloat(getComputedStyle(pr).top) || 0) + pr.offsetHeight);
+  X.card.style.setProperty('--ib-pin', Math.round(y) + 'px');
+}
+
 export function drawInbox(card, fold, body) {
   X.card = card; X.fold = fold; X.body = body;
   if (!card.dataset.wired) {
     card.dataset.wired = '1';
     card.addEventListener('click', onClick);
     card.addEventListener('submit', onSubmit);
+    addEventListener('resize', setPin); addEventListener('scroll', setPin, { passive: true });
   }
   return loadInbox();
 }
@@ -78,6 +88,7 @@ function draw() {
   const pane = X.open ? draftView(X.drafts.find((d) => d.id === X.open)) : X.openMsg ? msgView(X.msgs.find((m) => m.id === X.openMsg)) : X.cfg ? cfgView() : emptyView();
   const inner = X.err ? `<p class="cm-no">${esc(X.err)}</p>` : `<div class="ib-mail${sel ? ' sel' : ''}"><div class="ib-side">${listView()}</div><div class="ib-pane">${pane}</div></div>`;
   X.card.innerHTML = X.fold('inbox', 'Inbox', `<span>${n ? `${n} new` : 'Updates + messages'}</span>`) + X.body('inbox', inner);
+  setPin();
   if (X.open) mountFrame();
 }
 
@@ -157,6 +168,7 @@ function keyBox() {
     <div class="cm-btns"><button type="button" class="cm-btn sm" data-knew>${X.ask === 'key' ? 'Tap again: the old key stops working' : X.keyAt ? 'Make a new key' : 'Make a key'}</button></div></div>`;
 }
 
+const HINT = (on) => (on ? 'Tap text to type. Tap a picture to swap, size or remove it.' : 'Turn on to change words and pictures right on the page.');
 function draftView(d) {
   if (!d) { X.open = null; return listView(); }
   const [label, tone] = STATUS[d.status] || STATUS.review;
@@ -171,10 +183,11 @@ function draftView(d) {
       <div class="cm-btns">${d.post_id ? `<a class="cm-btn dark sm" href="${base()}/updates/#post-${d.post_id}">Open on Updates</a>` : ''}${d.wix_url ? `<button type="button" class="cm-btn sm" data-copy="${esc(d.wix_url)}">Copy the Wix link</button>` : ''}</div></div>` : ''}
     <div class="ib-read">
     ${pub ? '' : `<div class="ib-bar">
-      <label class="ib-sw"><input type="checkbox" data-edit ${X.edit ? 'checked' : ''}><span class="ib-knob" aria-hidden="true"></span><span>Edit words</span></label>
-      <span class="ib-hint">${X.edit ? 'Tap any text on the page and type.' : 'Turn on to fix words right on the page.'}</span>
-      <button type="button" class="cm-btn dark sm" data-save ${X.dirty ? '' : 'disabled'}>Save edits</button></div>`}
-    <div class="ib-doc${X.edit ? ' editing' : ''}" id="ibDoc"></div></div>
+      <label class="ib-sw"><input type="checkbox" data-edit ${X.edit ? 'checked' : ''}><span class="ib-knob" aria-hidden="true"></span><span>Edit page</span></label>
+      <span class="ib-hint">${HINT(X.edit)}</span>
+      <span class="ib-bts"><button type="button" class="cm-btn sm" data-addpic>${PIC_ICON}Add picture</button>
+      <button type="button" class="cm-btn dark sm" data-save ${X.dirty ? '' : 'disabled'}>Save edits</button></span></div>`}
+    <div class="ib-doc" id="ibDoc"></div></div>
     ${pub ? '' : `<form class="ib-send" id="ibBackF"><label class="ib-h" for="ibNotes">Send it back to Claude</label>
       <textarea id="ibNotes" name="notes" rows="4" placeholder="What should change? e.g. Shorter Gateway Classic write-up, lose the Huggins joke, add Coyne's Plate odds.">${esc(d.status === 'changes' ? d.notes || '' : '')}</textarea>
       <p class="cm-msg"></p>
@@ -187,8 +200,9 @@ function draftView(d) {
   </div>`;
 }
 
-// the page itself, in a sandboxed frame (no scripts); Edit words turns on designMode from out here
-let FRAME = null, HTML = '', HTML_ID = null;
+// the page itself, in a sandboxed frame (updates/page-edit.js does the editing)
+let ED = null, HTML = '', HTML_ID = null;
+const say = (text) => { const h = X.card.querySelector('.ib-hint'); if (h) { h.textContent = text; h.classList.toggle('bad', !!text && text !== HINT(X.edit)); } };
 async function mountFrame() {
   const box = document.getElementById('ibDoc'); if (!box) return;
   const id = X.open;
@@ -198,39 +212,20 @@ async function mountFrame() {
     if (error) { box.innerHTML = `<p class="cm-no">${esc(error.message)}</p>`; return; }
     if (X.open !== id) return;
     HTML = data.html; HTML_ID = id;
-    box.innerHTML = '';
   }
   // a frame reloads whenever it's put back in the page, so each draw makes a fresh one from the saved page
-  FRAME = document.createElement('iframe');
-  FRAME.title = 'Update draft';
-  FRAME.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  FRAME.srcdoc = HTML.replace(/<head([^>]*)>/i, '<head$1><base target="_blank" data-s4>');
-  const f = FRAME;
-  const fit = () => { try { const b = f.contentDocument.body; if (!b) return; const cs = getComputedStyle(b);
-    const h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
-    if (Math.abs(h - f.offsetHeight) > 2) f.style.height = h + 'px'; } catch {} };
-  f.addEventListener('load', () => {
-    fit(); setTimeout(fit, 400); setTimeout(fit, 1500);
-    try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch {}
-    const doc = f.contentDocument;
-    doc.designMode = X.edit ? 'on' : 'off';
-    doc.addEventListener('input', () => { if (!X.dirty) { X.dirty = true; const s = X.card.querySelector('[data-save]'); if (s) s.disabled = false; } });
-    // links on the page don't open while editing (a tap is for the cursor)
-    doc.addEventListener('click', (e) => { if (X.edit && e.target.closest?.('a')) e.preventDefault(); }, true);
-  });
-  box.replaceChildren(f);
+  ED?.close();
+  ED = pageEditor({ box, html: HTML,
+    upload: async (f) => uploadPicture(sb, (await currentMember())?.key, f),
+    onChange: () => { X.dirty = true; const s = X.card.querySelector('[data-save]'); if (s) s.disabled = false; },
+    onError: say });
+  ED.onEdit = (on) => { X.edit = on; const c = X.card.querySelector('[data-edit]'); if (c) c.checked = on; say(HINT(on)); };
+  ED.setEdit(X.edit);
 }
-const frameHtml = () => {
-  const doc = FRAME.contentDocument;
-  doc.designMode = 'off';
-  const root = doc.documentElement.cloneNode(true);
-  root.querySelectorAll('base[data-s4]').forEach((b) => b.remove());
-  const dt = /^\s*<!doctype[^>]*>/i.exec(HTML);
-  return (dt ? dt[0] : '<!doctype html>') + root.outerHTML;
-};
+const BUSY = { message: 'A picture is still uploading. Give it a second.' };
 
 async function openDraft(id) {
-  X.open = id; X.openMsg = null; X.cfg = false; X.edit = false; X.dirty = false; X.ask = null; FRAME = null; HTML_ID = null;
+  X.open = id; X.openMsg = null; X.cfg = false; X.edit = false; X.dirty = false; X.ask = null; ED = null; HTML_ID = null;
   const d = X.drafts.find((x) => x.id === id);
   if (d && !d.read_at) { d.read_at = new Date().toISOString(); sb.from('update_drafts').update({ read_at: d.read_at }).eq('id', id).then(() => {}); }
   draw();
@@ -244,12 +239,12 @@ function guard() {
   const s = X.card.querySelector('[data-save]'); if (s) { s.textContent = 'Save your edits first'; setTimeout(() => { if (s.isConnected) s.textContent = 'Save edits'; }, 2200); s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   return true;
 }
-function leave() { X.open = null; X.openMsg = null; X.cfg = false; FRAME = null; X.ask = null; X.dirty = false; X.edit = false; }
+function leave() { X.open = null; X.openMsg = null; X.cfg = false; ED = null; X.ask = null; X.dirty = false; X.edit = false; }
 async function saveEdits() {
-  if (!FRAME) return null;
-  const html = frameHtml();
+  if (!ED) return null;
+  if (ED.busy) return BUSY;
+  const html = ED.html();
   const { error } = await sb.from('update_drafts').update({ html, updated_at: new Date().toISOString() }).eq('id', X.open);
-  if (FRAME.contentDocument) FRAME.contentDocument.designMode = X.edit ? 'on' : 'off';
   if (error) return error;
   HTML = html; X.dirty = false;
   return null;
@@ -260,10 +255,7 @@ async function onClick(e) {
   if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const sw = e.target.closest('[data-edit]');
   if (sw) {
-    X.edit = sw.checked;
-    try { FRAME.contentDocument.designMode = X.edit ? 'on' : 'off'; } catch {}
-    X.card.querySelector('.ib-doc')?.classList.toggle('editing', X.edit);
-    const h = X.card.querySelector('.ib-hint'); if (h) h.textContent = X.edit ? 'Tap any text on the page and type.' : 'Turn on to fix words right on the page.';
+    ED?.setEdit(sw.checked);
     return;
   }
   const b = e.target.closest('button'); if (!b || b.dataset.fold) return;
@@ -274,11 +266,12 @@ async function onClick(e) {
   }
   if (b.dataset.box) { X.box = b.dataset.box; draw(); return; }
   if (b.hasAttribute('data-cfg')) { if (guard()) return; leave(); X.cfg = true; draw(); top(); return; }
+  if (b.hasAttribute('data-addpic')) { ED?.addPicture(); return; }
   if (b.hasAttribute('data-save')) {
     b.disabled = true; b.textContent = 'Saving…';
     const err = await saveEdits();
     b.textContent = err ? "Didn't save" : 'Saved';
-    if (err) { b.disabled = false; return; }
+    if (err) { say(err.message); b.disabled = false; return; }
     setTimeout(() => { if (b.isConnected) b.textContent = 'Save edits'; }, 1800);
     return;
   }
@@ -327,7 +320,8 @@ async function publish(b) {
   const d = X.drafts.find((x) => x.id === X.open), msg = document.getElementById('ibPubMsg');
   b.disabled = true; b.textContent = 'Publishing…';
   if (X.dirty) { const err = await saveEdits(); if (err) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Couldn't save your edits: " + err.message; msg.classList.add('bad'); return; } }
-  const html = FRAME ? frameHtml() : HTML;
+  if (ED?.busy) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = BUSY.message; msg.classList.add('bad'); return; }
+  const html = ED ? ED.html() : HTML;
   const { data, error } = await sb.from('posts').insert({ kind: 'update', title: d.title, week: d.week, body_html: html, cover_url: firstImg(html), notify: true }).select('id').single();
   if (error) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Didn't publish: " + error.message; msg.classList.add('bad'); return; }
   // picks built into the update (data-poll slots) become its polls, as when posted from Updates

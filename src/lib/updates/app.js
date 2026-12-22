@@ -12,6 +12,7 @@ import { sb, currentMember } from '../supabase.js';
 import { I } from './icons.js';
 import { RX, RX_KEYS } from './reactions.js';
 import { initDrag } from './drag.js';
+import { pageEditor, uploadPicture, PIC_ICON } from './page-edit.js';
 import { rte, initEditor, closePops, resetEditor, syncTools, uploading, isEmpty } from './editor.js';
 import { pFace, pName } from '../profile-link.js';
 import { mentionsOn, atText } from '../mentions.js';
@@ -681,16 +682,16 @@ const composer = (tab) => `<div class="scrim upd-layer" id="scrim"><div class="s
   </div>
   <div class="foot2"><label class="notify"><input type="checkbox" class="mk" checked><span>${I.bell}Notify the league<small>On the site now; email alerts are coming soon</small></span></label><button class="btn d" data-publish>Publish</button></div>
 </div></div>`;
-let DRAFT = null, HTMLDOC = '';
+let DRAFT = null, HTMLDOC = '', PE = null;
 const openComposer = (tab) => {
   if (!ME) { location.href = loginLink(); return; }
   const m = $('#modal'); document.querySelectorAll('.toast').forEach((x) => x.remove());
-  if (DRAFT) { m.innerHTML = ''; m.append(DRAFT); DRAFT = null; m.querySelector('.draftnote').hidden = false; }
-  else { m.innerHTML = composer(tab); HTMLDOC = ''; }
+  if (DRAFT) { m.innerHTML = ''; m.append(DRAFT); DRAFT = null; m.querySelector('.draftnote').hidden = false; const pv = m.querySelector('.hprev'); if (pv && HTMLDOC) drawPage(pv, !!pv.querySelector('[data-pageedit]')?.checked); }
+  else { m.innerHTML = composer(tab); HTMLDOC = ''; PE = null; }
   document.documentElement.classList.add('upd-lock');
   requestAnimationFrame(() => placeThumbs(false));
 };
-const closeComposer = () => { $('#modal').innerHTML = ''; document.documentElement.classList.remove('upd-lock'); };
+const closeComposer = () => { PE?.close(); PE = null; $('#modal').innerHTML = ''; document.documentElement.classList.remove('upd-lock'); };
 const setTab = (tab, quiet) => { const sh = $('#modal .sheet'); if (!sh) return;
   const b = sh.querySelector(`[data-ctab="${tab}"]`); if (!b) return; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   sh.querySelectorAll('.cp').forEach((c) => { c.hidden = c.dataset.cp !== tab; }); sh.querySelector('.ctitle').textContent = tab === 'poll' ? 'NEW POLL' : 'NEW POST'; placeThumbs(!quiet); };
@@ -759,6 +760,7 @@ async function publish(btn) {
         const title = pane.querySelector('#ht').value.trim();
         if (!title) throw new Error('Add a headline for the list');
         if (!HTMLDOC) throw new Error("Add your update's .html file");
+        pageBusy();
         if (inlineSlots(HTMLDOC).length && !(await inlineReady())) throw new Error('This update has picks built in. Run database update #8 first');
         const wk = title.match(/week\s*(\d{1,2})/i);
         row = { kind: 'update', title, week: wk ? +wk[1] : null, body_html: HTMLDOC, cover_url: firstImg(HTMLDOC), notify };
@@ -796,8 +798,8 @@ function openEdit(kind, obj) {
     m.innerHTML = editSheet('EDIT UPDATE', `<div class="cp" data-cp="html">
       <div class="field"><label class="d" for="ht">Headline for the list</label><input id="ht" value="${esc(obj.title || '')}"></div>
       <label class="drop" for="hf"><strong>Drop a new .html file to replace it</strong><span class="hf-name">or tap to pick one. Leave it to keep the current update.</span><input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>
-      <div class="hprev"><p class="lbl">Preview</p></div></div>`);
-    const fr = updateFrame(HTMLDOC); previewFramePolls(fr, HTMLDOC); m.querySelector('.hprev').append(fr);
+      <div class="hprev"></div></div>`);
+    drawPage(m.querySelector('.hprev'));
   } else {
     m.innerHTML = editSheet('EDIT POST', `<div class="cp" data-cp="post"><div class="field"><input class="ptl" placeholder="Title (optional)" aria-label="Title" value="${esc(obj.title || '')}"></div>${rte("What's on your mind?")}</div>`);
     m.querySelector('.edit').innerHTML = DOMPurify.sanitize(obj.body_html || '', { ADD_ATTR: ['target', 'contenteditable'] });
@@ -826,6 +828,7 @@ async function saveEdit(btn) {
     }
     let row;
     if (obj.kind === 'update') {
+      pageBusy();
       const title = pane.querySelector('#ht').value.trim(); if (!title) throw new Error('Add a headline for the list');
       const wk = title.match(/week\s*(\d{1,2})/i);
       row = { title, week: wk ? +wk[1] : null, body_html: HTMLDOC, cover_url: firstImg(HTMLDOC) };
@@ -845,6 +848,24 @@ async function saveEdit(btn) {
   }
 }
 
+// the update in the composer / edit sheet: a preview (picks drawn in), or with "Edit page" on, the page itself to change
+// words and pictures on (page-edit.js). Every change lands in HTMLDOC, which is what Publish / Save sends.
+function drawPage(pv, on = false) {
+  PE?.close(); PE = null; pv.hidden = false;
+  const linked = /^https:\/\/\S+$/.test(HTMLDOC.trim());   // an old Wix update lives in 440-data, so it can't be changed here
+  const n = inlineSlots(HTMLDOC).length;
+  pv.innerHTML = `<div class="pe-bar">${linked ? '<p class="lbl">Preview</p>' : `<label class="pe-sw"><input type="checkbox" class="sw" data-pageedit ${on ? 'checked' : ''}><span>Edit page</span></label><button class="btn ghost d" data-pagepic>${PIC_ICON}Add picture</button>`}
+    <p class="pe-hint">${on ? 'Tap text to type. Tap a picture to swap, size or remove it.' : ''}</p></div>
+    ${n && !on ? `<p class="lbl">${n} ${n === 1 ? 'pick' : 'picks'} built into this update. ${$('#modal [data-saveedit]') ? 'New ones go live when you save.' : 'They go live inside it when you publish.'}</p>` : ''}<div class="pe-page"></div>`;
+  const box = pv.querySelector('.pe-page');
+  if (linked || !on) { const fr = updateFrame(HTMLDOC); previewFramePolls(fr, HTMLDOC); box.append(fr); if (linked) return; }
+  if (on) {
+    PE = pageEditor({ box, html: HTMLDOC, upload: (f) => uploadPicture(sb, ME.key, f), onChange: () => { if (PE && !PE.busy) HTMLDOC = PE.html(); }, onError: (t) => toast(esc(t)) });
+    PE.setEdit(true);
+  }
+}
+const pageBusy = () => { if (PE?.busy) throw new Error('A picture is still uploading. Give it a second'); if (PE) HTMLDOC = PE.html(); };
+
 function loadHtmlFile(file) {
   if (!file) return;
   const r = new FileReader();
@@ -852,10 +873,7 @@ function loadHtmlFile(file) {
     HTMLDOC = String(r.result);
     const sh = $('#modal .sheet'); if (!sh) return;
     sh.querySelector('.hf-name').textContent = `${file.name} · tap to swap it`;
-    const pv = sh.querySelector('.hprev'); pv.hidden = false; pv.innerHTML = '<p class="lbl">Preview</p>';
-    const fr = updateFrame(HTMLDOC), n = previewFramePolls(fr, HTMLDOC);
-    if (n) pv.insertAdjacentHTML('beforeend', `<p class="lbl">${n} ${n === 1 ? 'pick' : 'picks'} built into this update. ${$('#modal [data-saveedit]') ? 'New ones go live when you save.' : 'They go live inside it when you publish.'}</p>`);
-    pv.append(fr);
+    const pv = sh.querySelector('.hprev'); pv.hidden = false; drawPage(pv);
     const ht = sh.querySelector('#ht'); if (!ht.value) { const t = HTMLDOC.match(/<title>([^<]*)<\/title>/i); if (t) ht.value = t[1].trim(); }
   };
   r.readAsText(file);
@@ -881,11 +899,12 @@ document.addEventListener('click', async (e) => {
   if (d.newpoll !== undefined) { e.stopPropagation(); openComposer('poll'); return; }
   if (d.ctab) { setTab(d.ctab); return; }
   if (d.close !== undefined) { const s = $('#modal .scrim'); if (s) { DRAFT = s; s.remove(); document.documentElement.classList.remove('upd-lock'); toast('Draft saved. Open New post or New poll to pick it back up.'); } return; }
-  if (d.startover !== undefined) { const tab = $('#modal [data-ctab].on').dataset.ctab; $('#modal').innerHTML = composer(tab); HTMLDOC = ''; requestAnimationFrame(() => placeThumbs(false)); return; }
+  if (d.startover !== undefined) { const tab = $('#modal [data-ctab].on').dataset.ctab; $('#modal').innerHTML = composer(tab); HTMLDOC = ''; PE = null; requestAnimationFrame(() => placeThumbs(false)); return; }
   if (d.publish !== undefined) { publish(t); return; }
   if (d.editpost !== undefined) { if (CURPOST) openEdit('post', CURPOST); return; }
   if (d.editpoll) { if (POLLS[d.editpoll]) openEdit('poll', POLLS[d.editpoll]); return; }
   if (d.saveedit !== undefined) { saveEdit(t); return; }
+  if (d.pagepic !== undefined) { if (!PE) drawPage(t.closest('.hprev'), true); PE?.addPicture(); return; }
   if (d.closeedit !== undefined) { closeComposer(); EDIT = null; return; }
   if (d.addpoll) { const s = t.parentElement.querySelector(`[data-slot="${d.addpoll}"]`); s.insertAdjacentHTML('beforeend', pollBuilder({ presets: d.addpoll === 'html' })); renumber(s); requestAnimationFrame(() => placeThumbs(false)); s.lastElementChild.querySelector('.pq').focus(); return; }
   if (d.rmpoll !== undefined) { const s = t.closest('.pslot'); t.closest('.pb').remove(); renumber(s); return; }
@@ -956,6 +975,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('input', (e) => { if (e.target.matches('.pq')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-pageedit]')) { if (PE?.busy) { e.target.checked = true; toast('Hang on, a picture is still uploading.'); return; } drawPage(e.target.closest('.hprev'), e.target.checked); return; }
   if (e.target.id === 'hf') { loadHtmlFile(e.target.files[0]); return; }
   if (e.target.matches('.fpick') && e.target.files[0]) { const box = e.target.parentElement, img = box.querySelector('img'); img.src = URL.createObjectURL(e.target.files[0]); box.classList.add('has'); return; }
   const pb = e.target.closest('.pb'); if (!pb) return;

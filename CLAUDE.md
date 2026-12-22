@@ -94,6 +94,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   out of the Polls tab, the home page and notifications.
   Member answers (`poll_options.member_key`): a List poll shows the face small inside the bar (`.ofc`); only Grid (or answer
   images) gets the big picture square. Faces are <img> files (`face()`), so CSS that sizes a face must cover img, not just svg.
+  Editing an update on its page (owner, Dec 2026; `src/lib/updates/page-edit.js` + `src/styles/page-edit.css`; the inbox draft AND the
+  Updates commish upload / Edit sheet, so a published update can be fixed too): words = designMode; Add picture (photos, PNG, GIF, SVG)
+  lands after the block with the cursor, else mid-screen; tap a picture = Swap / Remove / Undo, plus size, side, up / down for ones added here
+  (`figure.s4-pic`, inline styles so Wix shows it the same). Only between stacked blocks, never inside a grid or row (`spots`). Photos are shrunk
+  to 1800px; files go to the 'uploads' bucket. Old Wix updates (body = a 440-data link) can't be edited there.
   Inbox marks: a post is NEW (pill; update week circle goes charcoal + mint) until
   you open it (`post_views`); a poll until you vote or it closes. Only the last 30
   days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
@@ -483,7 +488,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped; its global style is `dialog.cc`, a bare `.cc` hit the podcast rows' comment count) instead of
   an email app; he answers from his own email (Reply by email = mailto). Weekly updates: Claude writes the draft Tuesday morning and
   drops it in `update_drafts` with a key (440-data `update_inbox.py`, env secret INBOX_BOT_KEY; the commish makes the key in the inbox,
-  only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit words" = designMode in the frame (Save edits
+  only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit page" + "Add picture" change words and pictures right in the frame (`updates/page-edit.js`; Save edits
   writes the page back), "Send back with notes" (status 'changes'; Claude's check-ins redo it on the same row, version + 1) or
   "Publish to Updates" (a normal kind 'update' post, league notified; its data-poll slots become polls too, through `src/lib/updates/inline-polls.js`, shared with the Updates composer; then Claude copies it to 440-data docs/updates/ for Wix and
   saves `wix_url`). The key can never publish or read messages. Bell notices kind 'inbox' (bell only).

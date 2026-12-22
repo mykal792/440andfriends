@@ -1,0 +1,29 @@
+/* Editing an update on its page (src/lib/updates/page-edit.js): the ring round the picked picture and its menu */
+.pe{position:relative}
+.pe-ring{position:absolute;z-index:1;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #8aebc1,0 0 0 5px #333}
+.pe-menu{position:absolute;z-index:2;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;scroll-margin:260px 0 90px;width:max-content;max-width:calc(100% - 16px);padding:10px;border-radius:20px;background:#333;color:#fff;box-shadow:0 10px 26px #0000003d}
+.pe-ring[hidden],.pe-menu[hidden]{display:none}
+.pe-row,.pe-segs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pe-say{align-self:center;padding:0 8px;font-size:14px;line-height:34px}
+.pe-menu button{border:0;cursor:pointer;font:400 11px/1 var(--display,var(--d,"Rotundo",sans-serif));letter-spacing:.05em;text-transform:uppercase}
+.pe-b{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 calc(13px - .05em) 0 13px;border-radius:999px;background:#fff;color:#333}
+.pe-b.ic{width:36px;padding:0}
+.pe-b svg{width:15px;height:15px}
+.pe-seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(66px,1fr));padding:3px;border-radius:999px;background:#58595b}
+.pe-seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:999px;background:#8aebc1;transform:translateX(calc(100%*var(--i)));transition:transform .28s cubic-bezier(.3,1,.4,1)}
+.pe-seg button{position:relative;min-height:30px;padding:0 calc(6px - .05em) 0 6px;background:none;color:#fff;transition:color .2s}
+.pe-seg button[aria-pressed=true]{color:#333}
+.pe-menu button:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+@media (max-width:600px){.pe-row{gap:5px;flex-wrap:nowrap}.pe-b{padding:0 calc(9px - .05em) 0 9px}.pe-b.ic{width:34px}}
+@media (hover:hover){.pe-b:hover{background:#8aebc1}}
+@media (prefers-reduced-motion:reduce){.pe-seg::before{transition:none}}
+/* the bar over an update in the Updates composer / edit sheet */
+.pe-bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:8px 10px 8px 14px;background:#fff;border-bottom:1px solid #e4e4e4}
+.pe-bar .lbl{margin:0}
+.pe-bar .btn svg{width:15px;height:15px;margin:-2px 0}
+.pe-sw{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:14px}
+.pe-hint{flex-basis:100%;margin:0;font-size:13px;line-height:1.35;color:#6f6f6c}
+.pe-hint:empty{display:none}
+.hprev:has(.pe-page.editing){max-height:min(620px,70vh)}
+.pe-page iframe{display:block;width:100%;height:600px;border:0;background:#fff}
+.hprev .pe-menu{scroll-margin:80px 0 24px}
