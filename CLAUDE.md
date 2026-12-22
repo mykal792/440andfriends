@@ -314,7 +314,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Hero = no gray box and no stats (they're in the season
   card): year, CHAMPION ribbon (440-data champions/ribbon.svg), his animated square avatar centered under it, the trophy (hero-trophy.svg) on his left and that
   year's banner (banners/<year>.webp, swaying: chSway) on his right (round 4; the team name under his name only shows when the banner is
-  missing; owner may send the banners as SVGs for a real wave). "Confetti drop" button (no song title) = both cannons fire + the party song plays: the commish's pick (Settings > Commissioner >
+  missing; owner may send the banners as SVGs for a real wave). first name in Laro Soft caps, dark gray, ~2/3 the last name (owner's original art); "Confetti drop" button (no song title) = both cannons fire + the party song plays: the commish's pick (Settings > Commissioner >
   Party Song, `src/lib/party-song.js`, league_settings 'party-song' {url,title,artist,start}, file uploaded via r2-file kind 'song' team
   'party'; played with `S4Song.play(track)` under the champ's face), else the champ's team song; no auto-fire on load. Cannons = site icon style (white fill, #333
   2.4 strokes, light gray accents, owner: no green). Was: the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
