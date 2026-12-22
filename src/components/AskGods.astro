@@ -71,9 +71,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .ag-go[data-mode=clear] svg{stroke-width:2.2}
 /* hidden until the header's eye button opens it (ask-league.js builds it: circle lands, stroke draws, stretches into the bar) */
 .ag[hidden]{display:none}
-.ag-orb{position:fixed;z-index:60;left:0;top:0;border-radius:50%;background:#e4e4e4;display:grid;place-items:center;pointer-events:none}
-.ag-orb>svg.ball{width:56%;height:56%}
-.ag-orb>svg.ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ag-orb{position:fixed;z-index:60;left:0;top:0;border-radius:50%;background:#e4e4e4;color:#333;pointer-events:none;transform-origin:0 0}
+.ag-orb>span{position:absolute;inset:0;display:grid;place-items:center}
+.ag-orb>.eye svg{width:61%;height:auto;display:block}
+.ag-orb>.arw{color:#fff;opacity:0}.ag-orb>.arw svg{width:43%;height:43%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ag-orb>.arw .ag-clr{display:none}
+.ag-orb>svg.ring{position:absolute;overflow:visible}
 .ag-ans{position:relative;margin-top:12px;padding:16px 52px 16px 20px;border-radius:22px;background:#e9fbf3}
 .ag-ans[hidden]{display:none}
 .ag-q{margin:0;font:600 12.5px/1.35 inherit;font-family:inherit;color:var(--g6)}

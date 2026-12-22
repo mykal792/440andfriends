@@ -94,94 +94,117 @@ if (form) {
 }
 
 
-// The bar stays hidden until the header's eye button (Header.astro, home only) opens it: the eye flips to a
-// football, flies down to where the bar sits, lands as a circle, its gray stroke draws round, the circle stretches
-// into the bar and the arrow pops in at the end (under a second). A second tap tucks it back up into the button.
+// The bar stays hidden until the header's eye button (Header.astro, home only) opens it: the eye blinks, drops
+// straight down onto the arrow button's spot (shrinking to its size), blinks shut into the arrow while the gray
+// stroke draws round it, then the bar stretches out to the LEFT from that circle (under a second). A second tap
+// runs it backwards: the bar folds into the arrow, the arrow opens back into the eye and it rises to the button.
 const ag = document.getElementById('ag'), eyeBtn = document.querySelector('[data-gods]');
-const BALL = '<svg class="ball" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-35 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="6.4" fill="#333"/><path d="M8.4 12h7.2M9.9 10.5v3M12 10.5v3M14.1 10.5v3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></g></svg>';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done2 = (a) => a.finished.catch(() => {});
+const INK = '#333', GRAY = '#e4e4e4';
 let barOpen = false, moving = false;
 
-function orbAt(r) { // a fixed circle sitting exactly on the header button
+const lid = (root) => [...root.querySelectorAll('.e-lid, .e-lash')];
+function blink(root, to) { // to: 'shut' | 'open' | 'both' (shut and open again)
+  const k = to === 'shut' ? [1, 0.06] : to === 'open' ? [0.06, 1] : [1, 0.06, 1];
+  return Promise.all(lid(root).map((el, i) => done2(el.animate(k.map((v) => ({ transform: `scaleY(${v})`, opacity: i && v < 0.5 ? 0 : 1 })), { duration: to === 'both' ? 220 : 130, easing: 'ease-in-out', fill: 'forwards' }))));
+}
+function orbAt(r) { // a fixed circle laid exactly over the header button: the eye on top, the arrow under it
   const o = document.createElement('div');
-  o.className = 'ag-orb'; o.innerHTML = BALL;
+  o.className = 'ag-orb';
+  o.innerHTML = `<span class="eye">${eyeBtn.querySelector('svg').outerHTML}</span><span class="arw">${go.querySelector('svg').outerHTML}</span>`;
   Object.assign(o.style, { width: `${r.width}px`, height: `${r.height}px`, transform: `translate(${r.left}px,${r.top}px)` });
   document.body.append(o); return o;
 }
+const ringOn = (o, gr, fr) => { // the bar's own stroke, as a circle at its right end (round the arrow)
+  const D = fr.height, z = D / form.offsetHeight, w = 3 * z, r = D / 2 - w / 2, C = 2 * Math.PI * r;
+  o.insertAdjacentHTML('beforeend', `<svg class="ring" viewBox="0 0 ${D} ${D}" style="width:${D}px;height:${D}px;left:${fr.right - D - gr.left}px;top:${fr.top - gr.top}px"><circle cx="${D / 2}" cy="${D / 2}" r="${r}" fill="none" stroke="${GRAY}" stroke-width="${w}" stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 ${D / 2} ${D / 2})"/></svg>`);
+  return { c: o.querySelector('.ring circle'), C };
+};
 const parts = () => [...form.children].filter((el) => !el.classList.contains('ag-go'));
+const goOp = () => (go.disabled ? 0.35 : 1);
+const pad = () => getComputedStyle(form).paddingLeft;
 
 async function openBar() {
   moving = true; barOpen = true;
-  eyeBtn.setAttribute('aria-expanded', 'true');
   ag.hidden = false;
   const cs = getComputedStyle(ag), H = ag.offsetHeight;
-  if (calm()) { await done2(ag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })); moving = false; q.focus({ preventScroll: true }); return; }
+  if (calm()) { eyeBtn.setAttribute('aria-expanded', 'true'); await done2(ag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })); moving = false; q.focus({ preventScroll: true }); return; }
   // keep it on screen: if the bar's spot is below the fold, bring it up first
   let fr = form.getBoundingClientRect();
   if (fr.bottom > innerHeight - 20 || fr.top < 60) { scrollBy({ top: fr.top - innerHeight * 0.3, behavior: 'smooth' }); await wait(380); fr = form.getBoundingClientRect(); }
-  const br = eyeBtn.getBoundingClientRect(), D = fr.height;
-  // the room opens under the title while the ball is in the air; everything in the bar waits
+  const gr = go.getBoundingClientRect(), W = form.offsetWidth, Dl = form.offsetHeight, P = pad();
   ag.style.visibility = 'hidden';
-  ag.animate([{ height: '0px', marginTop: '0px', marginBottom: '0px' }, { height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' });
-  eyeBtn.classList.add('flip');
-  await wait(120);
-  const o = orbAt(br);
-  eyeBtn.classList.remove('flip');
-  const s = br.width / D, tx = fr.left, ty = fr.top;
-  Object.assign(o.style, { width: `${D}px`, height: `${D}px` });
-  const fly = o.animate([
-    { transform: `translate(${br.left}px,${br.top}px) scale(${s})`, transformOrigin: '0 0' },
-    { transform: `translate(${(br.left + tx) / 2}px,${Math.min(br.top, ty) - 18}px) scale(${(s + 1) / 2})`, transformOrigin: '0 0', offset: 0.45 },
-    { transform: `translate(${tx}px,${ty}px) scale(1)`, transformOrigin: '0 0' },
-  ], { duration: 320, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
-  o.firstChild.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-540deg)' }], { duration: 320, easing: 'ease-out' });
-  await done2(fly);
-  // landed: the ball sinks away, the circle turns white and its gray stroke draws round
-  const r = D / 2 - 1.5, C = 2 * Math.PI * r;
-  o.insertAdjacentHTML('beforeend', `<svg class="ring" viewBox="0 0 ${D} ${D}"><circle cx="${D / 2}" cy="${D / 2}" r="${r}" fill="none" stroke="#e4e4e4" stroke-width="3" stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 ${D / 2} ${D / 2})"/></svg>`);
-  o.firstChild.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }], { duration: 140, fill: 'forwards', easing: 'ease-in' });
-  o.animate([{ background: '#e4e4e4' }, { background: '#fff' }], { duration: 150, fill: 'forwards' });
-  await done2(o.querySelector('circle').animate([{ strokeDashoffset: C }, { strokeDashoffset: 0 }], { duration: 140, fill: 'forwards', easing: 'ease-out' }));
-  // the circle stretches out to the right into the bar
+  await blink(eyeBtn, 'both');
+  const br = eyeBtn.getBoundingClientRect(), o = orbAt(br);
+  eyeBtn.setAttribute('aria-expanded', 'true');
+  // the room opens under the title while the eye drops
+  ag.animate([{ height: '0px', marginTop: '0px', marginBottom: '0px' }, { height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' });
+  Object.assign(o.style, { width: `${gr.width}px`, height: `${gr.height}px` });
+  const s = br.width / gr.width;
+  await done2(o.animate([
+    { transform: `translate(${br.left}px,${br.top}px) scale(${s})` },
+    { transform: `translate(${gr.left}px,${gr.top}px) scale(1)` },
+  ], { duration: 360, easing: 'cubic-bezier(.5,0,.25,1)', fill: 'forwards' }));
+  // landed: it blinks shut into the arrow, the circle goes charcoal and the bar's stroke draws round it
+  const eye = o.querySelector('.eye'), arw = o.querySelector('.arw'), ring = ringOn(o, gr, fr);
+  await blink(eye, 'shut');
+  eye.style.opacity = '0';
+  o.animate([{ background: GRAY }, { background: INK }], { duration: 140, fill: 'forwards' });
+  arw.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+  await done2(ring.c.animate([{ strokeDashoffset: ring.C }, { strokeDashoffset: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }));
+  // the circle stretches out to the left into the bar
   ag.style.visibility = '';
   parts().forEach((el) => { el.style.opacity = '0'; });
-  go.style.transform = 'scale(0)';
+  const goA = go.animate([{ opacity: 1 }, { opacity: goOp() }], { duration: 200, delay: 150, fill: 'backwards' });
   o.remove();
-  form.animate([{ width: `${D}px` }, { width: `${fr.width}px` }], { duration: 250, easing: 'cubic-bezier(.3,.8,.3,1)' });
-  await wait(190); // the words + arrow come in as it finishes stretching
+  form.animate([{ width: `${Dl}px`, marginLeft: `${W - Dl}px`, paddingLeft: '0px' }, { width: `${W}px`, marginLeft: '0px', paddingLeft: P }], { duration: 280, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  await wait(200); // the words come in as it finishes stretching
   parts().forEach((el) => { el.style.opacity = ''; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); });
-  go.style.transform = '';
-  go.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 230, easing: 'ease-out' });
+  await done2(goA);
   moving = false;
   q.focus({ preventScroll: true });
 }
 
 async function closeBar() {
   moving = true; barOpen = false;
-  eyeBtn.setAttribute('aria-expanded', 'false');
   q.blur();
-  if (calm()) { await done2(ag.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 })); ag.hidden = true; moving = false; return; }
-  const cs = getComputedStyle(ag), H = ag.offsetHeight, fr = form.getBoundingClientRect(), D = fr.height;
-  parts().concat(go).forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }));
+  if (calm()) { eyeBtn.setAttribute('aria-expanded', 'false'); await done2(ag.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 })); ag.hidden = true; moving = false; return; }
+  const cs = getComputedStyle(ag), H = ag.offsetHeight, fr = form.getBoundingClientRect(), W = form.offsetWidth, Dl = form.offsetHeight, P = pad();
+  parts().forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }));
   [document.getElementById('agInfo'), box].forEach((el) => el && !el.hidden && el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }));
-  await done2(form.animate([{ width: `${fr.width}px` }, { width: `${D}px` }], { duration: 220, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' }));
-  const o = orbAt({ left: fr.left, top: fr.top, width: D, height: D });
-  o.style.background = '#fff'; o.style.boxShadow = 'inset 0 0 0 3px #e4e4e4';
+  go.animate([{ opacity: goOp() }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
+  // the bar folds back into the circle round the arrow
+  await done2(form.animate([{ width: `${W}px`, marginLeft: '0px', paddingLeft: P }, { width: `${Dl}px`, marginLeft: `${W - Dl}px`, paddingLeft: '0px' }], { duration: 240, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' }));
+  const gr = go.getBoundingClientRect(), o = orbAt(gr), ring = ringOn(o, gr, form.getBoundingClientRect());
+  ring.c.style.strokeDashoffset = '0';
+  o.style.background = INK;
+  const eye = o.querySelector('.eye'), arw = o.querySelector('.arw');
+  eye.style.opacity = '0'; lid(eye).forEach((el) => { el.style.transform = 'scaleY(.06)'; });
   ag.style.visibility = 'hidden';
-  ag.animate([{ height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }, { height: '0px', marginTop: '0px', marginBottom: '0px' }], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)' });
-  const br = eyeBtn.getBoundingClientRect(), s = br.width / D;
-  o.animate([{ background: '#fff' }, { background: '#e4e4e4' }], { duration: 160, fill: 'forwards' });
+  // the stroke unwinds, the arrow shrinks away and the eye opens in its place
+  ring.c.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: ring.C }], { duration: 180, fill: 'forwards', easing: 'ease-in' });
+  arw.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.2)', opacity: 0 }], { duration: 130, fill: 'forwards' });
+  o.animate([{ background: INK }, { background: GRAY }], { duration: 140, fill: 'forwards' });
+  await wait(110);
+  eye.style.opacity = '';
+  await blink(eye, 'open');
+  // it rises straight back up into the button while the room closes
+  ag.animate([{ height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }, { height: '0px', marginTop: '0px', marginBottom: '0px' }], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)' });
+  const br = eyeBtn.getBoundingClientRect(), s = br.width / gr.width;
+  eyeBtn.setAttribute('aria-expanded', 'false');
+  eyeBtn.style.visibility = 'hidden';
   await done2(o.animate([
-    { transform: `translate(${fr.left}px,${fr.top}px) scale(1)`, transformOrigin: '0 0' },
-    { transform: `translate(${br.left}px,${br.top}px) scale(${s})`, transformOrigin: '0 0' },
-  ], { duration: 320, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }));
+    { transform: `translate(${gr.left}px,${gr.top}px) scale(1)` },
+    { transform: `translate(${br.left}px,${br.top}px) scale(${s})` },
+  ], { duration: 340, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }));
+  eyeBtn.style.visibility = '';
   o.remove();
   ag.hidden = true; ag.style.visibility = '';
   form.getAnimations().forEach((a) => a.cancel());
   [...form.children, document.getElementById('agInfo'), box].forEach((el) => el?.getAnimations().forEach((a) => a.cancel()));
-  eyeBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(.88)' }, { transform: 'scale(1)' }], { duration: 220 });
+  lid(eyeBtn).forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   moving = false;
 }
 
