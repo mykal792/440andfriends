@@ -17,6 +17,8 @@ const menu = (open) => { const h = $('#s4-hdr'); if (!h || h.classList.contains(
 const tile = (slug) => `.s4-drop .s4-tile[data-slug="${slug}"] .s4-box`;
 // Draft Weekend: a section's title row and what's right under it (the cards themselves run long)
 const dwHead = (re) => { const h = [...document.querySelectorAll('#dwView .dw-h, #dwView .dw-sh')].find((e) => re.test(e.textContent)); return h ? [h, h.nextElementSibling].filter(Boolean) : []; };
+const stTab = (t) => () => document.querySelector(`.st-seg [data-tab="${t}"]:not(.on)`)?.click();
+const first = (sel, n) => [...document.querySelectorAll(sel)].slice(0, n);
 const dpTab = (t) => () => document.querySelector(`.dp-seg [data-tab="${t}"]:not(.on)`)?.click();
 const shake = (on) => () => { const b = document.querySelector('.dp-shake'); if (b && b.classList.contains('on') !== on) b.click(); };
 const dwTab = (t) => () => document.querySelector(`#dwTabs button[data-t="${t}"]:not(.on)`)?.click();
@@ -41,11 +43,21 @@ const STEPS = [
   { page: '/', el: '[data-widget="dot-pot"] .s4-fullbtn', title: 'Full Dot Pot',
     text: 'The Dot Pot page has the season leaderboard, who won each week, and the new Big Dots race for the top player at each position.' },
   { page: '/', el: '[data-widget="standings"] .archive', title: 'Full Standings',
-    text: 'Full buttons like this one open the whole page. Here you can sort by anything, see who\'s lucky, play the Schedule Swap, check the playoff odds, and look back at every past season.' },
+    text: 'Full buttons like this one open the whole page behind a box. We\'ll look inside Full Standings in a moment.' },
   { page: '/', el: '#power-lines .pl-i', pad: 8, title: 'See an (i)? Tap it',
     text: 'Every (i) on the site opens the rules or how something works. This one explains how the Power Lines rank everyone.' },
   { page: '/', el: '.lc-fab', auth: 'in', when: () => shown($('.lc-fab')), pad: 6, title: 'League chat',
     text: 'Chat with the league from any page. You can DM one guy or start a group chat too. A green glow means someone\'s on.' },
+  { page: '/standings/', el: () => ['.st-ttl', '.st-seg', '[data-pane="table"] .st-head'].map($).concat(first('[data-pane="table"] .st-main', 3)), before: stTab('table'), title: 'The full standings',
+    text: 'Four tabs up top. On Standings, tap a team to open its season: the bank, high scores, bonuses and Dot Pot wins. Tap any column header to sort, and the $ shows what everything pays.' },
+  { page: '/standings/', el: () => ['.st-seg', '[data-pane="stats"] .st-box .st-bh'].map($).concat(first('[data-pane="stats"] .lk-row', 3)), before: stTab('stats'), title: 'Who\'s lucky',
+    text: 'Stats starts with luck: your real record next to your all-play record (how you\'d do playing every team every week). A big gap means the schedule helped you, or hurt you.' },
+  { page: '/standings/', el: () => ['[data-pane="stats"] .sw .st-bh', '[data-pane="stats"] .sw-pick'].map($), before: stTab('stats'), title: 'Schedule Swap',
+    text: 'Pick a team and see your record if you\'d played his schedule with your scores. Further down: who scores the most, who\'s steady and who\'s swingy.' },
+  { page: '/standings/', el: () => ['.st-seg', '[data-pane="race"] .st-bh'].map($), before: stTab('race'), title: 'Playoff Race',
+    text: 'During the season this plays out every game left thousands of times: your playoff odds, and how many wins you need to clinch.' },
+  { page: '/standings/', el: () => [$('.st-seg'), $('[data-pane="archive"] .ar-yb')?.parentElement], before: stTab('archive'), after: stTab('table'), title: 'Every past season',
+    text: 'Archive has the final standings of every season back to 2013. Tap a year, then a team to see his trophy and what he won.' },
   { page: '/updates/', el: '#upd .head', title: 'Updates and polls, redesigned',
     text: 'The commish\'s weekly updates, posts from anyone and every poll back to 2018. Flip to Polls to vote. React with the site\'s own reactions, reply to a comment, or @mention a guy to ping him.' },
   { page: '/dot-pot/', el: '.dp-seg', before: dpTab('live'), pad: 8, title: 'The full Dot Pot',
@@ -140,7 +152,13 @@ const hdrH = () => ($('.s4-hdr-space')?.getBoundingClientRect().height || 84) + 
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function find(s, my) {
-  for (let i = 0; i < 30; i++) { if (my !== token) return null; const b = boxOf(s); if (b) return b; await wait(150); }
+  // wait for something still drawing (a tab just opened), but skip right away what the page hides on purpose
+  // (home's Bonus + Dot Pot boxes in the playoffs): 30 tries there left Next doing nothing for seconds
+  for (let i = 0; i < (s.before ? 30 : 8); i++) {
+    if (my !== token) return null; const b = boxOf(s); if (b) return b;
+    if (!s.before && typeof s.el === 'string') { const e = $(s.el); if (e && e.checkVisibility && !e.checkVisibility()) return null; }
+    await wait(150);
+  }
   return null;
 }
 
