@@ -1083,8 +1083,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
 - Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
   writes the og: tags (addresses follow SITE_URL / SITE_BASE, so launch day needs nothing). Pictures = `public/share/` 1200x630 PNGs (phones
-  can't show SVG): league logo + name beside the menu icon on a white tile, or the member's avatar (`share/profiles/<key>.png`), on mint;
-  Squid Game on pink; `league.png` = home + anything without its own. After adding a page or member, or changing an icon or avatar:
+  can't show SVG): league logo + name beside the menu icon on a white tile, or the member's avatar (`share/profiles/<key>.png`), on plain white (owner: mint is an accent only);
+  the tile has a gray stroke, Squid Game's a pink one; `league.png` = home + anything without its own. After adding a page or member, or changing an icon or avatar:
   `node scripts/share-cards.cjs ../440-data/docs/ [names]`. Pages not in the menu borrow one (`COUSINS`). The part of a link after # never
   reaches the preview, so one update (`/updates/#post-..`) shows the Updates card.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
