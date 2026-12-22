@@ -279,3 +279,11 @@
   .pyo-semi .pyo-tm:last-child .pyo-sd{left:auto;right:calc(3% - 7px)}
   .pyo-mid.sm{gap:0;padding-bottom:4px}
 }
+
+/* back arrow (owner, Dec 2026): steps to last week's match-ups + bonus / high score board (the scoreboard widget's archive) */
+.pyo-rd{display:inline-flex;align-items:center}
+.pyo-back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin:-6px 6px -6px -6px;border-radius:50%}
+.pyo-back svg{width:9px;height:15px;fill:#333}
+.pyo-back:focus-visible{box-shadow:0 0 0 2px #8aebc1}
+@media (hover:hover){.pyo-back:hover{background:#e4e4e4}}
+@media (max-width:600px){.pyo-back{width:20px;height:20px;margin:-5px 3px -5px -5px}.pyo-back svg{width:6px;height:10px}}

@@ -73,7 +73,7 @@ export function playoffHtml(m, opts = {}) {
   const round = m.phase === 'final' ? `${N.final} week` : N.semi;
   const head = `<header class="pyo-hd">
     <h2 class="pyo-title">${opts.banner ? `<span class="pyo-ban" role="img" aria-label="${esc(m.year)} Playoffs">${opts.banner}</span>` : titleArt(m.year)}</h2>
-    <div class="pyo-sub"><span class="pyo-st s-${m.st}"><i></i>${stTag}</span><span class="pyo-rd">${round} · Week ${esc(m.week)}</span><span class="pyo-upd" data-upd="${esc(m.updated || '')}"></span></div>
+    <div class="pyo-sub"><span class="pyo-st s-${m.st}"><i></i>${stTag}</span><span class="pyo-rd"><button type="button" class="pyo-back" data-pyo-back aria-label="Earlier weeks: bonus and high score boards"><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M2.21 7.18 7.79 2.62Q8.8 1.8 8.8 3.1v9.8q0 1.3-1.01.48L2.21 8.82Q1.2 8 2.21 7.18Z"/></svg></button>${round} · Week ${esc(m.week)}</span><span class="pyo-upd" data-upd="${esc(m.updated || '')}"></span></div>
   </header>`;
 
   // a team's picture: the avatar with jersey (moves on its own); once a game is final the winner's happy face, the loser's sad one

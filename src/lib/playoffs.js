@@ -56,7 +56,8 @@ if (po && stack) {
   function draw(sb, prev) {
     const m = playoffModel({ year: cfg.year, week: sb.week, status: sb.status, updated: sb.updated, matchups: sb.matchups,
       seeds: cfg.seeds, teamNames: cfg.teamNames, regularWeeks: cfg.regularWeeks, endWeek: cfg.endWeek, teams: cfg.teams, prev });
-    stack.dataset.phase = m.phase; po.dataset.phase = m.phase;
+    stack.dataset.phase = m.phase; po.dataset.phase = m.phase; curWeek = Number(m.week) || 0;
+    if (m.phase === 'season') delete stack.dataset.past;
     po.hidden = m.phase === 'season';
     if (m.phase !== 'season') {
       const keep = [document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
@@ -65,7 +66,7 @@ if (po && stack) {
       po.querySelector('.pyo-hd')?.after(...keep);
       ago();
     }
-    place(m.phase);
+    if (!stack.dataset.past) place(m.phase);
   }
 
   async function load() {
@@ -93,6 +94,26 @@ if (po && stack) {
     const prev = {}; [0, 2, 4, 5].forEach((x) => { prev[by[x]] = 'W'; }); [3, 1, 7, 6].forEach((x) => { prev[by[x]] = 'L'; });
     return [{ week: reg + 2, status: st, updated, matchups: [g(0, 2), g(1, 3), g(4, 5), g(6, 7)] }, prev];
   }
+
+  // Earlier weeks (owner, Dec 2026): the bracket's back arrow swaps in the scoreboard widget one week back (its own week
+  // archive: match-ups, bonus board, high score); its forward arrow from the week before the playoff week brings the bracket back.
+  const sbw = () => document.querySelector('[data-widget="scoreboard"]');
+  const shownWeek = () => Number((sbw()?.querySelector('#rbWeek')?.textContent || '').replace(/\D+/g, '')) || 0;
+  let curWeek = 0;
+  po.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-pyo-back]')) return;
+    const w = sbw(), prev = w?.querySelector('#rbPrev');
+    if (!w || !prev) return;
+    stack.dataset.past = '1'; place('season');
+    prev.click();
+    requestAnimationFrame(() => (w.querySelector('.rb__nav') || w).scrollIntoView({ block: 'center' }));
+  });
+  document.addEventListener('click', (e) => {
+    if (!stack.dataset.past || !e.target.closest('[data-widget="scoreboard"] #rbNext')) return;
+    if (shownWeek() + 1 < curWeek) return;   // still in the past: the widget steps on its own
+    delete stack.dataset.past; place(stack.dataset.phase || 'season');   // the widget goes back to the live week behind the bracket
+    requestAnimationFrame(() => po.scrollIntoView({ block: 'start' }));
+  }, true);
 
   // the build may have drawn a phase already; place the notices for it, then go live
   place(po.dataset.phase || 'season');

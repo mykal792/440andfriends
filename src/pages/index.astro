@@ -150,6 +150,9 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
 /* Playoffs (src/components/Playoffs.astro): the bracket takes the place of the match-ups, bonus board and Dot Pot */
 .s4-home-stack[data-phase=playoffs]>#scoreboard,.s4-home-stack[data-phase=final]>#scoreboard,
 .s4-home-stack[data-phase=playoffs]>#dot-pot,.s4-home-stack[data-phase=final]>#dot-pot{display:none}
+/* the bracket's back arrow shows past weeks in the scoreboard widget (data-past, src/lib/playoffs.js) */
+.s4-home-stack[data-past]>#pyo{display:none}
+.s4-home-stack[data-phase][data-past]>#scoreboard{display:block}
 .s4-home-stack:not([data-phase=season])>#chopping-block{margin-top:var(--g-prof)}
 /* Space between home sections. Each value is the VISIBLE gap (ink to ink);
    the small extra numbers cancel white space built into a few widgets. */
