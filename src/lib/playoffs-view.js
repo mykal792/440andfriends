@@ -91,7 +91,7 @@ export function playoffHtml(m, opts = {}) {
 
   // one team in the bracket: seed, avatar, name + team name, score
   const slot = (t, g, side, word = 'Advances') => `<div class="pyo-tm ${side} ${cls(t, g)}" data-k="${esc(t.k)}">
-      <span class="pyo-sd" aria-label="Seed ${t.seed}">${t.seed}</span>${av(t, g, 'pyo-av')}
+      <span class="pyo-avw"><span class="pyo-sd" aria-label="Seed ${t.seed}">${t.seed}</span>${av(t, g, 'pyo-av')}</span>
       <span class="pyo-nm"><b>${pName(t.k, esc(t.name))}</b>${t.team ? `<small class="pyo-team">${esc(t.team)}</small>` : ''}<small class="pyo-n2">${note(t, g)}</small>${tag(t, g, word)}</span>
       <span class="pyo-sc">${scoreHtml(t, g)}<small>${note(t, g)}</small></span>
     </div>`;
@@ -100,7 +100,7 @@ export function playoffHtml(m, opts = {}) {
   const semi = (g, side) => g ? `<div class="pyo-semi ${side}" role="group" aria-label="${esc(g.a.seed)} vs ${esc(g.b.seed)}">${slot(g.a, g, side)}${vs}${slot(g.b, g, side)}</div>`
     : `<div class="pyo-semi ${side} pyo-tbd"><div class="pyo-tm"></div>${vs}<div class="pyo-tm"></div></div>`;
   const arm = (g, side) => `<div class="pyo-arm ${side}" aria-hidden="true"><i class="t${g && g.lead && g.lead === g.a.k ? ' on' : ''}"></i><i class="b${g && g.lead && g.lead === g.b.k ? ' on' : ''}"></i><i class="h"></i></div>`;
-  const trophy = (word, small) => `<div class="pyo-mid${small ? ' sm' : ''}"><img class="pyo-cup" src="${D}champions/hero-trophy.svg" alt="The 440 &amp; Friends championship trophy" onerror="this.remove()"><span class="pyo-lbl">${word}</span>${small ? `<small>Week ${esc(m.week + 1)}</small>` : ''}</div>`;
+  const trophy = (word, small) => `<div class="pyo-mid${small ? ' sm' : ''}"><img class="pyo-cup" src="${D}champions/hero-trophy.svg" alt="The 440 &amp; Friends championship trophy" onerror="this.remove()">${small ? '' : `<span class="pyo-lbl">${word}</span>`}</div>`;   // the bracket's cup has no label (owner: it says CHAMPION on it)
 
   // a small two-row game card (consolation; 3rd place on phones)
   const face = (t) => pFace(t.k, `<img class="pyo-fc" src="${D}avatars/${esc(t.k)}.svg" alt="" loading="lazy">`);

@@ -267,3 +267,14 @@
   .pyo-mid.sm::before,.pyo-mid.sm::after{display:none}
   .pyo-mid.sm .pyo-cup{height:150px}
 }
+
+/* the seed sits on the avatar's own box (wrapper .pyo-avw). Desktop/iPad keep it on the card's corner; on phones it overlaps the
+   avatar's gray box corner a little (owner). The box is 3% in from each side and 14.2% down from the top of the avatars-motion art. */
+.pyo-avw{display:contents}
+@media (max-width:600px){
+  .pyo-semi .pyo-avw{display:block;position:relative;line-height:0}
+  .pyo-semi .pyo-tm .pyo-sd,.pyo-semi .pyo-tm.r .pyo-sd,
+  .pyo-semi .pyo-tm:first-child .pyo-sd,.pyo-semi .pyo-tm:last-child .pyo-sd{top:calc(14.2% - 7px);left:calc(3% - 7px);right:auto}
+  .pyo-semi .pyo-tm:last-child .pyo-sd{left:auto;right:calc(3% - 7px)}
+  .pyo-mid.sm{gap:0;padding-bottom:4px}
+}
