@@ -89,7 +89,8 @@
 .pyo-rs{font:400 17px/1 var(--display);font-variant-numeric:tabular-nums}
 .pyo-rs em{font-style:normal;color:#6f6f6c}
 .pyo-row.trail .pyo-rs{color:#6f6f6c}
-.pyo-row.lead .pyo-rs{background:#e9fbf3;box-shadow:0 0 0 5px #e9fbf3;border-radius:4px}
+.pyo-rs{padding:7px 10px;margin:-7px 0;border-radius:8px}
+.pyo-row.lead .pyo-rs{background:#e9fbf3}
 .pyo-row.out{opacity:.5}
 
 /* title week: the championship, big */
@@ -197,7 +198,7 @@
   .pyo-fc{width:21px;height:21px}
   .pyo-rn{font-size:9.5px}
   .pyo-rs{font-size:12px}
-  .pyo-row.lead .pyo-rs{box-shadow:0 0 0 3px #e9fbf3}
+  .pyo-rs{padding:4px 7px;margin:-4px 0;border-radius:6px}
 
   .pyo-fin{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:4px;padding:18px 8px 14px;border-radius:16px;border-width:2px}
   .pyo-fin .pyo-cup{height:96px}
@@ -260,7 +261,7 @@
   .pyo-semi .pyo-tm:last-child .pyo-sd{right:4px}
   .pyo-semi .pyo-nm b{font-size:11px}
   .pyo-semi .pyo-sc b{font-size:14px;padding:5px 9px;border-radius:9px}
-  .pyo-semi .pyo-tm.lead .pyo-sc b{background:#e9fbf3;box-shadow:inset 0 0 0 1.5px #8aebc1}
+  .pyo-semi .pyo-tm.lead .pyo-sc b{background:#e9fbf3;box-shadow:none}
   .pyo-mid.sm{padding:0 0 12px;gap:6px;margin-top:-62px;position:relative;z-index:0}   /* the cup rises into the gap under the top VS, between the two scores */
   .pyo-semi{position:relative;z-index:1}
   .pyo-semi .pyo-sc b{font-size:13px}
