@@ -1139,6 +1139,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   kept the ids; `OLD_POSTS` = the exceptions; capitals; a stray dot) and otherwise shows the logo with its 4 and 0 swapped: "404 & Friends".
   Works under both bases, nothing to change on launch day. A Wix post made after the import needs a line in `OLD_POSTS`.
   No new home: `/squares` (the March Madness squares pool). Renaming a page here = add its old name to old-links.js.
+- Welcome tour (owner, Dec 2026; `src/lib/tour.js` + `src/components/Tour.astro`, in Base.astro): a first-visit welcome card on home
+  (once per device, localStorage `s4-tour`='done'; not in frames or for bots unless `?tour`) and a spotlight tour that hops pages
+  (sessionStorage `s4-tour-at`). STEPS = page, el (selector / list / function), title, text; `auth` in/out, `only` wide/phone, `when`,
+  before/after (open a tab, pour the dots), `rings` (extra mint rings), `gap`, `center`, `last`. A stop whose element isn't on screen is
+  skipped (e.g. home's Bonus + Dot Pot boxes during the playoffs). Replay: "Site tour" in the avatar menu + "Take the tour" in the footer
+  (any `[data-tour]`). Owner: welcome card on for a couple months after launch, then off; keep the replay. When a page changes, check its
+  stop (stop-by-stop list = the Claude Doc "Welcome tour: stop by stop"). Test: /tmp-style Playwright run clicking Next through /?tour.
+  Home Full buttons (index.astro, widgets untouched): Full Bonus pill on the Bonus Board bar, "Full Dot Pot" under the Dot Pot box (was
+  the "See the Dot Pot leaderboard" link), Full Standings with the triangle; phones read "FULL ▸".
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -41,7 +41,7 @@ const STEPS = [
   { page: '/', el: '[data-widget="dot-pot"] .s4-fullbtn', title: 'Full Dot Pot',
     text: 'The Dot Pot page has the season leaderboard, who won each week, and the new Big Dots race for the top player at each position.' },
   { page: '/', el: '[data-widget="standings"] .archive', title: 'Full Standings',
-    text: 'Sort by anything, see who\'s lucky, play the Schedule Swap, check the playoff odds, and look back at every past season.' },
+    text: 'Full buttons like this one open the whole page. Here you can sort by anything, see who\'s lucky, play the Schedule Swap, check the playoff odds, and look back at every past season.' },
   { page: '/', el: '#power-lines .pl-i', pad: 8, title: 'See an (i)? Tap it',
     text: 'Every (i) on the site opens the rules or how something works. This one explains how the Power Lines rank everyone.' },
   { page: '/', el: '.lc-fab', auth: 'in', when: () => shown($('.lc-fab')), pad: 6, title: 'League chat',
