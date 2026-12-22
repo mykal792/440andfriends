@@ -1,0 +1,54 @@
+---
+// The home page's playoff board (owner, Dec 2026): from the first playoff week (week 16 here, once the boards
+// flip Tuesday 6:30 AM ET) it takes the place of the match-ups, bonus board and Dot Pot. Semifinal weeks: the
+// bracket (seeds, avatars, live scores, the trophy in the middle) + consolation; the last week: the title game,
+// 3rd place, consolation. Drawn at build from the synced data, then kept live in the browser
+// (src/lib/playoffs.js re-reads 440-data scoreboard.json every PLAYOFFS.refreshS). Markup: src/lib/playoffs-view.js.
+import { playoffModel, playoffHtml } from '../lib/playoffs-view.js';
+import { homePhase } from '../lib/home-phase.js';
+import { PLAYOFFS } from '../data/league.js';
+import { DATA_URL } from '../data/pages.js';
+import scoreboard from '../data/live/scoreboard.json';
+import season from '../data/live/season.json';
+import seasons from '../data/live/seasons.json';
+import history from '../data/live/matchups.json';
+import cup3 from './icons/trophy-3.svg?raw';
+import '../styles/playoffs.css';
+
+// the owner's playoff banner per year (playoffs-art/2026.svg, ...); a year with none gets the drawn lettering
+const BANNERS = import.meta.glob('./playoffs-art/*.svg', { query: '?raw', import: 'default', eager: true });
+
+const year = season.league?.season;
+const banner = BANNERS[`./playoffs-art/${year}.svg`] || '';
+const regularWeeks = season.league?.regular_weeks;
+const teams = season.league?.playoff_teams || 4;
+const cur = (seasons.seasons || []).find((s) => s.season === year) || {};
+const endWeek = cur.end_week || null;
+
+// seeds: Yahoo's playoff seeds, or the final regular-season ranks once season.json has that week
+const seeds = {}, teamNames = {};
+for (const t of cur.teams || []) { if (t.playoff_seed) seeds[t.manager] = t.playoff_seed; if (t.team_name) teamNames[t.manager] = t.team_name; }
+const lastReg = (season.weeks || []).find((w) => w.week === regularWeeks);
+if (lastReg) for (const t of lastReg.teams || []) seeds[t.key] = t.rank;
+
+// last playoff week's results (for the title game vs 3rd place)
+const prev = {};
+for (const g of history.games || []) {
+  if (g.season !== year || g.week !== scoreboard.week - 1 || g.type === 'regular' || !g.winner_manager) continue;
+  for (const s of [g.a, g.b]) prev[s.manager] = s.manager === g.winner_manager ? 'W' : 'L';
+}
+
+const data = { year, week: scoreboard.week, status: scoreboard.status, updated: scoreboard.updated, matchups: scoreboard.matchups,
+  seeds, teamNames, regularWeeks, endWeek, teams, prev };
+const phase = homePhase({ week: scoreboard.week, regularWeeks, endWeek, teams, on: PLAYOFFS.on });
+const html = phase === 'season' ? '' : playoffHtml(playoffModel(data), { data: DATA_URL, cup: cup3, banner });
+const cfg = JSON.stringify({ year, regularWeeks, endWeek, teams, seeds, teamNames, prev, prevWeek: scoreboard.week - 1 });
+---
+<section class="pyo" id="pyo" data-phase={phase} data-data={DATA_URL} data-cfg={cfg} hidden={phase === 'season'} aria-label={`${year} Playoffs`}>
+  <Fragment set:html={html} />
+</section>
+<template id="pyo-cup3" set:html={cup3}></template>
+<template id="pyo-ban" set:html={banner}></template>
+<script>
+  import '../lib/playoffs.js';
+</script>

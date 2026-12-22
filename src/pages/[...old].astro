@@ -1,0 +1,17 @@
+---
+// Forwards an old Wix address (/2024-results, /schilling, ...) to its page here. The list is src/data/old-links.js.
+import { oldLinks } from '../data/old-links.js';
+import { allMembers } from '../data/members.js';
+import { YEARS } from '../lib/draft-page.js';
+import season from '../data/live/season.json';
+
+export function getStaticPaths() {
+  const links = oldLinks(allMembers(season).map((m) => m.key), YEARS);
+  return Object.entries(links).map(([old, to]) => ({ params: { old }, props: { to } }));
+}
+const to = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${Astro.props.to}`;
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>440 &amp; Friends</title>
+<link rel="canonical" href={new URL(to, Astro.site)}><script is:inline define:vars={{ to }}>location.replace(to.replace(/(#|$)/, location.search + '$1'));</script><meta http-equiv="refresh" content={`0; url=${to}`}></head>
+<body><a href={to}>This page moved. Go to it</a></body></html>

@@ -3,20 +3,40 @@
 // Drawn in the browser by src/lib/rps.js from Supabase (migration 018).
 import Base from '../layouts/Base.astro';
 import '../styles/rps.css';
+import { I_MARK } from '../lib/info-mark.js';
+import rockSvg from '../components/rps/rock.svg?raw';
+import paperSvg from '../components/rps/paper.svg?raw';
+import scissorsSvg from '../components/rps/scissors.svg?raw';
+// the owner's hands without their mint circle (the header circle is drawn by CSS), one per beat
+const clean = (s: string) => s.replace(/<\?xml[^>]*>/, '').replace(/<circle[^>]*\/>/, '').replace(/\sid="[^"]*"/g, '').replace('<svg ', '<svg aria-hidden="true" ');
+const HANDS = [rockSvg, paperSvg, scissorsSvg].map(clean);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title="Rock Paper Scissors">
   <div class="rps" id="rps" data-base={base}>
     <div class="wrap">
       <div class="top">
-        <div>
-          <h1 class="d">Rock Paper Scissors</h1>
-          <p class="sub">Best of 3, 5 or 7. Challenge anyone in the league and play it out over days.</p>
+        <div class="hd">
+          <span class="rh" aria-hidden="true"><span class="rh-in">{HANDS.map((h) => <i set:html={h} />)}</span></span>
+          <div class="ttl">
+            <h1 class="d"><span>Rock</span> <span>Paper</span> <span>Scissors<button class="ib" type="button" aria-expanded="false" aria-controls="rpsHow" aria-label="How it works" set:html={I_MARK}></button></span></h1>
+          </div>
         </div>
+        <p class="sub">Best of 3, 5 or 7. Challenge anyone in the league and play it out over days.</p>
         <div class="ctl">
           <div class="seg d" id="tabs"><span class="thumb"></span><button data-v="play" class="on">Play</button><button data-v="records">Records</button></div>
           <button class="btn d chal" id="chal" data-challenge hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Challenge</span></button>
         </div>
+      </div>
+      <div class="ib-box" id="rpsHow" hidden>
+        <p>Pick who and how long: best of 3, 5 or 7. The challenger throws first. The other guy answers without seeing it, then both throws show.
+          Whoever answered throws first next round, so it goes back and forth. Ties replay. First to 2, 3 or 4 round wins takes the match.
+          The big numbers on a card are round wins.</p>
+        <p><b>Alerts.</b> Site bell: challenged, your turn, match over, nudges (one nudge a day per match).
+          One email if a throw has sat for 5 days. A challenge nobody answers in 7 days just goes away (no result). Once a match has started, 7 days with no throw and the guy who was waiting wins by forfeit.</p>
+        <p><b>Public matches.</b> Flip a match to Public when it's settling something (a tie in the Dot Pot, a bet). The whole league gets a bell notice,
+          it shows under Live for the league, and anyone can tap in and watch it round by round. A throw stays hidden until it's answered.
+          Everything else stays between the two of you until it's over; then anyone can tap a result to see the throws.</p>
       </div>
       <div id="view"><div class="empty">Loading…</div></div>
     </div>

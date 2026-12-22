@@ -11,6 +11,7 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 const IDLE = 30 * 60e3, GEO_FOR = 6 * 3600e3;
 const off = (() => {
   try {
+    if (window.S4_FWD) return true;   // the not-found page sending an old address on (src/pages/404.astro)
     if (navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse|headless/i.test(navigator.userAgent)) return true;
     if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) return true;
     return localStorage.getItem('s4-notrack') === '1';

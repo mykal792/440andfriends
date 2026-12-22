@@ -4,6 +4,7 @@
 // Drawn in the browser by src/lib/live-ticker.js; settings TICKER in src/data/league.js.
 import { TICKER, DOT_POT } from '../data/league.js';
 import { DATA_URL } from '../data/pages.js';
+import season from '../data/live/season.json';
 import '../styles/live-ticker.css';
 import star from './icons/high-score-star.svg?url';
 // the bonus category art by week (the Weekly Winners card icons), loaded only when shown
@@ -14,7 +15,7 @@ const ART = Object.fromEntries(Object.entries(arts).map(([k, u]) => [k.match(/we
 {TICKER.on && (
   <div id="s4tk" class="s4tk" hidden data-data={DATA_URL} data-label={TICKER.label} data-refresh={TICKER.refreshS}
     data-speed={TICKER.pxPerS} data-pos={JSON.stringify(DOT_POT.on ? DOT_POT.positions : [])}
-    data-from={JSON.stringify(TICKER.from || null)} data-to={JSON.stringify(TICKER.to || null)} data-star={star} data-art={JSON.stringify(ART)}>
+    data-from={JSON.stringify(TICKER.from || null)} data-to={JSON.stringify(TICKER.to || null)} data-star={star} data-art={JSON.stringify(ART)} data-reg={season.league?.regular_weeks || ''}>
     <div class="s4tk-bar" role="region" aria-label="Live scores">
       <div class="s4tk-tag"><i class="s4tk-dot"></i><span class="s4tk-l"><span class="n">{LEAD}&nbsp;</span>{LAST}</span><span class="s4tk-wk"></span></div>
       <div class="s4tk-view"><div class="s4tk-track"></div></div>
