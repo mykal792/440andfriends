@@ -55,7 +55,7 @@ const STEPS = [
   { page: '/dot-pot/', el: ['.dp-top', '.dp-seg'], before: dpTab('bigdots'), after: dpTab('live'), title: 'Big Dots',
     text: 'What used to be Medals is now Big Dots: the season\'s top QB, RB, WR and TE. Watch this year\'s race, see the all-time leaderboard, and tap a card to flip it for his stats.' },
   { page: '/td-syndicate/', el: '.tds .top', title: 'Touchdown Syndicate',
-    text: 'New game. Each week pick one player to score a touchdown on Sunday. Once a guy is taken, he\'s gone. 50¢ a pick, and the leaderboard ranks hit rate and how you did against the odds.' },
+    text: 'New game. Each week pick one player to score a touchdown on Sunday. First come, first served: once someone takes a player that week, he\'s off the board. Pick anyone you like, as often as you like. 50¢ a pick, and the leaderboard ranks hit rate and how you did against the odds.' },
   { page: '/rps/', el: '#rps .top', title: 'Rock Paper Scissors',
     text: 'Challenge anyone to best of 3, 5 or 7 and play it out over days. You throw, he answers without seeing yours, then both show. Each match has its own chat, and the bell tells you when it\'s your turn.' },
   { page: '/poker/', el: ['.pk-tt', '.pk-sub'], title: 'The Card Table',
