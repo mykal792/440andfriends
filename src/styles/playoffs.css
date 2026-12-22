@@ -1,0 +1,281 @@
+/* The home page's playoff board (src/components/Playoffs.astro, markup in src/lib/playoffs-view.js).
+   Boxes: white, 3px #e4e4e4 stroke (DESIGN.md > Boxes). Phones: the home page's 290px world, zoomed (--mz). */
+.pyo{--sh:118px;--gap:58px;--mid:140px;--arm:22px;--cupH:205px;width:min(1040px,100%);align-self:center;margin:0 auto;box-sizing:border-box;color:#333}
+.pyo[hidden]{display:none}
+
+/* header: the year + PLAYOFFS lettering, then live state + round */
+.pyo-hd{text-align:center;margin:-14px 0 26px}
+.pyo-title{margin:0 auto;width:min(572px,100%);line-height:0}   /* as tall as the scoreboard's 2026 FANTASY SEASON title (owner) */
+.pyo-art{display:block;width:100%;height:auto;overflow:visible}
+.pyo-ban{display:block}.pyo-ban svg{display:block;width:100%;height:auto}
+.pyo-sub{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:22px;font:400 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.pyo-st{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 calc(13px - .05em) 0 12px;border-radius:999px;background:#f0f0ee;font-size:13px}
+.pyo-st i{width:8px;height:8px;border-radius:50%;background:#bababa}
+.pyo-st.s-live i{background:#2eb57b;animation:pyo-pulse 1.6s ease-in-out infinite}
+.pyo-st.s-final{background:#333;color:#fff}
+.pyo-st.s-final i{display:none}
+.pyo-upd{font:400 12px/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.02em;color:#6f6f6c;text-transform:uppercase}
+.pyo-upd:empty{display:none}
+@keyframes pyo-pulse{50%{opacity:.35}}
+
+/* the bracket: 1 v 4 | arm | trophy | arm | 2 v 3 */
+.pyo-br{display:grid;grid-template-columns:minmax(0,1fr) var(--arm) var(--mid) var(--arm) minmax(0,1fr);align-items:center;
+  padding:8px 0}
+/* each semifinal is its own box (thin #e4e4e4 stroke) with a VS rule between its two teams */
+.pyo-semi{display:grid;gap:0;min-width:0;padding:20px 14px;border:3px solid #e4e4e4;border-radius:26px;background:#fff;position:relative;z-index:1}
+.pyo-vs2{display:flex;align-items:center;gap:12px;height:var(--gap);padding:0 18%}
+.pyo-vs2::before,.pyo-vs2::after{content:"";flex:1;height:2px;border-radius:2px;background:#e4e4e4}
+.pyo-vs2 span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#333;color:#8aebc1;font:400 13px/1 var(--display);letter-spacing:.05em;padding-left:.05em;box-sizing:border-box}
+@supports (text-box:trim-both cap alphabetic){.pyo-vs2 span{text-box:trim-both cap alphabetic}}
+.pyo-tm{min-width:0;position:relative;height:var(--sh);display:flex;align-items:center;gap:12px;padding:0 18px 0 12px;border-radius:18px;background:#f4f4f3;box-sizing:border-box;transition:background .3s,opacity .3s}
+.pyo-tm.r{flex-direction:row-reverse;padding:0 12px 0 18px;text-align:right}
+.pyo-tm.lead{background:#e9fbf3;box-shadow:inset 0 0 0 3px #8aebc1}
+.pyo-tm.out{opacity:.5}
+.pyo-tbd .pyo-tm{background:#fafaf9;border:3px dashed #e4e4e4}
+/* the avatar stands in the card with its head over the top edge */
+.pyo-av{flex:none;align-self:center;height:calc(var(--sh) - 24px);width:auto;aspect-ratio:97.89/104.56}
+.pyo-tm .pyo-sd{position:absolute;top:-9px;left:-9px;z-index:2}
+.pyo-tm.r .pyo-sd{left:auto;right:-9px}
+.pyo-sd{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#333;color:#fff;box-shadow:0 0 0 3px #fff;font:400 13px/1 var(--display)}
+@supports (text-box:trim-both cap alphabetic){.pyo-sd{text-box:trim-both cap alphabetic}}
+.pyo-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pyo-tm.r .pyo-nm{align-items:flex-end}
+.pyo-nm b{font:400 18px/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pyo-nm small,.pyo-sc small{font:400 12px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pyo-sc{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.pyo-tm.r .pyo-sc{align-items:flex-start}
+.pyo-sc b{font:400 28px/1 var(--display);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.pyo-sc b.pyo-pj{color:#6f6f6c;font-size:23px}
+.pyo-sc small:empty,.pyo-n2:empty{display:none}
+.pyo-n2{display:none}
+.pyo-tm.trail .pyo-sc b,.pyo-big.trail .pyo-bs b{color:#6f6f6c}
+.pyo-tag{align-self:flex-start;display:inline-block;margin-top:2px;padding:5px calc(9px - .05em) 3.5px 9px;border-radius:999px;background:#333;color:#8aebc1;font:400 10px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.pyo-tm.r .pyo-tag{align-self:flex-end}
+
+/* bracket arms: from each team's middle to the trophy; the leader's arm turns charcoal */
+.pyo-arm{position:relative;align-self:stretch}
+.pyo-arm .t,.pyo-arm .b{display:none}
+.pyo-arm i{position:absolute;border:0 solid #e4e4e4;box-sizing:border-box;transition:border-color .3s}
+.pyo-arm .t{top:calc(var(--sh) / 2);height:calc((var(--sh) + var(--gap)) / 2 + 1.5px);border-top-width:3px}
+.pyo-arm .b{bottom:calc(var(--sh) / 2);height:calc((var(--sh) + var(--gap)) / 2 + 1.5px);border-bottom-width:3px}
+.pyo-arm.l .t,.pyo-arm.l .b{left:0;right:50%;border-right-width:3px}
+.pyo-arm.r .t,.pyo-arm.r .b{left:50%;right:0;border-left-width:3px}
+.pyo-arm.l .t{border-top-right-radius:14px}.pyo-arm.l .b{border-bottom-right-radius:14px}
+.pyo-arm.r .t{border-top-left-radius:14px}.pyo-arm.r .b{border-bottom-left-radius:14px}
+.pyo-arm .h{top:calc(50% - 1.5px);border-top-width:3px}
+/* the middle line runs on to the trophy's edge (the cup is 0.552 as wide as it is tall) */
+.pyo-arm.l .h{left:50%;right:calc((var(--cupH) * .552 - var(--mid)) / 2)}.pyo-arm.r .h{left:calc((var(--cupH) * .552 - var(--mid)) / 2);right:50%}
+.pyo-arm{z-index:0}.pyo-mid{position:relative;z-index:1}
+.pyo-arm i.on{border-color:#333;z-index:1}
+
+/* the trophy in the middle */
+.pyo-mid{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.pyo-cup{display:block;height:var(--cupH);width:auto;max-width:100%}
+.pyo-lbl{display:inline-block;padding:7px calc(13px - .05em) 7px 13px;border-radius:999px;background:#333;color:#8aebc1;font:400 12px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.pyo-mid small{margin-top:-3px;font:400 12px/1 'Madefor 440',system-ui,sans-serif;color:#6f6f6c;text-transform:uppercase;letter-spacing:.04em}
+
+/* small titled boxes: 3rd place, consolation */
+.pyo-cons,.pyo-third{margin-top:24px;padding:18px 24px 20px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
+.pyo-h3{margin:0;font:400 18px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+.pyo-cons .pyo-h3{padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid #e4e4e4}
+.pyo-cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+.pyo-cgrid.n1{grid-template-columns:minmax(0,1fr)}
+.pyo-mh{font:600 11px/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6f6f6c;margin:0 0 6px}
+.pyo-row{display:flex;align-items:center;gap:10px;min-height:44px;transition:opacity .3s}
+.pyo-row+.pyo-row{border-top:1px solid #e4e4e4}
+.pyo-row .pyo-sd{width:20px;height:20px;font-size:11px;background:#e4e4e4;color:#333;box-shadow:none;flex:none}
+.pyo-fc{width:30px;height:30px;flex:none;display:block}
+.pyo-rn{flex:1;min-width:0;font:600 14px/1.1 'Madefor 440',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pyo-rs{font:400 17px/1 var(--display);font-variant-numeric:tabular-nums}
+.pyo-rs em{font-style:normal;color:#6f6f6c}
+.pyo-row.trail .pyo-rs{color:#6f6f6c}
+.pyo-rs{padding:7px 10px;margin:-7px 0;border-radius:8px}
+.pyo-row.lead .pyo-rs{background:#e9fbf3}
+.pyo-row.out{opacity:.5}
+
+/* title week: the championship, big */
+.pyo-fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,240px) minmax(0,1fr);align-items:end;gap:10px;
+  padding:40px 30px 30px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
+.pyo-fin .pyo-cup{height:270px}
+.pyo-fin .pyo-mid{align-self:center}
+.pyo-big{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0;transition:opacity .3s}
+.pyo-big.out{opacity:.5}
+.pyo-bav{height:190px;width:auto;aspect-ratio:97.89/104.56;max-width:100%;margin-bottom:6px}
+.pyo-bn{display:flex;align-items:center;gap:8px;max-width:100%}
+.pyo-bn b{font:400 28px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pyo-bt{font:400 13px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pyo-bs b{display:inline-block;margin-top:6px;font:400 52px/1 var(--display);font-variant-numeric:tabular-nums}
+.pyo-bs b.pyo-pj{color:#6f6f6c;font-size:40px}
+.pyo-big.lead .pyo-bs b{background:#e9fbf3;box-shadow:0 0 0 8px #e9fbf3;border-radius:10px}
+.pyo-bnote{font:400 12px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
+.pyo-bnote:empty{display:none}
+.pyo-big .pyo-tag{align-self:center;background:#f6c835;color:#333;font-size:12px;padding:6px calc(12px - .05em) 6px 12px}
+
+/* 3rd place: one game, the bracket cards side by side */
+.pyo-3h{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
+.pyo-3cup svg{display:block;height:34px;width:auto}
+.pyo-3g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px;--sh:112px}
+.pyo-vs{font:400 16px/1 var(--display);letter-spacing:.05em;color:#6f6f6c}
+
+/* under the banner: the notices (moved here in the playoffs), then the bracket */
+.pyo>.ag{margin:0 auto 0}
+.pyo>.s4n{margin:22px auto 0}
+.pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br,.pyo>.ag+.pyo-fin,.pyo>.s4n+.pyo-fin{margin-top:40px}
+
+@media (hover:hover){.pyo-tm,.pyo-row{cursor:default}}
+@media (prefers-reduced-motion:reduce){.pyo-st.s-live i{animation:none}}
+
+/* iPad portrait and small laptops: a tighter bracket */
+@media (max-width:900px){
+  .pyo-title{width:467px}
+  .pyo{--gap:50px;--mid:120px;--arm:22px;--cupH:150px}
+  .pyo-br{padding:6px 0}
+  .pyo-tm{gap:8px;padding:0 12px 0 6px}.pyo-tm.r{padding:0 6px 0 12px}
+  .pyo-nm b{font-size:16px}
+  /* name over score over the live note (no team name), the avatar beside them */
+  .pyo{--sh:118px}
+  .pyo-tm,.pyo-tm.r{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:10px;row-gap:5px}
+  .pyo-tm.r{grid-template-columns:minmax(0,1fr) auto}
+  .pyo-tm .pyo-av{grid-row:1 / 3;align-self:center}
+  .pyo-tm.r .pyo-av{grid-column:2}
+  .pyo-tm.r .pyo-nm,.pyo-tm.r .pyo-sc{grid-column:1}
+  .pyo-tm .pyo-sc,.pyo-tm.r .pyo-sc{align-items:flex-start;gap:3px}
+  .pyo-tm.r .pyo-sc{align-items:flex-end}
+  .pyo-team{display:none}
+  .pyo-sc b{font-size:24px}.pyo-sc b.pyo-pj{font-size:20px}
+  .pyo-nm small,.pyo-sc small{font-size:11px}
+  .pyo-bav{height:150px}.pyo-fin .pyo-cup{height:210px}
+  .pyo-bs b{font-size:40px}
+}
+
+/* phones (the 290px world): the bracket runs top to bottom, the trophy between the two semifinals */
+@media (max-width:600px){
+  .pyo{--sh:76px;--gap:38px}
+  .pyo-semi{padding:14px 12px;border-width:2px;border-radius:18px}
+  .pyo-vs2{gap:8px;padding:0 14%}
+  .pyo-vs2::before,.pyo-vs2::after{height:1.5px}
+  .pyo-vs2 span{width:24px;height:24px;font-size:8.5px}
+  .pyo-hd{margin:-12px 0 14px}
+  .pyo-title{width:206px}
+  .pyo-sub{margin-top:12px;gap:6px 8px;font-size:9.5px}
+  .pyo-st{height:20px;font-size:8.5px;gap:4px;padding:1px calc(8px - .05em) 0 7px}
+  .pyo-st i{width:5px;height:5px}
+  .pyo-upd{font-size:8px}
+  .pyo-br{display:flex;flex-direction:column;align-items:stretch;padding:0}
+  .pyo-arm{display:none}
+  .pyo-mid.sm{flex-direction:row;justify-content:center;gap:9px;padding:15px 0;position:relative}
+  .pyo-mid.sm::before,.pyo-mid.sm::after{content:"";position:absolute;left:50%;width:2px;height:12px;margin-left:-1px;background:#e4e4e4}
+  .pyo-mid.sm::before{top:0}.pyo-mid.sm::after{bottom:0}
+  .pyo-mid.sm .pyo-cup{height:76px}
+  .pyo-mid.sm .pyo-lbl{font-size:8.5px;padding:5px calc(9px - .05em) 5px 9px}
+  .pyo-mid.sm small{display:none}
+  .pyo-tm,.pyo-tm.r{flex-direction:row;text-align:left;gap:8px;padding:0 10px 0 8px;border-radius:13px}
+  .pyo-tm.r .pyo-nm{align-items:flex-start}
+  .pyo-tm.r .pyo-sc{align-items:flex-end}
+  .pyo-tm .pyo-sd,.pyo-tm.r .pyo-sd{left:-6px;right:auto;top:-6px}
+  .pyo-sd{width:17px;height:17px;font-size:9px;box-shadow:0 0 0 2px #fff}
+  .pyo-av{height:calc(var(--sh) - 16px);margin-top:0}
+  .pyo-tm.lead{box-shadow:inset 0 0 0 2px #8aebc1}
+  .pyo-nm{gap:2px}
+  .pyo-team,.pyo-sc small{display:block}
+  .pyo-tm,.pyo-tm.r{display:flex}
+  .pyo-tm .pyo-sc,.pyo-tm.r .pyo-sc{align-items:flex-end}
+  .pyo-n2,.pyo-sc small:empty{display:none}
+  .pyo-nm b{font-size:12.5px}
+  .pyo-nm small,.pyo-sc small{font-size:7.5px}
+  .pyo-sc{gap:3px}
+  .pyo-sc b{font-size:18px}.pyo-sc b.pyo-pj{font-size:15px}
+  .pyo-tag,.pyo-tm.r .pyo-tag{align-self:flex-start;font-size:6.5px;padding:2.5px calc(6px - .05em) 2.5px 6px}
+  .pyo-tbd .pyo-tm{border-width:2px}
+
+  .pyo-cons,.pyo-third{margin-top:12px;padding:10px 10px 8px;border-radius:16px;border-width:2px}
+  .pyo-h3{font-size:11px}
+  .pyo-cons .pyo-h3{padding-bottom:7px;margin-bottom:6px;border-bottom-width:1.5px}
+  .pyo-cgrid{grid-template-columns:minmax(0,1fr);gap:8px}
+  .pyo-mh{font-size:7.5px;margin-bottom:2px}
+  .pyo-row{min-height:30px;gap:6px}
+  .pyo-row .pyo-sd{width:14px;height:14px;font-size:7.5px}
+  .pyo-fc{width:21px;height:21px}
+  .pyo-rn{font-size:9.5px}
+  .pyo-rs{font-size:12px}
+  .pyo-rs{padding:4px 7px;margin:-4px 0;border-radius:6px}
+
+  .pyo-fin{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:4px;padding:18px 8px 14px;border-radius:16px;border-width:2px}
+  .pyo-fin .pyo-cup{height:96px}
+  .pyo-fin .pyo-lbl{display:none}
+  .pyo-bav{height:84px;margin-bottom:2px}
+  .pyo-bn{gap:4px}
+  .pyo-bn .pyo-sd{width:15px;height:15px;font-size:8px}
+  .pyo-bn b{font-size:13px}
+  .pyo-bt{font-size:7.5px}
+  .pyo-bs b{font-size:22px;margin-top:3px}.pyo-bs b.pyo-pj{font-size:17px}
+  .pyo-big.lead .pyo-bs b{box-shadow:0 0 0 4px #e9fbf3;border-radius:6px}
+  .pyo-bnote{font-size:7.5px}
+  .pyo-big .pyo-tag{font-size:7px;padding:3px calc(7px - .05em) 3px 7px}
+  .pyo-3h{gap:6px;margin-bottom:10px}
+  .pyo-3cup svg{height:20px}
+  .pyo-3g{grid-template-columns:minmax(0,1fr);gap:16px;--sh:76px}
+  .pyo-vs{display:none}
+  .pyo>.ag{margin-top:0}
+  .pyo>.s4n{margin-top:12px}
+  .pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br,.pyo>.ag+.pyo-fin,.pyo>.s4n+.pyo-fin{margin-top:22px}
+}
+
+/* phones (owner, Dec 2026): each semifinal runs ACROSS (1 | VS | 4), the trophy big in the middle, then 2 | VS | 3.
+   Each team is a small upright card: avatar, name, score, note. */
+@media (max-width:600px){
+  .pyo-semi{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;padding:10px 8px}
+  .pyo-semi .pyo-vs2{height:auto;padding:0 5px;flex-direction:column;justify-content:center}
+  .pyo-semi .pyo-vs2::before,.pyo-semi .pyo-vs2::after{display:none}
+  /* one line across the box behind the VS circle, joining the two teams (the owner's 2025 bracket) */
+  .pyo-semi::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:2px;margin-top:-1px;background:#e4e4e4}
+  .pyo-semi .pyo-tm,.pyo-semi .pyo-vs2 span{position:relative;z-index:1}
+  .pyo-semi .pyo-tm:first-child .pyo-sd{left:-5px;right:auto}
+  .pyo-semi .pyo-tm:last-child .pyo-sd{left:auto;right:-5px}
+  .pyo-semi .pyo-tm,.pyo-semi .pyo-tm.r{height:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;
+    gap:5px;padding:12px 6px 9px}
+  .pyo-semi .pyo-tm .pyo-sd{top:-5px}
+  .pyo-semi .pyo-av{height:58px}
+  .pyo-semi .pyo-nm,.pyo-semi .pyo-tm.r .pyo-nm{align-items:center;flex:none;width:100%}
+  .pyo-semi .pyo-sc,.pyo-semi .pyo-tm.r .pyo-sc{align-items:center;gap:2px}
+  .pyo-semi .pyo-team{display:none}
+  .pyo-semi .pyo-nm b{font-size:11.5px}
+  .pyo-semi .pyo-sc b{font-size:19px}
+  .pyo-semi .pyo-sc small{font-size:7px;white-space:normal}
+  .pyo-semi .pyo-tag{align-self:center}
+  .pyo-mid.sm{flex-direction:column;gap:7px;padding:16px 0}
+  .pyo-mid.sm::before,.pyo-mid.sm::after{height:12px}
+  .pyo-mid.sm .pyo-cup{height:118px}
+  .pyo-mid.sm small{display:block;font-size:7.5px}
+}
+
+/* phones, round 2 (owner, Dec 2026): no boxes round the teams; bigger faces, smaller scores, both matchups tucked in round a bigger trophy */
+@media (max-width:600px){
+  .pyo-semi{border:0;padding:0 2px;background:none}
+  .pyo-semi::before{left:30%;right:30%;top:40px}
+  .pyo-semi .pyo-vs2{justify-content:flex-start;padding:28px 2px 0}
+  .pyo-semi .pyo-tm,.pyo-semi .pyo-tm.r,.pyo-semi .pyo-tm.lead{background:none;box-shadow:none;border:0;padding:0;gap:4px}
+  .pyo-semi .pyo-av{height:80px}
+  .pyo-semi .pyo-tm .pyo-sd{top:-4px}
+  .pyo-semi .pyo-tm:first-child .pyo-sd{left:4px}
+  .pyo-semi .pyo-tm:last-child .pyo-sd{right:4px}
+  .pyo-semi .pyo-nm b{font-size:11px}
+  .pyo-semi .pyo-sc b{font-size:14px;padding:5px 9px;border-radius:9px}
+  .pyo-semi .pyo-tm.lead .pyo-sc b{background:#e9fbf3;box-shadow:none}
+  .pyo-mid.sm{padding:0 0 12px;gap:6px;margin-top:-62px;position:relative;z-index:0}   /* the cup rises into the gap under the top VS, between the two scores */
+  .pyo-semi{position:relative;z-index:1}
+  .pyo-semi .pyo-sc b{font-size:13px}
+  .pyo-mid.sm::before,.pyo-mid.sm::after{display:none}
+  .pyo-mid.sm .pyo-cup{height:150px}
+}
+
+/* the seed sits on the avatar's own box (wrapper .pyo-avw). Desktop/iPad keep it on the card's corner; on phones it overlaps the
+   avatar's gray box corner a little (owner). The box is 3% in from each side and 14.2% down from the top of the avatars-motion art. */
+.pyo-avw{display:contents}
+@media (max-width:600px){
+  .pyo-semi .pyo-avw{display:block;position:relative;line-height:0}
+  .pyo-semi .pyo-tm .pyo-sd,.pyo-semi .pyo-tm.r .pyo-sd,
+  .pyo-semi .pyo-tm:first-child .pyo-sd,.pyo-semi .pyo-tm:last-child .pyo-sd{top:calc(14.2% - 7px);left:calc(3% - 7px);right:auto}
+  .pyo-semi .pyo-tm:last-child .pyo-sd{left:auto;right:calc(3% - 7px)}
+  .pyo-mid.sm{gap:0;padding-bottom:4px}
+}

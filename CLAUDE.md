@@ -1084,6 +1084,22 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
+- Home page phases (owner, Dec 2026; `src/lib/home-phase.js`): the landing page follows the league's state every year, from
+  440-data scoreboard.json week + season.json league (regular_weeks, playoff_teams) + seasons.json end_week: season (match-ups,
+  bonus board, Dot Pot) -> playoffs (weeks after the regular season, before the last) -> final (the last playoff week). Owner's
+  plan for later phases: champion (homage ~a month), offseason / preseason (draft countdown + order). `.s4-home-stack[data-phase]`
+  (set at build in index.astro, kept current by playoffs.js) hides #scoreboard + #dot-pot in the playoff phases; Ask the Football
+  Gods sits above the playoff board, the notices under its banner. Playoffs = `src/components/Playoffs.astro` + `src/lib/playoffs-view.js`
+  (model + markup, shared by build and browser) + `src/lib/playoffs.js` (live every PLAYOFFS.refreshS) + `src/styles/playoffs.css`
+  (class prefix `pyo-`; `po-` is the Payouts pop-up's). Semifinal week: the owner's banner art `src/components/playoffs-art/<year>.svg` (his 4.5 MB blend file, its 2,000 shadow steps merged into one shape = 22 KB; add one each year), else "<year> PLAYOFFS" drawn in SVG (Rotundo on an arch, charcoal depth), a bracket box
+  (1 v 4 left, 2 v 3 right, each semifinal in its own thin box with a charcoal VS circle between its two teams (owner: rows across read as 1 v 2), seeds from seasons.json playoff_seed / season.json's last regular week ranks), avatars-motion (jersey) with
+  the head over the card's top edge, banner as tall as the season title (572 desktop / 467 iPad / 206 phone wide), Ask the Football Gods ABOVE the playoff board (owner: not part of it), the notices right under the banner, live score + "N to play", "Final" once a team has nobody left (owner: no projections anywhere on it), leader mint, the leader's bracket arm charcoal, the trophy
+  (440-data champions/hero-trophy.svg) in the middle; final = winner avatars-won + ADVANCES, loser avatars-lost faded. Phones (owner's 2025 bracket layout): 1 | VS | 4 across the top,
+  the trophy big in the middle, 2 | VS | 3 across the bottom; each team = avatar, name, score with NO box round it (owner: bigger faces, smaller scores; the leader's score in a mint tint pill, no stroke; the consolation leader's tint is roomy too), a line through the VS, the 150-unit trophy rising into the gap under the top VS; the bracket's trophy has no Championship label (owner: it says CHAMPION on it); phone seeds sit over the avatar box's top corner (`.pyo-avw`). Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,
+  build fallback matchups.json), 3rd place (bronze cup), consolation (seeds 5-8: "5 vs 8" / "6 vs 7", then 5th / 7th place;
+  PLAYOFFS.consolation in league.js). No full-body avatars exist yet; drop them in and swap the style in playoffs-view.js `av()`.
+  Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
+  labels the games "Playoffs" after the regular season (data-reg on LiveTicker).
 - Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
   writes the og: tags (addresses follow SITE_URL / SITE_BASE, so launch day needs nothing). Pictures = `public/share/` 1200x630 PNGs (phones
   can't show SVG): league logo + name beside the bare menu icon (no box or stroke round it, owner), or the member's avatar (`share/profiles/<key>.png`), on plain white (owner: mint is an accent only);

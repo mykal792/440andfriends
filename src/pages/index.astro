@@ -10,7 +10,16 @@ import BonusSection from '../components/BonusSection.astro';
 import WhatsNew from '../components/WhatsNew.astro';
 import AskGods from '../components/AskGods.astro';
 import PokerBanner from '../components/PokerBanner.astro';
+import Playoffs from '../components/Playoffs.astro';
+import { homePhase } from '../lib/home-phase.js';
+import { PLAYOFFS } from '../data/league.js';
+import scoreboard from '../data/live/scoreboard.json';
+import season from '../data/live/season.json';
+import seasons from '../data/live/seasons.json';
 import '../styles/profiles-grid.css';
+// which phase the home page opens in (src/lib/home-phase.js); src/lib/playoffs.js keeps it current in the browser
+const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.regular_weeks, teams: season.league?.playoff_teams, on: PLAYOFFS.on,
+  endWeek: (seasons.seasons || []).find((s) => s.season === season.league?.season)?.end_week });
 ---
 <Base home>
   <script is:inline>
@@ -26,7 +35,8 @@ import '../styles/profiles-grid.css';
     set(); addEventListener('resize', set);
   }
   </script>
-  <div class="s4-home-stack">
+  <div class="s4-home-stack" data-phase={phase}>
+    <Playoffs />
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
     <script is:inline>
       // The widget (shared with Wix) calls every pregame "PRESEASON". From week 2 on it is the
@@ -42,7 +52,9 @@ import '../styles/profiles-grid.css';
     <script is:inline>
       // "Ask the Football Gods" then the notices (poker + What's new, one stack) sit right under the "2026 Fantasy Season" title
       { const ag = document.getElementById('ag'), n = document.getElementById('s4n'), t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap');
-        if (t) { if (n) t.after(n); if (ag) t.after(ag); } }
+        const po = document.getElementById('pyo'), playoffs = po && !po.hidden;   // playoffs: under the playoff banner instead (src/lib/playoffs.js)
+        if (playoffs) { if (ag) po.before(ag); const hd = po.querySelector('.pyo-hd'); if (n) { if (hd) hd.after(n); else po.append(n); } }
+        else if (t) { if (n) t.after(n); if (ag) t.after(ag); } }
     </script>
     <script>
       import '../lib/home-notices.js';
@@ -127,6 +139,10 @@ import '../styles/profiles-grid.css';
   .s4n-more{height:20px;font-size:8.5px;padding:1px 10px 0;margin-top:6px}
   .s4n.stk .s4n-more{margin-top:21px}
 }
+/* Playoffs (src/components/Playoffs.astro): the bracket takes the place of the match-ups, bonus board and Dot Pot */
+.s4-home-stack[data-phase=playoffs]>#scoreboard,.s4-home-stack[data-phase=final]>#scoreboard,
+.s4-home-stack[data-phase=playoffs]>#dot-pot,.s4-home-stack[data-phase=final]>#dot-pot{display:none}
+.s4-home-stack:not([data-phase=season])>#chopping-block{margin-top:var(--g-prof)}
 /* Space between home sections. Each value is the VISIBLE gap (ink to ink);
    the small extra numbers cancel white space built into a few widgets. */
 .s4-home-stack{display:flex;flex-direction:column;
@@ -140,6 +156,8 @@ import '../styles/profiles-grid.css';
 .s4-home-stack>*{margin:0}
 .s4-home-stack>#dot-pot{margin-top:calc(var(--g-dot) - 5px)}
 .s4-home-stack>#chopping-block{margin-top:var(--g-squid)}
+.s4-home-stack>.ag{margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}
+.s4-home-stack>.ag:not([hidden])+#pyo{margin-top:40px}   /* playoffs: Ask the Football Gods sits above the playoff board, not in it (owner) */
 .s4-home-stack>#profiles{margin-top:calc(var(--g-prof) - 12px);margin-bottom:-17px}
 .s4-home-stack>#standings{margin-top:var(--g-stand)}
 /* the widget's own lines card gives way to the shared Power Lines (dark), the widget's 14px card gap above it */
@@ -183,6 +201,7 @@ html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
   html [data-widget=draftkings] #wrap{zoom:var(--mzi,1)}
 }
 @media (max-width:700px){
+  .s4-home-stack>.ag:not([hidden])+#pyo{margin-top:22px}
   .s4-home-stack{--g-dot:20px;--g-squid:16px;--g-prof:28px;--g-stand:20px;--g-bonus:28px;--g-dk:20px}
   .s4-home-stack>#dot-pot{margin-top:calc(var(--g-dot) - 6px)}
   .s4-home-stack>#profiles{margin-top:calc(var(--g-prof) - 10px);margin-bottom:-11px}

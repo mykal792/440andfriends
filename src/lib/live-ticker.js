@@ -7,7 +7,7 @@ const root = document.getElementById('s4tk');
 if (root) init(root);
 
 function init(root) {
-  const DATA = root.dataset.data, POS = JSON.parse(root.dataset.pos || '[]');
+  const DATA = root.dataset.data, POS = JSON.parse(root.dataset.pos || '[]'), REG = Number(root.dataset.reg) || 0;
   const STAR = root.dataset.star, ART = JSON.parse(root.dataset.art || '{}');
   const SPEED = +root.dataset.speed || 70, EVERY = (+root.dataset.refresh || 60) * 1000;
   const track = root.querySelector('.s4tk-track'), view = root.querySelector('.s4tk-view');
@@ -45,6 +45,8 @@ function init(root) {
     root.querySelector('.s4tk-nl').textContent = `${wk ? `Wk ${wk} ` : ''}${final ? 'Final' : 'Live'}`;
     root.classList.toggle('final', !!final);
     const parts = [];
+    // playoff weeks: just the games (the Dot Pot and the weekly bonuses end with the regular season)
+    const po = REG && wk > REG;
 
     // the matchups: the leader's name + score lit, a score that went up since the last pull flashes once
     if (sb?.matchups?.length) {
@@ -57,11 +59,11 @@ function init(root) {
         return `<span class="s4tk-it s4tk-g">${side(a, a.score > b.score)}<span class="s4tk-v"></span>${side(b, b.score > a.score)}${done ? '<small>Final</small>' : ''}</span>`;
       });
       last = now;
-      parts.push(sec('Scores') + games.join(''));
+      parts.push(sec(po ? 'Playoffs' : 'Scores') + games.join(''));
     }
 
     // who holds each dot (ties show everyone on it)
-    if (POS.length && tp?.players?.length) {
+    if (!po && POS.length && tp?.players?.length) {
       const dots = POS.map((q) => {
         const list = tp.players.filter((p) => p.position === q && p.points > 0).sort((a, b) => b.points - a.points);
         if (!list.length) return '';
@@ -73,7 +75,7 @@ function init(root) {
     }
 
     // the bonus category + high score leaders
-    const lv = bn?.live;
+    const lv = po ? null : bn?.live;
     const lead = (c, title, icon) => {
       const ls = (c?.leaders || []).filter((l) => l.rank === 1); if (!ls.length) return '';
       return sec(title) + `<span class="s4tk-it s4tk-b">${icon ? `<img class="s4tk-ic" src="${icon}" alt="">` : ''}${ls.map((l) => `<span class="s4tk-tm lead">${face(l.face)}<b>${esc(cap(l.manager))}</b></span><em>${esc(l.value)}</em>${l.detail ? `<span class="s4tk-pl">${esc(l.detail)}</span>` : ''}`).join('<span class="s4tk-and">&amp;</span>')}</span>`;
