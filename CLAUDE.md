@@ -1167,11 +1167,11 @@ add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remo
 domain's DNS (at Whois) at GitHub Pages.
 
 - TD pick cap (owner, Dec 2026; from the 2027 season, `TD_CAP` in league.js; 2026 keeps "any player once a season"): each of the NFL's
-  top 15 rushing + receiving TD scorers can be picked 3 times a season per member, everyone else is unlimited. The list = 440-data
+  top 15 rushing + receiving TD scorers (the pick board ranks the same way: last season for weeks 1-4) can be picked 3 times a season per member, everyone else is unlimited. The list = 440-data
   `td/studs.json` (weeks 1-4 last season's leaders, then this season's, redone Tuesdays); migration 071 fetches it every 15 min
   (pg_net + pg_cron `td_studs_pull`), stamps each pick `td_picks.stud` (on the list when picked = counts) and enforces
   `td_seasons.stud_cap` (null = the old rule). Pick rows say "N picks left"; the list sits behind the (i) in the "Top 15 scorers" box.
-- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page is a <details>, closed by default; RPS uses an (i) by its title.
+- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" is always an (i) right after the page title (owner, Dec 2026: Syndicate, RPS, Squid Game board), never a section on the page.
   Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
   its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.
   Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).

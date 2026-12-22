@@ -126,9 +126,10 @@ function picksView() {
   const row = (p) => { const by = takenBy(p.id), mine = by && by === ME?.key, wk = !mine && usedUp(p.id), left = ME && !(by && !mine) && isStud(p.id) ? picksLeft(p.id) - (mine ? 1 : 0) : null, cls = mine ? 'mine' : by ? 'taken' : wk ? 'taken used' : sel === p.id ? 'sel' : '';
     return `<button class="pl ${cls}" data-p="${esc(p.id)}" ${(by && !mine) || wk ? 'disabled' : ''} ${wk ? `title="${usedWhy(p.id)}"` : ''}><span class="pos" data-p="${p.p}">${p.p}</span><span class="n">${esc(p.n)}${p.inj ? ` <small class="inj" title="${{ Q: 'Questionable', D: 'Doubtful', O: 'Ruled out' }[p.inj]}">${p.inj}</small>` : ''}${left == null ? '' : `<em class="lf">${leftTxt(Math.max(0, left))}</em>`}</span>${od(p.o)}<span class="t">${by && !mine ? av(by) : mine ? '<span class="c">YOURS</span>' : wk && !capped() ? `<span class="c">${wk}</span>` : `<span class="c">${p.td} TD</span>`}</span></button>`; };
   // the quick hit list: most rushing + receiving TDs this season, among this Sunday's players
+  const lastTd = CUR.td_season && CUR.td_season < CUR.season;      // weeks 1-4 show last season's touchdowns
   const hot = q || filt !== 'All' ? [] : Object.values(players).filter((p) => p.inj !== 'O' && p.td > 0)
     .sort((a, b) => b.td - a.td || (a.r ?? 9) - (b.r ?? 9)).slice(0, 8);
-  const hotBox = hot.length ? `<div class="gm hot"><div class="gh"><span class="d">Touchdown leaders</span><span class="k">Most rushing + receiving TDs this season</span></div><div class="hotg">${hot.map(row).join('')}</div></div>` : '';
+  const hotBox = hot.length ? `<div class="gm hot"><div class="gh"><span class="d">Touchdown leaders</span><span class="k">Most rushing + receiving TDs ${lastTd ? 'last' : 'this'} season</span></div><div class="hotg">${hot.map(row).join('')}</div></div>` : '';
   // the capped players: one line, the whole list + the rule behind the (i)
   const sl = studs(), upTo = STUDS && STUDS.from_season !== CUR.season ? `Last season's leaders through week ${TD_CAP.lastSeasonWeeks}, then this season's` : 'Updated every Tuesday';
   const studBox = sl.length ? `<div class="stb ${studsOpen ? 'open' : ''}"><div class="sth"><span><b>Top ${sl.length} scorers: ${TD_CAP.cap} picks each a season.</b> Everyone else is unlimited.</span><button class="ib" data-studs aria-expanded="${studsOpen}" aria-label="Who is on the list">${I_MARK}</button></div>
@@ -145,7 +146,7 @@ function picksView() {
     ${ME ? '' : `<p class="tdn"><b>Log in to make your pick.</b> <a href="${BASE}/login/">Log in</a> with your league email; picks are members only.</p>`}
     <p class="tdn"><b>Anytime TD = rushing or receiving only.</b> Passing touchdowns don't count, so a quarterback only hits if he runs one in or catches one.</p>
     <div class="tools"><input class="srch" id="q" type="search" placeholder="Search a player or team" value="${esc(q)}" autocomplete="off"><div class="chips d">${['All', 'QB', 'RB', 'WR', 'TE', 'Open'].map((c) => `<button class="chip ${c === filt ? 'on' : ''}" data-f="${c}">${c === 'Open' ? 'Not taken' : c}</button>`).join('')}</div></div>
-    <p class="odn"><i></i>${oddsNote}</p>
+    <p class="odn"><i></i><span>${oddsNote}${lastTd ? ` Touchdown counts are from ${CUR.td_season} until week ${TD_CAP.lastSeasonWeeks + 1}.` : ''}</span></p>
     ${studBox}
     ${hotBox}
     <div class="games">${games || '<p class="byes">No players match that search.</p>'}</div>
@@ -319,6 +320,7 @@ root.addEventListener('click', (e) => {
   if (d.v) { view = d.v; try { history.replaceState(null, '', '#' + view); } catch (err) {} sel = null; render(); return; }
   if (d.lb) { if (d.lb !== lb) { lbWas = lb; lb = d.lb; render(); } return; }
   if (d.f) { filt = d.f; render(); return; }
+  if (d.how !== undefined) { const box = $('#tdHow'); box.hidden = !box.hidden; t.setAttribute('aria-expanded', String(!box.hidden)); return; }
   if (d.studs !== undefined) { studsOpen = !studsOpen; render(); return; }
   if (d.w) { wk = +d.w; render(); return; }
   if (d.p) { if (locked()) return; if (!ME) { toast('Log in to make your pick.'); return; } const mine = curPicks()[ME.key]; if (mine?.player_id === d.p) return; sel = sel === d.p ? null : d.p; render(); return; }
