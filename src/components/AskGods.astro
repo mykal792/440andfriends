@@ -7,11 +7,11 @@ import { I_MARK } from '../lib/info-mark.js';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<section class="ag" id="ag" aria-label="Ask the Football Gods">
+<section class="ag" id="ag" aria-label="Ask the Football Gods" hidden>
   <form class="ag-form" id="agForm" autocomplete="off">
     <span class="ag-tag"><span>Ask the Football Gods</span><button type="button" class="ag-i" id="agI" aria-label="What the football gods can answer" aria-expanded="false" aria-controls="agInfo" set:html={I_MARK} /></span>
     <input type="text" name="q" id="agQ" maxlength="400" placeholder="Ask about the league" aria-label="Ask the Football Gods a question about the league" enterkeyhint="send" />
-    <button type="button" class="ag-go" aria-label="Clear the question" hidden><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3L3 11" /></svg></button>
+    <button type="submit" class="ag-go" aria-label="Ask"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="ag-up" d="M10 16V4M4.5 9.5 10 4l5.5 5.5" /><path class="ag-clr" d="M6 6l8 8M14 6l-8 8" /></svg></button>
   </form>
   <div class="ag-info" id="agInfo" hidden>
     <button type="button" class="ag-x" data-close-info aria-label="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3L3 11"/></svg></button>
@@ -57,11 +57,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .ag-form input{flex:1;min-width:0;height:100%;padding:0 12px 0 0;border:0;background:none;font-weight:500;font-size:17px;line-height:1;font-family:inherit;color:var(--ink);-webkit-appearance:none;appearance:none}
 .ag-form input::placeholder{color:#9a9a97}
 .ag-form input:focus{outline:none}
-/* like the Constitution's box: a gray X shows once there's text and clears it (and the answer); Enter asks */
-.ag-go{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:6px;padding:0;border:0;border-radius:50%;background:#e4e4e4;cursor:pointer}
-.ag-go[hidden]{display:none}
-.ag-go svg{width:12px;height:12px;fill:none;stroke:#6f6f6c;stroke-width:2;stroke-linecap:round}
+/* send arrow; after an answer it turns into a gray X that clears the box (and the answer); typing brings the arrow back */
+.ag-go{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff;cursor:pointer;transition:background .15s,color .15s}
+.ag-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ag-go:focus{outline:none}.ag-go:focus-visible{box-shadow:0 0 0 3px #8aebc1}
+.ag-go[disabled]{opacity:.35;cursor:default}
+@media (hover:hover){.ag-go:not([disabled]):hover{background:#8aebc1;color:var(--ink)}}
+.ag-go path{transition:opacity .15s,transform .2s;transform-origin:10px 10px}
+.ag-go .ag-clr{opacity:0;transform:rotate(-90deg)}
+.ag-go[data-mode=clear]{background:#e4e4e4;color:#6f6f6c}
+.ag-go[data-mode=clear] .ag-up{opacity:0;transform:rotate(90deg)}
+.ag-go[data-mode=clear] .ag-clr{opacity:1;transform:none}
+.ag-go[data-mode=clear] svg{stroke-width:2.2}
+/* hidden until the header's eye button opens it (ask-league.js builds it: circle lands, stroke draws, stretches into the bar) */
+.ag[hidden]{display:none}
+.ag-orb{position:fixed;z-index:60;left:0;top:0;border-radius:50%;background:#e4e4e4;display:grid;place-items:center;pointer-events:none}
+.ag-orb>svg.ball{width:56%;height:56%}
+.ag-orb>svg.ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ag-ans{position:relative;margin-top:12px;padding:16px 52px 16px 20px;border-radius:22px;background:#e9fbf3}
 .ag-ans[hidden]{display:none}
 .ag-q{margin:0;font:600 12.5px/1.35 inherit;font-family:inherit;color:var(--g6)}
@@ -115,8 +127,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .ag-pn{font-size:9.5px}
   .ag-bar{height:3px;margin:5px 0 4px}
   .ag-form input{font-size:13px}
-  .ag-go{width:26px;height:26px;margin-right:4px}
-  .ag-go svg{width:10px;height:10px}
+  .ag-go{width:34px;height:34px}
+  .ag-go svg{width:15px;height:15px}
   .ag-ans{margin-top:9px;padding:12px 40px 12px 14px;border-radius:16px}
   .ag-q{font-size:10.5px}
   .ag-a{font-size:13px}

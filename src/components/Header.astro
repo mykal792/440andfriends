@@ -33,6 +33,9 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 // the wordmark: same artwork cropped to the text + banner (ids dropped, it's a copy)
 const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').replace(/ id="lg-[a-z]"/g, '')
   .replace('<svg', '<svg role="img" aria-label="440 &amp; Friends Fantasy Football League"');
+// Ask the Football Gods (home only): the commish settings' eye; it flips to a football and flies down into the bar (ask-league.js)
+const EYE = '<svg viewBox="1016.5 304.5 54.2 49" aria-hidden="true"><path d="M1066.77,332.08c.67.9.67,2.13,0,3.03-3.06,4.1-12.27,15.09-23.17,15.09s-20.11-11-23.17-15.09c-.67-.9-.67-2.13,0-3.03,3.06-4.1,12.27-15.09,23.17-15.09s20.11,11,23.17,15.09Z" fill="#fff" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="1043.6" cy="333.6" r="9.01" fill="#fff" stroke="currentColor" stroke-width="3.2"/><circle cx="1043.6" cy="333.6" r="4.85" fill="currentColor"/><path d="M1029.78 312.05l3.66 3.77M1043.95 307.92l-.13 4.78M1057.49 312.82l-3.42 3.32" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const BALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-35 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="6.4" fill="#333"/><path d="M8.4 12h7.2M9.9 10.5v3M12 10.5v3M14.1 10.5v3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></g></svg>';
 const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.6 3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="2.8" y="7.6" width="18.4" height="12.6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="13.9" r="3" fill="currentColor"/><path d="M14.2 11.8h3.8M14.2 15.9h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const UI = {
   profile: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20.2c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -68,6 +71,7 @@ const UI = {
     </div>
     <div class="s4-logo" set:html={logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
+      {isHome && <button class="s4-gods s4-press" type="button" data-gods aria-label="Ask the Football Gods" title="Ask the Football Gods" aria-expanded="false" aria-controls="ag"><span class="s4-gf"><span class="s4-ge" set:html={EYE} /><span class="s4-gb" set:html={BALL} /></span></button>}
       <button class="s4-radio s4-press" type="button" data-radio aria-label="440 Radio: shuffle every team song" title="440 Radio" aria-pressed="false"><span set:html={RADIO} /></button>
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
       <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
@@ -158,6 +162,16 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr .s4-login .s4-tri{flex:none;width:0;height:0;border-left:8px solid var(--ink);border-block:6px solid transparent}
 .s4-hdr .s4-ryder{display:block;width:clamp(74px,7vw,96px)}
 .s4-hdr .s4-ryder svg{width:100%;height:auto;display:block}
+/* Ask the Football Gods button (home only): eye on the radio's gray circle; flips to a football as it opens the bar */
+.s4-hdr .s4-gods{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s;perspective:200px}
+.s4-hdr .s4-gf{position:relative;display:block;width:28px;height:28px;transform-style:preserve-3d;transition:transform .16s ease-in}
+.s4-hdr .s4-ge,.s4-hdr .s4-gb{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.s4-hdr .s4-ge svg{width:28px;height:auto}.s4-hdr .s4-gb svg{width:26px;height:26px}
+.s4-hdr .s4-gb{transform:rotateY(180deg)}
+.s4-hdr .s4-gods.flip .s4-gf{transform:rotateY(180deg)}
+.s4-hdr .s4-gods[aria-expanded=true]{background:var(--ink);color:var(--mint)}
+.s4-hdr .s4-gods[aria-expanded=true] .s4-ge path:first-child,.s4-hdr .s4-gods[aria-expanded=true] .s4-ge circle:nth-of-type(1){fill:var(--ink)}
+@media (hover:hover){.s4-hdr .s4-gods:hover{background:var(--mint);color:var(--ink)}.s4-hdr .s4-gods[aria-expanded=true]:hover .s4-ge path:first-child,.s4-hdr .s4-gods[aria-expanded=true]:hover .s4-ge circle:nth-of-type(1){fill:#fff}}
 /* 440 Radio (src/lib/song-player.js wires every [data-radio]): a round button before the flag on
    iPad/desktop, and an item in the avatar menu (the only way in on phones). Not a page: it starts the mini player. */
 .s4-hdr .s4-radio{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s}
@@ -248,6 +262,8 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 
 @media (max-width:700px){
   .s4-hdr .s4-right .s4-ryder,.s4-hdr .s4-right .s4-radio{display:none}
+  .s4-hdr .s4-gods{width:40px;height:40px}
+  .s4-hdr .s4-gf{width:24px;height:24px}.s4-hdr .s4-ge svg{width:24px}.s4-hdr .s4-gb svg{width:22px;height:22px}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
