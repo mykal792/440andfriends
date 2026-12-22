@@ -216,3 +216,31 @@
   .pyo>.ag{margin-top:22px}
   .pyo>.s4n{margin-top:12px}
 }
+
+/* phones (owner, Dec 2026): each semifinal runs ACROSS (1 | VS | 4), the trophy big in the middle, then 2 | VS | 3.
+   Each team is a small upright card: avatar, name, score, note. */
+@media (max-width:600px){
+  .pyo-semi{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;padding:10px 8px}
+  .pyo-semi .pyo-vs2{height:auto;padding:0 5px;flex-direction:column;justify-content:center}
+  .pyo-semi .pyo-vs2::before,.pyo-semi .pyo-vs2::after{display:none}
+  /* one line across the box behind the VS circle, joining the two teams (the owner's 2025 bracket) */
+  .pyo-semi::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:2px;margin-top:-1px;background:#e4e4e4}
+  .pyo-semi .pyo-tm,.pyo-semi .pyo-vs2 span{position:relative;z-index:1}
+  .pyo-semi .pyo-tm:first-child .pyo-sd{left:-5px;right:auto}
+  .pyo-semi .pyo-tm:last-child .pyo-sd{left:auto;right:-5px}
+  .pyo-semi .pyo-tm,.pyo-semi .pyo-tm.r{height:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;
+    gap:5px;padding:12px 6px 9px}
+  .pyo-semi .pyo-tm .pyo-sd{top:-5px}
+  .pyo-semi .pyo-av{height:58px}
+  .pyo-semi .pyo-nm,.pyo-semi .pyo-tm.r .pyo-nm{align-items:center;flex:none;width:100%}
+  .pyo-semi .pyo-sc,.pyo-semi .pyo-tm.r .pyo-sc{align-items:center;gap:2px}
+  .pyo-semi .pyo-team{display:none}
+  .pyo-semi .pyo-nm b{font-size:11.5px}
+  .pyo-semi .pyo-sc b{font-size:19px}
+  .pyo-semi .pyo-sc small{font-size:7px;white-space:normal}
+  .pyo-semi .pyo-tag{align-self:center}
+  .pyo-mid.sm{flex-direction:column;gap:7px;padding:16px 0}
+  .pyo-mid.sm::before,.pyo-mid.sm::after{height:12px}
+  .pyo-mid.sm .pyo-cup{height:118px}
+  .pyo-mid.sm small{display:block;font-size:7.5px}
+}
