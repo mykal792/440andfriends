@@ -5,6 +5,7 @@
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
 // footer - [column, row] in the footer grid (leave out to keep it out of the footer)
 // footerLabel - only if the footer should say something different
+// shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [
   // This season
@@ -15,7 +16,7 @@ export const PAGES = [
   // League games
   { slug: 'squid-game',    name: 'Squid Game',    icon: 'squid-game',    pill: 8 },
   { slug: 'dot-pot',       name: 'Dot Pot',       icon: 'dot-pot' },
-  { slug: 'td-syndicate',  name: 'TD Syndicate',  icon: 'td-syndicate' },
+  { slug: 'td-syndicate',  name: 'TD Syndicate',  icon: 'td-syndicate', shareName: 'Touchdown Syndicate' },
   { slug: 'rps',           name: 'RPS',           icon: 'rps' },
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6, footer: [2, 3] },
   { slug: 'poker',         name: 'Card Table',    icon: 'card-table' },   // temporary tile (owner, Dec 2026)

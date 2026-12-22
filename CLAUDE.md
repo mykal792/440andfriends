@@ -114,8 +114,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
   Voice (owner, Dec 2026): dry, deadpan group-chat snark, at most one dig per answer at fantasy results, never personal; numbers exact.
   The answer card's source is one small gray Madefor line ("Source: Hall of Records", 4 words max), not a Rotundo chip.
-  The box works like the Constitution's: no send arrow, Enter / Go asks; a gray X (#e4e4e4 circle) shows while there's text and
-  clears the box + the answer. Input text 17px on iPad/desktop (the old `font:... inherit` shorthand was invalid, so it fell to the browser default).
+  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye, home only, before
+  the radio; phones next to MENU) opens it: the eye blinks, drops onto the arrow button's spot (shrinking to its size), blinks shut
+  into the arrow while the bar's gray stroke draws round it, then the bar stretches out to the LEFT (ask-league.js openBar/closeBar,
+  a fixed `.ag-orb`; reduced motion = fade). A second tap runs it backwards into the eye. The charcoal arrow asks (Enter too); after
+  an answer it turns into a gray X that clears the box + the answer; typing or a blank box brings the arrow back (`data-mode`). Input text 17px on iPad/desktop (the old `font:... inherit` shorthand was invalid, so it fell to the browser default).
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.
@@ -177,6 +180,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   live in 440-data `docs/wix-archive/`. Imported weekly updates store a 440-data URL in
   `body_html`, which the page fetches and shows in the sandboxed frame.
 - `src/pages/rps.astro` + `src/lib/rps.js` + `src/styles/rps.css` — Rock Paper Scissors
+  Header (owner, Dec 2026): one mint circle where the owner's hand pumps down and turns rock > paper > scissors on a loop (CSS only,
+  `.rh`; reduced motion = rock), ROCK / PAPER / SCISSORS stacked, the (i) after SCISSORS opens How it works (`#rpsHow`, was a <details>).
+  No gray boxes on the page: cards, feed, empty notes and Records boxes are white with the 3px #e4e4e4 stroke (the match pop-up kept its gray).
   (migration 018: rps_matches/rps_rounds, throws only via rps_throw/rps_challenge/rps_nudge,
   read via rps_load which masks unanswered throws; hourly rps_tick = 5-day reminder email +
   7-day forfeit; migration 040: a challenge never answered (no throw from the other guy) is deleted after 7 days instead, no result,
@@ -1094,6 +1100,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   PLAYOFFS.consolation in league.js). No full-body avatars exist yet; drop them in and swap the style in playoffs-view.js `av()`.
   Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
   labels the games "Playoffs" after the regular season (data-reg on LiveTicker).
+- Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
+  writes the og: tags (addresses follow SITE_URL / SITE_BASE, so launch day needs nothing). Pictures = `public/share/` 1200x630 PNGs (phones
+  can't show SVG): league logo + name beside the bare menu icon (no box or stroke round it, owner), or the member's avatar (`share/profiles/<key>.png`), on plain white (owner: mint is an accent only);
+  `shareName` in pages.js = a longer name on the picture (Touchdown Syndicate); `league.png` = home + anything without its own. After adding a page or member, or changing an icon or avatar:
+  `node scripts/share-cards.cjs ../440-data/docs/ [names]`. Pages not in the menu borrow one (`COUSINS`). The part of a link after # never
+  reaches the preview, so one update (`/updates/#post-..`) shows the Updates card.
+- Old Wix links + page not found (owner, Dec 2026): `src/data/old-links.js` = every old Wix address and its page here.
+  `src/pages/[...old].astro` builds a small forwarding page per address (`/2024-results` = that year's draft, `/schilling`, `/<key>-draft-history`, ...);
+  `src/pages/404.astro` forwards the rest before it draws (Wix group posts `/group/<year>/discussion/<id>` -> `/updates/#post-<id>`, the import
+  kept the ids; `OLD_POSTS` = the exceptions; capitals; a stray dot) and otherwise shows the logo with its 4 and 0 swapped: "404 & Friends".
+  Works under both bases, nothing to change on launch day. A Wix post made after the import needs a line in `OLD_POSTS`.
+  No new home: `/squares` (the March Madness squares pool). Renaming a page here = add its old name to old-links.js.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
@@ -1164,7 +1182,7 @@ Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
 add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
 domain's DNS (at Whois) at GitHub Pages.
 
-- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page and the RPS note are <details>, closed by default (RPS keeps open/closed across redraws via `howOpen`).
+- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page is a <details>, closed by default; RPS uses an (i) by its title.
   Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
   its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.
   Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).
