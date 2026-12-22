@@ -116,7 +116,7 @@
 .pyo-3g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px;--sh:112px}
 .pyo-vs{font:400 16px/1 var(--display);letter-spacing:.05em;color:#6f6f6c}
 
-/* under the banner: Ask the Football Gods + the notices (moved here in the playoffs), then the bracket */
+/* under the banner: the notices (moved here in the playoffs), then the bracket */
 .pyo>.ag{margin:0 auto 0}
 .pyo>.s4n{margin:22px auto 0}
 .pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br,.pyo>.ag+.pyo-fin,.pyo>.s4n+.pyo-fin{margin-top:40px}
@@ -246,4 +246,24 @@
   .pyo-mid.sm::before,.pyo-mid.sm::after{height:12px}
   .pyo-mid.sm .pyo-cup{height:118px}
   .pyo-mid.sm small{display:block;font-size:7.5px}
+}
+
+/* phones, round 2 (owner, Dec 2026): no boxes round the teams; bigger faces, smaller scores, both matchups tucked in round a bigger trophy */
+@media (max-width:600px){
+  .pyo-semi{border:0;padding:0 2px;background:none}
+  .pyo-semi::before{left:30%;right:30%;top:40px}
+  .pyo-semi .pyo-vs2{justify-content:flex-start;padding:28px 2px 0}
+  .pyo-semi .pyo-tm,.pyo-semi .pyo-tm.r,.pyo-semi .pyo-tm.lead{background:none;box-shadow:none;border:0;padding:0;gap:4px}
+  .pyo-semi .pyo-av{height:80px}
+  .pyo-semi .pyo-tm .pyo-sd{top:-4px}
+  .pyo-semi .pyo-tm:first-child .pyo-sd{left:4px}
+  .pyo-semi .pyo-tm:last-child .pyo-sd{right:4px}
+  .pyo-semi .pyo-nm b{font-size:11px}
+  .pyo-semi .pyo-sc b{font-size:14px;padding:2px 7px;border-radius:7px}
+  .pyo-semi .pyo-tm.lead .pyo-sc b{background:#e9fbf3;box-shadow:inset 0 0 0 1.5px #8aebc1}
+  .pyo-mid.sm{padding:0 0 12px;gap:6px;margin-top:-62px;position:relative;z-index:0}   /* the cup rises into the gap under the top VS, between the two scores */
+  .pyo-semi{position:relative;z-index:1}
+  .pyo-semi .pyo-sc b{font-size:13px}
+  .pyo-mid.sm::before,.pyo-mid.sm::after{display:none}
+  .pyo-mid.sm .pyo-cup{height:150px}
 }
