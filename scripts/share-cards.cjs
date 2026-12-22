@@ -1,5 +1,5 @@
 // Draws the link preview pictures (1200x630 PNGs) that show when a page is shared in a text:
-//   public/share/<page icon>.png        the page's menu icon on a tile + the league logo
+//   public/share/<page icon>.png        the page's menu icon + the league logo
 //   public/share/profiles/<key>.png     the member's avatar + the league logo
 //   public/share/league.png             the home page, and any page without a picture of its own
 // Phones can't show SVG in a preview, so they are drawn ahead of time and kept in the repo.
@@ -21,14 +21,13 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const CSS = `@font-face{font-family:R;src:url(${font});ascent-override:85%;descent-override:15%;line-gap-override:0%}
 *{box-sizing:border-box}html,body{margin:0}
 .c{width:1200px;height:630px;background:#fff;color:#333;display:grid;grid-template-columns:1fr 440px;gap:56px;align-items:center;padding:0 76px;overflow:hidden}
-.squid .tile{border-color:#fb287e}
 .c.home{display:grid;grid-template-columns:1fr;justify-items:center}
 .l{display:flex;flex-direction:column;align-items:center;gap:44px;min-width:0}
 .logo{width:470px;display:block}.home .logo{width:860px}
 .t{font:400 84px/1.02 R;letter-spacing:.03em;text-transform:uppercase;text-align:center;margin:0;white-space:nowrap}
 .t.two{white-space:normal}
-.tile{width:440px;height:440px;border-radius:72px;background:#fff;border:10px solid #e4e4e4;display:grid;place-items:center;overflow:hidden}
-.tile svg{width:300px;height:300px;display:block;overflow:visible}
+.tile{width:440px;height:440px;display:grid;place-items:center}
+.tile svg{width:380px;height:380px;display:block;overflow:visible}
 .av{width:440px;height:480px;object-fit:contain;display:block}`;
 
 (async () => {
@@ -43,7 +42,7 @@ const CSS = `@font-face{font-family:R;src:url(${font});ascent-override:85%;desce
     await p.setContent(`<style>${CSS}</style><div class="c ${cls}"><div class="l"><img class="logo" src="${logo}">${title ? `<h1 class="t">${esc(title)}</h1>` : ''}</div>${art}</div>`);
     await p.evaluate(async () => {
       await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode()));
-      // the icon: cut to its drawing, so every one sits dead center and fills the tile alike
+      // the icon: cut to its drawing, so every one sits dead center and is the same size
       const g = document.querySelector('.tile svg');
       if (g) { const b = g.getBBox(), k = Math.max(b.width, b.height); g.setAttribute('viewBox', [b.x + (b.width - k) / 2, b.y + (b.height - k) / 2, k, k].join(' ')); }
       // a long name gets a size that fits its column
@@ -57,7 +56,7 @@ const CSS = `@font-face{font-family:R;src:url(${font});ascent-override:85%;desce
   };
   await draw('league', 'home', '', '');
   for (const g of PAGES)
-    await draw(g.icon, g.slug === 'squid-game' ? 'squid' : '', g.name, `<div class="tile">${read(`src/components/icons/${g.icon}.svg`)}</div>`);
+    await draw(g.icon, '', g.shareName ?? g.name, `<div class="tile">${read(`src/components/icons/${g.icon}.svg`)}</div>`);
   for (const m of members) {
     const f = ['avatars-profile', 'avatars'].map((s) => path.join(D, s, m.key + '.svg')).find((x) => fs.existsSync(x));
     if (!f) { console.warn('no avatar for ' + m.key + ': its link shows the league picture'); continue; }
