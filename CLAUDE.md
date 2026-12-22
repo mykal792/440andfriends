@@ -119,8 +119,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
   Voice (owner, Dec 2026): dry, deadpan group-chat snark, at most one dig per answer at fantasy results, never personal; numbers exact.
   The answer card's source is one small gray Madefor line ("Source: Hall of Records", 4 words max), not a Rotundo chip.
-  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye as a plain charcoal outline like the radio icon, home only, before
-  the radio; phones next to MENU) opens it: the eye blinks, drops onto the arrow button's spot (shrinking to its size), blinks shut
+  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye as a plain charcoal outline like the radio icon, on EVERY page, before
+  the radio; phones next to MENU) opens it. Off home (and on home once its spot is scrolled off screen) the bar drops down in a white band
+  under the header bar (`#agDock` in Header.astro, Header renders AskGods there on other pages; home's #ag is moved in and back), closing
+  with the eye, Escape or a tap outside; it never scrolls the page. On home with its spot on screen it opens in place: the eye blinks, drops onto the arrow button's spot (shrinking to its size), blinks shut
   into the arrow while the bar's gray stroke draws round it, then the bar stretches out to the LEFT (ask-league.js openBar/closeBar,
   a fixed `.ag-orb`; reduced motion = fade). A second tap runs it backwards into the eye. The charcoal arrow asks (Enter too); after
   an answer it turns into a gray X that clears the box + the answer; typing or a blank box brings the arrow back (`data-mode`). Input text 17px on iPad/desktop (the old `font:... inherit` shorthand was invalid, so it fell to the browser default).
