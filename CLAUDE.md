@@ -1143,7 +1143,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (once per device, localStorage `s4-tour`='done'; not in frames or for bots unless `?tour`) and a spotlight tour that hops pages
   (sessionStorage `s4-tour-at`). STEPS = page, el (selector / list / function), title, text; `auth` in/out, `only` wide/phone, `when`,
   before/after (open a tab, pour the dots), `rings` (extra mint rings), `gap`, `center`, `last`. A stop whose element isn't on screen is
-  skipped (e.g. home's Bonus + Dot Pot boxes during the playoffs). Replay: "Site tour" in the avatar menu + "Take the tour" in the footer
+  skipped (e.g. home's Bonus + Dot Pot boxes during the playoffs; a hidden one is skipped at once via checkVisibility, steps with `before` wait up to 4.5 s).
+  Standings page has 5 stops (tabs, Luck, Schedule Swap, Playoff Race, Archive; `stTab`, Archive's after() goes back to Standings). Replay: "Site tour" in the avatar menu + "Take the tour" in the footer
   (any `[data-tour]`). Owner: welcome card on for a couple months after launch, then off; keep the replay. When a page changes, check its
   stop (stop-by-stop list = the Claude Doc "Welcome tour: stop by stop"). Test: /tmp-style Playwright run clicking Next through /?tour.
   Home Full buttons (index.astro, widgets untouched): Full Bonus pill on the Bonus Board bar, "Full Dot Pot" under the Dot Pot box (was
