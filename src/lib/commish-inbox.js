@@ -1,6 +1,6 @@
 // Settings > Commissioner > Inbox (owner, Dec 2026; migration 066). Two kinds of mail:
-//   Updates   the weekly update Claude drafts on Tuesday morning. Read it, fix words right on the page (Edit words),
-//             then Send back to Claude with notes (it redoes it and drops the new version here) or Publish (it
+//   Updates   the weekly update Claude drafts on Tuesday morning. Read it, fix words and pictures right on the page
+//             (Edit page + Add picture, updates/page-edit.js), then Send back to Claude with notes (it redoes it and drops the new version here) or Publish (it
 //             goes on Updates as the week's update and the league is notified, like the .html upload).
 //   Messages  from the footer's mail icon (ContactCommish.astro): name, return email, message. Answer by email.
 // Claude's key: Claude reaches the inbox with a key made here (only its hash is saved). Paste the key into the Claude
@@ -8,6 +8,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { slotsOf, savePolls } from './updates/inline-polls.js';
+import { pageEditor, uploadPicture, isPicture, PIC_ICON } from './updates/page-edit.js';
 import { DATA_URL } from '../data/pages.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +18,7 @@ const base = () => document.getElementById('st')?.dataset.base || '';
 const BACK = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
 const STATUS = { review: ['Ready to read', 'm'], changes: ['With Claude', 'g'], published: ['Published', 'k'] };
 
-const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
+const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '', att: [] };
 
 // a Shelf lab request (migration 068): the item, what he wrote, and the picture he linked
 const okUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
@@ -41,12 +42,26 @@ function doneBox(m) {
     <p class="cm-msg"></p><div class="cm-btns"><button type="submit" class="cm-btn dark sm">Added it · tell ${esc(m.name.split(' ')[0])}</button></div></form>`;
 }
 
+// how far down the pinned site header reaches, so the edit bar sticks right under it (Add picture + Save stay in reach)
+function setPin() {
+  let y = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0);
+  const pr = document.querySelector('.s4-pills-stick');
+  if (pr?.offsetParent) y = Math.max(y, (parseFloat(getComputedStyle(pr).top) || 0) + pr.offsetHeight);
+  X.card.style.setProperty('--ib-pin', Math.round(y) + 'px');
+}
+
 export function drawInbox(card, fold, body) {
   X.card = card; X.fold = fold; X.body = body;
   if (!card.dataset.wired) {
     card.dataset.wired = '1';
     card.addEventListener('click', onClick);
     card.addEventListener('submit', onSubmit);
+    // pictures for the notes: the Attach button, or paste / drop one on the notes box
+    card.addEventListener('change', (e) => { if (e.target.id === 'ibAttF') { const f = [...e.target.files]; e.target.value = ''; attach(f); } });
+    card.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])]; if (e.target.id === 'ibNotes' && f.some(isPicture)) { e.preventDefault(); attach(f); } });
+    card.addEventListener('dragover', (e) => { if (e.target.closest('#ibBackF') && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    card.addEventListener('drop', (e) => { if (e.target.closest('#ibBackF') && e.dataTransfer.files.length) { e.preventDefault(); attach(e.dataTransfer.files); } });
+    addEventListener('resize', setPin); addEventListener('scroll', setPin, { passive: true });
   }
   return loadInbox();
 }
@@ -78,6 +93,7 @@ function draw() {
   const pane = X.open ? draftView(X.drafts.find((d) => d.id === X.open)) : X.openMsg ? msgView(X.msgs.find((m) => m.id === X.openMsg)) : X.cfg ? cfgView() : emptyView();
   const inner = X.err ? `<p class="cm-no">${esc(X.err)}</p>` : `<div class="ib-mail${sel ? ' sel' : ''}"><div class="ib-side">${listView()}</div><div class="ib-pane">${pane}</div></div>`;
   X.card.innerHTML = X.fold('inbox', 'Inbox', `<span>${n ? `${n} new` : 'Updates + messages'}</span>`) + X.body('inbox', inner);
+  setPin();
   if (X.open) mountFrame();
 }
 
@@ -157,6 +173,29 @@ function keyBox() {
     <div class="cm-btns"><button type="button" class="cm-btn sm" data-knew>${X.ask === 'key' ? 'Tap again: the old key stops working' : X.keyAt ? 'Make a new key' : 'Make a key'}</button></div></div>`;
 }
 
+// Pictures attached to the notes ("swap the plate for this one"): uploaded, then listed under his words as name + link,
+// inside the notes text itself, so Claude gets them with the notes and can put the link straight on the page.
+const ATT_HEAD = 'Attached pictures (Claude: use these links on the page):';
+function splitNotes(notes) {
+  const [text, list] = String(notes || '').split(ATT_HEAD);
+  return { text: text.trim(), att: (list || '').split('\n').map((l) => l.match(/^- (.*): (https:\/\/\S+)$/)).filter(Boolean).map((m) => ({ name: m[1], url: m[2] })) };
+}
+const joinNotes = (text, att) => text + (att.length ? `\n\n${ATT_HEAD}\n${att.map((a) => `- ${a.name}: ${a.url}`).join('\n')}` : '');
+const chip = (a, i) => `<span class="ib-att${a.url ? '' : ' wait'}"><img src="${esc(a.url || a.src)}" alt=""><span>${a.url ? esc(a.name) : 'Uploading…'}</span>${i === undefined ? '' : `<button type="button" data-unatt="${i}" aria-label="Take ${esc(a.name)} off"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`}</span>`;
+const drawAtts = () => { const b = document.getElementById('ibAtts'); if (b) b.innerHTML = X.att.map((a, i) => chip(a, i)).join(''); };
+const noteMsg = (t) => { const m = X.card.querySelector('#ibBackF .cm-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!t); } };
+async function attach(files) {
+  const pics = [...files].filter(isPicture), list = X.att; noteMsg(pics.length ? '' : 'Pick a picture: a photo, PNG, GIF or SVG.');
+  await Promise.all(pics.map(async (f) => {
+    const a = { name: f.name.replace(/\s+/g, ' ').trim() || 'picture', src: URL.createObjectURL(f), url: null };
+    list.push(a); drawAtts();
+    try { const url = await uploadPicture(sb, (await currentMember())?.key, f); if (!/^https:/.test(url)) throw new Error('try again'); a.url = url; }
+    catch (err) { if (list.includes(a)) { list.splice(list.indexOf(a), 1); if (list === X.att) noteMsg(`Couldn't attach ${a.name}: ${err.message || 'try again'}`); } }
+    URL.revokeObjectURL(a.src); if (list === X.att) drawAtts();
+  }));
+}
+
+const HINT = (on) => (on ? 'Tap text to type. Tap a picture to swap, size or remove it.' : 'Turn on to change words and pictures right on the page.');
 function draftView(d) {
   if (!d) { X.open = null; return listView(); }
   const [label, tone] = STATUS[d.status] || STATUS.review;
@@ -166,19 +205,22 @@ function draftView(d) {
     <div class="ib-th"><h3 class="ib-title">${esc(d.title)}</h3><span class="ib-st ${tone}">${label}</span></div>
     <p class="ib-meta">From Claude · ${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</p>
     ${d.reply ? `<div class="ib-note"><b>From Claude</b><p>${esc(d.reply)}</p></div>` : ''}
-    ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b><p>${esc(d.notes || '')}</p><p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
+    ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b>${splitNotes(d.notes).text ? `<p>${esc(splitNotes(d.notes).text)}</p>` : ''}${splitNotes(d.notes).att.length ? `<div class="ib-atts">${splitNotes(d.notes).att.map((a) => chip(a)).join('')}</div>` : ''}<p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
     ${pub ? `<div class="ib-note k"><b>On Updates</b><p>Published ${when(d.published_at)}.${d.wix_url ? '' : ' Claude puts a copy in 440-data for Wix at its next check-in.'}</p>
       <div class="cm-btns">${d.post_id ? `<a class="cm-btn dark sm" href="${base()}/updates/#post-${d.post_id}">Open on Updates</a>` : ''}${d.wix_url ? `<button type="button" class="cm-btn sm" data-copy="${esc(d.wix_url)}">Copy the Wix link</button>` : ''}</div></div>` : ''}
     <div class="ib-read">
     ${pub ? '' : `<div class="ib-bar">
-      <label class="ib-sw"><input type="checkbox" data-edit ${X.edit ? 'checked' : ''}><span class="ib-knob" aria-hidden="true"></span><span>Edit words</span></label>
-      <span class="ib-hint">${X.edit ? 'Tap any text on the page and type.' : 'Turn on to fix words right on the page.'}</span>
-      <button type="button" class="cm-btn dark sm" data-save ${X.dirty ? '' : 'disabled'}>Save edits</button></div>`}
-    <div class="ib-doc${X.edit ? ' editing' : ''}" id="ibDoc"></div></div>
+      <label class="ib-sw"><input type="checkbox" data-edit ${X.edit ? 'checked' : ''}><span class="ib-knob" aria-hidden="true"></span><span>Edit page</span></label>
+      <span class="ib-hint">${HINT(X.edit)}</span>
+      <span class="ib-bts"><button type="button" class="cm-btn sm" data-addpic>${PIC_ICON}Add picture</button>
+      <button type="button" class="cm-btn dark sm" data-save ${X.dirty ? '' : 'disabled'}>Save edits</button></span></div>`}
+    <div class="ib-doc" id="ibDoc"></div></div>
     ${pub ? '' : `<form class="ib-send" id="ibBackF"><label class="ib-h" for="ibNotes">Send it back to Claude</label>
-      <textarea id="ibNotes" name="notes" rows="4" placeholder="What should change? e.g. Shorter Gateway Classic write-up, lose the Huggins joke, add Coyne's Plate odds.">${esc(d.status === 'changes' ? d.notes || '' : '')}</textarea>
+      <textarea id="ibNotes" name="notes" rows="4" placeholder="What should change? e.g. Shorter Gateway Classic write-up, lose the Huggins joke, add Coyne's Plate odds.">${esc(d.status === 'changes' ? splitNotes(d.notes).text : '')}</textarea>
+      <div class="ib-atts" id="ibAtts">${X.att.map((a, i) => chip(a, i)).join('')}</div>
+      <input type="file" id="ibAttF" accept="image/*,.svg,.heic" multiple hidden>
       <p class="cm-msg"></p>
-      <div class="cm-btns"><button type="submit" class="cm-btn">Send back with notes</button></div></form>
+      <div class="cm-btns"><button type="button" class="cm-btn" data-attach>${PIC_ICON}Attach a picture</button><button type="submit" class="cm-btn dark">Send back with notes</button></div></form>
     <div class="ib-pub"><h3 class="ib-h">Happy with it?</h3>
       ${X.ask === 'pub' ? `<p class="ib-sm">This posts it on Updates as the week's update and notifies the league.</p>
         <div class="cm-btns"><button type="button" class="cm-btn dark" data-pub>Publish it</button><button type="button" class="cm-btn" data-nopub>Not yet</button></div>`
@@ -187,8 +229,9 @@ function draftView(d) {
   </div>`;
 }
 
-// the page itself, in a sandboxed frame (no scripts); Edit words turns on designMode from out here
-let FRAME = null, HTML = '', HTML_ID = null;
+// the page itself, in a sandboxed frame (updates/page-edit.js does the editing)
+let ED = null, HTML = '', HTML_ID = null;
+const say = (text) => { const h = X.card.querySelector('.ib-hint'); if (h) { h.textContent = text; h.classList.toggle('bad', !!text && text !== HINT(X.edit)); } };
 async function mountFrame() {
   const box = document.getElementById('ibDoc'); if (!box) return;
   const id = X.open;
@@ -198,40 +241,22 @@ async function mountFrame() {
     if (error) { box.innerHTML = `<p class="cm-no">${esc(error.message)}</p>`; return; }
     if (X.open !== id) return;
     HTML = data.html; HTML_ID = id;
-    box.innerHTML = '';
   }
   // a frame reloads whenever it's put back in the page, so each draw makes a fresh one from the saved page
-  FRAME = document.createElement('iframe');
-  FRAME.title = 'Update draft';
-  FRAME.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  FRAME.srcdoc = HTML.replace(/<head([^>]*)>/i, '<head$1><base target="_blank" data-s4>');
-  const f = FRAME;
-  const fit = () => { try { const b = f.contentDocument.body; if (!b) return; const cs = getComputedStyle(b);
-    const h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
-    if (Math.abs(h - f.offsetHeight) > 2) f.style.height = h + 'px'; } catch {} };
-  f.addEventListener('load', () => {
-    fit(); setTimeout(fit, 400); setTimeout(fit, 1500);
-    try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch {}
-    const doc = f.contentDocument;
-    doc.designMode = X.edit ? 'on' : 'off';
-    doc.addEventListener('input', () => { if (!X.dirty) { X.dirty = true; const s = X.card.querySelector('[data-save]'); if (s) s.disabled = false; } });
-    // links on the page don't open while editing (a tap is for the cursor)
-    doc.addEventListener('click', (e) => { if (X.edit && e.target.closest?.('a')) e.preventDefault(); }, true);
-  });
-  box.replaceChildren(f);
+  ED?.close();
+  ED = pageEditor({ box, html: HTML,
+    upload: async (f) => uploadPicture(sb, (await currentMember())?.key, f),
+    onChange: () => { X.dirty = true; const s = X.card.querySelector('[data-save]'); if (s) s.disabled = false; },
+    onError: say });
+  ED.onEdit = (on) => { X.edit = on; const c = X.card.querySelector('[data-edit]'); if (c) c.checked = on; say(HINT(on)); };
+  ED.setEdit(X.edit);
 }
-const frameHtml = () => {
-  const doc = FRAME.contentDocument;
-  doc.designMode = 'off';
-  const root = doc.documentElement.cloneNode(true);
-  root.querySelectorAll('base[data-s4]').forEach((b) => b.remove());
-  const dt = /^\s*<!doctype[^>]*>/i.exec(HTML);
-  return (dt ? dt[0] : '<!doctype html>') + root.outerHTML;
-};
+const BUSY = { message: 'A picture is still uploading. Give it a second.' };
 
 async function openDraft(id) {
-  X.open = id; X.openMsg = null; X.cfg = false; X.edit = false; X.dirty = false; X.ask = null; FRAME = null; HTML_ID = null;
+  X.open = id; X.openMsg = null; X.cfg = false; X.edit = false; X.dirty = false; X.ask = null; ED = null; HTML_ID = null;
   const d = X.drafts.find((x) => x.id === id);
+  X.att = d?.status === 'changes' ? splitNotes(d.notes).att : [];
   if (d && !d.read_at) { d.read_at = new Date().toISOString(); sb.from('update_drafts').update({ read_at: d.read_at }).eq('id', id).then(() => {}); }
   draw();
   top();
@@ -244,12 +269,12 @@ function guard() {
   const s = X.card.querySelector('[data-save]'); if (s) { s.textContent = 'Save your edits first'; setTimeout(() => { if (s.isConnected) s.textContent = 'Save edits'; }, 2200); s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   return true;
 }
-function leave() { X.open = null; X.openMsg = null; X.cfg = false; FRAME = null; X.ask = null; X.dirty = false; X.edit = false; }
+function leave() { X.open = null; X.openMsg = null; X.cfg = false; ED = null; X.ask = null; X.dirty = false; X.edit = false; }
 async function saveEdits() {
-  if (!FRAME) return null;
-  const html = frameHtml();
+  if (!ED) return null;
+  if (ED.busy) return BUSY;
+  const html = ED.html();
   const { error } = await sb.from('update_drafts').update({ html, updated_at: new Date().toISOString() }).eq('id', X.open);
-  if (FRAME.contentDocument) FRAME.contentDocument.designMode = X.edit ? 'on' : 'off';
   if (error) return error;
   HTML = html; X.dirty = false;
   return null;
@@ -260,10 +285,7 @@ async function onClick(e) {
   if (ib) { const box = document.getElementById(ib.getAttribute('aria-controls')); const o = box.hidden; box.hidden = !o; ib.setAttribute('aria-expanded', o); return; }
   const sw = e.target.closest('[data-edit]');
   if (sw) {
-    X.edit = sw.checked;
-    try { FRAME.contentDocument.designMode = X.edit ? 'on' : 'off'; } catch {}
-    X.card.querySelector('.ib-doc')?.classList.toggle('editing', X.edit);
-    const h = X.card.querySelector('.ib-hint'); if (h) h.textContent = X.edit ? 'Tap any text on the page and type.' : 'Turn on to fix words right on the page.';
+    ED?.setEdit(sw.checked);
     return;
   }
   const b = e.target.closest('button'); if (!b || b.dataset.fold) return;
@@ -274,11 +296,14 @@ async function onClick(e) {
   }
   if (b.dataset.box) { X.box = b.dataset.box; draw(); return; }
   if (b.hasAttribute('data-cfg')) { if (guard()) return; leave(); X.cfg = true; draw(); top(); return; }
+  if (b.hasAttribute('data-attach')) { document.getElementById('ibAttF').click(); return; }
+  if (b.dataset.unatt) { X.att.splice(+b.dataset.unatt, 1); drawAtts(); return; }
+  if (b.hasAttribute('data-addpic')) { ED?.addPicture(); return; }
   if (b.hasAttribute('data-save')) {
     b.disabled = true; b.textContent = 'Saving…';
     const err = await saveEdits();
     b.textContent = err ? "Didn't save" : 'Saved';
-    if (err) { b.disabled = false; return; }
+    if (err) { say(err.message); b.disabled = false; return; }
     setTimeout(() => { if (b.isConnected) b.textContent = 'Save edits'; }, 1800);
     return;
   }
@@ -327,7 +352,8 @@ async function publish(b) {
   const d = X.drafts.find((x) => x.id === X.open), msg = document.getElementById('ibPubMsg');
   b.disabled = true; b.textContent = 'Publishing…';
   if (X.dirty) { const err = await saveEdits(); if (err) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Couldn't save your edits: " + err.message; msg.classList.add('bad'); return; } }
-  const html = FRAME ? frameHtml() : HTML;
+  if (ED?.busy) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = BUSY.message; msg.classList.add('bad'); return; }
+  const html = ED ? ED.html() : HTML;
   const { data, error } = await sb.from('posts').insert({ kind: 'update', title: d.title, week: d.week, body_html: html, cover_url: firstImg(html), notify: true }).select('id').single();
   if (error) { b.disabled = false; b.textContent = 'Publish it'; msg.textContent = "Didn't publish: " + error.message; msg.classList.add('bad'); return; }
   // picks built into the update (data-poll slots) become its polls, as when posted from Updates
@@ -371,7 +397,10 @@ async function onSubmit(e) {
   }
   if (e.target.id !== 'ibBackF') return;
   e.preventDefault();
-  const form = e.target, msg = form.querySelector('.cm-msg'), notes = form.notes.value.trim(), btn = form.querySelector('button');
+  const form = e.target, msg = form.querySelector('.cm-msg'), words = form.notes.value.trim(), btn = form.querySelector('[type=submit]');
+  if (X.att.some((a) => !a.url)) { msg.textContent = 'A picture is still uploading. Give it a second.'; msg.classList.add('bad'); return; }
+  if (X.att.length && !words) { msg.textContent = 'Say what to do with the picture, like "swap the plate for this one".'; msg.classList.add('bad'); return; }
+  const notes = joinNotes(words, X.att);
   if (!notes && !X.dirty) { msg.textContent = 'Write what should change first.'; msg.classList.add('bad'); return; }
   btn.disabled = true; btn.textContent = 'Sending…';
   if (X.dirty) { const err = await saveEdits(); if (err) { btn.disabled = false; btn.textContent = 'Send back with notes'; msg.textContent = "Couldn't save your edits: " + err.message; msg.classList.add('bad'); return; } }

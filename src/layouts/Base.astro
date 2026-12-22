@@ -115,7 +115,7 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
         refresh: function () { return new Promise(function (y) { wait.push(function () { y(real.refresh()); }); }); },
         _attach: function (r) { real = r; fns.forEach(function (e) { if (e.f) e.off = r.on(e.f); }); q.forEach(function (c) { r[c[0]].apply(r, c[1]); }); wait.forEach(function (w) { w(); }); q = []; wait = []; }
       };
-      ['preload', 'toggle', 'seek', 'cue', 'close', 'radio', 'next', 'pod', 'rate', 'skip'].forEach(function (m) {
+      ['preload', 'toggle', 'play', 'seek', 'cue', 'close', 'radio', 'next', 'pod', 'rate', 'skip'].forEach(function (m) {
         S[m] = function () { if (real) return real[m].apply(real, arguments); q.push([m, [].slice.call(arguments)]); };
       });
       window.S4Song = S;

@@ -76,7 +76,7 @@ function panels(S, me) {
       <div class="sq-opts">${c.challengers.map((id) => opt(S, id, 'take')).join('')}</div>${go('Take on')}
     </section>`);
   }
-  // ties never get a panel: the commish records the Rock Paper Scissors result on his page (rules: How it works)
+  // ties never get a panel: the commish records the Rock Paper Scissors result on his page (rules: the info button by the logo)
   return out.join('');
 }
 

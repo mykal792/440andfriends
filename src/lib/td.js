@@ -5,11 +5,13 @@
 //   440-data docs/td/current.json  this week's board, FanDuel odds, live touchdowns
 //   440-data docs/td/wN.json       every week's board (Results / Leaderboard)
 //   Supabase td_picks              the picks (migration 015: one per member per week,
-//                                  one member per player, locked Sunday 12 PM ET)
+//                                  one member per player, locked Sunday 12 PM ET).
+//                                  First come, first served, no limit on repeats (071)
 // The first tab is "Make picks" until the lock, then "Live" until the board moves
 // to the next week (6 hours after the Sunday night kickoff).
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
+import { TD } from '../data/league.js';
 
 const root = document.getElementById('tds');
 const BASE = root.dataset.base;
@@ -54,7 +56,7 @@ const counted = (picks) => picks.filter((p) => !voided(p));
 function parlay(w, picks) {
   picks = counted(picks);
   const d = picks.reduce((x, p) => { const o = oddsOf(w, p.player_id, p); return x * (o ? dec(o) : 1); }, 1), stake = picks.length * STAKE;
-  return { n: picks.length, stake, pay: stake * d, am: picks.length ? (d >= 2 ? '+' + Math.round((d - 1) * 100).toLocaleString('en-US') : '-' + Math.round(100 / (d - 1))) : '—' };
+  return { n: picks.length, stake, pay: stake * d, am: picks.length && d > 1 ? (d >= 2 ? '+' + Math.round((d - 1) * 100).toLocaleString('en-US') : '-' + Math.round(100 / (d - 1))) : '—' };
 }
 // Vs the odds: every pick counts as a $100 bet at his FanDuel odds. A hit pays what the
 // odds say (+500 -> +500, -150 -> +67), a miss costs 100. Above 0 = beating the odds.
@@ -100,20 +102,19 @@ function lockCard(picks) {
 function picksView() {
   const picks = curPicks(), players = CUR.players || {};
   const takenBy = (id) => Object.keys(picks).find((m) => picks[m].player_id === id);
-  // one pick per player per season: players you've already used are grayed out for you
-  const used = {}; PICKS.filter((x) => x.member_key === ME?.key && x.week !== CUR.week).forEach((x) => { used[x.player_id] = x.week; });
   const strip = M.map((m) => { const pk = picks[m]; const p = pk && (players[pk.player_id] || { n: pk.player_name, t: pk.team, p: pk.pos });
     return `<div class="mt ${p ? '' : 'none'} ${m === ME?.key ? 'me' : ''}">${av(m)}<div><span class="nm d">${m === ME?.key ? 'You' : esc(NAMES[m] || m)}${p ? `<span class="ab" style="color:${TC[p.t] || '#333333'}">· ${esc(p.t)}</span>` : ''}</span><span class="pk" title="${p ? esc(p.n) : ''}">${p ? `<span class="pos sm" data-p="${p.p}">${p.p}</span><span class="fnm">${esc(short(p.n))}</span><span class="lnm">${esc(last(p.n))}</span>` : 'No pick yet'}</span></div>${p ? badge(p.t) : ''}</div>`; }).join('');
   const show = (p) => (p.inj !== 'O' || takenBy(p.id)) && (filt === 'All' || (filt === 'Open' ? !takenBy(p.id) : p.p === filt)) && (q ? (p.n + ' ' + p.t).toLowerCase().includes(q) : !p.x);
   const order = (a, b) => 'QBRBWRTE'.indexOf(a.p) - 'QBRBWRTE'.indexOf(b.p) || (a.r ?? 9) - (b.r ?? 9);
   const byTeam = {};
   Object.values(players).forEach((p) => { (byTeam[p.t] = byTeam[p.t] || []).push(p); });
-  const row = (p) => { const by = takenBy(p.id), mine = by && by === ME?.key, wk = !mine && used[p.id], cls = mine ? 'mine' : by ? 'taken' : wk ? 'taken used' : sel === p.id ? 'sel' : '';
-    return `<button class="pl ${cls}" data-p="${esc(p.id)}" ${(by && !mine) || wk ? 'disabled' : ''} ${wk ? `title="You picked him in week ${wk}. One pick per player a season."` : ''}><span class="pos" data-p="${p.p}">${p.p}</span><span class="n">${esc(p.n)}${p.inj ? ` <small class="inj" title="${{ Q: 'Questionable', D: 'Doubtful', O: 'Ruled out' }[p.inj]}">${p.inj}</small>` : ''}</span>${od(p.o)}<span class="t">${by && !mine ? av(by) : mine ? '<span class="c">YOURS</span>' : wk ? `<span class="c">USED WK ${wk}</span>` : `<span class="c">${p.td} TD</span>`}</span></button>`; };
+  const row = (p) => { const by = takenBy(p.id), mine = by && by === ME?.key, cls = mine ? 'mine' : by ? 'taken' : sel === p.id ? 'sel' : '';
+    return `<button class="pl ${cls}" data-p="${esc(p.id)}" ${by && !mine ? 'disabled' : ''}><span class="pos" data-p="${p.p}">${p.p}</span><span class="n">${esc(p.n)}${p.inj ? ` <small class="inj" title="${{ Q: 'Questionable', D: 'Doubtful', O: 'Ruled out' }[p.inj]}">${p.inj}</small>` : ''}</span>${od(p.o)}<span class="t">${by && !mine ? av(by) : mine ? '<span class="c">YOURS</span>' : `<span class="c">${p.td} TD</span>`}</span></button>`; };
   // the quick hit list: most rushing + receiving TDs this season, among this Sunday's players
+  const lastTd = CUR.td_season && CUR.td_season < CUR.season;      // weeks 1-4 show last season's touchdowns
   const hot = q || filt !== 'All' ? [] : Object.values(players).filter((p) => p.inj !== 'O' && p.td > 0)
     .sort((a, b) => b.td - a.td || (a.r ?? 9) - (b.r ?? 9)).slice(0, 8);
-  const hotBox = hot.length ? `<div class="gm hot"><div class="gh"><span class="d">Touchdown leaders</span><span class="k">Most rushing + receiving TDs this season</span></div><div class="hotg">${hot.map(row).join('')}</div></div>` : '';
+  const hotBox = hot.length ? `<div class="gm hot"><div class="gh"><span class="d">Touchdown leaders</span><span class="k">Most rushing + receiving TDs ${lastTd ? 'last' : 'this'} season</span></div><div class="hotg">${hot.map(row).join('')}</div></div>` : '';
   const games = CUR.games.map((g) => { const A = (byTeam[g.a] || []).filter(show).sort(order), H = (byTeam[g.h] || []).filter(show).sort(order);
     if (!A.length && !H.length) return '';
     const snf = Number(etTime(g.kick, { hour: 'numeric', hour12: false })) >= 19;
@@ -125,7 +126,7 @@ function picksView() {
     ${ME ? '' : `<p class="tdn"><b>Log in to make your pick.</b> <a href="${BASE}/login/">Log in</a> with your league email; picks are members only.</p>`}
     <p class="tdn"><b>Anytime TD = rushing or receiving only.</b> Passing touchdowns don't count, so a quarterback only hits if he runs one in or catches one.</p>
     <div class="tools"><input class="srch" id="q" type="search" placeholder="Search a player or team" value="${esc(q)}" autocomplete="off"><div class="chips d">${['All', 'QB', 'RB', 'WR', 'TE', 'Open'].map((c) => `<button class="chip ${c === filt ? 'on' : ''}" data-f="${c}">${c === 'Open' ? 'Not taken' : c}</button>`).join('')}</div></div>
-    <p class="odn"><i></i>${oddsNote}</p>
+    <p class="odn"><i></i><span>${oddsNote}${lastTd ? ` Touchdown counts are from ${CUR.td_season} until week ${TD.lastSeasonWeeks + 1}.` : ''}</span></p>
     ${hotBox}
     <div class="games">${games || '<p class="byes">No players match that search.</p>'}</div>
     <p class="byes">Not listed: ${CUR.byes?.length ? `teams on bye (${CUR.byes.join(', ')}), ` : ''}${CUR.left_out?.length ? `the ${CUR.left_out.join(', ')} game${CUR.left_out.length > 1 ? 's' : ''}` : 'Thursday and Monday games'}.</p>`;
@@ -275,8 +276,7 @@ async function submit() {
   const row = { season: CUR.season, week: CUR.week, member_key: ME.key, player_id: p.id, player_name: p.n, team: p.t, pos: p.p, odds: p.o || null };
   const { error } = await sb.from('td_picks').upsert(row, { onConflict: 'season,week,member_key' });
   if (error) {
-    if (error.code === '23505' && /once_a_season/.test(error.message)) toast('You already used him this season. One pick per player.');
-    else if (error.code === '23505') toast('Too slow, someone just took him.');
+    if (error.code === '23505') toast('Too slow, someone just took him.');
     else if (/row-level security/i.test(error.message)) toast('Picks are locked for this week.');
     else toast('That didn’t save. Try again.');
     sel = null; await loadPicks(); render(); return;
@@ -296,6 +296,7 @@ root.addEventListener('click', (e) => {
   if (d.v) { view = d.v; try { history.replaceState(null, '', '#' + view); } catch (err) {} sel = null; render(); return; }
   if (d.lb) { if (d.lb !== lb) { lbWas = lb; lb = d.lb; render(); } return; }
   if (d.f) { filt = d.f; render(); return; }
+  if (d.how !== undefined) { const box = $('#tdHow'); box.hidden = !box.hidden; t.setAttribute('aria-expanded', String(!box.hidden)); return; }
   if (d.w) { wk = +d.w; render(); return; }
   if (d.p) { if (locked()) return; if (!ME) { toast('Log in to make your pick.'); return; } const mine = curPicks()[ME.key]; if (mine?.player_id === d.p) return; sel = sel === d.p ? null : d.p; render(); return; }
   if (d.cancel !== undefined) { sel = null; render(); return; }

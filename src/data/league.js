@@ -83,6 +83,9 @@ export const TICKER = {
 // earlier last places get no plate on their shelf. on: false = no plates at all.
 export const PLATE = { on: true, from: 2020 };
 
+// Touchdown Syndicate: the board ranks on last season's numbers through this week (440-data pull_td.py LAST_SEASON_WEEKS, keep in step).
+export const TD = { lastSeasonWeeks: 4 };
+
 export const DOT_POT = {
   on: true,
   positions: ['QB', 'RB', 'WR', 'TE'],

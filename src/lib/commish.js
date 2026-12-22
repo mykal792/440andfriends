@@ -15,6 +15,7 @@
 //   Analytics   the site's own visit counts (src/lib/analytics.js, migration 039), first tile; drawn when it opens.
 //   Inbox       messages from the footer's mail icon + the weekly update drafts Claude writes (src/lib/commish-inbox.js,
 //               migration 066); first tile, #inbox opens it.
+//   Party Song  the Champions page's "Let's party" song (src/lib/party-song.js, league_settings 'party-song').
 //   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
@@ -28,6 +29,7 @@ import { EDIT_PREFIX, FORMAT, htmlToText, loadEdits, sectionKey } from './consti
 import { I_MARK } from './info-mark.js';
 import { startAnalytics } from './analytics.js';
 import { drawInbox } from './commish-inbox.js';
+import { drawPartySong } from './party-song.js';
 
 const RAW = 'https://raw.githubusercontent.com/mykal792/440-data/main/';
 const POS = DOT_POT.positions;
@@ -43,7 +45,7 @@ let root, started = false;
 const TILES = [
   ['inbox', 'cmInbox', 'Inbox', 'inbox'], ['an', 'cmAn', 'Analytics', 'analytics'], ['dots', 'cmDots', 'Dot Pot', 'dot-pot'], ['squid', 'cmSquid', 'Squid Game', 'squid-game'],
   ['score', 'cmScore', 'Scoring', 'scoring'], ['text', 'cmText', 'Constitution', 'constitution'], ['ai', 'cmAi', 'FB Gods', 'football-gods'],
-  ['dues', 'cmDues', 'Dues Calc', 'dues'],
+  ['dues', 'cmDues', 'Dues Calc', 'dues'], ['party', 'cmParty', 'Party Song', 'party-song'],
 ];
 let CUR = (() => { try { return localStorage.getItem('cm-tile') || null; } catch { return null; } })();
 if (location.hash === '#analytics') CUR = 'an';
@@ -117,7 +119,8 @@ export async function startCommish() {
     <section class="cm-card" id="cmScore"><p class="cm-no">Loading the scoring…</p></section>
     <section class="cm-card" id="cmText"><p class="cm-no">Loading the Constitution…</p></section>
     <section class="cm-card" id="cmAi"><p class="cm-no">Loading the Football Gods…</p></section>
-    <section class="cm-card" id="cmDues"></section>`;
+    <section class="cm-card" id="cmDues"></section>
+    <section class="cm-card" id="cmParty"><p class="cm-no">Loading the party song…</p></section>`;
   { const c = CUR; CUR = null; pick(c); }
   new MutationObserver(badges).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-n'] });
   if (!root.dataset.wired) {
@@ -134,6 +137,7 @@ export async function startCommish() {
   loadText();
   loadAi();
   drawDues(document.getElementById('cmDues'), fold, body);
+  drawPartySong(document.getElementById('cmParty'), sb, fold, body);
 }
 
 /* ------------------------------------------------------------------ Dot Pot */

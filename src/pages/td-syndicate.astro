@@ -3,6 +3,7 @@
 // from 440-data docs/td/*.json (board, odds, live TDs) and Supabase td_picks.
 import Base from '../layouts/Base.astro';
 import { DATA_URL } from '../data/pages.js';
+import { I_MARK } from '../lib/info-mark.js';
 import '../styles/td.css';
 import tdArt from '../components/icons/page/td-syndicate.svg?raw';
 // the menu tile's art, cut to the drawing so it sits right beside the title
@@ -13,17 +14,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div class="tds" id="tds" data-base={base} data-data={DATA_URL}>
     <div class="wrap">
       <div class="top">
-        <div><div class="ttl"><h1 class="d"><span>Touchdown</span> <span>Syndicate</span></h1><span class="art" set:html={art} /></div><p class="sub" id="sub">Anytime touchdown · Sunday games</p></div>
+        <div><div class="ttl"><h1 class="d"><span>Touchdown</span> <span>Syndicate<button class="ib" type="button" data-how aria-expanded="false" aria-controls="tdHow" aria-label="How it works" set:html={I_MARK}></button></span></h1><span class="art" set:html={art} /></div><p class="sub" id="sub">Anytime touchdown · Sunday games</p></div>
         <div class="seg d" id="tabs"><span class="thumb"></span><button data-v="picks" class="on" id="t1">Make picks</button><button data-v="results">Results</button><button data-v="board">Leaderboard</button><button data-v="tab">The tab</button></div>
       </div>
-      <div id="view"><p class="byes">Loading this week’s board…</p></div>
-      <details class="rules">
-        <summary><h2 class="d">How it works</h2><i class="chev" aria-hidden="true"></i></summary>
+      <div class="ib-box" id="tdHow" hidden>
         <ul>
           <li>One player each week: QB, RB, WR or TE.</li>
           <li>Any rushing or receiving touchdown counts. Passing touchdowns don't.</li>
-          <li>First come, first served: once a guy is taken he's grayed out.</li>
-          <li>You can pick a player only once a season. Once you've used a guy, he's grayed out for you the rest of the year (everyone else can still take him).</li>
+          <li>First come, first served: once a guy is taken he's grayed out for everyone else that week. Pick the same player as many weeks as you like, as long as nobody beat you to him.</li>
           <li>Sunday games only, 1:00 through Sunday night. No Thursday or Monday games.</li>
           <li>Change your pick any time until picks lock Sunday at noon ET.</li>
           <li>Your guy doesn't play (ruled out or inactive): the pick never went in. No parlay leg, no $0.50, and it doesn't count on the leaderboard.</li>
@@ -33,7 +31,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li>Every pick goes into one parlay at FanDuel: 7 picks = a 7-leg parlay for $3.50.</li>
           <li>When the odds show up: FanDuel posts anytime TD odds over the week, usually Tuesday to Thursday, and some games come later than others. The site checks once a day Wednesday to Saturday (9 AM ET) and Sunday at 9 and 11 AM. A dash (—) just means FanDuel hasn't posted that game yet; look again the next morning.</li>
         </ul>
-      </details>
+      </div>
+      <div id="view"><p class="byes">Loading this week’s board…</p></div>
     </div>
     <div class="bar" id="bar" hidden></div>
     <div class="toast" id="toast" role="status"></div>

@@ -94,6 +94,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   out of the Polls tab, the home page and notifications.
   Member answers (`poll_options.member_key`): a List poll shows the face small inside the bar (`.ofc`); only Grid (or answer
   images) gets the big picture square. Faces are <img> files (`face()`), so CSS that sizes a face must cover img, not just svg.
+  Editing an update on its page (owner, Dec 2026; `src/lib/updates/page-edit.js` + `src/styles/page-edit.css`; the inbox draft AND the
+  Updates commish upload / Edit sheet, so a published update can be fixed too): words = designMode; Add picture (photos, PNG, GIF, SVG)
+  lands after the block with the cursor, else mid-screen; tap a picture = Swap / Remove / Undo, plus size, side, up / down for ones added here
+  (`figure.s4-pic`, inline styles so Wix shows it the same). Only between stacked blocks, never inside a grid or row (`spots`). Photos are shrunk
+  to 1800px; files go to the 'uploads' bucket. Old Wix updates (body = a 440-data link) can't be edited there.
   Inbox marks: a post is NEW (pill; update week circle goes charcoal + mint) until
   you open it (`post_views`); a poll until you vote or it closes. Only the last 30
   days count (`NEW_DAYS`), never legacy posts or your own; Posts/Polls switch gets a
@@ -306,6 +311,27 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the Touchdown Syndicate pick bar too; with no chat button a page can set `--s4-lift` on body, td.css does). While it shows,
   html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
+- Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Hero = no gray box and no stats (they're in the season
+  card): year, CHAMPION ribbon (440-data champions/ribbon.svg), his animated square avatar centered under it, the trophy (hero-trophy.svg) on his left and that
+  year's banner (the owner's SVG, 440-data champions/banners/<year>.svg, .webp = fallback; its cloth ripples: src/lib/banner-wave.js stretches its columns on a canvas by a travelling wave, rod fixed, light/dark bands, paused off screen, reduced motion = still; the banner wall too, calmer and out of step) on his right (round 4; the team name under his name only shows when the banner is
+  missing). first name in Laro Soft caps, dark gray, ~2/3 the last name (owner's original art); "Confetti drop" button (no song title) = both cannons fire + the party song plays: the commish's pick (Settings > Commissioner >
+  Party Song, `src/lib/party-song.js`, league_settings 'party-song' {url,title,artist,start}, file uploaded via r2-file kind 'song' team
+  'party'; played with `S4Song.play(track)` under the champ's face), else the champ's team song; no auto-fire on load. Cannons = site icon style (white fill, #333
+  2.4 strokes, light gray accents, owner: no green). Was: the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
+  sunglasses, then won / motion / profile; square avatars are NEVER clipped to a circle), name (links to profile), team, a team-song pill
+  (S4Song.toggle, title from titleFor), two confetti cannons in the bottom corners (`src/lib/confetti.js`, canvas .ch-fx, league colors
+  only: charcoal, mint, grays; fire on load + on tap; none for reduced motion). The owner's hero/<year>-*.svg art and confetti.gif are no
+  longer used. Week-by-week bars (round 3): slim, win mint, loss pale loss-red #ffbcc4, playoff wins green, league avg = a dotted gray line. Card titles: The highlights, Week by week, Playoff run, The draft, The money. Drawer header: pill + small gray Rotundo first name + last name + team line = one block, avatar as tall as it (--hh), bottoms level. Table: Podium
+  (champion's face only, 2nd/3rd dots + names) | Season Awards (In-Season / Points / All-Play with their numbers) slide sideways
+  (.ch-track), switch on every size. Drawer header = avatars-won (square, unclipped). Under the hero, "The <year> season" = the latest
+  champion's season card; every season has one (`src/lib/champion-card.js` from SEASONS in champions.js + `src/styles/champion-season.css`):
+  8 stat tiles, The story (auto facts: perfect season, low seed, repeat, biggest/highest final, comebacks, streaks, league leads),
+  Week by week bars (win green / loss red, playoffs charcoal, final gold, league-average tick, high score star; tap = readout line),
+  The run (playoff games + "Star of the final" fetched from 440-data boxscores/<id>.json + box score button), The draft (draft score,
+  rank that year, top 3 scorers with posRanks), The money (past-bank.json, profile money colors). A banner, a table year or champion
+  opens that season in a bottom drawer (#season-<year>, ◀ ▶ through the years). Cards sit in a hidden .cs-lib, not <template>
+  (a <template> with set:html hung the Astro dev server). Titles chips (most titles first, data-even) over the table; table = one box,
+  faces + names, 1px rules (phones: no medal dots).
 - `src/pages/champions.astro` + `src/lib/champions.js` — Champions: the latest champion's art (the owner's
   SVGs, 440-data `docs/champions/hero/<year>-desktop.svg` + `-phone.svg`; with no art for a year a card is
   drawn from data instead) under the confetti GIF, all content 960px wide (grid names in Laro Soft Medium,
@@ -483,8 +509,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `src/components/ContactCommish.astro` (name, return email, message; anyone, logged in or not; `inbox_send`, flood-capped; its global style is `dialog.cc`, a bare `.cc` hit the podcast rows' comment count) instead of
   an email app; he answers from his own email (Reply by email = mailto). Weekly updates: Claude writes the draft Tuesday morning and
   drops it in `update_drafts` with a key (440-data `update_inbox.py`, env secret INBOX_BOT_KEY; the commish makes the key in the inbox,
-  only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit words" = designMode in the frame (Save edits
-  writes the page back), "Send back with notes" (status 'changes'; Claude's check-ins redo it on the same row, version + 1) or
+  only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit page" + "Add picture" change words and pictures right in the frame (`updates/page-edit.js`; Save edits
+  writes the page back), "Send back with notes" (pictures can be attached, pasted or dropped on the notes: uploaded, then listed as name + link at the end of the
+  notes text itself, `joinNotes` / `splitNotes`, so Claude gets them with `update_inbox.py waiting`; status 'changes'; Claude's check-ins redo it on the same row, version + 1) or
   "Publish to Updates" (a normal kind 'update' post, league notified; its data-poll slots become polls too, through `src/lib/updates/inline-polls.js`, shared with the Updates composer; then Claude copies it to 440-data docs/updates/ for Wix and
   saves `wix_url`). The key can never publish or read messages. Bell notices kind 'inbox' (bell only).
   "What Claude has learned" (migration 067, `update_style`, one row of plain-text notes): Claude reads it before every draft and, after each
@@ -1182,7 +1209,11 @@ Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
 add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
 domain's DNS (at Whois) at GitHub Pages.
 
-- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" on the Syndicate page is a <details>, closed by default; RPS uses an (i) by its title.
+- TD picks: first come, first served, NO limit on picking the same player again (owner, Dec 2026: it's a group bet; the once-a-season
+  rule came out with migration 071, and a 3-pick cap on star scorers was built and dropped before it went live). Still one pick per member and
+  one member per player each week. If someone hogs a star, the owner's idea: a player you've used is on hold for you until Saturday 8 PM ET,
+  then goes to whoever claimed him with the fewest uses. Weeks 1-4 the board shows last season's touchdowns (`TD` in league.js).
+- TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" is always an (i) right after the page title (owner, Dec 2026: Syndicate, RPS, Squid Game board), never a section on the page.
   Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
   its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.
   Its last bullet says when the odds show up (FanDuel posts Tue-Thu, some games later; 440-data pull_td.py checks Wed-Sat 9 AM ET + Sun 9/11 AM; a dash = not posted yet).
