@@ -8,7 +8,7 @@
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { slotsOf, savePolls } from './updates/inline-polls.js';
-import { pageEditor, uploadPicture, PIC_ICON } from './updates/page-edit.js';
+import { pageEditor, uploadPicture, isPicture, PIC_ICON } from './updates/page-edit.js';
 import { DATA_URL } from '../data/pages.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,7 @@ const base = () => document.getElementById('st')?.dataset.base || '';
 const BACK = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="currentColor"/></svg>';
 const STATUS = { review: ['Ready to read', 'm'], changes: ['With Claude', 'g'], published: ['Published', 'k'] };
 
-const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '' };
+const X = { card: null, fold: null, body: null, drafts: [], msgs: [], open: null, openMsg: null, cfg: false, box: 'all', edit: false, dirty: false, ask: null, key: null, keyAt: null, err: '', att: [] };
 
 // a Shelf lab request (migration 068): the item, what he wrote, and the picture he linked
 const okUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
@@ -56,6 +56,11 @@ export function drawInbox(card, fold, body) {
     card.dataset.wired = '1';
     card.addEventListener('click', onClick);
     card.addEventListener('submit', onSubmit);
+    // pictures for the notes: the Attach button, or paste / drop one on the notes box
+    card.addEventListener('change', (e) => { if (e.target.id === 'ibAttF') { const f = [...e.target.files]; e.target.value = ''; attach(f); } });
+    card.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])]; if (e.target.id === 'ibNotes' && f.some(isPicture)) { e.preventDefault(); attach(f); } });
+    card.addEventListener('dragover', (e) => { if (e.target.closest('#ibBackF') && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    card.addEventListener('drop', (e) => { if (e.target.closest('#ibBackF') && e.dataTransfer.files.length) { e.preventDefault(); attach(e.dataTransfer.files); } });
     addEventListener('resize', setPin); addEventListener('scroll', setPin, { passive: true });
   }
   return loadInbox();
@@ -168,6 +173,28 @@ function keyBox() {
     <div class="cm-btns"><button type="button" class="cm-btn sm" data-knew>${X.ask === 'key' ? 'Tap again: the old key stops working' : X.keyAt ? 'Make a new key' : 'Make a key'}</button></div></div>`;
 }
 
+// Pictures attached to the notes ("swap the plate for this one"): uploaded, then listed under his words as name + link,
+// inside the notes text itself, so Claude gets them with the notes and can put the link straight on the page.
+const ATT_HEAD = 'Attached pictures (Claude: use these links on the page):';
+function splitNotes(notes) {
+  const [text, list] = String(notes || '').split(ATT_HEAD);
+  return { text: text.trim(), att: (list || '').split('\n').map((l) => l.match(/^- (.*): (https:\/\/\S+)$/)).filter(Boolean).map((m) => ({ name: m[1], url: m[2] })) };
+}
+const joinNotes = (text, att) => text + (att.length ? `\n\n${ATT_HEAD}\n${att.map((a) => `- ${a.name}: ${a.url}`).join('\n')}` : '');
+const chip = (a, i) => `<span class="ib-att${a.url ? '' : ' wait'}"><img src="${esc(a.url || a.src)}" alt=""><span>${a.url ? esc(a.name) : 'Uploading…'}</span>${i === undefined ? '' : `<button type="button" data-unatt="${i}" aria-label="Take ${esc(a.name)} off"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`}</span>`;
+const drawAtts = () => { const b = document.getElementById('ibAtts'); if (b) b.innerHTML = X.att.map((a, i) => chip(a, i)).join(''); };
+const noteMsg = (t) => { const m = X.card.querySelector('#ibBackF .cm-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!t); } };
+async function attach(files) {
+  const pics = [...files].filter(isPicture), list = X.att; noteMsg(pics.length ? '' : 'Pick a picture: a photo, PNG, GIF or SVG.');
+  await Promise.all(pics.map(async (f) => {
+    const a = { name: f.name.replace(/\s+/g, ' ').trim() || 'picture', src: URL.createObjectURL(f), url: null };
+    list.push(a); drawAtts();
+    try { const url = await uploadPicture(sb, (await currentMember())?.key, f); if (!/^https:/.test(url)) throw new Error('try again'); a.url = url; }
+    catch (err) { if (list.includes(a)) { list.splice(list.indexOf(a), 1); if (list === X.att) noteMsg(`Couldn't attach ${a.name}: ${err.message || 'try again'}`); } }
+    URL.revokeObjectURL(a.src); if (list === X.att) drawAtts();
+  }));
+}
+
 const HINT = (on) => (on ? 'Tap text to type. Tap a picture to swap, size or remove it.' : 'Turn on to change words and pictures right on the page.');
 function draftView(d) {
   if (!d) { X.open = null; return listView(); }
@@ -178,7 +205,7 @@ function draftView(d) {
     <div class="ib-th"><h3 class="ib-title">${esc(d.title)}</h3><span class="ib-st ${tone}">${label}</span></div>
     <p class="ib-meta">From Claude · ${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</p>
     ${d.reply ? `<div class="ib-note"><b>From Claude</b><p>${esc(d.reply)}</p></div>` : ''}
-    ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b><p>${esc(d.notes || '')}</p><p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
+    ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b>${splitNotes(d.notes).text ? `<p>${esc(splitNotes(d.notes).text)}</p>` : ''}${splitNotes(d.notes).att.length ? `<div class="ib-atts">${splitNotes(d.notes).att.map((a) => chip(a)).join('')}</div>` : ''}<p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
     ${pub ? `<div class="ib-note k"><b>On Updates</b><p>Published ${when(d.published_at)}.${d.wix_url ? '' : ' Claude puts a copy in 440-data for Wix at its next check-in.'}</p>
       <div class="cm-btns">${d.post_id ? `<a class="cm-btn dark sm" href="${base()}/updates/#post-${d.post_id}">Open on Updates</a>` : ''}${d.wix_url ? `<button type="button" class="cm-btn sm" data-copy="${esc(d.wix_url)}">Copy the Wix link</button>` : ''}</div></div>` : ''}
     <div class="ib-read">
@@ -189,9 +216,11 @@ function draftView(d) {
       <button type="button" class="cm-btn dark sm" data-save ${X.dirty ? '' : 'disabled'}>Save edits</button></span></div>`}
     <div class="ib-doc" id="ibDoc"></div></div>
     ${pub ? '' : `<form class="ib-send" id="ibBackF"><label class="ib-h" for="ibNotes">Send it back to Claude</label>
-      <textarea id="ibNotes" name="notes" rows="4" placeholder="What should change? e.g. Shorter Gateway Classic write-up, lose the Huggins joke, add Coyne's Plate odds.">${esc(d.status === 'changes' ? d.notes || '' : '')}</textarea>
+      <textarea id="ibNotes" name="notes" rows="4" placeholder="What should change? e.g. Shorter Gateway Classic write-up, lose the Huggins joke, add Coyne's Plate odds.">${esc(d.status === 'changes' ? splitNotes(d.notes).text : '')}</textarea>
+      <div class="ib-atts" id="ibAtts">${X.att.map((a, i) => chip(a, i)).join('')}</div>
+      <input type="file" id="ibAttF" accept="image/*,.svg,.heic" multiple hidden>
       <p class="cm-msg"></p>
-      <div class="cm-btns"><button type="submit" class="cm-btn">Send back with notes</button></div></form>
+      <div class="cm-btns"><button type="button" class="cm-btn" data-attach>${PIC_ICON}Attach a picture</button><button type="submit" class="cm-btn dark">Send back with notes</button></div></form>
     <div class="ib-pub"><h3 class="ib-h">Happy with it?</h3>
       ${X.ask === 'pub' ? `<p class="ib-sm">This posts it on Updates as the week's update and notifies the league.</p>
         <div class="cm-btns"><button type="button" class="cm-btn dark" data-pub>Publish it</button><button type="button" class="cm-btn" data-nopub>Not yet</button></div>`
@@ -227,6 +256,7 @@ const BUSY = { message: 'A picture is still uploading. Give it a second.' };
 async function openDraft(id) {
   X.open = id; X.openMsg = null; X.cfg = false; X.edit = false; X.dirty = false; X.ask = null; ED = null; HTML_ID = null;
   const d = X.drafts.find((x) => x.id === id);
+  X.att = d?.status === 'changes' ? splitNotes(d.notes).att : [];
   if (d && !d.read_at) { d.read_at = new Date().toISOString(); sb.from('update_drafts').update({ read_at: d.read_at }).eq('id', id).then(() => {}); }
   draw();
   top();
@@ -266,6 +296,8 @@ async function onClick(e) {
   }
   if (b.dataset.box) { X.box = b.dataset.box; draw(); return; }
   if (b.hasAttribute('data-cfg')) { if (guard()) return; leave(); X.cfg = true; draw(); top(); return; }
+  if (b.hasAttribute('data-attach')) { document.getElementById('ibAttF').click(); return; }
+  if (b.dataset.unatt) { X.att.splice(+b.dataset.unatt, 1); drawAtts(); return; }
   if (b.hasAttribute('data-addpic')) { ED?.addPicture(); return; }
   if (b.hasAttribute('data-save')) {
     b.disabled = true; b.textContent = 'Saving…';
@@ -365,7 +397,10 @@ async function onSubmit(e) {
   }
   if (e.target.id !== 'ibBackF') return;
   e.preventDefault();
-  const form = e.target, msg = form.querySelector('.cm-msg'), notes = form.notes.value.trim(), btn = form.querySelector('button');
+  const form = e.target, msg = form.querySelector('.cm-msg'), words = form.notes.value.trim(), btn = form.querySelector('[type=submit]');
+  if (X.att.some((a) => !a.url)) { msg.textContent = 'A picture is still uploading. Give it a second.'; msg.classList.add('bad'); return; }
+  if (X.att.length && !words) { msg.textContent = 'Say what to do with the picture, like "swap the plate for this one".'; msg.classList.add('bad'); return; }
+  const notes = joinNotes(words, X.att);
   if (!notes && !X.dirty) { msg.textContent = 'Write what should change first.'; msg.classList.add('bad'); return; }
   btn.disabled = true; btn.textContent = 'Sending…';
   if (X.dirty) { const err = await saveEdits(); if (err) { btn.disabled = false; btn.textContent = 'Send back with notes'; msg.textContent = "Couldn't save your edits: " + err.message; msg.classList.add('bad'); return; } }

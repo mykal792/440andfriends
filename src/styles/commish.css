@@ -399,6 +399,17 @@
 .ib-doc iframe{display:block;width:100%;height:70vh;border:0;background:#fff}
 .ib-send{margin-top:8px}
 .ib-send textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.45;color:var(--ink);padding:12px 16px;border:3px solid #e4e4e4;border-radius:18px;background:#fff;resize:vertical;min-height:110px}
+.ib-atts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.ib-atts:empty{display:none}
+.ib-note .ib-atts + .ib-sm{margin-top:10px}
+.ib-att{display:inline-flex;align-items:center;gap:9px;max-width:100%;box-sizing:border-box;padding:6px 12px 6px 6px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4;font-size:13px}
+.ib-att img{flex:none;width:52px;height:38px;object-fit:contain;border-radius:8px;background:#f4f4f3}
+.ib-att span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib-att.wait{color:#6f6f6c}
+.ib-att button{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;cursor:pointer}
+.ib-att button svg{width:12px;height:12px}
+.ib-send .cm-btn svg{width:15px;height:15px;margin:-3px 0}
+@container (max-width:520px){.ib-send .cm-btns{display:grid;grid-template-columns:minmax(0,1fr)}.ib-send .cm-btn{min-height:44px}}
 .ib-send textarea:focus{outline:none;border-color:var(--mint)}
 .cm-ib .cm-msg{margin:6px 0 0;font-size:13px;color:#6f6f6c}
 .cm-ib .cm-msg:empty{display:none}
