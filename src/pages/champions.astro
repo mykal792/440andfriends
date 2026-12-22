@@ -45,7 +45,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
         <div class="ch-stage">
           <img class="ch-cup" src={ART + 'hero-trophy.svg'} alt="" width="82" height="148" />
           <img class="ch-me" src={faceUrl('avatars-dance', HERO.key)} data-alt={[faceUrl('avatars-won', HERO.key), faceUrl('avatars-motion', HERO.key), faceUrl('avatars-profile', HERO.key)].join(' ')} alt="" width="98" height="105" />
-          <div class="ch-side"><img class="ch-hban" src={`${ART}banners/${HERO.year}.webp`} alt={`${HERO.year} champion banner: ${HERO.team}`} width="600" height="900" onerror="this.parentNode.classList.add('none')" /></div>
+          <div class="ch-side"><img class="ch-hban" src={`${ART}banners/${HERO.year}.svg`} alt={`${HERO.year} champion banner: ${HERO.team}`} width="252" height="380" onerror="if(!this.dataset.f&&/\.svg$/.test(this.src)){this.dataset.f='1';this.src=this.src.replace(/\.svg$/,'.webp')}else{this.parentNode.classList.add('none')}" /></div>
         </div>
         <div class="ch-who">
           <span class="ch-hfirst">{HERO.first}</span>
@@ -126,7 +126,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
     <div class="ch-banners">
       {ROWS.map((r) => (
         <a class="ch-banner ch-open" href={`#season-${r.year}`} aria-label={`${r.year} champion: ${name(r.first)}`}>
-          <img src={`${ART}banners/${r.year}.webp`} alt="" loading="lazy" width="600" height="900" />
+          <img src={`${ART}banners/${r.year}.svg`} alt="" loading="lazy" width="252" height="380" onerror="if(!this.dataset.f&&/\.svg$/.test(this.src)){this.dataset.f='1';this.src=this.src.replace(/\.svg$/,'.webp')}" />
         </a>
       ))}
     </div>
@@ -166,9 +166,10 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(14px,4.5cqw,52px);margin-top:clamp(18px,3cqw,28px)}
   .ch-me{display:block;width:auto;height:clamp(220px,34cqw,320px);aspect-ratio:97.89/104.56}
   .ch-cup{display:block;justify-self:end;width:auto;height:clamp(170px,27cqw,262px)}
-  .ch-side{justify-self:start;display:flex;align-items:flex-end;min-width:0}
-  .ch-hban{display:block;width:auto;height:clamp(190px,30cqw,290px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;animation:chSway 5.5s ease-in-out infinite alternate}
-  @keyframes chSway{0%{transform:rotate(-1.4deg) skewX(1.2deg)}50%{transform:rotate(.4deg) skewX(-.4deg) scaleX(.985)}100%{transform:rotate(1.3deg) skewX(-1.1deg)}}
+  .ch-side{position:relative;justify-self:start;display:flex;align-items:flex-end;min-width:0}
+  .ch-hban{display:block;width:auto;height:clamp(190px,30cqw,290px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;}
+  .ch-side .bw-cv{filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;animation:chSway 6s ease-in-out infinite alternate}
+  @keyframes chSway{0%{transform:rotate(-.7deg)}100%{transform:rotate(.7deg)}}
   .ch-hteam{display:none}
   .ch-stage:has(.ch-side.none) ~ .ch-who .ch-hteam{display:block}
   .ch-who{display:flex;flex-direction:column;align-items:center;margin-top:18px}
@@ -201,7 +202,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
     .ch-hban{height:min(146px,37vw)}
     .ch-can{width:62px}
   }
-  @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel,.ch-hban{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel,.ch-side .bw-cv{animation:none} }
 
   /* ---- Box Scores pill ---- */
   .ch-pill{display:table;margin:40px auto 0;border-radius:999px;background:#e4e4e4;padding:10px 21px 9px 22px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;transition:background-color .2s ease-out}
@@ -280,9 +281,9 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
 
   /* ---- banner wall ---- */
   .ch-banners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin:0 auto;gap:28px 48px}
-  .ch-banner{display:block;min-width:0;border-radius:6px;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
+  .ch-banner{position:relative;display:block;min-width:0;border-radius:6px;opacity:0;transform:perspective(700px) rotateX(-75deg);transform-origin:top center;transition:opacity .9s ease,transform .9s ease}
   .ch-banner.in{opacity:1;transform:none}
-  .ch-banner img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
+  .ch-banner img,.ch-banner .bw-cv{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
   @media (hover:hover){ .ch-banner.in:hover{transition:transform .18s ease;transform:translateY(-6px)} }
   .ch-banners>.ch-banner:last-child:nth-child(3n+1){grid-column:2}
   @media (max-width:600px){
@@ -297,6 +298,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
 <script>
   import { DATA_URL } from '../data/pages.js';
   import '../lib/song.js';
+  import { wave } from '../lib/banner-wave.js';
   import { confetti } from '../lib/confetti.js';
   import { loadPartySong } from '../lib/party-song.js';
   // the champion's avatar: the first style he has (sunglasses, then happy, then motion, then profile)
@@ -354,6 +356,11 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
     }, { threshold: 0.1, rootMargin: '150px 0px -20px 0px' });
     banners.forEach((el) => io.observe(el));
   } else banners.forEach((el) => el.classList.add('in'));
+  // The cloth ripples (SVG banners only; each one a little out of step with the next)
+  const hb = document.querySelector<HTMLImageElement>('.ch-hban');
+  const wv = (im: HTMLImageElement, o: object) => (im.complete && im.naturalWidth ? wave(im, o) : im.addEventListener('load', () => wave(im, o), { once: true }));
+  if (hb) wv(hb, {});
+  banners.forEach((el, i) => { const im = el.querySelector('img'); if (im) wv(im, { amp: 0.016, period: 4.2, phase: i * 1.9 }); });
 
   // ---- a champion's season: the bars' readout, the title game's star, the drawer ----
   const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
