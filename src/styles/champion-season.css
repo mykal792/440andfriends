@@ -16,7 +16,13 @@
 .cs-yr{display:inline-block;border-radius:999px;background:#f6c835;padding:6px 11px 5px 12px;font:400 12px/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
 .cs-hd h3{margin:8px 0 5px;font:400 34px/1 var(--r);letter-spacing:.03em;text-transform:uppercase}
 .cs-hd h3>a{display:inline-block}
-.cs-first{display:block;margin-bottom:3px;color:#8a8a87;font:400 14px/1 var(--r);letter-spacing:.06em}
+/* that year's banner on the right (owner, round 5); it already carries the team name, so the team line drops it */
+.cs-hban{position:relative;flex:none;margin-left:auto;align-self:flex-end}
+.cs-hban img,.cs-hban .bw-cv{display:block;width:auto;height:172px;filter:drop-shadow(0 5px 10px rgba(0,0,0,.12))}
+.cs-hban.none{display:none}
+.cs-team{font-weight:400}
+.cs-hd:has(.cs-hban:not(.none)) .cs-team{display:none}
+.cs-hd:has(.cs-hban:not(.none)) .cs-team + span::before{content:none}
 .cs-hd p{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;color:var(--mute);font:400 14px/1.25 var(--m)}
 .cs-hd p span::before{content:'·';margin:0 8px}
 
@@ -141,7 +147,7 @@
   .cs-read{font-size:13px}
   .cs-hd{gap:14px;padding:0}
   .cs-hd h3{font-size:26px;margin:6px 0 4px}
-  .cs-first{font-size:11.5px}
+  .cs-hban img,.cs-hban .bw-cv{height:104px}
   .cs-hd p{font-size:12.5px}
   .cs-hd p span::before{margin:0 6px}
 }

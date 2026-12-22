@@ -24,7 +24,7 @@ const COLS = [
 const notes = { inSeason: 'inSeasonNote', points: 'pointsNote', allPlay: 'allPlayNote' };
 const faceUrl = (style, k) => `${DATA_URL}${style}/${k}.svg`;
 const link = (k, html) => PROFILE.has(k) ? `<a class="cs-pl" href="${base}/profiles/${k}/">${html}</a>` : html;
-const card = (s, head) => seasonCard(s, { face: faceUrl, link, head, box: boxYears.has(s.year) ? `${base}/boxscores/?year=${s.year}` : `${base}/boxscores/` });
+const card = (s, head) => seasonCard(s, { face: faceUrl, link, head, banner: head ? (y) => `${ART}banners/${y}.svg` : null, box: boxYears.has(s.year) ? `${base}/boxscores/?year=${s.year}` : `${base}/boxscores/` });
 const LATEST = SEASONS[0];
 // small face + name; a medal dot first for the podium columns
 // titles per member, most first (ties: the more recent title first)
@@ -162,7 +162,9 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-hero{position:relative;width:min(100%,960px);margin:0 auto;padding:8px 0 4px;text-align:center;container-type:inline-size}
   .ch-fx{position:absolute;left:-40px;right:-40px;top:-120px;bottom:-40px;width:calc(100% + 80px);height:calc(100% + 160px);pointer-events:none;z-index:3}
   .ch-yr{font:400 clamp(28px,5cqw,44px)/1 var(--r);letter-spacing:.04em}
-  .ch-rib{display:block;width:min(92%,560px);height:auto;margin:10px auto 0}
+  /* the ribbon runs past the trophy on the left and the banner on the right (owner, round 5); it sits over the
+     confetti canvas so the rain seems to fall out from inside it */
+  .ch-rib{position:relative;z-index:4;display:block;width:min(100%,86cqw,840px);height:auto;margin:10px auto 0}
   .ch-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(14px,4.5cqw,52px);margin-top:clamp(18px,3cqw,28px)}
   .ch-me{display:block;width:auto;height:clamp(220px,34cqw,320px);aspect-ratio:97.89/104.56}
   .ch-cup{display:block;justify-self:end;width:auto;height:clamp(170px,27cqw,262px)}
@@ -201,6 +203,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
     .ch-song b{font-size:14px}
     .ch-hban{height:min(146px,37vw)}
     .ch-can{width:62px}
+    .ch-rib{width:100%}
   }
   @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel,.ch-side .bw-cv{animation:none} }
 
@@ -254,7 +257,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-n small{color:#6f6f6c;font:400 12px/1 'Madefor 440',system-ui,sans-serif;letter-spacing:0;text-transform:none}
   @media (hover:hover){
     .ch-c>a:hover{background:#8aebc1}
-    .ch-row:has(.ch-open:hover) .ch-open{background:#8aebc1}
+    .ch-row:has(.ch-open:hover) .ch-champ{background:#8aebc1}   /* only the champion lights up (owner: the year + name bubbles clashed) */
   }
   .dot{flex:none;width:10px;height:10px;border-radius:50%}
   .dot.gold{background:#f6c835}.dot.silver{background:#e2e2e2}.dot.bronze{background:#cd905e}
@@ -308,6 +311,7 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   const hero = document.querySelector<HTMLElement>('.ch-hero');
   const fx = hero?.querySelector<HTMLCanvasElement>('.ch-fx');
   let fireBoth = () => {};
+  let rain: ((box: Element | null) => void) | null = null;
   if (hero && fx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const boom = confetti(fx);
     const fire = (side: 'l' | 'r') => {
@@ -318,22 +322,32 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
     };
     hero.querySelectorAll<HTMLElement>('.ch-can').forEach((c) => c.addEventListener('click', () => fire(c.classList.contains('l') ? 'l' : 'r')));
     fireBoth = () => { fire('l'); setTimeout(() => fire('r'), 160); };
+    rain = boom.rain;
   } else hero?.querySelectorAll('.ch-can').forEach((c) => c.remove());
+  // Confetti drop: the cannons fire, a light confetti rain starts falling from inside the ribbon and keeps going,
+  // and the song plays. The same button (now a pause) stops the rain and the song (owner, round 5).
   const song = document.querySelector<HTMLButtonElement>('.ch-song');
   if (song) {
     const k = song.dataset.k!, S = (window as any).S4Song;
-    let party: any = null;
+    const rib = hero?.querySelector<HTMLElement>('.ch-rib') || null;
+    let party: any = null, on = false;
     const ours = () => (party ? S?.track?.()?.id === 'party:' + party.url : true);
+    const playing = () => { const st = S?.state?.() || {}; return st.who === k && !!st.playing && ours(); };
     S?.preload?.(k);
     loadPartySong().then((p) => { party = p; });
+    const set = (v: boolean) => { on = v; song.classList.toggle('on', v); song.setAttribute('aria-label', v ? 'Stop the confetti and the music' : 'Confetti drop: fire the cannons and start the music'); };
     song.addEventListener('click', () => {
-      const st = S?.state?.() || {};
-      const on = st.who === k && st.playing && ours();
-      if (!on) fireBoth();
-      if (party) S?.play?.({ id: 'party:' + party.url, who: k, url: party.url, title: party.title, artist: party.artist, start: party.start });
-      else S?.toggle?.(k);
+      if (on) {                                   // pause: rain off, song off
+        set(false); rain?.(null);
+        if (playing()) { if (party) S?.play?.({ id: 'party:' + party.url, who: k, url: party.url }); else S?.toggle?.(k); }
+        return;
+      }
+      set(true); fireBoth(); rain?.(rib);
+      if (!playing()) {
+        if (party) S?.play?.({ id: 'party:' + party.url, who: k, url: party.url, title: party.title, artist: party.artist, start: party.start });
+        else S?.toggle?.(k);
+      }
     });
-    S?.on?.((st: any) => song.classList.toggle('on', st.who === k && !!st.playing && ours()));
   }
   // Podium / Season Awards switch (phones), and the banners folding down as they come into view
   const seg = document.querySelector('.ch-seg');
@@ -370,6 +384,9 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
     // drawer header: the avatar is as tall as the pill + name + team block beside it (owner)
     const hd = root.querySelector<HTMLElement>('.cs-hd'), tx = hd?.querySelector<HTMLElement>('.cs-htxt');
     if (hd && tx) { const fit = () => hd.style.setProperty('--hh', tx.offsetHeight + 'px'); fit(); new ResizeObserver(fit).observe(tx); }
+    // that year's banner on the right of the header, its cloth rippling like the hero's (owner, round 5)
+    const bi = root.querySelector<HTMLImageElement>('.cs-hban img');
+    if (bi && !bi.dataset.wave) wv(bi, { amp: 0.018, period: 3.8 });
     root.querySelectorAll<HTMLElement>('.cs-bar').forEach((b) => {
       const show = () => { root.querySelectorAll('.cs-bar.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); if (read) read.textContent = b.dataset.line || ''; };
       b.addEventListener('click', show);

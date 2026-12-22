@@ -101,12 +101,17 @@ export function wave(img, opt = {}) {
   load().then((im) => {
     if (!im) return;
     src = im;
-    if (!build()) return;
-    draw(performance.now());
-    img.style.opacity = '0';
-    new ResizeObserver(() => { if (build()) draw(performance.now()); }).observe(img);
-    new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; go(); }).observe(img);
-    document.addEventListener('visibilitychange', go);
-    go();
+    let live = false;
+    const start = () => {
+      live = true;
+      draw(performance.now());
+      img.style.opacity = '0';
+      new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; go(); }).observe(img);
+      document.addEventListener('visibilitychange', go);
+      go();
+    };
+    // a banner in a hidden drawer has no size yet: it starts once it gets one
+    new ResizeObserver(() => { if (build()) { if (live) draw(performance.now()); else start(); } }).observe(img);
+    if (build()) start();
   }).catch(() => {});
 }
