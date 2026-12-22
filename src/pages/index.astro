@@ -156,7 +156,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
 .s4-home-stack>*{margin:0}
 .s4-home-stack>#dot-pot{margin-top:calc(var(--g-dot) - 5px)}
 .s4-home-stack>#chopping-block{margin-top:var(--g-squid)}
-.s4-home-stack>.ag+#pyo{margin-top:40px}   /* playoffs: Ask the Football Gods sits above the playoff board, not in it (owner) */
+.s4-home-stack>.ag:not([hidden])+#pyo{margin-top:40px}   /* playoffs: Ask the Football Gods sits above the playoff board, not in it (owner) */
 .s4-home-stack>#profiles{margin-top:calc(var(--g-prof) - 12px);margin-bottom:-17px}
 .s4-home-stack>#standings{margin-top:var(--g-stand)}
 /* the widget's own lines card gives way to the shared Power Lines (dark), the widget's 14px card gap above it */
@@ -200,7 +200,7 @@ html [data-widget=scoreboard] .rb__titlewrap + .wn{margin-top:34px}
   html [data-widget=draftkings] #wrap{zoom:var(--mzi,1)}
 }
 @media (max-width:700px){
-  .s4-home-stack>.ag+#pyo{margin-top:22px}
+  .s4-home-stack>.ag:not([hidden])+#pyo{margin-top:22px}
   .s4-home-stack{--g-dot:20px;--g-squid:16px;--g-prof:28px;--g-stand:20px;--g-bonus:28px;--g-dk:20px}
   .s4-home-stack>#dot-pot{margin-top:calc(var(--g-dot) - 6px)}
   .s4-home-stack>#profiles{margin-top:calc(var(--g-prof) - 10px);margin-bottom:-11px}
