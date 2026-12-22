@@ -84,7 +84,7 @@ export function playoffHtml(m, opts = {}) {
     return pFace(t.k, img);
   };
   // straight numbers only (owner, Dec 2026: no projections, they're never right): the score, and how many still to play
-  const note = (t, g) => g.st === 'live' && t.left ? `${t.left} to play` : '';
+  const note = (t, g) => g.st !== 'live' ? '' : t.left ? `${t.left} to play` : t.left === 0 ? 'Final' : '';   // nobody left = his score is final
   const scoreHtml = (t, g) => `<b>${f2(t.score)}</b>`;
   const cls = (t, g) => !g.lead ? '' : g.lead === t.k ? 'lead' : g.st === 'final' ? 'trail out' : 'trail';
   const tag = (t, g, word) => g.st === 'final' && g.lead === t.k ? `<span class="pyo-tag">${word}</span>` : '';

@@ -259,7 +259,7 @@
   .pyo-semi .pyo-tm:first-child .pyo-sd{left:4px}
   .pyo-semi .pyo-tm:last-child .pyo-sd{right:4px}
   .pyo-semi .pyo-nm b{font-size:11px}
-  .pyo-semi .pyo-sc b{font-size:14px;padding:2px 7px;border-radius:7px}
+  .pyo-semi .pyo-sc b{font-size:14px;padding:5px 9px;border-radius:9px}
   .pyo-semi .pyo-tm.lead .pyo-sc b{background:#e9fbf3;box-shadow:inset 0 0 0 1.5px #8aebc1}
   .pyo-mid.sm{padding:0 0 12px;gap:6px;margin-top:-62px;position:relative;z-index:0}   /* the cup rises into the gap under the top VS, between the two scores */
   .pyo-semi{position:relative;z-index:1}
