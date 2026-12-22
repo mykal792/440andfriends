@@ -1182,11 +1182,10 @@ Set `SITE_BASE=/` and `SITE_URL=https://www.440andfriends.com` in the workflow,
 add a `public/CNAME`, change `public.site_url()` in Supabase (email links), remove `noindex` from `src/layouts/Base.astro`, and point the
 domain's DNS (at Whois) at GitHub Pages.
 
-- TD pick cap (owner, Dec 2026; from the 2027 season, `TD_CAP` in league.js; 2026 keeps "any player once a season"): each of the NFL's
-  top 15 rushing + receiving TD scorers (the pick board ranks the same way: last season for weeks 1-4) can be picked 3 times a season per member, everyone else is unlimited. The list = 440-data
-  `td/studs.json` (weeks 1-4 last season's leaders, then this season's, redone Tuesdays); migration 071 fetches it every 15 min
-  (pg_net + pg_cron `td_studs_pull`), stamps each pick `td_picks.stud` (on the list when picked = counts) and enforces
-  `td_seasons.stud_cap` (null = the old rule). Pick rows say "N picks left"; the list sits behind the (i) in the "Top 15 scorers" box.
+- TD picks: first come, first served, NO limit on picking the same player again (owner, Dec 2026: it's a group bet; the once-a-season
+  rule came out with migration 071, and a 3-pick cap on star scorers was built and dropped before it went live). Still one pick per member and
+  one member per player each week. If someone hogs a star, the owner's idea: a player you've used is on hold for you until Saturday 8 PM ET,
+  then goes to whoever claimed him with the fewest uses. Weeks 1-4 the board shows last season's touchdowns (`TD` in league.js).
 - TD top switch: Make picks | Results | Leaderboard | The tab (#tab, what everyone owes). Leaderboard switch: Hit rate (default) | Vs the odds. "How it works" is always an (i) right after the page title (owner, Dec 2026: Syndicate, RPS, Squid Game board), never a section on the page.
   Page header: the menu tile's art (td-syndicate.svg, viewBox cut to the drawing) beside the title. Phones: title on two lines, art to
   its right, one unit. iPad/desktop (owner's mockup): title on one line, subtitle + switch under it on the left, art right of the switch.

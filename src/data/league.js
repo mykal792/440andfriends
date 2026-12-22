@@ -83,11 +83,8 @@ export const TICKER = {
 // earlier last places get no plate on their shelf. on: false = no plates at all.
 export const PLATE = { on: true, from: 2020 };
 
-// Touchdown Syndicate: how often one member can pick the same player. The NFL's `top` touchdown scorers are capped at
-// `cap` picks each per member per season; everyone else is unlimited (owner, Dec 2026: nobody rides Gibbs every week).
-// `from` = the first season with this rule; before it, any player only once a season. The list = 440-data td/studs.json
-// (pull_td.py STUDS / STUDS_LAST_SEASON_WEEKS); the database holds the cap (td_seasons.stud_cap, migration 071). Keep them in step.
-export const TD_CAP = { from: 2027, top: 15, cap: 3, lastSeasonWeeks: 4 };
+// Touchdown Syndicate: the board ranks on last season's numbers through this week (440-data pull_td.py LAST_SEASON_WEEKS, keep in step).
+export const TD = { lastSeasonWeeks: 4 };
 
 export const DOT_POT = {
   on: true,
