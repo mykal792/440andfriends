@@ -98,7 +98,17 @@ if (form) {
 // straight down onto the arrow button's spot (shrinking to its size), blinks shut into the arrow while the gray
 // stroke draws round it, then the bar stretches out to the LEFT from that circle (under a second). A second tap
 // runs it backwards: the bar folds into the arrow, the arrow opens back into the eye and it rises to the button.
-const ag = document.getElementById('ag'), eyeBtn = document.querySelector('[data-gods]');
+const ag = document.getElementById('ag'), eyeBtn = document.querySelector('[data-gods]'), dock = document.getElementById('agDock');
+// Every page has the eye. Off the home page the bar lives in the header's drop-down (#agDock); on home it opens in its
+// spot under the season title while that spot is on screen, else it borrows the drop-down and goes back after closing.
+let docked = false, spot = null;
+const barBottom = () => Math.max(...[eyeBtn, document.getElementById('menuBtn')].filter(Boolean).map((el) => el.getBoundingClientRect().bottom));
+function spotOnScreen() { // the bar's spot = just above whatever follows it on the page
+  let ref = ag.nextElementSibling;
+  while (ref && !ref.getClientRects().length) ref = ref.nextElementSibling;
+  const y = ref ? ref.getBoundingClientRect().top : ag.parentElement.getBoundingClientRect().bottom;
+  return y > barBottom() + 40 && y < innerHeight - 120;
+}
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done2 = (a) => a.finished.catch(() => {});
@@ -128,19 +138,26 @@ const pad = () => getComputedStyle(form).paddingLeft;
 
 async function openBar() {
   moving = true; barOpen = true;
+  docked = !!dock && (dock.contains(ag) || !spotOnScreen());
+  if (docked) {
+    if (!dock.contains(ag)) { spot = { p: ag.parentNode, n: ag.nextSibling }; dock.append(ag); }
+    dock.style.setProperty('--gd-top', `${Math.round(barBottom() + 8)}px`);
+    dock.hidden = false;
+  }
   ag.hidden = false;
   const cs = getComputedStyle(ag), H = ag.offsetHeight;
+  if (docked && !calm()) dock.animate([{ clipPath: 'inset(0 0 100% 0 round 0 0 26px 26px)' }, { clipPath: 'inset(0 0 0 0 round 0 0 26px 26px)' }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' });
   if (calm()) { eyeBtn.setAttribute('aria-expanded', 'true'); await done2(ag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })); moving = false; q.focus({ preventScroll: true }); return; }
   // keep it on screen: if the bar's spot is below the fold, bring it up first
   let fr = form.getBoundingClientRect();
-  if (fr.bottom > innerHeight - 20 || fr.top < 60) { scrollBy({ top: fr.top - innerHeight * 0.3, behavior: 'smooth' }); await wait(380); fr = form.getBoundingClientRect(); }
+  if (!docked && (fr.bottom > innerHeight - 20 || fr.top < 60)) { scrollBy({ top: fr.top - innerHeight * 0.3, behavior: 'smooth' }); await wait(380); fr = form.getBoundingClientRect(); }
   const gr = go.getBoundingClientRect(), W = form.offsetWidth, Dl = form.offsetHeight, P = pad();
   ag.style.visibility = 'hidden';
   await blink(eyeBtn, 'both');
   const br = eyeBtn.getBoundingClientRect(), o = orbAt(br);
   eyeBtn.setAttribute('aria-expanded', 'true');
   // the room opens under the title while the eye drops
-  ag.animate([{ height: '0px', marginTop: '0px', marginBottom: '0px' }, { height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' });
+  if (!docked) ag.animate([{ height: '0px', marginTop: '0px', marginBottom: '0px' }, { height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' });
   Object.assign(o.style, { width: `${gr.width}px`, height: `${gr.height}px` });
   const s = br.width / gr.width;
   await done2(o.animate([
@@ -170,7 +187,7 @@ async function openBar() {
 async function closeBar() {
   moving = true; barOpen = false;
   q.blur();
-  if (calm()) { eyeBtn.setAttribute('aria-expanded', 'false'); await done2(ag.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 })); ag.hidden = true; moving = false; return; }
+  if (calm()) { eyeBtn.setAttribute('aria-expanded', 'false'); await done2((docked ? dock : ag).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 })); ag.hidden = true; undock(); moving = false; return; }
   const cs = getComputedStyle(ag), H = ag.offsetHeight, fr = form.getBoundingClientRect(), W = form.offsetWidth, Dl = form.offsetHeight, P = pad();
   parts().forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }));
   [document.getElementById('agInfo'), box].forEach((el) => el && !el.hidden && el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }));
@@ -191,7 +208,8 @@ async function closeBar() {
   eye.style.opacity = '';
   await blink(eye, 'open');
   // it rises straight back up into the button while the room closes
-  ag.animate([{ height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }, { height: '0px', marginTop: '0px', marginBottom: '0px' }], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)' });
+  if (docked) dock.animate([{ clipPath: 'inset(0 0 0 0 round 0 0 26px 26px)' }, { clipPath: 'inset(0 0 100% 0 round 0 0 26px 26px)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  else ag.animate([{ height: `${H}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom }, { height: '0px', marginTop: '0px', marginBottom: '0px' }], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)' });
   const br = eyeBtn.getBoundingClientRect(), s = br.width / gr.width;
   eyeBtn.setAttribute('aria-expanded', 'false');
   eyeBtn.style.visibility = 'hidden';
@@ -202,13 +220,29 @@ async function closeBar() {
   eyeBtn.style.visibility = '';
   o.remove();
   ag.hidden = true; ag.style.visibility = '';
+  undock();
   form.getAnimations().forEach((a) => a.cancel());
   [...form.children, document.getElementById('agInfo'), box].forEach((el) => el?.getAnimations().forEach((a) => a.cancel()));
   lid(eyeBtn).forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   moving = false;
 }
 
+function undock() { // the drop-down folds away; on home the bar goes back to its spot on the page
+  if (!docked) return;
+  docked = false;
+  dock.hidden = true; dock.getAnimations().forEach((a) => a.cancel());
+  if (spot) { spot.p.insertBefore(ag, spot.n); spot = null; }
+}
+
 if (ag && form) {
   if (!eyeBtn) ag.hidden = false; // no button on this page: just show the bar
-  else eyeBtn.addEventListener('click', () => { if (moving) return; (barOpen ? closeBar : openBar)(); });
+  else {
+    eyeBtn.addEventListener('click', () => { if (moving) return; (barOpen ? closeBar : openBar)(); });
+    // the drop-down also closes with Escape or a tap outside it (not on the page's own bar)
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && barOpen && docked && !moving) closeBar(); });
+    addEventListener('pointerdown', (e) => {
+      if (!barOpen || !docked || moving || dock.contains(e.target) || eyeBtn.contains(e.target)) return;
+      closeBar();
+    });
+  }
 }

@@ -61,7 +61,7 @@ const STEPS = [
   { page: '/updates/', el: '#upd .head', title: 'Updates and polls, redesigned',
     text: 'The commish\'s weekly updates, posts from anyone and every poll back to 2018. Flip to Polls to vote. React with the site\'s own reactions, reply to a comment, or @mention a guy to ping him.' },
   { page: '/dot-pot/', el: '.dp-seg', before: dpTab('live'), pad: 8, title: 'The full Dot Pot',
-    text: 'Live is this week\'s race for each position\'s dot, with the top 10 at each spot. Leaderboard is the season, Week by week shows who won each dot.' },
+    text: 'Live is the week\'s race for each position\'s dot, with the top 10 at each spot; it ends with the regular season. Leaderboard is the season, Week by week shows who won each dot.' },
   { page: '/dot-pot/', el: ['.dp-shake', '#dpl .dpl-box'], before: () => { dpTab('live')(); setTimeout(shake(true), 600); }, after: shake(false), rings: ['.dp-shake'], title: 'Pour the dots',
     text: 'Just for fun: tap the round button by the Dot Pot logo (circled) and it pours dots into the box. On a phone, tilt it to roll them around and shake it to make them jump. Tap the button again to suck them back in.' },
   { page: '/dot-pot/', el: ['.dp-top', '.dp-seg'], before: dpTab('bigdots'), after: dpTab('live'), title: 'Big Dots',

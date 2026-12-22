@@ -2,6 +2,7 @@
 // Sticky header: LOG IN | logo (folds to the flag on scroll) | Ryder Cup + MENU
 // plus the drop-down menu panel with every page.
 import { PAGES } from '../data/pages.js';
+import AskGods from './AskGods.astro';
 import logoSvg from './logo.svg?raw';
 import menuSvg from './menu-button.svg?raw';
 import ryderSvg from './ryder-flag.svg?raw';
@@ -33,7 +34,7 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 // the wordmark: same artwork cropped to the text + banner (ids dropped, it's a copy)
 const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').replace(/ id="lg-[a-z]"/g, '')
   .replace('<svg', '<svg role="img" aria-label="440 &amp; Friends Fantasy Football League"');
-// Ask the Football Gods (home only): the commish settings' eye; it flips to a football and flies down into the bar (ask-league.js)
+// Ask the Football Gods (every page): the commish settings' eye; it drops down into the bar (ask-league.js)
 const EYE = '<svg class="s4-eye" viewBox="1016.5 304.5 54.2 49" aria-hidden="true"><g class="e-lid"><path class="e-hull" d="M1066.77,332.08c.67.9.67,2.13,0,3.03-3.06,4.1-12.27,15.09-23.17,15.09s-20.11-11-23.17-15.09c-.67-.9-.67-2.13,0-3.03,3.06-4.1,12.27-15.09,23.17-15.09s20.11,11,23.17,15.09Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><circle class="e-iris" cx="1043.6" cy="333.6" r="9.01" fill="none" stroke="currentColor" stroke-width="3.8"/><circle cx="1043.6" cy="333.6" r="4.85" fill="currentColor"/></g><path class="e-lash" d="M1029.78 312.05l3.66 3.77M1043.95 307.92l-.13 4.78M1057.49 312.82l-3.42 3.32" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/></svg>';
 const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.6 3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="2.8" y="7.6" width="18.4" height="12.6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="13.9" r="3" fill="currentColor"/><path d="M14.2 11.8h3.8M14.2 15.9h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const UI = {
@@ -72,7 +73,7 @@ const UI = {
     </div>
     <div class="s4-logo" set:html={logo.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"')} />
     <div class="s4-right">
-      {isHome && <button class="s4-gods s4-press" type="button" data-gods aria-label="Ask the Football Gods" title="Ask the Football Gods" aria-expanded="false" aria-controls="ag"><span class="s4-ge" set:html={EYE} /></button>}
+      <button class="s4-gods s4-press" type="button" data-gods aria-label="Ask the Football Gods" title="Ask the Football Gods" aria-expanded="false" aria-controls="ag"><span class="s4-ge" set:html={EYE} /></button>
       <button class="s4-radio s4-press" type="button" data-radio aria-label="440 Radio: shuffle every team song" title="440 Radio" aria-pressed="false"><span set:html={RADIO} /></button>
       <a class="s4-ryder s4-press" href={href('ryder-cup')} aria-label="The Ryder Cup" set:html={ryderSvg} />
       <button class="s4-menuBtn s4-press" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel" aria-label="Menu"><span class="s4-mb" set:html={menuSvg} /></button>
@@ -116,6 +117,8 @@ try {
 } catch (e) {}
 </script>
 <div class="s4-hdr-space" aria-hidden="true"></div>
+{/* Ask the Football Gods drops down under the bar on every page (home: when its spot on the page is scrolled away; ask-league.js) */}
+<div class="s4-gdock" id="agDock" hidden>{!isHome && <AskGods />}</div>
 {isHome && <div class="s4-word" set:html={word} />}
 
 <style is:global>
@@ -163,7 +166,21 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr .s4-login .s4-tri{flex:none;width:0;height:0;border-left:8px solid var(--ink);border-block:6px solid transparent}
 .s4-hdr .s4-ryder{display:block;width:clamp(74px,7vw,96px)}
 .s4-hdr .s4-ryder svg{width:100%;height:auto;display:block}
-/* Ask the Football Gods button (home only): eye on the radio's gray circle; flips to a football as it opens the bar */
+/* Ask the Football Gods button (every page): eye on the radio's gray circle; it drops down into the bar */
+/* the drop-down under the header bar (every page but home's top, where the bar opens in place) */
+.s4-gdock{position:fixed;left:0;right:0;top:var(--gd-top,80px);z-index:49;max-height:calc(100dvh - var(--gd-top,80px));overflow:auto;overscroll-behavior:contain;
+  padding:24px var(--gut,16px) 20px;background:#fff;border-bottom:3px solid #e4e4e4;border-radius:0 0 26px 26px}
+.s4-gdock[hidden]{display:none}
+@media (max-width:600px){
+  .s4-gdock .ag-form{height:54px;padding:0 6px 0 18px}
+  .s4-gdock .ag-form input{font-size:16px}
+  .s4-gdock .ag-go{width:40px;height:40px}.s4-gdock .ag-go svg{width:17px;height:17px}
+  .s4-gdock .ag-tag{--h:15px;left:28px;font-size:10px}
+  .s4-gdock .ag-i{width:15px;height:15px}.s4-gdock .ag-i svg{width:6px;height:6px}
+  .s4-gdock .ag-q{font-size:12px}.s4-gdock .ag-a{font-size:15px}
+  .s4-gdock .ag-src,.s4-gdock .ag-fine,.s4-gdock .ag-ifine,.s4-gdock .ag-pn{font-size:11px}
+  .s4-gdock .ag-info{font-size:13px}.s4-gdock .ag-ih{font-size:11px}
+}
 .s4-hdr .s4-gods{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s}
 .s4-hdr .s4-ge{display:grid;place-items:center}.s4-hdr .s4-ge svg{display:block;width:28px;height:auto}
 /* the eye blinks: the lid squeezes shut about its middle (ask-league.js); the lashes ride the lid */

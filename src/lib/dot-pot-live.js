@@ -9,6 +9,8 @@ const root = document.getElementById('dpl');
 const DATA = root.dataset.data;
 const POS = JSON.parse(root.dataset.pos);
 const TOP = +root.dataset.top || 10;
+// the pot's last week (the regular season's): the feed rolls on into the playoffs, this page doesn't
+const LAST = +root.dataset.last || Infinity;
 const NAMES = JSON.parse(root.dataset.names || '{}');
 // the commish's settled winners per week (dots.json): a settled week shows those, ties and rulings included
 const SETTLED = JSON.parse(root.dataset.settled || '{}');
@@ -38,7 +40,7 @@ function render() {
   root.querySelector('.dpl-wk').textContent = feed?.week ? `Week ${feed.week}` : 'This week';
   root.querySelector('.dpl-lcap').textContent = status === 'live' ? 'Who holds each dot right now' : status === 'final' ? 'Who won each dot' : 'Who holds each dot';
   paintNav();
-  const st = root.querySelector('.dpl-st');
+  const st = root.querySelector('.dpl-hd .dpl-st');
   st.className = `dpl-st ${status}`;
   st.textContent = status === 'live' ? 'Live' : status === 'final' ? 'Final' : 'Not started';
 
@@ -151,14 +153,21 @@ async function step(d) {
 }
 root.addEventListener('click', (e) => { const b = e.target.closest('.dpl-go'); if (b && !b.disabled) step(+b.dataset.d); });
 fetch(`${DATA}weeks/index.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).then((idx) => {
-  weeks = (idx.weeks || []).slice().sort((a, b) => a - b); current = idx.current ?? null; paintNav();
+  weeks = (idx.weeks || []).filter((w) => w <= LAST).sort((a, b) => a - b); current = idx.current == null ? null : Math.min(idx.current, LAST); paintNav();
 }).catch(() => {});
 
 async function load() {
   try {
     const r = await fetch(`${DATA}top-players.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
-    const next = await r.json();
+    let next = await r.json();
+    if (+next.week > LAST) {   // playoffs: the Dot Pot is over, so its last week stays up, final
+      if (liveFeed?.closed) return;
+      const a = await fetch(`${DATA}weeks/w${LAST}.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!a.ok) throw new Error(a.status);
+      const w = await a.json();
+      next = { week: w.week, status: 'final', players: w.top_players || [], closed: true };
+    }
     if (liveFeed && next.updated && next.updated === liveFeed.updated) return;   // nothing new: leave the page alone
     liveFeed = next;
   } catch { if (liveFeed) return; liveFeed = { players: [] }; }

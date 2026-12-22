@@ -45,6 +45,8 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
   <link rel="icon" href={`${base}/favicon.ico`} sizes="48x48" />
   <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
   <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+  <link rel="manifest" href={`${base}/manifest.webmanifest`} />
+  <meta name="apple-mobile-web-app-title" content="440 & Friends" />
   {PODCAST?.audioUrl && <link rel="preconnect" href={PODCAST.audioUrl} />}
   <link rel="preload" href={`${base}/fonts/rotundo.otf`} as="font" type="font/otf" crossorigin />
   <style is:global set:html={`

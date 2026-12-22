@@ -119,8 +119,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
   Voice (owner, Dec 2026): dry, deadpan group-chat snark, at most one dig per answer at fantasy results, never personal; numbers exact.
   The answer card's source is one small gray Madefor line ("Source: Hall of Records", 4 words max), not a Rotundo chip.
-  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye as a plain charcoal outline like the radio icon, home only, before
-  the radio; phones next to MENU) opens it: the eye blinks, drops onto the arrow button's spot (shrinking to its size), blinks shut
+  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye as a plain charcoal outline like the radio icon, on EVERY page, before
+  the radio; phones next to MENU) opens it. Off home (and on home once its spot is scrolled off screen) the bar drops down in a white band
+  under the header bar (`#agDock` in Header.astro, Header renders AskGods there on other pages; home's #ag is moved in and back), closing
+  with the eye, Escape or a tap outside; it never scrolls the page. On home with its spot on screen it opens in place: the eye blinks, drops onto the arrow button's spot (shrinking to its size), blinks shut
   into the arrow while the bar's gray stroke draws round it, then the bar stretches out to the LEFT (ask-league.js openBar/closeBar,
   a fixed `.ag-orb`; reduced motion = fade). A second tap runs it backwards into the eye. The charcoal arrow asks (Enter too); after
   an answer it turns into a gray X that clears the box + the answer; typing or a blank box brings the arrow back (`data-mode`). Input text 17px on iPad/desktop (the old `font:... inherit` shorthand was invalid, so it fell to the browser default).
@@ -460,6 +462,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The feed only has starters. Live is two boxes: the week (dot holders) and Top 10 (own box, small gap; its border is gray
   until a position is tapped, then that position's color). Signed in (`currentMember()`), your name sits in a pill tinted with
   the position's color (charcoal text) in both lists, and your face gets a ring in that tint (phones show faces only there).
+  The pot ends with the regular season (owner, Dec 2026: no Week 16; `META.weeks` / `META.done` in dot-pot.js, `data-last` for the browser):
+  after Week 15 Live stays on that week, FINAL, the arrows stop there, and a "<year> Dot Pot · COMPLETE" box on top names who won the most
+  dots with a button to the Big Dots race, which runs through the last fantasy week (seasons.json end_week, 17), then reads Final (`BD_DONE`).
   Dots toy (`src/lib/dot-shaker.js`, owner's try-out, may be removed): the round button after the logo pours red/blue/green/orange
   dots into the Week box (canvas over it, pointer-events none); they roll with tilt (deviceorientation, iOS asks on the tap),
   jump on a shake (devicemotion), pop up where you tap / get pushed by the mouse; tap the button again to pop them away.
@@ -1111,6 +1116,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
+- The home page's Squid Game box is off (owner, Dec 2026: the game was over); `SQUID.home: true` in src/data/league.js brings it back next
+  season. The Squid Game page stays in the menu.
 - Home page phases (owner, Dec 2026; `src/lib/home-phase.js`): the landing page follows the league's state every year, from
   440-data scoreboard.json week + season.json league (regular_weeks, playoff_teams) + seasons.json end_week: season (match-ups,
   bonus board, Dot Pot) -> playoffs (weeks after the regular season, before the last) -> final (the last playoff week). Owner's
@@ -1136,6 +1143,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `shareName` in pages.js = a longer name on the picture (Touchdown Syndicate); `league.png` = home + anything without its own. After adding a page or member, or changing an icon or avatar:
   `node scripts/share-cards.cjs ../440-data/docs/ [names]`. Pages not in the menu borrow one (`COUSINS`). The part of a link after # never
   reaches the preview, so one update (`/updates/#post-..`) shows the Updates card.
+- On a phone's home screen (owner, Dec 2026): `src/pages/manifest.webmanifest.ts` (name, icons, opens in its own window) + `public/icon-192.png` /
+  `icon-512.png` (Android) and `apple-touch-icon.png` (iPhone); the name under the icon = "440 & Friends" from any page. A home screen app on iPhone has its own log in.
 - Old Wix links + page not found (owner, Dec 2026): `src/data/old-links.js` = every old Wix address and its page here.
   `src/pages/[...old].astro` builds a small forwarding page per address (`/2024-results` = that year's draft, `/schilling`, `/<key>-draft-history`, ...);
   `src/pages/404.astro` forwards the rest before it draws (Wix group posts `/group/<year>/discussion/<id>` -> `/updates/#post-<id>`, the import

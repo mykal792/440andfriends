@@ -20,6 +20,7 @@ export const SONGS = {
 
 export const SQUID = {
   on: true,
+  home: false,         // the Squid Game box on the home page: true = shown (turn it back on when next season starts)
   prize: '$100.00',
   earnWeeks: 3,        // weeks 1..earnWeeks: weekly high score earns a Duel Token
   elimStartWeek: 4,    // one team out per week from here until two are left

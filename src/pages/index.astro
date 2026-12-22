@@ -12,7 +12,7 @@ import AskGods from '../components/AskGods.astro';
 import PokerBanner from '../components/PokerBanner.astro';
 import Playoffs from '../components/Playoffs.astro';
 import { homePhase } from '../lib/home-phase.js';
-import { PLAYOFFS } from '../data/league.js';
+import { PLAYOFFS, SQUID } from '../data/league.js';
 import scoreboard from '../data/live/scoreboard.json';
 import season from '../data/live/season.json';
 import seasons from '../data/live/seasons.json';
@@ -72,13 +72,14 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
       { const a = document.getElementById('dpSeeBoard');
         if (a) { a.classList.add('s4-fullbtn', 'below'); a.innerHTML = 'Full Dot Pot<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg>'; } }
     </script>
-    <Widget file="site-squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />
+    {/* off / on: SQUID.home in src/data/league.js */}
+    {SQUID.on && SQUID.home && <Widget file="site-squid-duel-widget.html" id="chopping-block" label="Squid Game chopping block" width={865} />}
     <script>
       // the home Squid box: the real season (scores + duel picks + rulings), not the widget's sample
       import { loadSquid } from '../lib/squid.js';
       (window as any).S4_SQUID_HQ = import.meta.env.BASE_URL.replace(/\/$/, '') + '/squid-game/';
       const go = () => loadSquid().then((S) => { (window as any).S4_SQUID = S.board; dispatchEvent(new CustomEvent('s4-squid', { detail: S.board })); }).catch(() => {});
-      go(); setInterval(go, 5 * 60000);
+      if (document.getElementById('chopping-block')) { go(); setInterval(go, 5 * 60000); }
     </script>
     <Widget file="site-player-profiles.html" id="profiles" label="Player profiles" width={980} />
     <Widget file="standings-and-power-lines.html" id="standings" label="Standings and power lines" width={944} replaceJs={BRIDGE_JS} />
