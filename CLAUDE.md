@@ -1116,6 +1116,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
+- The home page's Squid Game box is off (owner, Dec 2026: the game was over); `SQUID.home: true` in src/data/league.js brings it back next
+  season. The Squid Game page stays in the menu.
 - Home page phases (owner, Dec 2026; `src/lib/home-phase.js`): the landing page follows the league's state every year, from
   440-data scoreboard.json week + season.json league (regular_weeks, playoff_teams) + seasons.json end_week: season (match-ups,
   bonus board, Dot Pot) -> playoffs (weeks after the regular season, before the last) -> final (the last playoff week). Owner's
