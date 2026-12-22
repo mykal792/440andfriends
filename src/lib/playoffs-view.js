@@ -22,7 +22,7 @@ export function playoffModel(d) {
   const seed = (k) => d.seeds?.[k] ?? 99;
   const prev = d.prev || {};
   const side = (s) => ({ k: s.face, name: s.name || String(s.face || '').toUpperCase(), seed: seed(s.face), team: d.teamNames?.[s.face] || '',
-    score: num(s.score), proj: num(s.live_projected) || num(s.projected), left: s.left ?? null });
+    score: num(s.score), left: s.left ?? null });
   const games = (d.matchups || []).map((m) => {
     let a = side(m.home), b = side(m.away);
     if (b.seed < a.seed) [a, b] = [b, a];   // higher seed first (left / on top)
@@ -83,8 +83,9 @@ export function playoffHtml(m, opts = {}) {
     const img = `<img class="${cls}" src="${D}${style}/${esc(t.k)}.svg" alt="" loading="lazy" onerror="this.onerror=null;this.src='${D}avatars-motion/${esc(t.k)}.svg'">`;
     return pFace(t.k, img);
   };
-  const note = (t, g) => g.st === 'pre' ? 'Projected' : g.st === 'final' ? '' : `${t.left ? `${t.left} to play · ` : ''}Proj ${f2(t.proj)}`;
-  const scoreHtml = (t, g) => g.st === 'pre' ? `<b class="pyo-pj">${f2(t.proj)}</b>` : `<b>${f2(t.score)}</b>`;
+  // straight numbers only (owner, Dec 2026: no projections, they're never right): the score, and how many still to play
+  const note = (t, g) => g.st === 'live' && t.left ? `${t.left} to play` : '';
+  const scoreHtml = (t, g) => `<b>${f2(t.score)}</b>`;
   const cls = (t, g) => !g.lead ? '' : g.lead === t.k ? 'lead' : g.st === 'final' ? 'trail out' : 'trail';
   const tag = (t, g, word) => g.st === 'final' && g.lead === t.k ? `<span class="pyo-tag">${word}</span>` : '';
 
@@ -103,7 +104,7 @@ export function playoffHtml(m, opts = {}) {
 
   // a small two-row game card (consolation; 3rd place on phones)
   const face = (t) => pFace(t.k, `<img class="pyo-fc" src="${D}avatars/${esc(t.k)}.svg" alt="" loading="lazy">`);
-  const row = (t, g) => `<div class="pyo-row ${cls(t, g)}"><span class="pyo-sd">${t.seed}</span>${face(t)}<b class="pyo-rn">${pName(t.k, esc(t.name))}</b><span class="pyo-rs">${g.st === 'pre' ? `<em>${f2(t.proj)}</em>` : f2(t.score)}</span></div>`;
+  const row = (t, g) => `<div class="pyo-row ${cls(t, g)}"><span class="pyo-sd">${t.seed}</span>${face(t)}<b class="pyo-rn">${pName(t.k, esc(t.name))}</b><span class="pyo-rs">${f2(t.score)}</span></div>`;
   const mini = (g) => `<div class="pyo-mini"><div class="pyo-mh">${esc(g.label || '')}</div>${row(g.a, g)}${row(g.b, g)}</div>`;
   const consBox = m.cons.length ? `<section class="pyo-cons" aria-label="${N.cons}"><h3 class="pyo-h3">${N.cons}</h3><div class="pyo-cgrid n${m.cons.length}">${m.cons.map(mini).join('')}</div></section>` : '';
 

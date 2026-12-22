@@ -20,12 +20,12 @@ if (po && stack) {
 
   const getJson = (f) => fetch(`${D}${f}?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
-  // Ask the Football Gods + the notices: under the scoreboard title in season, under the playoff board in the playoffs
+  // Ask the Football Gods + the notices: under the scoreboard title in season, under the playoff banner in the playoffs (owner)
   const place = (phase) => {
     const ag = document.getElementById('ag'), n = document.getElementById('s4n');
     const t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap');
     if (phase === 'season') { if (t) { if (n) t.after(n); if (ag) t.after(ag); } }
-    else { if (ag) po.append(ag); if (n) po.append(n); }
+    else { const hd = po.querySelector('.pyo-hd'); const put = [ag, n].filter(Boolean); if (hd) hd.after(...put); else po.append(...put); }
   };
 
   const ago = () => po.querySelectorAll('[data-upd]').forEach((e) => { e.textContent = agoText(e.dataset.upd); });
@@ -60,8 +60,9 @@ if (po && stack) {
     po.hidden = m.phase === 'season';
     if (m.phase !== 'season') {
       const keep = [document.getElementById('ag'), document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
+      keep.forEach((e) => e.remove());   // keep them out of the redraw (place() puts them back under the banner)
       po.innerHTML = playoffHtml(m, { data: D, cup, banner });
-      keep.forEach((e) => po.append(e));
+      po.querySelector('.pyo-hd')?.after(...keep);
       ago();
     }
     place(m.phase);

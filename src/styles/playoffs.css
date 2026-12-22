@@ -5,7 +5,7 @@
 
 /* header: the year + PLAYOFFS lettering, then live state + round */
 .pyo-hd{text-align:center;margin:-14px 0 26px}
-.pyo-title{margin:0 auto;width:min(620px,100%);line-height:0}
+.pyo-title{margin:0 auto;width:min(572px,100%);line-height:0}   /* as tall as the scoreboard's 2026 FANTASY SEASON title (owner) */
 .pyo-art{display:block;width:100%;height:auto;overflow:visible}
 .pyo-ban{display:block}.pyo-ban svg{display:block;width:100%;height:auto}
 .pyo-sub{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:22px;font:400 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
@@ -116,15 +116,17 @@
 .pyo-3g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px;--sh:112px}
 .pyo-vs{font:400 16px/1 var(--display);letter-spacing:.05em;color:#6f6f6c}
 
-/* under the board: Ask the Football Gods + the notices (moved here in the playoffs) */
-.pyo>.ag{margin:44px auto 0}
+/* under the banner: Ask the Football Gods + the notices (moved here in the playoffs), then the bracket */
+.pyo>.ag{margin:0 auto 0}
 .pyo>.s4n{margin:22px auto 0}
+.pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br,.pyo>.ag+.pyo-fin,.pyo>.s4n+.pyo-fin{margin-top:40px}
 
 @media (hover:hover){.pyo-tm,.pyo-row{cursor:default}}
 @media (prefers-reduced-motion:reduce){.pyo-st.s-live i{animation:none}}
 
 /* iPad portrait and small laptops: a tighter bracket */
 @media (max-width:900px){
+  .pyo-title{width:467px}
   .pyo{--gap:50px;--mid:120px;--arm:22px;--cupH:150px}
   .pyo-br{padding:6px 0}
   .pyo-tm{gap:8px;padding:0 12px 0 6px}.pyo-tm.r{padding:0 6px 0 12px}
@@ -153,7 +155,7 @@
   .pyo-vs2::before,.pyo-vs2::after{height:1.5px}
   .pyo-vs2 span{width:24px;height:24px;font-size:8.5px}
   .pyo-hd{margin:-12px 0 14px}
-  .pyo-title{width:250px}
+  .pyo-title{width:206px}
   .pyo-sub{margin-top:12px;gap:6px 8px;font-size:9.5px}
   .pyo-st{height:20px;font-size:8.5px;gap:4px;padding:1px calc(8px - .05em) 0 7px}
   .pyo-st i{width:5px;height:5px}
@@ -213,8 +215,9 @@
   .pyo-3cup svg{height:20px}
   .pyo-3g{grid-template-columns:minmax(0,1fr);gap:16px;--sh:76px}
   .pyo-vs{display:none}
-  .pyo>.ag{margin-top:22px}
+  .pyo>.ag{margin-top:0}
   .pyo>.s4n{margin-top:12px}
+  .pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br,.pyo>.ag+.pyo-fin,.pyo>.s4n+.pyo-fin{margin-top:22px}
 }
 
 /* phones (owner, Dec 2026): each semifinal runs ACROSS (1 | VS | 4), the trophy big in the middle, then 2 | VS | 3.

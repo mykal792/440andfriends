@@ -52,8 +52,8 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
     <script is:inline>
       // "Ask the Football Gods" then the notices (poker + What's new, one stack) sit right under the "2026 Fantasy Season" title
       { const ag = document.getElementById('ag'), n = document.getElementById('s4n'), t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap');
-        const po = document.getElementById('pyo'), playoffs = po && !po.hidden;   // playoffs: under the playoff board instead (src/lib/playoffs.js)
-        if (playoffs) { if (ag) po.append(ag); if (n) po.append(n); }
+        const po = document.getElementById('pyo'), playoffs = po && !po.hidden;   // playoffs: under the playoff banner instead (src/lib/playoffs.js)
+        if (playoffs) { const hd = po.querySelector('.pyo-hd'), put = [ag, n].filter(Boolean); if (hd) hd.after(...put); else po.append(...put); }
         else if (t) { if (n) t.after(n); if (ag) t.after(ag); } }
     </script>
     <script>

@@ -1087,7 +1087,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (model + markup, shared by build and browser) + `src/lib/playoffs.js` (live every PLAYOFFS.refreshS) + `src/styles/playoffs.css`
   (class prefix `pyo-`; `po-` is the Payouts pop-up's). Semifinal week: the owner's banner art `src/components/playoffs-art/<year>.svg` (his 4.5 MB blend file, its 2,000 shadow steps merged into one shape = 22 KB; add one each year), else "<year> PLAYOFFS" drawn in SVG (Rotundo on an arch, charcoal depth), a bracket box
   (1 v 4 left, 2 v 3 right, each semifinal in its own thin box with a charcoal VS circle between its two teams (owner: rows across read as 1 v 2), seeds from seasons.json playoff_seed / season.json's last regular week ranks), avatars-motion (jersey) with
-  the head over the card's top edge, live score + "N to play · Proj", leader mint, the leader's bracket arm charcoal, the trophy
+  the head over the card's top edge, banner as tall as the season title (572 desktop / 467 iPad / 206 phone wide), Ask the Football Gods + notices right under the banner, live score + "N to play" (owner: no projections anywhere on it), leader mint, the leader's bracket arm charcoal, the trophy
   (440-data champions/hero-trophy.svg) in the middle; final = winner avatars-won + ADVANCES, loser avatars-lost faded. Phones (owner's 2025 bracket layout): 1 | VS | 4 across the top,
   the trophy big in the middle, 2 | VS | 3 across the bottom; each team an upright card (avatar, name, score), a line through the VS. Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,
   build fallback matchups.json), 3rd place (bronze cup), consolation (seeds 5-8: "5 vs 8" / "6 vs 7", then 5th / 7th place;
