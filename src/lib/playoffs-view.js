@@ -52,7 +52,8 @@ export function playoffModel(d) {
   return m;
 }
 
-// The "<year> PLAYOFFS" lettering, drawn like the owner's "2026 FANTASY SEASON" art on the scoreboard: white letters with a
+// The owner's banner art for the year (src/components/playoffs-art/<year>.svg, opts.banner) wins; with none,
+// the "<year> PLAYOFFS" lettering is drawn like the owner's "2026 FANTASY SEASON" art on the scoreboard: white letters with a
 // charcoal outline, riding an arch, over a charcoal 3D depth (copies stepped down). Rotundo.
 function titleArt(year) {
   const y = esc(year);
@@ -65,13 +66,13 @@ function titleArt(year) {
   </svg>`;
 }
 
-// opts: { data: 440-data base url, trophy (3rd place cup svg markup) }
+// opts: { data: 440-data base url, banner (that year's banner svg markup), trophy (3rd place cup svg markup) }
 export function playoffHtml(m, opts = {}) {
   const D = opts.data || '';
   const stTag = { pre: 'Pregame', live: 'Live', final: 'Final' }[m.st];
   const round = m.phase === 'final' ? `${N.final} week` : N.semi;
   const head = `<header class="pyo-hd">
-    <h2 class="pyo-title">${titleArt(m.year)}</h2>
+    <h2 class="pyo-title">${opts.banner ? `<span class="pyo-ban" role="img" aria-label="${esc(m.year)} Playoffs">${opts.banner}</span>` : titleArt(m.year)}</h2>
     <div class="pyo-sub"><span class="pyo-st s-${m.st}"><i></i>${stTag}</span><span class="pyo-rd">${round} · Week ${esc(m.week)}</span><span class="pyo-upd" data-upd="${esc(m.updated || '')}"></span></div>
   </header>`;
 
@@ -93,8 +94,10 @@ export function playoffHtml(m, opts = {}) {
       <span class="pyo-nm"><b>${pName(t.k, esc(t.name))}</b>${t.team ? `<small class="pyo-team">${esc(t.team)}</small>` : ''}<small class="pyo-n2">${note(t, g)}</small>${tag(t, g, word)}</span>
       <span class="pyo-sc">${scoreHtml(t, g)}<small>${note(t, g)}</small></span>
     </div>`;
-  const semi = (g, side) => g ? `<div class="pyo-semi ${side}">${slot(g.a, g, side)}${slot(g.b, g, side)}</div>`
-    : `<div class="pyo-semi ${side} pyo-tbd"><div class="pyo-tm"></div><div class="pyo-tm"></div></div>`;
+  // each semifinal in its own box with VS between the two teams, so 1 v 4 and 2 v 3 read as games (owner: rows across looked like 1 v 2)
+  const vs = '<div class="pyo-vs2" aria-hidden="true"><span>VS</span></div>';
+  const semi = (g, side) => g ? `<div class="pyo-semi ${side}" role="group" aria-label="${esc(g.a.seed)} vs ${esc(g.b.seed)}">${slot(g.a, g, side)}${vs}${slot(g.b, g, side)}</div>`
+    : `<div class="pyo-semi ${side} pyo-tbd"><div class="pyo-tm"></div>${vs}<div class="pyo-tm"></div></div>`;
   const arm = (g, side) => `<div class="pyo-arm ${side}" aria-hidden="true"><i class="t${g && g.lead && g.lead === g.a.k ? ' on' : ''}"></i><i class="b${g && g.lead && g.lead === g.b.k ? ' on' : ''}"></i><i class="h"></i></div>`;
   const trophy = (word, small) => `<div class="pyo-mid${small ? ' sm' : ''}"><img class="pyo-cup" src="${D}champions/hero-trophy.svg" alt="The 440 &amp; Friends championship trophy" onerror="this.remove()"><span class="pyo-lbl">${word}</span>${small ? `<small>Week ${esc(m.week + 1)}</small>` : ''}</div>`;
 

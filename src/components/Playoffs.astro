@@ -15,7 +15,11 @@ import history from '../data/live/matchups.json';
 import cup3 from './icons/trophy-3.svg?raw';
 import '../styles/playoffs.css';
 
+// the owner's playoff banner per year (playoffs-art/2026.svg, ...); a year with none gets the drawn lettering
+const BANNERS = import.meta.glob('./playoffs-art/*.svg', { query: '?raw', import: 'default', eager: true });
+
 const year = season.league?.season;
+const banner = BANNERS[`./playoffs-art/${year}.svg`] || '';
 const regularWeeks = season.league?.regular_weeks;
 const teams = season.league?.playoff_teams || 4;
 const cur = (seasons.seasons || []).find((s) => s.season === year) || {};
@@ -37,13 +41,14 @@ for (const g of history.games || []) {
 const data = { year, week: scoreboard.week, status: scoreboard.status, updated: scoreboard.updated, matchups: scoreboard.matchups,
   seeds, teamNames, regularWeeks, endWeek, teams, prev };
 const phase = homePhase({ week: scoreboard.week, regularWeeks, endWeek, teams, on: PLAYOFFS.on });
-const html = phase === 'season' ? '' : playoffHtml(playoffModel(data), { data: DATA_URL, cup: cup3 });
+const html = phase === 'season' ? '' : playoffHtml(playoffModel(data), { data: DATA_URL, cup: cup3, banner });
 const cfg = JSON.stringify({ year, regularWeeks, endWeek, teams, seeds, teamNames, prev, prevWeek: scoreboard.week - 1 });
 ---
 <section class="pyo" id="pyo" data-phase={phase} data-data={DATA_URL} data-cfg={cfg} hidden={phase === 'season'} aria-label={`${year} Playoffs`}>
   <Fragment set:html={html} />
 </section>
 <template id="pyo-cup3" set:html={cup3}></template>
+<template id="pyo-ban" set:html={banner}></template>
 <script>
   import '../lib/playoffs.js';
 </script>

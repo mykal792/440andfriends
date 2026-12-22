@@ -1085,8 +1085,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (set at build in index.astro, kept current by playoffs.js) hides #scoreboard + #dot-pot in the playoff phases; Ask the Football
   Gods + the notices then sit under the playoff board. Playoffs = `src/components/Playoffs.astro` + `src/lib/playoffs-view.js`
   (model + markup, shared by build and browser) + `src/lib/playoffs.js` (live every PLAYOFFS.refreshS) + `src/styles/playoffs.css`
-  (class prefix `pyo-`; `po-` is the Payouts pop-up's). Semifinal week: "<year> PLAYOFFS" lettering (CSS, Rotundo), a bracket box
-  (1 v 4 left, 2 v 3 right, seeds from seasons.json playoff_seed / season.json's last regular week ranks), avatars-motion (jersey) with
+  (class prefix `pyo-`; `po-` is the Payouts pop-up's). Semifinal week: the owner's banner art `src/components/playoffs-art/<year>.svg` (his 4.5 MB blend file, its 2,000 shadow steps merged into one shape = 22 KB; add one each year), else "<year> PLAYOFFS" drawn in SVG (Rotundo on an arch, charcoal depth), a bracket box
+  (1 v 4 left, 2 v 3 right, each semifinal in its own thin box with a charcoal VS circle between its two teams (owner: rows across read as 1 v 2), seeds from seasons.json playoff_seed / season.json's last regular week ranks), avatars-motion (jersey) with
   the head over the card's top edge, live score + "N to play · Proj", leader mint, the leader's bracket arm charcoal, the trophy
   (440-data champions/hero-trophy.svg) in the middle; final = winner avatars-won + ADVANCES, loser avatars-lost faded. Phones: semis
   stacked, the trophy between them. Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,

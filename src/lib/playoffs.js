@@ -14,6 +14,7 @@ if (po && stack) {
   const D = po.dataset.data;
   const cfg = JSON.parse(po.dataset.cfg || '{}');
   const cup = document.getElementById('pyo-cup3')?.innerHTML || '';
+  const banner = document.getElementById('pyo-ban')?.innerHTML || '';
   const force = new URLSearchParams(location.search).get('po');
   const prevCache = {};
 
@@ -59,7 +60,7 @@ if (po && stack) {
     po.hidden = m.phase === 'season';
     if (m.phase !== 'season') {
       const keep = [document.getElementById('ag'), document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
-      po.innerHTML = playoffHtml(m, { data: D, cup });
+      po.innerHTML = playoffHtml(m, { data: D, cup, banner });
       keep.forEach((e) => po.append(e));
       ago();
     }
