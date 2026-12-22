@@ -1081,6 +1081,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Guests (fill-ins, e.g. Jeremy 2026) = setup.guests / RYDER.guests, faces in 440-data `docs/ryder-cup/guests/`. 2026 = the Wix
   results (USA 14.5-3.5); 2027 = Cam + Garrett Europe, Chipper + Hayden USA, 21 matches. localhost `?editor` shows the tools.
   Owner to decide later: own menu tile or under Draft Weekend (header flag links it now).
+- Old Wix links + page not found (owner, Dec 2026): `src/data/old-links.js` = every old Wix address and its page here.
+  `src/pages/[...old].astro` builds a small forwarding page per address (`/2024-results` = that year's draft, `/schilling`, `/<key>-draft-history`, ...);
+  `src/pages/404.astro` forwards the rest before it draws (Wix group posts `/group/<year>/discussion/<id>` -> `/updates/#post-<id>`, the import
+  kept the ids; `OLD_POSTS` = the exceptions; capitals; a stray dot) and otherwise shows the logo with its 4 and 0 swapped: "404 & Friends".
+  Works under both bases, nothing to change on launch day. A Wix post made after the import needs a line in `OLD_POSTS`.
+  No new home: `/squares` (the March Madness squares pool). Renaming a page here = add its old name to old-links.js.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
