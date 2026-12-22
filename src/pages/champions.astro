@@ -26,7 +26,6 @@ const faceUrl = (style, k) => `${DATA_URL}${style}/${k}.svg`;
 const link = (k, html) => PROFILE.has(k) ? `<a class="cs-pl" href="${base}/profiles/${k}/">${html}</a>` : html;
 const card = (s, head) => seasonCard(s, { face: faceUrl, link, head, box: boxYears.has(s.year) ? `${base}/boxscores/?year=${s.year}` : `${base}/boxscores/` });
 const LATEST = SEASONS[0];
-const FIN = LATEST && LATEST.year === HERO?.year ? LATEST.run[LATEST.run.length - 1] : null;   // the title game
 // small face + name; a medal dot first for the podium columns
 // titles per member, most first (ties: the more recent title first)
 const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.key, n: 0, last: 0 }).n++; m[s.key].last = Math.max(m[s.key].last, s.year); return m; }, {}))
@@ -40,50 +39,35 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
         <canvas class="ch-fx" aria-hidden="true"></canvas>
         <div class="ch-yr">{HERO.year}</div>
         <img class="ch-rib" src={ART + 'ribbon.svg'} alt="Champion" width="389" height="79" />
-        <!-- the champion in the middle under the ribbon, the trophy on his left and one piece on his right to balance it
-             (owner, round 4; ?hv=score|banner|stats picks which while he decides). The square avatars keep their own
-             rounded box: never clipped to a circle (owner) -->
-        <div class="ch-stage" data-hv="score">
+        <!-- the champion in the middle under the ribbon, the trophy on his left and that year's banner on his right
+             (owner, round 4), the banner swaying a little as if in a breeze. The square avatars keep their own rounded
+             box: never clipped to a circle (owner) -->
+        <div class="ch-stage">
           <img class="ch-cup" src={ART + 'hero-trophy.svg'} alt="" width="82" height="148" />
           <img class="ch-me" src={faceUrl('avatars-dance', HERO.key)} data-alt={[faceUrl('avatars-won', HERO.key), faceUrl('avatars-motion', HERO.key), faceUrl('avatars-profile', HERO.key)].join(' ')} alt="" width="98" height="105" />
-          <div class="ch-side">
-            {FIN && (
-              <div class="ch-fin ch-hv-score">
-                <small>The final<i> · Week {FIN.w}</i></small>
-                <div class="ch-fr win"><img src={faceUrl('avatars', HERO.key)} alt="" width="34" height="34" /><span>{name(HERO.key)}</span><b>{FIN.pts.toFixed(2)}</b></div>
-                <div class="ch-fr"><img src={faceUrl('avatars', FIN.opp)} alt="" width="34" height="34" /><span>{name(FIN.opp)}</span><b>{FIN.oppPts.toFixed(2)}</b></div>
-                <em>Won by {(FIN.pts - FIN.oppPts).toFixed(2)}</em>
-              </div>
-            )}
-            <img class="ch-hban ch-hv-banner" src={`${ART}banners/${HERO.year}.webp`} alt="" width="600" height="900" />
-            <dl class="ch-hst ch-hv-stats">
-              <div><dt>Record</dt><dd>{LATEST.record}</dd></div>
-              <div><dt>Points</dt><dd>{Math.round(LATEST.pf).toLocaleString('en-US')}</dd></div>
-              <div><dt>Seed</dt><dd>No. {LATEST.seed}</dd></div>
-            </dl>
-          </div>
+          <div class="ch-side"><img class="ch-hban" src={`${ART}banners/${HERO.year}.webp`} alt={`${HERO.year} champion banner: ${HERO.team}`} width="600" height="900" onerror="this.parentNode.classList.add('none')" /></div>
         </div>
         <div class="ch-who">
           <span class="ch-hfirst">{HERO.first}</span>
           <span class="ch-hlast" set:html={PROFILE.has(HERO.key) ? `<a href="${base}/profiles/${HERO.key}/">${HERO.last}</a>` : HERO.last} />
-          <span class="ch-hteam">{HERO.team}</span>
+          <span class="ch-hteam">{HERO.team}</span>   <!-- shown only when the banner (which carries the team name) is missing -->
           <!-- Let's party: the cannons fire and the song starts (the commish's party song, else his team song) -->
-          <button type="button" class="ch-song" data-k={HERO.key} aria-label="Let's party: confetti and music">
+          <button type="button" class="ch-song" data-k={HERO.key} aria-label="Confetti drop: fire the cannons and start the music">
             <i class="ch-sp" aria-hidden="true"><svg viewBox="0 0 12 12" class="ch-play"><path d="M3.5 2.2v7.6L9.8 6z" fill="currentColor"/></svg><svg viewBox="0 0 12 12" class="ch-pause"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"/></svg></i>
-            <span><b class="ch-party">Let's party</b><small class="ch-stitle"></small></span>
+            <span><b class="ch-party">Confetti drop</b></span>
           </button>
         </div>
         <!-- confetti cannons (drawn here, fired by the script): league colors only -->
         {['l', 'r'].map((side) => (
           <button type="button" class={`ch-can ${side}`} aria-label="Fire the confetti">
-            <!-- drawn like the site's menu / commish icons: white fills, #333 2.4 strokes with round ends, mint accents -->
+            <!-- drawn like the site's menu / commish icons: white fills, #333 2.4 strokes with round ends, light gray accents (owner: no green) -->
             <svg viewBox="0 0 72 60" aria-hidden="true" style="fill:#fff;stroke:#333;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round">
               <g class="ch-barrel"><g transform="translate(21.4 45) rotate(-36)">
                 <rect x="-2" y="-8.5" width="38" height="17" rx="4.5"/>
-                <rect x="20" y="-7.3" width="6" height="14.6" style="fill:#8aebc1;stroke:none"/>
+                <rect x="20" y="-7.3" width="6" height="14.6" style="fill:#bababa;stroke:none"/>
                 <rect x="-2" y="-8.5" width="38" height="17" rx="4.5" style="fill:none"/>
                 <rect x="34.5" y="-10.6" width="6.4" height="21.2" rx="2.2"/>
-                <path d="M45 -8.5l4.2-3.4M46.6 0h5.6M45 8.5l4.2 3.4" style="fill:none;stroke:#8aebc1;stroke-width:2.6"/>
+                <path d="M45 -8.5l4.2-3.4M46.6 0h5.6M45 8.5l4.2 3.4" style="fill:none;stroke:#bababa;stroke-width:2.6"/>
               </g></g>
               <circle cx="21.4" cy="45.6" r="10.4"/>
               <circle cx="21.4" cy="45.6" r="3.6"/>
@@ -181,29 +165,12 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-rib{display:block;width:min(92%,560px);height:auto;margin:10px auto 0}
   .ch-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(14px,4.5cqw,52px);margin-top:clamp(18px,3cqw,28px)}
   .ch-me{display:block;width:auto;height:clamp(220px,34cqw,320px);aspect-ratio:97.89/104.56}
-  .ch-cup{display:block;justify-self:end;width:auto;height:clamp(150px,24cqw,236px)}
+  .ch-cup{display:block;justify-self:end;width:auto;height:clamp(170px,27cqw,262px)}
   .ch-side{justify-self:start;display:flex;align-items:flex-end;min-width:0}
-  .ch-side>*{display:none}
-  .ch-stage[data-hv=score] .ch-hv-score,.ch-stage[data-hv=banner] .ch-hv-banner,.ch-stage[data-hv=stats] .ch-hv-stats{display:block}
-  /* option: the title game's score, a small thin box */
-  .ch-fin{box-sizing:border-box;width:clamp(150px,24cqw,220px);padding:14px 16px 13px;border:3px solid #e4e4e4;border-radius:22px;text-align:left}
-  .ch-fin small i{font-style:normal}
-  .ch-fin small{display:block;margin-bottom:8px;color:#6f6f6c;font:400 11px/1 var(--r);letter-spacing:.07em;text-transform:uppercase}
-  .ch-fr{display:flex;align-items:center;gap:8px;padding:7px 0;color:#8a8a87;font:400 14px/1 var(--r);letter-spacing:.04em}
-  .ch-fr+.ch-fr{border-top:1px solid #e4e4e4}
-  .ch-fr img{flex:none;width:30px;height:30px}
-  .ch-fr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ch-fr b{font-weight:400;font-size:16px}
-  .ch-fr.win{color:#333}
-  @container (max-width:899px){ .ch-fr span{display:none} .ch-fr b{margin-left:auto} }
-  .ch-fin em{display:block;margin-top:8px;color:#6f6f6c;font:400 12px/1.2 'Madefor 440',system-ui,sans-serif;font-style:normal}
-  /* option: that year's banner, the trophy's height */
-  .ch-hban{width:auto;height:clamp(160px,25cqw,240px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12))}
-  /* option: three numbers stacked */
-  .ch-hst{margin:0;text-align:left}
-  .ch-hst div+div{margin-top:clamp(10px,1.8cqw,16px)}
-  .ch-hst dt{color:#6f6f6c;font:400 11px/1 var(--r);letter-spacing:.07em;text-transform:uppercase}
-  .ch-hst dd{margin:5px 0 0;font:400 clamp(22px,3.6cqw,32px)/1 var(--r);letter-spacing:.03em}
+  .ch-hban{display:block;width:auto;height:clamp(190px,30cqw,290px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;animation:chSway 5.5s ease-in-out infinite alternate}
+  @keyframes chSway{0%{transform:rotate(-1.4deg) skewX(1.2deg)}50%{transform:rotate(.4deg) skewX(-.4deg) scaleX(.985)}100%{transform:rotate(1.3deg) skewX(-1.1deg)}}
+  .ch-hteam{display:none}
+  .ch-stage:has(.ch-side.none) ~ .ch-who .ch-hteam{display:block}
   .ch-who{display:flex;flex-direction:column;align-items:center;margin-top:18px}
   .ch-hfirst{font:400 clamp(14px,2cqw,18px)/1 'Madefor 440',system-ui,sans-serif;letter-spacing:.08em}
   .ch-hlast{margin-top:6px;font:400 clamp(34px,6cqw,54px)/1 var(--r);letter-spacing:.03em}
@@ -215,36 +182,25 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-sp svg{grid-area:1/1;width:16px;height:16px}
   .ch-pause,.ch-song.on .ch-play{display:none}.ch-song.on .ch-pause{display:block}
   .ch-song b{display:block;font:400 17px/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
-  .ch-song small{display:block;margin-top:5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6f6f6c;font:400 12.5px/1.2 'Madefor 440',system-ui,sans-serif}
-  .ch-song small:empty{display:none}
   @media (hover:hover){ .ch-song:hover{border-color:#8aebc1} }
   .ch-song:focus-visible,.ch-can:focus-visible{outline:3px solid #8aebc1;outline-offset:3px}
-  .ch-can{position:absolute;bottom:0;width:clamp(54px,9cqw,84px);padding:0;border:0;background:none;cursor:pointer;z-index:2}
+  .ch-can{position:absolute;bottom:0;width:clamp(76px,12cqw,112px);padding:0;border:0;background:none;cursor:pointer;z-index:2}
   .ch-can svg{display:block;width:100%;height:auto;overflow:visible}
   .ch-can.l{left:0}.ch-can.r{right:0;transform:scaleX(-1)}
   .ch-barrel{transform-box:view-box;transform-origin:21.4px 45.6px}
   .ch-can.boom .ch-barrel{animation:chRecoil .45s cubic-bezier(.2,.9,.3,1)}
   @keyframes chRecoil{0%{transform:none}18%{transform:translate(-5px,4px) rotate(-6deg)}100%{transform:none}}
   @media (max-width:600px){
-    .ch-me{height:min(160px,40vw)}
+    .ch-me{height:min(150px,38vw)}
     .ch-stage{gap:10px}
-    .ch-cup{height:min(118px,30vw)}
-    .ch-hban{height:min(128px,32vw)}
-    .ch-side{justify-self:stretch}
-    .ch-fin{width:100%;max-width:112px;padding:9px 9px 8px;border-radius:16px}
-    .ch-fin small i{display:none}
-    .ch-fin small{font-size:8.5px;margin-bottom:4px}
-    .ch-fr{gap:5px;padding:5px 0;font-size:10px}
-    .ch-fr img{width:20px;height:20px}
-    .ch-fr span{display:none}
-    .ch-fr b{font-size:13px}
-    .ch-fin em{font-size:9.5px;margin-top:4px}
-    .ch-hst dt{font-size:9px}
-    .ch-hst dd{font-size:17px}
-    .ch-song small{max-width:170px}
-    .ch-can{width:48px}
+    .ch-cup{height:min(132px,34vw)}
+    .ch-song{gap:9px;padding:5px 18px 5px 5px}
+    .ch-sp{width:34px;height:34px}
+    .ch-song b{font-size:14px}
+    .ch-hban{height:min(146px,37vw)}
+    .ch-can{width:62px}
   }
-  @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel,.ch-hban{animation:none} }
 
   /* ---- Box Scores pill ---- */
   .ch-pill{display:table;margin:40px auto 0;border-radius:999px;background:#e4e4e4;padding:10px 21px 9px 22px;font:400 13px/1.25 var(--r);letter-spacing:.06em;text-transform:uppercase;transition:background-color .2s ease-out}
@@ -345,8 +301,6 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   // the champion's avatar: the first style he has (sunglasses, then happy, then motion, then profile)
   const me = document.querySelector<HTMLImageElement>('.ch-me');
   if (me) { const alts = (me.dataset.alt || '').split(' ').filter(Boolean); me.addEventListener('error', () => { const n = alts.shift(); if (n) me.src = n; }); }
-  // which piece balances the trophy (owner deciding): ?hv=score|banner|stats
-  { const v = new URLSearchParams(location.search).get('hv'); const st = document.querySelector<HTMLElement>('.ch-stage'); if (st && v && /^(score|banner|stats)$/.test(v)) st.dataset.hv = v; }
   // confetti cannons (tap one to fire it) + "Let's party": both cannons fire and the party song starts
   const hero = document.querySelector<HTMLElement>('.ch-hero');
   const fx = hero?.querySelector<HTMLCanvasElement>('.ch-fx');
@@ -364,16 +318,11 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   } else hero?.querySelectorAll('.ch-can').forEach((c) => c.remove());
   const song = document.querySelector<HTMLButtonElement>('.ch-song');
   if (song) {
-    const k = song.dataset.k!, S = (window as any).S4Song, t = song.querySelector('.ch-stitle')!;
+    const k = song.dataset.k!, S = (window as any).S4Song;
     let party: any = null;
-    const name = (p: any) => (p.title || '') + (p.artist ? ' · ' + p.artist : '');
     const ours = () => (party ? S?.track?.()?.id === 'party:' + party.url : true);
     S?.preload?.(k);
-    loadPartySong().then((p) => {
-      party = p;
-      if (p) t.textContent = name(p);
-      else S?.titleFor?.(k)?.then?.((n: string) => { if (n && !party) t.textContent = n.replace('  ·  ', ' · '); });
-    });
+    loadPartySong().then((p) => { party = p; });
     song.addEventListener('click', () => {
       const st = S?.state?.() || {};
       const on = st.who === k && st.playing && ours();

@@ -312,11 +312,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   html gets `s4-mp-up` (the frame page too) and the header's round radio button hides (one radio on screen).
   Don't use classes `.on`/`.pl`/`.radio` for it: global rules elsewhere (one added a margin) hit them.
 - Champions redesign (owner, Dec 2026): thin-stroke boxes (DESIGN.md > Boxes). Hero = no gray box and no stats (they're in the season
-  card): year, CHAMPION ribbon (440-data champions/ribbon.svg), his animated square avatar CENTERED under it (round 3: no trophy in the hero; owner
-  may place it elsewhere). "Let's party" button = both cannons fire + the party song plays: the commish's pick (Settings > Commissioner >
+  card): year, CHAMPION ribbon (440-data champions/ribbon.svg), his animated square avatar centered under it, the trophy (hero-trophy.svg) on his left and that
+  year's banner (banners/<year>.webp, swaying: chSway) on his right (round 4; the team name under his name only shows when the banner is
+  missing; owner may send the banners as SVGs for a real wave). "Confetti drop" button (no song title) = both cannons fire + the party song plays: the commish's pick (Settings > Commissioner >
   Party Song, `src/lib/party-song.js`, league_settings 'party-song' {url,title,artist,start}, file uploaded via r2-file kind 'song' team
-  'party'; played with `S4Song.play(track)` under the champ's face), else the champ's team song; no auto-fire on load. Owner will send his own
-  cannon art. Was: the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
+  'party'; played with `S4Song.play(track)` under the champ's face), else the champ's team song; no auto-fire on load. Cannons = site icon style (white fill, #333
+  2.4 strokes, light gray accents, owner: no green). Was: the trophy (hero-trophy.svg) beside his animated square avatar (avatars-dance =
   sunglasses, then won / motion / profile; square avatars are NEVER clipped to a circle), name (links to profile), team, a team-song pill
   (S4Song.toggle, title from titleFor), two confetti cannons in the bottom corners (`src/lib/confetti.js`, canvas .ch-fx, league colors
   only: charcoal, mint, grays; fire on load + on tap; none for reduced motion). The owner's hero/<year>-*.svg art and confetti.gif are no
