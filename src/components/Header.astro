@@ -34,7 +34,7 @@ const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
 const word = logoSvg.replace(/viewBox="[^"]*"/, 'viewBox="0 81 401.24 78"').replace(/ id="lg-[a-z]"/g, '')
   .replace('<svg', '<svg role="img" aria-label="440 &amp; Friends Fantasy Football League"');
 // Ask the Football Gods (home only): the commish settings' eye; it flips to a football and flies down into the bar (ask-league.js)
-const EYE = '<svg class="s4-eye" viewBox="1016.5 304.5 54.2 49" aria-hidden="true"><g class="e-lid"><path class="e-hull" d="M1066.77,332.08c.67.9.67,2.13,0,3.03-3.06,4.1-12.27,15.09-23.17,15.09s-20.11-11-23.17-15.09c-.67-.9-.67-2.13,0-3.03,3.06-4.1,12.27-15.09,23.17-15.09s20.11,11,23.17,15.09Z" fill="#fff" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle class="e-iris" cx="1043.6" cy="333.6" r="9.01" fill="#fff" stroke="currentColor" stroke-width="3.2"/><circle cx="1043.6" cy="333.6" r="4.85" fill="currentColor"/></g><path class="e-lash" d="M1029.78 312.05l3.66 3.77M1043.95 307.92l-.13 4.78M1057.49 312.82l-3.42 3.32" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const EYE = '<svg class="s4-eye" viewBox="1016.5 304.5 54.2 49" aria-hidden="true"><g class="e-lid"><path class="e-hull" d="M1066.77,332.08c.67.9.67,2.13,0,3.03-3.06,4.1-12.27,15.09-23.17,15.09s-20.11-11-23.17-15.09c-.67-.9-.67-2.13,0-3.03,3.06-4.1,12.27-15.09,23.17-15.09s20.11,11,23.17,15.09Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><circle class="e-iris" cx="1043.6" cy="333.6" r="9.01" fill="none" stroke="currentColor" stroke-width="3.8"/><circle cx="1043.6" cy="333.6" r="4.85" fill="currentColor"/></g><path class="e-lash" d="M1029.78 312.05l3.66 3.77M1043.95 307.92l-.13 4.78M1057.49 312.82l-3.42 3.32" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/></svg>';
 const RADIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 7.6 16.6 3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><rect x="2.8" y="7.6" width="18.4" height="12.6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="13.9" r="3" fill="currentColor"/><path d="M14.2 11.8h3.8M14.2 15.9h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const UI = {
   profile: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20.2c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -167,8 +167,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 /* the eye blinks: the lid squeezes shut about its middle (ask-league.js); the lashes ride the lid */
 .s4-eye .e-lid,.s4-eye .e-lash{transform-box:view-box;transform-origin:1043.6px 333.6px}
 .s4-hdr .s4-gods[aria-expanded=true]{background:var(--ink);color:var(--mint)}
-.s4-hdr .s4-gods[aria-expanded=true] .e-hull,.s4-hdr .s4-gods[aria-expanded=true] .e-iris{fill:var(--ink)}
-@media (hover:hover){.s4-hdr .s4-gods:hover{background:var(--mint);color:var(--ink)}.s4-hdr .s4-gods[aria-expanded=true]:hover .e-hull,.s4-hdr .s4-gods[aria-expanded=true]:hover .e-iris{fill:#fff}}
+@media (hover:hover){.s4-hdr .s4-gods:hover{background:var(--mint);color:var(--ink)}}
 /* 440 Radio (src/lib/song-player.js wires every [data-radio]): a round button before the flag on
    iPad/desktop, and an item in the avatar menu (the only way in on phones). Not a page: it starts the mini player. */
 .s4-hdr .s4-radio{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s}

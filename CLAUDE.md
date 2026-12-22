@@ -114,7 +114,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   history/weekly/<year>.json, finished seasons). ~70K tokens, cached per 5 minutes by the API. General NFL questions allowed.
   Voice (owner, Dec 2026): dry, deadpan group-chat snark, at most one dig per answer at fantasy results, never personal; numbers exact.
   The answer card's source is one small gray Madefor line ("Source: Hall of Records", 4 words max), not a Rotundo chip.
-  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye, home only, before
+  Hidden by default (owner, Dec 2026): the header's round eye button (`[data-gods]`, the commish Football Gods eye as a plain charcoal outline like the radio icon, home only, before
   the radio; phones next to MENU) opens it: the eye blinks, drops onto the arrow button's spot (shrinking to its size), blinks shut
   into the arrow while the bar's gray stroke draws round it, then the bar stretches out to the LEFT (ask-league.js openBar/closeBar,
   a fixed `.ag-orb`; reduced motion = fade). A second tap runs it backwards into the eye. The charcoal arrow asks (Enter too); after
