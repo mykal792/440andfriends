@@ -26,6 +26,25 @@
 .cs-hd p{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;color:var(--mute);font:400 14px/1.25 var(--m)}
 .cs-hd p span::before{content:'·';margin:0 8px}
 
+/* header with the banner = ONE piece (owner, round 6): face as tall as the banner, bigger words between them,
+   left edge in line with the stat tiles. */
+.cs-hstk{display:contents}
+.cs-hd.ban{--bh:172px;align-items:center;gap:26px}
+.cs-hd.ban .cs-hban{margin-left:0;align-self:center}
+.cs-hd.ban .cs-hban img,.cs-hd.ban .cs-hban .bw-cv{height:var(--bh)}
+.cs-hd.ban .cs-hstk{display:flex;align-items:center;gap:26px}
+.cs-hd.ban .cs-hface img{height:var(--bh)}
+.cs-hd.ban .cs-yr{font-size:15px;padding:8px 14px 7px 15px}
+.cs-hd.ban h3{font-size:56px;margin:12px 0 8px}
+.cs-hd.ban p{font-size:17px}
+@media (max-width:600px){
+  .cs-hd.ban{--bh:104px;gap:10px}
+  .cs-hd.ban .cs-hstk{gap:10px}
+  .cs-hd.ban .cs-yr{font-size:10px;padding:5px 8px 4px 9px}
+  .cs-hd.ban h3{font-size:24px;margin:6px 0 4px}
+  .cs-hd.ban p{font-size:12.5px}
+}
+
 /* stat tiles: 4 across, 2 on phones */
 .cs-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .cs-tile{min-width:0;background:#f4f4f3;border-radius:18px;padding:14px 12px 13px;text-align:center}

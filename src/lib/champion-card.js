@@ -34,13 +34,13 @@ export function seasonCard(s, o) {
   const fin = s.run[s.run.length - 1];
 
   const head = !o.head ? '' : `
-    <header class="cs-hd">
-      <div class="cs-hface"><img src="${o.face('avatars-won', s.key)}" onerror="this.onerror=null;this.src='${o.face('avatars-motion', s.key)}'" alt="" width="98" height="105" loading="lazy"></div>
+    <header class="cs-hd${o.banner ? ' ban' : ''}">
+      <div class="cs-hstk"><div class="cs-hface"><img src="${o.face('avatars-won', s.key)}" onerror="this.onerror=null;this.src='${o.face('avatars-motion', s.key)}'" alt="" width="98" height="105" loading="lazy"></div>
       <div class="cs-htxt">
         <span class="cs-yr">${s.year} Champion</span>
         <h3>${esc(s.last)}</h3>
         <p><b class="cs-team">${esc(s.team)}</b><span>No. ${s.seed} seed</span><span>${s.titles.length === 1 ? 'First title' : ordinal(s.titles.length) + ' title'}</span></p>
-      </div>
+      </div></div>
       ${o.banner ? `<div class="cs-hban"><img src="${o.banner(s.year)}" alt="${s.year} champion banner: ${esc(s.team)}" width="252" height="380" loading="lazy" onerror="if(!this.dataset.f&&/\.svg$/.test(this.src)){this.dataset.f='1';this.src=this.src.replace(/\.svg$/,'.webp')}else{this.parentNode.classList.add('none')}"></div>` : ''}
     </header>`;
 
