@@ -12,6 +12,7 @@
 import Base from '../layouts/Base.astro';
 import { I_MARK } from '../lib/info-mark.js';
 import WeeklyWinners from '../components/WeeklyWinners.astro';
+import DkChamps from '../components/DkChamps.astro';
 import season from '../data/live/season.json';
 import matchups from '../data/live/matchups.json';
 import ledgerRaw from '../data/live/bank-ledger.json';
@@ -317,6 +318,8 @@ const f2 = (n) => Number(n).toFixed(2);
       </div>
     </section>}
 
+
+    <DkChamps face={face} name={(k) => link(k, esc(nameOf(k)))} />
 
     {ALLTIME.length > 0 && <section class="bn-sec" id="high-scores" aria-labelledby="hs-h">
       <div class="bn-sh">

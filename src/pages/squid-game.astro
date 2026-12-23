@@ -6,16 +6,18 @@
 // person who has something to do: a token holder picking an opponent, a team picked twice.
 import Base from '../layouts/Base.astro';
 import Widget from '../components/Widget.astro';
+import SquidChamps from '../components/SquidChamps.astro';
 import '../styles/squid.css';
 ---
 <Base title="Squid Game" theme="squid">
   <div class="s4-squid">
     <div id="sqActions" aria-live="polite"></div>
-    <Widget file="site-squid-game.html" id="squid-game" label="Squid Game" />
+    <Widget file="site-squid-game.html" id="squid-game" label="Squid Game" replace={[['fill:#ccf2dd', 'fill:var(--sqtile,#ccf2dd)']]} />
     <details class="sq-log" id="sqLog" hidden>
       <summary><span>Week by week</span><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z" fill="#6D6E71"/></svg></summary>
       <ol></ol>
     </details>
+    <SquidChamps />
   </div>
 </Base>
 <script>

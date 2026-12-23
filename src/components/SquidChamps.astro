@@ -1,0 +1,80 @@
+---
+// Squid Game Champs: a card per champion, newest first (the owner's graphic, Dec 2026), under the board on the Squid Game
+// page. Winners: src/lib/game-champs.js. The jumpsuit portraits and the belt are the board widget's own symbols (same page), so
+// a new champion's card draws itself; the tile behind him turns pink through --sqtile (set on the page's Widget `replace`).
+// Rows are always full: with an odd number of champions the newest one gets a wide card on iPad and phones.
+import season from '../data/live/season.json';
+import { allMembers } from '../data/members.js';
+import { DATA_URL } from '../data/pages.js';
+import { squidChamps } from '../lib/game-champs.js';
+import board from '../widgets/site-squid-game.html?raw';
+import title from './champs-art/squid-champs.svg?raw';
+import ko from './champs-art/champion-ko.svg?raw';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const names = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
+const champs = await squidChamps();
+const hasArt = (k: string) => board.includes(`<symbol id="av-${k}"`);
+const rest = champs.length % 2 ? champs.length - 1 : champs.length;
+const cols = (most: number) => { for (let c = Math.min(most, rest); c > 1; c--) if (rest % c === 0) return c; return Math.max(1, rest); };
+const wide = champs.length <= 8 ? champs.length : cols(6);
+---
+{champs.length > 0 && <section class="sqc" id="champs" aria-labelledby="sqc-h" style={`--n:${wide};--n2:${cols(4)}`} data-odd={champs.length % 2 ? '' : undefined} data-row={wide === champs.length ? '' : undefined}>
+  <header class="sqc-hd">
+    <h2 id="sqc-h" aria-label="Squid Game Champs" set:html={title}></h2>
+    <div class="sqc-rule" aria-hidden="true"><i></i><svg viewBox="0 0 78.04 51.92"><use href="#sg-belt" /></svg><i></i></div>
+  </header>
+  <ol class="sqc-list">
+    {champs.map((c, i) => (
+      <li class={`sqc-card${i ? '' : ' now'}`}>
+        <span class="sqc-top"><b>{c.year}</b><span class="sqc-ko" role="img" aria-label="Champion" set:html={ko}></span></span>
+        <span class="sqc-pic">{hasArt(c.key)
+          ? <svg viewBox="0 0 74.76 82.42" aria-hidden="true"><use href={`#av-${c.key}`} /></svg>
+          : <img src={`${DATA_URL}avatars-won/${c.key}.svg`} alt="" loading="lazy" />}</span>
+        <span class="sqc-nm">{names[c.key] ? <a class="s4-pln" href={`${base}/profiles/${c.key}/`}>{names[c.key]}</a> : c.key.toUpperCase()}</span>
+      </li>
+    ))}
+  </ol>
+</section>}
+<style is:global>
+  .sqc{margin-top:64px;color:#fff;scroll-margin-top:170px}
+  /* his lockup: the lettering, the belt tucked up beside CHAMPS, a rule out to each side (--k = one unit of the drawing) */
+  .sqc-hd{--k:1.5px;display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
+  .sqc-hd h2{margin:0;width:calc(266*var(--k));line-height:0}
+  .sqc-hd h2 svg{display:block;width:100%;height:auto}
+  .sqc-rule{align-self:stretch;display:flex;align-items:center;gap:calc(5*var(--k));margin-top:calc(-11*var(--k))}
+  .sqc-rule i{flex:1;height:3px;border-radius:3px;background:#3a3a3a}
+  .sqc-rule svg{flex:none;width:calc(76*var(--k));height:auto;display:block}
+  .sqc-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+  .sqc-card{container-type:inline-size;position:relative;box-sizing:border-box;min-width:0;background:#2C2C2C;border-radius:22px}
+  .sqc-card.now{box-shadow:inset 0 0 0 3px #F6C835}
+  .sqc-top{display:flex;align-items:center;justify-content:space-between;padding:9.5cqw 10cqw 0}
+  .sqc-top b{font:400 10.5cqw/1 var(--display);letter-spacing:.02em}
+  .sqc-ko{width:24.5cqw;line-height:0}
+  .sqc-ko svg{display:block;width:100%;height:auto}
+  .sqc-pic{--sqtile:#FB287E;display:block;width:80cqw;margin:3cqw auto 0}
+  .sqc-pic svg,.sqc-pic img{display:block;width:100%;height:auto}
+  .sqc-nm{display:block;text-align:center;padding:9cqw 4cqw 11cqw;font:400 12cqw/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+  @media (hover:hover){html[data-theme=squid] .sqc-nm a.s4-pln:hover{background:#FB287E;box-shadow:-7px 0 0 4px #FB287E,7px 0 0 4px #FB287E;color:#fff}}
+  @media (max-width:1000px){
+    .sqc-list{grid-template-columns:repeat(var(--n2),minmax(0,1fr));gap:14px}
+    /* the wide card: portrait on the left, year + name beside it */
+    .sqc[data-odd] .sqc-card.now{grid-column:1/-1;container-type:normal;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:32px;padding:22px 34px 24px 28px}
+    .sqc[data-odd] .now .sqc-pic{grid-row:1/-1;width:190px;margin:0}
+    .sqc[data-odd] .now .sqc-top{grid-column:2;grid-row:2;padding:0}
+    .sqc[data-odd] .now .sqc-top b{font-size:30px}
+    .sqc[data-odd] .now .sqc-ko{width:84px}
+    .sqc[data-odd] .now .sqc-nm{grid-column:2;grid-row:3;text-align:left;padding:18px 0 0;font-size:52px}
+  }
+  @media (max-width:700px){
+    .sqc{margin-top:44px;scroll-margin-top:90px}
+    .sqc-hd{--k:1.06px;margin-bottom:22px}
+    .sqc-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .sqc-card{border-radius:20px}
+    .sqc[data-odd] .sqc-card.now{column-gap:18px;padding:16px 18px 18px 16px}
+    .sqc[data-odd] .now .sqc-pic{width:clamp(112px,34vw,170px)}
+    .sqc[data-odd] .now .sqc-top b{font-size:20px}
+    .sqc[data-odd] .now .sqc-ko{width:52px}
+    .sqc[data-odd] .now .sqc-nm{padding-top:14px;font-size:clamp(23px,7.4vw,34px)}
+  }
+</style>

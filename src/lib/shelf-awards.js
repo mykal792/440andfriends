@@ -41,7 +41,7 @@ async function build() {
   // rulings in Supabase, same as the Squid page), he holds the belt before the profiles' bank lists the prize.
   const now = SQUID?.on === false ? null : await squidNow(sqs[0]?.[1]);
   const how = (who, last, older) => (last === who ? 1 : older.includes(who) ? 2 : 0);
-  if (now) add(now, ['squid', Math.max(...(matchups.games || []).map((g) => g.season)), how(now, sqs[0]?.[0], sqs.slice(1).map((x) => x[0]))]);
+  if (now) add(now.key, ['squid', now.year, how(now.key, sqs[0]?.[0], sqs.slice(1).map((x) => x[0]))]);
   else if (sqs[0]) add(sqs[0][0], ['squid', sqs[0][1], how(sqs[0][0], sqs[1]?.[0], sqs.slice(2).map((x) => x[0]))]);
   const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const rivals = (await getJ(D + 'rivalry/rivalries.json')) || (await getJ('https://raw.githubusercontent.com/mykal792/440-data/main/docs/rivalry/rivalries.json'));
@@ -64,8 +64,8 @@ async function build() {
   return { awards, rivalList };
 }
 
-// this season's Squid Game champion, if it is decided and newer than the last belt in the bank (else null)
-async function squidNow(lastYear) {
+// this season's Squid Game champion { year, key }, if it is decided and newer than the last belt in the bank (else null)
+export async function squidNow(lastYear) {
   try {
     const games = matchups.games || [];
     const season = Math.max(...games.map((g) => g.season));
@@ -77,6 +77,7 @@ async function squidNow(lastYear) {
     const get = (t, q) => fetch(`${SUPABASE_URL}/rest/v1/${t}?season=eq.${season}&select=${q}`, { headers: H }).then((r) => (r.ok ? r.json() : null));
     const [duels, rulings] = await Promise.all([get('squid_duels', 'week,challenger,challenged,declined'), get('squid_rulings', 'key,winner')]);
     if (!duels || !rulings) return null;   // can't see the duels: keep the bank's holder
-    return runSquid({ players, scores, duels, rulings, cfg: SQUID, season }).champion || null;
+    const key = runSquid({ players, scores, duels, rulings, cfg: SQUID, season }).champion;
+    return key ? { year: season, key } : null;
   } catch { return null; }
 }
