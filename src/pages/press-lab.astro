@@ -1,6 +1,7 @@
 ---
 // Press lab = the test page for the press conference idea (owner, Dec 2026): record your voice and watch your avatar say it.
-// Hidden (not in the menu) and commish only for now. Nothing is saved or sent: the clip lives in the page until you leave.
+// Hidden (not in the menu) and commish only until every member's face is ready (owner): anyone else, the tab title and
+// the link preview included, only gets "not open yet". Nothing is saved or sent: the clip lives in the page until you leave.
 // Scene = PressStage.astro, sound to mouths = src/lib/lipsync.js, recorder + player = src/lib/press-lab.js.
 import Base from '../layouts/Base.astro';
 import PressStage from '../components/PressStage.astro';
@@ -14,11 +15,11 @@ const tile = (n: number, s: string) => ({ n, s, svg: art[`../components/press-ar
 const tiles = SOUNDS.map((s, i) => tile(i + 1, s));
 const rests = Object.entries(REST).map(([s, n]) => tile(n, s[0].toUpperCase() + s.slice(1)));
 ---
-<Base title="Press conference" noindex ticker={false}>
+<Base title="Not open yet" noindex ticker={false}>
   <div class="pr" id="pr">
-    <div class="pr-top"><h1 class="pr-d">Press conference</h1><p>Test page. The reporter asks, you answer. Your recording stays on this device and is gone when you leave.</p></div>
-    <div class="pr-gate" id="prGate" hidden><p>This page is still being tested.</p><a class="pr-btn pr-d" href={base + '/login/'}>Log in</a></div>
+    <div class="pr-gate" id="prGate" hidden><p>This page isn’t open yet.</p><a class="pr-btn pr-d" href={base + '/login/'}>Log in</a></div>
     <div id="prMain" hidden>
+      <div class="pr-top"><h1 class="pr-d">Press conference</h1><p>Test page. The reporter asks, you answer. Your recording stays on this device and is gone when you leave.</p></div>
       <div class="pr-stage">
         <PressStage who={COMMISH} name="Schilling" />
         <span class="pr-rec pr-d" id="prRec" hidden><i></i><b id="prRecT">0:00</b></span>

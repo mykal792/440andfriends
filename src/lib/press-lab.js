@@ -24,7 +24,7 @@ const show = (n, l) => { man.say(n, l); tiles.forEach((b) => b.classList.toggle(
   const me = local ? { is_commish: true } : await currentMember().catch(() => null);
   $('prMain').hidden = !(me?.is_commish && man); $('prGate').hidden = !$('prMain').hidden;
   if (man) show(rest, 0);
-  if (!$('prMain').hidden) voices();
+  if (!$('prMain').hidden) { document.title = 'Press conference | 440 & Friends'; voices(); }
   if (me) $('prGate').querySelector('a').hidden = true;
 })();
 
