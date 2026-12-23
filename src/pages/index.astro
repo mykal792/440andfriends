@@ -213,6 +213,8 @@ html [data-widget=dot-pot] .s4-fullbtn.below{position:static;transform:none;widt
    Spacing values here are in that 290px world. */
 @media (max-width:600px){
   .s4-home-stack{width:290px;margin:0 auto;zoom:var(--mz,1)}
+  /* Power Lines undoes the zoom (Standings page size, see PowerLines.astro); its gap keeps the scaled size */
+  .s4-home-stack>#power-lines{margin-top:calc(14px * var(--mz,1))}
   /* the scoreboard adds its own 16px side padding on phones; line it up with the rest */
   html [data-widget=scoreboard]{padding-left:0!important;padding-right:0!important}
   /* every box runs the full 290px, edge to edge, so the left and right edges line up

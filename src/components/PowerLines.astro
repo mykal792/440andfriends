@@ -330,7 +330,9 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
   /* Home: the same lines on the home page's dark card (the widget's #333, its row-bar gray #494848) */
   .pl-dark{border-radius:clamp(18px,5.677vw,51.15px);padding:30px 48px 30px;--ink:#fff;--panel:#494848;--soft:#3f3e3e;--mute:#a5a7aa;--mintp:#494848;background:#333;color:#fff;border:0}
   @media (max-width:900px){.pl-dark{padding:24px 20px 24px}}
-  @media (max-width:600px){.pl-dark{padding:18px 14px 18px}.pl-dark .pl-chip{font-size:11px;padding-left:24px!important;padding-right:calc(10px - .04em)!important}.pl-dark .pl-chip i{left:10px}}
+  /* phones: the home column is scaled up (--mz); undo that here so everything is the Standings page's size
+     (padding = that card's 20 / 16 / 18 + its 3px edge) */
+  @media (max-width:600px){.st-card.pl.pl-dark{zoom:var(--mzi,1);padding:23px 19px 21px;border-radius:calc(18px * var(--mz,1))}}
   .pl-dark .pl-i{background:#494848;color:#a5a7aa}
   .pl-dark .pl-i[aria-expanded=true]{background:var(--mint);color:#333}
   .pl-dark .pl-seg{background:#494848}
