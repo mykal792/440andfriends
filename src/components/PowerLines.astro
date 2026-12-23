@@ -317,7 +317,11 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
     .pl-title h2{font-size:18px}.pl-svg .rk,.pl-rk .rk{font-size:11px}
     .pl-chips{--gap:6px}
     .st-card.pl{padding:20px 16px 18px}
-    .pl-top{gap:16px}
+    /* title + switch share one line, the switch in the top right corner (both shrink to fit the phone) */
+    .pl-top{gap:8px}
+    .pl-title{gap:8px}
+    .pl-seg{padding:3px}.pl-seg .thumb{top:3px;bottom:3px;left:3px}
+    .pl-seg button{font-size:10px;padding:10px calc(8px - .04em) 10px 8px}
     .pl-chip{flex-basis:calc((100% - var(--gap)) / 2);font-size:12px;padding:10px calc(10px - .04em) 10px 10px;gap:7px}
     /* week + Clear + play on one row, the bar under them, starting where the week label starts */
     .pl-scrub{flex-wrap:wrap;row-gap:8px;column-gap:12px}
@@ -326,6 +330,8 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
     .pl-play{order:3;width:32px;height:32px}
     .pl-track{order:4;flex:0 0 100%;margin:0}
   }
+  @media (max-width:409px){.pl-title{gap:6px}.pl-title h2{font-size:16px}.pl-i{width:22px;height:22px}}
+  @media (max-width:385px){.pl-title h2{font-size:14.5px}.pl-i{width:20px;height:20px}.pl-seg button{font-size:9.5px;padding-left:6px;padding-right:calc(6px - .04em)}}
 
   /* Home: the same lines on the home page's dark card (the widget's #333, its row-bar gray #494848) */
   .pl-dark{border-radius:clamp(18px,5.677vw,51.15px);padding:30px 48px 30px;--ink:#fff;--panel:#494848;--soft:#3f3e3e;--mute:#a5a7aa;--mintp:#494848;background:#333;color:#fff;border:0}
