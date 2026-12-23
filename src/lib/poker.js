@@ -13,6 +13,7 @@ import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
+import { tableTalk } from './table-talk.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -1376,6 +1377,12 @@ const BJ_URL = root.dataset.bj || '';
 // two cards fanned (an ace and a jack) on a gray circle
 const BJ_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#e4e4e4"/><g transform="translate(0 2)"><g transform="rotate(-14 50 56)"><rect x="19" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><text x="36" y="46" text-anchor="middle" font-size="21" fill="#333">A</text><g transform="translate(36 56.4)"><path d="M0-7C-2-3.6-7-1.6-7 2.2c0 2.6 2.6 3.8 4.9 2.4-.4 1.8-1.1 3-2.2 3.9h8.6c-1.1-.9-1.8-2.1-2.2-3.9 2.3 1.4 4.9.2 4.9-2.4C7-1.6 2-3.6 0-7z" fill="#333"/></g></g><g transform="rotate(14 50 56)"><rect x="47" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#333" stroke-width="3"/><text x="64.25" y="47.15" text-anchor="middle" font-size="21" fill="#ed402e">J</text><g transform="translate(64 56.95)"><path d="M0 6.6C-3.2 4-7 1.2-7-2.2c0-2.3 1.7-3.9 3.7-3.9 1.5 0 2.6.8 3.3 2 .7-1.2 1.8-2 3.3-2 2 0 3.7 1.6 3.7 3.9 0 3.4-3.8 6.2-7 8.8z" fill="#ed402e"/></g></g></g></svg>';
 const CHIP_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#333"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8aebc1" stroke-width="10" stroke-dasharray="14 15.8"/><circle cx="50" cy="50" r="25" fill="#8aebc1"/><text x="50" y="61" text-anchor="middle" font-size="31" fill="#333">$</text></svg>';
+// table talk (table-talk.js): what members say pops up by their faces. ?demo=talk = a few made-up lines.
+function startTalk(demo) {
+  const row = document.getElementById('ttRow'); if (!row || !ME) return;
+  const t = tableTalk({ stage, row, me: ME, name: nm, face, say: DEMO ? async () => null : null });
+  if (demo) demo.forEach(([k, x], i) => setTimeout(() => t.pop(k, x), 700 + i * 500));
+}
 async function boot() {
   setSound(SOUND);
   if (location.hash === '#bank') { MV = 'bank'; PLAN = 'bank'; }
@@ -1394,7 +1401,8 @@ async function boot() {
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
-    draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400); return; }
+    draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
+    startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {
     const m = await currentMember();
     ME = m?.key || null; IS_COMMISH = !!m?.is_commish;
@@ -1405,6 +1413,7 @@ async function boot() {
     await load();
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
+    startTalk();
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops

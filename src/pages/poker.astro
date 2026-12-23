@@ -8,6 +8,7 @@ import { I_MARK } from '../lib/info-mark.js';
 import { DATA_URL } from '../data/pages.js';
 import logoSvg from '../components/logo.svg?raw';
 import tableIcon from '../components/icons/dark/card-table.svg?raw';
+import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/poker.css';
 // the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
@@ -98,6 +99,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-screen" id="pkScreen"></div>
     <div class="pk-stage" id="pkStage"><div class="pk-empty">Loading the table…</div></div>
     <div class="pk-feed" id="pkFeed" aria-live="polite"></div>
+    <TableTalk />
     <div class="pk-bar" id="pkBar"></div>
     <section class="pk-hist" id="pkHist" hidden></section>
     <section class="pk-lb" id="pkLb"></section>

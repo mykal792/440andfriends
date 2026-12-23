@@ -1,0 +1,10 @@
+---
+// The "Say something to the table" box (poker + blackjack). Hidden until table-talk.js turns it on for a member in the room.
+import { TABLE_TALK } from '../data/league.js';
+import '../styles/table-talk.css';
+---
+{TABLE_TALK.on && <form class="tt-row" id="ttRow" data-secs={TABLE_TALK.secs} hidden>
+  <input maxlength={TABLE_TALK.max} placeholder="Say something to the table…" aria-label="Say something to the table" autocomplete="off" enterkeyhint="send" />
+  <button aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+  <p class="tt-err" role="alert">That didn't send. Check your connection and try again.</p>
+</form>}

@@ -1,0 +1,35 @@
+/* Table talk (table-talk.js): the "Say something" box under the table and the bubbles by the faces. Poker + blackjack, both dark. */
+.tt-row{display:flex;align-items:center;gap:8px;max-width:620px;margin:0 auto 12px;position:relative}
+.tt-row[hidden],[data-view=lobby] .tt-row,[data-view=setup] .tt-row{display:none}
+.tt-row input{flex:1;min-width:0;height:44px;border:0;border-radius:999px;background:#262626;box-shadow:inset 0 0 0 2px #3a3a3a;color:#fff;
+  font:400 16px/1.2 'Madefor 440','Madefor',system-ui,sans-serif;padding:0 18px;outline:none;transition:box-shadow .15s}
+.tt-row input::placeholder{color:#a3a3a0;opacity:1}
+.tt-row input:focus{box-shadow:inset 0 0 0 2px #8aebc1}
+.tt-row button{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:#8aebc1;color:#333;display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
+.tt-row button:disabled{background:#333;color:#8a8a87;cursor:default}
+.tt-row svg{width:20px;height:20px}
+@media (hover:hover){.tt-row button:not(:disabled):hover{background:#fff}}
+.tt-err{display:none}
+.tt-row.bad{flex-wrap:wrap}
+.tt-row.bad .tt-err{display:block;flex-basis:100%;margin:0;font-size:13px;color:#ff697b;text-align:center}
+
+.tt-layer{position:absolute;inset:0;z-index:40;pointer-events:none}
+.tt-b{position:absolute;left:0;top:0;width:max-content;max-width:230px;transition:transform .3s ease-out}
+.tt-in{position:relative;background:#fff;color:#333;border-radius:16px;padding:8px 13px 9px;box-shadow:0 0 0 2px #191919,0 6px 18px rgba(0,0,0,.45);animation:tt-pop .26s cubic-bezier(.3,1.4,.5,1) both}
+.tt-me .tt-in{background:#8aebc1}
+.tt-b.bye .tt-in{opacity:0;transform:scale(.94);transition:opacity .24s,transform .24s;animation:none}
+.tt-b p{margin:0;font:400 15px/1.3 'Madefor 440','Madefor',system-ui,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.tt-in::after{content:'';position:absolute;width:12px;height:12px;background:inherit;border-radius:2px;transform:rotate(45deg)}
+.tt-b[data-side=up] .tt-in::after{left:calc(var(--tx) - 6px);bottom:-5px}
+.tt-b[data-side=dn] .tt-in::after{left:calc(var(--tx) - 6px);top:-5px}
+.tt-b[data-side=rt] .tt-in::after{top:calc(var(--ty) - 6px);left:-5px}
+.tt-b[data-side=lt] .tt-in::after{top:calc(var(--ty) - 6px);right:-5px}
+.tt-b[data-side=''] .tt-in::after{display:none}
+.tt-who{display:none}
+.tt-b.far .tt-who{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.tt-who b{font:400 12px/1 'Rotundo 440','Rotundo',sans-serif;letter-spacing:.04em;text-transform:uppercase;padding-top:1px}
+.tt-f{display:block;width:22px;height:22px;border-radius:50%;overflow:hidden;background:#e4e4e4;flex:none}
+.tt-f img{width:100%;height:100%;display:block}
+@keyframes tt-pop{from{opacity:0;transform:scale(.7)}}
+@media (max-width:600px){.tt-b{max-width:168px}.tt-b p{font-size:14px}.tt-in{padding:7px 11px 8px;border-radius:14px}}
+@media (prefers-reduced-motion:reduce){.tt-in{animation:none}.tt-b{transition:none}}

@@ -1075,6 +1075,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (window.S4CardVoice); both pages set S4Keep while you're in voice or sitting, so going to the other table opens it in the keep-playing
   frame and a page in the frame drives the call on the page under it (window.parent.S4CardVoice). Blackjack strip #bjVoice (Join voice /
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
+- Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
+  league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
+  (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
+  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment is also a Card Table chat message
+  marked with its table (`chat_messages.place`, migration 073; a POKER / BLACKJACK pill in the chat, chat.js `.lc-at`), ONE chat for both
+  (owner). It pops up only at the table it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
+  in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its

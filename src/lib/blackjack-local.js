@@ -200,7 +200,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
     seats.push({ seat: 2, key: me, bet: 0, last_bet: 25, chip: 'blue' });
     const st = (k, c) => { const x = stat(k); x.chips = c; x.hands = 40; x.wins = 19; x.losses = 17; x.pushes = 4; x.blackjacks = 2; x.best_win = 150; x.best_streak = 5; };
     st(me, 1240); seats.filter((s) => s.key !== me).forEach((s, i) => st(s.key, [860, 1515, 990][i]));
-    if (demo.startsWith('t')) {
+    if (demo.startsWith('t') && demo !== 'talk') {
       // tournament looks: tsign = sign-up open, tour = Elimination mid-way (one out), twin = it's over
       const P = (c, o = {}) => ({ chips: c, fee: 1000, prize: 0, out_at: null, how: null, place: null, ...o });
       const keys = [me, ...seats.filter((s) => s.key !== me).map((s) => s.key)];

@@ -8,6 +8,7 @@ import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { chipOf, chipFace, chipStack, chipCount } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
+import { tableTalk } from './table-talk.js';
 
 const root = document.getElementById('bj');
 const BASE = root.dataset.base, TID = +root.dataset.table || 1, START = +root.dataset.start || 1000;
@@ -724,6 +725,12 @@ async function startLocal(me, note) {
   if (note) $('#bjSub').textContent = note;
   load();
 }
+// table talk (table-talk.js): what members say pops up by their faces. ?demo=talk = a few made-up lines.
+function startTalk(demo) {
+  const row = document.getElementById('ttRow'); if (!row || !ME) return;
+  const t = tableTalk({ stage, row, me: ME, name: nm, face, say: DEMO ? async () => null : null });
+  if (demo) demo.forEach(([k, x], i) => setTimeout(() => t.pop(k, x), 700 + i * 500));
+}
 async function boot() {
   paintSound();
   if (DEMO) {
@@ -732,7 +739,8 @@ async function boot() {
       V = { on: true, muted: false, people: { schilling: { talk: false }, hayden: { talk: true }, coyne: { talk: false, muted: true } } };
       VC = { join: async () => { V.on = true; }, leave: () => { V = { ...V, on: false }; onVoice(V); }, mute: (m) => { V = { ...V, muted: m }; onVoice(V); }, state: () => V };
     }
-    await startLocal(ME, 'A made-up table to show how it looks.'); onVoice(V); return;
+    await startLocal(ME, 'A made-up table to show how it looks.'); onVoice(V);
+    startTalk(DEMO === 'talk' && [['hayden', 'Hit it. Trust me.'], ['coyne', 'Dealer has 20, I can feel it'], ['schilling', 'Splitting these all day'], ['anthony', 'Save me a seat']]); return;
   }
   let m = null;
   try { m = await currentMember(); } catch (e) {}
@@ -745,6 +753,7 @@ async function boot() {
     if (error || !data) throw error || new Error('no table');
     S = data; OFF = new Date(data.now).getTime() - Date.now();
     draw(); lb(); schedule(); syncTour();
+    startTalk();
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('bj-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bj_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops

@@ -13,7 +13,8 @@ const base = root.dataset.base;
 const LEAGUE_ROOM = 'league';
 // the Card Room's own chat (owner, Dec 2026): room 'cardroom' (migration 058), a third tab only on the card room pages
 const CARD_ROOM = 'cardroom';
-const CARD_ON = /\/(poker|blackjack)\/?$/.test(location.pathname);
+const PLACE = location.pathname.match(/\/(poker|blackjack)\/?$/)?.[1] || '';   // the table this page is
+const CARD_ON = !!PLACE;
 const SEEN_KEY = 'lc-seen2';  // { room: last seen message id }
 const I = {
   chat: '<svg viewBox="-1 -1 52.8 45.7" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round"><path d="M25.41 1.22c-13.36 0-24.19 8.81-24.19 19.68 0 4.29 1.69 8.25 4.55 11.48l-3.94 7.88c-.6 1.37.83 2.75 2.18 2.1l8.77-4.67c3.68 1.84 8 2.9 12.63 2.9 13.36 0 24.19-8.81 24.19-19.68S38.77 1.22 25.41 1.22Z"/></svg>',
@@ -132,13 +133,15 @@ function quoteHtml(m) {
   return `<button class="lc-q" data-lc="goto" data-id="${m.reply_to || ''}">${I.reply}<span>${q ? `<b>${esc(q.author === ME.key ? 'You' : nm(q.author))}</b> ${esc(snip(q.body, 60))}` : '<i>Earlier message</i>'}</span></button>`;
 }
 function msgHtml(m, prev) {
-  const mine = m.author === ME.key, same = prev && prev.author === m.author && !m.reply_to && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60e3 && dayLabel(prev.created_at) === dayLabel(m.created_at);
+  const mine = m.author === ME.key, same = prev && prev.author === m.author && (prev.place || '') === (m.place || '') && !m.reply_to && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60e3 && dayLabel(prev.created_at) === dayLabel(m.created_at);
   const day = !prev || dayLabel(prev.created_at) !== dayLabel(m.created_at) ? `<div class="lc-day">${dayLabel(m.created_at)}</div>` : '';
   const pick = SELECT && canDelete(m) ? `<span class="lc-pick ${SELECT.has(String(m.id)) ? 'on' : ''}">${I.check}</span>` : '';
   const ed = m.edited_at ? ' · edited' : '';
+  // typed at a table (table talk): which one
+  const at = m.place ? `<i class="lc-at ${m.place === 'poker' ? 'pkr' : 'bjk'}">${m.place === 'poker' ? 'Poker' : 'Blackjack'}</i>` : '';
   const bubble = `${quoteHtml(m)}<p class="lc-b" data-mid="${m.id}">${linkify(m.body || '')}</p>${rxHtml(m)}`;
-  if (mine) return `${day}<div class="lc-me ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}<div class="lc-stack">${bubble}<small>${tm(m.created_at)}${ed}</small></div></div>`;
-  return `${day}<div class="lc-o ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}${same ? '<span class="lc-sp"></span>' : face(m.author)}<div class="lc-stack">${same ? '' : `<span class="lc-n">${esc(nm(m.author))} <small>${tm(m.created_at)}${ed}</small></span>`}${bubble}${same && m.edited_at ? '<small class="lc-ed">edited</small>' : ''}</div></div>`;
+  if (mine) return `${day}<div class="lc-me ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}<div class="lc-stack">${bubble}<small>${at}${tm(m.created_at)}${ed}</small></div></div>`;
+  return `${day}<div class="lc-o ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}${same ? '<span class="lc-sp"></span>' : face(m.author)}<div class="lc-stack">${same ? '' : `<span class="lc-n">${esc(nm(m.author))} ${at}<small>${tm(m.created_at)}${ed}</small></span>`}${bubble}${same && m.edited_at ? '<small class="lc-ed">edited</small>' : ''}</div></div>`;
 }
 // a group's little "who started it / who added who" lines, mixed in with the messages
 function groupEvents(r) {
@@ -400,7 +403,7 @@ async function load() {
     sb.from('members').select('key, display_name, active').order('display_name'),
     sb.from('member_settings').select('incognito').eq('member_key', ME.key).maybeSingle(),
     sb.from('chat_messages').select(COLS + ', room').like('room', 'dm:%').order('id', { ascending: false }).limit(400),
-    CARD_ON ? sb.from('chat_messages').select(COLS + ', room').eq('room', CARD_ROOM).order('id', { ascending: false }).limit(150) : { data: [] },
+    CARD_ON ? sb.from('chat_messages').select('*').eq('room', CARD_ROOM).order('id', { ascending: false }).limit(150) : { data: [] },
   ]);
   EXTRAS = !msg.error;
   if (msg.error) msg = await sb.from('chat_messages').select('id, room, author, body, created_at').eq('room', LEAGUE_ROOM).order('id', { ascending: false }).limit(150);
@@ -445,10 +448,13 @@ function setRx(mid, who, r) { if (r) (RXS[mid] ??= {})[who] = r; else if (RXS[mi
 function listen() {
   msgChan = sb.channel('lc-msgs')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: m }) => {
+      const popped = CARD_ON && m.room === CARD_ROOM && m.place === PLACE && tellTable(m);
       if (byId(m.id) || !isRoom(m.room)) return;
       if (isGroup(m.room) && !GROUPS[m.room]) reloadGroups();  // a group you were just added to
       ALL.push(m); if (TYPING[m.author]) { clearTimeout(TYPING[m.author].timer); delete TYPING[m.author]; } syncView();
       if (open && m.room === VIEW && document.visibilityState === 'visible') markSeen();
+      // it just popped up at the table in front of him: not unread (unless older ones are still waiting)
+      else if (popped && !open && unreadIn(CARD_ROOM) === 1) { SEEN[CARD_ROOM] = +m.id; saveSeen(); pushSeen(); }
       if (open && m.room === VIEW) { redrawLog(); redrawBits(); } else if (open && VIEW === 'dms') render(); else redrawBits();
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages' }, ({ new: m }) => {
@@ -491,6 +497,16 @@ function listen() {
     })
     .subscribe((s) => { if (s === 'SUBSCRIBED') { presAt = Date.now(); track(); } });
 }
+// Table talk (table-talk.js): the poker + blackjack pages hear every new comment made at their own table and say if
+// they showed it, and send what's typed there through S4CardSay: one Card Table chat, each comment marked with its table (`place`,
+// migration 073). A message typed in the chat panel has no mark and doesn't pop up.
+function tellTable(m) { const e = new CustomEvent('s4-card-msg', { detail: { m, shown: false } }); dispatchEvent(e); return e.detail.shown; }
+if (CARD_ON) window.S4CardSay = async (text) => {
+  const { data, error } = await sb.from('chat_messages').insert({ room: CARD_ROOM, place: PLACE, body: String(text).slice(0, 1000) }).select('id, room, author, body, created_at, place').single();
+  if (error) throw error;
+  if (!byId(data.id)) { ALL.push(data); syncView(); if (open && VIEW === CARD_ROOM) redrawLog(); }
+  return data;
+};
 function dropMsgs(ids) {
   const gone = new Set(ids.map(String));
   ALL.forEach((m) => { if (m.reply_to && gone.has(String(m.reply_to))) { m.reply_to = null; m._replyGone = true; } });

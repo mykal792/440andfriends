@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import { BLACKJACK, CHIPS, POKER } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import logoSvg from '../components/logo.svg?raw';
+import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/blackjack.css';
 
@@ -43,6 +44,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="bj-screen" id="bjScreen"></div>
     <div class="bj-stage" id="bjStage"><div class="bj-empty">Loading the table…</div></div>
     <div class="bj-feed" id="bjFeed" aria-live="polite"></div>
+    <TableTalk />
     <div class="bj-bar" id="bjBar"></div>
     <section class="bj-tour" id="bjTour" hidden></section>
     <section class="bj-voice" id="bjVoice" hidden></section>
