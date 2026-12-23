@@ -1,0 +1,49 @@
+---
+// The press conference scene: the 440 backdrop, one member's avatar with the owner's mouths, the table and the mics.
+// Drawn here once, moved by src/lib/press-stage.js. who = a file in press-art/ (an avatar drawn with no mouth, split into
+// .pr-body and .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth); no file = nothing is drawn.
+import logoSvg from './logo.svg?raw';
+import skullSvg from './footer-skull.svg?raw';
+import { FIT, SKIN, SPOT, skin } from '../lib/press-mouths.js';
+interface Props { who: string; name: string }
+const { who, name } = Astro.props;
+const art = import.meta.glob('./press-art/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const inner = (s: string) => s.replace(/<\?xml[^>]*>/, '').replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+const box = (s: string) => s.match(/viewBox="([^"]*)"/)![1];
+const logo = logoSvg.replace(/ id="lg-[a-z]"/g, '');
+const mouths = [1, 2, 3, 4, 5, 6].map((n) => `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}>${inner(art[`./press-art/mouth-${n}.svg`])}</g>`).join('');
+const man = art[`./press-art/${who}.svg`];
+const avatar = man && inner(man).replace('<g class="pr-mouth"></g>',
+  `<g class="pr-mouth" transform="translate(${SPOT})"><path class="pr-skin" d="${skin(...(FIT[1] as [number, number]))}" fill="${SKIN}"/>${mouths}</g>`);
+
+// the backdrop: logo and skull, every other spot, like a real sponsor wall
+const CW = 178, CH = 104, wall: string[] = [];
+for (let r = 0; r < 6; r++) for (let c = -1; c < 7; c++) {
+  const x = 480 + (c - 2.5) * CW - CW / 2, y = 18 + r * CH;
+  wall.push((r + c) % 2 === 0 ? `<svg x="${x + 21}" y="${y + 14}" width="136" height="60" viewBox="${box(logoSvg)}">${inner(logo)}</svg>`
+    : `<svg x="${x + 57}" y="${y + 14}" width="64" height="56" viewBox="${box(skullSvg)}">${inner(skullSvg).replace(/ id="[^"]*"/g, '')}</svg>`);
+}
+
+// mics: drawn standing up, the grille's middle at 0,0, then leaned toward him
+const K = 'stroke="#000" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"';
+const flagBox = (fill: string, mark: string) => `<rect x="-34" y="38" width="68" height="52" rx="9" fill="${fill}" ${K}/>${mark}`;
+const word = (t: string, size: number, fill: string) => `<text y="${64 + size * .36}" text-anchor="middle" font-size="${size}" fill="${fill}" class="pr-t">${t}</text>`;
+const ball = (flag: string) => `<path d="M-15 40h30l-5 260h-20z" fill="#333" ${K}/><path d="M-26 6h52l-8 36h-36z" fill="#6f6f6c" ${K}/><circle r="30" fill="#bababa" ${K}/>
+  <path d="M-22-14Q0-4 22-14M-27 3Q0 13 27 3M-12-25Q-4 0-11 26M12-25Q4 0 11 26" fill="none" stroke="#6f6f6c" stroke-width="4" stroke-linecap="round"/><path d="M-15-14q4-6 9-8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>${flag}`;
+const foam = (color: string, shade: string, flag: string) => `<path d="M-14 40h28l-5 260h-18z" fill="#333" ${K}/><path d="M-27-10a27 27 0 0 1 54 0v36a14 14 0 0 1-14 14h-26a14 14 0 0 1-14-14z" fill="${color}" ${K}/>
+  <path d="M12-26q8 6 8 17v34" fill="none" stroke="${shade}" stroke-width="7" stroke-linecap="round"/><path d="M-13-13q1-8 7-11" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>${flag}`;
+const dots = flagBox('#333', [['#ed402e', -13, 54], ['#0c9bd7', 13, 54], ['#2eb57b', -13, 76], ['#f4862c', 13, 76]].map(([c, x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}"/>`).join(''));
+const flag440 = flagBox('#8aebc1', word('440', 22, '#333'));
+const skull = flagBox('#fff', `<svg x="-22" y="45" width="44" height="38" viewBox="${box(skullSvg)}">${inner(skullSvg).replace(/ id="[^"]*"/g, '')}</svg>`);
+const live = flagBox('#f6c835', word('TDS', 23, '#333'));
+const at = (x: number, y: number, a: number, s: number, m: string) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${m}</g>`;
+const mics = at(338, 512, 15, .92, ball(dots)) + at(622, 512, -15, .92, foam('#0c9bd7', '#0a7fb0', skull)) + at(414, 498, 7, 1, foam('#333', '#191919', live)) + at(544, 496, -6, 1, ball(flag440));
+---
+{avatar && <svg class="pr-svg" viewBox="0 0 960 680" preserveAspectRatio="xMidYMax slice" role="img" aria-label={`${name} at the press conference table`}>
+  <rect width="960" height="680" fill="#fafaf9" />
+  <g class="pr-wall" opacity=".3" set:html={wall.join('')} />
+  <g transform="translate(230.5 56)" set:html={avatar} />
+  <g class="pr-mics" set:html={mics} />
+  <path d="M-10 622h980v70h-980z" fill="#333" stroke="#000" stroke-width="10" />
+  <path d="M0 641h960" stroke="#8aebc1" stroke-width="6" />
+</svg>}

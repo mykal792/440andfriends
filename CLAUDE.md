@@ -1186,6 +1186,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   stop (stop-by-stop list = the Claude Doc "Welcome tour: stop by stop"). Test: /tmp-style Playwright run clicking Next through /?tour.
   Home Full buttons (index.astro, widgets untouched): Full Bonus pill on the Bonus Board bar, "Full Dot Pot" under the Dot Pot box (was
   the "See the Dot Pot leaderboard" link), Full Standings with the triangle; phones read "FULL ▸".
+- `src/pages/press-lab.astro` (hidden, commish only, nothing saved or sent) — Press conference test page (owner, Dec 2026: once a week a guy
+  answers questions by voice and his avatar says it at a press table). `src/components/PressStage.astro` = the scene (logo + skull backdrop, table,
+  four mics, avatar), `src/lib/press-stage.js` moves it (mouth swap, blink, nod with the voice), `src/lib/lipsync.js` = sound to one of six
+  mouths every 1/100 s (no words, no service), `src/lib/press-lab.js` = record + play. Art in `src/components/press-art/`: `<key>.svg` = the
+  owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..6.svg` = his mouths (1 closed,
+  2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
+  per mouth (`FIT` in `src/lib/press-mouths.js`). Later: reporter voice (ElevenLabs), Claude's questions, weekly pick, saved archive.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -1,0 +1,49 @@
+/* Press conference (test page). Official palette only. */
+.pr{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;font:16px/1.45 'Madefor 440','Madefor',system-ui,sans-serif;color:#333;max-width:960px;margin:0 auto;padding-bottom:96px}
+.pr [hidden]{display:none!important}
+.pr p{margin:0}
+.pr-d{font-family:var(--R);font-weight:400;letter-spacing:.04em;text-transform:uppercase}
+.pr-top{margin-bottom:20px}
+.pr-top h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);line-height:1;letter-spacing:.02em}
+.pr-top p{color:#6f6f6c;font-size:15px}
+.pr-stage{position:relative;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden;aspect-ratio:960/640;background:#fafaf9}
+.pr-svg{display:block;width:100%;height:100%}
+.pr-t{font-family:'Rotundo 440','Rotundo',sans-serif}
+.pr-rec{position:absolute;left:16px;top:16px;display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;background:#333;color:#fff;font-size:15px;line-height:1}
+.pr-rec b{font-weight:400;font-variant-numeric:tabular-nums}
+.pr-rec i{width:10px;height:10px;border-radius:50%;background:#ff697b;animation:pr-bl 1.2s ease-in-out infinite}
+@keyframes pr-bl{50%{opacity:.25}}
+.pr-bar{display:flex;align-items:center;gap:22px;margin:20px 0 28px;min-height:76px}
+.pr-mid{flex:1;min-width:0}
+.pr-mic{position:relative;flex:none;width:68px;height:68px;margin:4px;border:0;border-radius:50%;padding:0;background:#8aebc1;color:#333;display:grid;place-items:center;isolation:isolate}
+.pr-mic svg{width:32px;height:32px;grid-area:1/1}
+.pr-mic .b,.pr-mic.on .a{display:none}.pr-mic.on .b{display:block}
+.pr-mic.on{background:#333;color:#fff}
+.pr-ring{position:absolute;inset:0;border-radius:50%;z-index:-1;background:#d0f7e6}
+.pr-mic::before{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;z-index:-1}
+.pr-mic .pr-ring{z-index:-2}
+.pr-btn{border:0;border-radius:999px;background:#333;color:#fff;height:44px;min-width:104px;padding:0 calc(20px - .04em) 0 20px;font-size:15px;line-height:1;display:inline-grid;place-items:center;text-decoration:none}
+@media (hover:hover){.pr-btn:hover,.pr-mic:not(.on):hover{background:#333;color:#8aebc1}.pr-btn:hover{background:#8aebc1;color:#333}}
+.pr-seek{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:14px;color:#6f6f6c;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr-seek input{flex:1;min-width:0;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#333,#333) left/var(--at,0%) 6px no-repeat,linear-gradient(#e4e4e4,#e4e4e4) center/100% 6px no-repeat;border-radius:3px;cursor:pointer}
+.pr-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#8aebc1;border:3px solid #333}
+.pr-seek input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#8aebc1;border:3px solid #333}
+.pr-two{display:grid;gap:20px}
+.pr-card{border:3px solid #e4e4e4;border-radius:22px;padding:18px 22px 20px;min-width:0}
+.pr-card h2{margin:0 0 14px;padding-bottom:12px;border-bottom:2px solid #e4e4e4;font-size:17px;line-height:1}
+.pr-q{font-size:21px;line-height:1.4}
+.pr-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.pr-tiles button{border:3px solid transparent;border-radius:16px;background:#f0f0ee;padding:9px 4px 8px;display:grid;justify-items:center;gap:4px;font-size:12px;line-height:1.2;color:#333}
+.pr-tiles svg{width:72px;height:auto}
+.pr-tiles .on{border-color:#8aebc1;background:#e9fbf3}
+.pr-gate{border:3px solid #e4e4e4;border-radius:22px;padding:32px 20px;text-align:center;display:grid;gap:16px;justify-items:center}
+@media (max-width:700px){
+  .pr-stage{aspect-ratio:1/1.08;border-radius:20px}
+  .pr-two{gap:16px}
+  .pr-tiles{grid-template-columns:repeat(3,1fr);gap:8px}
+  .pr-card{border-radius:20px;padding:16px}
+  .pr-q{font-size:19px}
+  .pr-bar{gap:14px;margin:16px 0 22px}
+  .pr-btn{min-width:86px;padding:0 calc(14px - .04em) 0 14px}
+}
+@media (prefers-reduced-motion:reduce){.pr-rec i{animation:none}}
