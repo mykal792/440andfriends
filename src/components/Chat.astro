@@ -76,8 +76,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-me small,.lc-ed{font-size:11px;color:#6f6f6c;margin-top:2px}
 .lc-ed{margin-left:10px}
 /* a comment made at a card table: which one */
-.lc-at{display:inline-block;font:400 9.5px/1 'Rotundo 440','Rotundo',sans-serif;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:4px calc(7px - .05em) 3px 7px;margin:0 5px 0 2px;vertical-align:1px;background:#333333;color:#8aebc1}
-.lc-at.bjk{background:#8aebc1;color:#333333}
 .lc-me.same small{display:none}
 .lc-q{display:flex!important;align-items:center;gap:5px;max-width:100%;margin:0 0 3px;padding:4px 10px!important;border-radius:10px;background:#efefed!important;font-size:12px!important;color:#6f6f6c!important;text-align:left}
 .lc-q svg{width:13px;height:13px;flex:none}
@@ -178,9 +176,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .lc-seg.n3.go::before{animation:lcseg3 .32s cubic-bezier(.3,1.2,.5,1)}
 @keyframes lcseg3{from{transform:translateX(calc(var(--f) * (100% + 2px)))}}
 .lc-seg.n3 button{padding:7.5px 4px!important;white-space:nowrap}
+.lc-tabs:has(.side){flex-direction:column;gap:7px}
+/* Poker | Blackjack inside Card Table: a step quieter than the switch above it (mint pill, charcoal letters) */
+.lc-seg.side{background:#f6f6f4}
+.lc-seg.side::before{background:#8aebc1}
 .lc-seg button{flex:1;position:relative;border-radius:999px;padding:7.5px 10px!important;font:400 13px/1 var(--display)!important;letter-spacing:.05em;text-transform:uppercase;color:#6f6f6c!important;display:flex!important;align-items:center;justify-content:center;gap:6px}
 .lc-seg button{background:none!important;transition:color .25s}
 .lc-seg button.on{color:#fff!important}
+.lc-seg.side button{padding:6px 10px!important;font-size:12px!important}
+.lc-seg.side button.on{color:#333333!important}
 .lc-seg b{min-width:18px;height:18px;border-radius:9px;background:#8aebc1;color:#333333;font:400 11px/18px var(--display);padding:0 5px}
 .lc-nd{width:8px;height:8px;border-radius:50%;background:#2eb57b}
 .lc-tabs.dm{gap:10px}

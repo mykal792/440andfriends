@@ -1,7 +1,6 @@
 // Table talk (owner, Dec 2026): say something at the poker or blackjack table and it pops up by your face for a few
-// seconds, for everyone looking at the table. The words are ordinary messages in the Card Table chat (room 'cardroom'):
-// chat.js sends them (window.S4CardSay) and marks them with the table (`place`), and tells that
-// table's page about every new one ('s4-card-msg'). What's typed in the chat panel itself doesn't pop up. Someone who isn't in a
+// seconds, for everyone looking at the table. The words are ordinary messages in the Card Table chat, on that
+// table's side of its Poker | Blackjack switch: chat.js sends them (window.S4CardSay) marked `at_table`, and tells that table's page about every new one ('s4-card-msg'). What's typed in the chat panel itself doesn't pop up. Someone who isn't in a
 // seat (watching) shows with his face + name.
 // Used by poker.js and blackjack.js; styles in table-talk.css; settings: TABLE_TALK in league.js (on:false = gone).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

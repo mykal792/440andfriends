@@ -153,9 +153,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Group info page (tap the group's name): members, add, rename, leave. Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
-  Card Room chat (owner, Dec 2026): on /poker/ and /blackjack/ only (`CARD_ON` in chat.js) the switch is League | Card Room | DMs
-  (`.lc-seg.n3`, pill slides from --f to --i) and opens on Card Room; room 'cardroom' (migration 058: chat_room_ok lets every member
-  read/write it, like 'league'); its unread only counts on those pages; the commish can delete any message there too.
+  Card Table chat (owner, Dec 2026): on /poker/ and /blackjack/ only (`CARD_ON` in chat.js) the switch is League | Card Table | DMs
+  (`.lc-seg.n3`, pill slides from --f to --i) and opens on Card Table. Inside it a second, quieter switch, Poker | Blackjack (`sidesHtml`, `.lc-seg.side`,
+  mint pill; owner: a slider, not one mixed chat), opens on the table the page is; a green dot = unread on the other side. One room each (`CARD_ROOMS`): poker =
+  'cardroom' (migration 058, keeps everything said before the split), blackjack = 'cardroom:blackjack' (073); every member can read/write both (chat_room_ok),
+  unread only counts on those pages; the commish can delete any message there too.
 - @mentions (migration 046; `src/lib/mentions.js`): typing @ in a comment box pops a name list (faces, league names from the
   members table; arrows/Enter/Tab/Escape; "@Coyne " goes in the text). The DATABASE finds the names on insert (`mentioned()`:
   key or league name, any case) and bells them (`notify_mentions(body, actor, link, ...)`, kind 'mention', `notifications.link`
@@ -1078,9 +1080,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
-  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment is also a Card Table chat message
-  marked with its table (`chat_messages.place`, migration 073; a POKER / BLACKJACK pill in the chat, chat.js `.lc-at`), ONE chat for both
-  (owner). It pops up only at the table it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
+  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment also goes in
+  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
+  it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
   in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
