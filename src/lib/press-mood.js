@@ -7,6 +7,7 @@
 import { STEP } from './lipsync.js';
 const mid = (a) => { if (!a.length) return 0; const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const MAD = .5, SURE = .5; // owner: angry stays mild in case it misreads. The most the brows turn in, and how fired up he has to be first
 const LOW = 70, HIGH = 420, PAUSE = 28, LONG = 260, SHORT = 45; // voice range in Hz; frames: a pause, the longest and shortest phrase
 
 export function hear(x, rate) {
@@ -67,14 +68,14 @@ export function brows(v, all = [v], mood = 'flat') {
     const heat = .5 * l + .4 * p + .2 * s;                                // fired up (+) or flat (-), next to his usual
     const joy = lean * .45 + clamp(.45 * (p - l), -.8, .8);                // a voice that climbs = excited, loud without climbing = angry
     let u = 0, t = 0;
-    if (heat > .3) { const k = clamp(.45 + heat * .55); if (joy < -.15) t = k; else u = k; }
+    if (heat > .3) { const k = clamp(.45 + heat * .55); if (joy >= -.15) u = k; else t = heat > SURE ? k * MAD : .2; }
     else if (heat < -.35) { const k = clamp(.25 - heat * .5); if (lean < 0) { t = -k; u = k * .3; } else u = -k * .3; } // down about it, or relaxed
-    else { t = lean < 0 ? .25 : 0; u = lean > 0 ? .25 : 0; }
-    if (h.rise > 3 && t <= .5) { u = Math.max(u, .6); t = Math.min(t, 0); }  // ends going up, like a question
+    else { t = lean < 0 ? .15 : 0; u = lean > 0 ? .25 : 0; }
+    if (h.rise > 3 && t <= .25) { u = Math.max(u, .6); t = Math.min(t, 0); }  // ends going up, like a question
     for (let f = was; f < v.N; f++) { up[f] = u; turn[f] = t; }           // held through the pause that follows
     was = Math.max(0, h.b - 4);
   });
   // a leaned-on word: angry brows dig in, any other pair hops
-  v.hits.forEach((at) => { for (let k = 0; k < 34 && at + k < v.N; k++) { const w = Math.sin(Math.PI * k / 34) * .45, f = at + k; if (turn[f] > .2) turn[f] = Math.min(1.25, turn[f] + w); else up[f] = Math.min(1.25, up[f] + w); } });
+  v.hits.forEach((at) => { for (let k = 0; k < 34 && at + k < v.N; k++) { const w = Math.sin(Math.PI * k / 34) * .45, f = at + k; if (turn[f] > .2) turn[f] = Math.min(MAD * 1.2, turn[f] + w * .4); else up[f] = Math.min(1.25, up[f] + w); } });
   return { up, turn };
 }

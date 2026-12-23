@@ -1195,7 +1195,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
   Eyebrows while he answers (owner, Dec 2026: turn in when he sounds angry; `src/lib/press-mood.js`, sound only, free, no words): each phrase's loudness / pitch / speed
   next to his own usual over all his answers = fired up or flat; fired up turns in (angry) or up (excited) by whether his pitch climbs + the question's mood; flat on a bad question = worried; a leaned-on word
-  punches. Quiet faces have their own brows (`BROW` in press-mouths.js). Reading the words with Claude too = the next step if sound isn't enough.
+  punches. Angry is kept mild on purpose (owner: in case it misreads; `MAD` = how far the brows turn in, `SURE` = how fired up he must sound). Quiet faces have their own brows (`BROW` in press-mouths.js). Reading the words with Claude too = the next step if sound isn't enough.
   Two sides (owner, Dec 2026: "as simple as possible"). What he sees = no options at all: Start > a reporter asks (his mic hops, name tag) > mic, up to
   PRESS.maxS (45 s) > plays back as his avatar > Redo or Next > watch it all back (Redo any one) > Submit. Setup = the commish's: each reporter's name + voice,
   per question who asks, how they open and his face (localStorage `pr-setup`). Reporters open differently on purpose (owner: natural, not every one says who he is):

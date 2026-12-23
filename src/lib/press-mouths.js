@@ -15,7 +15,7 @@ export const FIT = { 1: [.6, .92], 2: [.86, 1], 3: [.97, 1], 4: [1.1, 1], 5: [.8
 export const LIFT = { 1: -6, 7: -4, 8: -4.17 }; // the frown's box is 4.17 taller at the top
 export const REST = { smile: 7, straight: 1, frown: 8 };
 // the eyebrows that go with each quiet face (press-stage.js; while he talks they follow his voice, press-mood.js)
-export const BROW = { 7: { up: .35 }, 8: { turn: .35 } };
+export const BROW = { 7: { up: .35 }, 8: { turn: .2 } };
 export function skin(k, w, a = 0) {
   return P.map((s, i) => (i ? 'C' : 'M') + s.map((u, j) => { const v = a && ARCH[i] ? u + (ARCH[i][j] - u) * a : u; return +(j % 2 ? (v > LIP ? LIP + (v - LIP) * k : v) : MID + (v - MID) * w).toFixed(2); }).join(' ')).join('') + 'Z';
 }
