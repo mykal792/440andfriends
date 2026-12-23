@@ -9,7 +9,6 @@ import { DATA_URL } from '../data/pages.js';
 import { squidChamps } from '../lib/game-champs.js';
 import board from '../widgets/site-squid-game.html?raw';
 import title from './champs-art/squid-champs.svg?raw';
-import ko from './champs-art/champion-ko.svg?raw';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const names = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
@@ -27,7 +26,7 @@ const wide = champs.length <= 8 ? champs.length : cols(6);
   <ol class="sqc-list">
     {champs.map((c, i) => (
       <li class={`sqc-card${i ? '' : ' now'}`}>
-        <span class="sqc-top"><b>{c.year}</b><span class="sqc-ko" role="img" aria-label="Champion" set:html={ko}></span></span>
+        <b class="sqc-yr">{c.year}</b>
         <span class="sqc-pic">{hasArt(c.key)
           ? <svg viewBox="0 0 74.76 82.42" aria-hidden="true"><use href={`#av-${c.key}`} /></svg>
           : <img src={`${DATA_URL}avatars-won/${c.key}.svg`} alt="" loading="lazy" />}</span>
@@ -48,10 +47,7 @@ const wide = champs.length <= 8 ? champs.length : cols(6);
   .sqc-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
   .sqc-card{container-type:inline-size;position:relative;box-sizing:border-box;min-width:0;background:#2C2C2C;border-radius:22px}
   .sqc-card.now{box-shadow:inset 0 0 0 3px #F6C835}
-  .sqc-top{display:flex;align-items:center;justify-content:space-between;padding:9.5cqw 10cqw 0}
-  .sqc-top b{font:400 10.5cqw/1 var(--display);letter-spacing:.02em}
-  .sqc-ko{width:24.5cqw;line-height:0}
-  .sqc-ko svg{display:block;width:100%;height:auto}
+  .sqc-yr{display:block;text-align:center;padding:9.5cqw 0 0 .02em;font:400 12cqw/1 var(--display);letter-spacing:.02em}
   .sqc-pic{--sqtile:#FB287E;display:block;width:80cqw;margin:3cqw auto 0}
   .sqc-pic svg,.sqc-pic img{display:block;width:100%;height:auto}
   .sqc-nm{display:block;text-align:center;padding:9cqw 4cqw 11cqw;font:400 12cqw/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
@@ -61,9 +57,7 @@ const wide = champs.length <= 8 ? champs.length : cols(6);
     /* the wide card: portrait on the left, year + name beside it */
     .sqc[data-odd] .sqc-card.now{grid-column:1/-1;container-type:normal;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:32px;padding:22px 34px 24px 28px}
     .sqc[data-odd] .now .sqc-pic{grid-row:1/-1;width:190px;margin:0}
-    .sqc[data-odd] .now .sqc-top{grid-column:2;grid-row:2;padding:0}
-    .sqc[data-odd] .now .sqc-top b{font-size:30px}
-    .sqc[data-odd] .now .sqc-ko{width:84px}
+    .sqc[data-odd] .now .sqc-yr{grid-column:2;grid-row:2;text-align:left;padding:0;font-size:30px}
     .sqc[data-odd] .now .sqc-nm{grid-column:2;grid-row:3;text-align:left;padding:18px 0 0;font-size:52px}
   }
   @media (max-width:700px){
@@ -73,8 +67,7 @@ const wide = champs.length <= 8 ? champs.length : cols(6);
     .sqc-card{border-radius:20px}
     .sqc[data-odd] .sqc-card.now{column-gap:18px;padding:16px 18px 18px 16px}
     .sqc[data-odd] .now .sqc-pic{width:clamp(112px,34vw,170px)}
-    .sqc[data-odd] .now .sqc-top b{font-size:20px}
-    .sqc[data-odd] .now .sqc-ko{width:52px}
+    .sqc[data-odd] .now .sqc-yr{font-size:20px}
     .sqc[data-odd] .now .sqc-nm{padding-top:14px;font-size:clamp(23px,7.4vw,34px)}
   }
 </style>
