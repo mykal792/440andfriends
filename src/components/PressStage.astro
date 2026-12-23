@@ -37,7 +37,9 @@ const flag440 = flagBox('#8aebc1', word('440', 22, '#333'));
 const skull = flagBox('#fff', `<svg x="-22" y="45" width="44" height="38" viewBox="${box(skullSvg)}">${inner(skullSvg).replace(/ id="[^"]*"/g, '')}</svg>`);
 const live = flagBox('#f6c835', word('TDS', 23, '#333'));
 const at = (x: number, y: number, a: number, s: number, m: string) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${m}</g>`;
-const mics = at(338, 512, 15, .92, ball(dots)) + at(622, 512, -15, .92, foam('#0c9bd7', '#0a7fb0', skull)) + at(414, 498, 7, 1, foam('#333', '#191919', live)) + at(544, 496, -6, 1, ball(flag440));
+// each belongs to a reporter (PRESS.reporters in src/data/league.js): it hops while that one is asking
+const mk = (id: string, g: string) => `<g class="pr-mk" data-mic="${id}">${g}</g>`;
+const mics = mk('dots', at(338, 512, 15, .92, ball(dots))) + mk('skull', at(622, 512, -15, .92, foam('#0c9bd7', '#0a7fb0', skull))) + mk('tds', at(414, 498, 7, 1, foam('#333', '#191919', live))) + mk('440', at(544, 496, -6, 1, ball(flag440)));
 ---
 {avatar && <svg class="pr-svg" viewBox="0 0 960 680" preserveAspectRatio="xMidYMax slice" role="img" aria-label={`${name} at the press conference table`}>
   <rect width="960" height="680" fill="#fafaf9" />

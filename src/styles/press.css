@@ -3,9 +3,17 @@
 .pr [hidden]{display:none!important}
 .pr p{margin:0}
 .pr-d{font-family:var(--R);font-weight:400;letter-spacing:.04em;text-transform:uppercase}
-.pr-top{margin-bottom:20px}
-.pr-top h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);line-height:1;letter-spacing:.02em}
-.pr-top p{color:#6f6f6c;font-size:15px}
+.pr-top{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-bottom:20px}
+.pr-top h1{margin:0;font-size:clamp(26px,4.4vw,40px);line-height:1;letter-spacing:.02em}
+.pr-seg{position:relative;isolation:isolate;display:inline-flex;background:#e4e4e4;border-radius:999px;padding:4px}
+.pr-seg i{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:#333;z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
+.pr-seg button{border:0;background:none;border-radius:999px;padding:12px calc(18px - .04em) 12px 18px;font:inherit;font-size:13px;line-height:1;letter-spacing:.04em;text-transform:uppercase;color:#333;white-space:nowrap;transition:color .25s}
+.pr-seg .on{color:#fff}
+/* once he starts, it's only the stage and the question */
+.pr:is([data-step=ask],[data-step=yours],[data-step=live],[data-step=work],[data-step=took]) .pr-top{display:none}
+#prEnd{text-align:center}#prList{text-align:left}#prClear{margin-top:12px}
+/* the stage gives up height so the question and the mic fit on the screen under it */
+#prPlayer{width:min(100%,max(480px,(100svh - 520px)*1.5));margin:0 auto}
 .pr-stage{position:relative;scroll-margin-top:84px;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden;aspect-ratio:960/640;background:#fafaf9}
 .pr-svg{display:block;width:100%;height:100%}
 .pr-t{font-family:'Rotundo 440','Rotundo',sans-serif}
@@ -13,47 +21,88 @@
 .pr-rec b{font-weight:400;font-variant-numeric:tabular-nums}
 .pr-rec i{width:10px;height:10px;border-radius:50%;background:#ff697b;animation:pr-bl 1.2s ease-in-out infinite}
 @keyframes pr-bl{50%{opacity:.25}}
-.pr-bar{display:flex;align-items:center;gap:22px;margin:20px 0 28px;min-height:76px}
-.pr-mid{flex:1;min-width:0}
-.pr-mic{position:relative;flex:none;width:68px;height:68px;margin:4px;border:0;border-radius:50%;padding:0;background:#8aebc1;color:#333;display:grid;place-items:center;isolation:isolate}
-.pr-mic svg{width:32px;height:32px;grid-area:1/1}
-.pr-mic .b,.pr-mic.on .a{display:none}.pr-mic.on .b{display:block}
-.pr-mic.on{background:#333;color:#fff}
-.pr-ring{position:absolute;inset:0;border-radius:50%;z-index:-1;background:#d0f7e6}
+.pr-rec.low b{color:#ff697b}
+.pr-tag{position:absolute;left:16px;top:16px;display:grid;gap:4px;padding:11px 16px 10px;border-radius:14px;background:#333;color:#fff;font-size:13px;line-height:1.1;animation:pr-in .3s cubic-bezier(.3,1.3,.5,1)}
+.pr-tag b{font-size:16px;line-height:1}
+@keyframes pr-in{from{opacity:0;transform:translateX(-14px)}}
+.pr-mk.on{animation:pr-hop .5s ease-in-out infinite alternate}
+@keyframes pr-hop{from{transform:translateY(-4px)}to{transform:translateY(-15px)}}
+.pr-panel{padding:20px 0 0}
+.pr-panel h2{margin:0 0 8px;font-size:22px;line-height:1.1}
+#prIntro,#prOut{text-align:center;max-width:520px;margin:0 auto}
+.pr-acts{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px}
+.pr-line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:#6f6f6c}
+#prSteps{display:flex;gap:6px}
+#prSteps i{width:26px;height:6px;border-radius:3px;background:#e4e4e4;transition:background .25s}
+#prSteps .did{background:#8aebc1}#prSteps .at{background:#333}
+.pr-by{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-top:12px!important;font-size:14px;color:#6f6f6c}
+.pr-by b{font-size:17px;line-height:1.1;color:#333}
+.pr .pr-text{margin-top:6px;font-size:21px;line-height:1.35;min-height:2.7em}
+.pr-ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 20px;margin-top:14px}
+.pr-ctl .pr-seek,.pr-ctl>p{grid-column:1/-1}
+#prLeft{grid-column:1;justify-self:end}#prMic{grid-column:2}#prRight{grid-column:3;justify-self:start}
+#prLeft,#prMic,#prRight{grid-row:2}
+#prSay{text-align:center;font-size:15px;color:#6f6f6c;min-height:1.45em;grid-row:3}
+.pr-mic{position:relative;flex:none;width:72px;height:72px;margin:4px;border:0;border-radius:50%;padding:0;background:#8aebc1;color:#333;display:grid;place-items:center;isolation:isolate}
+.pr-mic svg{width:34px;height:34px;grid-area:1/1;display:none}
+.pr-mic[data-k=mic] [data-i=mic],.pr-mic[data-k=stop] [data-i=stop],.pr-mic[data-k=play] [data-i=play],.pr-mic[data-k=pause] [data-i=pause]{display:block}
+.pr-mic:not([data-k=mic]){background:#333;color:#fff}
+.pr-mic:disabled{opacity:.4}
+.pr-ring{position:absolute;inset:0;border-radius:50%;z-index:-2;background:#d0f7e6}
 .pr-mic::before{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;z-index:-1}
-.pr-mic .pr-ring{z-index:-2}
-.pr-btn{border:0;border-radius:999px;background:#333;color:#fff;height:44px;min-width:104px;padding:0 calc(20px - .04em) 0 20px;font-size:15px;line-height:1;display:inline-grid;place-items:center;text-decoration:none}
-@media (hover:hover){.pr-btn:hover,.pr-mic:not(.on):hover{background:#333;color:#8aebc1}.pr-btn:hover{background:#8aebc1;color:#333}}
-.pr-seek{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:14px;color:#6f6f6c;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr-mic.call .pr-ring{animation:pr-call 1.5s ease-out infinite}
+@keyframes pr-call{from{transform:scale(1);opacity:1}to{transform:scale(1.42);opacity:0}}
+.pr-btn{border:0;border-radius:999px;background:#333;color:#fff;height:46px;min-width:112px;padding:0 calc(22px - .04em) 0 22px;font-size:15px;line-height:1;display:inline-grid;place-items:center;text-decoration:none;white-space:nowrap}
+.pr-btn.mint{background:#8aebc1;color:#333}.pr-btn.gray{background:#e4e4e4;color:#333}
+#prGo,#prWatch{height:54px;min-width:210px;font-size:18px}
+.pr-lnk{border:0;background:none;padding:8px 10px;font:inherit;font-size:15px;color:#6f6f6c;text-decoration:underline;text-underline-offset:3px}
+@media (hover:hover){.pr-btn:hover,.pr-btn.gray:hover{background:#8aebc1;color:#333}.pr-btn.mint:hover,.pr-mic[data-k=mic]:not(:disabled):hover{background:#333;color:#8aebc1}.pr-mic:not([data-k=mic]):hover{color:#8aebc1}.pr-lnk:hover{color:#333}}
+#prList{list-style:none;margin:22px 0 0;padding:4px 20px;border:3px solid #e4e4e4;border-radius:22px}
+#prList li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;padding:13px 0;font-size:15px;line-height:1.35}
+#prList li+li{border-top:1px solid #e4e4e4}
+#prList li>span{width:28px;height:28px;border-radius:50%;background:#e4e4e4;display:grid;place-items:center;font-size:13px;line-height:1;letter-spacing:0;transition:background .2s}
+#prList .now>span{background:#8aebc1}
+#prList b{display:block;font-weight:600}
+.pr-hint{color:#6f6f6c;font-size:15px}
+.pr-rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:end;gap:12px;padding:12px 0}
+.pr-rep:first-child{padding-top:0}.pr-rep+.pr-rep{border-top:1px solid #e4e4e4}
+.pr-rep label,.pr-qrow label{display:grid;gap:5px;font-size:13px;color:#6f6f6c}
+.pr-rep input{box-sizing:border-box;width:100%;height:46px;border:3px solid #e4e4e4;border-radius:999px;padding:0 16px;font:inherit;font-size:16px;color:#333;background:#fff}
+.pr-rep .pr-btn{min-width:86px}
+.pr-qrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;padding:12px 0}
+.pr-qrow .pr-q{grid-column:1/-1}
+.pr-qrow:first-child{padding-top:0}.pr-qrow+.pr-qrow{border-top:1px solid #e4e4e4}
+.pr-seek{display:flex;align-items:center;gap:14px;font-size:14px;color:#6f6f6c;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pr-seek input{flex:1;min-width:0;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#333,#333) left/var(--at,0%) 6px no-repeat,linear-gradient(#e4e4e4,#e4e4e4) center/100% 6px no-repeat;border-radius:3px;cursor:pointer}
 .pr-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#8aebc1;border:3px solid #333}
 .pr-seek input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#8aebc1;border:3px solid #333}
 .pr-two{display:grid;gap:20px}
 .pr-card{border:3px solid #e4e4e4;border-radius:22px;padding:18px 22px 20px;min-width:0}
 .pr-card h2{margin:0 0 14px;padding-bottom:12px;border-bottom:2px solid #e4e4e4;font-size:17px;line-height:1}
-.pr-q{display:block;box-sizing:border-box;width:100%;border:0;border-radius:14px;padding:12px 14px;background:#f4f4f3;color:#333;font:inherit;font-size:21px;line-height:1.4;resize:none;field-sizing:content;min-height:84px}
-.pr-q:focus-visible,.pr-pick select:focus-visible{outline:3px solid #8aebc1;outline-offset:0}
-.pr-voice{display:flex;align-items:center;gap:12px;margin-top:14px}
+.pr-q{display:block;box-sizing:border-box;width:100%;border:0;border-radius:14px;padding:12px 14px;background:#f4f4f3;color:#333;font:inherit;font-size:17px;line-height:1.4;resize:none;field-sizing:content;min-height:72px}
+.pr-rep input:focus-visible,.pr-q:focus-visible,.pr-pick select:focus-visible{outline:3px solid #8aebc1;outline-offset:0}
 .pr-pick{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:15px;color:#6f6f6c}
-.pr-pick select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:44px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;font:inherit;font-size:16px;padding:0 38px 0 16px;text-overflow:ellipsis}
+.pr-pick select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:46px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;font:inherit;font-size:16px;padding:0 34px 0 16px;text-overflow:ellipsis}
 .pr-pick::after{content:'';position:absolute;right:18px;top:50%;width:14px;height:10px;margin-top:-5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M2.5 2.5h9L7 7.5z' fill='%23333' stroke='%23333' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
 .pr-btn:disabled,.pr-pick select:disabled{opacity:.45}
 .pr .pr-note{margin-top:12px;font-size:15px;color:#6f6f6c}
-.pr-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-.pr-tiles.three{grid-template-columns:repeat(3,1fr)}
-.pr-tiles button{border:3px solid transparent;border-radius:16px;background:#f0f0ee;padding:9px 4px 8px;display:grid;justify-items:center;gap:4px;font-size:12px;line-height:1.2;color:#333}
-.pr-tiles svg{width:72px;height:auto}
-.pr-tiles .on{border-color:#8aebc1;background:#e9fbf3}
 .pr-gate{border:3px solid #e4e4e4;border-radius:22px;padding:32px 20px;text-align:center;display:grid;gap:16px;justify-items:center}
 @media (max-width:700px){
-  .pr-stage{aspect-ratio:1/1.08;border-radius:20px}
+  .pr-top{margin-bottom:14px}
+  #prPlayer{width:100%}
+  .pr-stage{aspect-ratio:auto;height:clamp(236px,100svh - 404px,390px);border-radius:20px;scroll-margin-top:76px}
+  .pr-panel{padding-top:14px}
+  .pr .pr-text{font-size:18px;min-height:5.4em}
+  .pr-by{margin-top:8px!important}
+  .pr-ctl{gap:6px 14px;margin-top:8px}
+  .pr-btn{min-width:96px;padding:0 calc(16px - .04em) 0 16px}
+  .pr-rec{left:10px;top:10px;height:30px;padding:0 calc(12px - .04em) 0 12px;font-size:13px}
+  .pr-tag{left:8px;top:8px;padding:9px 11px;border-radius:12px;width:min-content}.pr-tag b{font-size:12px;line-height:1.15}.pr-tag span{display:none}
+  #prList{padding:2px 14px;border-radius:20px}#prList li{gap:10px}
   .pr-two{gap:16px}
-  .pr-tiles{grid-template-columns:repeat(3,1fr);gap:8px}
   .pr-card{border-radius:20px;padding:16px}
-  .pr-q{font-size:19px}
-  .pr-pick span{display:none}
-  .pr-rec{left:10px;top:10px;height:28px;padding:0 calc(11px - .04em) 0 11px;font-size:12px}
-  .pr-bar{gap:14px;margin:16px 0 22px}
-  .pr-btn{min-width:86px;padding:0 calc(14px - .04em) 0 14px}
+  .pr-rep{grid-template-columns:minmax(0,1fr) auto}.pr-rep label{grid-column:1/-1}
+  .pr-qrow{grid-template-columns:1fr 1fr;gap:10px}
+  .pr-qrow label:first-of-type{grid-column:1/-1}
 }
-@media (prefers-reduced-motion:reduce){.pr-rec i{animation:none}}
+@media (prefers-reduced-motion:reduce){.pr-rec i,.pr-tag,.pr-mk.on,.pr-mic.call .pr-ring{animation:none}.pr-seg i{transition:none}}

@@ -1,55 +1,57 @@
 ---
-// Press lab = the test page for the press conference idea (owner, Dec 2026): record your voice and watch your avatar say it.
+// The press conference test page (owner, Dec 2026): a member answers a few reporters' questions by voice and his avatar says it.
 // Hidden (not in the menu) and commish only until every member's face is ready (owner): anyone else, the tab title and
-// the link preview included, only gets "not open yet". Nothing is saved or sent: the clip lives in the page until you leave.
-// Scene = PressStage.astro, sound to mouths = src/lib/lipsync.js, recorder + player = src/lib/press-lab.js.
+// the link preview included, only gets "not open yet". Two sides: "What he sees" (the member's whole job, no options) and
+// "Setup" (the commish's). Nothing is posted yet. Script = src/lib/press-lab.js, scene = PressStage.astro.
 import Base from '../layouts/Base.astro';
 import PressStage from '../components/PressStage.astro';
-import { COMMISH } from '../data/league.js';
-import { SKIN, FIT, LIFT, REST, skin } from '../lib/press-mouths.js';
+import { COMMISH, PRESS } from '../data/league.js';
 import '../styles/press.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const art = import.meta.glob('../components/press-art/mouth-*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const SOUNDS = ['M, B, P', 'S, T, EE', 'EH, UH', 'AH', 'OO, W', 'F, V'];
-const tile = (n: number, s: string) => ({ n, s, svg: art[`../components/press-art/mouth-${n}.svg`].replace(/<svg[^>]*>/, (m) => `<svg viewBox="-2 -6 108 78" aria-hidden="true"><path d="${skin(...(FIT[n as 1] as [number, number]))}" fill="${SKIN}"/><g transform="translate(0 ${LIFT[n as 1] ?? 0})">`).replace('</svg>', '</g></svg>') });
-const tiles = SOUNDS.map((s, i) => tile(i + 1, s));
-const rests = Object.entries(REST).map(([s, n]) => tile(n, s[0].toUpperCase() + s.slice(1)));
+const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'], num = (n: number) => words[n] ?? String(n);
+const N = PRESS.sample.length;
 ---
 <Base title="Not open yet" noindex ticker={false}>
-  <div class="pr" id="pr">
+  <div class="pr" id="pr" data-him="Schilling" data-step="intro">
     <div class="pr-gate" id="prGate" hidden><p>This page isn’t open yet.</p><a class="pr-btn pr-d" href={base + '/login/'}>Log in</a></div>
     <div id="prMain" hidden>
-      <div class="pr-top"><h1 class="pr-d">Press conference</h1><p>Test page. The reporter asks, you answer. Your recording stays on this device and is gone when you leave.</p></div>
-      <div class="pr-stage">
-        <PressStage who={COMMISH} name="Schilling" />
-        <span class="pr-rec pr-d" id="prRec" hidden><i></i><b id="prRecT">0:00</b></span>
-        <span class="pr-rec pr-d" id="prAsk" hidden>Reporter</span>
-      </div>
-      <div class="pr-bar">
-        <button class="pr-mic" id="prMic" aria-label="Start recording"><span class="pr-ring" id="prRing"></span>
-          <svg class="a" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <svg class="b" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg></button>
-        <div class="pr-mid">
-          <p id="prSay" role="status">Tap the mic and answer the question.</p>
-          <div class="pr-seek" id="prSeek" hidden><input type="range" id="prPos" min="0" max="1000" value="0" aria-label="Place in the recording" /><span id="prTime"></span></div>
+      <div class="pr-top"><h1 class="pr-d">Press conference</h1>
+        <div class="pr-seg pr-d"><i></i><button class="on" data-side="him" aria-pressed="true">What he sees</button><button data-side="setup" aria-pressed="false">Setup</button></div></div>
+      <div id="prPlayer">
+        <div class="pr-stage">
+          <PressStage who={COMMISH} name="Schilling" />
+          <span class="pr-rec pr-d" id="prRec" hidden><i></i><b id="prRecT">0:45</b></span>
+          <span class="pr-tag" id="prTag" hidden><b class="pr-d"></b><span></span></span>
         </div>
-        <button class="pr-btn pr-d" id="prPlay" hidden>Play</button>
-      </div>
-      <div class="pr-two">
-        <section class="pr-card"><h2 class="pr-d">The question</h2>
-          <textarea class="pr-q" id="prQ" rows="3" maxlength="400" aria-label="The reporter's question">You left thirty-one points on your bench this week. Who do you blame for that?</textarea>
-          <div class="pr-voice">
-            <label class="pr-pick"><span>Voice</span><select id="prVoice" disabled><option value="">Loading…</option></select></label>
-            <button class="pr-btn pr-d" id="prHear" disabled>Ask me</button>
+        <div class="pr-panel">
+          <div id="prIntro"><h2 class="pr-d">You’re up at the podium</h2>
+            <p>{num(N)} questions from {num(new Set(PRESS.sample.map((q) => q.by)).size).toLowerCase()} reporters. Answer out loud, up to {PRESS.maxS} seconds each. You can redo any answer.</p>
+            <div class="pr-acts"><button class="pr-btn mint pr-d" id="prGo">Start</button><button class="pr-lnk" id="prFresh" hidden>Start over</button></div></div>
+          <div id="prAsk" hidden>
+            <div class="pr-line"><span id="prNo"></span><span id="prSteps" aria-hidden="true">{PRESS.sample.map(() => <i></i>)}</span></div>
+            <p class="pr-by"><b class="pr-d" id="prWho"></b><span id="prFrom"></span></p>
+            <p class="pr-text" id="prText" aria-live="polite"></p>
           </div>
-          <p class="pr-note" id="prVNote" role="status" hidden></p>
-        </section>
-        <section class="pr-card"><h2 class="pr-d">Before and after talking</h2><div class="pr-tiles three">
-          {rests.map((t) => <button data-rest={t.n} aria-pressed={String(t.n === REST.smile)} class:list={{ on: t.n === REST.smile }}><Fragment set:html={t.svg} /><span>{t.s}</span></button>)}
-        </div></section>
-        <section class="pr-card"><h2 class="pr-d">While talking</h2><div class="pr-tiles">
-          {tiles.map((t) => <button data-mouth={t.n} aria-label={`Mouth ${t.n}: ${t.s}`}><Fragment set:html={t.svg} /><span>{t.s}</span></button>)}
-        </div></section>
+          <div id="prOut" hidden><h2 class="pr-d">That’s a wrap</h2><p>In the real one, this goes straight on the site for the league. This is a test, so nothing was posted.</p>
+            <div class="pr-acts"><button class="pr-btn mint pr-d" id="prWatch">Watch it again</button><button class="pr-lnk" id="prAgain">Start over</button></div></div>
+          <div class="pr-ctl" id="prCtl" hidden>
+            <div class="pr-seek" id="prSeek" hidden><input type="range" id="prPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><span id="prTime"></span></div>
+            <button class="pr-btn gray pr-d" id="prLeft" hidden></button>
+            <button class="pr-mic" id="prMic" data-k="mic" aria-label="Record your answer"><span class="pr-ring" id="prRing"></span>
+              <svg data-i="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg data-i="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+              <svg data-i="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              <svg data-i="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+            <button class="pr-btn mint pr-d" id="prRight" hidden></button>
+            <p id="prSay" role="status"></p>
+          </div>
+          <div id="prEnd" hidden><ol id="prList"></ol><button class="pr-lnk" id="prClear">Start over</button></div>
+        </div>
+      </div>
+      <div class="pr-two" id="prSetup" hidden>
+        <p class="pr-hint">Only you see this side. Changes are saved on this device.</p>
+        <section class="pr-card"><h2 class="pr-d">The reporters</h2><div id="prReps"></div><p class="pr-note" id="prVNote" role="status" hidden></p></section>
+        <section class="pr-card"><h2 class="pr-d">The questions</h2><div id="prQs"></div><button class="pr-lnk" id="prReset">Put the sample questions back</button></section>
       </div>
     </div>
   </div>

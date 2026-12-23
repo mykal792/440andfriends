@@ -52,6 +52,37 @@ export const TEAM_COLORS = {
 export const TEAM_COLORS_LIGHT = { scarpitti: '#8CC4D8' };
 export const SPARE_COLORS = ['#F4862C', '#7E57C2', '#FB287E', '#D9A400'];
 
+// The press conference (test page /press-lab/): four made-up reporters, one per mic on the table (mic = data-mic in
+// PressStage.astro). Names and voices can be tried out on the page's Setup side; these are the starting ones.
+// voice = the kind picked for him until the commish picks one. maxS = seconds he gets per answer. sample = the test questions (the real ones will be written each week and approved
+// by the commish); by = the reporter's id;
+// intro = how he opens (intros below; mixed on purpose, not everybody says who he is); mood = the face our guy wears while he
+// hears it and pauses (good = smile, flat = straight, bad = frown). aloud = how the voice says an outlet's name. Numbers are spelled out so the voice reads them right.
+export const PRESS = {
+  maxS: 45,
+  reporters: [
+    { id: 'dottie', voice: 'female', name: 'Dottie Banks', from: 'The Dot Pot Daily', kind: 'The friendly one', mic: 'dots' },
+    { id: 'rex', voice: 'male', name: 'Rex Parlay', from: 'Touchdown Syndicate', kind: 'The gambler', mic: 'tds' },
+    { id: 'norm', voice: 'male', name: 'Norm Decimal', from: '440 Sports', aloud: 'Four-Forty Sports', kind: 'The stats nerd', mic: '440' },
+    { id: 'vince', voice: 'male', name: 'Vince Gripes', from: 'The Skull Report', kind: 'The jerk', mic: 'skull' },
+  ],
+  intros: {
+    full: { label: 'Full intro', say: 'Hey {him}, {me}, {from}.' },
+    short: { label: 'No hello', say: '{me}, {from}.' },
+    name: { label: 'Name only', say: '{him}, {me} here.' },
+    again: { label: 'Back again', say: '{him}, {first} again.' },
+    none: { label: 'No intro', say: '' },
+  },
+  moods: { good: 'Smile', flat: 'Straight face', bad: 'Frown' },
+  sample: [
+    { by: 'dottie', intro: 'full', mood: 'bad', text: 'You needed a win in week fifteen, and Coyne beat you by almost twenty. Walk us through what happened out there.' },
+    { by: 'norm', intro: 'short', mood: 'bad', text: 'You and Hayden both finished eight and seven. He got the last playoff spot because he outscored you by a hundred and fifty-two points on the year. Is that fair?' },
+    { by: 'vince', intro: 'none', mood: 'bad', text: 'Hayden also beat you by twenty-two the week before. So he basically knocked you out twice. Is he just better than you?' },
+    { by: 'rex', intro: 'name', mood: 'good', text: 'Now you get Anthony in the consolation bracket. Are you actually setting a lineup, or should I bet the house on Anthony?' },
+    { by: 'dottie', intro: 'again', mood: 'flat', text: 'Last one. The playoffs start this week without you. Who’s winning it all, and who are you rooting against?' },
+  ],
+};
+
 // The Podcast (/podcast/): episodes in Supabase (migration 031), audio in the league's Cloudflare R2
 // bucket. Hosts are a table (podcast_hosts), not code. on:false hides the page's content.
 // NEW = an episode you haven't started, from the last newDays days. audioUrl = the bucket's public

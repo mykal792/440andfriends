@@ -1189,15 +1189,20 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/pages/press-lab.astro` (hidden, commish only until every member's face is ready (owner: the guys must not see it; anyone else gets "not open yet", tab title + link preview too), nothing saved or sent) — Press conference test page (owner, Dec 2026: once a week a guy
   answers questions by voice and his avatar says it at a press table). `src/components/PressStage.astro` = the scene (logo + skull backdrop, table,
   four mics, avatar), `src/lib/press-stage.js` moves it (mouth swap, blink, nod with the voice), `src/lib/lipsync.js` = sound to one of six
-  mouths every 1/100 s (no words, no service), `src/lib/press-lab.js` = record + play. Art in `src/components/press-art/`: `<key>.svg` = the
+  mouths every 1/100 s (no words, no service), `src/lib/press-lab.js` = the page (press-player.js plays a clip through the avatar, press-recorder.js = the mic, press-sound.js = decode / loudness / join). Art in `src/components/press-art/`: `<key>.svg` = the
   owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..8.svg` = his mouths (1 closed,
-  2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the resting face before and after talking, `REST`, picked on the page) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
+  2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the quiet face, `REST`, from each question's mood) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
-  The reporter: the question's words + a voice go to the Edge Function `supabase/functions/press-voice` (owner pastes it, Verify JWT ON, secret
-  ELEVENLABS_API_KEY; commish only; model eleven_v4; lists the voices saved in his ElevenLabs account, no voice settings sent so his own apply) and
-  come back as an MP3. The page joins question + a breath + answer into ONE clip (`load()`), a "Reporter" tag shows while he asks; the same question
-  in the same voice is only bought once per visit. No key / not deployed = a note, recording still works.
-  Later: Claude's questions, weekly pick, saved archive (its own Press Conference page in the menu was suggested; owner to decide).
+  Two sides (owner, Dec 2026: "as simple as possible"). What he sees = no options at all: Start > a reporter asks (his mic hops, name tag) > mic, up to
+  PRESS.maxS (45 s) > plays back as his avatar > Redo or Next > watch it all back (Redo any one) > Submit. Setup = the commish's: each reporter's name + voice,
+  per question who asks, how they open and his face (localStorage `pr-setup`). Reporters open differently on purpose (owner: natural, not every one says who he is):
+  PRESS.intros, spoken only, not in the words on screen. His quiet face follows each question's `mood` (good / flat / bad), so whoever writes the questions sets it. Four made-up reporters, one per mic, + the sample questions = PRESS in league.js. Bought voices and his
+  answers are kept on the device (Cache Storage 'press-lab'), so a question is paid for once and a reload picks up where he left off. Submit posts nothing yet.
+  Voices: a question's words + voice go to the Edge Function `supabase/functions/press-voice` (owner pasted it, Verify JWT ON, secret ELEVENLABS_API_KEY; commish
+  only; model eleven_v4; lists the voices saved in his ElevenLabs account, no voice settings sent so his own apply) and come back as an MP3. No voice = he reads the question instead.
+  Agreed plan for the real one (owner, Dec 2026): Claude suggests who (top pick + two backups, a one-line reason each) and writes 4-5 questions from his matchup;
+  the commish picks and APPROVES THE QUESTIONS before anything goes to him; no review after: Submit posts it straight to the site, commish can take it down.
+  Who goes (owner gave a thumbs-up): nobody twice until everyone has gone once; due by Thursday kickoff, else "declined to speak to the media". Own menu page: owner to decide.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

@@ -1,174 +1,231 @@
-// The press lab (src/pages/press-lab.astro): a reporter asks (ElevenLabs, through the Edge Function press-voice), he
-// answers into the mic, and the two are joined into one clip. His answer is read once (lipsync.js) and the avatar mouths
-// along as the clip plays (press-stage.js). The question's words go to ElevenLabs; his recording never leaves the page.
+// The press conference test page (src/pages/press-lab.astro), commish only. Two sides:
+//   What he sees = the player's whole job: hear a question, answer it, redo it or go on, watch it back, submit.
+//   Setup        = the commish's: each reporter's name + voice; per question who asks, how he opens and our guy's face.
+// Nothing is sent but the questions' words (to ElevenLabs, through the Edge Function press-voice). Voices already bought and
+// answers already given are kept on this device (Cache Storage), so a reload picks up where he left off for free.
 import { stage } from './press-stage.js';
-import { lipSync, STEP } from './lipsync.js';
+import { lipSync } from './lipsync.js';
 import { REST } from './press-mouths.js';
-import { micOn, micOff } from './audio-mix.js';
+import { RATE, decode, level, peakOf } from './press-sound.js';
+import { player } from './press-player.js';
+import { recorder } from './press-recorder.js';
 import { currentMember, sb } from './supabase.js';
+import { PRESS } from '../data/league.js';
 
-const $ = (id) => document.getElementById(id), MAX = 180;
-const svg = document.querySelector('.pr-svg'), man = svg && stage(svg);
-const mic = $('prMic'), play = $('prPlay'), say = $('prSay'), pos = $('prPos');
-const tiles = [...document.querySelectorAll('[data-mouth]')];
+const $ = (id) => document.getElementById(id), root = $('pr');
+const svg = root.querySelector('.pr-svg'), man = svg && stage(svg);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const rests = [...document.querySelectorAll('[data-rest]')]; let rest = REST.smile; // the face he wears before and after talking
-const RATE = 44100, GAP = .55; // seconds between the question and the answer
-const aud = new Audio(); let track = null, url = '', raf = 0;
-let question = null, answer = null; // { x: samples, ... } each
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const show = (n, l) => { man.say(n, l); tiles.forEach((b) => b.classList.toggle('on', +b.dataset.mouth === n)); };
+// ---------- what the commish set up (this device) ----------
+const S = { who: {}, qs: PRESS.sample.map((q) => ({ ...q })) };
+try { const was = JSON.parse(localStorage.getItem('pr-setup') || 'null'); if (was) { Object.assign(S, was); if (S.qs?.length !== PRESS.sample.length) S.qs = PRESS.sample.map((q) => ({ ...q })); } } catch {}
+const keep = () => { try { localStorage.setItem('pr-setup', JSON.stringify(S)); } catch {} };
+const reporter = (id) => { const r = PRESS.reporters.find((p) => p.id === id) || PRESS.reporters[0]; return { ...r, voice: '', ...S.who[r.id] }; };
 
-(async () => {
-  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const me = local ? { is_commish: true } : await currentMember().catch(() => null);
-  $('prMain').hidden = !(me?.is_commish && man); $('prGate').hidden = !$('prMain').hidden;
-  if (man) show(rest, 0);
-  if (!$('prMain').hidden) { document.title = 'Press conference | 440 & Friends'; voices(); }
-  if (me) $('prGate').querySelector('a').hidden = true;
-})();
-
-// ---------- playing ----------
-function paint() {
-  const t = Math.min(aud.currentTime, track.dur);
-  pos.value = Math.round(1000 * t / track.dur); pos.style.setProperty('--at', `${100 * t / track.dur}%`);
-  $('prTime').textContent = `${clock(t)} / ${clock(track.dur)}`;
-}
-function loop() {
-  if (aud.paused || !track) return;
-  const f = Math.floor((aud.currentTime - track.at) / STEP), a = answer;
-  $('prAsk').hidden = !(question && aud.currentTime < question.dur);
-  if (track.talk && f >= a.from && f <= a.to) show(a.shapes[f], a.level[f]); else show(rest, 0);
-  paint(); raf = requestAnimationFrame(loop);
-}
-aud.onplay = () => { play.textContent = 'Pause'; cancelAnimationFrame(raf); loop(); };
-aud.onpause = aud.onended = () => { play.textContent = 'Play'; cancelAnimationFrame(raf); $('prAsk').hidden = true; if (track) { show(rest, 0); paint(); } };
-play.onclick = () => { if (aud.paused) { hush(); aud.play().catch(() => { say.textContent = 'Could not play that. Try recording again.'; }); } else aud.pause(); };
-pos.oninput = () => { if (track) { aud.currentTime = pos.value / 1000 * track.dur; paint(); } };
-rests.forEach((b) => b.onclick = () => {
-  rest = +b.dataset.rest; rests.forEach((r) => { r.classList.toggle('on', r === b); r.setAttribute('aria-pressed', r === b); });
-  if (aud.paused) show(rest, 0);
-});
-tiles.forEach((b) => b.onclick = () => { aud.pause(); show(+b.dataset.mouth, 0); });
-
-// a team song, the radio or the podcast steps aside
-const hush = () => { try { const s = window.S4Song.state(); if (s.playing) window.S4Song.toggle(s.who); } catch {} };
-
-// ---------- recording ----------
-let rec = null, stream = null, ctx = null, tick = 0, meter = 0, busy = false;
-const TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
-function letGo() {
-  clearInterval(tick); cancelAnimationFrame(meter); $('prRing').style.transform = '';
-  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; micOff(); }
-  ctx?.close?.().catch(() => {}); ctx = null;
-  mic.classList.remove('on'); mic.setAttribute('aria-label', 'Record again'); $('prRec').hidden = true;
-}
-mic.onclick = async () => {
-  if (busy) return;
-  if (rec?.state === 'recording') { rec.stop(); return; }
-  if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) { say.textContent = 'This browser can’t record. Try Safari or Chrome.'; return; }
-  busy = true; aud.pause(); hush(); micOn();
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-  catch (e) {
-    micOff(); busy = false;
-    say.textContent = e?.name === 'NotFoundError' ? 'No microphone found on this device.' : 'The microphone is blocked. Allow it for this site in your browser’s settings, then tap the mic again.'; return;
-  }
-  try {
-    const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t)), chunks = [];
-    rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    rec.onstop = () => { const kind = rec.mimeType || type || 'audio/webm'; letGo(); ready(new Blob(chunks, { type: kind })); };
-    rec.start(250);
-  } catch { letGo(); busy = false; say.textContent = 'Recording didn’t start. Try again.'; return; }
-  busy = false; play.hidden = $('prSeek').hidden = true; show(rest, 0);
-  const t0 = Date.now(); $('prRecT').textContent = '0:00'; $('prRec').hidden = false;
-  mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop recording'); say.textContent = 'You’re live. Tap to stop.';
-  tick = setInterval(() => { const s = (Date.now() - t0) / 1000; $('prRecT').textContent = clock(s); if (s >= MAX && rec.state === 'recording') rec.stop(); }, 200);
-  // the ring round the mic swells with his voice, so he can see it hears him
-  try {
-    ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
-    const b = new Uint8Array(an.fftSize); let l = 0;
-    const go = () => { an.getByteTimeDomainData(b); let m = 0; for (const v of b) m = Math.max(m, Math.abs(v - 128)); l += (Math.min(1, m / 50) - l) * .3; $('prRing').style.transform = `scale(${(1 + l * .32).toFixed(3)})`; meter = requestAnimationFrame(go); };
-    go();
-  } catch {}
+// what the voice says: how this reporter opens, then the question (only the question is written on the screen)
+const lines = (q) => {
+  const r = reporter(q.by), fill = { him: root.dataset.him, me: r.name, first: r.name.split(' ')[0], from: r.aloud || r.from };
+  return `${(PRESS.intros[q.intro]?.say || '').replace(/\{(\w+)\}/g, (_, k) => fill[k])} ${q.text}`.trim();
 };
-addEventListener('pagehide', () => { if (rec?.state === 'recording') { rec.onstop = null; rec.stop(); } letGo(); aud.pause(); });
+const voiced = (n) => speak(reporter(S.qs[n].by).voice, lines(S.qs[n]));
+const looks = (n) => ({ good: REST.smile, bad: REST.frown })[S.qs[n]?.mood] || REST.straight;
 
-const decode = async (bytes) => {
-  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  return (await new Off(1, 1, RATE).decodeAudioData(bytes)).getChannelData(0);
-};
-// brings a voice to a steady loudness, so the reporter and the phone's mic match
-function level(x) {
-  let peak = 0, sum = 0, n = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
-  for (const v of x) if (Math.abs(v) > peak * .1) { sum += v * v; n++; }
-  const g = Math.min(8, .95 / (peak || 1), .2 / (Math.sqrt(sum / (n || 1)) || 1)); return x.map((v) => v * g);
-}
-// the clip that plays: the question, a breath, his answer (whichever of them there is). A plain WAV, since browser
-// recordings often have no length and can't be scrubbed.
-function load() {
-  const at = question ? question.dur + (answer ? GAP : 0) : 0, from = Math.round(at * RATE);
-  const x = new Float32Array(from + (answer?.x.length || 0)); if (question) x.set(question.x.subarray(0, x.length)); if (answer) x.set(answer.x, from);
-  track = { at, dur: x.length / RATE, talk: !!answer };
-  if (url) URL.revokeObjectURL(url);
-  aud.src = url = URL.createObjectURL(wav(x, RATE)); play.hidden = $('prSeek').hidden = false; paint();
-}
-async function ready(blob) {
-  busy = true; say.textContent = 'Getting the mouth ready…';
-  try {
-    const x = await decode(await blob.arrayBuffer());
-    let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
-    if (x.length < .4 * RATE || peak < .004) { say.textContent = 'I didn’t hear anything. Tap the mic and try again.'; return; }
-    answer = { x: level(x), ...lipSync(x, RATE) };
-    // his first and last open mouths: outside them he wears the resting face
-    const open = (n) => n !== 1; answer.from = Math.max(0, answer.shapes.findIndex(open) - 12); answer.to = Math.min(answer.shapes.length - 1, answer.shapes.findLastIndex(open) + 15);
-    load(); say.textContent = 'Tap the mic to do it over.';
-    aud.play().catch(() => {});
-  } catch { say.textContent = 'That recording didn’t work. Tap the mic and try again.'; }
-  finally { busy = false; }
-}
+// ---------- kept on this device ----------
+const box = async () => { try { return await caches.open('press-lab'); } catch { return null; } };
+const at = (kind, ...k) => `/press-lab-kept/${kind}/${k.map(encodeURIComponent).join('/')}`;
+const got = async (key) => { try { return await (await (await box())?.match(key))?.arrayBuffer(); } catch { return null; } };
+const put = async (key, body) => { try { await (await box())?.put(key, new Response(body)); } catch {} };
+const drop = async (key) => { try { await (await box())?.delete(key); } catch {} };
 
-// ---------- the reporter ----------
-const q = $('prQ'), pick = $('prVoice'), hear = $('prHear'), note = (t) => { $('prVNote').textContent = t; $('prVNote').hidden = !t; };
+// ---------- the reporters' voices ----------
 async function ask(body) {
   const { data, error } = await sb.functions.invoke('press-voice', { body });
   if (!error) return data;
   const said = await error.context?.json?.().catch(() => null);
-  throw new Error(said?.error || 'The voice isn’t connected yet. You can still record an answer.');
+  throw new Error(said?.error || 'The reporters’ voices aren’t connected yet.');
 }
-async function voices() {
-  try {
-    const { voices: list } = await ask({ action: 'voices' });
-    if (!list?.length) throw new Error('No voices in your ElevenLabs account yet.');
-    pick.replaceChildren(...list.map((v) => new Option(v.about ? `${v.name} (${v.about})` : v.name, v.id)));
-    let was = null; try { was = localStorage.getItem('pr-voice'); } catch {}
-    if (list.some((v) => v.id === was)) pick.value = was;
-    pick.disabled = hear.disabled = false;
-  } catch (e) { pick.replaceChildren(new Option('No voice yet', '')); note(e.message); }
-}
-pick.onchange = () => { try { localStorage.setItem('pr-voice', pick.value); } catch {} };
-hear.onclick = async () => {
-  if (busy || rec?.state === 'recording') return;
-  const text = q.value.trim(), id = `${pick.value}|${text}`; if (!text) { note('Write a question first.'); return; }
-  aud.pause(); hush(); note('');
-  const box = document.querySelector('.pr-stage'); if (box.getBoundingClientRect().top < 60) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); // see him while the reporter talks
-  // the same question in the same voice is only bought once
-  if (question?.id !== id) {
-    // iPhone only lets a sound start from a tap, so the player is woken now, while the voice is on its way
-    track = null; aud.src = wake; aud.play().catch(() => {});
-    busy = true; hear.disabled = true; play.hidden = $('prSeek').hidden = true; say.textContent = 'The reporter is standing up…';
-    try { const x = await decode(await (await ask({ action: 'say', text, voice: pick.value })).arrayBuffer()); question = { id, x: level(x), dur: x.length / RATE }; }
-    catch (e) { note(e.message); if (question || answer) load(); say.textContent = 'Tap the mic and answer the question.'; return; }
-    finally { busy = false; hear.disabled = false; }
+const spoken = new Map(); // voice|text -> promise of samples, so a question is never asked for twice at once
+function speak(voice, text) {
+  const id = `${voice}|${text}`;
+  if (!spoken.has(id)) {
+    const go = (async () => {
+      if (!voice) throw new Error('No voice for this reporter yet.');
+      const key = at('voice', voice, text); let bytes = await got(key);
+      if (!bytes) { bytes = await (await ask({ action: 'say', text, voice })).arrayBuffer(); await put(key, bytes.slice(0)); }
+      return level(await decode(bytes));
+    })();
+    go.catch(() => spoken.delete(id)); spoken.set(id, go);
   }
-  answer = null; load(); say.textContent = 'Listen, then tap the mic and answer.';
-  aud.play().catch(() => { say.textContent = 'Tap Play to hear the question, then tap the mic.'; });
-};
-function wav(x, rate) {
-  const d = new DataView(new ArrayBuffer(44 + x.length * 2)), w = (at, s) => [...s].forEach((c, i) => d.setUint8(at + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); d.setUint32(4, 36 + x.length * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
-  d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, x.length * 2, true);
-  for (let i = 0; i < x.length; i++) d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
-  return new Blob([d], { type: 'audio/wav' });
+  return spoken.get(id);
 }
-const wake = URL.createObjectURL(wav(new Float32Array(2205), RATE)); // a blink of silence
+let list = [];
+const ready = { voices: Promise.resolve() };
+async function getVoices() {
+  list = (await ask({ action: 'voices' })).voices || [];
+  if (!list.length) throw new Error('No voices in your ElevenLabs account yet.');
+  // a reporter with no voice (or one he deleted) gets the first voice nobody else has
+  const has = (id) => list.some((v) => v.id === id), used = new Set(PRESS.reporters.map((r) => S.who[r.id]?.voice).filter(has));
+  PRESS.reporters.forEach((r, i) => {
+    if (has(S.who[r.id]?.voice)) return;
+    const free = list.filter((o) => !used.has(o.id)), v = free.find((o) => o.about?.split(', ')[0] === r.voice) || free[0] || list[i % list.length]; used.add(v.id);
+    S.who[r.id] = { ...S.who[r.id], voice: v.id };
+  });
+}
+
+// ---------- what he sees ----------
+let i = 0, step = 'intro', ans = [], asked = [], replays = false, note = '';
+const mic = $('prMic'), left = $('prLeft'), right = $('prRight'), say = $('prSay'), pos = $('prPos');
+const micFor = (id) => root.querySelectorAll('.pr-mk').forEach((g) => g.classList.toggle('on', g.dataset.mic === id));
+const tag = (r) => { $('prTag').hidden = !r; if (r) { $('prTag').firstElementChild.textContent = r.name; $('prTag').lastElementChild.textContent = r.from; } micFor(r?.mic); };
+
+const film = man && player(man, {
+  part: (p) => { tag(p?.kind === 'q' ? reporter(S.qs[p.i].by) : null); if (step === 'review') mark(p?.i ?? -1); },
+  tick: (t, dur) => { if (step !== 'review') return; pos.value = Math.round(1000 * t / dur); pos.style.setProperty('--at', `${100 * t / dur}%`); $('prTime').textContent = `${clock(t)} / ${clock(dur)}`; },
+  state: (on) => { if (step === 'took' || step === 'review') face(on ? 'pause' : 'play'); },
+  end: () => { if (step === 'ask') go('yours'); },
+});
+const face = (k) => { mic.dataset.k = k; mic.setAttribute('aria-label', { mic: 'Record your answer', stop: 'Stop recording', play: 'Play', pause: 'Pause' }[k]); };
+const mark = (n) => root.querySelectorAll('#prList li').forEach((li, k) => li.classList.toggle('now', k === n));
+const pill = (b, words, fn) => { b.hidden = !words; b.textContent = words || ''; b.onclick = fn || null; };
+const start = () => film.play().catch(() => { if (step === 'ask') { asked[i] = null; go('yours'); say.textContent = 'Tap “Hear it” for the question, then the mic.'; } });
+
+// every screen he can be on, in one place
+function go(to) {
+  step = to; const n = S.qs.length, last = i === n - 1, r = reporter(S.qs[i]?.by);
+  root.dataset.step = to; if (!$('prSetup').hidden || to === 'intro' || to === 'sent') film.rest(REST.straight); else if (to !== 'review') film.rest(looks(i));
+  $('prIntro').hidden = to !== 'intro'; $('prAsk').hidden = !['ask', 'yours', 'live', 'work', 'took'].includes(to); $('prEnd').hidden = to !== 'review'; $('prOut').hidden = to !== 'sent';
+  $('prCtl').hidden = to === 'intro' || to === 'sent'; $('prSeek').hidden = to !== 'review'; $('prRec').hidden = to !== 'live';
+  root.querySelectorAll('#prSteps i').forEach((d, k) => { d.className = ans[k] ? 'did' : ''; d.classList.toggle('at', k === i); });
+  if (!$('prAsk').hidden) { $('prNo').textContent = `Question ${i + 1} of ${n}`; $('prWho').textContent = r.name; $('prFrom').textContent = r.from; $('prText').textContent = S.qs[i].text; }
+  mic.disabled = to === 'work' || to === 'ask' && !asked[i]; mic.classList.toggle('call', to === 'yours');
+  if (to === 'ask') { face('mic'); pill(left); pill(right); say.textContent = asked[i] ? 'Listen…' : `${r.name} is standing up…`; }
+  if (to === 'yours') { face('mic'); pill(left, asked[i] ? 'Hear it' : '', hear); pill(right); say.textContent = note || 'Your turn. Tap the mic and answer.'; note = ''; }
+  if (to === 'live') { face('stop'); pill(left); pill(right); say.textContent = 'You’re live. Tap when you’re done.'; }
+  if (to === 'work') { face('play'); pill(left); pill(right); say.textContent = 'One second…'; }
+  if (to === 'took') { face('play'); pill(left, 'Redo', () => { film.stop(); go('yours'); }); pill(right, replays || last ? 'Finish' : 'Next', next); say.textContent = 'That’s how it’ll look. Happy with it?'; }
+  if (to === 'review') { face('play'); pill(left); pill(right, 'Submit', () => { film.stop(); go('sent'); }); say.textContent = 'Watch it back, then submit.'; }
+}
+const see = () => { if (scrollY > 0) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+// a team song, the radio or the podcast steps aside
+const hush = () => { try { const s = window.S4Song.state(); if (s.playing) window.S4Song.toggle(s.who); } catch {} };
+
+async function question() {
+  const n = i; film.wake(); asked[n] = null; go('ask');
+  try { await ready.voices; const x = await voiced(n); if (step !== 'ask' || i !== n) return; asked[n] = x; }
+  catch (e) { if (step === 'ask' && i === n) { note = `${e.message} Read it, then tap the mic.`; go('yours'); } return; }
+  go('ask'); film.show([{ kind: 'q', i: n, x: asked[n] }]); start();
+  // the next reporter clears his throat while this one talks
+  if (S.qs[n + 1]) voiced(n + 1).catch(() => {});
+}
+function hear() { hush(); go('ask'); film.show([{ kind: 'q', i, x: asked[i] }]); start(); }
+function next() {
+  film.stop();
+  const k = S.qs.findIndex((_, n) => !ans[n]);
+  if (k < 0) { review(); return; }
+  i = k; question(); see();
+}
+async function review() {
+  replays = true; go('review'); film.pause();
+  const parts = [];
+  for (let n = 0; n < S.qs.length; n++) {
+    const x = asked[n] || await voiced(n).catch(() => null);
+    if (x) { asked[n] = x; parts.push({ kind: 'q', i: n, x, rest: looks(n) }); } parts.push({ kind: 'a', i: n, rest: looks(n), ...ans[n] });
+  }
+  if (step !== 'review') return;
+  $('prList').innerHTML = S.qs.map((q, n) => `<li><span class="pr-d">${n + 1}</span><p><b>${esc(reporter(q.by).name)}</b>${esc(q.text)}</p><button class="pr-lnk" data-redo="${n}">Redo</button></li>`).join('');
+  film.show(parts, .7); see();
+}
+$('prList').onclick = (e) => { const b = e.target.closest('[data-redo]'); if (!b) return; film.stop(); i = +b.dataset.redo; question(); see(); };
+async function again() {
+  film.stop(); await Promise.all(S.qs.map((q, n) => drop(at('take', n, q.text))));
+  ans = []; asked = []; i = 0; replays = false; intro();
+}
+$('prAgain').onclick = $('prClear').onclick = again; $('prWatch').onclick = review;
+pos.oninput = () => film.seek(pos.value / 1000);
+
+const rec = recorder(PRESS.maxS, {
+  tick: (s) => { const l = Math.ceil(PRESS.maxS - s); $('prRecT').textContent = clock(l); $('prRec').classList.toggle('low', l <= 10); },
+  loud: (l) => { $('prRing').style.transform = l ? `scale(${(1 + l * .32).toFixed(3)})` : ''; },
+  fail: (words) => { note = words; go('yours'); },
+  done: async (blob) => {
+    const n = i; go('work');
+    try { ans[n] = await take(await blob.arrayBuffer()); put(at('take', n, S.qs[n].text), blob); }
+    catch (e) { note = e.quiet ? 'I didn’t hear anything. Tap the mic and try again.' : 'That recording didn’t work. Tap the mic and try again.'; go('yours'); return; }
+    go('took'); film.show([{ kind: 'a', i: n, ...ans[n] }]); film.play().catch(() => {});
+  },
+});
+// a recording -> samples + mouths
+async function take(bytes) {
+  const x = await decode(bytes);
+  if (x.length < .4 * RATE || peakOf(x) < .004) throw Object.assign(new Error('quiet'), { quiet: true });
+  const a = { x: level(x), ...lipSync(x, RATE) }, open = (m) => m !== 1;
+  // his first and last open mouths: outside them he wears the resting face
+  a.from = Math.max(0, a.shapes.findIndex(open) - 12); a.to = Math.min(a.shapes.length - 1, a.shapes.findLastIndex(open) + 15);
+  return a;
+}
+mic.onclick = async () => {
+  if (rec.live) { rec.stop(); return; }
+  if (step === 'took' || step === 'review') { if (film.paused) { hush(); film.play().catch(() => {}); } else film.pause(); return; }
+  if (step !== 'yours' && step !== 'ask') return;
+  film.stop(); hush(); mic.disabled = true;
+  if (await rec.start()) go('live'); else mic.disabled = false;
+};
+function intro() {
+  const n = S.qs.findIndex((_, k) => !ans[k]), some = ans.some(Boolean);
+  $('prGo').textContent = !some ? 'Start' : n < 0 ? 'Watch it back' : `Pick up at question ${n + 1}`; $('prFresh').hidden = !some;
+  i = Math.max(0, n); go('intro');
+}
+$('prGo').onclick = () => { hush(); next(); }; $('prFresh').onclick = again;
+
+// ---------- setup ----------
+const seg = root.querySelector('.pr-seg'), slide = () => { const b = seg.querySelector('.on'), t = seg.firstElementChild; t.style.left = b.offsetLeft + 'px'; t.style.width = b.offsetWidth + 'px'; };
+seg.onclick = (e) => {
+  const b = e.target.closest('[data-side]'); if (!b || b.classList.contains('on')) return;
+  if (rec.live) { rec.stop(); return; }
+  seg.querySelectorAll('[data-side]').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }); slide();
+  const set = b.dataset.side === 'setup'; film.stop(); $('prSetup').hidden = !set; $('prPlayer').hidden = set;
+  if (!set) restore();
+};
+new ResizeObserver(slide).observe(seg);
+function drawSetup() {
+  $('prReps').innerHTML = PRESS.reporters.map((p) => { const r = reporter(p.id); return `<div class="pr-rep" data-id="${p.id}">
+    <label><span>${esc(p.kind)}</span><input data-f="name" value="${esc(r.name)}" maxlength="30" aria-label="${esc(p.kind)}: name" /></label>
+    <span class="pr-pick"><select data-f="voice" aria-label="${esc(r.name)}: voice"${list.length ? '' : ' disabled'}>${list.length ? list.map((v) => `<option value="${esc(v.id)}"${v.id === r.voice ? ' selected' : ''}>${esc(v.about ? `${v.name} (${v.about})` : v.name)}</option>`).join('') : '<option>No voice yet</option>'}</select></span>
+    <button class="pr-btn pr-d" data-hear${list.length ? '' : ' disabled'}>Hear</button></div>`; }).join('');
+  const pick = (f, label, now, opts) => `<label><span>${label}</span><span class="pr-pick"><select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></label>`;
+  $('prQs').innerHTML = S.qs.map((q, n) => `<div class="pr-qrow" data-n="${n}"><textarea class="pr-q" rows="2" maxlength="320" aria-label="Question ${n + 1}">${esc(q.text)}</textarea>
+    ${pick('by', 'Who asks', q.by, PRESS.reporters.map((p) => [p.id, reporter(p.id).name]))}${pick('intro', 'How they open', q.intro, Object.entries(PRESS.intros).map(([k, v]) => [k, v.label]))}${pick('mood', 'His face', q.mood, Object.entries(PRESS.moods))}</div>`).join('');
+}
+const err = (t) => { $('prVNote').textContent = t; $('prVNote').hidden = !t; };
+$('prReps').onchange = (e) => {
+  const id = e.target.closest('.pr-rep')?.dataset.id, f = e.target.dataset.f; if (!f) return;
+  const v = e.target.value.trim(); S.who[id] = { ...S.who[id], [f]: v || PRESS.reporters.find((p) => p.id === id)[f] }; keep(); asked = []; if (f === 'name') drawSetup();
+};
+$('prReps').onclick = async (e) => {
+  const b = e.target.closest('[data-hear]'); if (!b) return;
+  const id = b.closest('.pr-rep').dataset.id, r = reporter(id), n = S.qs.findIndex((q) => q.by === id);
+  if (n < 0) { err(`${r.name} has no question to read.`); return; }
+  hush(); err(''); film.wake(); b.disabled = true; b.textContent = '…';
+  try { film.show([{ kind: 'q', i: n, x: await voiced(n) }]); await film.play(); } catch (x) { err(x.message); }
+  b.disabled = false; b.textContent = 'Hear';
+};
+$('prQs').onchange = (e) => { const q = S.qs[+e.target.closest('.pr-qrow').dataset.n], f = e.target.dataset.f; if (f) q[f] = e.target.value; else { const t = e.target.value.replace(/\s+/g, ' ').trim(); if (t) q.text = t; else e.target.value = q.text; } keep(); asked = []; };
+$('prReset').onclick = () => { S.qs = PRESS.sample.map((q) => ({ ...q })); keep(); asked = []; drawSetup(); };
+// the answers he already gave to these questions
+async function restore() {
+  ans = []; replays = false; intro();
+  $('prGo').disabled = true;
+  await Promise.all(S.qs.map(async (q, n) => { const b = await got(at('take', n, q.text)); if (b) try { ans[n] = await take(b); } catch {} }));
+  $('prGo').disabled = false; intro();
+}
+
+(async () => {
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const me = local ? { is_commish: true } : await currentMember().catch(() => null), ok = !!(me?.is_commish && man);
+  $('prMain').hidden = !ok; $('prGate').hidden = ok; if (me) $('prGate').querySelector('a').hidden = true;
+  if (!ok) return;
+  document.title = 'Press conference | 440 & Friends';
+  slide(); drawSetup(); restore();
+  ready.voices = getVoices(); ready.voices.then(drawSetup, (e) => err(e.message));
+})();
