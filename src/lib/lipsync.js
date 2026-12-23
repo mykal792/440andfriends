@@ -6,7 +6,7 @@
 // main voice resonances sit (jaw open = the first one high; EE = the second high, OO = the second low). All of it is
 // measured against the speaker's own recording, so a deep voice or a quiet mic gets the same treatment.
 export const STEP = 0.01;                 // seconds per frame
-const HOLD = 8;                           // a mouth stays up at least this many frames (cartoon timing, no flicker)
+const HOLD = 12;                          // a mouth stays up at least this many frames (owner: calmer, it moved too fast)
 const LEAD = 0.04;                        // mouths lead the sound a touch, like a real one
 
 // power spectrum of one windowed frame (radix-2 FFT, tables shared)
@@ -76,10 +76,19 @@ export function lipSync(x, rate) {
     for (let v = 1; v < 7; v++) if (n6[v] > n6[best]) best = v;
     smooth[f] = best;
   }
-  const shapes = new Uint8Array(N); let cur = 1, since = HOLD; const lead = Math.round(LEAD / STEP);
+  // the next mouth = the one that fills most of the time it will be up; neighbours (2-3, 3-4) only swap when it's clear
+  const shapes = new Uint8Array(N), near = (a, b) => a > 1 && b > 1 && a < 5 && b < 5 && Math.abs(a - b) === 1;
+  let cur = 1, since = HOLD; const lead = Math.round(LEAD / STEP);
   for (let f = 0; f < N; f++) {
-    const want = smooth[Math.min(N - 1, f + lead)];
-    if (want !== cur && since >= (want === 1 && shut[Math.min(N - 1, f + lead)] ? 4 : HOLD)) { cur = want; since = 0; }
+    const at = Math.min(N - 1, f + lead), lips = shut[at] && E[at] > quiet && cur !== 1;
+    if (since >= (lips ? 8 : HOLD)) {
+      n6.fill(0); for (let k = 0; k < HOLD; k++) n6[smooth[Math.min(N - 1, at + k)]]++;
+      let want = cur; for (let v = 1; v < 7; v++) if (n6[v] > n6[want]) want = v;
+      // mid-sentence the mouth stays open through tiny gaps (T, K): only a real pause or a hummed M / B shuts it
+      if (want === 1 && n6[1] < HOLD * .7) { want = cur; for (let v = 2; v < 7; v++) if (n6[v] > (want === cur ? 2 : n6[want])) want = v; }
+      if (lips) want = 1;
+      if (want !== cur && !(near(want, cur) && n6[want] < HOLD * .75)) { cur = want; since = 0; }
+    }
     shapes[f] = cur; since++;
   }
   const level = new Float32Array(N); let l = 0;

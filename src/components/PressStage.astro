@@ -4,14 +4,14 @@
 // .pr-body and .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth); no file = nothing is drawn.
 import logoSvg from './logo.svg?raw';
 import skullSvg from './footer-skull.svg?raw';
-import { FIT, SKIN, SPOT, skin } from '../lib/press-mouths.js';
+import { FIT, LIFT, SKIN, SPOT, skin } from '../lib/press-mouths.js';
 interface Props { who: string; name: string }
 const { who, name } = Astro.props;
 const art = import.meta.glob('./press-art/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const inner = (s: string) => s.replace(/<\?xml[^>]*>/, '').replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 const box = (s: string) => s.match(/viewBox="([^"]*)"/)![1];
 const logo = logoSvg.replace(/ id="lg-[a-z]"/g, '');
-const mouths = [1, 2, 3, 4, 5, 6].map((n) => `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}>${inner(art[`./press-art/mouth-${n}.svg`])}</g>`).join('');
+const mouths = [1, 2, 3, 4, 5, 6].map((n) => `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}${LIFT[n as 1] ? ` transform="translate(0 ${LIFT[n as 1]})"` : ''}>${inner(art[`./press-art/mouth-${n}.svg`])}</g>`).join('');
 const man = art[`./press-art/${who}.svg`];
 const avatar = man && inner(man).replace('<g class="pr-mouth"></g>',
   `<g class="pr-mouth" transform="translate(${SPOT})"><path class="pr-skin" d="${skin(...(FIT[1] as [number, number]))}" fill="${SKIN}"/>${mouths}</g>`);
