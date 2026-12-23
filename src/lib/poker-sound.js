@@ -1,16 +1,15 @@
 // Table sounds for /poker/, made on the spot with Web Audio (no sound files): card snaps for the deal and
 // the board, chip clicks for bets, two knocks for a check, a swoosh for a fold, a soft chime when it's
 // your turn and a chip shower for a win. Off/on is kept per device (localStorage 'pk-sound', on by default).
+import { effectSound } from './audio-mix.js';
 let ctx = null, master = null, noiseBuf = null;
 export let on = (() => { try { return localStorage.getItem('pk-sound') !== '0'; } catch (e) { return true; } })();
 export function setOn(v) { on = v; try { localStorage.setItem('pk-sound', v ? '1' : '0'); } catch (e) {} if (v) wake(); }
 
 function wake(gesture) {
+  if (on) effectSound();   // over his music or audiobook, never instead of it (audio-mix.js)
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    // iPhone: 'playback' lets the table be heard with the ring/silent switch on, like a video (iOS 17+)
-    // (not while voice chat holds the mic: 'play-and-record' must stay or Safari cuts the mic)
-    try { const A = navigator.audioSession; if (A && A.type !== 'play-and-record') A.type = 'playback'; } catch (e) {}
     ctx = new AC();
     // owner, Dec 2026: couldn't hear anything on his phone. Louder, through a limiter so stacked sounds don't crackle
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12;
@@ -44,7 +43,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pageshow', (e) => { if (e.persisted && ctx) stale = true; });
 
-const ready = () => { if (on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); return on && ctx && ctx.state === 'running'; };
+const ready = () => { if (on && ctx) effectSound(); if (on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); return on && ctx && ctx.state === 'running'; };
 function noise(t, dur, f, q, vol, type = 'bandpass', sweepTo) {
   const src = ctx.createBufferSource(); src.buffer = noiseBuf;
   const bp = ctx.createBiquadFilter(); bp.type = type; bp.frequency.setValueAtTime(f, t); bp.Q.value = q;

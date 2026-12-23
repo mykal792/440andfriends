@@ -10,6 +10,7 @@ import { RX, RX_KEYS } from './updates/reactions.js';
 import { pFace, pName } from './profile-link.js';
 import { mentionsOn, atText } from './mentions.js';
 import { track } from './track.js';
+import { micOn, micOff } from './audio-mix.js';
 const OPEN = !!PODCAST.audioUrl;   // anyone can listen (public bucket); else members only
 
 const root = document.getElementById('pc');
@@ -645,15 +646,16 @@ function callSheet() {
   const stopRec = (drop) => {
     clearInterval(tick); cancelAnimationFrame(raf);
     if (rec && rec.state !== 'inactive') { if (drop) rec.ondataavailable = rec.onstop = null; rec.stop(); }
-    stream?.getTracks().forEach((t) => t.stop()); ctx?.close?.().catch(() => {}); stream = null; ctx = null;
+    stream?.getTracks().forEach((t) => t.stop()); if (stream) micOff(); ctx?.close?.().catch(() => {}); stream = null; ctx = null;
   };
   sheet.stopRec = stopRec;
   btn.onclick = async () => {
     err.textContent = '';
     if (rec && rec.state === 'recording') { stopRec(false); return; }
     if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) { err.textContent = 'This browser can’t record. Try Safari or Chrome.'; return; }
+    micOn();
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch { err.textContent = 'Allow the microphone to record a question.'; return; }
+    catch { micOff(); err.textContent = 'Allow the microphone to record a question.'; return; }
     const type = pickType();
     rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); chunks = []; blob = null;
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);

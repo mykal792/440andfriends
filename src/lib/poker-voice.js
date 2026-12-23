@@ -12,6 +12,8 @@
 // also checks the call: a dead mic or a failed link starts it again. If the browser won't give the mic back without a tap,
 // the state says `lost` and the pages show "Rejoin voice".
 
+import { micOn, micOff } from './audio-mix.js';
+
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 
 export function createVoice({ sb, me, tid, onChange }) {
@@ -133,14 +135,13 @@ export function createVoice({ sb, me, tid, onChange }) {
   async function join() {
     if (on) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error('This browser can\'t do voice chat.');
-    // iPhone: the table sounds set the audio session to 'playback' (heard with the silent switch on), and in
-    // 'playback' Safari refuses the mic even when it's allowed (owner: "blocked" with every setting on Allow).
-    const AS = navigator.audioSession;
-    try { if (AS && AS.type !== 'play-and-record') AS.type = 'play-and-record'; } catch (e) {}
+    // iPhone: the table sounds set the audio session (audio-mix.js), and in anything but
+    // 'play-and-record' Safari refuses the mic even when it's allowed (owner: "blocked" with every setting on Allow).
+    micOn();
     // ask for the mic first, inside the tap (iPhone needs that)
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       .catch((e) => {
-        try { if (AS) AS.type = 'playback'; } catch (x) {}
+        micOff();
         const name = e?.name || '';
         if (name === 'NotFoundError') throw new Error('No microphone found on this device.');
         if (name !== 'NotAllowedError' && name !== 'SecurityError') throw new Error(`The microphone wouldn't start (${name || 'unknown'}). Close other apps using it and try again.`);
@@ -155,7 +156,7 @@ export function createVoice({ sb, me, tid, onChange }) {
     } catch (e) { ice = STUN; }
     on = true; muted = false;
     try { await slow(ch.track({ muted: false, at: Date.now() }), 8000); }      // presence sync then starts the links
-    catch (e) { on = false; mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Couldn\'t reach voice chat. Check your connection and try again.'); }
+    catch (e) { on = false; mic.getTracks().forEach((t) => t.stop()); mic = null; micOff(); throw new Error('Couldn\'t reach voice chat. Check your connection and try again.'); }
     sync();
     lost = false; keepWant(); clearInterval(beat); beat = setInterval(keepWant, 20000);
     watch(); change();
@@ -170,7 +171,7 @@ export function createVoice({ sb, me, tid, onChange }) {
     clearInterval(loop);
     try { await ch?.untrack(); } catch (e) {}
     try { ctx?.close(); } catch (e) {}
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // table sounds back to playing with the silent switch on
+    micOff();
     ctx = null; meAn = null;
     change();
   }

@@ -41,6 +41,7 @@
 //   state().pod                {id, title, num, season, rate} while an episode is loaded (who = 'pod')
 // A signed-in listener's place is saved to podcast_listens every 15 s, on pause and at the end, here
 // (not on the podcast page), so it is kept while they browse other pages.
+import './audio-mix.js';   // a song takes over from other apps' sound; sound effects don't
 import { DATA_URL } from '../data/pages.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 

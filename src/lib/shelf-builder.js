@@ -35,6 +35,7 @@
 //            an 'sk-empty' event so the drawer shows the old picture shelf. Lights still flip there, nothing is saved.
 // Undo / Back to the original. Lights on/off.
 import { sb, currentMember } from './supabase.js';
+import { effectSound } from './audio-mix.js';
 import { panNav } from './shelf-pan.js';
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
@@ -526,7 +527,7 @@ function placeWin(it) {
 // a short rising chime (Web Audio, no file)
 function fanfare() {
   try {
-    if (!AC) acWake(); if (!AC) return; if (AC.state !== 'running') AC.resume().catch(() => {});
+    if (!AC) acWake(); if (!AC) return; effectSound(); if (AC.state !== 'running') AC.resume().catch(() => {});
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       const t0 = AC.currentTime + 0.12 + i * 0.09, o = AC.createOscillator(), g = AC.createGain();
       o.type = 'triangle'; o.frequency.value = f;
@@ -539,7 +540,7 @@ function fanfare() {
 // a sad trombone for the Plate: four notes sliding down, the last one long and wobbly (Web Audio, no file)
 function wahwah() {
   try {
-    if (!AC) acWake(); if (!AC) return; if (AC.state !== 'running') AC.resume().catch(() => {});
+    if (!AC) acWake(); if (!AC) return; effectSound(); if (AC.state !== 'running') AC.resume().catch(() => {});
     const out = AC.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = 1300; out.connect(AC.destination);
     [[293.66, 277.18], [277.18, 261.63], [261.63, 246.94], [246.94, 233.08]].forEach(([f0, f1], i) => {
       const last = i === 3, t0 = AC.currentTime + 0.3 + i * 0.52, d = last ? 1.5 : 0.44;
@@ -617,6 +618,7 @@ function flicker() {
 function buzz() {
   try {
     if (!AC || AC.state !== 'running') return;
+    effectSound();
     [0, 0.11, 0.3].forEach((t) => { const t0 = AC.currentTime + t, o = AC.createOscillator(), g = AC.createGain();
       o.type = 'square'; o.frequency.setValueAtTime(120, t0); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.02, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
       o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.06); });
@@ -626,13 +628,14 @@ function buzz() {
 // a soft pop when something lands (or a light clicks); made on the fly, quiet, no file to load
 // Sound on iPad (owner, Dec 2026: worked on his phone, not his iPad): iOS only opens the speaker for a context that was
 // woken inside a tap, and a drag's pointerup doesn't always count. So the context is made and woken on EVERY tap until it
-// runs (with a silent blip, like poker-sound.js), the audio session is set to 'playback' (heard with the ring switch / mute
-// on, iOS 17+), and after the tab was away the next tap builds a fresh one (iOS can hand back a dead 'running' context).
+// runs (with a silent blip, like poker-sound.js), effectSound() lets it play over other apps' music (audio-mix.js; quiet when
+// the phone is on silent), and after the tab was away the next tap builds a fresh one (iOS can hand back a dead 'running' context).
 let AC, acStale = false, acHid = 0;
 function acWake(tap) {
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   if (acStale) { acStale = false; try { AC?.close(); } catch {} AC = null; }
-  if (!AC) { try { const A = navigator.audioSession; if (A && A.type !== 'play-and-record') A.type = 'playback'; } catch {} AC = new C(); }
+  effectSound();
+  if (!AC) AC = new C();
   if (AC.state !== 'running') AC.resume().catch(() => {});
   if (tap) try { const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0); } catch {}
 }
@@ -643,7 +646,7 @@ if (typeof window !== 'undefined') {
 }
 function pop2(kind = 2) {
   try {
-    if (!AC) acWake(); if (!AC) return;
+    if (!AC) acWake(); if (!AC) return; effectSound();
     if (AC.state !== 'running') AC.resume().catch(() => {});
     const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
     const f = kind === 2 ? [520, 170] : kind === 1 ? [1500, 1100] : [1100, 800];   // 2 = landed, 1/0 = light on/off click
@@ -834,8 +837,8 @@ function frFlicker(sd) {
 }
 function frLightTap(sd, i) { const st = FS[sd]; st.lit[i] = st.lit[i] ? 0 : 1; frPaint(sd); pop2(st.lit[i] ? 1 : 0); }
 // door sounds (Web Audio, quiet): a soft seal pop opening, a dull thump shutting
-function doorPop() { try { if (!AC) acWake(); if (!AC) return; const t0 = AC.currentTime, n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * 0.08, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); n.buffer = b; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const g = AC.createGain(); g.gain.value = 0.25; n.connect(f); f.connect(g); g.connect(AC.destination); n.start(t0); } catch {} }
-function doorThud() { try { if (!AC) acWake(); if (!AC) return; const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.12); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.18); } catch {} }
+function doorPop() { try { if (!AC) acWake(); if (!AC) return; effectSound(); const t0 = AC.currentTime, n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * 0.08, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); n.buffer = b; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const g = AC.createGain(); g.gain.value = 0.25; n.connect(f); f.connect(g); g.connect(AC.destination); n.start(t0); } catch {} }
+function doorThud() { try { if (!AC) acWake(); if (!AC) return; effectSound(); const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.12); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.18); } catch {} }
 // fridge shelf moves: a shelf can only go where it fits between its neighbours
 function frShelfTo(sd, i, y) { const r = roomOf(); const sh = frSh(sd).slice(); const [lo, hi] = frRange(sd, i); sh[i] = +clamp(y, lo, hi).toFixed(2); r.fridge[sd].sh = sh; }
 function frAddShelf(sd) {

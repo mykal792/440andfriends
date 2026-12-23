@@ -270,6 +270,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (owner: Rotundo on every button + pill); titled with the BIG DOTS lettering (big-dots-title.svg), then
   a small Madefor "<year> RACE / Season points as of <date>" block beside it; an (i) after it says what the race is (`.bdr-how`). /medals/ forwards to
   /dot-pot/#bigdots; no menu tile. `window.S4_MEMBERS` gives the widget its JUMP TO PROFILE pills (A-Z).
+- Sound effects vs. music (owner, Dec 2026: the shelf lights stopped his audiobook; `src/lib/audio-mix.js`): on iPhone / iPad the shelf, poker and
+  blackjack effects play OVER other apps' sound (`effectSound()` before every effect = audioSession 'ambient'; side effect: quiet when the phone is on
+  silent), while anything played through an <audio> element (team songs, radio, podcast) takes over ('auto', set by wrapping play()). An effect never
+  changes it while a song plays or the mic is on. Mic use (voice chat, podcast questions) goes through `micOn()` / `micOff()`. Never set
+  navigator.audioSession anywhere else.
 - `src/lib/song.js` — the site's team-song player (`window.S4Song`: preload, toggle, on,
   state). A profile preloads the song's 12 s intro (440-data `docs/songs/intro/`); a tap
   plays it at once and hands over to the full song (`docs/songs/fast/`) at the same spot.
@@ -809,7 +814,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   kit art nearest its width stretched sideways (`artOf`/`partOf`, shelf symbols preserveAspectRatio none). Pieces that already break the rules (a built
   flag in a cup) don't block moving/stretching a shelf (`okNow`). Controls (owner: were jumbled on phones): Shelf of + Lights on one line (Test a win taken out, owner Dec 2026),
   then Edit/Done, Undo, Reset (= back to the original), Publish as one row of equal 36px pills. Sound: the Web Audio context is woken on every tap
-  until it runs + a silent blip + audioSession 'playback' (iPad had no sound), rebuilt after the tab was away. View first: no tray; "Edit shelf"
+  until it runs + a silent blip (iPad had no sound; audio-mix.js sets the audio session), rebuilt after the tab was away. View first: no tray; "Edit shelf"
   brings out the tray, Undo and "Back to the original" (= the built file again, `start()` + `tidy()`). No file = the kit's empty case.
   Inventory = every piece once (kit v5; trophies + medals are blanks with the year printed). Commish override comes with the profiles move
   (in the lab anyone can open any shelf). Room view (`room()`): iPad + desktop show the whole room (viewing, not editing: ROOM_CUT 13 units cut off each side, the drawing's dark outer edge showed as a gap, owner Dec 2026); iPad portrait edits the tower only. Phones in Edit (owner, Dec 2026): zoomed in on the tower but the room is editable too; the Trophy Room's arrows + dots (shelf-pan.js `panNav`, host = the tray, no swipe) ride just above the pinned tray and ease the view to each wall (`phonePan`, `editVB`); the tap menu (.sk-pop) wraps to a second row instead of running off the screen. Phones in view mode (owner: "too zoomed in") fit the whole tower on screen under the pinned header, the room showing either side (`fit`); the profile SHELF drawer too (leaves ~190px for its header + Edit button); Edit stays zoomed in.
@@ -989,15 +994,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
   15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
   Phone sound (owner couldn't hear any): poker-sound.js wakes the audio on EVERY tap until it runs (iPhone stops it on lock / leaving the
-  tab), plays a silent blip inside the tap (iOS), sets navigator.audioSession 'playback' (heard with the silent switch on, iOS 17+), runs
+  tab), plays a silent blip inside the tap (iOS), plays over other apps' music (audio-mix.js; quiet on silent), runs
   louder through a limiter, check = higher knocks (phones can't play 150 Hz), your own win adds a cash-register ka-ching.
   Invite sheet (owner, Dec 2026): right after "Take your seat" on a live set-up, a sheet pops over the room (`drawInvite`, #pkInv;
   bottom sheet on phones): "You're at the table", the invite text ("Poker's on now: ... I'm at the table. Who's in? <link>"), Text it
   (share sheet, touch only) / Copy message / Copy link, Not now. A mint Invite button in the bar while you wait for one more opens it
   again. `?demo=invite`. Mic blocked (Safari): Join voice shows where to switch it back on per browser (`micHelp`, iPhone/iPad Safari
   aA > Website Settings, Mac Safari Settings > Websites), button reads Try again; a page can't re-ask. `?demo=mic`.
-  iPhone gotcha: poker-sound.js sets navigator.audioSession 'playback', which makes Safari refuse the mic even when allowed;
-  poker-voice.js join() switches it to 'play-and-record' first and back to 'playback' on leave. Other mic errors show their name.
+  iPhone gotcha: the audio session table sounds use makes Safari refuse the mic even when allowed;
+  poker-voice.js join() calls micOn() first ('play-and-record') and micOff() on leave (audio-mix.js). Other mic errors show their name.
   Dark room (owner, Dec 2026): the poker page is dark (`<Base theme="dark">` + `src/styles/dark.css` = the site's shared dark chrome,
   made from squid.css with mint for pink; meant for more pages once the owner's dark menu icons come in). Poker's own dark rules sit at
   the end of poker.css (`html[data-theme=dark] .pk ...`): #191919 page, #262626 panels, #2b2b2b bar + rail, white seat plates with
