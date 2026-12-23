@@ -5,6 +5,7 @@
 // answers already given are kept on this device (Cache Storage), so a reload picks up where he left off for free.
 import { stage } from './press-stage.js';
 import { lipSync } from './lipsync.js';
+import { brows, hear as listen } from './press-mood.js';
 import { REST } from './press-mouths.js';
 import { RATE, decode, level, peakOf } from './press-sound.js';
 import { player } from './press-player.js';
@@ -130,7 +131,7 @@ async function review() {
   const parts = [];
   for (let n = 0; n < S.qs.length; n++) {
     const x = asked[n] || await voiced(n).catch(() => null);
-    if (x) { asked[n] = x; parts.push({ kind: 'q', i: n, x, rest: looks(n) }); } parts.push({ kind: 'a', i: n, rest: looks(n), ...ans[n] });
+    if (x) { asked[n] = x; parts.push({ kind: 'q', i: n, x, rest: looks(n) }); } parts.push(answer(n));
   }
   if (step !== 'review') return;
   $('prList').innerHTML = S.qs.map((q, n) => `<li><span class="pr-d">${n + 1}</span><p><b>${esc(reporter(q.by).name)}</b>${esc(q.text)}</p><button class="pr-lnk" data-redo="${n}">Redo</button></li>`).join('');
@@ -152,14 +153,16 @@ const rec = recorder(PRESS.maxS, {
     const n = i; go('work');
     try { ans[n] = await take(await blob.arrayBuffer()); put(at('take', n, S.qs[n].text), blob); }
     catch (e) { note = e.quiet ? 'I didn’t hear anything. Tap the mic and try again.' : 'That recording didn’t work. Tap the mic and try again.'; go('yours'); return; }
-    go('took'); film.show([{ kind: 'a', i: n, ...ans[n] }]); film.play().catch(() => {});
+    go('took'); film.show([answer(n)]); film.play().catch(() => {});
   },
 });
-// a recording -> samples + mouths
+// his answer, ready to play: the brows are worked out against every answer so far
+const answer = (n) => ({ kind: 'a', i: n, rest: looks(n), ...ans[n], brow: brows(ans[n].voice, ans.filter(Boolean).map((a) => a.voice), S.qs[n].mood) });
+// a recording -> samples + mouths + how he said it
 async function take(bytes) {
   const x = await decode(bytes);
   if (x.length < .4 * RATE || peakOf(x) < .004) throw Object.assign(new Error('quiet'), { quiet: true });
-  const a = { x: level(x), ...lipSync(x, RATE) }, open = (m) => m !== 1;
+  const a = { x: level(x), ...lipSync(x, RATE), voice: listen(x, RATE) }, open = (m) => m !== 1;
   // his first and last open mouths: outside them he wears the resting face
   a.from = Math.max(0, a.shapes.findIndex(open) - 12); a.to = Math.min(a.shapes.length - 1, a.shapes.findLastIndex(open) + 15);
   return a;

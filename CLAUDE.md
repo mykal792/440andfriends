@@ -1193,6 +1193,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..8.svg` = his mouths (1 closed,
   2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the quiet face, `REST`, from each question's mood) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
+  Eyebrows while he answers (owner, Dec 2026: turn in when he sounds angry; `src/lib/press-mood.js`, sound only, free, no words): each phrase's loudness / pitch / speed
+  next to his own usual over all his answers = fired up or flat; fired up turns in (angry) or up (excited) by whether his pitch climbs + the question's mood; flat on a bad question = worried; a leaned-on word
+  punches. Quiet faces have their own brows (`BROW` in press-mouths.js). Reading the words with Claude too = the next step if sound isn't enough.
   Two sides (owner, Dec 2026: "as simple as possible"). What he sees = no options at all: Start > a reporter asks (his mic hops, name tag) > mic, up to
   PRESS.maxS (45 s) > plays back as his avatar > Redo or Next > watch it all back (Redo any one) > Submit. Setup = the commish's: each reporter's name + voice,
   per question who asks, how they open and his face (localStorage `pr-setup`). Reporters open differently on purpose (owner: natural, not every one says who he is):

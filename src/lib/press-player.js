@@ -1,6 +1,6 @@
 // Plays a press-conference clip through the avatar: his answers move the mouth, during a question he wears his resting
 // face. One <audio> for everything, because an iPhone only lets a sound start on its own in a player a tap has woken.
-//   show(parts)  parts = [{ kind: 'q' | 'a', i, x, rest, shapes?, level?, from?, to? }] (from press-sound / lipsync)
+//   show(parts)  parts = [{ kind: 'q' | 'a', i, x, rest, shapes?, level?, brow?, from?, to? }] (from press-sound / lipsync)
 //                rest = the mouth he wears while that part has him quiet
 //   on = { part(p or null), tick(t, dur), state(playing), end() }
 import { STEP } from './lipsync.js';
@@ -14,7 +14,7 @@ export function player(man, on = {}) {
     const t = Math.min(aud.currentTime, clip.dur), p = clip.parts.find((q) => t >= q.at && t < q.end);
     if (p?.rest) rest = p.rest;
     const f = p?.kind === 'a' ? Math.floor((t - p.at) / STEP) : -1;
-    if (p?.kind === 'a' && f >= p.from && f <= p.to) man.say(p.shapes[f], p.level[f]); else face();
+    if (p?.kind === 'a' && f >= p.from && f <= p.to) man.say(p.shapes[f], p.level[f], p.brow && { up: p.brow.up[f], turn: p.brow.turn[f] }); else face();
     part(aud.paused ? null : p); on.tick?.(t, clip.dur);
   }
   const loop = () => { if (!clip || aud.paused) return; draw(); raf = requestAnimationFrame(loop); };
