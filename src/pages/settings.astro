@@ -98,7 +98,7 @@ const ROWS = [
     </div>
     <div id="cm" hidden></div>
     <template id="cmIcons">{Object.entries(CM_ICONS).map(([k, svg]) => <span data-i={k} set:html={svg} />)}</template>
-    <template id="cmFaces">{MEMBERS.map((m) => <span data-k={m.key} data-n={m.name} set:html={avatarSvg(m.key, 'avatars')} />)}</template>
+    <template id="cmFaces">{allMembers(season).map((m) => <span data-k={m.key} data-n={m.name} set:html={avatarSvg(m.key, 'avatars')} />)}</template>
   </section>
 </Base>
 
