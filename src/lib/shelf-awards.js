@@ -23,10 +23,11 @@ async function build() {
     if (e.t === 'playoff' && PLACE[e.l]) add(k, [PLACE[e.l], +y]);
     if (e.t === 'dk') add(k, ['dk', +y]);
   }
-  // The Plate (owner): last place in the regular season (fewest wins, ties half, then fewest points for), finished seasons.
+  // The Plate (owner): last place in the regular season (fewest wins, ties half, then fewest points for), given out
+  // once every team has played its last regular-season game (no waiting for the playoffs).
   // Only that member gets it, so nobody hangs someone else's plate.
   // From PLATE.from on (it started in 2020).
-  if (PLATE.on) for (const x of seasons.seasons || []) if (x.finished && x.teams?.length && x.season >= PLATE.from) {
+  if (PLATE.on) for (const x of seasons.seasons || []) if (x.teams?.length && x.season >= PLATE.from && regularDone(x)) {
     const t = x.teams.slice().sort((a, b) => (a.wins + a.ties / 2) - (b.wins + b.ties / 2) || a.points_for - b.points_for)[0];
     if (t?.manager) add(t.manager, ['plate', x.season]);
   }
@@ -62,6 +63,36 @@ async function build() {
   }
   for (const k in awards) if (!(k in pastBank)) delete awards[k];   // left the league (no profile)
   return { awards, rivalList };
+}
+
+// is a season's regular season over? (every team has a result for every regular-season week)
+const regularDone = (x) => x.finished || (x.regular_weeks > 0 && x.teams.every((t) => t.wins + t.losses + t.ties >= x.regular_weeks));
+
+// The same awards as a flat list for the "new trophy shelf item" bell notices: /shelf-awards.json (src/pages), which the
+// database reads every 10 minutes (migration 074) and bells the member about anything it hasn't seen. k = member,
+// a = the award's own id (kind:year), t = the notice. A plate with no drawing in the kit yet is left out until it has one.
+const NEWS = {
+  '1st': (y) => `You won the ${y} championship. Your trophy is ready for your shelf.`,
+  '2nd': (y) => `Second place in ${y}. Your silver trophy is ready for your shelf.`,
+  '3rd': (y) => `Third place in ${y}. Your bronze trophy is ready for your shelf.`,
+  dk: (y) => `You won the ${y} DraftKings Challenge. Your trophy is ready for your shelf.`,
+  plate: (y) => `You finished last in ${y}. The Plate is ready to hang on your shelf.`,
+  squid: (y) => `You won the ${y} Squid Game. The belt is ready for your shelf.`,
+};
+export const awardId = ([k, y]) => k + ':' + y;
+export async function shelfNews() {
+  const { awards, rivalList } = await shelfAwards();
+  const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const kit = (await get(D + 'shelf-kit/kit.json')) || (await get('https://raw.githubusercontent.com/mykal792/440-data/main/docs/shelf-kit/kit.json'));
+  const has = new Set((kit?.items || []).map((it) => it.id));
+  const line = ([k, y]) => {
+    if (NEWS[k]) return NEWS[k](y);
+    if (k.startsWith('rv:')) { const r = rivalList.find((x) => 'rv:' + x.key === k); return `You won ${r?.name || 'your rivalry'} in ${y}. ${/^the /i.test(r?.trophy || 'the ') ? r?.trophy || 'The trophy' : 'The ' + r.trophy} is ready for your shelf.`; }
+    return `Top ${k} of ${y}. Your Big Dot medal is ready for your shelf.`;
+  };
+  return Object.keys(awards).sort().flatMap((key) => awards[key]
+    .filter((a) => a[0] !== 'plate' || has.has('plate-' + a[1]))
+    .map((a) => ({ k: key, a: awardId(a), t: line(a) })));
 }
 
 // this season's Squid Game champion { year, key }, if it is decided and newer than the last belt in the bank (else null)

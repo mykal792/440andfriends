@@ -425,16 +425,25 @@ const getSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey()) 
 const setSeen = (a) => { try { localStorage.setItem(seenKey(), JSON.stringify(a)); } catch {} };
 const seenId = (it) => (it.held ? it.id + '@' + it.held : it.id);   // a traveling trophy is news each time he takes it
 const markSeen = (id) => { const a = getSeen() || []; if (!a.includes(id)) setSeen([...a, id]); };
-let earnQ = [];
-function newWins() {
-  earnQ = []; earnEl?.remove(); earnEl = null;
+let earnQ = [], AWID = {};   // AWID: a piece's seen id -> the award's id in the database ('plate:2026')
+let winNo = 0;
+async function newWins() {
+  earnQ = []; earnEl?.remove(); earnEl = null; AWID = {};
+  const no = ++winNo, w = who;
+  (AW[w] || []).forEach((a) => { const it = award(a); if (it) AWID[seenId(it)] = a[0] + ':' + a[1]; });
   const seen = getSeen();
+  if (!seen) setSeen(MINE.map(seenId));   // first visit on this device: what he already has isn't news
+  // his own shelf: the account knows which awards he has seen the pop-up for, on any device (migration 074)
+  const mine = !EMBED && ME && !ME.dev && w === ME.key;
+  const { data } = mine ? await sb.rpc('shelf_awards_mine').then((r) => r, () => ({ data: null })) : { data: null };
+  if (no !== winNo) return;   // another shelf was opened meanwhile
   readyReqs();
-  if (!seen) { setSeen(MINE.map(seenId)); return; }   // first visit: what he already has isn't news
+  const srv = new Map((data || []).map((r) => [r.award, r.seen]));
   // a reign that ended turned his big trophy into a gold cup: that's not news
-  MINE.forEach((it) => { const m = it.id.match(/^trophy-gold-(\d{4})$/); if (m && seen.includes('champ-trophy-' + m[1]) && !seen.includes(it.id)) { seen.push(it.id); setSeen(seen); } });
-  earnQ = MINE.filter((it) => !seen.includes(seenId(it))).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b)));
-  showWin();
+  if (seen) MINE.forEach((it) => { const m = it.id.match(/^trophy-gold-(\d{4})$/); if (m && seen.includes('champ-trophy-' + m[1]) && !seen.includes(it.id)) { seen.push(it.id); setSeen(seen); } });
+  const isNew = (it) => { const id = seenId(it), s = srv.get(AWID[id]); return s === true ? false : seen ? !seen.includes(id) : s === false; };
+  earnQ.push(...MINE.filter(isNew).sort((a, b) => (a.year || yearIn(a)) - (b.year || yearIn(b))));
+  if (!earnEl) showWin();
 }
 // a piece he asked for is in the kit now (the commish tapped "Added it" in his inbox, migration 069): same pop-up, once
 async function readyReqs() {
@@ -487,7 +496,7 @@ function showWin() {
   requestAnimationFrame(() => earnEl?.classList.add('in'));
   if (sad) wahwah(); else fanfare();
   const done = (place) => {
-    if (it.req) { if (it.req.id) sb.rpc('shelf_ready_seen', { p_id: it.req.id }).then(() => {}, () => {}); } else markSeen(seenId(it));
+    if (it.req) { if (it.req.id) sb.rpc('shelf_ready_seen', { p_id: it.req.id }).then(() => {}, () => {}); } else { markSeen(seenId(it)); const a = AWID[seenId(it)]; if (a && ME && !ME.dev && who === ME.key) sb.rpc('shelf_award_seen', { p_award: a }).then(() => {}, () => {}); }
     const e = earnEl; earnEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260);
     if (place) placeWin(it); else if (!onShelf) { openCat(it.cat); say('It\'s waiting in your tray', 1800); }
     setTimeout(showWin, place ? 900 : 300);

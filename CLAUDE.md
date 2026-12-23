@@ -776,6 +776,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   a short Web Audio chime, a line per kind (`winLine`: "Congratulations on winning the 2025 championship"), Place on shelf (`placeWin`:
   first open spot, top shelf down, left to right; medals hang under a shelf; no room = waits in the tray) or Later (tray). The first
   open of a member marks everything he has as seen. Lab: "Test a win" replays his newest. Reduced motion = no zoom/spin.
+  New item bell (owner, Dec 2026; migration 074): each new award sends that member ONE bell notice (kind 'shelf', bell only, link
+  /shelf-lab/?edit). `shelfNews()` in shelf-awards.js builds /shelf-awards.json (kind:year ids + the words, `NEWS`); pg_cron
+  `shelf_awards_tick()` reads the live file every 10 minutes, so nothing goes out before the piece is live; table `shelf_awards` = told
+  already (all older awards were filled in as told + seen). Its `seen_at` also makes the earned pop-up show once on any device.
+  The Plate is given out once every team has played its last regular-season game (`regularDone`), if the kit has that year's drawing.
   The Plate (owner, Dec 2026): each regular-season last place (seasons.json: fewest wins, ties half, then PF) earns that year's
   license plate from 2020 on (league.js PLATE.from; kit `plate-<year>`, a wall piece in the Trophies tab; no drawing for a year = nothing), only for him. The Cyber Trophy
   is the kit's `rival-redhair` (wall piece). Shelf pieces stand at rules.seat 0 with the shelf drawn over them (layer L.item under L.shelf;
