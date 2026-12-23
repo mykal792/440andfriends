@@ -11,7 +11,7 @@ const art = import.meta.glob('./press-art/*.svg', { query: '?raw', import: 'defa
 const inner = (s: string) => s.replace(/<\?xml[^>]*>/, '').replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 const box = (s: string) => s.match(/viewBox="([^"]*)"/)![1];
 const logo = logoSvg.replace(/ id="lg-[a-z]"/g, '');
-const mouths = [1, 2, 3, 4, 5, 6].map((n) => `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}${LIFT[n as 1] ? ` transform="translate(0 ${LIFT[n as 1]})"` : ''}>${inner(art[`./press-art/mouth-${n}.svg`])}</g>`).join('');
+const mouths = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}${LIFT[n as 1] ? ` transform="translate(0 ${LIFT[n as 1]})"` : ''}>${inner(art[`./press-art/mouth-${n}.svg`])}</g>`).join('');
 const man = art[`./press-art/${who}.svg`];
 const avatar = man && inner(man).replace('<g class="pr-mouth"></g>',
   `<g class="pr-mouth" transform="translate(${SPOT})"><path class="pr-skin" d="${skin(...(FIT[1] as [number, number]))}" fill="${SKIN}"/>${mouths}</g>`);

@@ -5,15 +5,15 @@ export function stage(svg) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const $ = (s) => svg.querySelector(s), head = $('.pr-head'), body = $('.pr-body'), patch = $('.pr-skin');
   const eyes = [...svg.querySelectorAll('.pr-eye')], brows = [...svg.querySelectorAll('.pr-brow')], mouths = [...svg.querySelectorAll('.pr-m')];
-  let shape = 0, fit = [...FIT[1]], level = 0, lift = 0, tilt = 0, aim = 0, turnAt = 0, blinkAt = 1500, last = 0, raf = 0, was = '', seen = true;
+  let shape = 0, fit = [...FIT[1], 0], level = 0, lift = 0, tilt = 0, aim = 0, turnAt = 0, blinkAt = 1500, last = 0, raf = 0, was = '', seen = true;
   const set = (n) => { if (n === shape) return; shape = n; mouths.forEach((m) => m.toggleAttribute('hidden', +m.dataset.m !== n)); };
   const put = (el, v) => el && el.setAttribute('transform', v);
   function frame(t) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(50, t - last || 16); last = t;
     const g = 1 - Math.exp(-dt / 28), to = FIT[shape];
-    fit = fit.map((v, i) => v + (to[i] - v) * g);
-    const d = skin(fit[0], fit[1]); if (d !== was) patch.setAttribute('d', was = d);
+    fit = fit.map((v, i) => v + ((to[i] ?? 0) - v) * g);
+    const d = skin(...fit); if (d !== was) patch.setAttribute('d', was = d);
     // blink every few seconds, sometimes twice
     if (t > blinkAt + 150) blinkAt = t + (Math.random() < .18 ? 180 : 2200 + Math.random() * 3200);
     const b = t > blinkAt ? Math.max(.1, Math.abs((t - blinkAt) / 75 - 1)) : 1;

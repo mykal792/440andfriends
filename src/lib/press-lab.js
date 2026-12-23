@@ -2,6 +2,7 @@
 // through an <audio> element while the avatar mouths along (press-stage.js). Nothing leaves the page.
 import { stage } from './press-stage.js';
 import { lipSync, STEP } from './lipsync.js';
+import { REST } from './press-mouths.js';
 import { micOn, micOff } from './audio-mix.js';
 import { currentMember } from './supabase.js';
 
@@ -10,16 +11,18 @@ const svg = document.querySelector('.pr-svg'), man = svg && stage(svg);
 const mic = $('prMic'), play = $('prPlay'), say = $('prSay'), pos = $('prPos');
 const tiles = [...document.querySelectorAll('[data-mouth]')];
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const rests = [...document.querySelectorAll('[data-rest]')]; let rest = REST.smile; // the face he wears before and after talking
 const aud = new Audio(); let track = null, url = '', raf = 0;
+
+const show = (n, l) => { man.say(n, l); tiles.forEach((b) => b.classList.toggle('on', +b.dataset.mouth === n)); };
 
 (async () => {
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const me = local ? { is_commish: true } : await currentMember().catch(() => null);
   $('prMain').hidden = !(me?.is_commish && man); $('prGate').hidden = !$('prMain').hidden;
+  if (man) show(rest, 0);
   if (me) $('prGate').querySelector('a').hidden = true;
 })();
-
-const show = (n, l) => { man.say(n, l); tiles.forEach((b) => b.classList.toggle('on', +b.dataset.mouth === n)); };
 
 // ---------- playing ----------
 function paint() {
@@ -30,12 +33,16 @@ function paint() {
 function loop() {
   if (aud.paused) return;
   const f = Math.min(track.shapes.length - 1, Math.floor(aud.currentTime / STEP));
-  show(track.shapes[f], track.level[f]); paint(); raf = requestAnimationFrame(loop);
+  show(f < track.from || f > track.to ? rest : track.shapes[f], track.level[f]); paint(); raf = requestAnimationFrame(loop);
 }
 aud.onplay = () => { play.textContent = 'Pause'; cancelAnimationFrame(raf); loop(); };
-aud.onpause = aud.onended = () => { play.textContent = 'Play'; cancelAnimationFrame(raf); show(1, 0); if (track) paint(); };
+aud.onpause = aud.onended = () => { play.textContent = 'Play'; cancelAnimationFrame(raf); show(rest, 0); if (track) paint(); };
 play.onclick = () => { if (aud.paused) { hush(); aud.play().catch(() => { say.textContent = 'Could not play that. Try recording again.'; }); } else aud.pause(); };
 pos.oninput = () => { if (track) { aud.currentTime = pos.value / 1000 * track.dur; paint(); } };
+rests.forEach((b) => b.onclick = () => {
+  rest = +b.dataset.rest; rests.forEach((r) => { r.classList.toggle('on', r === b); r.setAttribute('aria-pressed', r === b); });
+  if (aud.paused) show(rest, 0);
+});
 tiles.forEach((b) => b.onclick = () => { aud.pause(); show(+b.dataset.mouth, 0); });
 
 // a team song, the radio or the podcast steps aside
@@ -67,7 +74,7 @@ mic.onclick = async () => {
     rec.onstop = () => { const kind = rec.mimeType || type || 'audio/webm'; letGo(); ready(new Blob(chunks, { type: kind })); };
     rec.start(250);
   } catch { letGo(); busy = false; say.textContent = 'Recording didn’t start. Try again.'; return; }
-  busy = false; play.hidden = $('prSeek').hidden = true; show(1, 0);
+  busy = false; play.hidden = $('prSeek').hidden = true; show(rest, 0);
   const t0 = Date.now(); $('prRecT').textContent = '0:00'; $('prRec').hidden = false;
   mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop recording'); say.textContent = 'You’re live. Tap to stop.';
   tick = setInterval(() => { const s = (Date.now() - t0) / 1000; $('prRecT').textContent = clock(s); if (s >= MAX && rec.state === 'recording') rec.stop(); }, 200);
@@ -89,6 +96,8 @@ async function ready(blob) {
     const x = buf.getChannelData(0); let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
     if (buf.duration < .4 || peak < .004) { say.textContent = 'I didn’t hear anything. Tap the mic and try again.'; return; }
     track = lipSync(x, buf.sampleRate);
+    // his first and last open mouths: outside them he wears the resting face
+    const open = (n) => n !== 1; track.from = track.shapes.findIndex(open) - 12; track.to = track.shapes.findLastIndex(open) + 15;
     // played as a plain WAV, brought up to full volume: browser recordings often have no length and can't be scrubbed
     if (url) URL.revokeObjectURL(url);
     aud.src = url = URL.createObjectURL(wav(x, buf.sampleRate, Math.min(6, .9 / peak)));

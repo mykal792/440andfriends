@@ -5,12 +5,14 @@
 import Base from '../layouts/Base.astro';
 import PressStage from '../components/PressStage.astro';
 import { COMMISH } from '../data/league.js';
-import { SKIN, FIT, LIFT, skin } from '../lib/press-mouths.js';
+import { SKIN, FIT, LIFT, REST, skin } from '../lib/press-mouths.js';
 import '../styles/press.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const art = import.meta.glob('../components/press-art/mouth-*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const SOUNDS = ['M, B, P', 'S, T, EE', 'EH, UH', 'AH', 'OO, W', 'F, V'];
-const tiles = SOUNDS.map((s, i) => ({ n: i + 1, s, svg: art[`../components/press-art/mouth-${i + 1}.svg`].replace(/<svg[^>]*>/, (m) => `<svg viewBox="-2 -2 108 74" aria-hidden="true"><path d="${skin(...(FIT[(i + 1) as 1] as [number, number]))}" fill="${SKIN}"/><g transform="translate(0 ${LIFT[(i + 1) as 1] ?? 0})">`).replace('</svg>', '</g></svg>') }));
+const tile = (n: number, s: string) => ({ n, s, svg: art[`../components/press-art/mouth-${n}.svg`].replace(/<svg[^>]*>/, (m) => `<svg viewBox="-2 -6 108 78" aria-hidden="true"><path d="${skin(...(FIT[n as 1] as [number, number]))}" fill="${SKIN}"/><g transform="translate(0 ${LIFT[n as 1] ?? 0})">`).replace('</svg>', '</g></svg>') });
+const tiles = SOUNDS.map((s, i) => tile(i + 1, s));
+const rests = Object.entries(REST).map(([s, n]) => tile(n, s[0].toUpperCase() + s.slice(1)));
 ---
 <Base title="Press conference" noindex ticker={false}>
   <div class="pr" id="pr">
@@ -33,7 +35,10 @@ const tiles = SOUNDS.map((s, i) => ({ n: i + 1, s, svg: art[`../components/press
       </div>
       <div class="pr-two">
         <section class="pr-card"><h2 class="pr-d">Sample question</h2><p class="pr-q">“You left thirty-one points on your bench this week. Who do you blame for that?”</p></section>
-        <section class="pr-card"><h2 class="pr-d">Your mouths</h2><div class="pr-tiles">
+        <section class="pr-card"><h2 class="pr-d">Before and after talking</h2><div class="pr-tiles three">
+          {rests.map((t) => <button data-rest={t.n} aria-pressed={String(t.n === REST.smile)} class:list={{ on: t.n === REST.smile }}><Fragment set:html={t.svg} /><span>{t.s}</span></button>)}
+        </div></section>
+        <section class="pr-card"><h2 class="pr-d">While talking</h2><div class="pr-tiles">
           {tiles.map((t) => <button data-mouth={t.n} aria-label={`Mouth ${t.n}: ${t.s}`}><Fragment set:html={t.svg} /><span>{t.s}</span></button>)}
         </div></section>
       </div>

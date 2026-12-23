@@ -33,6 +33,7 @@
 .pr-card h2{margin:0 0 14px;padding-bottom:12px;border-bottom:2px solid #e4e4e4;font-size:17px;line-height:1}
 .pr-q{font-size:21px;line-height:1.4}
 .pr-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.pr-tiles.three{grid-template-columns:repeat(3,1fr)}
 .pr-tiles button{border:3px solid transparent;border-radius:16px;background:#f0f0ee;padding:9px 4px 8px;display:grid;justify-items:center;gap:4px;font-size:12px;line-height:1.2;color:#333}
 .pr-tiles svg{width:72px;height:auto}
 .pr-tiles .on{border-color:#8aebc1;background:#e9fbf3}
