@@ -127,7 +127,9 @@ if (shellParent) {
 .s4-mp-pp svg{width:22px;height:22px}
 .s4-mp-tag{display:none;flex:none;margin-right:6px;padding:2px calc(6px - .06em) 3px 6px;border-radius:999px;background:#333;color:#8aebc1;font:400 9px/1 var(--display);letter-spacing:.06em;vertical-align:1px}
 .s4-mp.s4-mp-r .s4-mp-tag{display:inline-block}
-@media (min-width:768px){.s4-mp.s4-mp-r{width:356px}}
+/* wide enough for the longest name in the league (--nmw, measured once the fonts are in), so no name is cut and the bar
+   keeps one width from song to song; 191 / 229 = everything beside the words */
+@media (min-width:768px){.s4-mp{width:max(310px,191px + var(--nmw,0px))}.s4-mp.s4-mp-r{width:max(356px,229px + var(--tgw,0px) + var(--nmw,0px))}}
 .s4-mp-nm{display:flex;align-items:center}
 .s4-mp-nm b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .s4-mp-nx{display:none;flex:none;width:32px;height:32px;margin-left:-4px;border-radius:50%;border:0;padding:0;background:none;color:#333;place-items:center;transition:background .2s}
@@ -173,6 +175,9 @@ if (shellParent) {
   .s4-mp.s4-mp-r .s4-mp-tag{display:none}
   .s4-mp.s4-mp-r .s4-mp-rb{display:grid}
 }
+/* small phones: tighter so the longest names still fit */
+@media (max-width:389px){.s4-mp{gap:5px}}
+@media (max-width:374px){.s4-mp-nm{font-size:11px}}
 .s4-mp-rb{display:none;position:absolute;left:31px;top:31px;width:19px;height:19px;border-radius:50%;background:#333;color:#8aebc1;place-items:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
 .s4-mp-rb svg{width:12px;height:12px}
 .s4-mp.s4-mp-min .s4-mp-rb{display:none}
@@ -200,6 +205,18 @@ html.s4-shell .s4-mp{z-index:2147483001}
   document.body.append(el);
   const av = el.querySelector('.s4-mp-av'), img = av.querySelector('img'), nm = el.querySelector('.s4-mp-nm'), sg = el.querySelector('.s4-mp-sg');
   const bar = el.querySelector('.s4-mp-bar'), fill = bar.querySelector('i'), pp = el.querySelector('.s4-mp-pp');
+  // the longest name + the RADIO tag, measured in the player's own type (see the widths in the css)
+  const fitNames = () => {
+    const m = document.createElement('span');
+    m.className = 's4-mp-nm'; m.style.cssText = 'position:absolute;visibility:hidden;display:inline-block;overflow:visible';
+    el.append(m);
+    const wide = (h) => { m.innerHTML = h; return Math.ceil(m.getBoundingClientRect().width); };
+    const names = Object.values(window.S4_PROFILE_NAMES || {});
+    el.style.setProperty('--nmw', Math.max(0, ...names.map((n) => wide(esc(n)))) + 2 + 'px');
+    el.style.setProperty('--tgw', wide('<span class="s4-mp-tag" style="display:inline-block;margin:0">Radio</span>') + 6 + 'px');
+    m.remove();
+  };
+  fitNames(); document.fonts?.load("400 14px 'Rotundo 440'").then(fitNames, () => {});
   nm.style.color = 'inherit'; nm.style.textDecoration = 'none';
   el.querySelector('.s4-mp-nx').addEventListener('click', () => S.next());
   pp.addEventListener('click', () => { const w = S.state().who; if (w) S.toggle(w); });

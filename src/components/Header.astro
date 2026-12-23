@@ -153,7 +153,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 .s4-hdr .s4-bar{position:relative;z-index:2;height:var(--H);width:var(--hdrW);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px}
 .s4-hdr .s4-left,.s4-hdr .s4-right{pointer-events:auto;transform:translate3d(0,calc((var(--C) - var(--H))/2*var(--p)),0);will-change:transform}
 .s4-hdr .s4-left{justify-self:start;display:flex;align-items:center}
-.s4-hdr .s4-right{justify-self:end;display:flex;align-items:center;gap:clamp(18px,3vw,40px)}
+.s4-hdr .s4-right{justify-self:end;display:flex;align-items:center;gap:var(--rg);--rg:clamp(18px,3vw,40px)}
 
 /* logo: slides up and shrinks a little so the flag ends centred in the folded bar */
 .s4-hdr .s4-logo{width:var(--lw);transform-origin:50% 0;will-change:transform;
@@ -193,6 +193,7 @@ html{scroll-padding-top:calc(var(--C) + 24px)}
 /* 440 Radio (src/lib/song-player.js wires every [data-radio]): a round button before the flag on
    iPad/desktop, and an item in the avatar menu (the only way in on phones). Not a page: it starts the mini player. */
 .s4-hdr .s4-radio{flex:none;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;transition:background .2s,color .2s}
+.s4-hdr .s4-gods+.s4-radio{margin-left:calc(10px - var(--rg))}   /* the eye + the radio sit together as a pair */
 .s4-hdr .s4-radio>span{display:block;width:24px;height:24px}
 .s4-hdr .s4-radio svg{display:block;width:100%;height:100%}
 .s4-hdr:not(.s4-in) .s4-radio{display:none}   /* members only */
