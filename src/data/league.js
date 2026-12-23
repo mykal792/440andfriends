@@ -74,13 +74,18 @@ export const PRESS = {
     none: { label: 'No intro', say: '' },
   },
   moods: { good: 'Smile', flat: 'Straight face', bad: 'Frown' },
+  // the questions waiting for him. set = their name: a new one throws out what the Setup side kept of the last set.
+  // topic = what it's about, as in "Schilling on the new website"
+  set: 'launch-2026',
+  topic: 'the new website',
   sample: [
-    { by: 'dottie', intro: 'full', mood: 'bad', text: 'You needed a win in week fifteen, and Coyne beat you by almost twenty. Walk us through what happened out there.' },
-    { by: 'norm', intro: 'short', mood: 'bad', text: 'You and Hayden both finished eight and seven. He got the last playoff spot because he outscored you by a hundred and fifty-two points on the year. Is that fair?' },
-    { by: 'vince', intro: 'none', mood: 'bad', text: 'Hayden also beat you by twenty-two the week before. So he basically knocked you out twice. Is he just better than you?' },
-    { by: 'rex', intro: 'name', mood: 'good', text: 'Now you get Anthony in the consolation bracket. Are you actually setting a lineup, or should I bet the house on Anthony?' },
-    { by: 'dottie', intro: 'again', mood: 'flat', text: 'Last one. The playoffs start this week without you. Who’s winning it all, and who are you rooting against?' },
+    { by: 'dottie', intro: 'full', mood: 'good', text: 'The new website is finally here. Why did you decide to leave the old one behind and build this from scratch?' },
+    { by: 'norm', intro: 'short', mood: 'flat', text: 'Trophy shelves, a card table, draft grades going back years. If a guy only has five minutes, where should he go first?' },
+    { by: 'vince', intro: 'none', mood: 'bad', text: 'You built a whole page for the playoffs, and then you missed them. How much did the website cost you this season?' },
+    { by: 'rex', intro: 'name', mood: 'good', text: 'There’s poker and blackjack on this thing now. Who’s going to be the first guy to lose his whole bank?' },
+    { by: 'dottie', intro: 'again', mood: 'good', text: 'Last one. What’s coming next, and what do you want to say to the guys seeing it for the first time?' },
   ],
+  newDays: 10, // how long the latest one stays in the home page's What's new
 };
 
 // The Podcast (/podcast/): episodes in Supabase (migration 031), audio in the league's Cloudflare R2

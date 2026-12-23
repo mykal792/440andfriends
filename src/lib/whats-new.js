@@ -4,18 +4,20 @@
 import { sb, currentMember } from './supabase.js';
 import { I } from './updates/icons.js';
 import { DATA_URL } from '../data/pages.js';
+import { PRESS } from '../data/league.js';
 import rpsArt from '../components/icons/rps-hand.svg?raw';
 
 const box = document.getElementById('wn');
 const BASE = box.dataset.base;
 const UPD = `${BASE}/updates/`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nice = (k) => String(NAMES[k] || k).toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" onerror="this.remove()">`;
 
-let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null;
+let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null, CONF = null;
 // Touchdown Syndicate reminder: shows from when the week's board is up until the
 // Sunday noon lock, only for members who haven't picked yet. x hides it for that week.
 const TD_URL = `${BASE}/td-syndicate/`;
@@ -53,6 +55,15 @@ async function loadRPS() {
   } catch { return null; }
 }
 
+// The latest press conference, for its first PRESS.newDays days. NEW until this device has opened the Press Room.
+const CONF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="11.5" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8 21.5h8"/></svg>';
+async function loadConf() {
+  const { data } = await sb.from('press_conferences').select('id, member_key, topic').eq('down', false).gte('posted_at', new Date(Date.now() - PRESS.newDays * 864e5).toISOString()).order('posted_at', { ascending: false }).limit(1);
+  const c = data?.[0]; if (!c) return null;
+  let seen = ME?.key === c.member_key; try { seen ||= localStorage.getItem('press-seen') === c.id; } catch {}
+  return { ...c, seen };
+}
+
 // "x" on a button hides it until the next update / poll comes out. Logged in, that's
 // saved on your account (member_settings.home_dismissed) so it follows you to every
 // device; this device also keeps a copy (and it's all logged-out visitors get).
@@ -81,7 +92,7 @@ async function load() {
   DB = st?.data?.home_dismissed || {};
   TD = await loadTD();
   (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
-  RPS = await loadRPS();
+  [RPS, CONF] = await Promise.all([loadRPS(), loadConf().catch(() => null)]);
   const upd = up.data?.[0] || null;
   let seen = true;
   if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = !!v.data; }
@@ -132,8 +143,8 @@ function pollHTML(p) {
 }
 
 function paint(upd, seen) {
-  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id), showR = RPS && !hidden('r', RPS.id);
-  if (!showU && !showP && !showT && !showR) { box.hidden = true; box.innerHTML = ''; return; }
+  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id), showR = RPS && !hidden('r', RPS.id), showC = CONF && !hidden('c', CONF.id);
+  if (!showU && !showP && !showT && !showR && !showC) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   const voted = POLL && mineIdx(POLL).length;
   const upTitle = upd ? (upd.week ? `Week ${upd.week}` : upd.title || 'Weekly update') : '';
@@ -142,6 +153,7 @@ function paint(upd, seen) {
   box.innerHTML = `<div class="wn-row">
     ${showT ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${TD_URL}"><span class="wn-ic">${TD_IC}</span><span class="wn-txt"><b><span class="wn-long">Make your TD pick</span><span class="wn-short">TD pick</span></b><small>Week ${TD.week} · locks ${esc(lockTxt)} ET</small></span><span class="wn-go">${I.chev}</span></a>${x('t', 'reminder')}</div>` : ''}
     ${showR ? `<div class="wn-item wn-td wn-rps is-new"><a class="wn-btn" href="${RPS.href}"><span class="wn-ic">${RPS_IC}</span><span class="wn-txt"><b><span class="wn-long">Your turn in RPS</span><span class="wn-short">RPS</span></b><small>${RPS.many ? `${RPS.n} matches waiting on you` : `${esc(RPS.vs)} · ${esc(RPS.mid)} · ${esc(RPS.left)}`}</small></span><span class="wn-go">${I.chev}</span></a>${x('r', 'reminder')}</div>` : ''}
+    ${showC ? `<div class="wn-item ${CONF.seen ? '' : 'is-new'}"><a class="wn-btn" href="${BASE}/press-room/#p-${CONF.id}"><span class="wn-ic">${CONF_IC}</span><span class="wn-txt"><b><span class="wn-long">Press conference</span><span class="wn-short">Press</span></b><small>${esc(nice(CONF.member_key))} on ${esc(CONF.topic)}</small></span>${CONF.seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('c', 'press conference')}</div>` : ''}
     ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
     ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
   </div>
@@ -171,7 +183,7 @@ box.addEventListener('click', (e) => {
   if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
   if (t.dataset.wndismiss) {
     const k = t.dataset.wndismiss, it = t.closest('.wn-item');
-    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : k === 'r' ? RPS.id : POLL.id);
+    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : k === 'r' ? RPS.id : k === 'c' ? CONF.id : POLL.id);
     if (k === 'p') OPEN = false;
     it.classList.add('bye'); box.querySelector('#wnPanel').hidden = !OPEN;
     setTimeout(() => paint(STATE.upd, STATE.seen), 220);

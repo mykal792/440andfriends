@@ -1,0 +1,34 @@
+---
+// The Press Room: posted press conferences, the newest on top (anyone may watch, like the podcast). Until the first one is
+// posted the menu tile is hidden and this page says so. Script = src/lib/press-room.js; recording one = press-lab.astro.
+import Base from '../layouts/Base.astro';
+import { pressPosted } from '../lib/press-posted.js';
+import '../styles/press.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPosted();
+---
+<Base title={open ? 'Press Room' : 'Not open yet'} noindex={!open}>
+  <div class="pr pm" id="pm" data-base={base}>
+    <div class="pr-gate" id="pmGate" hidden><p>This page isn’t open yet.</p></div>
+    <div id="pmMain" hidden>
+      <div class="pm-hero">
+        <h1 class="pr-d">Press room</h1>
+        <div class="pr-stage" id="pmStage">
+          <div id="pmScene"></div>
+          <span class="pr-tag" id="pmTag" hidden><b class="pr-d"></b><span></span></span>
+          <button class="pr-mic pm-big" data-play aria-label="Play" data-k="play"><svg data-i="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="pm-bar">
+          <button class="pr-mic" data-play id="pmPlay" data-k="play" aria-label="Play">
+            <svg data-i="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg data-i="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+          <div class="pr-seek"><input type="range" id="pmPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><span id="pmTime"></span></div>
+        </div>
+        <div class="pm-hd"><h2 class="pr-d" id="pmName"></h2><p id="pmDate" role="status"></p></div>
+        <ol class="pr-list" id="pmQs"></ol>
+        <div class="pm-tools" id="pmTools" hidden></div>
+        <section class="pm-old" id="pmOld" hidden><h2 class="pr-d">More press conferences</h2><ul class="pr-list" id="pmList"></ul></section>
+      </div>
+    </div>
+  </div>
+  <script>import '../lib/press-room.js';</script>
+</Base>

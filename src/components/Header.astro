@@ -2,6 +2,7 @@
 // Sticky header: LOG IN | logo (folds to the flag on scroll) | Ryder Cup + MENU
 // plus the drop-down menu panel with every page.
 import { PAGES } from '../data/pages.js';
+import { pressPosted } from '../lib/press-posted.js';
 import AskGods from './AskGods.astro';
 import logoSvg from './logo.svg?raw';
 import menuSvg from './menu-button.svg?raw';
@@ -26,6 +27,8 @@ const tileArt = (name) => {
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const href = (slug) => `${base}/${slug}/`;
 const home = `${base}/`;
+// the Press Room's tile waits for its first press conference
+const posted = await pressPosted();
 
 // skull = home link inside the logo
 const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
@@ -84,7 +87,7 @@ const UI = {
     <nav class="s4-drop" id="menuPanel" aria-label="All pages">
       <div class="s4-grid">
         {PAGES.map((p) => (
-          <a class="s4-tile" href={href(p.slug)} data-slug={p.slug}>
+          <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} hidden={p.wait && !posted}>
             <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
             <span class="s4-label">{p.name}</span>
           </a>
@@ -202,6 +205,7 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 
 /* hover + press feel */
 .s4-press>*,.s4-tile .s4-box svg{transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+.s4-tile[hidden]{display:none}
 .s4-press:focus-visible,.s4-tile:focus-visible .s4-box,.s4-handle:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
 @media (hover:hover){
   .s4-press:hover>*{transform:scale(.92)}
@@ -492,6 +496,7 @@ const text = (n) => {
   if (n.kind === 'rps') return rpsText(n, who);
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
+  if (n.kind === 'press') return `<span class="s4-rpst">PRESS</span>${who} on ${esc(n.body)}`;   // "SCHILLING on the new website" (migration 075)
   if (n.kind === 'inbox') return `<span class="s4-rpst">INBOX</span>${esc(n.body)}`;   // "Message from Dana: ..." / "Your Week 15 Update is ready to read." (migration 066)
   if (n.kind === 'shelf') return `<span class="s4-rpst">SHELF</span>${esc(n.body)}`;   // "Your shelf request is in: ..." (migration 069)
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
@@ -659,6 +664,12 @@ async function loadBadges() {
 }
 const refreshBadges = () => { if (window.__S4_FAKE_BADGES) return; if (!badgeBusy) badgeBusy = loadBadges().catch(() => {}).finally(() => { badgeBusy = null; }); };
 document.getElementById('menuBtn').addEventListener('click', refreshBadges);
+// a tile still waiting when the site was built (the Press Room): ask once whether it can show now
+document.getElementById('menuBtn').addEventListener('click', async () => {
+  const tile = document.querySelector('.s4-tile[data-slug="press-room"][hidden]'); if (!tile) return;
+  const { data } = await sb.from('press_conferences').select('id').eq('down', false).limit(1);
+  tile.hidden = !data?.length;
+}, { once: true });
 // the menu's Dark mode switch (kept per device, localStorage s4-mdark)
 {
   const sw = document.getElementById('s4Dark');

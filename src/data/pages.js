@@ -28,6 +28,7 @@ export const PAGES = [
   // The league
   { slug: 'constitution',  name: 'Constitution',  icon: 'constitution',  footer: [3, 3] },
   { slug: 'podcast',       name: 'Podcast',       icon: 'podcast',       footer: [4, 1], footerLabel: 'The Podcast' },
+  { slug: 'press-room',    name: 'Press Room',    icon: 'press-room', wait: true },   // tile hidden until one is posted (Header.astro)
   { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations', footer: [4, 3] },
   { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup' },
 ];

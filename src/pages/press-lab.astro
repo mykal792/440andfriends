@@ -2,7 +2,7 @@
 // The press conference test page (owner, Dec 2026): a member answers a few reporters' questions by voice and his avatar says it.
 // Hidden (not in the menu) and commish only until every member's face is ready (owner): anyone else, the tab title and
 // the link preview included, only gets "not open yet". Two sides: "What he sees" (the member's whole job, no options) and
-// "Setup" (the commish's). Nothing is posted yet. Script = src/lib/press-lab.js, scene = PressStage.astro.
+// "Setup" (the commish's). Submit posts it to the Press Room (press-room.astro). Script = src/lib/press-lab.js, scene = PressStage.astro.
 import Base from '../layouts/Base.astro';
 import PressStage from '../components/PressStage.astro';
 import { COMMISH, PRESS } from '../data/league.js';
@@ -12,7 +12,7 @@ const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 const N = PRESS.sample.length;
 ---
 <Base title="Not open yet" noindex ticker={false}>
-  <div class="pr" id="pr" data-him="Schilling" data-step="intro">
+  <div class="pr" id="pr" data-who={COMMISH} data-him="Schilling" data-step="intro">
     <div class="pr-gate" id="prGate" hidden><p>This page isn’t open yet.</p><a class="pr-btn pr-d" href={base + '/login/'}>Log in</a></div>
     <div id="prMain" hidden>
       <div class="pr-top"><h1 class="pr-d">Press conference</h1>
@@ -32,8 +32,8 @@ const N = PRESS.sample.length;
             <p class="pr-by"><b class="pr-d" id="prWho"></b><span id="prFrom"></span></p>
             <p class="pr-text" id="prText" aria-live="polite"></p>
           </div>
-          <div id="prOut" hidden><h2 class="pr-d">That’s a wrap</h2><p>In the real one, this goes straight on the site for the league. This is a test, so nothing was posted.</p>
-            <div class="pr-acts"><button class="pr-btn mint pr-d" id="prWatch">Watch it again</button><button class="pr-lnk" id="prAgain">Start over</button></div></div>
+          <div id="prOut" hidden><h2 class="pr-d">That’s a wrap</h2><p>It’s in the Press Room now, and everyone got a notice.</p>
+            <div class="pr-acts"><a class="pr-btn mint pr-d" id="prSee" data-room={base + '/press-room/'} href={base + '/press-room/'}>See it</a></div></div>
           <div class="pr-ctl" id="prCtl" hidden>
             <div class="pr-seek" id="prSeek" hidden><input type="range" id="prPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><span id="prTime"></span></div>
             <button class="pr-btn gray pr-d" id="prLeft" hidden></button>
@@ -45,13 +45,13 @@ const N = PRESS.sample.length;
             <button class="pr-btn mint pr-d" id="prRight" hidden></button>
             <p id="prSay" role="status"></p>
           </div>
-          <div id="prEnd" hidden><ol id="prList"></ol><button class="pr-lnk" id="prClear">Start over</button></div>
+          <div id="prEnd" hidden><ol id="prList" class="pr-list"></ol><button class="pr-lnk" id="prClear">Start over</button></div>
         </div>
       </div>
       <div class="pr-two" id="prSetup" hidden>
         <p class="pr-hint">Only you see this side. Changes are saved on this device.</p>
         <section class="pr-card"><h2 class="pr-d">The reporters</h2><div id="prReps"></div><p class="pr-note" id="prVNote" role="status" hidden></p></section>
-        <section class="pr-card"><h2 class="pr-d">The questions</h2><div id="prQs"></div><button class="pr-lnk" id="prReset">Put the sample questions back</button></section>
+        <section class="pr-card"><h2 class="pr-d">The questions</h2><label class="pr-topic"><span>What it’s about (shows as “Schilling on…”)</span><input id="prTopic" maxlength="80" /></label><div id="prQs"></div><button class="pr-lnk" id="prReset">Put the original questions back</button></section>
       </div>
     </div>
   </div>

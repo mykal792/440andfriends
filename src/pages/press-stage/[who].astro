@@ -1,0 +1,14 @@
+---
+// One member's press conference scene and nothing else, so the Press Room only loads the avatar it's about to show.
+// Every member with a drawing in src/components/press-art/ gets one.
+export const partial = true;
+import PressStage from '../../components/PressStage.astro';
+import season from '../../data/live/season.json';
+import { allMembers } from '../../data/members.js';
+export function getStaticPaths() {
+  const names = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
+  return Object.keys(import.meta.glob('../../components/press-art/*.svg')).map((f) => f.split('/').pop()!.replace('.svg', ''))
+    .filter((who) => names[who]).map((who) => ({ params: { who }, props: { name: names[who] } }));
+}
+---
+<PressStage who={Astro.params.who!} name={Astro.props.name} />

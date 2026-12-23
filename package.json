@@ -9,6 +9,7 @@
     "sync": "node scripts/sync-widgets.mjs"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@supabase/supabase-js": "^2.120.0",
     "astro": "^4.16.18",
     "d3-geo": "^3.1.2",

@@ -1,7 +1,8 @@
 // The press conference test page (src/pages/press-lab.astro), commish only. Two sides:
 //   What he sees = the player's whole job: hear a question, answer it, redo it or go on, watch it back, submit.
 //   Setup        = the commish's: each reporter's name + voice; per question who asks, how he opens and our guy's face.
-// Nothing is sent but the questions' words (to ElevenLabs, through the Edge Function press-voice). Voices already bought and
+// Submit posts it for the league (send(): one MP3 in the 'uploads' bucket + a press_conferences row, migration 075), and the
+// Press Room (press-room.js) plays it. The questions' words go to ElevenLabs through the Edge Function press-voice. Voices already bought and
 // answers already given are kept on this device (Cache Storage), so a reload picks up where he left off for free.
 import { stage } from './press-stage.js';
 import { lipSync } from './lipsync.js';
@@ -11,6 +12,7 @@ import { RATE, decode, level, peakOf } from './press-sound.js';
 import { player } from './press-player.js';
 import { recorder } from './press-recorder.js';
 import { currentMember, sb } from './supabase.js';
+import { mp3, pack } from './press-tape.js';
 import { PRESS } from '../data/league.js';
 
 const $ = (id) => document.getElementById(id), root = $('pr');
@@ -19,8 +21,9 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- what the commish set up (this device) ----------
-const S = { who: {}, qs: PRESS.sample.map((q) => ({ ...q })) };
-try { const was = JSON.parse(localStorage.getItem('pr-setup') || 'null'); if (was) { Object.assign(S, was); if (S.qs?.length !== PRESS.sample.length) S.qs = PRESS.sample.map((q) => ({ ...q })); } } catch {}
+const fresh = () => PRESS.sample.map((q) => ({ ...q }));
+const S = { who: {}, set: PRESS.set, topic: PRESS.topic, qs: fresh() };
+try { const was = JSON.parse(localStorage.getItem('pr-setup') || 'null'); if (was?.set === PRESS.set) Object.assign(S, was); else if (was?.who) S.who = was.who; } catch {}
 const keep = () => { try { localStorage.setItem('pr-setup', JSON.stringify(S)); } catch {} };
 const reporter = (id) => { const r = PRESS.reporters.find((p) => p.id === id) || PRESS.reporters[0]; return { ...r, voice: '', ...S.who[r.id] }; };
 
@@ -95,17 +98,18 @@ const start = () => film.play().catch(() => { if (step === 'ask') { asked[i] = n
 function go(to) {
   step = to; const n = S.qs.length, last = i === n - 1, r = reporter(S.qs[i]?.by);
   root.dataset.step = to; if (!$('prSetup').hidden || to === 'intro' || to === 'sent') film.rest(REST.straight); else if (to !== 'review') film.rest(looks(i));
-  $('prIntro').hidden = to !== 'intro'; $('prAsk').hidden = !['ask', 'yours', 'live', 'work', 'took'].includes(to); $('prEnd').hidden = to !== 'review'; $('prOut').hidden = to !== 'sent';
+  $('prIntro').hidden = to !== 'intro'; $('prAsk').hidden = !['ask', 'yours', 'live', 'work', 'took'].includes(to); $('prEnd').hidden = to !== 'review' && to !== 'send'; $('prOut').hidden = to !== 'sent';
   $('prCtl').hidden = to === 'intro' || to === 'sent'; $('prSeek').hidden = to !== 'review'; $('prRec').hidden = to !== 'live';
   root.querySelectorAll('#prSteps i').forEach((d, k) => { d.className = ans[k] ? 'did' : ''; d.classList.toggle('at', k === i); });
   if (!$('prAsk').hidden) { $('prNo').textContent = `Question ${i + 1} of ${n}`; $('prWho').textContent = r.name; $('prFrom').textContent = r.from; $('prText').textContent = S.qs[i].text; }
-  mic.disabled = to === 'work' || to === 'ask' && !asked[i]; mic.classList.toggle('call', to === 'yours');
+  mic.disabled = to === 'work' || to === 'send' || to === 'ask' && !asked[i]; mic.classList.toggle('call', to === 'yours');
   if (to === 'ask') { face('mic'); pill(left); pill(right); say.textContent = asked[i] ? 'Listen…' : `${r.name} is standing up…`; }
   if (to === 'yours') { face('mic'); pill(left, asked[i] ? 'Hear it' : '', hear); pill(right); say.textContent = note || 'Your turn. Tap the mic and answer.'; note = ''; }
   if (to === 'live') { face('stop'); pill(left); pill(right); say.textContent = 'You’re live. Tap when you’re done.'; }
   if (to === 'work') { face('play'); pill(left); pill(right); say.textContent = 'One second…'; }
   if (to === 'took') { face('play'); pill(left, 'Redo', () => { film.stop(); go('yours'); }); pill(right, replays || last ? 'Finish' : 'Next', next); say.textContent = 'That’s how it’ll look. Happy with it?'; }
-  if (to === 'review') { face('play'); pill(left); pill(right, 'Submit', () => { film.stop(); go('sent'); }); say.textContent = 'Watch it back, then submit.'; }
+  if (to === 'review') { face('play'); pill(left); pill(right, film.clip && 'Submit', send); say.textContent = note || (film.clip ? 'Watch it back, then submit. It goes up for the whole league.' : 'Putting it together…'); note = ''; }
+  if (to === 'send') { face('play'); pill(left); pill(right); say.textContent = 'Sending…'; }
 }
 const see = () => { if (scrollY > 0) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 // a team song, the radio or the podcast steps aside
@@ -127,7 +131,7 @@ function next() {
   i = k; question(); see();
 }
 async function review() {
-  replays = true; go('review'); film.pause();
+  replays = true; film.stop(); go('review');
   const parts = [];
   for (let n = 0; n < S.qs.length; n++) {
     const x = asked[n] || await voiced(n).catch(() => null);
@@ -135,14 +139,30 @@ async function review() {
   }
   if (step !== 'review') return;
   $('prList').innerHTML = S.qs.map((q, n) => `<li><span class="pr-d">${n + 1}</span><p><b>${esc(reporter(q.by).name)}</b>${esc(q.text)}</p><button class="pr-lnk" data-redo="${n}">Redo</button></li>`).join('');
-  film.show(parts, .7); see();
+  film.show(parts, .7);
+  if (parts.length < 2 * S.qs.length) note = 'A reporter’s voice didn’t load, so his question will only show as words.';
+  go('review'); see();
+}
+// up it goes: the sound first, then the row that makes it show in the Press Room and rings the bells
+async function send() {
+  const { clip } = film; film.pause(); go('send');
+  try {
+    const me = root.dataset.who, song = await mp3(clip.blob, RATE, (k) => { say.textContent = `Sending… ${Math.round(k * 90)}%`; });
+    const path = `${me}/press/${crypto.randomUUID()}.mp3`, up = await sb.storage.from('uploads').upload(path, song, { contentType: 'audio/mpeg', cacheControl: '31536000' });
+    if (up.error) throw up.error;
+    const row = { member_key: me, topic: S.topic, dur: clip.dur, audio_url: sb.storage.from('uploads').getPublicUrl(path).data.publicUrl,
+      clip: pack(clip, (p) => { const { by, text } = S.qs[p.i], { name, from, mic: m } = reporter(by); return { by: { name, from, mic: m }, text }; }) };
+    const { data, error } = await sb.from('press_conferences').insert(row).select('id').single();
+    if (error) { sb.storage.from('uploads').remove([path]); throw error; }
+    $('prSee').href = `${$('prSee').dataset.room}#p-${data.id}`;
+  } catch (e) { console.error('press', e); note = 'It didn’t send. Your answers are safe. Check your connection and tap Submit again.'; go('review'); return; }
+  await forget(); film.stop(); go('sent'); see();
 }
 $('prList').onclick = (e) => { const b = e.target.closest('[data-redo]'); if (!b) return; film.stop(); i = +b.dataset.redo; question(); see(); };
-async function again() {
-  film.stop(); await Promise.all(S.qs.map((q, n) => drop(at('take', n, q.text))));
-  ans = []; asked = []; i = 0; replays = false; intro();
-}
-$('prAgain').onclick = $('prClear').onclick = again; $('prWatch').onclick = review;
+// his answers off this device
+async function forget() { await Promise.all(S.qs.map((q, n) => drop(at('take', n, q.text)))); ans = []; asked = []; i = 0; replays = false; }
+async function again() { film.stop(); await forget(); intro(); }
+$('prClear').onclick = again;
 pos.oninput = () => film.seek(pos.value / 1000);
 
 const rec = recorder(PRESS.maxS, {
@@ -196,6 +216,7 @@ function drawSetup() {
     <label><span>${esc(p.kind)}</span><input data-f="name" value="${esc(r.name)}" maxlength="30" aria-label="${esc(p.kind)}: name" /></label>
     <span class="pr-pick"><select data-f="voice" aria-label="${esc(r.name)}: voice"${list.length ? '' : ' disabled'}>${list.length ? list.map((v) => `<option value="${esc(v.id)}"${v.id === r.voice ? ' selected' : ''}>${esc(v.about ? `${v.name} (${v.about})` : v.name)}</option>`).join('') : '<option>No voice yet</option>'}</select></span>
     <button class="pr-btn pr-d" data-hear${list.length ? '' : ' disabled'}>Hear</button></div>`; }).join('');
+  $('prTopic').value = S.topic;
   const pick = (f, label, now, opts) => `<label><span>${label}</span><span class="pr-pick"><select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></label>`;
   $('prQs').innerHTML = S.qs.map((q, n) => `<div class="pr-qrow" data-n="${n}"><textarea class="pr-q" rows="2" maxlength="320" aria-label="Question ${n + 1}">${esc(q.text)}</textarea>
     ${pick('by', 'Who asks', q.by, PRESS.reporters.map((p) => [p.id, reporter(p.id).name]))}${pick('intro', 'How they open', q.intro, Object.entries(PRESS.intros).map(([k, v]) => [k, v.label]))}${pick('mood', 'His face', q.mood, Object.entries(PRESS.moods))}</div>`).join('');
@@ -214,7 +235,8 @@ $('prReps').onclick = async (e) => {
   b.disabled = false; b.textContent = 'Hear';
 };
 $('prQs').onchange = (e) => { const q = S.qs[+e.target.closest('.pr-qrow').dataset.n], f = e.target.dataset.f; if (f) q[f] = e.target.value; else { const t = e.target.value.replace(/\s+/g, ' ').trim(); if (t) q.text = t; else e.target.value = q.text; } keep(); asked = []; };
-$('prReset').onclick = () => { S.qs = PRESS.sample.map((q) => ({ ...q })); keep(); asked = []; drawSetup(); };
+$('prTopic').onchange = (e) => { S.topic = e.target.value.replace(/\s+/g, ' ').trim() || PRESS.topic; e.target.value = S.topic; keep(); };
+$('prReset').onclick = () => { S.qs = fresh(); keep(); asked = []; drawSetup(); };
 // the answers he already gave to these questions
 async function restore() {
   ans = []; replays = false; intro();

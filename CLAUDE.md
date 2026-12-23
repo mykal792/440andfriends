@@ -1200,12 +1200,21 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   PRESS.maxS (45 s) > plays back as his avatar > Redo or Next > watch it all back (Redo any one) > Submit. Setup = the commish's: each reporter's name + voice,
   per question who asks, how they open and his face (localStorage `pr-setup`). Reporters open differently on purpose (owner: natural, not every one says who he is):
   PRESS.intros, spoken only, not in the words on screen. His quiet face follows each question's `mood` (good / flat / bad), so whoever writes the questions sets it. Four made-up reporters, one per mic, + the sample questions = PRESS in league.js. Bought voices and his
-  answers are kept on the device (Cache Storage 'press-lab'), so a question is paid for once and a reload picks up where he left off. Submit posts nothing yet.
+  answers are kept on the device (Cache Storage 'press-lab'), so a question is paid for once and a reload picks up where he left off. Submit posts it (see The Press Room).
   Voices: a question's words + voice go to the Edge Function `supabase/functions/press-voice` (owner pasted it, Verify JWT ON, secret ELEVENLABS_API_KEY; commish
   only; model eleven_v4; lists the voices saved in his ElevenLabs account, no voice settings sent so his own apply) and come back as an MP3. No voice = he reads the question instead.
   Agreed plan for the real one (owner, Dec 2026): Claude suggests who (top pick + two backups, a one-line reason each) and writes 4-5 questions from his matchup;
   the commish picks and APPROVES THE QUESTIONS before anything goes to him; no review after: Submit posts it straight to the site, commish can take it down.
-  Who goes (owner gave a thumbs-up): nobody twice until everyone has gone once; due by Thursday kickoff, else "declined to speak to the media". Own menu page: owner to decide.
+  Who goes (owner gave a thumbs-up): nobody twice until everyone has gone once; due by Thursday kickoff, else "declined to speak to the media". Own menu page: yes, the Press Room.
+- The Press Room (owner, Dec 2026: yes to its own tile; `/press-room/`: `src/pages/press-room.astro` + `src/lib/press-room.js` + `src/styles/press.css`): posted press
+  conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; insert / take down / delete = commish only until every member's face is ready).
+  Submit in press-lab (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
+  'uploads' bucket (`<key>/press/<id>.mp3`) and saves what the mouth + brows do in `clip`, so nothing is worked out again when it plays. Everyone else gets a bell notice kind 'press' (bell only).
+  The avatar's scene comes from `/press-stage/<key>/` (a partial page per drawing in press-art/), so only the one playing loads. Tap a question = jump to it. Commish: Take it down (only he
+  sees it) > Put it back / Delete it (recording too). Titles read "<Name> on <topic>"; the topic is set in Setup (`PRESS.topic`). The menu tile (pages.js `wait`) stays hidden and the page
+  reads "Not open yet" until one is posted (`src/lib/press-posted.js` at build; the menu asks once more when opened). Home What's new shows the latest for `PRESS.newDays` days (NEW until this
+  device opens the Press Room, localStorage `press-seen`). Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
+  so a device drops the old ones. First one: the owner's own, on launching the site.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
