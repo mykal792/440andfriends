@@ -519,8 +519,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   only its sha-256 is stored in `inbox_bot`). He reads it in a sandboxed frame, "Edit page" + "Add picture" change words and pictures right in the frame (`updates/page-edit.js`; Save edits
   writes the page back), "Send back with notes" (pictures can be attached, pasted or dropped on the notes: uploaded, then listed as name + link at the end of the
   notes text itself, `joinNotes` / `splitNotes`, so Claude gets them with `update_inbox.py waiting`; status 'changes'; Claude's check-ins redo it on the same row, version + 1) or
-  "Publish to Updates" (a normal kind 'update' post, league notified; its data-poll slots become polls too, through `src/lib/updates/inline-polls.js`, shared with the Updates composer; then Claude copies it to 440-data docs/updates/ for Wix and
-  saves `wix_url`). The key can never publish or read messages. Bell notices kind 'inbox' (bell only).
+  "Publish to Updates" (a normal kind 'update' post, league notified; its data-poll slots become polls too, through `src/lib/updates/inline-polls.js`, shared with the Updates composer; then Claude learns from it and marks it done:
+  `update_inbox.py done` sets `wix_url` to ''; no more Wix copies, owner Dec 2026). The key can never publish or read messages. Bell notices kind 'inbox' (bell only).
   "What Claude has learned" (migration 067, `update_style`, one row of plain-text notes): Claude reads it before every draft and, after each
   publish, compares its own last version (`update_drafts.bot_html`) with what he published and adds lasting lessons; he can edit it in the inbox.
 - `src/components/Payouts.astro` — the Payouts pop-up (a <dialog>, moved to <body> so the home phone zoom skips it): Playoffs

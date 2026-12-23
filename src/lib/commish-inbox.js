@@ -68,7 +68,7 @@ export function drawInbox(card, fold, body) {
 
 export async function loadInbox() {
   const [d, m, k, st] = await Promise.all([
-    sb.from('update_drafts').select('id,created_at,updated_at,season,week,title,status,notes,reply,version,read_at,post_id,published_at,wix_url').order('updated_at', { ascending: false }).limit(30),
+    sb.from('update_drafts').select('id,created_at,updated_at,season,week,title,status,notes,reply,version,read_at,post_id,published_at').order('updated_at', { ascending: false }).limit(30),
     sb.from('inbox_messages').select('*').order('created_at', { ascending: false }).limit(100),
     sb.rpc('inbox_bot_info'),
     sb.from('update_style').select('notes,updated_at,updated_by').maybeSingle(),
@@ -206,8 +206,8 @@ function draftView(d) {
     <p class="ib-meta">From Claude · ${d.version > 1 ? `Version ${d.version} · ` : ''}${when(d.updated_at)}</p>
     ${d.reply ? `<div class="ib-note"><b>From Claude</b><p>${esc(d.reply)}</p></div>` : ''}
     ${d.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b>${splitNotes(d.notes).text ? `<p>${esc(splitNotes(d.notes).text)}</p>` : ''}${splitNotes(d.notes).att.length ? `<div class="ib-atts">${splitNotes(d.notes).att.map((a) => chip(a)).join('')}</div>` : ''}<p class="ib-sm">Claude has these and is redoing it. The new version lands here.</p></div>` : ''}
-    ${pub ? `<div class="ib-note k"><b>On Updates</b><p>Published ${when(d.published_at)}.${d.wix_url ? '' : ' Claude puts a copy in 440-data for Wix at its next check-in.'}</p>
-      <div class="cm-btns">${d.post_id ? `<a class="cm-btn dark sm" href="${base()}/updates/#post-${d.post_id}">Open on Updates</a>` : ''}${d.wix_url ? `<button type="button" class="cm-btn sm" data-copy="${esc(d.wix_url)}">Copy the Wix link</button>` : ''}</div></div>` : ''}
+    ${pub ? `<div class="ib-note k"><b>On Updates</b><p>Published ${when(d.published_at)}.</p>
+      <div class="cm-btns">${d.post_id ? `<a class="cm-btn dark sm" href="${base()}/updates/#post-${d.post_id}">Open on Updates</a>` : ''}</div></div>` : ''}
     <div class="ib-read">
     ${pub ? '' : `<div class="ib-bar">
       <label class="ib-sw"><input type="checkbox" data-edit ${X.edit ? 'checked' : ''}><span class="ib-knob" aria-hidden="true"></span><span>Edit page</span></label>
@@ -333,7 +333,6 @@ async function onClick(e) {
   if (b.hasAttribute('data-pubask')) { X.ask = 'pub'; redrawKeep(); return; }
   if (b.hasAttribute('data-nopub')) { X.ask = null; redrawKeep(); return; }
   if (b.hasAttribute('data-pub')) return publish(b);
-  if (b.dataset.copy) { navigator.clipboard?.writeText(b.dataset.copy); b.textContent = 'Copied'; return; }
   if (b.hasAttribute('data-knew')) {
     if (X.keyAt && X.ask !== 'key') { X.ask = 'key'; draw(); return; }
     return makeKey(b);
