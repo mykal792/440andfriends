@@ -359,6 +359,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   bottom): `noteTap` (click, capture) remembers the tapped button, `keepPlace(() => redraw)` puts the same
   button (tag + data-* attributes) back where it was on screen and holds it while layout settles. Used by
   td.js and rps.js render(); use it for any new view that rebuilds with innerHTML on a tap.
+- `src/lib/patch.js` `patchHtml(el, html)` - redraws a view by changing only what's different (owner, Dec 2026: every tap on Rock Paper Scissors
+  rebuilt the page, so all faces reloaded and it flashed). Used by rps.js render(), inside keepPlace; better than innerHTML for views with faces.
+  It undoes anything a script added inside the view, except even-rows.js columns.
 - `src/pages/rivalry.astro` + `src/lib/rivalry-page.ts` — Rivalry Week page: banner + intro, a jump button per
   rivalry, during Week 13 a strip with all five live games (rows split by thin rules, no box; the trophy's cup rides
   each meter toward the likelier winner, the Cyber Trophy as a T in a circle; refreshes every minute), then each
