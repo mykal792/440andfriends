@@ -43,6 +43,7 @@ const isBot = (k) => /^bot/.test(k || '');
 let S = null;            // the last poker_load()
 let ME = null;           // member key
 let NAMES = {};
+let GONE = [];        // off the member list (members.active = false): kept in NAMES for old rows, left out of the pickers
 let OFF = 0;             // server clock - this device's clock
 let RAISE = null;        // the raise amount while the raise panel is open
 let busy = false;
@@ -753,7 +754,7 @@ function bankBoard() {
   const held = rows.reduce((t, r) => t + r.added - r.waiting - r.paid, 0), waiting = rows.reduce((t, r) => t + r.waiting, 0);
   const pend = IS_COMMISH ? (S.moves || []).filter((m) => m.kind === 'add' && !m.ok) : [];
   const asks = IS_COMMISH ? rows.filter((r) => r.ask && r.bal > 0) : [];
-  const keys = Object.keys(NAMES).sort((a, b) => nm(a).localeCompare(nm(b)));
+  const keys = Object.keys(NAMES).filter((k) => !GONE.includes(k)).sort((a, b) => nm(a).localeCompare(nm(b)));
   return `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">Nobody has money in the bank yet.</div>'}</div>
     <div class="pk-pay"><h3 class="pk-d">The banker: ${esc(nm(BANKER))}</h3>
       <p class="pk-held">Holding <b>${usd(held)}</b>${waiting ? ` · <span>${usd(waiting)} not in yet</span>` : ''}</p>
@@ -1426,8 +1427,9 @@ async function boot() {
     const m = await currentMember();
     ME = m?.key || null; IS_COMMISH = !!m?.is_commish;
     if (!ME) { stage.innerHTML = `<div class="pk-empty">Members only. <a href="${BASE}/login/">Log in</a> to pull up a chair, or <a href="${BASE}/poker/?practice">practice against the computer</a>.</div>`; return; }
-    const { data: mem } = await sb.from('members').select('key, display_name');
+    const { data: mem } = await sb.from('members').select('key, display_name, active');
     NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
+    GONE = (mem || []).filter((r) => r.active === false).map((r) => r.key);
     await loadChips();
     startRsvp();
     await load();

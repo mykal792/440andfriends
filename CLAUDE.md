@@ -181,6 +181,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `node scripts/email-pngs.cjs ../440-data/docs/` after adding or changing an avatar.
 - `.github/workflows/keepalive.yml` — daily ping so the free Supabase project
   doesn't pause; also re-enables the scheduled workflows (GitHub's 60-day rule).
+- Taking someone off the site (Dean, Dec 2026, migration 078): `members.active = false`, never a delete. It ends his member log in, notices and emails and drops
+  him from every member list; old comments and votes keep his name. A new list of members must filter on `active`; name lookups for old rows shouldn't.
 - `src/pages/login.astro` + `src/lib/supabase.js` — email-code log in; the
   header shows the signed-in member. Database setup: `supabase/migrations/`
   (run by hand in the Supabase SQL Editor).
