@@ -1,6 +1,6 @@
 ---
 // Bonus: what's happening now. This week's two races (weekly category + high score, every team),
-// last week's winners, the season's Weekly Winners flip cards, then Past Champs one season at a
+// last week's winners, the season's Weekly Winners flip cards, then Bonus Winners one season at a
 // time and the all-time high score count. Built from 440-data:
 //   bonus.json            this week's category race ("all" = every team when the script sends it, else top 3)
 //   scoreboard.json       every team's score this week (the high score race)
@@ -165,7 +165,7 @@ const MINE = members.filter((m) => ALL[m.key] || season.managers.some((x) => x.k
   };
 });
 
-// faces on the page, drawn once as symbols
+// faces on the page, drawn once as symbols (the gray circle behind the head = --face-bg, so a section can recolor it)
 const used = new Set([...members.map((m) => m.key), ...catNow.map((r) => r.key), ...highNow.map((r) => r.key),
   ...PAST.flatMap((p) => p.rows.flatMap((r) => [...(r.cat?.who || []), ...(r.hi?.who || [])])), ...ALLTIME.map((a) => a.key)]);
 const HAVE = new Set();
@@ -174,7 +174,7 @@ const symbols = [...used].map((k) => {
   const vb = svg.match(/viewBox="([^"]+)"/)?.[1];
   if (!svg || !vb) return '';
   HAVE.add(k);
-  return `<symbol id="bn-f-${k}" viewBox="${vb}">${svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')}</symbol>`;
+  return `<symbol id="bn-f-${k}" viewBox="${vb}">${svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/(<circle[^>]*style="fill:)#e4e4e4/i, '$1var(--face-bg,#e4e4e4)')}</symbol>`;
 }).join('');
 const face = (k, cls = 'bn-av') => faceUse(k, cls, HAVE);
 // last week's winners: the happy full-body avatar (moves on its own; dancing one where there's no happy one yet)
@@ -272,7 +272,7 @@ const f2 = (n) => Number(n).toFixed(2);
 
     {PAST.length > 0 && <section class="bn-sec" id="past-champs" aria-labelledby="past-h">
       <div class="bn-sh">
-        <h2 class="bn-h2" id="past-h">Champs</h2>
+        <h2 class="bn-h2" id="past-h">Bonus Winners</h2>
         <div class="bn-yrs">
           <button type="button" class="bn-yb" aria-expanded="false" aria-controls="bn-yl"><span id="bn-py">{PAST[0].year}</span><Fragment set:html={DROP} /></button>
           <div class="bn-yl" id="bn-yl" hidden>{PAST.map((p, i) => <button type="button" data-i={i} class={i ? '' : 'on'}>{p.year}</button>)}</div>
@@ -402,7 +402,7 @@ if (root) {
     const pad = parseFloat(getComputedStyle(ww).paddingLeft) || 0; ww.style.setProperty('--wwr', (c.offsetWidth * 0.1769 + pad).toFixed(1) + 'px'); };
   wwr(); addEventListener('resize', wwr);
 
-  // Past Champs: a year list (drop-down) and a Weekly Bonus | High Score switch
+  // Bonus Winners: a year list (drop-down) and a Weekly Bonus | High Score switch
   const years = [...root.querySelectorAll('.bn-past')] as HTMLElement[];
   const yb = root.querySelector('#past-champs .bn-yb') as HTMLElement | null, yl = document.getElementById('bn-yl');
   const seg2 = root.querySelector('.bn-seg2') as HTMLElement | null, th2 = seg2?.querySelector('.thumb') as HTMLElement | null;

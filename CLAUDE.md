@@ -393,7 +393,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   this season's awards in bank-ledger.json, the Squid engine), so new winners show on their own; reuse it anywhere. Winning DraftKings scores aren't in 440-data: add each
   year's to `src/data/game-history.js`. `src/components/SquidChamps.astro` = SQUID GAME CHAMPS under the Squid Game board (his lettering + belt, a dark card per year with the year centered on top (owner: no Korean writing, it got repetitive), jumpsuit portraits =
   the board widget's own `av-` symbols on pink via `--sqtile`; one row on desktop, an odd newest champion gets a wide gold card on iPad / phones).
-  `src/components/DkChamps.astro` = DraftKings Challenge Champions on the Bonus page (`#draftkings`, after Champs; his orange / green rows), Thanksgiving places under it.
+  `src/components/DkChamps.astro` = DraftKings Challenge Champions on the Bonus page (`#draftkings`, after Bonus Winners, on display rather than a tab in it (owner); his orange / green rows, faces on the winnings' light green via `--face-bg`), Thanksgiving places under it.
   Art cut from his files: `src/components/champs-art/`.
 - `src/pages/standings/[...view].astro` (one file, two addresses: /standings/ and /standings/past/ = the same page opened on Archive) + `src/lib/standings.js` — Standings page (light; the home widget stays dark). Tabs Standings |
   Stats | Playoff Race | Archive (the address follows the tab: Archive = /standings/past/), all built at build time from season.json + matchups.json + scoreboard.json. Standings: table (Yahoo team name small + gray under each name, like the Archive; PF,
@@ -447,7 +447,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
   scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
   top, the happy animated avatar (440-data avatars-won as <img>, avatars-dance if missing; owner, Dec 2026), name, value, detail). Weekly Winners flip cards on a gray panel that hugs them (5 across iPad/desktop, 3 on
-  phones; #categories). Champs (#past-champs; was Past Champs): year drop-down (no arrows; opens on THIS season = settled weeks from the ledger, owner Dec 2026) + Bonus | High Score | By Category switch, rows in
+  phones; #categories). Bonus Winners (#past-champs; was Champs; renamed so DraftKings has the only "Champions" on the page, owner Dec 2026): year drop-down (no arrows; opens on THIS season = settled weeks from the ledger, owner Dec 2026) + Bonus | High Score | By Category switch, rows in
   two columns down then across (one on phones); categories from past-bank.json (the profiles), high scores from
   matchups.json (every season since 2013; years before the categories show High Score only). High Score Totals: every
   week's top score since 2013, Paid = weeks the $15 was paid (first paid year from the profiles: 2023), best; only people
@@ -455,7 +455,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   drop-down inside it; always open, no Details fold (owner, Dec 2026); the 4 counts sit beside the name on desktop, under it on iPad/phones): the signed-in member (currentMember),
   else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, then "Won in <year>": a tile per category / high score won this season (art, week, name,
   number; nothing when none). No empty badges, best or Never won (owner: dropped). That member's
-  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Champs view; year drop-down hidden): a row per category
+  rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Bonus Winners view; year drop-down hidden): a row per category
   (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
   The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
