@@ -953,6 +953,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Invite panel) when next_at is set. The x closes it (localStorage `pkbn-x`): live until the next poker night; scheduled ("Poker night is scheduled") until the
   time changes, and it comes back once in the last 24 hours as the reminder ("Poker night is tomorrow / tonight", `schedKey` = time|stage).
   `?pkbn=soon` shows the reminder. `/?pkbn=live` / `?pkbn=sched` shows a made-up one (no log in).
+  RSVPs (owner, Dec 2026; migration 076; `src/lib/poker-rsvp.js` + `src/styles/poker-rsvp.css`, one <dialog> for home + poker, light / dark by page): I'm in |
+  Can't make it, then "Add it to your calendar" (Apple / Outlook = the .ics, Google = a link) once he's in, and who's Coming / Can't make it / No answer yet.
+  Opens by itself once per night per device for whoever hasn't answered (localStorage `pkrsvp-seen`; home + /poker/, never while someone's at the table or before the
+  welcome tour card is done), from the RSVP button (home banner, the "Poker night is set" card in the lobby + set-up, the room's Next game line) and always from the
+  invite link (`?live&rsvp`). Scheduling opens it too ("Poker night is set" + the invite); whoever schedules starts as in. `poker_rsvps(tid)` read, `poker_rsvp(tid, at, answer)`
+  write; answers belong to that exact time, so a new time or Call it off clears them and asks again. No emails or bell notices. Until 076 has run the
+  pages show the old Add to calendar button. Demos: `/?pkbn=sched`, `/poker/?demo=setup`.
   Practice (owner, Dec 2026): picked in the lobby (was a Live table | Practice switch); Practice = /poker/?practice, you against 1-5
   computer players (keys bot1-5; owner Dec 2026: NFL players picked at random per tab from the 440-data player library
   nfl-players/players.json, face = the head alone on the gray circle (`headOf`: the drawing's gray box + jersey group + anything low in the box taken out, one size for all (`HEAD_SIDE`, every drawing is the same scale), each head centered on its own outline (box-wide shapes ignored), served as a blob url; `.pk-nfl.hd`), plate = last name, kept in sessionStorage `pk-bots`;

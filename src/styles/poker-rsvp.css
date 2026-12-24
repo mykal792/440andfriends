@@ -1,0 +1,49 @@
+/* Poker night RSVP pop-up (src/lib/poker-rsvp.js): light on the home page, dark on the poker page. A sheet from the bottom on phones. */
+.prv{--ink:#333333;--mute:#6f6f6c;--box:#f4f4f3;--line:#e4e4e4;--bg:#fff;--R:'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;
+  width:min(460px,calc(100vw - 40px));max-height:min(88vh,760px);max-height:min(88dvh,760px);margin:auto;padding:30px 26px 26px;border:0;border-radius:24px;background:var(--bg);color:var(--ink);
+  font:400 15px/1.4 'Madefor 440','Madefor',ui-sans-serif,system-ui,sans-serif;text-align:center;overflow:auto;overscroll-behavior:contain;outline:none}
+html[data-theme=dark] .prv{--ink:#fff;--mute:#bababa;--box:#333333;--line:#4a4a4a;--bg:#262626}
+.prv[open]{animation:prv-in .28s cubic-bezier(.2,.8,.3,1) both}
+.prv::backdrop{background:rgba(25,25,25,.55)}
+@keyframes prv-in{from{opacity:0;transform:translateY(18px)}}
+.prv *{box-sizing:border-box}
+.prv :is(h3,h4,p,ul){margin:0;padding:0}
+.prv button,.prv .prv-cal a{font:400 14px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;border:0;cursor:pointer;color:inherit;background:none}
+.prv button:focus-visible,.prv a:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.prv .prv-x{position:absolute;top:14px;right:14px;width:34px;height:34px;padding:0;border-radius:50%;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center}
+html[data-theme=dark] .prv .prv-x{background:#333333;color:#bababa}
+.prv-x svg{width:20px;height:20px}
+.prv h3{font:400 26px/1.05 var(--R);letter-spacing:.02em;text-transform:uppercase;padding:0 34px}
+.prv .prv-when{margin-top:12px;font-size:18px;line-height:1.3}
+.prv-when b{display:block;font-weight:700}
+.prv .prv-sub{margin-top:4px;color:var(--mute);font-size:14px}
+.prv-ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.prv .prv-ans button{height:50px;border-radius:999px;box-shadow:inset 0 0 0 3px var(--line);transition:background .15s,color .15s,box-shadow .15s}
+.prv .prv-ans .on{background:#8aebc1;color:#333333;box-shadow:none}
+.prv .prv-ans .on.no{background:#333333;color:#fff}
+html[data-theme=dark] .prv .prv-ans .on.no{background:#fff;color:#333333}
+.prv .prv-err{margin-top:10px;font-size:14px;font-weight:700}
+.prv-cal{display:grid;gap:12px;margin-top:14px;padding:16px;border-radius:18px;background:var(--box)}
+.prv-cal svg{flex:none;width:20px;height:20px}
+.prv-cal>b{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
+.prv-cal>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.prv .prv-cal :is(button,a){display:grid;place-items:center;height:42px;border-radius:999px;font-size:12.5px;white-space:nowrap;background:#333333;color:#fff}
+html[data-theme=dark] .prv .prv-cal :is(button,a){background:#fff;color:#333333}
+.prv-who{display:grid;gap:16px;margin-top:22px;text-align:left}
+.prv-g h4{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:7px;border-bottom:1px solid var(--line);font:400 14px/1.1 var(--R);letter-spacing:.04em;text-transform:uppercase}
+.prv-g h4 b{font-weight:400}
+.prv-g ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 8px;margin-top:10px}
+.prv-g li{display:flex;align-items:center;gap:7px;font-size:14px;min-width:0}
+.prv-g li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prv-g img{flex:none;width:30px;height:30px;border-radius:50%;display:block}
+.prv-g:not(.in) :is(h4,li){color:var(--mute)}
+.prv-g:not(.in) img{opacity:.6}
+@media (hover:hover){.prv .prv-ans button:not(.on):hover,.prv .prv-cal :is(button,a):hover{background:#8aebc1;color:#333333;box-shadow:none}.prv .prv-x:hover{background:#8aebc1;color:#333333}}
+@media (min-width:601px){.prv .prv-cal :is(button,a){padding-top:2px}}   /* Rotundo sat 1px high here (pill-check) */
+@media (max-width:600px){
+  .prv{width:100%;max-width:none;margin:auto 0 0;border-radius:24px 24px 0 0;padding:26px 16px calc(22px + env(safe-area-inset-bottom))}
+  @keyframes prv-in{from{transform:translateY(60px);opacity:0}}
+  .prv h3{font-size:22px}
+  .prv-g li{font-size:13px;gap:6px}.prv-g img{width:28px;height:28px}
+}
+@media (prefers-reduced-motion:reduce){.prv[open]{animation:none}}

@@ -11,6 +11,7 @@ import { madeCards } from './poker-hand.js';
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
+import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
@@ -446,6 +447,7 @@ async function load() {
         sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
         loadHist(!prev);
+        loadRsvps();
       }
     } catch (e) { console.warn('poker load', e); }
   })();
@@ -886,10 +888,13 @@ function whenHtml(nx) {
     ${WHEN === 'later' ? `<div class="pk-whenp"><label class="pk-sr"><span class="pk-sl2 pk-d">Day</span><input class="pk-in" id="pkDay" type="date" value="${ymd}" min="${new Date().toLocaleDateString('en-CA')}"></label>
       <label class="pk-sr"><span class="pk-sl2 pk-d">Time</span><input class="pk-in" id="pkTime" type="time" value="${hm}" step="900"></label></div>` : ''}</div>`;
 }
-function schedCard(nx) {
+// in the lobby (lob) it's just the night + RSVP; the set-up screen adds Invite and Call it off
+function schedCard(nx, lob) {
+  const rv = RV?.data(), ins = rv ? RV.list('in').map((r) => r.key) : [];
   return `<div class="pk-schd"><span class="pk-schi">${CAL_ICON}</span><span class="pk-scht"><b class="pk-d">Poker night is set</b><span>${esc(dayTime(nx))} · ${until(nx)}</span></span>
-    <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="ics">Add to calendar</button><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite">Invite</button></div>
-    <button class="pk-lk q" data-x="schedClear">Call it off</button></div>`;
+    ${rv ? `<button class="pk-schw" data-x="rsvp" aria-label="See who's coming">${ins.length ? FACE_ROW(ins) : ''}<span>${esc(RV.counts())}</span></button>` : ''}
+    <div class="pk-acts">${rv ? `<button class="pk-b ${RV.mine() ? 'ghost' : 'mint'} pk-d" data-x="rsvp">${rsvpBtn()}</button>` : '<button class="pk-b ghost pk-d" data-x="ics">Add to calendar</button>'}${lob ? '' : `<button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite">Invite</button>`}</div>
+    ${lob ? '' : '<button class="pk-lk q" data-x="schedClear">Call it off</button>'}</div>`;
 }
 async function scheduleGo(btn) {
   const day = $('#pkDay')?.value, tm = $('#pkTime')?.value;
@@ -897,7 +902,7 @@ async function scheduleGo(btn) {
   const at = new Date(`${day}T${tm}:00`);
   if (isNaN(at) || at.getTime() < Date.now()) { toast('Pick a time that hasn\'t passed.'); return; }
   const v = setupPicks(), t = S.table, turn = v.turn || 30;
-  if (DEMO) { Object.assign(t, { next_at: at.toISOString(), game: v.game, buy_in: v.cents }); SETUP = null; WHEN = 'now'; draw(); return; }
+  if (DEMO) { Object.assign(t, { next_at: at.toISOString(), game: v.game, buy_in: v.cents }); SETUP = null; WHEN = 'now'; startRsvp(); draw(); RV.open({ fresh: true }); return; }
   btn.disabled = true;
   const call = async (fn, args) => { const { error } = await sb.rpc(fn, { tid: TID, ...args }); if (error) throw error; };
   try {
@@ -909,8 +914,9 @@ async function scheduleGo(btn) {
     if (turn !== (t.turn_s || 30)) await call('poker_clock', { secs: turn });
     await call('poker_schedule', { at: at.toISOString() });
     SETUP = null; WHEN = 'now'; await load();
-    toast(`Poker night is set for ${dayTime(at)}.`);
     scrollTo({ top: 0, behavior: 'smooth' });
+    RVV = null; await loadRsvps();
+    if (RV?.data()) RV.open({ fresh: true }); else toast(`Poker night is set for ${dayTime(at)}.`);
   } catch (e) { btn.disabled = false; toast((e?.message || 'Something went wrong.').replace(/^.*?ERROR:\s*/, '')); }
 }
 function setupHtml() {
@@ -963,6 +969,18 @@ function nextAt() {
   const v = S?.table?.next_at; if (!v) return null;
   const d = new Date(v); return d.getTime() < serverNow() - 3 * 36e5 ? null : d;
 }
+// RSVPs (poker-rsvp.js, migration 076): who's coming to the scheduled night
+let RV = null, RVV = null, RVT = 0;
+const nightInfo = () => { const d = nextAt(), t = S?.table; return d ? { at: t.next_at, game: gameOf(t.game).name, buyIn: usd(t.buy_in), place: t.name, link: link() } : null; };
+function startRsvp() {
+  RV = pokerRsvp({ sb, tid: TID, me: ME, base: BASE, night: nightInfo, onChange: () => draw(), reload: async () => { await load(); await RV.load(); }, invite: inviteText, demo: DEMO && S.table.next_at ? demoRsvps(S.table.next_at) : null });
+}
+// with poker_load: when the table changed (an answer bumps it), but during a game at most every 30 s (every bet bumps it too)
+async function loadRsvps() {
+  if (!RV || DEMO || !nextAt() || RVV === S.table.ver || (S.seats.length && Date.now() - RVT < 30000)) return;
+  RVV = S.table.ver; RVT = Date.now(); await RV.load(); draw();
+}
+const rsvpBtn = () => ({ in: "You're in", out: "You're out" })[RV.mine()] || 'RSVP';
 const dayTime = (d) => `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 function until(d) {
   const m = Math.round((d.getTime() - serverNow()) / 6e4);
@@ -977,7 +995,7 @@ function inviteText() {
   const n = S.seats.length, nx = nextAt();
   if (n === 1 && mySeat()) return `Poker's on now: ${what}. I'm at the table. Who's in? ${link()}`;
   if (n) return `Poker's on in ${t.name || 'the Card Table'}: ${what}. ${n} ${n === 1 ? 'guy is' : 'guys are'} at the table. Who's in? ${link()}`;
-  if (nx) return `Poker night ${dayTime(nx)}: ${what}. Who's in? ${link()}`;
+  if (nx) return `Poker night ${dayTime(nx)}: ${what}. Are you in? RSVP here: ${link()}&rsvp`;
   return `Who's up for poker tonight? ${what}. ${link()}`;
 }
 function drawPlan() {
@@ -989,7 +1007,7 @@ function drawPlan() {
     return;
   }
   const nx = nextAt();
-  const html = `${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i></span>` : ''}
+  const html = `${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}
     <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
@@ -1197,6 +1215,7 @@ root.addEventListener('click', (e) => {
     return;
   }
   if (x === 'share') { navigator.share({ text: inviteText() }).catch(() => {}); return; }
+  if (x === 'rsvp') { RV?.open(); return; }
   if (x === 'ics') { const d = nextAt(); if (d) ics(d); return; }
   if (x === 'schedClear' && t.closest('.pk-schd') && t.dataset.arm !== '1') { t.dataset.arm = '1'; t.textContent = 'Tap again to call it off'; setTimeout(() => { t.dataset.arm = ''; t.textContent = 'Call it off'; }, 4000); return; }
   if (x === 'schedSave' || x === 'schedClear') {
@@ -1358,7 +1377,7 @@ function lobbyHtml() {
   else if (n) { line = `<b>${n} at the table</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; faces = S.seats.map((x) => x.key); btn = mySeat() ? 'Back to my seat' : 'Join the game'; }
   else if (nx) { line = `<b>Poker night ${esc(dayTime(nx))}</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; btn = 'Play poker'; }
   else { line = "Hold'em, Omaha, 5-Card Draw or a mix. Start a game with the league, schedule one, or practice against the computer."; btn = 'Play poker'; }
-  return `<div class="pk-lobby">
+  return `${nx && !n && (ME || DEMO) && RV?.data() ? schedCard(nx, true) : ''}<div class="pk-lobby">
     <button class="pk-door live" data-go="${go}">
       <span class="pk-dic">${CHIP_ICON}</span>
       <span class="pk-dt pk-d">Poker</span>
@@ -1401,7 +1420,7 @@ async function boot() {
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
-    draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
+    startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
     startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {
     const m = await currentMember();
@@ -1410,7 +1429,10 @@ async function boot() {
     const { data: mem } = await sb.from('members').select('key, display_name');
     NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
     await loadChips();
+    startRsvp();
     await load();
+    // the RSVP pop-up: always from the invite link (?rsvp), else once per night for whoever hasn't answered
+    if (S && !S.seats.length) RV.load().then(() => { draw(); if (new URLSearchParams(location.search).has('rsvp')) RV.open(); else RV.pop(); });
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
     startTalk();
