@@ -571,7 +571,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   drawer's 0-100 grade, ONE formula in `src/lib/draft-value.js` (pickGrade) used by both. Year pages (/draft/<year>/, every season
   in drafts.json): folder strip with DRAFT HOME first and the year dark/mint, then the owner's first-round flip cards (440-data
   `docs/Draft/<year>-first-round-picks.html`, synced to src/widgets/draft-<year>-first-round.html, its own folder strip hidden)
-  where a year has them (the side of a card facing away is `visibility:hidden` in [year].astro: Safari's page cross-fade ignored
+  where a year has them (changing a player's look or number = every copy of his drawing in 440-data: each year's flip card (base64), first-overall/, nfl-players/;
+  Gibbs wears 0 since 2025; the side of a card facing away is `visibility:hidden` in [year].astro: Safari's page cross-fade ignored
   backface-visibility and flashed the backs mirrored; else a plain "<year> DRAFT RESULTS" board), then every round as the owner's round boxes (gray frame,
   manager chip, player in Madefor caps, shortened "C. McCaffrey" when tight, Season Medalist star, position pill, team).
   Draft scores (owner, Dec 2026): every grade pill is colored by `gradeTone` (draft-value.js GRADE_BANDS: red/loss <40, yellow
