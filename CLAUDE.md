@@ -958,7 +958,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Opens by itself once per night per device for whoever hasn't answered (localStorage `pkrsvp-seen`; home + /poker/, never while someone's at the table or before the
   welcome tour card is done), from the RSVP button (home banner, the "Poker night is set" card in the lobby + set-up, the room's Next game line) and always from the
   invite link (`?live&rsvp`). Scheduling opens it too ("Poker night is set" + the invite); whoever schedules starts as in. `poker_rsvps(tid)` read, `poker_rsvp(tid, at, answer)`
-  write; answers belong to that exact time, so a new time or Call it off clears them and asks again. No emails or bell notices. Until 076 has run the
+  write; answers belong to that exact time, so a new time or Call it off clears them and asks again. Setting or moving a night bells everyone else (kind 'poker', link `/poker/?live&rsvp`,
+  time in Eastern; Call it off bells only who was in; a new notice replaces the old one); no emails (owner deciding). Until 076 has run the
   pages show the old Add to calendar button. Demos: `/?pkbn=sched`, `/poker/?demo=setup`.
   Practice (owner, Dec 2026): picked in the lobby (was a Live table | Practice switch); Practice = /poker/?practice, you against 1-5
   computer players (keys bot1-5; owner Dec 2026: NFL players picked at random per tab from the 440-data player library
