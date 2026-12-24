@@ -165,23 +165,25 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   /* the ribbon runs past the trophy on the left and the banner on the right (owner, round 5); it sits over the
      confetti canvas so the rain seems to fall out from inside it */
   .ch-rib{position:relative;z-index:4;display:block;width:min(100%,86cqw,840px);height:auto;margin:10px auto 0}
-  .ch-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(14px,4.5cqw,52px);margin-top:clamp(18px,3cqw,28px)}
-  .ch-me{display:block;width:auto;height:clamp(220px,34cqw,320px);aspect-ratio:97.89/104.56}
-  .ch-cup{display:block;justify-self:end;width:auto;height:clamp(170px,27cqw,262px)}
+  /* owner, Dec 2026: trophy and banner the same height (bottoms and tops level, the banner no longer rides high),
+     a touch more room either side of a slightly bigger face, the stage a little closer to the ribbon */
+  .ch-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(16px,6cqw,64px);margin-top:clamp(12px,2cqw,20px)}
+  .ch-me{display:block;width:auto;height:clamp(230px,36cqw,345px);aspect-ratio:97.89/104.56}
+  .ch-cup{display:block;justify-self:end;width:auto;height:clamp(180px,28cqw,270px)}
   .ch-side{position:relative;justify-self:start;display:flex;align-items:flex-end;min-width:0}
-  .ch-hban{display:block;width:auto;height:clamp(190px,30cqw,290px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;}
+  .ch-hban{display:block;width:auto;height:clamp(180px,28cqw,270px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;}
   .ch-side .bw-cv{filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;animation:chSway 6s ease-in-out infinite alternate}
   @keyframes chSway{0%{transform:rotate(-.7deg)}100%{transform:rotate(.7deg)}}
   .ch-hteam{display:none}
   .ch-stage:has(.ch-side.none) ~ .ch-who .ch-hteam{display:block}
-  .ch-who{display:flex;flex-direction:column;align-items:center;margin-top:18px}
+  .ch-who{display:flex;flex-direction:column;align-items:center;margin-top:10px}
   /* first name: the owner's original hero art (Laro Soft, about two-thirds the last name's size, dark gray caps) */
   .ch-hfirst{color:#4d4d4d;font:500 clamp(22px,3.9cqw,35px)/1 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase}
   .ch-hlast{margin-top:3px;font:400 clamp(34px,6cqw,54px)/1 var(--r);letter-spacing:.03em}
   .ch-hlast a{border-radius:14px;padding:2px 10px 0;margin:-2px -10px 0;transition:background-color .2s}
   @media (hover:hover){ .ch-hlast a:hover{background:#8aebc1} }
   .ch-hteam{margin-top:8px;color:#6f6f6c;font:400 15px/1.3 'Madefor 440',system-ui,sans-serif}
-  .ch-song{display:flex;align-items:center;gap:12px;margin-top:20px;padding:6px 22px 6px 6px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;cursor:pointer;text-align:left;transition:border-color .2s}
+  .ch-song{display:flex;align-items:center;gap:12px;margin-top:14px;padding:6px 22px 6px 6px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;cursor:pointer;text-align:left;transition:border-color .2s}
   .ch-sp{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#333;color:#8aebc1}
   .ch-sp svg{grid-area:1/1;width:16px;height:16px}
   .ch-pause,.ch-song.on .ch-play{display:none}.ch-song.on .ch-pause{display:block}
@@ -195,13 +197,14 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-can.boom .ch-barrel{animation:chRecoil .45s cubic-bezier(.2,.9,.3,1)}
   @keyframes chRecoil{0%{transform:none}18%{transform:translate(-5px,4px) rotate(-6deg)}100%{transform:none}}
   @media (max-width:600px){
-    .ch-me{height:min(150px,38vw)}
-    .ch-stage{gap:10px}
-    .ch-cup{height:min(132px,34vw)}
+    .ch-me{height:min(158px,40vw)}
+    .ch-stage{gap:12px}
+    .ch-cup{height:min(136px,35vw);justify-self:center}
+    .ch-side{justify-self:center}
     .ch-song{gap:9px;padding:5px 18px 5px 5px}
     .ch-sp{width:34px;height:34px}
     .ch-song b{font-size:14px}
-    .ch-hban{height:min(146px,37vw)}
+    .ch-hban{height:min(132px,34vw)}
     .ch-can{width:62px}
     .ch-rib{width:100%}
   }
