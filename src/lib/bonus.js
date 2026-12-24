@@ -18,6 +18,14 @@ export const tidy = (d) => String(d || '').replace(/\b[A-Z]{3,}\b/g, (w) => w[0]
 const MARGIN = new Set(['photo-finish', 'blow-out', 'bad-beat']);
 export const valueText = (key, v) => (v == null || v === '' || v === '--' ? '' : MARGIN.has(key) ? `by ${v}` : `${v} pts`);
 
+// what won a settled week, in one line: "Jahmyr Gibbs · 37.90 pts", "Beat Scotty by 1.66"
+export const wonWith = (key, c) => {
+  const v = valueText(key, c?.value), d = tidy(c?.detail).replace(/^beating\b/i, 'beat')
+    .replace(/^(\S)\S* (.+) \+ (\S)\S* (.+)$/, '$1. $2 + $3. $4');   // two players: "C. Hubbard + K. Williams", so it stays on one line
+  const t = !d ? v : MARGIN.has(key) && v ? `${d} ${v}` : [d, v].filter(Boolean).join(' · ');
+  return t && t[0].toUpperCase() + t.slice(1);
+};
+
 // rank with ties (1, 1, 3 ...)
 const ranked = (rows) => rows.map((r, i, a) => ({ ...r, rank: i && a[i - 1].value === r.value ? null : i + 1 }))
   .map((r, i, a) => ({ ...r, rank: r.rank ?? a.slice(0, i).reverse().find((x) => x.rank)?.rank }));
