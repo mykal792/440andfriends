@@ -190,6 +190,9 @@ const TITLES = Object.values(SEASONS.reduce((m, s) => { (m[s.key] ||= { key: s.k
   .ch-song b{display:block;font:400 17px/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
   @media (hover:hover){ .ch-song:hover{border-color:#8aebc1} }
   .ch-song:focus-visible,.ch-can:focus-visible{outline:3px solid #8aebc1;outline-offset:3px}
+  /* touch-action: quick taps on the cannons / button never double-tap zoom (owner, iPad) */
+  .ch-hero,.ch-can,.ch-song{touch-action:manipulation;}
+  .ch-can,.ch-song{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   .ch-can{position:absolute;bottom:0;width:clamp(76px,12cqw,112px);padding:0;border:0;background:none;cursor:pointer;z-index:2}
   .ch-can svg{display:block;width:100%;height:auto;overflow:visible}
   .ch-can.l{left:0}.ch-can.r{right:0;transform:scaleX(-1)}
