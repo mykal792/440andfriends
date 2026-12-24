@@ -7,6 +7,7 @@
 // reloads the page when anything moves.
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
+import { patchHtml } from './patch.js';
 import rockSvg from '../components/rps/rock.svg?raw';
 import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
@@ -35,7 +36,8 @@ let ME = null, NAMES = {}, KEYS = [], ALL = [];
 let VIEW = 'play', H2H = null;
 try { if (location.hash === '#records') VIEW = 'records'; } catch (e) {}
 
-const av = (k, c = '') => `<img class="av ${c}" src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+// not lazy, decoded with the page: a lazy face shows a blank circle for a few frames on every redraw
+const av = (k, c = '') => `<img class="av ${c}" src="${BASE}/avatars/${esc(k)}.svg" alt="" decoding="sync" onerror="this.style.visibility='hidden'">`;
 const nm = (k) => NAMES[k] || k;
 const need = (best) => (best + 1) / 2;
 const ago = (t) => { const h = (Date.now() - Date.parse(t)) / 36e5; return h < 1 ? 'now' : h < 24 ? Math.round(h) + 'h' : Math.floor(h / 24) + 'd'; };
@@ -359,7 +361,8 @@ function render() {
   root.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === VIEW));
   thumb($('#tabs'));
   if (!ME) { $('#view').innerHTML = `<div class="empty">Log in to play. <a href="${BASE}/login/">Log in</a> with your league email; Rock Paper Scissors is members only.</div>`; return; }
-  keepPlace(() => { $('#view').innerHTML = VIEW === 'play' ? play() : records(); });   // hold the tapped button in place
+  // change only what's different (a full rebuild blanked every face: the page flashed), tapped button held in place
+  keepPlace(() => patchHtml($('#view'), VIEW === 'play' ? play() : records()));
 }
 let reloadT = null;
 const reload = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await load(); render(); }, 250); };
