@@ -116,6 +116,11 @@ const anyStar = D.rounds.some((r) => r.some((p) => p.star));
     html .dr-cards .db-lockup{--lu:calc(100cqw / 1000)}
     html .dr-cards .db-grid{margin-top:18px}
   }
+  /* the side facing away is truly hidden, not just turned: the page cross-fade (draft.css) shows a flat picture of the page,
+     where Safari ignores backface-visibility and flashed every card's back, mirrored. It shows as soon as a flip starts and
+     hides again once the card has turned back (520ms = the widget's flip) */
+  html .dr-cards .draft-card-back,html .dr-cards .draft-card.is-flipped .draft-card-front{visibility:hidden;transition:visibility 0s linear 520ms}
+  html .dr-cards .draft-card.is-flipped .draft-card-back,html .dr-cards .draft-card-front{visibility:visible;transition:visibility 0s}
   /* the cards sit on white now: the site's thin box stroke round each face */
   html .dr-cards .draft-card-front::after,html .dr-cards .draft-card-back::after{content:"";position:absolute;inset:0;border:3px solid #e4e4e4;border-radius:calc(25.16 * var(--u));pointer-events:none}
 </style>
