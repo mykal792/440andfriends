@@ -152,7 +152,7 @@ export const howLine = (m, nameOf) => m.how === 'draft' ? `Drafted round ${m.rou
 const BIO = (m) => [m.ht && m.wt ? `${m.ht}, ${m.wt} lb` : m.ht || '', m.age ? `Age ${m.age}` : '', m.college || ''].filter(Boolean);
 // a player card (owner's Dec 2026 mock-up): the position banner off the card's left edge, his Super Dot top right,
 // the player drawing (NFL player library, sized by its gray box), first name, LAST NAME, the year between two rules
-const playerFace = (m, base, cls) => (m.face ? `<span class="${cls}"><img src="${base}nfl-players/${esc(m.face)}" alt="" loading="lazy"></span>`
+const playerFace = (m, base, cls, lazy = true) => (m.face ? `<span class="${cls}"><img src="${base}nfl-players/${esc(m.face)}" alt="" width="130" height="156" decoding="sync"${lazy ? ' loading="lazy"' : ''}></span>`
   : `<span class="${cls} none"><b>${esc(String(m.player).split(/\s+/).map((w) => w[0]).join('').slice(0, 2))}</b></span>`);
 const playerCard = (m, base) => {
   const w = String(m.player).trim().split(/\s+/), first = w.length > 1 ? w[0] : '', last = w.length > 1 ? w.slice(1).join(' ') : w[0];
@@ -186,7 +186,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       <div class="mdv-bar"><button type="button" class="mdv-back">${arrow(-1)}<span>All Big Dots</span></button>
         ${mine.length > 1 ? `<span class="mdv-step"><button type="button" class="mdv-go" data-go="${(i + mine.length - 1) % mine.length}" aria-label="Previous">${arrow(-1)}</button><span>${i + 1} of ${mine.length}</span><button type="button" class="mdv-go" data-go="${(i + 1) % mine.length}" aria-label="Next">${arrow(1)}</button></span>` : ''}</div>
       <div class="mdv-top">
-        ${playerFace(m, base, 'mdv-face')}
+        ${playerFace(m, base, 'mdv-face', !title)}
         <div class="mdv-id">
           <div class="mdv-hd"><div>
           <h4 class="mdv-nm">${esc(m.player)}</h4>
@@ -208,35 +208,29 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
 // tap a card: his season takes over the view (the cards, counts and hint step aside, so he isn't shown twice);
 // Back returns to the cards where you were; the arrows step through the member's other Big Dots in place.
 const scroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; };
-// the tapped card flies to where his face sits in the stats, shrinking as it goes, then the face takes over
-// and the stats rise in under it (owner, Dec 2026: a smoother way in than a cut)
+// the tapped card flies to where his face sits in the stats: the REAL face starts at the card's drawing and moves into
+// its own spot (never a copy: a copy showed him twice and landed a few px off), while a faceless copy of the card rides
+// along and fades, then the stats rise in under it (owner, Dec 2026: a smoother way in than a cut)
 function fly(card, r0, a0, d) {
-  const face = d && d.querySelector('.mdv-face'), art = card.querySelector('.bdr-art');
-  if (!face || !art || !card.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const face = d && d.querySelector('.mdv-face');
+  if (!face || !face.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!a0 || !a0.width) return;
   d.classList.add('mdv-fly');
-  requestAnimationFrame(() => {
-    const r1 = face.getBoundingClientRect();
-    const k = r1.width / a0.width;
-    // the clone sits in a box the card's width that is its own size container, so its cqw sizes match the card's
-    const ghost = document.createElement('div');
-    ghost.className = 'mdv-ghost'; ghost.setAttribute('aria-hidden', 'true');
-    ghost.style.cssText = `position:fixed;left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px;margin:0;z-index:2147483000;pointer-events:none;transform-origin:0 0;container-type:inline-size;--pc:${getComputedStyle(card).getPropertyValue('--pc')}`;
-    const c = card.cloneNode(true); c.removeAttribute('data-i'); ghost.appendChild(c);
-    document.body.appendChild(ghost);
-    // the card's drawing lands on the face; everything else on the card fades as it goes
-    const dx = r1.left - r0.left - (a0.left - r0.left) * k, dy = r1.top - r0.top - (a0.top - r0.top) * k;
-    const T = 560, ease = 'cubic-bezier(.3,.7,.2,1)';
-    const g = ghost.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], { duration: T, easing: ease, fill: 'forwards' });
-    c.querySelectorAll('*').forEach((el) => {
-      if (el === art || art.contains(el) || el.querySelector('.bdr-art') || el.closest('.bdr-art')) return;
-      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T * .45, easing: 'ease-out', fill: 'forwards' });
-    });
-    ghost.classList.add('go');
-    face.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: T });
-    const done = () => ghost.remove();   // mdv-fly stays on until the view changes: taking it off replays the box's own fade-in (a flash)
-    g.onfinish = () => setTimeout(done, 60); g.oncancel = done;
-  });
+  const r1 = face.getBoundingClientRect(), k = r1.width / a0.width;
+  const o = { duration: 560, easing: 'cubic-bezier(.3,.7,.2,1)' };
+  face.style.transformOrigin = '0 0'; face.style.zIndex = '3';
+  const f = face.animate([{ transform: `translate(${a0.left - r1.left}px,${a0.top - r1.top}px) scale(${1 / k})` }, { transform: 'none' }], o);
+  // the copy sits in a box the card's width that is its own size container, so its cqw sizes match the card's
+  const ghost = document.createElement('div');
+  ghost.className = 'mdv-ghost'; ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.cssText = `position:fixed;left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px;margin:0;z-index:2147483000;pointer-events:none;transform-origin:0 0;container-type:inline-size`;
+  const c = card.cloneNode(true); c.removeAttribute('data-i'); ghost.appendChild(c);
+  document.body.appendChild(ghost);
+  const dx = r1.left - r0.left - (a0.left - r0.left) * k, dy = r1.top - r0.top - (a0.top - r0.top) * k;
+  ghost.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], o);
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: o.duration * .45, easing: 'ease-out', fill: 'forwards' });
+  // mdv-fly stays on until the view changes: taking it off replays the box's own fade-in (a flash)
+  f.onfinish = f.oncancel = () => { ghost.remove(); face.style.transformOrigin = face.style.zIndex = ''; };
 }
 export function wireMedals(root) {
   if (!root || root.dataset.mdv) return;
@@ -245,6 +239,11 @@ export function wireMedals(root) {
     v.classList.toggle('full', i != null);
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; d.classList.remove('mdv-fly'); });
   };
+  // the stats' own drawing is ready before it has to fly (the drawer loads them up front, the Big Dots tab on the press)
+  root.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('.mdv .bdr-c[data-i]');
+    t?.closest('.mdv').querySelector(`.mdv-d[data-i="${t.dataset.i}"] .mdv-face img`)?.setAttribute('loading', 'eager');
+  }, { passive: true });
   root.addEventListener('click', (e) => {
     const ib = e.target.closest('.mdv-ib');
     if (ib && root.contains(ib)) {

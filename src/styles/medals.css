@@ -155,7 +155,7 @@
 .mdv-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:20px;align-items:end}
 /* the library drawing, sized by its gray box: the file's frame is 130 x 156 with the box 100 wide, 15 in, 60 down */
 .mdv-face{width:150px;display:block;position:relative}
-.mdv-face img{display:block;width:130%;margin:-46.2% 0 0 -15%}
+.mdv-face img{display:block;width:130%;height:auto;margin:-46.2% 0 0 -15%}
 .mdv-face-none img,.mdv-face-none svg{width:100%;margin:0}
 .mdv-id{min-width:0}
 .mdv-yr{margin:0 0 6px;font:600 12px/1 var(--M);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
@@ -452,8 +452,10 @@
 @keyframes mdv-rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 .mdv-d.mdv-fly .mdv-bar{animation:mdv-fade .3s .2s ease both}
 @keyframes mdv-fade{from{opacity:0}to{opacity:1}}
-.mdv-ghost .bdr-f{transition:background-color .25s,box-shadow .25s}.mdv-ghost .bdr-f::after{transition:opacity .25s}
-.mdv-ghost.go .bdr-f{background-color:transparent;box-shadow:none}.mdv-ghost.go .bdr-f::after{opacity:0}
+/* the faceless copy keeps the card's fonts + colors (they're set on .bdr-cards, which it leaves); the real face flies under it */
+.mdv-ghost{--ink:#333;--panel:#e4e4e4;--mute:#6f6f6c;--R:'Rotundo 440','Rotundo',system-ui,sans-serif;--M:'Madefor 440',system-ui,sans-serif}
+.mdv-ghost .bdr-art{visibility:hidden}
+.mdv-ghost .bdr-f{background:none;box-shadow:none}
 /* his season box takes his position's color (owner, Dec 2026) */
 .mdv.full .mdv-d{border-color:var(--pc)}
 /* All Big Dots in Rotundo; the step arrows lose their circles */
