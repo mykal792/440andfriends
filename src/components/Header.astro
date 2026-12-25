@@ -488,7 +488,12 @@ function rpsLine(n, who) {
   if (b.startsWith('started a public')) return `${who} vs <b>${esc((vsName || 'someone').toUpperCase())}</b> is live`;
   return `${who} ${esc(b.replace(/Rock Paper Scissors/g, 'RPS'))}`;
 }
-const mentionPlace = (n) => { const l = n.link || ''; return l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
+// an @mention in the live chat (migration 080): its link is <page>?chat=<room>&m=<message id>
+const chatAt = (n) => { const q = new URLSearchParams(String(n.link || '').split('?')[1] || ''), room = q.get('chat'); return room ? { room, id: +q.get('m') } : null; };
+// read that message in the chat already = the notice is read too
+const readFromChat = () => { if (myKey) markRead((n) => { const c = chatAt(n); return !!c && c.id <= (window.S4Chat?.seen(c.room) || 0); }).catch(() => {}); };
+addEventListener('s4-chat-read', readFromChat);
+const mentionPlace = (n) => { const l = n.link || '', c = chatAt(n); return c ? (c.room === 'league' ? ' in the league chat' : c.room === 'cardroom' ? ' in the poker chat' : c.room === 'cardroom:blackjack' ? ' in the blackjack chat' : ' in a group chat') : l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
@@ -543,6 +548,8 @@ nlist.addEventListener('click', async (e) => {
   if (a.dataset.rps) {
     try { const { openRps } = await import('../lib/rps-quick.js'); if (await openRps(+a.dataset.rps, base)) return; } catch (er) { console.warn('rps pop-up', er); }
   }
+  const c = chatAt(NOTES.find((n) => n.id === +a.dataset.nid) || {});
+  if (c && window.S4Chat?.open(c.room, c.id)) return;   // the chat opens right here, at that message
   await Promise.race([done, new Promise((r) => setTimeout(r, 1200))]);
   (window.S4Go || ((u) => { location.href = u; }))(a.href);   // a song playing keeps going (song-player.js)
 });
@@ -589,10 +596,10 @@ async function loadNotes(me) {
     sb.from('member_settings').select('notify').eq('member_key', me.key).maybeSingle(),
   ]).then(([a, b, c]) => { PREF = c.data?.notify || {}; return [a, b]; });
   NOTES = (nt.data || []).filter(wanted); NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
-  drawNotes(); readFromHash(); loadRpsLive();
+  drawNotes(); readFromHash(); readFromChat(); loadRpsLive();
   chan = sb.channel('s4-bell-' + me.key).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
     if (NOTES.some((x) => x.id === n.id) || !wanted(n)) return;
-    NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash(); if (n.kind === 'rps') loadRpsLive();
+    NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash(); readFromChat(); if (n.kind === 'rps') loadRpsLive();
     bell.classList.remove('s4-ring'); bell.offsetWidth; bell.classList.add('s4-ring');
     refreshBadges();
   })
@@ -610,7 +617,7 @@ async function refreshNotes() {
   if (!myKey || Date.now() - notesAt < 5000) return; notesAt = Date.now();
   const { data, error } = await notesQuery();
   if (error || !data) return;
-  NOTES = data.filter(wanted); drawNotes(); loadRpsLive();
+  NOTES = data.filter(wanted); drawNotes(); readFromChat(); loadRpsLive();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNotes().catch(() => {}); });
 addEventListener('focus', () => refreshNotes().catch(() => {}));

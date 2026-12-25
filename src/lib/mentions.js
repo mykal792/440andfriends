@@ -4,6 +4,8 @@
 //   mentionsOn('.my-comment-box textarea')   the picker on every box matching a selector (boxes drawn later count too)
 //   attachMentions(el)                       or on one element (textarea, input or contenteditable)
 //   atText(html)                             tint the @names in a comment being shown (escaped text or cleaned HTML)
+// The live chat adds two options: mentionsOn(selector, () => keys) offers only those members (null = everyone, [] = no
+// picker), and atText(html, { links: false, who: keys }) tints only those and makes no profile links.
 // A name matches a member's key or league name, any case (the same rule as the database's mentioned()).
 import { sb } from './supabase.js';
 import { profileHref } from './profile-link.js';
@@ -31,22 +33,27 @@ const byWord = (w) => { w = squash(w); return PEOPLE.find((p) => p.key.toLowerCa
 
 // ---------------------------------------------------------------- showing @names
 // Only text outside tags is touched; an @name that isn't a member stays plain.
-export function atText(html) {
+export function atText(html, { links = true, who = null } = {}) {
   if (!html || !html.includes('@')) return html || '';
   return String(html).split(/(<[^>]*>)/).map((part) => (part.startsWith('<') ? part
     : part.replace(/(^|[^A-Za-z0-9_@&])@([A-Za-z][A-Za-z0-9_]*)/g, (all, pre, w) => {
       const p = byWord(w);
-      return pre + (p ? tag(p, w) : `<span class="s4-atq">@${esc(w)}</span>`);   // not known yet: looked at again once the list loads
+      if (p) return who && !who.includes(p.key) ? all : pre + tag(p, w, links);
+      return pre + `<span class="s4-atq"${links ? '' : ' data-plain'}${who ? ` data-who="${esc(who.join(' '))}"` : ''}>@${esc(w)}</span>`;   // not known yet: looked at again once the list loads
     }))).join('');
 }
-const tag = (p, w) => {
+const tag = (p, w, links = true) => {
   const keys = (typeof window !== 'undefined' && window.S4_PROFILE_KEYS) || [];
-  return keys.includes(p.key) ? `<a class="s4-at" href="${profileHref(p.key)}">@${esc(w)}</a>` : `<span class="s4-at">@${esc(w)}</span>`;
+  return links && keys.includes(p.key) ? `<a class="s4-at" href="${profileHref(p.key)}">@${esc(w)}</a>` : `<span class="s4-at">@${esc(w)}</span>`;
 };
 // league names that differ from the build's (@Panty) are known once the members table answers
 if (typeof document !== 'undefined') loadPeople().then(() => {
-  document.querySelectorAll('.s4-atq').forEach((el) => { const w = el.textContent.slice(1), p = byWord(w); if (p) el.outerHTML = tag(p, w); else el.className = ''; });
-  new MutationObserver(() => document.querySelectorAll('.s4-atq').forEach((el) => { const w = el.textContent.slice(1), p = byWord(w); if (p) el.outerHTML = tag(p, w); else el.removeAttribute('class'); })).observe(document.body, { childList: true, subtree: true });
+  const settle = () => document.querySelectorAll('.s4-atq').forEach((el) => {
+    const w = el.textContent.slice(1), p = byWord(w), who = el.dataset.who;
+    if (p && (who == null || who.split(' ').includes(p.key))) el.outerHTML = tag(p, w, !('plain' in el.dataset)); else el.removeAttribute('class');
+  });
+  settle();
+  new MutationObserver(settle).observe(document.body, { childList: true, subtree: true });
 });
 
 // ---------------------------------------------------------------- the picker
@@ -58,7 +65,7 @@ const CSS = `
 .s4-atl li{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:11px;cursor:pointer;-webkit-user-select:none;user-select:none}
 .s4-atl li.on{background:#d0f7e6}
 .s4-atl img{width:30px;height:30px;border-radius:50%;background:#e4e4e4;flex:none;object-fit:cover}
-.s4-atl b{font:400 15px/1 Rotundo,'Arial Black',sans-serif;letter-spacing:.03em;text-transform:uppercase;padding-top:2px}
+.s4-atl b{font:400 15px/1 'Rotundo 440','Arial Black',sans-serif;letter-spacing:.03em;text-transform:uppercase;padding-top:2px}
 .s4-atl small{display:block;padding:2px 4px 6px;font:600 11px/1.2 'MadeforV',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#6f6f6c}
 `;
 let list = null, field = null, hits = [], pick = 0, span = null;   // span = where the @word sits, to replace it on pick
@@ -98,8 +105,9 @@ function update(el) {
   if (!at) { close(); return; }
   loadPeople();
   const w = squash(at.word);
-  hits = PEOPLE.filter((p) => p.key !== ME && (!w || squash(p.name).startsWith(w) || p.key.startsWith(w)));
-  if (w) hits = hits.concat(PEOPLE.filter((p) => p.key !== ME && !hits.includes(p) && squash(p.name).includes(w)));
+  const only = [...ONLY].find(([s]) => el.matches(s))?.[1]() ?? null, can = (p) => p.key !== ME && (!only || only.includes(p.key));
+  hits = PEOPLE.filter((p) => can(p) && (!w || squash(p.name).startsWith(w) || p.key.startsWith(w)));
+  if (w) hits = hits.concat(PEOPLE.filter((p) => can(p) && !hits.includes(p) && squash(p.name).includes(w)));
   if (!hits.length) { close(); return; }
   ensure(); field = el; span = at; pick = Math.min(pick, hits.length - 1);
   list.innerHTML = `<small>Mention someone</small>` + hits.map((p, i) => `<li role="option" data-i="${i}" class="${i === pick ? 'on' : ''}" aria-selected="${i === pick}"><img src="${BASE}/avatars/${esc(p.key)}.svg" alt="" onerror="this.style.visibility='hidden'"><b>${esc(p.name)}</b></li>`).join('');
@@ -126,7 +134,7 @@ function choose(i) {
   close();
 }
 
-const SEL = new Set(['[data-mentions]']);
+const SEL = new Set(['[data-mentions]']), ONLY = new Map();   // ONLY: selector -> who that box can mention
 const ours = (t) => { const el = t?.nodeType === 1 ? t : t?.parentElement; if (!el) return null; for (const s of SEL) { const x = el.closest(s); if (x) return x; } return null; };
 let wired = false;
 function wire() {
@@ -146,5 +154,5 @@ function wire() {
   addEventListener('resize', () => { if (field && list && !list.hidden) update(field); });
   addEventListener('scroll', (e) => { if (e.target === list) return; if (field && list && !list.hidden) update(field); }, true);
 }
-export function mentionsOn(selector) { SEL.add(selector); wire(); }
+export function mentionsOn(selector, who) { SEL.add(selector); if (who) ONLY.set(selector, who); wire(); }
 export function attachMentions(el) { if (el) { el.setAttribute('data-mentions', ''); wire(); } return el; }

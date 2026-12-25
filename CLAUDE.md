@@ -166,6 +166,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   house comments (trip_house_comments, link `/draft/weekend/#house-<id>`, picker on `input[data-hcin]`; hooked when 045 runs before 046). Pages call
   `mentionsOn(selector)` for the picker and `atText(html)` to tint @names (mint tint, links to the profile). Settings row
   "When someone @mentions you": bell on, EMAIL OFF by default (notify.mention; email_alerts treats a missing setting as off).
+  Live chat too (owner, Dec 2026; migration 080): the league chat, both card table chats (Table talk comments count) and group chats, where only
+  the group's people can be picked, tinted or belled; never in a DM. Names in a chat bubble are tinted, not links (`atText(html, { links, who })`,
+  `mentionsOn(sel, who)`). Notice link = `<page>?chat=<room>&m=<message id>`: the bell opens the chat at that message on the page you're on
+  (`window.S4Chat.open`), else the address does (chat.js `openFromAddress`). Reading the message in the chat marks the notice read
+  ('s4-chat-read'); deleting the message deletes its notices.
 - `src/pages/settings.astro` — a member's settings (avatar menu > Settings): Team songs, then alerts:
   Bell / Email switches per kind, email "right away" or "once a day", pause.
   Saved on `member_settings` (notify, email_mode, pause_email). The header bell

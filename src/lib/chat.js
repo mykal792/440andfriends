@@ -7,6 +7,7 @@
 // Group chats: rooms 'g:<uuid>' in chat_rooms, people in chat_room_members (migration 012).
 import { sb, currentMember } from './supabase.js';
 import { RX } from './updates/reactions.js';
+import { mentionsOn, atText } from './mentions.js';
 
 const root = document.getElementById('lc');
 const base = root.dataset.base;
@@ -111,6 +112,10 @@ function presNote(k, on) {
   if (open && VIEW === LEAGUE_ROOM) redrawLog();
 }
 const byId = (id) => ALL.find((x) => String(x.id) === String(id));
+// @mentions (migration 080): a member named in the league chat, a table's chat or a group gets a bell notice.
+// null = anyone in the league; a group = the people in it; a DM = nobody (he already gets the message).
+const canMention = (room) => (room === LEAGUE_ROOM || isCard(room) ? null : GROUPS[room] ? gKeys(room) : []);
+mentionsOn('#lcIn', () => canMention(VIEW));
 const canDelete = (m) => m && (m.author === ME.key || (IS_COMMISH && (m.room === LEAGUE_ROOM || isCard(m.room))));
 const snip = (t, n = 70) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
@@ -143,7 +148,7 @@ function msgHtml(m, prev) {
   const day = !prev || dayLabel(prev.created_at) !== dayLabel(m.created_at) ? `<div class="lc-day">${dayLabel(m.created_at)}</div>` : '';
   const pick = SELECT && canDelete(m) ? `<span class="lc-pick ${SELECT.has(String(m.id)) ? 'on' : ''}">${I.check}</span>` : '';
   const ed = m.edited_at ? ' · edited' : '';
-  const bubble = `${quoteHtml(m)}<p class="lc-b" data-mid="${m.id}">${linkify(m.body || '')}</p>${rxHtml(m)}`;
+  const bubble = `${quoteHtml(m)}<p class="lc-b" data-mid="${m.id}">${atText(linkify(m.body || ''), { links: false, who: canMention(m.room) })}</p>${rxHtml(m)}`;
   if (mine) return `${day}<div class="lc-me ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}<div class="lc-stack">${bubble}<small>${tm(m.created_at)}${ed}</small></div></div>`;
   return `${day}<div class="lc-o ${same ? 'same' : ''} ${SELECT && canDelete(m) ? 'sel' : ''}" data-row="${m.id}">${pick}${same ? '<span class="lc-sp"></span>' : face(m.author)}<div class="lc-stack">${same ? '' : `<span class="lc-n">${esc(nm(m.author))} <small>${tm(m.created_at)}${ed}</small></span>`}${bubble}${same && m.edited_at ? '<small class="lc-ed">edited</small>' : ''}</div></div>`;
 }
@@ -391,12 +396,14 @@ const redrawFoot = () => {
 };
 const redrawSheet = () => { const s = document.getElementById('lcSheet'); if (s) s.innerHTML = sheetHtml(); };
 function scrollDown(force) { const l = document.getElementById('lcLog'); if (l && force) l.scrollTop = l.scrollHeight; }
-function markSeen() { if (!isRoom(VIEW) || !MSGS.length) return; const was = SEEN[VIEW] || 0; SEEN[VIEW] = Math.max(was, +MSGS[MSGS.length - 1].id); saveSeen(); if (SEEN[VIEW] !== was) pushSeen(); }
+function markSeen() { if (!isRoom(VIEW) || !MSGS.length) return; const was = SEEN[VIEW] || 0; SEEN[VIEW] = Math.max(was, +MSGS[MSGS.length - 1].id); saveSeen(); if (SEEN[VIEW] !== was) pushSeen(); tellRead(); }
 // What you've read is also saved on your account (migration 022), so reading on
 // the phone clears the count on the laptop and iPad too. Each room only moves
 // forward: the higher of this device and the account wins.
+// the bell (Header.astro) marks a chat @mention read once you've read that message here
+const tellRead = () => dispatchEvent(new CustomEvent('s4-chat-read'));
 let seenChan = null, seenTimer = null;
-function mergeSeen(o) { let ch = false; Object.entries(o || {}).forEach(([r, v]) => { if (+v > (SEEN[r] || 0)) { SEEN[r] = +v; ch = true; } }); if (ch) saveSeen(); return ch; }
+function mergeSeen(o) { let ch = false; Object.entries(o || {}).forEach(([r, v]) => { if (+v > (SEEN[r] || 0)) { SEEN[r] = +v; ch = true; } }); if (ch) { saveSeen(); tellRead(); } return ch; }
 const afterSeen = () => { if (open && VIEW === 'dms') render(); else redrawBits(); };
 async function syncSeen() { if (!ME) return; const { data, error } = await sb.rpc('chat_mark_seen', { seen: SEEN }); if (!error && mergeSeen(data)) afterSeen(); }
 function pushSeen() { clearTimeout(seenTimer); seenTimer = setTimeout(syncSeen, 600); }
@@ -534,7 +541,7 @@ async function start() {
   ME = me; ONLINE = []; ALL = []; MSGS = []; RXS = {}; GROUPS = {}; open = false; VIEW = CARD_ON ? CARD_ROOMS[PLACE] : LEAGUE_ROOM; loadSeen(); ACT = null; MODE = null; SELECT = null; INFO = false; PICKED = null; PICK_FOR = null;
   if (!me) return render();
   IS_COMMISH = !!me.is_commish;
-  await load(); render(); listen(); listenSeen(); syncSeen();
+  await load(); render(); listen(); listenSeen(); syncSeen(); openFromAddress(); tellRead();
 }
 
 async function send() {
@@ -590,6 +597,24 @@ function goView(v) {
   if (v !== 'pick') { PICKED = null; PICK_FOR = null; }
   syncView(); markSeen(); render();
   if (isRoom(VIEW) && matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();
+}
+// a chat @mention's notice opens the chat at that message, on the page you're on when that room is here (the bell calls
+// this), else through the page's address (?chat=<room>&m=<id>). false = can't be opened here.
+function openAt(room, id) {
+  if (!ME || !isRoom(room) || (isCard(room) && !CARD_ON) || (isGroup(room) && !GROUPS[room])) return false;
+  open = true; goView(room);
+  requestAnimationFrame(() => showMsg(id));
+  return true;
+}
+function showMsg(id, behavior = 'auto') {
+  const el = root.querySelector(`.lc-b[data-mid="${CSS.escape(String(id))}"]`);
+  if (el) { el.scrollIntoView({ block: 'center', behavior }); el.classList.remove('flash'); el.offsetWidth; el.classList.add('flash'); }
+}
+window.S4Chat = { open: openAt, seen: (room) => (ME && SEEN[room]) || 0 };
+function openFromAddress() {
+  const u = new URL(location.href), room = u.searchParams.get('chat'); if (!room) return;
+  openAt(room, u.searchParams.get('m'));
+  u.searchParams.delete('chat'); u.searchParams.delete('m'); history.replaceState(history.state, '', u);
 }
 async function deleteIds(ids) {
   if (!ids.length) return;
@@ -698,10 +723,7 @@ root.addEventListener('click', async (e) => {
   else if (a === 'unmode') { const wasEdit = MODE?.kind === 'edit'; MODE = null; redrawFoot(); if (wasEdit) document.getElementById('lcIn').value = ''; }
   else if (a === 'copy' && cur) { try { await navigator.clipboard.writeText(cur.body || ''); } catch {} closeSheet(); }
   else if (a === 'delone' && cur) { if (confirm("Delete this message for everyone? This can't be undone.")) { await deleteIds([cur.id]); } closeSheet(); }
-  else if (a === 'goto') {
-    const el = root.querySelector(`.lc-b[data-mid="${t.dataset.id}"]`);
-    if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); el.offsetWidth; el.classList.add('flash'); }
-  }
+  else if (a === 'goto') showMsg(t.dataset.id, 'smooth');
 });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !open) return;
