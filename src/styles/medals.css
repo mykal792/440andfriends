@@ -445,7 +445,11 @@
 .mdv.full>.mdv-title,.mdv.full>.mdv-tip{display:none}
 /* a tapped card flies to the face spot, then the stats rise in */
 .mdv-d.mdv-fly{animation:none}
-.mdv-d.mdv-fly .mdv-id,.mdv-d.mdv-fly .mdv-stats,.mdv-d.mdv-fly .mdv-cd{animation:mdv-in .45s .28s ease both}
+.mdv-d.mdv-fly .mdv-id,.mdv-d.mdv-fly .mdv-stats,.mdv-d.mdv-fly .mdv-cd{animation:mdv-rise .45s .28s ease both}
+/* phones: .mdv-id is display:contents there, so the words inside it fade in themselves */
+@media (max-width:600px){.mdv-d.mdv-fly .mdv-hd>div,.mdv-d.mdv-fly .mdv-mgr{animation:mdv-rise .45s .28s ease both}}
+/* translate, not transform: the phone dot has its own scale(1.3), which a transform here would undo */
+@keyframes mdv-rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 .mdv-d.mdv-fly .mdv-bar{animation:mdv-fade .3s .2s ease both}
 @keyframes mdv-fade{from{opacity:0}to{opacity:1}}
 .mdv-ghost .bdr-f{transition:background-color .25s,box-shadow .25s}.mdv-ghost .bdr-f::after{transition:opacity .25s}

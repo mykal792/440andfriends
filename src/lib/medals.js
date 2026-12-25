@@ -233,8 +233,8 @@ function fly(card, r0, a0, d) {
       el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T * .45, easing: 'ease-out', fill: 'forwards' });
     });
     ghost.classList.add('go');
-    face.animate([{ opacity: 0 }, { opacity: 0, offset: .82 }, { opacity: 1 }], { duration: T + 80 });
-    const done = () => { ghost.remove(); d.classList.remove('mdv-fly'); };
+    face.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: T });
+    const done = () => ghost.remove();   // mdv-fly stays on until the view changes: taking it off replays the box's own fade-in (a flash)
     g.onfinish = () => setTimeout(done, 60); g.oncancel = done;
   });
 }
@@ -243,7 +243,7 @@ export function wireMedals(root) {
   root.dataset.mdv = '1';
   const show = (v, i) => {
     v.classList.toggle('full', i != null);
-    v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; });
+    v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; d.classList.remove('mdv-fly'); });
   };
   root.addEventListener('click', (e) => {
     const ib = e.target.closest('.mdv-ib');
