@@ -677,6 +677,7 @@ document.getElementById('menuBtn').addEventListener('click', async () => {
   const tile = document.querySelector('.s4-tile[data-slug="press-room"][hidden]'); if (!tile) return;
   const { data } = await sb.from('press_conferences').select('id').eq('down', false).limit(1);
   tile.hidden = !data?.length;
+  const foot = document.querySelector('.s4-foot [data-slug="press-room"]'); if (foot) foot.hidden = tile.hidden;
 }, { once: true });
 // the menu's Dark mode switch (kept per device, localStorage s4-mdark)
 {

@@ -1,21 +1,23 @@
 ---
-import { FOOTER_COLUMNS, LINKS } from '../data/pages.js';
+// Links = the menu tiles: every page in pages.js, same names, same order.
+import { PAGES, LINKS } from '../data/pages.js';
+import { pressPosted } from '../lib/press-posted.js';
 import skull from './footer-skull.svg?raw';
 import insta from './footer-insta.svg?raw';
 import mail from './footer-mail.svg?raw';
 import yahoo from './footer-yahoo.svg?raw';
 import ContactCommish from './ContactCommish.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// like its menu tile, the Press Room waits for its first press conference
+const posted = await pressPosted();
 ---
 <footer class="s4-foot">
   <div class="s4-in">
     <div class="s4-wdash s4-dash-w"></div>
     <div class="s4-cols">
-      {FOOTER_COLUMNS.map((col) => (
-        <div class="s4-links s4-label">
-          {col.map((p) => <a href={`${base}/${p.slug}/`}>{p.footerLabel ?? p.name}</a>)}
-        </div>
-      ))}
+      <nav class="s4-links s4-label" aria-label="Every page">
+        {PAGES.map((p) => <a href={`${base}/${p.slug}/`} data-slug={p.slug} hidden={p.wait && !posted}>{p.name}</a>)}
+      </nav>
       <div class="s4-side">
         <div class="s4-icons">
           <a href={`${base}/`} aria-label="Home" set:html={skull} />
@@ -34,9 +36,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .s4-foot{background:#2e2e2e;color:#fff;padding:26px var(--gut) 22px;margin-top:var(--section-gap)}
 .s4-foot .s4-in{width:min(var(--rowW),100%);margin:0 auto}
 .s4-foot .s4-wdash{margin-bottom:34px}
-.s4-foot .s4-cols{display:grid;grid-template-columns:repeat(5,max-content);justify-content:space-between;gap:26px 24px;align-items:start}
+.s4-foot .s4-cols{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:26px 56px;align-items:start}
+/* rows of 6 / 5 / 2 on desktop / iPad / phone, so the links read in the same rows as the menu tiles (phones: 2, the names don't fit 4) */
+.s4-foot .s4-links{display:grid;grid-template-columns:repeat(6,max-content);justify-content:space-between;gap:24px 20px}
 .s4-foot a{color:#fff;text-decoration:none}
-.s4-foot .s4-links a{display:block;font-size:15px;line-height:20px;margin-bottom:24px;white-space:nowrap;transition:color .2s}
+.s4-foot .s4-links a{font-size:15px;line-height:20px;white-space:nowrap;transition:color .2s}
 .s4-foot .s4-links a:hover{color:var(--mint)}
 .s4-foot .s4-side{display:grid;justify-items:center;gap:30px}
 .s4-foot .s4-icons{display:flex;gap:22px;align-items:center}
@@ -47,18 +51,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .s4-foot .s4-yahoo svg{width:100%;height:auto;fill:#fff;display:block}
 .s4-foot .s4-credit{font-size:12px;text-align:right;margin:0;opacity:.9}
 /* the welcome tour, again (src/lib/tour.js) */
-.s4-foot .s4-fbot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.s4-foot .s4-fbot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:26px}
 .s4-foot .s4-ftour{border:0;background:none;padding:0;color:#fff;font:400 12px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:color .2s}
 @media (hover:hover){.s4-foot .s4-ftour:hover{color:var(--mint)}}
 .s4-foot .s4-credit a{text-decoration:underline}
-/* tablets: links on one row, icons on the row below */
-@media (min-width:701px) and (max-width:960px){
-  .s4-foot .s4-cols{grid-template-columns:repeat(4,max-content)}
-  .s4-foot .s4-side{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+/* small laptops: no room beside the links, so the icons take the row below */
+@media (min-width:1101px) and (max-width:1320px){
+  .s4-foot .s4-cols{grid-template-columns:minmax(0,1fr)}
+  .s4-foot .s4-side{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+}
+/* tablets: rows of 5, icons on the row below */
+@media (min-width:701px) and (max-width:1100px),(min-width:701px) and (hover:none){
+  .s4-foot .s4-cols{grid-template-columns:minmax(0,1fr)}
+  .s4-foot .s4-links{grid-template-columns:repeat(5,max-content)}
+  .s4-foot .s4-side{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
 }
 @media (max-width:700px){
-  .s4-foot .s4-cols{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
-  .s4-foot .s4-side{grid-column:1/-1;justify-items:start;margin-top:8px}
+  .s4-foot .s4-cols{grid-template-columns:minmax(0,1fr)}
+  .s4-foot .s4-links{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+  .s4-foot .s4-side{justify-items:start;margin-top:8px}
   .s4-foot .s4-credit{text-align:left}
   .s4-foot .s4-fbot{flex-direction:column-reverse;align-items:flex-start;gap:16px;margin-top:20px}
 }

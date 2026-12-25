@@ -43,7 +43,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   On every page but home (iPad + desktop) the pills + dashed line are pinned under the header bar.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
-- `src/components/Footer.astro` — footer.
+- `src/components/Footer.astro` — footer. Its links = the menu tiles: every page in pages.js, same names and order, on its own (owner, Dec 2026);
+  rows of 6 desktop / 5 iPad / 2 phone. The Press Room link stays hidden with its tile until one is posted.
 - Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
   dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
   `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.
