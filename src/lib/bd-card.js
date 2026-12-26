@@ -1,7 +1,8 @@
 // One Big Dots player card (owner, Dec 2026), shared by the Dot Pot page's Big Dots race (Live) and the Big Dots tab's
 // By season cards, so both stay in step. The look lives in dot-pot.astro's global styles (.bdr-c ...).
 //   front  position banner, (dot top right: race only), NFL library drawing or "Not pictured", first name (Laro Soft),
-//          LAST NAME (Rotundo), points between position-color rules, manager chip
+//          LAST NAME (Rotundo), points between position-color rules, manager chip; phones: no points, the manager / pick
+//          as plain text, then a Stats button in the position's color so it's clear the card turns over
 //   back   the big lively dot top center, name + NFL team + games, big points + per game, 5 stat rows, position pill
 // x = {player, pos, pts, g, face, nfl | team, manager, ...nflverse season stats}
 import { superDot, esc } from './medals.js';
@@ -23,6 +24,9 @@ export const caseLine = (x) => x.g == null ? '' : x.pos === 'QB'
   : x.pos === 'RB'
     ? `${c0(x.rush_yds)} rush yds · ${c0(x.rush_td)} TD · ${c0(x.rec)} rec · ${c0(x.rec_yds)} yds · ${c0(x.rec_td)} TD`
     : `${c0(x.rec)} rec · ${c0(x.rec_yds)} yds · ${c0(x.rec_td)} TD · ${c0(x.tgt)} targets`;
+
+// the owner's zigzag arrow on the Stats button
+const TREND = '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 10.5l4.2-4.2 3 3 5.3-6.3M10.3 3h3.7v3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // turn a card over (or back): the Live race, the By season cards and the profile drawer on phones
 export function flipCard(c) {
@@ -47,6 +51,7 @@ export function bdCard(x, { art = '', year = '', mgr = '', mgrFace = '', frontDo
     + `<span class="bdr-ln" style="--n:${Math.max(6, ln.length)}">${esc(ln)}</span>`
     + `<span class="bdr-pt"><b>${pts1(x.pts)}</b> pts</span>`
     + `<span class="bdr-mg">${mgrFace}<b>${esc(mgr)}</b></span>`
+    + `<span class="bdr-st">Stats${TREND}</span>`
     + `</span><span class="bdr-b" aria-hidden="true">`
     + `<span class="bdr-bdot">${superDot({ year, pos, player: x.player + ' back' }, 'sdot')}</span>`
     + `<span class="bdr-bn">${esc(x.player)}<small>${esc([nfl, x.g != null && `${x.g} games`].filter(Boolean).join(' · '))}</small></span>`

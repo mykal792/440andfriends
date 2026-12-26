@@ -54,8 +54,17 @@
 .bdr-rows b{font:700 5.6cqw/1 var(--M);font-variant-numeric:tabular-nums}
 .bdr-nost{margin:8cqw 6cqw 0;font:500 5cqw/1.3 var(--M);color:var(--mute)}
 .bdr-bpos{margin-top:auto;transform:translateY(1cqw);padding:2.9cqw calc(5.5cqw - .04em) 2.6cqw 5.5cqw;border-radius:99px;background:var(--pc);color:#fff;font:400 5cqw/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.bdr-st{display:none}
 @media (max-width:1100px){.bdr-cards{gap:18px}}
 @media (max-width:600px){
   .bdr-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0}
   .bdr-f,.bdr-b{border-radius:14px}
+  /* phones (owner, Dec 2026): no points on the front, no gray chip, a Stats button (the whole card still takes the tap) */
+  .bdr-pt{display:none}
+  .bdr-mg{margin:4.5cqw 0 5.5cqw;padding:0;background:none}
+  .bdr-mg b{font-size:5.6cqw;color:var(--mute)}
+  .bdr-st{display:inline-flex;align-items:center;gap:3cqw;margin-top:auto;padding:4.2cqw calc(7.5cqw - .05em) 4.2cqw 7.5cqw;border-radius:99px;background:var(--pc);color:#fff;font:400 6.4cqw/1 var(--R);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+  .bdr-st svg{display:block;width:8.4cqw;height:6.3cqw}
+  .bdr-rows{margin-bottom:4cqw}
+  .bdr-c:active .bdr-st{filter:brightness(.9)}
 }

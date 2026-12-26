@@ -399,7 +399,6 @@
 .mdv.full>.mdv-d{border:3px solid #e4e4e4}
 /* the card's stats back is for phones only (medals.js FLIP); wider screens open the full page */
 @media (min-width:600.1px){.mdv-grid .bdr-b{display:none}}
-.mdv-grid .bdr-rows{margin-bottom:4cqw}
 @media (max-width:600px){
   .mdv .mdv-sum{padding:14px 4px 12px;border-radius:18px;margin-bottom:0}
   .mdv-sd{width:70%}
