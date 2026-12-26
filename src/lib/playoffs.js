@@ -70,7 +70,7 @@ if (po && stack) {
   }
 
   async function load() {
-    if (force) return draw(...demo(force));
+    if (force) { const [sb, prev] = demo(force); if (force !== 'off') window.S4_PO_DEMO = { sb, prev }; return draw(sb, prev); }   // S4_PO_DEMO: the match-up drawer shows the same made-up week
     const sb = await getJson('scoreboard.json');
     if (!sb) return;
     if (Number(sb.week) > Number(cfg.regularWeeks)) await seeds();

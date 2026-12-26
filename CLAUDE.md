@@ -1190,6 +1190,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `home` = undoes the phone zoom and "All Big Dots" links to /dot-pot/#bigdots. Its row class is `who`, not `pl` (PowerLines' global `.pl` padded the rows).
   Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
   labels the games "Playoffs" after the regular season (data-reg on LiveTicker).
+- Match-up breakdown (owner, Dec 2026: "click on a matchup and have it expand"; `src/lib/matchup.js` + `matchup-view.js` + `matchup-stats.js` +
+  `src/styles/matchup.css`, prefix `mu-`): tap any match-up on the home page (every playoff board game, `data-mu="a,b"` + a Match-up button; every
+  scoreboard widget card, any week, wired from outside since that widget is Wix's) = a drawer from the bottom: the two teams + live score, The story
+  (`storyLines`: facts worked out from the history, best 6 by weight; looks back once the game is final), the box score (both starting lineups spot by
+  spot, live every PLAYOFFS.refreshS; a starter with no points yet shows his average as a starter this season), Head to head (series bar, tale of the tape),
+  Every meeting (bar = the margin; this season's open that week's box score with a back button, title games go to /boxscores/), This season,
+  Points a week by position + Top scorers, All time. Left team = charcoal, right = mint; the better number sits in mint-pale. No projections (owner).
+  Everything counts the games BEFORE this one. Data in the browser: 440-data weeks/w<N>.json (scores + lineups), history/matchups.json, seasons.json.
+  The feed has positions, not lineup spots: the flex = the extra RB / WR / TE with the lowest average (`LINEUP` in league.js = the spots).
+  Links: `/#matchup-garrett-graham` (`-w7` = that week). `/matchups/` (`src/pages/matchups.astro`, `?teams=a,b&week=7`; not in the menu, linked at the
+  drawer's foot) = the same view on a page, this week's games on top + any two teams. `window.S4Matchup.open(a, b, week)`. Test: `/?po=17` (17p / 17f).
 - Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
   writes the og: tags (addresses follow SITE_URL / SITE_BASE, so launch day needs nothing). Pictures = `public/share/` 1200x630 PNGs (phones
   can't show SVG): league logo + name beside the bare menu icon (no box or stroke round it, owner), or the member's avatar (`share/profiles/<key>.png`), on plain white (owner: mint is an accent only);

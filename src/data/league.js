@@ -41,6 +41,10 @@ export const PLAYOFFS = {
   names: { final: 'Championship', third: '3rd place', semi: 'Semifinals', cons: 'Consolation' },
 };
 
+// The starting lineup, top to bottom, for the match-up breakdown's box score (src/lib/matchup-stats.js):
+// [spot, how many, positions that can fill it].
+export const LINEUP = [['QB', 1, ['QB']], ['WR', 2, ['WR']], ['RB', 2, ['RB']], ['TE', 1, ['TE']], ['W/R', 1, ['WR', 'RB', 'TE']], ['K', 1, ['K']], ['DEF', 1, ['DEF']]];
+
 // Each member's line color on the power lines (the home page widget's colors, so a member
 // wears the same color everywhere). A member with no color here gets the next spare one.
 export const TEAM_COLORS = {

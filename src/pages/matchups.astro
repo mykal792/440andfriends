@@ -1,0 +1,28 @@
+---
+// Matchups (owner, Dec 2026): the breakdown of a matchup (box score, head-to-head, the story) on a page of its own.
+// The home page opens the same view in a drawer when a matchup is tapped; here you can also put any two teams together.
+// /matchups/?teams=garrett,graham (&week=7 = that week's game). Code: src/lib/matchup.js.
+import Base from '../layouts/Base.astro';
+import season from '../data/live/season.json';
+import { allMembers } from '../data/members.js';
+const teams = allMembers(season).slice().sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title="Match-ups">
+  <div class="mup" data-mu-page>
+    <h1 class="s4-page-title">Match-ups</h1>
+    <div class="mup-bar">
+      <h2 class="mup-t">This week</h2>
+      <div class="mup-wk" role="group" aria-label="This week's match-ups"></div>
+      <div class="mup-any">
+        <span>Any two teams</span>
+        <label><select aria-label="First team">{teams.map((m) => <option value={m.key}>{m.name}</option>)}</select></label>
+        <i>VS</i>
+        <label><select aria-label="Second team">{teams.map((m, i) => <option value={m.key} selected={i === 1}>{m.name}</option>)}</select></label>
+      </div>
+    </div>
+    <div class="mu-in" aria-live="off"></div>
+  </div>
+</Base>
+<script>
+  import '../lib/matchup.js';
+</script>

@@ -97,15 +97,19 @@ export function playoffHtml(m, opts = {}) {
     </div>`;
   // each semifinal in its own box with VS between the two teams, so 1 v 4 and 2 v 3 read as games (owner: rows across looked like 1 v 2)
   const vs = '<div class="pyo-vs2" aria-hidden="true"><span>VS</span></div>';
-  const semi = (g, side) => g ? `<div class="pyo-semi ${side}" role="group" aria-label="${esc(g.a.seed)} vs ${esc(g.b.seed)}">${slot(g.a, g, side)}${vs}${slot(g.b, g, side)}</div>`
+  const semi = (g, side) => g ? `<div class="pyo-semi ${side}" role="group" aria-label="${esc(g.a.seed)} vs ${esc(g.b.seed)}" ${mu(g)}>${slot(g.a, g, side)}${vs}${slot(g.b, g, side)}${more(g)}</div>`
     : `<div class="pyo-semi ${side} pyo-tbd"><div class="pyo-tm"></div>${vs}<div class="pyo-tm"></div></div>`;
   const arm = (g, side) => `<div class="pyo-arm ${side}" aria-hidden="true"><i class="t${g && g.lead && g.lead === g.a.k ? ' on' : ''}"></i><i class="b${g && g.lead && g.lead === g.b.k ? ' on' : ''}"></i><i class="h"></i></div>`;
   const trophy = (word, small) => `<div class="pyo-mid${small ? ' sm' : ''}"><img class="pyo-cup" src="${D}champions/hero-trophy.svg" alt="The 440 &amp; Friends championship trophy" onerror="this.remove()">${small ? '' : `<span class="pyo-lbl">${word}</span>`}</div>`;   // the bracket's cup has no label (owner: it says CHAMPION on it)
 
+  // every game opens its breakdown (src/lib/matchup.js): a tap anywhere on it but a face or name, or this button
+  const mu = (g) => `data-mu="${esc(g.a.k)},${esc(g.b.k)}"`;
+  const more = (g, word = 'Match-up') => `<button type="button" class="pyo-more" aria-label="${esc(g.a.name)} vs ${esc(g.b.name)}: open the match-up">${word}<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg></button>`;
+
   // a small two-row game card (consolation; 3rd place on phones)
   const face = (t) => pFace(t.k, `<img class="pyo-fc" src="${D}avatars/${esc(t.k)}.svg" alt="" loading="lazy">`);
   const row = (t, g) => `<div class="pyo-row ${cls(t, g)}"><span class="pyo-sd">${t.seed}</span>${face(t)}<b class="pyo-rn">${pName(t.k, esc(t.name))}</b><span class="pyo-rs">${f2(t.score)}</span></div>`;
-  const mini = (g) => `<div class="pyo-mini"><div class="pyo-mh">${esc(g.label || '')}</div>${row(g.a, g)}${row(g.b, g)}</div>`;
+  const mini = (g) => `<div class="pyo-mini" ${mu(g)}><div class="pyo-mh">${esc(g.label || '')}${more(g)}</div>${row(g.a, g)}${row(g.b, g)}</div>`;
   const consBox = m.cons.length ? `<section class="pyo-cons" aria-label="${N.cons}"><h3 class="pyo-h3">${N.cons}</h3><div class="pyo-cgrid n${m.cons.length}">${m.cons.map(mini).join('')}</div></section>` : '';
 
   if (m.phase === 'final') {
@@ -116,11 +120,11 @@ export function playoffHtml(m, opts = {}) {
         <span class="pyo-bs">${scoreHtml(t, g)}</span><small class="pyo-bnote">${note(t, g)}</small>${tag(t, g, 'Champion')}
       </div>`;
     const f = m.final;
-    const finalBox = f ? `<section class="pyo-fin" aria-label="${N.final}">${big(f.a, f, 'l')}${trophy(N.final)}${big(f.b, f, 'r')}</section>` : '';
+    const finalBox = f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}>${big(f.a, f, 'l')}${trophy(N.final)}${big(f.b, f, 'r')}${more(f, 'Full match-up')}</section>` : '';
     const t3 = m.third;
-    const thirdBox = t3 ? `<section class="pyo-third" aria-label="${N.third}">
+    const thirdBox = t3 ? `<section class="pyo-third" aria-label="${N.third}" ${mu(t3)}>
         <div class="pyo-3h">${opts.cup ? `<span class="pyo-3cup" aria-hidden="true">${opts.cup}</span>` : ''}<h3 class="pyo-h3">${N.third}</h3></div>
-        <div class="pyo-3g">${slot(t3.a, t3, 'l', '3rd place')}<span class="pyo-vs">VS</span>${slot(t3.b, t3, 'r', '3rd place')}</div>
+        <div class="pyo-3g">${slot(t3.a, t3, 'l', '3rd place')}<span class="pyo-vs">VS</span>${slot(t3.b, t3, 'r', '3rd place')}</div>${more(t3)}
       </section>` : '';
     return `${head}${finalBox}${thirdBox}${consBox}`;
   }

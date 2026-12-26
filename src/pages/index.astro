@@ -68,6 +68,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
     </script>
     <script>
       import '../lib/home-notices.js';
+      import '../lib/matchup.js';   // tap a match-up (the bracket or the scoreboard) = its breakdown
     </script>
     <Widget file="top-players.html" id="dot-pot" label="The Dot Pot" width={905} />
     <script is:inline define:vars={{ dotPage: import.meta.env.BASE_URL.replace(/\/$/, '') + '/dot-pot/' }}>
