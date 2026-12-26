@@ -123,6 +123,7 @@ function card(m) {
 <script>
   import { wireMedals } from '../lib/medals.js';
   import { liveDots } from '../lib/super-dots.js';
+  import { flipCard } from '../lib/bd-card.js';
   liveDots();
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('.md-ib');
@@ -171,11 +172,7 @@ function card(m) {
   // cards (the Live race's): a tap flips one to his season and back; a tap on the dot is the dot's (super-dots.js)
   document.querySelector('.md-seasons')?.addEventListener('click', (e) => {
     const c = (e.target as Element).closest('.bdr-c') as HTMLElement | null;
-    if (!c) return;
-    const on = !c.classList.contains('flip');
-    c.classList.toggle('flip', on);
-    c.setAttribute('aria-pressed', String(on));
-    c.querySelector('.bdr-b')?.setAttribute('aria-hidden', String(!on));
+    if (c) flipCard(c);
   });
   // position switch (the pill slides and takes the position's color) + Show all
   const box = document.querySelector<HTMLElement>('.md-seasons');

@@ -1,4 +1,5 @@
 import './bd-snap.js';
+import { flipCard } from './bd-card.js';
 // The Dot Pot page's Big Dots race (Live tab, owner Dec 2026): a tap on a leader's card flips it to the numbers behind
 // his lead and opens "The race" (top 6) at his position; tap it again to flip it back. The QB / RB / WR / TE switch over
 // the race picks a position too (the pill slides). A tap on the dot itself is the dot's (super-dots.js), not the card's.
@@ -19,10 +20,7 @@ if (box) {
   box.addEventListener('click', (e) => {
     const c = e.target.closest('.bdr-c');
     if (c) {
-      const flip = !c.classList.contains('flip');
-      c.classList.toggle('flip', flip);
-      c.setAttribute('aria-pressed', String(flip));
-      c.querySelector('.bdr-b')?.setAttribute('aria-hidden', String(!flip));
+      flipCard(c);
       pick(c.dataset.pos);
       return;
     }

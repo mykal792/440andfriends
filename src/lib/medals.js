@@ -5,7 +5,7 @@
 // each card sits in its panel, so a card is cropped straight out of the panel (no copies of the art).
 // Everything here returns plain HTML strings, so it runs in Astro and in the browser alike.
 import { MEDALS } from '../data/league.js';
-import { bdCard, caseRows } from './bd-card.js';
+import { bdCard, flipCard } from './bd-card.js';
 import { I_MARK } from './info-mark.js';
 import BD_TITLE from '../components/icons/big-dots-title.svg?raw';
 
@@ -174,9 +174,9 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
   const sum = head + `<div class="mdv-sum">${POS.map((p) => `<div class="mdv-hc${by[p] ? '' : ' none'}" style="--pc:${POS_COLOR[p]}"><span class="mdv-sd">${superDot({ year: 'hd', pos: p, player: who }, by[p] ? 'sdot' : 'sdot calm')}</span><b>${by[p]}</b><i><span class="mdv-ln">${esc(POS_NAME[p] || p)}</span><span class="mdv-sn">${p}</span></i></div>`).join('')}</div>`
     + `<p class="mdv-hint"><b>${mine.length} Big Dot${mine.length === 1 ? '' : 's'}</b><span>Tap a card for his stats</span></p>`;
   // then one Big Dots card each (bd-card.js; owner, Dec 2026: not grouped by year, the year rides in the chip);
-  // a tap opens his full season below (no flip here)
+  // a tap opens his full season below; on phones the card flips to its stats instead, like the Dot Pot page's (FLIP)
   const chip = (m) => `${m.year} · ` + (m.how === 'draft' && m.round ? `Rd ${m.round} · Pick ${m.pick}` : m.how === 'commish' ? "Commish's call" : 'Not drafted');
-  const tiles = `<ol class="bdr-cards mdv-grid">${mine.map((m, i) => `<li style="--pc:${POS_COLOR[m.pos]}">${bdCard(m, { art: base + 'nfl-players/', year: m.year, mgr: chip(m), back: false, attrs: `data-i="${i}" aria-expanded="false"`, label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}. Show his season` })}</li>`).join('')}</ol>`;
+  const tiles = `<ol class="bdr-cards mdv-grid">${mine.map((m, i) => `<li style="--pc:${POS_COLOR[m.pos]}">${bdCard(m, { art: base + 'nfl-players/', year: m.year, mgr: chip(m), attrs: `data-i="${i}"`, label: `${m.year} ${POS_NAME[m.pos]}: ${m.player}. Show his season` })}</li>`).join('')}</ol>`;
   const arrow = (d) => `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${d > 0 ? 'M2 1.6Q2 .4 3 1l5.4 4.2q.8.8 0 1.6L3 11Q2 11.6 2 10.4Z' : 'M8 1.6Q8 .4 7 1L1.6 5.2q-.8.8 0 1.6L7 11q1 .6 1-.6Z'}" fill="currentColor"/></svg>`;
   const detail = mine.map((m, i) => {
     const box = ([l, v, u]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small>${u ? `<em>${esc(u)}</em>` : ''}</span>`;
@@ -190,7 +190,7 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
         <div class="mdv-id">
           <div class="mdv-hd"><div>
           <h4 class="mdv-nm">${esc(m.player)}</h4>
-          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${dot ? `<span class="mdv-mdot">${superDot(m)}</span>` : ''}${m.team ? `<b>${esc(m.team)}</b>` : ''}<i class="mdv-br"></i><span class="mdv-pn">${esc(POS_NAME[m.pos] || m.pos)}</span><span>${m.year} season</span></p>
+          <p class="mdv-meta"><i class="mdv-pos" style="--pc:${POS_COLOR[m.pos]}">${m.pos}</i>${m.team ? `<b>${esc(m.team)}</b>` : ''}<span>${m.year} season</span></p>
           ${BIO(m).length ? `<p class="mdv-bio">${BIO(m).map((b) => `<span>${esc(b)}</span>`).join('')}</p>` : ''}
           </div>${dot ? `<span class="mdv-cd">${dot}</span>` : ''}</div>
           <p class="mdv-mgr"><span>Manager</span><b>${esc(nameOf(m.who))}</b><em>${esc(howLine(m, nameOf))}</em></p>
@@ -199,7 +199,6 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       <div class="mdv-stats">
         <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fan.map(box).join('')}</div></div>
         <div class="mdv-g mdv-full"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
-        ${caseRows(m).length ? `<div class="mdv-g mdv-lite"><p class="mdv-sh">${m.year} season</p><div class="mdv-rows">${caseRows(m).map(([l, v]) => `<span><i>${esc(l)}</i><b>${esc(v)}</b></span>`).join('')}</div></div>` : ''}
       </div>
     </section>`;
   }).join('');
@@ -232,6 +231,8 @@ function fly(card, r0, a0, d) {
   // mdv-fly stays on until the view changes: taking it off replays the box's own fade-in (a flash)
   f.onfinish = f.oncancel = () => { ghost.remove(); face.style.transformOrigin = face.style.zIndex = ''; };
 }
+// phones (owner, Dec 2026): no full page, the card flips to his stats like the cards on the Dot Pot page
+const FLIP = '(max-width: 600px)';
 export function wireMedals(root) {
   if (!root || root.dataset.mdv) return;
   root.dataset.mdv = '1';
@@ -239,8 +240,11 @@ export function wireMedals(root) {
     v.classList.toggle('full', i != null);
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; d.classList.remove('mdv-fly'); });
   };
+  // a phone turned on its side (or back) crosses over: start again from the cards, fronts up
+  matchMedia(FLIP).addEventListener('change', () => root.querySelectorAll('.mdv').forEach((v) => { show(v, null); v.querySelectorAll('.bdr-c.flip').forEach(flipCard); }));
   // the stats' own drawing is ready before it has to fly (the drawer loads them up front, the Big Dots tab on the press)
   root.addEventListener('pointerdown', (e) => {
+    if (matchMedia(FLIP).matches) return;
     const t = e.target.closest('.mdv .bdr-c[data-i]');
     t?.closest('.mdv').querySelector(`.mdv-d[data-i="${t.dataset.i}"] .mdv-face img`)?.setAttribute('loading', 'eager');
   }, { passive: true });
@@ -253,6 +257,7 @@ export function wireMedals(root) {
     }
     const t = e.target.closest('.mdv .bdr-c[data-i], .mdv-back, .mdv-go');
     if (!t || !root.contains(t)) return;
+    if (t.matches('.bdr-c') && matchMedia(FLIP).matches) { flipCard(t); return; }
     const v = t.closest('.mdv'), sc = scroller(v);
     if (t.matches('.bdr-c')) {
       v.dataset.y = String(sc.scrollTop); v.dataset.from = t.dataset.i;
