@@ -22,7 +22,7 @@ if (po && stack) {
 
   // Ask the Football Gods + the notices: under the scoreboard title in season, under the playoff banner in the playoffs (owner)
   const place = (phase) => {
-    const td = document.getElementById('td-tracker'), under = phase === 'season' ? document.getElementById('scoreboard') : po;   // the Touchdown Syndicate tracker
+    const td = document.getElementById('td-tracker')?.parentElement, under = phase === 'season' ? document.getElementById('scoreboard') : po;   // the Touchdown Syndicate tracker
     if (td && under && under.nextElementSibling !== td) under.after(td);
     const ag = document.getElementById('ag'), n = document.getElementById('s4n');
     const t = document.querySelector('[data-widget="scoreboard"] .rb__titlewrap');

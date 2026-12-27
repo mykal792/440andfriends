@@ -131,15 +131,16 @@ const ART = DATA_URL + 'nfl-players/';
 }
 /* on the home page (playoff weeks only, under the consolation games; hidden while the bracket's back arrow shows a past week) */
 .bdr-home{display:none;width:min(1040px,100%);align-self:center}
-.s4-home-stack>.bdr-home{margin-top:24px}
-.s4-home-stack[data-phase=playoffs]:not([data-past])>.bdr-home,.s4-home-stack[data-phase=final]:not([data-past])>.bdr-home{display:block}
+/* the gap over it = its wrapper's margin (.s4-hbox, TdHome.astro) */
+.s4-home-stack[data-phase=playoffs]:not([data-past])>.s4-hbox:has(>.bdr-home),.s4-home-stack[data-phase=final]:not([data-past])>.s4-hbox:has(>.bdr-home){margin-top:var(--hgap,24px)}
+.s4-home-stack[data-phase=playoffs]:not([data-past]) .bdr-home,.s4-home-stack[data-phase=final]:not([data-past]) .bdr-home{display:block}
 /* phones: undo the home page's zoom, so it is exactly the Dot Pot page's size (Safari zooms cqw text twice) */
 /* on home it lines up with the TD Syndicate + Consolation boxes over it (owner): same gaps, corners and side margins, title and rows on the cards' edges */
-.bdr-home{padding-top:20px}
+.s4-hbox>.bdr-home{margin-top:0;padding-top:20px}
 .bdr-home .bdr-hd,.bdr-home .bdr-tip{margin-left:0;margin-right:0}
 .bdr-home .bdr-race{margin-left:0;margin-right:0}
 .bdr-home .bdr-cards{padding-left:0;padding-right:0}
 @media (max-width:600px){
-  .s4-home-stack>.bdr-home{zoom:var(--mzi,1);width:auto;align-self:stretch;margin-top:18px;padding:16px 14px 12px;border-radius:20px}
+  .s4-hbox>.bdr-home{zoom:var(--mzi,1);width:auto;align-self:stretch;padding:16px 14px 12px;border-radius:20px}
 }
 </style>

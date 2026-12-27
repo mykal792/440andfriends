@@ -8,7 +8,7 @@ import tdArt from './icons/page/td-syndicate.svg?raw';
 const art = tdArt.replace(/viewBox="[^"]*"/, 'viewBox="31.6 24.4 47.7 62.7"').replace('class="s4-full"', 'aria-hidden="true" focusable="false"');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-{TD.home && <section class="tdh" id="td-tracker" data-base={base} data-data={DATA_URL} aria-label="Touchdown Syndicate tracker" hidden>
+{TD.home && <div class="s4-hbox"><section class="tdh" id="td-tracker" data-base={base} data-data={DATA_URL} aria-label="Touchdown Syndicate tracker" hidden>
   <div class="tdh-hd">
     <span class="tdh-art" set:html={art} />
     <div class="tdh-tt"><h2>TD Syndicate</h2><p id="tdhSub"></p></div>
@@ -16,15 +16,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
   <ul class="tdh-list" id="tdhList"></ul>
   <p class="tdh-pay" id="tdhPay" hidden></p>
-</section>}
+</section></div>}
 <script>
   import '../lib/td-home.js';
 </script>
 <style is:global>
 .tdh{box-sizing:border-box;width:min(1040px,100%);align-self:center;border:3px solid #e4e4e4;border-radius:22px;padding:20px 24px 12px;background:#fff;color:#333;font-family:'Madefor 440',system-ui,sans-serif}
 .tdh[hidden]{display:none}
-.s4-home-stack>.tdh{margin-top:24px}
-.s4-home-stack[data-phase=season]>.tdh{max-width:890px}   /* in season: as wide as the bonus board + Dot Pot boxes */
+/* The gap over this box and the Big Dots race sits on a plain wrapper, never on the box: the boxes undo the phone zoom, and the owner's
+   iPhone drew one's own margin at the zoomed size (25px next to 18). */
+.s4-hbox{display:flex;flex-direction:column;--hgap:24px}
+.s4-home-stack>.s4-hbox:has(>.tdh:not([hidden])){margin-top:var(--hgap)}
+.s4-home-stack[data-phase=season] .tdh{max-width:890px}   /* in season: as wide as the bonus board + Dot Pot boxes */
 .tdh-hd{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:2px solid #e4e4e4}
 .tdh-art{flex:none;line-height:0}
 .tdh-art svg{display:block;height:46px;width:auto}
@@ -66,7 +69,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 }
 /* phones: undo the home page's zoom, like the Big Dots race */
 @media (max-width:600px){
-  .s4-home-stack>.tdh{zoom:var(--mzi,1);width:auto;align-self:stretch;margin-top:18px}
+  .s4-hbox{--hgap:calc(18px * var(--mzi,1))}
+  .s4-hbox>.tdh{zoom:var(--mzi,1);width:auto;align-self:stretch}
   .tdh{padding:16px 14px 6px;border-radius:20px}
   .tdh-hd{gap:11px;padding-bottom:12px}
   .tdh-art svg{height:38px}

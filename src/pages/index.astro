@@ -44,7 +44,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
     {/* Touchdown Syndicate picks: under the playoff board, or under the bonus board in season (place() in src/lib/playoffs.js) */}
     <TdHome />
     {/* playoff weeks only: this season's Big Dots race, under the consolation games (owner, Dec 2026) */}
-    <BigDotsRace home id="big-dots-race" />
+    <div class="s4-hbox"><BigDotsRace home id="big-dots-race" /></div>
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
     <script is:inline>
       // The widget (shared with Wix) calls every pregame "PRESEASON". From week 2 on it is the
