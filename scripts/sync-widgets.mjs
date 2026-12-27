@@ -172,3 +172,14 @@ console.log(`Avatar library synced: ${faces} files for ${keys.size} people.`);
   fs.writeFileSync(file, JSON.stringify(out));
   console.log(`Past banks synced for ${n} people.`);
 }
+
+// ---- the last bonus week's snapshot (440-data docs/weeks/w<N>.json) -> src/data/live/bonus-last.json ----
+// The Bonus page shows it once the season's bonuses are done (the playoff weeks have none).
+try {
+  const cats = JSON.parse(fs.readFileSync(path.join(DATA_DEST, 'bonus-categories.json'), 'utf8'));
+  const last = Math.max(0, ...(cats.categories || []).map((c) => c.week));
+  const r = await fetch(RAW + `docs/weeks/w${last}.json?t=${Date.now()}`, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(r.status);
+  const w = await r.json();
+  if (w?.week === last && w.bonus?.category) fs.writeFileSync(path.join(DATA_DEST, 'bonus-last.json'), JSON.stringify(w));
+} catch (e) { console.log(`  keep  bonus-last.json (${e.message})`); }
