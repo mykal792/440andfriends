@@ -1,0 +1,74 @@
+---
+// Home page Touchdown Syndicate tracker (owner, Dec 2026): who each member picked and a check or an X once we know.
+// Members only (picks are), so it stays hidden until src/lib/td-home.js has picks to show.
+// On / off: TD.home in src/data/league.js.
+import { TD } from '../data/league.js';
+import { DATA_URL } from '../data/pages.js';
+import tdArt from './icons/page/td-syndicate.svg?raw';
+const art = tdArt.replace(/viewBox="[^"]*"/, 'viewBox="31.6 24.4 47.7 62.7"').replace('class="s4-full"', 'aria-hidden="true" focusable="false"');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+{TD.home && <section class="tdh" id="td-tracker" data-base={base} data-data={DATA_URL} aria-label="Touchdown Syndicate tracker" hidden>
+  <div class="tdh-hd">
+    <span class="tdh-art" set:html={art} />
+    <div class="tdh-tt"><h2>TD Syndicate</h2><p id="tdhSub"></p></div>
+    <a class="tdh-all" href={`${base}/td-syndicate/`} aria-label="Full TD Syndicate"><span class="w">Full<i>&nbsp;Syndicate</i></span><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg></a>
+  </div>
+  <ul class="tdh-list" id="tdhList"></ul>
+</section>}
+<script>
+  import '../lib/td-home.js';
+</script>
+<style is:global>
+.tdh{box-sizing:border-box;width:min(1040px,100%);align-self:center;border:3px solid #e4e4e4;border-radius:22px;padding:20px 24px 12px;background:#fff;color:#333;font-family:'Madefor 440',system-ui,sans-serif}
+.tdh[hidden]{display:none}
+.s4-home-stack>.tdh{margin-top:24px}
+.s4-home-stack[data-phase=season]>.tdh{max-width:890px}   /* in season: as wide as the bonus board + Dot Pot boxes */
+.tdh-hd{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:2px solid #e4e4e4}
+.tdh-art{flex:none;line-height:0}
+.tdh-art svg{display:block;height:46px;width:auto}
+.tdh-tt{min-width:0;flex:1}
+.tdh h2{margin:0;font:400 22px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.tdh-tt p{margin:7px 0 0;font-size:13px;line-height:1.2;color:#6f6f6c}
+.tdh-tt p b{font-weight:600;color:#333}
+.tdh-all{flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:1px 13px 0 14.5px;border-radius:999px;background:#e4e4e4;color:#333;text-decoration:none;white-space:nowrap;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;transition:background .15s}
+.tdh-all i{font-style:normal}
+.tdh-all svg{width:6px;height:10px;margin-top:-1px}
+@media (hover:hover){.tdh-all:hover{background:#8aebc1}}
+.tdh-all:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
+.tdh-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+.tdh-list li{display:grid;grid-template-columns:40px minmax(0,1fr) 28px;align-items:center;column-gap:12px;min-height:62px;border-top:1px solid #e4e4e4}
+.tdh-list li:nth-child(-n+2){border-top:0}
+.tdh-list img{display:block;width:40px;height:40px;border-radius:50%}
+.tdh-pl{display:flex;align-items:center;gap:7px;min-width:0;font-weight:700;font-size:15px;line-height:1.2}
+.tdh-pl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdh-pos{flex:none;display:inline-grid;place-items:center;box-sizing:border-box;height:18px;min-width:26px;padding:1px calc(5px - .05em) 0 5px;border-radius:6px;font:400 9px/1 var(--display);letter-spacing:.05em;color:#fff}
+.tdh-pos[data-p=QB]{background:#ed402e}.tdh-pos[data-p=RB]{background:#0c9bd7}.tdh-pos[data-p=WR]{background:#2eb57b}.tdh-pos[data-p=TE]{background:#f4862c}
+.tdh-by{margin-top:4px;font-size:12.5px;line-height:1.2;color:#6f6f6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdh-by b{font-weight:600;color:#333}
+.tdh-ck{display:grid;place-items:center;width:28px;height:28px}
+.tdh-ck svg{display:block;width:28px;height:28px}
+.tdh-ck i{width:12px;height:12px;border-radius:50%;background:#2eb57b;animation:tdh-p 1.6s ease-in-out infinite}
+@keyframes tdh-p{50%{opacity:.35}}
+.tdh-list li.out{opacity:.55}
+@media (prefers-reduced-motion:reduce){.tdh-ck i{animation:none}}
+@media (max-width:700px){
+  .tdh-list{grid-template-columns:minmax(0,1fr)}
+  .tdh-list li:nth-child(2){border-top:1px solid #e4e4e4}
+}
+/* phones: undo the home page's zoom, like the Big Dots race */
+@media (max-width:600px){
+  .s4-home-stack>.tdh{zoom:var(--mzi,1);width:auto;align-self:stretch;margin-top:calc(14px * var(--mz,1))}
+  .tdh{padding:14px 14px 6px;border-radius:20px}
+  .tdh-hd{gap:11px;padding-bottom:12px}
+  .tdh-art svg{height:38px}
+  .tdh h2{font-size:18px}
+  .tdh-tt p{margin-top:5px;font-size:12.5px}
+  .tdh-all{height:28px;gap:6px;padding:1px 11px 0 12px;font-size:11px}
+  .tdh-all i{display:none}
+  .tdh-list li{min-height:56px;grid-template-columns:36px minmax(0,1fr) 26px}
+  .tdh-list img{width:36px;height:36px}
+  .tdh-ck,.tdh-ck svg{width:26px;height:26px}
+}
+@media (max-width:350px){.tdh h2{font-size:15px}}
+</style>

@@ -12,6 +12,7 @@
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
 import { TD } from '../data/league.js';
+import { pickStatus } from './td-status.js';
 
 const root = document.getElementById('tds');
 const BASE = root.dataset.base;
@@ -139,7 +140,7 @@ function liveView() {
   const rows = M.filter((m) => picks.some((p) => p.member_key === m)).map((m) => {
     const pk = picks.find((p) => p.member_key === m), p = CUR.players[pk.player_id] || { n: pk.player_name, t: pk.team, p: pk.pos };
     const g = gOf(p.t) || {}, s = p.s ?? tdsOf(CUR.week, pk.player_id);
-    const st = p.out && !(s > 0) ? 'out' : s > 0 ? 'hit' : g.state === 'post' ? 'miss' : g.state === 'in' ? 'live' : 'up';
+    const st = pickStatus({ s, g, out: p.out });
     const score = g.state && g.state !== 'pre' && g.as != null ? ` · ${g.a} ${g.as}, ${g.h} ${g.hs}` : '';
     const txt = st === 'out' ? 'Didn’t play · doesn’t count' : st === 'up' ? kick(g) : st === 'live' ? `${g.clock || 'Playing now'}${score}` : g.state === 'post' ? `Final${score}` : `${g.clock || ''}${score}`;
     return { m, pk, p, st, txt };

@@ -125,7 +125,8 @@ export const TICKER = {
 export const PLATE = { on: true, from: 2020 };
 
 // Touchdown Syndicate: the board ranks on last season's numbers through this week (440-data pull_td.py LAST_SEASON_WEEKS, keep in step).
-export const TD = { lastSeasonWeeks: 4 };
+// home: the tracker on the home page (who picked who, check or X; src/components/TdHome.astro).
+export const TD = { lastSeasonWeeks: 4, home: true };
 
 export const DOT_POT = {
   on: true,

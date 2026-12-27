@@ -129,6 +129,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   into the arrow while the bar's gray stroke draws round it, then the bar stretches out to the LEFT (ask-league.js openBar/closeBar,
   a fixed `.ag-orb`; reduced motion = fade). A second tap runs it backwards into the eye. The charcoal arrow asks (Enter too); after
   an answer it turns into a gray X that clears the box + the answer; typing or a blank box brings the arrow back (`data-mode`). Input text 17px on iPad/desktop (the old `font:... inherit` shorthand was invalid, so it fell to the browser default).
+- `src/components/TdHome.astro` + `src/lib/td-home.js` — home Touchdown Syndicate tracker (owner, Dec 2026: "simple"): a row per pick = picker's face, player,
+  who picked him + kick time / game clock, and a mark (mint check scored, loss-red X game over without one, green dot playing, clock not started, gray dash didn't play).
+  Members only (hidden logged out and when nobody has picked). Sits under the playoff board, in season under the bonus board (`place()` in playoffs.js). The finished
+  week stays up until the Tuesday flip (TICKER.to), then until the new week's first pick. Status rule shared with the Syndicate page: `src/lib/td-status.js`.
+  On / off: `TD.home` in league.js. Test: `/?td=pre` / `live` / `final` (made-up picks, no log in; add `&po=off` for the in-season spot).
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
   moved under the scoreboard's "2026 Fantasy Season" title by a script in index.astro.

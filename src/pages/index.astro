@@ -12,6 +12,7 @@ import WhatsNew from '../components/WhatsNew.astro';
 import AskGods from '../components/AskGods.astro';
 import PokerBanner from '../components/PokerBanner.astro';
 import Playoffs from '../components/Playoffs.astro';
+import TdHome from '../components/TdHome.astro';
 import BigDotsRace from '../components/BigDotsRace.astro';
 import { homePhase } from '../lib/home-phase.js';
 import { PLAYOFFS, SQUID } from '../data/league.js';
@@ -40,6 +41,8 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
   </script>
   <div class="s4-home-stack" data-phase={phase}>
     <Playoffs />
+    {/* Touchdown Syndicate picks: under the playoff board, or under the bonus board in season (place() in src/lib/playoffs.js) */}
+    <TdHome />
     {/* playoff weeks only: this season's Big Dots race, under the consolation games (owner, Dec 2026) */}
     <BigDotsRace home id="big-dots-race" />
     <Widget file="scoreboard.html" id="scoreboard" label="Match-ups and bonus board" width={966} />
