@@ -1185,6 +1185,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) swaps the bracket for the scoreboard widget one week back
   (stack `data-past`; its own week archive = match-ups, bonus board, high score; place() puts the notices back under its title); the widget's ▶
   from the week before the playoff week brings the bracket back (playoffs.js).
+  Big Dots race under the consolation games (owner, Dec 2026; playoff phases only, hidden while the back arrow shows a past week): ONE component,
+  `src/components/BigDotsRace.astro` (data `src/lib/bd-race.js`, taps `src/lib/big-dots-race.js`), shared with the Dot Pot page's Live tab, so change it once.
+  `home` = undoes the phone zoom and "All Big Dots" links to /dot-pot/#bigdots. Its row class is `who`, not `pl` (PowerLines' global `.pl` padded the rows).
   Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
   labels the games "Playoffs" after the regular season (data-reg on LiveTicker).
 - Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
