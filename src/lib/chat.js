@@ -299,7 +299,7 @@ function footHtml() {
   if (SELECT) return `<div class="lc-selbar"><button data-lc="selcancel">Cancel</button><span>${SELECT.size ? SELECT.size + ' selected' : 'Tap messages to pick them'}</span><button class="lc-danger" data-lc="seldel" ${SELECT.size ? '' : 'disabled'}>Delete for everyone</button></div>`;
   return `<div id="lcHere">${hereHtml()}</div><div id="lcBar">${barHtml()}</div>
     <form class="lc-in" id="lcForm"><button type="button" class="lc-ib ${pop ? 'open' : ''}" data-lc="pop" aria-label="Emoji">${I.smile}</button>
-      <input id="lcIn" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : isCard(VIEW) ? `Message the ${cardSide} table…` : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
+      <textarea id="lcIn" rows="1" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : isCard(VIEW) ? `Message the ${cardSide} table…` : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"></textarea><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
 }
 function sheetHtml() {
   const m = ACT && byId(ACT); if (!m) return '';
@@ -322,15 +322,29 @@ const vv = window.visualViewport;
 // only trust the offset while the keyboard is really up, and put the page back at the top.
 function fitPanel() {
   if (!vv) return;
-  const full = window.innerHeight, kb = vv.height < full - 80 && document.activeElement?.tagName === 'INPUT';
+  const full = window.innerHeight, kb = vv.height < full - 80 && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
   const h = Math.round(kb ? vv.height : full), t = Math.round(kb ? Math.max(0, vv.offsetTop) : 0), key = h + ':' + t;
   if (!kb && lockedY !== null && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
   if (key === root.style.getPropertyValue('--lc-vh').replace('px', '') + ':' + root.style.getPropertyValue('--lc-vt').replace('px', '')) return;
   const l = document.getElementById('lcLog'), atBottom = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80;
   root.style.setProperty('--lc-vh', h + 'px');
   root.style.setProperty('--lc-vt', t + 'px');
+  growIn();
   if (atBottom) scrollDown(true);
 }
+// The message box grows with what you type, so the whole message shows (owner, Dec 2026). It stops at 40% of the panel and
+// scrolls inside from there. The chat above stays at its newest message and the emoji box rides up with it (--lc-grow).
+function growIn() {
+  const i = document.getElementById('lcIn'), p = i?.closest('.lc-p'); if (!i) return;
+  const l = document.getElementById('lcLog'), atBottom = l && l.scrollHeight - l.scrollTop - l.clientHeight < 80, top = i.scrollTop, was = l?.scrollTop;
+  i.style.height = 'auto';   // measured small first; that can shift the chat above, so it's always put back below
+  const one = i.offsetHeight, edge = one - i.clientHeight, h = Math.max(one, Math.min(i.scrollHeight + edge, Math.round(p.clientHeight * .4)));
+  i.style.height = h + 'px'; i.style.overflowY = i.scrollHeight + edge > h ? 'auto' : 'hidden'; i.scrollTop = top;
+  root.style.setProperty('--lc-grow', h - one + 'px');
+  if (atBottom) scrollDown(true); else if (l) l.scrollTop = was;
+}
+// put text in the box from code (nothing fires 'input' then), the cursor at its end
+function setIn(v) { const i = document.getElementById('lcIn'); if (!i) return; i.value = v; growIn(); i.scrollTop = i.scrollHeight; }
 // safety net: while the chat is open on a phone, check a few times a second
 setInterval(() => { if (open && lockedY !== null) fitPanel(); }, 300);
 vv?.addEventListener('resize', fitPanel); vv?.addEventListener('scroll', fitPanel);
@@ -362,7 +376,7 @@ function render() {
     ${isRoom(VIEW) && INFO ? infoHtml() : isRoom(VIEW) ? `<div class="lc-log" id="lcLog">${logHtml()}</div><div id="lcTyping">${typingHtml()}</div>
     <div class="lc-pop" id="lcPop" ${pop ? '' : 'hidden'}><div class="lc-emo">${EMOJI.map((e) => `<button data-lc="emo" data-e="${e}">${e}</button>`).join('')}</div></div>
     <div id="lcFoot">${footHtml()}</div>` : VIEW === 'pick' ? pickHtml() : dmListHtml()}<div id="lcSheet">${sheetHtml()}</div></div>${fab()}`;
-  const i = document.getElementById('lcIn'); if (i) i.value = keep;
+  setIn(keep);
   scrollDown(true);
 }
 // small redraws that don't touch the message box (so typing isn't interrupted)
@@ -392,7 +406,7 @@ const redrawFoot = () => {
     f.querySelector('.lc-ib')?.classList.toggle('open', !!pop);
     return;
   }
-  const keep = i?.value || ''; f.innerHTML = t.innerHTML; const j = document.getElementById('lcIn'); if (j) j.value = keep;
+  const keep = i?.value || ''; f.innerHTML = t.innerHTML; setIn(keep);
 };
 const redrawSheet = () => { const s = document.getElementById('lcSheet'); if (s) s.innerHTML = sheetHtml(); };
 function scrollDown(force) { const l = document.getElementById('lcLog'); if (l && force) l.scrollTop = l.scrollHeight; }
@@ -548,7 +562,7 @@ async function send() {
   const i = document.getElementById('lcIn'), v = i.value.trim(); if (!v) return;
   pop = false; document.getElementById('lcPop').hidden = true; root.querySelector('.lc-ib')?.classList.remove('open');
   if (MODE?.kind === 'edit') {
-    const m = byId(MODE.id); i.value = '';
+    const m = byId(MODE.id); setIn('');
     if (!m || v === m.body) { MODE = null; redrawFoot(); return; }
     const was = { body: m.body, edited_at: m.edited_at };
     Object.assign(m, { body: v.slice(0, 1000), edited_at: new Date().toISOString() }); MODE = null; redrawLog(); redrawFoot();
@@ -556,13 +570,13 @@ async function send() {
     if (error) { Object.assign(m, was); redrawLog(); alert("That edit didn't save. Try again."); }
     return;
   }
-  i.value = '';
+  setIn('');
   if (!isRoom(VIEW)) return;
   const row = { room: VIEW, body: v.slice(0, 1000) };
   if (MODE?.kind === 'reply' && byId(MODE.id)) row.reply_to = MODE.id;
   MODE = null; redrawFoot();
   const { data, error } = await sb.from('chat_messages').insert(row).select(EXTRAS ? COLS + ', room' : 'id, room, author, body, created_at').single();
-  if (error) { const j = document.getElementById('lcIn'); if (j) j.value = v; alert("That message didn't send. Check your connection and try again."); return; }
+  if (error) { setIn(v); alert("That message didn't send. Check your connection and try again."); return; }
   if (!byId(data.id)) { ALL.push({ room: row.room, ...data }); syncView(); }
   markSeen(); redrawLog(); scrollDown(true);
   if (matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();   // phones: focus never left, so no refocus
@@ -669,7 +683,13 @@ root.addEventListener('submit', async (e) => {
   if (error) { g.name = was; redrawBits(); alert("Couldn't rename the group. Try again."); return; }
   INFO = false; render();
 });
+// Enter sends, Shift + Enter starts a new line (an @name list that's open takes Enter first, mentions.js)
+root.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'lcIn' || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault(); send();
+});
 root.addEventListener('input', (e) => {
+  if (e.target.id === 'lcIn') growIn();
   if (e.target.id !== 'lcIn' || INCOG || !presChan || MODE?.kind === 'edit') return;
   if (Date.now() - typingSent > 2500) { typingSent = Date.now(); presChan.send({ type: 'broadcast', event: 'typing', payload: { k: ME.key, room: VIEW } }); }
 });
@@ -702,7 +722,7 @@ root.addEventListener('click', async (e) => {
     delete GROUPS[r]; ALL = ALL.filter((m) => m.room !== r); goView('dms');
   }
   else if (a === 'pop') { pop = !pop; document.getElementById('lcPop').hidden = !pop; t.classList.toggle('open', pop); }
-  else if (a === 'emo') { const i = document.getElementById('lcIn'); i.value += t.dataset.e; i.focus(); }
+  else if (a === 'emo') { const i = document.getElementById('lcIn'); setIn(i.value + t.dataset.e); i.focus(); }
   else if (a === 'incog') {
     INCOG = !INCOG; menuOpen = false; redrawBits();
     await sb.from('member_settings').update({ incognito: INCOG }).eq('member_key', ME.key);
@@ -719,8 +739,8 @@ root.addEventListener('click', async (e) => {
   else if (a === 'rxset' && cur) { await react(cur.id, t.dataset.r); closeSheet(); }
   else if (a === 'rx') react(t.dataset.id, t.dataset.r);
   else if (a === 'reply' && cur) { MODE = { kind: 'reply', id: cur.id }; closeSheet(); redrawFoot(); document.getElementById('lcIn')?.focus(); }
-  else if (a === 'edit' && cur) { MODE = { kind: 'edit', id: cur.id }; closeSheet(); redrawFoot(); const i = document.getElementById('lcIn'); i.value = cur.body || ''; i.focus(); }
-  else if (a === 'unmode') { const wasEdit = MODE?.kind === 'edit'; MODE = null; redrawFoot(); if (wasEdit) document.getElementById('lcIn').value = ''; }
+  else if (a === 'edit' && cur) { MODE = { kind: 'edit', id: cur.id }; closeSheet(); redrawFoot(); setIn(cur.body || ''); const i = document.getElementById('lcIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  else if (a === 'unmode') { const wasEdit = MODE?.kind === 'edit'; MODE = null; redrawFoot(); if (wasEdit) setIn(''); }
   else if (a === 'copy' && cur) { try { await navigator.clipboard.writeText(cur.body || ''); } catch {} closeSheet(); }
   else if (a === 'delone' && cur) { if (confirm("Delete this message for everyone? This can't be undone.")) { await deleteIds([cur.id]); } closeSheet(); }
   else if (a === 'goto') showMsg(t.dataset.id, 'smooth');

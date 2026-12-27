@@ -164,6 +164,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Group info page (tap the group's name): members, add, rename, leave. Incognito (`member_settings.incognito`)
   hides you from the online list. Unread is per device (localStorage `lc-seen`). GIFs
   later (GIPHY key). Class prefix `lc-`; the old `.chatfab/.chatp` CSS in updates.css is unused.
+  Message box (owner, Dec 2026: he lost track of a long message on one line): `#lcIn` is a textarea that grows with the text (`growIn`, up to 40% of the
+  panel, then scrolls inside); Enter sends, Shift + Enter = new line. Code that fills it uses `setIn(text)`, never `.value =`, so the size follows.
   Card Table chat (owner, Dec 2026): on /poker/ and /blackjack/ only (`CARD_ON` in chat.js) the switch is League | Card Table | DMs
   (`.lc-seg.n3`, pill slides from --f to --i) and opens on Card Table. Inside it a second, quieter switch, Poker | Blackjack (`sidesHtml`, `.lc-seg.side`,
   mint pill; owner: a slider, not one mixed chat), opens on the table the page is; a green dot = unread on the other side. One room each (`CARD_ROOMS`): poker =
