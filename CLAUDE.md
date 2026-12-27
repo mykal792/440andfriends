@@ -228,7 +228,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   badge on the face. Migration 026: `notifications.rps_match` (trigger fills it) and the "answered round" notice folds into
   the next "threw first" one ("your turn in round N"). A notice for a match waiting on you gets a Throw pill; tapping an
   RPS notice opens that match's pop-up on the page you're on (`src/lib/rps-quick.js` loads rps.js in pop-up-only mode,
-  data-quick; `window.S4Rps.open(id)`). Other notices save the read before leaving the page. The header remembers the
+  data-quick; `window.S4Rps.open(id)`). That pop-up sits on top of every other page's CSS: a bare `.sh` / `.btn` / `.ch-in` rule in another
+  stylesheet scrambles it (Updates did, Dec 2026), so keep page CSS under its page's own wrapper class. Other notices save the read before leaving the page. The header remembers the
   signed-in member per device (localStorage `s4-me`, inline script after the header) so LOG IN doesn't flash.
   The bell list has a 6px white gap between rows so the mint (new) rows stand apart.
 - `src/pages/profiles/` — Profiles: `index.astro` (the player-profiles grid, the SAME sizes, gaps and margins as the home page's

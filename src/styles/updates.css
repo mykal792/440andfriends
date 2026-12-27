@@ -238,9 +238,10 @@
 .cbody{flex:1 1 auto!important;min-height:0;overflow:auto;margin:0 -20px;padding:2px 20px 20px}
 .sheet > *{flex:none}
 .sheet.who{height:auto;max-height:calc(100dvh - 32px);padding-bottom:18px}
-.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.sh .av{width:40px;height:40px}
-.sh h2{margin:0;font:400 24px/1 var(--d);letter-spacing:.03em}
+/* always under .sheet: a bare .sh hit the Rock Paper Scissors pop-up opened from the bell (its box is .rps .sh) */
+.sheet .sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sheet .sh .av{width:40px;height:40px}
+.sheet .sh h2{margin:0;font:400 24px/1 var(--d);letter-spacing:.03em}
 .x{margin-left:auto;border:0;background:none;width:32px;height:32px;padding:0;display:grid;place-items:center;flex:none}
 .x svg,.rmans svg,.rmimg svg{display:block;width:100%;height:100%}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}

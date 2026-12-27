@@ -42,7 +42,7 @@
 .rps .seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--char);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
 .rps .seg button{border:0;background:none;border-radius:999px;padding:9px 18px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:color .25s;white-space:nowrap}
 .rps .seg button.on{color:#fff}
-.rps .btn{border:0;border-radius:999px;background:var(--char);color:#fff;padding:11.5px 20px;font-size:13px;cursor:pointer;white-space:nowrap}
+.rps .btn{display:inline-block;border:0;border-radius:999px;background:var(--char);color:#fff;padding:11.5px 20px;font-size:13px;cursor:pointer;white-space:nowrap}
 .rps .btn.ghost{background:var(--panel);color:var(--ink)}
 .rps .btn:disabled{opacity:.35;cursor:default}
 /* + Challenge: charcoal pill, mint plus; hover turns it mint with a charcoal plus */
@@ -60,7 +60,7 @@
 .rps .empty{color:var(--mute);font-size:14px;border:3px solid var(--line);border-radius:20px;padding:14px 17px}
 .rps .empty a{color:var(--ink);font-weight:700}
 /* avatars: always circles */
-.rps .av{width:44px;height:44px;aspect-ratio:1;border-radius:50%;flex:none;display:block;object-fit:cover}
+.rps .av{background:none;width:44px;height:44px;aspect-ratio:1;border-radius:50%;flex:none;display:block;object-fit:cover}
 .rps .av.s{width:30px;height:30px}.rps .av.xs{width:24px;height:24px}
 .rps .clock{font-size:12px;color:var(--mute)}.rps .clock.hot{color:var(--ink);font-weight:700}
 .rps .clock.hot::before,.rps .gc .hot::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ed402e;margin-right:6px;vertical-align:1px}
@@ -79,6 +79,8 @@
 .rps .ic.in{background:none}.rps .ic.in svg,.rps .rd .res i svg,.rps .vd i svg{display:block;width:100%;height:100%}
 .rps .picks{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);margin:14px 0 6px}
 .rps .pk{border:0;background:var(--panel);border-radius:50%;width:clamp(84px,24vw,112px);aspect-ratio:1;padding:0;cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s,background .12s}
+/* the poker page is one big .pk (dark): keep its colors and margins off the throw buttons */
+.rps .picks .pk{--ink:#333333;--mute:#6f6f6c;margin:0;max-width:none;color:var(--ink)}
 .rps .pk .hand{width:76%;height:76%;margin:12%}           /* room inside the circle for the ring */
 @media (hover:hover){.rps .pk:hover{background:var(--mint)}}
 .rps .pk.on{background:var(--mint);box-shadow:inset 0 0 0 3px var(--char)}
@@ -88,13 +90,14 @@
 .rps .ov{position:fixed;inset:0;background:#333333a6;display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 .rps .ov.open{display:flex}
 html.rps-lock{overflow:hidden}
-.rps .sh{--side:132px;--mid:116px;background:var(--bg);border-radius:28px;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 22px 26px;position:relative;overscroll-behavior:contain}
+/* the bell opens this sheet on ANY page, so it says its own display / margin and never picks up that page's .sh, .btn, .big */
+.rps .sh{--side:132px;--mid:116px;display:block;margin:0;background:var(--bg);border-radius:28px;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 22px 26px;position:relative;overscroll-behavior:contain}
 @media (max-width:600px){.rps .ov{align-items:end;padding:0}.rps .sh{--side:clamp(76px,26vw,132px);--mid:clamp(92px,27vw,116px);border-radius:28px 28px 0 0;max-height:92dvh;padding-bottom:max(26px,env(safe-area-inset-bottom))}}
 .rps .x{position:absolute;right:14px;top:14px;border:0;background:var(--panel);color:#6f6f6c;width:36px;height:36px;border-radius:50%;cursor:pointer;display:grid;place-items:center;padding:0}.rps .x svg{width:13px;height:13px}
 .rps .vs{display:grid;grid-template-columns:minmax(0,var(--side)) var(--mid) minmax(0,var(--side));justify-content:center;align-items:center;gap:0;text-align:center;margin:6px 0 14px}
 .rps .vs .av{width:64px;height:64px;margin:0 auto 6px}
 .rps .vs .nm{font-size:15px}
-.rps .vs .big{font-family:var(--R);font-size:40px;line-height:1}
+.rps .vs .big{vertical-align:baseline;letter-spacing:normal;font-family:var(--R);font-size:40px;line-height:1}
 .rps .vs .big small{display:block;font-size:11px;color:var(--mute);letter-spacing:.06em;margin-top:4px}
 .rps .rounds{background:var(--soft);border-radius:18px;padding:4px 0;margin-bottom:14px}
 /* rows are as wide as the header row (no side padding), so the columns line up exactly */
@@ -130,7 +133,7 @@ html.rps-lock{overflow:hidden}
 .rps .vd{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 0;font-size:24px;min-height:36px}
 .rps .vd i{display:block;width:36px;height:36px;flex:none}
 .rps .vd.w{color:var(--ink)}
-.rps .vd.big{margin-top:20px;font-size:24px;background:var(--soft);border-radius:18px;padding:14px;text-align:center}
+.rps .vd.big{margin-top:20px;font:24px/1.5 var(--M);letter-spacing:normal;background:var(--soft);border-radius:18px;padding:14px;text-align:center}
 .rps .vd.big.w{background:var(--mint);color:var(--ink)}
 .rps .why{text-align:center;font-size:13px;color:var(--mute);margin:4px 0 0}
 /* challenge */
@@ -240,7 +243,7 @@ html.rps-lock{overflow:hidden}
 
 /* match chat: only the two players see it */
 .rps .chat{margin:0 0 16px}
-.rps .chat .ch-h{display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:11px;color:var(--mute);letter-spacing:.06em;margin:0 4px 6px}
+.rps .chat .ch-h{padding:0;display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:11px;color:var(--mute);letter-spacing:.06em;margin:0 4px 6px}
 .rps .ch-list{background:var(--soft);border-radius:18px;padding:10px 12px;max-height:200px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 .rps .ch-list:empty{display:none}
 .rps .ch-m{max-width:78%;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start}
@@ -249,7 +252,7 @@ html.rps-lock{overflow:hidden}
 .rps .ch-m.me p{background:var(--mint);border-radius:16px 16px 5px 16px}
 .rps .ch-m small{font-size:10.5px;color:var(--mute);margin:2px 6px 0}
 .rps .ch-m small .tw{display:inline-flex;align-items:center;gap:3px}
-.rps .ch-in{display:flex;gap:8px;align-items:center}
+.rps .ch-in{padding:0;border:0;display:flex;gap:8px;align-items:center}
 .rps .ch-in input{flex:1;min-width:0;border:3px solid var(--line);border-radius:999px;padding:9px 16px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
 .rps .ch-in input:focus{outline:none;border-color:var(--mint)}
 .rps .ch-in button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--char);color:var(--mint);display:grid;place-items:center;cursor:pointer;padding:0}
