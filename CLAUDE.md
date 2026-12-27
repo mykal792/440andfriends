@@ -454,7 +454,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   widget's RETIRED_ICONS (`retiredArt`). Phones: W-L + Bank; trophy box becomes a strip across the top. iPad: short labels. The home widget's corner button (Wix's "Archive" link) is relabeled "Full Standings" and pointed
   here by a script in index.astro (the widget file itself is shared with Wix, untouched). Title: year smaller, light gray.
 - `src/pages/bonus.astro` + `src/lib/bonus.js` — Bonus page = what's happening now (owner, Dec 2026: no payout here,
-  that's Standings). This week's two races, every team, top 5 then "Show all" (`board()`; both boxes open together, rows 54px min, boxes stretched to one height): the category (440-data
+  that's Standings). Last settled week's winners sit on top (owner, Dec 2026; avatars 15% smaller on phones); then this week's two races (their Week N + arrows are in that section, not beside the page title), every team, top 5 then "Show all" (`board()`; both boxes open together, rows 54px min, boxes stretched to one height): the category (440-data
   `docs/bonus.json` live.category.all when pull_live.py sends it, else its top 3) and High Score (scoreboard.json); side by
   side, phones get a sliding switch; re-fetched every minute. ◀ ▶ arrows after "Week N" step back through past weeks (440-data `weeks/w<N>.json`, the home
   scoreboard's archive; weeks 1-12 of 2026 got every team's number from 440-data backfill_week.py --bonus-all; per-game categories list 5 rows; the live refresh waits on a past week). Last settled week's winners: one card each (badge + name on
@@ -468,7 +468,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   else whoever was picked in the name drop-down (localStorage `bn-me`; `?me=<key>` for testing): season + all-time counts, then "Won in <year>": a tile per category / high score won this season (art, week, name,
   number; nothing when none). No empty badges, best or Never won (owner: dropped). That member's
   rows are tinted mint everywhere on the page (`data-k` + class `me`). By Category (third Bonus Winners view; year drop-down hidden): a row per category
-  (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only).
+  (retired ones last), a column per season since 2017, the winner's face; scrolls sideways on phones (faces only; the name column `.bn-ccn` is a full white cell to the box's edge, so nothing shows behind a name).
   The picked member's rows are a rounded mint bar that replaces the row rules. Faces drawn once as `<symbol>`s. Switch: `BONUS.on` in src/data/league.js.
 - `src/pages/commish.astro` + `src/lib/commish.js` — Commissioner page (commish only; "Commissioner" in the avatar menu; not in
   the menu). Squid Game: what needs him (picks owed, double picks, ties), enter a duel for someone, rulings (send a team out),
