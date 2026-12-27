@@ -133,7 +133,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/components/TdHome.astro` + `src/lib/td-home.js` — home Touchdown Syndicate tracker (owner, Dec 2026: "simple"): a row per pick = picker's face, player,
   who picked him + kick time / game clock, and a mark (mint check scored, loss-red X game over without one, green dot playing, clock not started, gray dash didn't play).
   Members only (hidden logged out and when nobody has picked). Sits under the playoff board, in season under the bonus board (`place()` in playoffs.js). The finished
-  week stays up until the Tuesday flip (TICKER.to), then until the new week's first pick. Status rule shared with the Syndicate page: `src/lib/td-status.js`.
+  week stays up until the Tuesday flip (TICKER.to), then until the new week's first pick. Status rule shared with the Syndicate page: `src/lib/td-status.js`. ESPN refuses pull_td.py's game-status request (403), so `clockGames` there goes by the kickoff time: playing from kickoff, over 4.5 h later.
   Foot = the parlay payout (owner, Dec 2026): the real FanDuel slip per week from `TD.bets` in league.js (he sends the screenshot: bet + pays), else "about" from the odds;
   busted = struck through, won = mint pill; `parlayOf` in td-status.js, the Syndicate page uses it too. Position pills = the letters as SVG shapes (`LETTERS`), never text: Safari sat them off center.
   On / off: `TD.home` in league.js. Test: `/?td=pre` / `live` / `final` (made-up picks, no log in; add `&po=off` for the in-season spot).
@@ -1200,6 +1200,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   from the week before the playoff week brings the bracket back (playoffs.js).
   Big Dots race under the consolation games (owner, Dec 2026; playoff phases only, hidden while the back arrow shows a past week): ONE component,
   `src/components/BigDotsRace.astro` (data `src/lib/bd-race.js`, taps `src/lib/big-dots-race.js`), shared with the Dot Pot page's Live tab, so change it once.
+  The Consolation, TD Syndicate and Big Dots boxes on home share one set of numbers (owner, Dec 2026): gaps 24px (phones 18), edge 3px, corners 22 (phones 20), side margins 24 (phones 14); keep them the same.
   `home` = undoes the phone zoom and "All Big Dots" links to /dot-pot/#bigdots. Its row class is `who`, not `pl` (PowerLines' global `.pl` padded the rows).
   Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
   labels the games "Playoffs" after the regular season (data-reg on LiveTicker).

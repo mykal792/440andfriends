@@ -134,5 +134,12 @@ const ART = DATA_URL + 'nfl-players/';
 .s4-home-stack>.bdr-home{margin-top:24px}
 .s4-home-stack[data-phase=playoffs]:not([data-past])>.bdr-home,.s4-home-stack[data-phase=final]:not([data-past])>.bdr-home{display:block}
 /* phones: undo the home page's zoom, so it is exactly the Dot Pot page's size (Safari zooms cqw text twice) */
-@media (max-width:600px){.s4-home-stack>.bdr-home{zoom:var(--mzi,1);width:auto;align-self:stretch;margin-top:calc(14px * var(--mz,1))}}
+/* on home it lines up with the TD Syndicate + Consolation boxes over it (owner): same gaps, corners and side margins, title and rows on the cards' edges */
+.bdr-home{padding-top:20px}
+.bdr-home .bdr-hd,.bdr-home .bdr-tip{margin-left:0;margin-right:0}
+.bdr-home .bdr-race{margin-left:0;margin-right:0}
+.bdr-home .bdr-cards{padding-left:0;padding-right:0}
+@media (max-width:600px){
+  .s4-home-stack>.bdr-home{zoom:var(--mzi,1);width:auto;align-self:stretch;margin-top:18px;padding:16px 14px 12px;border-radius:20px}
+}
 </style>

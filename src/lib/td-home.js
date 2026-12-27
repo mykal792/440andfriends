@@ -5,7 +5,7 @@
 // Testing (made-up picks, no log in): ?td=pre, ?td=live, ?td=final.
 import { sb, currentMember } from './supabase.js';
 import { patchHtml } from './patch.js';
-import { pickStatus, parlayOf } from './td-status.js';
+import { pickStatus, parlayOf, clockGames } from './td-status.js';
 import { TICKER } from '../data/league.js';
 
 const root = document.getElementById('td-tracker');
@@ -40,7 +40,7 @@ function start() {
   const getJson = async (f) => {
     const r = await fetch(`${DATA}${f}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(f + ' ' + r.status);
-    return r.json();
+    return clockGames(await r.json());
   };
   // how long before a week's lock the site flips to that week (Tuesday 6:30 AM to Sunday noon)
   const [h, m] = TICKER.to.at.split(':').map(Number);

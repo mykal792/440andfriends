@@ -75,7 +75,7 @@
 .pyo-mid small{margin-top:-3px;font:400 12px/1 'Madefor 440',system-ui,sans-serif;color:#6f6f6c;text-transform:uppercase;letter-spacing:.04em}
 
 /* small titled boxes: 3rd place, consolation */
-.pyo-cons,.pyo-third{margin-top:24px;padding:18px 24px 20px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
+.pyo-cons,.pyo-third{margin-top:24px;padding:20px 24px 20px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
 .pyo-h3{margin:0;font:400 18px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
 .pyo-cons .pyo-h3{padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid #e4e4e4}
 .pyo-cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
@@ -188,7 +188,8 @@
   .pyo-tag,.pyo-tm.r .pyo-tag{align-self:flex-start;font-size:6.5px;padding:2.5px calc(6px - .05em) 2.5px 6px}
   .pyo-tbd .pyo-tm{border-width:2px}
 
-  .pyo-cons,.pyo-third{margin-top:12px;padding:10px 10px 8px;border-radius:16px;border-width:2px}
+  /* same box as the TD Syndicate + Big Dots boxes under it, which undo the page's zoom: 18px gap, 3px edge, 20px corners, 14px inside */
+  .pyo-cons,.pyo-third{margin-top:calc(18px * var(--mzi,1));padding:calc(16px * var(--mzi,1)) calc(14px * var(--mzi,1)) calc(12px * var(--mzi,1));border-radius:calc(20px * var(--mzi,1));border-width:calc(3px * var(--mzi,1))}
   .pyo-h3{font-size:11px}
   .pyo-cons .pyo-h3{padding-bottom:7px;margin-bottom:6px;border-bottom-width:1.5px}
   .pyo-cgrid{grid-template-columns:minmax(0,1fr);gap:8px}

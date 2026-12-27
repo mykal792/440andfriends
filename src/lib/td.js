@@ -12,7 +12,7 @@
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
 import { TD } from '../data/league.js';
-import { pickStatus, dec, parlayOf } from './td-status.js';
+import { pickStatus, dec, parlayOf, clockGames } from './td-status.js';
 
 const root = document.getElementById('tds');
 const BASE = root.dataset.base;
@@ -70,7 +70,7 @@ const timeLeft = () => { const s = Math.max(0, Date.parse(CUR.lock) - Date.now()
 async function getJson(name) {
   const r = await fetch(DATA + name + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
   if (!r.ok) throw new Error(name + ' ' + r.status);
-  return r.json();
+  return clockGames(await r.json());
 }
 async function loadBoard() {
   CUR = await getJson('current.json');
