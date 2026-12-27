@@ -1,4 +1,8 @@
 /* The live score ticker along the bottom (src/lib/live-ticker.js, src/components/LiveTicker.astro) */
+/* sizes: --tk-row = the line itself, --tk-b = the room kept under it for the iPhone / iPad home bar (0 while Safari's own bar is
+   showing, so it comes and goes as you scroll), --tk-h = both, what the rest of the page rides above */
+:root{--tk-row:44px;--tk-b:max(0px,calc(env(safe-area-inset-bottom,0px) - 14px));--tk-h:0px}
+html.s4-tk{--tk-h:calc(var(--tk-row) + var(--tk-b))}
 .s4tk{--tk-bg:#333333;--tk-line:#4a4a4a;--tk-tag:#262626;--tk-acc:#8aebc1;--tk-on-acc:#333;--tk-lead:#fff;--tk-txt:#9d9d9b;--tk-sub:#bababa;
   --tk-sep:#555;--tk-wk:#d6d6d4;--tk-num:#8aebc1;--tk-face:#e4e4e4;--tk-shadow:0 -10px 24px rgba(0,0,0,.25);--tk-dot:#8aebc1}
 /* light pages (owner: matches the page, less distracting; never mint on white): white bar, charcoal leaders, the tag = charcoal pill with mint text */
@@ -6,13 +10,17 @@
   --tk-wk:#6f6f6c;--tk-num:#333333;--tk-face:#e4e4e4;--tk-shadow:0 -8px 20px rgba(0,0,0,.06);--tk-dot:#2eb57b}
 /* Squid Game: dark, pink */
 .s4tk[data-look=squid]{--tk-bg:#191919;--tk-line:#2c2c2c;--tk-tag:#262626;--tk-acc:#fb287e;--tk-on-acc:#fff;--tk-num:#fb287e;--tk-dot:#fb287e}
-.s4tk-bar{position:fixed;left:0;right:0;bottom:0;z-index:44;display:flex;align-items:stretch;height:calc(44px + env(safe-area-inset-bottom,0px));
-  padding-bottom:env(safe-area-inset-bottom,0px);background:var(--tk-bg);box-shadow:0 -2px 0 var(--tk-line),var(--tk-shadow);
+.s4tk-bar{position:fixed;left:0;right:0;bottom:0;z-index:44;display:flex;align-items:stretch;height:calc(var(--tk-row) + var(--tk-b));
+  background:var(--tk-bg);box-shadow:0 -2px 0 var(--tk-line),var(--tk-shadow);
   transition:transform .45s cubic-bezier(.3,.9,.3,1);color:var(--tk-lead)}
 .s4tk.min .s4tk-bar{transform:translateY(calc(100% + 12px))}
 
+/* the room for the home bar is inside each part, so their grays run to the screen's edge (as the bar's own padding it was a
+   blank white strip and the ticker looked like it floated above the bottom: owner, Dec 2026) */
+.s4tk-view{padding-bottom:var(--tk-b)}
+
 /* the tag on the left: "440 LIVE" on mint + the week */
-.s4tk-tag{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 0 16px;background:var(--tk-tag);position:relative;z-index:1}
+.s4tk-tag{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px var(--tk-b) 16px;background:var(--tk-tag);position:relative;z-index:1}
 .s4tk-l{font:400 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;background:var(--tk-acc);color:var(--tk-on-acc);border-radius:999px;padding:5px 9px 4px 10px}
 .s4tk-dot{width:8px;height:8px;border-radius:50%;background:var(--tk-dot);flex:none;margin-right:-2px;animation:s4tk-p 1.3s infinite}
 .s4tk.final .s4tk-dot{animation:none;background:#6f6f6c}
@@ -49,28 +57,28 @@
 @keyframes s4tk-up{0%,30%{color:var(--tk-on-acc);background:var(--tk-acc);box-shadow:0 0 0 3px var(--tk-acc);border-radius:4px}100%{}}
 
 /* hide button + the LIVE tab that brings it back */
-.s4tk-min{flex:none;width:44px;border:0;background:var(--tk-tag);color:var(--tk-sub);cursor:pointer;display:grid;place-items:center;padding:0}
+.s4tk-min{flex:none;width:44px;border:0;background:var(--tk-tag);color:var(--tk-sub);cursor:pointer;display:grid;place-items:center;padding:0 0 var(--tk-b)}
 .s4tk-min svg,.s4tk-nub svg{width:12px;height:8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (hover:hover){.s4tk-min:hover{color:var(--tk-lead)}.s4tk-nub:hover{background:var(--tk-tag)}}
 .s4tk-nub{position:fixed;left:50%;bottom:0;z-index:44;transform:translate(-50%,110%);display:flex;align-items:center;gap:8px;border:0;cursor:pointer;
-  background:var(--tk-bg);color:var(--tk-lead);border-radius:14px 14px 0 0;padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 0 0 2px var(--tk-line),var(--tk-shadow);
+  background:var(--tk-bg);color:var(--tk-lead);border-radius:14px 14px 0 0;padding:9px 16px calc(9px + var(--tk-b));
   font:400 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;transition:transform .45s cubic-bezier(.3,.9,.3,1)}
-.s4tk.min .s4tk-nub{transform:translate(-50%,0)}
+.s4tk.min .s4tk-nub{transform:translate(-50%,0);box-shadow:0 0 0 2px var(--tk-line),var(--tk-shadow)}   /* no shadow while hidden: it peeked up over the ticker */
 .s4tk-nub i{width:7px;height:7px;border-radius:50%;background:var(--tk-dot);animation:s4tk-p 1.3s infinite}
 .s4tk.final .s4tk-nub i{animation:none}
 
 /* everything at the bottom of the page rides above it */
 html.s4-tk body{padding-bottom:var(--tk-h)}
-html.s4-tk .lc-fab{bottom:calc(20px + var(--tk-h,0px) + env(safe-area-inset-bottom,0px))}
+html.s4-tk .lc-fab{bottom:calc(20px + var(--tk-h))}
 /* the Touchdown Syndicate pick bar sits on top of it */
-html.s4-tk .tds .bar{bottom:var(--tk-h,0px)}
-html.s4-tk body.td-bar .lc-fab{bottom:calc(92px + var(--tk-h,0px) + env(safe-area-inset-bottom,0px))}
+html.s4-tk .tds .bar{bottom:var(--tk-h);padding-bottom:12px}
+html.s4-tk body.td-bar .lc-fab{bottom:calc(92px + var(--tk-h))}
 html.s4-tk body.td-bar{--s4-lift:calc(72px + var(--tk-h,0px))}
 
 @media (max-width:600px){
-  .s4tk-bar{height:calc(38px + env(safe-area-inset-bottom,0px))}
+  :root{--tk-row:38px}
   .s4tk-wk{display:none}
-  .s4tk-tag{gap:6px;padding:0 8px 0 12px}.s4tk-l{font-size:11px;background:none;color:var(--tk-dot);padding:0}.s4tk-l .n{display:none}.s4tk-dot{width:7px;height:7px;margin:0}
+  .s4tk-tag{gap:6px;padding:0 8px var(--tk-b) 12px}.s4tk-l{font-size:11px;background:none;color:var(--tk-dot);padding:0}.s4tk-l .n{display:none}.s4tk-dot{width:7px;height:7px;margin:0}
   .s4tk[data-look=light] .s4tk-l{color:#333}
   .s4tk-ic{width:22px;height:22px}
   .s4tk-it{padding:0 13px;gap:6px}.s4tk-tm b{font-size:12px}.s4tk-tm em,.s4tk-it>em{font-size:13px}

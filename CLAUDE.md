@@ -1130,7 +1130,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   score (owner: never both teams added together, so at most 9) / Final, a score that went up flashes mint), DOT POT (position pill, holder's face + name, player, points; ties all shown), BONUS ·
   <category> (that week's Weekly Winners icon, bonus-art/week-N-icon.svg) and HIGH SCORE (the high score star) leaders. 440-data scoreboard.json + top-players.json + bonus.json every `TICKER.refreshS`; new data is
   swapped in when the line comes round (animationiteration), never mid-read. The arrow at the right slides it down; a "WK N LIVE" tab
-  at the bottom center brings it back (localStorage `tk-min`). While up, html.s4-tk + --tk-h pad the page bottom and lift the chat
+  at the bottom center brings it back (localStorage `tk-min`). iPhone home bar room (`--tk-b` in live-ticker.css) comes and goes with Safari's bar and sits INSIDE the tag / line / arrow, never as the bar's own padding
+  (that left a blank white strip under the ticker, "not sticking"; owner, Dec 2026); --tk-h already includes it, so don't add env(safe-area-inset-bottom) on top. While up, html.s4-tk + --tk-h pad the page bottom and lift the chat
   button (the music player follows it) and the Touchdown Syndicate pick bar. Phones: 38px, the tag is just a pulsing dot + LIVE (no pill, no week). Reduced motion = no roll, swipe it.
   Every page but home (Base.astro; owner: home already shows it all; a page can pass `ticker={false}`), game days only: Thursday 8 PM ET
   until the Tuesday 6:30 AM flip (TICKER.from / .to in league.js; `?tk=1` / `?tk=0` force it for testing). Look follows the page

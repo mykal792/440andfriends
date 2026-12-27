@@ -2,7 +2,7 @@
 // One line along the bottom of the screen: the week's matchups (leader lit), who holds each dot right now, the bonus
 // category leader and the high score. Reads 440-data scoreboard.json + top-players.json + bonus.json every minute.
 // The arrow slides it down out of the way, leaving a small LIVE tab that brings it back (localStorage `tk-min`).
-// While it shows, html gets `s4-tk` and --tk-h, so the page's bottom, the chat button and the music player ride above it.
+// While it shows, html gets `s4-tk` (live-ticker.css sets --tk-h from it), so the page's bottom, the chat button and the music player ride above it.
 const root = document.getElementById('s4tk');
 if (root) init(root);
 
@@ -105,13 +105,13 @@ function init(root) {
   // slide it down / bring it back
   function apply() {
     root.classList.toggle('min', min);
-    const on = !root.hidden && !min;
-    html.classList.toggle('s4-tk', on);
-    html.style.setProperty('--tk-h', on ? `${root.querySelector('.s4tk-bar').offsetHeight}px` : '0px');
+    html.classList.toggle('s4-tk', !root.hidden && !min);
   }
   root.querySelector('.s4tk-min').addEventListener('click', () => { min = true; localStorage.setItem('tk-min', '1'); apply(); });
   root.querySelector('.s4tk-nub').addEventListener('click', () => { min = false; localStorage.removeItem('tk-min'); apply(); });
-  addEventListener('resize', () => { if (!root.hidden) { apply(); if (shown) put(shown); } });
+  // only a new width: Safari's bar sliding away on a scroll is a resize too, and it sent the line back to its start
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; if (!root.hidden && shown) put(shown); });
 
   // the theme: dark pages (poker, blackjack) keep the dark bar, Squid Game gets pink, every other page is light
   root.dataset.look = html.dataset.theme === 'squid' ? 'squid' : html.dataset.theme ? 'dark' : 'light';
