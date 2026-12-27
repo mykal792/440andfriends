@@ -288,3 +288,18 @@
 .pyo-back:focus-visible{box-shadow:0 0 0 2px #8aebc1}
 @media (hover:hover){.pyo-back:hover{background:#e4e4e4}}
 @media (max-width:600px){.pyo-back{width:20px;height:20px;margin:-5px 3px -5px -5px}.pyo-back svg{width:6px;height:10px}}
+
+/* one gap down the whole playoff board (owner, Dec 2026), the same as between Consolation, TD Syndicate + Big Dots: 24px, phones 18.
+   Measured to what you see: the Match-up pill hangs 15px under its box; on phones it starts 3 units into the bracket. */
+.pyo{--pg:24px}
+.pyo-hd{margin-bottom:var(--pg)}
+.pyo>.s4n{margin-top:var(--pg)}
+.pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br,.pyo>.ag+.pyo-fin,.pyo>.s4n+.pyo-fin{margin-top:var(--pg)}
+.pyo-br{padding:0}
+.pyo-br+.pyo-cons{margin-top:calc(var(--pg) + 15px)}
+@media (min-width:601px) and (max-width:900px){.pyo>.s4n,.pyo>.s4n .wn{max-width:none}}   /* iPad: the notices reach the boxes' edges */
+@media (max-width:600px){
+  .pyo{--pg:calc(18px * var(--mzi,1))}
+  .pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br{margin-top:calc(var(--pg) - 3px)}
+  .pyo-br+.pyo-cons{margin-top:var(--pg)}
+}
