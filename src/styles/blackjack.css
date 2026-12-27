@@ -5,6 +5,9 @@
   --ink:#333333;--mute:#a3a3a0;--mint:#8aebc1;--green:#2eb57b;--felt:#2eb57b;--felt2:#5cc796;--loss:#ff697b;--gold:#f6c835;
   --face:58px;--cw:42px;--chip:40px;
   font:16px/1.45 var(--M);color:#fff;max-width:1100px;margin:0 auto;padding:24px 0 120px}
+/* quick taps (100, 100, 100) are bets, never the iPhone's double-tap zoom; pinching still zooms */
+.bj{touch-action:manipulation}
+.bj-chips{-webkit-user-select:none;user-select:none}
 .bj *{box-sizing:border-box;min-width:0}
 .bj button{font:inherit;color:inherit}
 .bj .bj-d{font-family:var(--R);font-weight:400;letter-spacing:.04em;text-transform:uppercase}

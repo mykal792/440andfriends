@@ -1128,6 +1128,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (window.S4CardVoice); both pages set S4Keep while you're in voice or sitting, so going to the other table opens it in the keep-playing
   frame and a page in the frame drives the call on the page under it (window.parent.S4CardVoice). Blackjack strip #bjVoice (Join voice /
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
+  Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
 - Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where

@@ -5,6 +5,8 @@
   --ink:#333333;--mute:#6f6f6c;--line:#e4e4e4;--mint:#8aebc1;--green:#2eb57b;--felt:#2eb57b;--felt2:#5cc796;--tint:#e8fbf3;
   --face:64px;--card-w:30px;
   font:16px/1.45 var(--M);color:var(--ink);max-width:1100px;margin:0 auto;padding:24px 0 120px}
+/* quick taps (100, 100, 100) are bets, never the iPhone's double-tap zoom; pinching still zooms */
+.pk{touch-action:manipulation}
 .pk *{box-sizing:border-box;min-width:0}
 .pk button{font:inherit;color:inherit}
 .pk .pk-b,.pk .pk-pot,.pk .pk-tag{color:#fff}.pk .pk-b.ghost,.pk .pk-b.mint,.pk .pk-tag.allin,.pk .pk-tag.win{color:var(--ink)}.pk .pk-tag.fold{color:var(--mute)}
