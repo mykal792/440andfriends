@@ -177,3 +177,18 @@ export function lineupRows(players, a, b, avgs) {
   const x = of(a), y = of(b), put = (p) => p && { ...p, pos: base(p.position), avg: avgs[pid(p)] || null };
   return x.map((r, i) => ({ slot: r.slot, a: put(r.p), b: put(y[i].p) }));
 }
+// the best lineup each team could have started: starters + bench, most points in every spot, the flex last. Same rows as
+// lineupRows, bench players marked `up`. null when the week has no bench saved. { rows, a, b } (a, b = the totals)
+export function optimalRows(players, bench, a, b, avgs) {
+  if (![a, b].every((k) => bench?.some((p) => p.manager === k))) return null;
+  const can = (p, ok) => String(p.position || '').split(',').some((q) => ok.includes(base(q.trim())));
+  const of = (k) => {
+    const left = [...players.filter((p) => p.manager === k), ...bench.filter((p) => p.manager === k).map((p) => ({ ...p, up: true }))]
+      .sort((x, y) => (+y.points || 0) - (+x.points || 0) || !!x.up - !!y.up);
+    const rows = LINEUP.flatMap(([slot, n, ok]) => Array.from({ length: n }, () => ({ slot, ok })));
+    for (const flex of [false, true]) for (const r of rows) if (r.ok.length > 1 === flex) { const i = left.findIndex((p) => can(p, r.ok)); r.p = i < 0 ? null : left.splice(i, 1)[0]; }
+    return rows;
+  };
+  const x = of(a), y = of(b), put = (p) => p && { ...p, pos: base(p.position), avg: avgs[pid(p)] || null }, sum = (l) => l.reduce((t, r) => t + (+r.p?.points || 0), 0);
+  return { rows: x.map((r, i) => ({ slot: r.slot, a: put(r.p), b: put(y[i].p) })), a: sum(x), b: sum(y) };
+}

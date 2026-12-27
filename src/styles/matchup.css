@@ -70,6 +70,21 @@
 .mu-tot span{text-align:center;font:400 13px/1 var(--r);letter-spacing:.04em;text-transform:uppercase}
 @supports (text-box:trim-both cap alphabetic){.mu-pos,.mu-vs,.mu-score>i{text-box:trim-both cap alphabetic}}
 
+/* total, then what the best lineup would have scored, then the points he missed */
+.mu-tot+.mu-tot{margin-top:0;padding-top:16px;border-top:0}
+.mu-tot+.mu-tot b{font-size:15px;font-weight:500}
+.mu-tot+.mu-tot b.up{font-weight:600}
+.mu-tot+.mu-tot span{font:400 12.5px/1 var(--m);letter-spacing:0;text-transform:none;color:var(--mute)}
+.mu-pn.in{background:#e9fbf3}
+.mu-key{display:flex;align-items:center;justify-content:center;gap:8px}
+.mu-key i{width:14px;height:14px;border-radius:4px;background:#c9f5e1}
+/* Started | Optimal */
+.mu .mu-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:-9px 0 -9px auto;padding:4px;border:0;border-radius:999px;background:#e4e4e4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mu-seg i{position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 4px);border-radius:999px;background:#333;transition:transform .28s cubic-bezier(.3,.9,.3,1)}
+.mu-seg[aria-checked=true] i{transform:translateX(100%)}
+.mu-seg span{position:relative;display:grid;place-items:center;height:26px;padding:1px calc(14px - .05em) 0 14px;font:400 12px/1 var(--r);letter-spacing:.05em;text-transform:uppercase;transition:color .2s}
+.mu-seg[aria-checked=false] span:nth-of-type(1),.mu-seg[aria-checked=true] span:nth-of-type(2){color:#8aebc1}
+
 /* the series: one bar, wins against wins */
 .mu-bar{display:flex;gap:3px;height:40px;border-radius:10px;overflow:hidden}
 .mu-bar i{display:grid;place-items:center;min-width:42px;background:#333;color:#fff;font-style:normal}
@@ -171,6 +186,9 @@
   .mu-pos{width:36px;height:22px;padding-top:1px;font-size:10.5px}
   .mu-tot{grid-template-columns:minmax(0,1fr) 12.6cqw minmax(0,1fr);margin-top:4px;padding-top:18px}
   .mu-tot b{font-size:15px;padding:0 6px}.mu-tot span{font-size:10px}
+  .mu-tot+.mu-tot{padding-top:14px}
+  .mu-tot+.mu-tot b{font-size:14px;padding:0 6px}.mu-tot+.mu-tot span{font-size:min(12px,3cqw)}
+  .mu-seg span{height:24px;padding:1px calc(11px - .05em) 0 11px;font-size:10.5px}
   .mu-tr>b{font-size:14px;padding:7px 8px;margin-left:-8px}
   .mu-tr>b:last-child{margin-right:-8px}
   .mu-tr>b small{display:block;margin:5px 0 0;font-size:11px;white-space:normal;max-width:78px;line-height:1.3}
@@ -197,7 +215,7 @@
 .mu-in{max-width:960px;margin:0 auto}
 .mu-any{display:table;margin:22px auto 0;padding:12px calc(20px - .05em) 12px 20px;border-radius:999px;background:#333;color:#fff;text-decoration:none;font:400 13px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;transition:background .15s,color .15s}
 @media (hover:hover){.mu-x:hover,.mu-any:hover{background:#8aebc1;color:#333}}
-@media (prefers-reduced-motion:reduce){.mu-pop,.mu-sh{transition:none}.mu-st.s-live i,.mu-wait i{animation:none}}
+@media (prefers-reduced-motion:reduce){.mu-pop,.mu-sh,.mu-seg i{transition:none}.mu-st.s-live i,.mu-wait i{animation:none}}
 
 /* the page /matchups/ */
 .mup{max-width:960px;margin:0 auto;padding-bottom:var(--section-gap)}

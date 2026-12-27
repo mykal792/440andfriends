@@ -5,7 +5,7 @@
 //   <div data-mu-page>                  the page /matchups/: the same view on the page, for any two teams
 // Data: 440-data weeks/w<N>.json (scores + both lineups, live), history/matchups.json, history/seasons.json. While a live
 // game is open it is read again every PLAYOFFS.refreshS and only what changed is redrawn.
-import { matchupStats, seasonAverages, positionAverages, topScorers, lineupRows } from './matchup-stats.js';
+import { matchupStats, seasonAverages, positionAverages, topScorers, lineupRows, optimalRows } from './matchup-stats.js';
 import { matchupHtml } from './matchup-view.js';
 import { playoffModel } from './playoffs-view.js';
 import { patchHtml } from './patch.js';
@@ -63,10 +63,10 @@ async function describe(c, wk, a, b) {
 
 // one view in one element: show(a, b, week), kept live while it's on screen
 function view(el, { anyPair = false } = {}) {
-  let at = null, run = 0, info = false, draw = null;
+  let at = null, run = 0, info = false, best = false, draw = null;
   async function show(a, b, wn) {
     const id = ++run, fresh = !at || at.a !== a || at.b !== b || at.w !== wn;
-    if (fresh) { info = false; draw = null; el.innerHTML = '<div class="mu-wait" role="status"><i></i><span>Pulling the history</span></div>'; }
+    if (fresh) { info = false; best = false; draw = null; el.innerHTML = '<div class="mu-wait" role="status"><i></i><span>Pulling the history</span></div>'; }
     at = { a, b, w: wn };
     try {
       const c = await loadCore();
@@ -80,10 +80,11 @@ function view(el, { anyPair = false } = {}) {
       if (id !== run) return;
       const s = matchupStats({ games: c.games, seasons: c.seasons, a, b, season: c.season, before: m ? { season: c.season, week: n } : null });
       const st = wk?.status === 'final' ? 'final' : wk?.status === 'live' ? 'live' : 'pre';
+      const avgs = seasonAverages(before, n);
       const v = { a, b, s, names: NAMES(), data: D, season: c.season, week: n, ...d, poTeams: c.cur.num_playoff_teams,
         game: m ? { st, a: +hs.score || 0, b: +as.score || 0, leftA: hs.left, leftB: as.left } : null,
-        rows: m ? lineupRows(wk.top_players || [], a, b, seasonAverages(before, n)) : null, pos: positionAverages(before, n), top: [a, b].map((k) => topScorers(before, n, k)) };
-      draw = () => { const html = matchupHtml({ ...v, info }); if (el.querySelector('.mu')) patchHtml(el, html); else el.innerHTML = html; };
+        rows: m ? lineupRows(wk.top_players || [], a, b, avgs) : null, opt: m && st !== 'pre' ? optimalRows(wk.top_players || [], wk.bench, a, b, avgs) : null, pos: positionAverages(before, n), top: [a, b].map((k) => topScorers(before, n, k)) };
+      draw = () => { const html = matchupHtml({ ...v, info, best }); if (el.querySelector('.mu')) patchHtml(el, html); else el.innerHTML = html; };
       draw();
       at.live = !!m && st !== 'final' && !demo && n === c.now;
     } catch (e) {
@@ -91,7 +92,8 @@ function view(el, { anyPair = false } = {}) {
     }
   }
   el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-mu-info]')) { info = !info; draw?.(); }
+    if (e.target.closest('[data-mu-best]')) { best = !best; draw?.(); }
+    else if (e.target.closest('[data-mu-info]')) { info = !info; draw?.(); }
     else if (e.target.closest('[data-mu-again]')) { const x = at; at = null; show(x.a, x.b, x.w); }
   });
   setInterval(() => { if (at?.live && !document.hidden && el.offsetParent !== null) show(at.a, at.b, at.w); }, (PLAYOFFS.refreshS || 60) * 1000);

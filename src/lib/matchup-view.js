@@ -13,7 +13,8 @@ const POS_COLOR = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', 
 const posName = (p) => (p === 'DEF' ? 'DST' : p);
 
 // v: { a, b (keys), s (matchupStats), names {key: NAME}, data (440-data url), season, week, game {st, a, b scores, left},
-//      label ('Championship'), round, rows (lineupRows), pos (positionAverages), info }
+//      label ('Championship'), round, rows (lineupRows), pos (positionAverages), info,
+//      opt (optimalRows: the best lineup each could have started, null without the bench), best (show it instead of who started) }
 export function matchupHtml(v) {
   const { s, game: g } = v, K = [v.a, v.b], D = v.data;
   const NAME = (k) => esc(v.names[k] || String(k).toUpperCase());
@@ -56,18 +57,24 @@ export function matchupHtml(v) {
     const w = String(p.name).split(' '), last = w.slice(1).join(' ') || w[0];
     return { first: w.length > 1 ? w[0] : '', last: last.length > 11 && last.includes('-') ? `${last[0]}. ${last.split('-').pop()}` : last };
   };
-  const nameCell = (p, c) => { const n = who(p); return `<div class="mu-pn ${c}${n.last.length > 8 ? ' lg' : ''}"${p ? ` title="${esc(p.name)}"` : ''}>${n.first ? `<small>${esc(n.first)}</small>` : ''}<span>${esc(n.last)}</span></div>`; };
-  const statCell = (p, c) => `<div class="mu-ln ${c}">${!p ? '' : pre ? (p.avg ? `Avg in ${starts(p)}` : 'First start') : stat(p) || (p.avg ? `Avg ${f1(p.avg.avg)} in ${starts(p)}` : 'First start')}</div>`;
+  const nameCell = (p, c) => { const n = who(p); return `<div class="mu-pn ${c}${n.last.length > 8 ? ' lg' : ''}${p?.up ? ' in' : ''}"${p ? ` title="${esc(p.name)}"` : ''}>${n.first ? `<small>${esc(n.first)}</small>` : ''}<span>${esc(n.last)}</span></div>`; };
+  const statCell = (p, c) => `<div class="mu-ln ${c}">${!p ? '' : pre ? (p.avg ? `Avg in ${starts(p)}` : 'First start') : stat(p) || (p.up && !p.avg ? '' : p.avg ? `Avg ${f1(p.avg.avg)} in ${starts(p)}` : 'First start')}</div>`;
   const cells = (p, i, up) => {
     const c = i ? 'r' : 'l', idle = p && !pre && g.st === 'live' && !p.points && !stat(p);   // hasn't scored yet
     const pt = `<div class="mu-pt ${c}${up ? ' up' : ''}">${!p ? '' : pre ? (p.avg ? f1(p.avg.avg) : '-') : idle ? '-' : f2(p.points)}</div>`;
     return i ? pt + nameCell(p, c) + statCell(p, c) : nameCell(p, c) + statCell(p, c) + pt;
   };
   const pill = (q) => `<span class="mu-pos" style="background:${q === 'W/R' ? '#333' : POS_COLOR[q] || '#989898'}">${posName(q)}</span>`;
-  const lineups = v.rows?.some((r) => r.a || r.b) ? `<section class="mu-box mu-lu"><h3>${pre ? 'Starting lineups' : 'Box score'}</h3>
+  const O = v.opt, best = !!(O && v.best), rows = best ? O.rows : v.rows;
+  // a team's optimal can't be under what it scored (a late stat correction can leave the players a hair short)
+  const opt = O && [Math.max(O.a, g.a), Math.max(O.b, g.b)], foot = (label, x, y, w) => `<div class="mu-tot"><b class="${w === 0 ? 'up' : ''}">${f2(x)}</b><span>${label}</span><b class="${w === 1 ? 'up' : ''}">${f2(y)}</b></div>`;
+  // the line on top adds up to the table over it
+  const tGot = on ? foot(best ? 'Scored' : 'Total', g.a, g.b, lead) : '', tOpt = O ? foot(best ? 'Total' : 'Optimal', opt[0], opt[1], opt[0] === opt[1] ? -1 : opt[0] > opt[1] ? 0 : 1) : '';
+  const seg = O ? `<button type="button" class="mu-seg" data-mu-best role="switch" aria-checked="${best}" aria-label="Show the optimal lineups"><i></i><span>Started</span><span>Optimal</span></button>` : '';
+  const lineups = v.rows?.some((r) => r.a || r.b) ? `<section class="mu-box mu-lu"><h3>${pre ? 'Starting lineups' : 'Box score'}${seg}</h3>
       <div class="mu-bars"><b>${NAME(K[0])}</b><i>VS</i><b>${NAME(K[1])}</b></div>
-      <div class="mu-tbl">${v.rows.map((r) => { const val = (p) => (pre ? p?.avg?.avg : p?.points) || 0, x = val(r.a), y = val(r.b); return `<div class="mu-lr">${cells(r.a, 0, x > y)}<div class="mu-sp">${pill(r.slot)}</div>${cells(r.b, 1, y > x)}</div>`; }).join('')}</div>
-      ${on ? `<div class="mu-tot"><b class="${lead === 0 ? 'up' : ''}">${f2(g.a)}</b><span>Total</span><b class="${lead === 1 ? 'up' : ''}">${f2(g.b)}</b></div>` : '<p class="mu-cap">Season averages as a starter. The real points take over at kickoff.</p>'}
+      <div class="mu-tbl">${rows.map((r) => { const val = (p) => (pre ? p?.avg?.avg : p?.points) || 0, x = val(r.a), y = val(r.b); return `<div class="mu-lr">${cells(r.a, 0, x > y)}<div class="mu-sp">${pill(r.slot)}</div>${cells(r.b, 1, y > x)}</div>`; }).join('')}</div>
+      ${on ? (O ? (best ? [tOpt, tGot] : [tGot, tOpt]).join('') + foot('Missed', opt[0] - g.a, opt[1] - g.b, -1) : tGot) + (best ? `<p class="mu-cap mu-key"><i></i>Was on the bench</p>` : '') : '<p class="mu-cap">Season averages as a starter. The real points take over at kickoff.</p>'}
     </section>` : g ? '<section class="mu-box mu-lu"><h3>Starting lineups</h3><p class="mu-none">Not in yet. They show up here once Yahoo has them.</p></section>' : '';
 
   // ---- tale of the tape: his number | what it is | the other guy's; the better one in mint ----

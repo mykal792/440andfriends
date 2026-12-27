@@ -1203,6 +1203,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   drawer's foot) = the same view on a page, this week's games on top + any two teams. `window.S4Matchup.open(a, b, week)`. Test: `/?po=17` (17p / 17f).
   Box score = the championship box score's table (owner, Dec 2026): gray name bars, first name small (Laro Soft) over the last name in Rotundo, stats, points in Madefor,
   colored position pills; phones = players, positions and points only, no stats. Pregame the points column shows season averages. Every meeting was taken out (owner).
+  Optimal lineup (owner, Dec 2026): a Started | Optimal switch on the box score's title line swaps the table for the best lineup each team could have started
+  (`optimalRows`; mint name = was on the bench, IR never counts); Total / Optimal / Missed under it. Needs `bench` in weeks/w<N>.json (440-data pull_live.py;
+  older weeks through backfill_week.py --bench); no bench or pregame = no switch.
   Type: Rotundo only for titles, names, pills and the big score; every other number is Madefor, 15px. Roomy rows (54px+), boxes 24px apart (phones 20).
 - Link previews (owner, Dec 2026; the card a text shows for a shared link): `src/lib/share.js` picks each page's title + picture, Base.astro
   writes the og: tags (addresses follow SITE_URL / SITE_BASE, so launch day needs nothing). Pictures = `public/share/` 1200x630 PNGs (phones
