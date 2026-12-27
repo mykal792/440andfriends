@@ -103,8 +103,19 @@ for (const g of games) {
 // (its live projection). Later weeks: each team scores like it has all season. The schedule for
 // later weeks isn't in our data yet, so until it is those opponents are drawn at random.
 import board from '../data/live/scoreboard.json';
+// Regular season over = nothing left to play out: the field is set (seeds from Yahoo, else wins then
+// points for), everyone is plainly in or out. `tie` = level on wins across the line, so points for decided it.
 export const RACE = (() => {
   const total = season.league.regular_weeks, sims = 20000;
+  if (last.week >= total) {
+    const wins = (r) => r.w + (r.t || 0) / 2;
+    const seeds = Object.fromEntries((seasonsAll.seasons.find((x) => x.season === YEAR)?.teams || []).map((t) => [t.manager, t.playoff_seed]));
+    const seeded = ROWS.every((r) => seeds[r.key]);
+    const rows = [...ROWS].sort((a, b) => (seeded ? seeds[a.key] - seeds[b.key] : 0) || wins(b) - wins(a) || b.pf - a.pf);
+    const inW = rows[PLAYOFF - 1] && wins(rows[PLAYOFF - 1]), outW = rows[PLAYOFF] && wins(rows[PLAYOFF]);
+    return { done: true, live: false, week: total, left: 0, sims, known: true,
+      rows: rows.map((r, i) => ({ key: r.key, name: r.name, w: r.w, l: r.l, pf: r.pf, status: i < PLAYOFF ? 'in' : 'out', tie: inW === outW && wins(r) === inW })) };
+  }
   const liveWeek = board && board.week === last.week + 1 ? board : null;
   const left = total - last.week, keys = ROWS.map((r) => r.key);
   let seed = 440; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);

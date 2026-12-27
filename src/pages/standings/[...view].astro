@@ -298,6 +298,23 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     </div>
 
     <section class="st-card st-box" data-pane="race" hidden>
+      {RACE.done ? <Fragment>
+      <div class="st-bh"><div class="st-bt"><h2>Playoff race</h2><Fragment set:html={info('rc-info', 'About the playoff race')} /></div><p>The regular season is over. The top {META.playoff} are in.</p></div>
+      <div class="ib-box" id="rc-info" hidden><p>Places are how the regular season finished, Week {RACE.week}. Ties go to points for.</p></div>
+      <div class="rc-head rc-grid rc-fin"><span></span><span>Team</span><span>W-L</span><span>Points for</span><span>Playoffs</span></div>
+      {RACE.rows.map((x, i) => (
+        <Fragment>
+          {i === META.playoff && <div class="st-line"><span>Playoff line</span></div>}
+          <div class={`rc-grid rc-fin rc-row ${x.status}`}>
+            <span class="c-rk">{i + 1}</span>
+            <span class="c-team"><Fragment set:html={face(x.key)} /><span class="rc-who"><b>{x.name}</b>{x.tie && <small>{x.status === 'in' ? 'In' : 'Out'} on points for</small>}</span></span>
+            <span class="num">{x.w}-{x.l}</span>
+            <span class="num">{f2(x.pf)}</span>
+            <span><em class={`tag t-${x.status}`}>{x.status === 'in' ? 'In' : 'Out'}</em></span>
+          </div>
+        </Fragment>
+      ))}
+      </Fragment> : <Fragment>
       <div class="st-bh"><div class="st-bt"><h2>Playoff race</h2><Fragment set:html={info('rc-info', 'About the playoff race')} /></div><p>Top {META.playoff} get in. {RACE.left} {RACE.left === 1 ? 'week' : 'weeks'} left{RACE.live ? `, Week ${RACE.week} live now` : ''}.</p></div>
       <div class="ib-box" id="rc-info" hidden><p>Chances come from playing out the rest of the season {RACE.sims.toLocaleString()} times: this week from the live scores and what each team has left, later weeks from how each team has scored all year. Ties go to points for.</p><p>In / Out = locked no matter what. {RACE.known ? 'Clinches with = wins from your own games left that put you in, whatever everyone else does.' : 'The rest of the schedule isn\'t in yet, so later opponents are drawn at random for now.'}</p></div>
       <div class="rc-head rc-grid"><span></span><span>Team</span><span>W-L</span><span class="rc-now">Week {RACE.week}</span><span>Chance <span class="no-ph">to make it</span></span><span class="rc-one">#1 seed</span></div>
@@ -314,6 +331,7 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
           </div>
         </Fragment>
       ))}
+      </Fragment>}
     </section>
   </div>
   <Payouts />
@@ -908,6 +926,17 @@ const DROP = '<svg viewBox="0 0 9.3 15.6"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.8
     .lk-grid .c-team b,.sc-grid .c-team b,.rc-grid .c-team b{font-size:14px}
     .tag{padding:4px calc(7px - .06em) 4px 7px}
   }
+  /* regular season over: places, points for, In / Out */
+  .rc-fin{grid-template-columns:28px minmax(150px,1.4fr) repeat(3,minmax(0,1fr))}
+  .rc-fin>:nth-child(n+3){text-align:center}
+  .rc-fin .tag{display:inline-block;margin:0;min-width:46px;box-sizing:border-box;text-align:center;font-size:11px}
+  .rc-fin.out .rc-who small::before{background:var(--loss)}
+  @media (max-width:860px){.rc-fin{grid-template-columns:24px minmax(0,1.5fr) repeat(3,minmax(0,1fr))}}
+  @media (max-width:600px){
+    .rc-fin{grid-template-columns:20px minmax(0,1fr) 40px 68px}.rc-fin.rc-grid>:nth-child(3){display:block}.rc-fin>:nth-child(4){display:none}
+    .rc-fin.rc-row .tag{display:inline-block}
+  }
+  @media (max-width:360px){.rc-fin .c-team b{font-size:12px}}
   @media (max-width:380px){.st-seg button{font-size:9.5px;padding:12px calc(4px - .02em) 12px 4px;letter-spacing:.02em}}
   /* Archive: one button per season in a row that scrolls sideways (edges fade where there's more);
      this season's button goes back to the Standings tab */

@@ -429,6 +429,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the weeks, on the same columns as the rows: week in a small circle, opponent, your score over theirs under W-L, W/L under Change). Playoff Race: 20k sims (live week from scoreboard.json, later
   weeks from season.json "schedule", written by 440-data pull_standings.py), ties by points for; with the schedule,
   every outcome of the games left gives In/Out and "Clinches with N wins". Phones: no bars, just the %.
+  Once the regular season is over (`RACE.done`) there are no chances: the seeds in order, In / Out pills, points for (not on phones), and "In / Out on points for" when the last spot came down to a tie.
   The live projected order is NOT here: it's a small box on The Action (live page, to come).
   Power Lines (Standings tab, under the table; light version of the home widget's lines): Standings | Power switch,
   smooth cubic curves (handles 0.42 of a column, like home), faces ride the line heads (lowest drawn last, traced on
