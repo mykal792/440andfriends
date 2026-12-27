@@ -126,7 +126,9 @@ export const PLATE = { on: true, from: 2020 };
 
 // Touchdown Syndicate: the board ranks on last season's numbers through this week (440-data pull_td.py LAST_SEASON_WEEKS, keep in step).
 // home: the tracker on the home page (who picked who, check or X; src/components/TdHome.astro).
-export const TD = { lastSeasonWeeks: 4, home: true };
+// stake: dollars a pick. bets: the real FanDuel slip per week (what was bet, what it pays), from the commish's screenshot; a week
+// without one shows an estimate from the odds.
+export const TD = { lastSeasonWeeks: 4, home: true, stake: 0.5, bets: { 2026: { 16: { bet: 2, pays: 22.9 } } } };
 
 export const DOT_POT = {
   on: true,

@@ -134,6 +134,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   who picked him + kick time / game clock, and a mark (mint check scored, loss-red X game over without one, green dot playing, clock not started, gray dash didn't play).
   Members only (hidden logged out and when nobody has picked). Sits under the playoff board, in season under the bonus board (`place()` in playoffs.js). The finished
   week stays up until the Tuesday flip (TICKER.to), then until the new week's first pick. Status rule shared with the Syndicate page: `src/lib/td-status.js`.
+  Foot = the parlay payout (owner, Dec 2026): the real FanDuel slip per week from `TD.bets` in league.js (he sends the screenshot: bet + pays), else "about" from the odds;
+  busted = struck through, won = mint pill; `parlayOf` in td-status.js, the Syndicate page uses it too. Position pills = the letters as SVG shapes (`LETTERS`), never text: Safari sat them off center.
   On / off: `TD.home` in league.js. Test: `/?td=pre` / `live` / `final` (made-up picks, no log in; add `&po=off` for the in-season spot).
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is

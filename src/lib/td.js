@@ -12,7 +12,7 @@
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
 import { TD } from '../data/league.js';
-import { pickStatus } from './td-status.js';
+import { pickStatus, dec, parlayOf } from './td-status.js';
 
 const root = document.getElementById('tds');
 const BASE = root.dataset.base;
@@ -20,7 +20,7 @@ const DATA = root.dataset.data.replace(/\/?$/, '/') + 'td/';
 const $ = (s) => root.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NOT_PLAYERS = ['dean'];                       // followers, not teams
-const STAKE = 0.5;
+const STAKE = TD.stake;
 
 const TC = { ARI: '#97233f', ATL: '#a71930', BAL: '#241773', BUF: '#00338d', CAR: '#0085ca', CHI: '#0b162a', CIN: '#fb4f14', CLE: '#311d00', DAL: '#041e42', DEN: '#fb4f14', DET: '#0076b6', GB: '#203731', HOU: '#03202f', IND: '#002c5f', JAX: '#006778', KC: '#e31837', LA: '#003594', LAC: '#0080c6', LV: '#000000', MIA: '#008e97', MIN: '#4f2683', NE: '#002244', NO: '#9f8958', NYG: '#0b2265', NYJ: '#125740', PHI: '#004c54', PIT: '#101820', SEA: '#002244', SF: '#aa0000', TB: '#d50a0a', TEN: '#0c2340', WAS: '#5a1414' };
 const CHK = '<svg viewBox="-.4 -.4 17.6 17.6"><circle cx="8.4" cy="8.4" r="8.4" fill="#333333"/><path d="M6.29 9.64l1.57 1.57s.11.03.14-.02l2.98-4.97" fill="none" stroke="#8aebc1" stroke-linecap="round" stroke-width="2"/></svg>';
@@ -39,7 +39,6 @@ const av = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy
 const badge = (t) => `<span class="tb" style="background:${TC[t] || '#555555'}">${esc(t)}</span>`;
 const short = (n) => { const w = n.split(' '); return w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : n; };
 const last = (n) => n.split(' ').slice(1).join(' ') || n;
-const dec = (a) => { a = +a; return a > 0 ? 1 + a / 100 : 1 + 100 / -a; };
 const usd = (x) => '$' + x.toLocaleString('en-US', x >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('in'), 2600); };
 const etTime = (iso, opts) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', ...opts });
@@ -56,8 +55,8 @@ const voided = (p) => !!WEEKS[p.week]?.players?.[p.player_id]?.out;
 const counted = (picks) => picks.filter((p) => !voided(p));
 function parlay(w, picks) {
   picks = counted(picks);
-  const d = picks.reduce((x, p) => { const o = oddsOf(w, p.player_id, p); return x * (o ? dec(o) : 1); }, 1), stake = picks.length * STAKE;
-  return { n: picks.length, stake, pay: stake * d, am: picks.length && d > 1 ? (d >= 2 ? '+' + Math.round((d - 1) * 100).toLocaleString('en-US') : '-' + Math.round(100 / (d - 1))) : '—' };
+  const { d, stake, pay } = parlayOf(CUR.season, w, picks.map((p) => oddsOf(w, p.player_id, p)));
+  return { n: picks.length, stake, pay, am: picks.length && d > 1 ? (d >= 2 ? '+' + Math.round((d - 1) * 100).toLocaleString('en-US') : '-' + Math.round(100 / (d - 1))) : '—' };
 }
 // Vs the odds: every pick counts as a $100 bet at his FanDuel odds. A hit pays what the
 // odds say (+500 -> +500, -150 -> +67), a miss costs 100. Above 0 = beating the odds.
