@@ -1,7 +1,7 @@
 ---
 // Sticky header: LOG IN | logo (folds to the flag on scroll) | Ryder Cup + MENU
 // plus the drop-down menu panel with every page.
-import { PAGES } from '../data/pages.js';
+import { MENU } from '../data/pages.js';
 import { pressPosted } from '../lib/press-posted.js';
 import AskGods from './AskGods.astro';
 import logoSvg from './logo.svg?raw';
@@ -25,7 +25,7 @@ const tileArt = (name) => {
   return lt.replace('class="s4-full"', 'class="s4-full s4-lt"') + dk.replace('class="s4-full"', 'class="s4-full s4-dk" aria-hidden="true"');
 };
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const href = (slug) => `${base}/${slug}/`;
+const href = (slug) => slug ? `${base}/${slug}/` : `${base}/`;
 const home = `${base}/`;
 // the Press Room's tile waits for its first press conference
 const posted = await pressPosted();
@@ -86,7 +86,7 @@ const UI = {
     <div class="s4-catch" id="menuCatch"></div>
     <nav class="s4-drop" id="menuPanel" aria-label="All pages">
       <div class="s4-grid">
-        {PAGES.map((p) => (
+        {MENU.map((p) => (
           <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} hidden={p.wait && !posted}>
             <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
             <span class="s4-label">{p.name}</span>
@@ -228,7 +228,7 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
 .s4-drop .s4-grid{display:grid;grid-template-columns:repeat(4,min(160px,calc((100% - 3*var(--g))/4)));justify-content:center;gap:26px var(--g)}
-/* tablets (iPad any way up, and narrow windows): 5 across (phones 4, desktop 6), smaller tiles, bigger labels.
+/* tablets (iPad any way up, and narrow windows): 5 across (phones 4, desktop 7), smaller tiles, bigger labels.
    The desktop rule below wins on a wide mouse screen. */
 @media (min-width:701px){
   .s4-drop{--g:clamp(18px,3vw,36px);--t:min(calc((100vw - 2*max(5vw,16px) - 4*var(--g))/5),calc((100dvh - 400px)/4),150px)}
@@ -236,10 +236,10 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
   .s4-drop .s4-tile{gap:10px}
   .s4-drop .s4-tile .s4-label{font-size:14px;white-space:normal;text-align:center;line-height:1.2}
 }
-/* desktop (mouse, wide): 6 across x 3 rows, tiles as big as the screen height allows */
+/* desktop (mouse, wide): 7 across x 3 rows (Home made it 19 tiles), as big as the screen allows both ways */
 @media (min-width:1101px) and (hover:hover) and (pointer:fine){
-  .s4-drop{--g:clamp(36px,3.8vw,64px);--t:clamp(108px,calc((100dvh - 350px)/3),176px)}
-  .s4-drop .s4-grid{grid-template-columns:repeat(6,var(--t));gap:28px var(--g)}
+  .s4-drop{--g:clamp(28px,3.2vw,56px);--t:clamp(96px,min(calc((100dvh - 350px)/3),calc((100vw - 2*max(5vw,16px) - 6*var(--g))/7)),176px)}
+  .s4-drop .s4-grid{grid-template-columns:repeat(7,var(--t));gap:28px var(--g)}
   .s4-drop .s4-tile{gap:14px}
   .s4-drop .s4-tile .s4-label{font-size:clamp(11px,1.25vw,16px);white-space:nowrap}
 }

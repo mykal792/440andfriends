@@ -1,6 +1,6 @@
 ---
-// Links = the menu tiles: every page in pages.js, same names, same order.
-import { PAGES, LINKS } from '../data/pages.js';
+// Links = the menu tiles: Home, then every page in pages.js, same names, same order.
+import { MENU, LINKS } from '../data/pages.js';
 import { pressPosted } from '../lib/press-posted.js';
 import skull from './footer-skull.svg?raw';
 import insta from './footer-insta.svg?raw';
@@ -16,7 +16,7 @@ const posted = await pressPosted();
     <div class="s4-wdash s4-dash-w"></div>
     <div class="s4-cols">
       <nav class="s4-links s4-label" aria-label="Every page">
-        {PAGES.map((p) => <a href={`${base}/${p.slug}/`} data-slug={p.slug} hidden={p.wait && !posted}>{p.name}</a>)}
+        {MENU.map((p) => <a href={p.slug ? `${base}/${p.slug}/` : `${base}/`} data-slug={p.slug} hidden={p.wait && !posted}>{p.name}</a>)}
       </nav>
       <div class="s4-side">
         <div class="s4-icons">
@@ -37,8 +37,8 @@ const posted = await pressPosted();
 .s4-foot .s4-in{width:min(var(--rowW),100%);margin:0 auto}
 .s4-foot .s4-wdash{margin-bottom:34px}
 .s4-foot .s4-cols{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:26px 56px;align-items:start}
-/* rows of 6 / 5 / 2 on desktop / iPad / phone, so the links read in the same rows as the menu tiles (phones: 2, the names don't fit 4) */
-.s4-foot .s4-links{display:grid;grid-template-columns:repeat(6,max-content);justify-content:space-between;gap:24px 20px}
+/* rows of 7 / 5 / 2 on desktop / iPad / phone, so the links read in the same rows as the menu tiles (phones: 2, the names don't fit 4) */
+.s4-foot .s4-links{display:grid;grid-template-columns:repeat(7,max-content);justify-content:space-between;gap:24px 20px}
 .s4-foot a{color:#fff;text-decoration:none}
 .s4-foot .s4-links a{font-size:15px;line-height:20px;white-space:nowrap;transition:color .2s}
 .s4-foot .s4-links a:hover{color:var(--mint)}

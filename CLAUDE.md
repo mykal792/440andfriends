@@ -29,7 +29,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
-  Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 6.
+  Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 7 (19 tiles in 3 rows, no scrolling on a normal screen).
+  Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon was drawn for it, light + dark.
   A short last row is fine (left-aligned, like a phone home screen).
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
   `icons/dark/<icon>.svg` (dark, gray strokes + mint), each dark one shifted to sit exactly where its light one does. Both are in every
@@ -43,8 +44,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   On every page but home (iPad + desktop) the pills + dashed line are pinned under the header bar.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
-- `src/components/Footer.astro` — footer. Its links = the menu tiles: every page in pages.js, same names and order, on its own (owner, Dec 2026);
-  rows of 6 desktop / 5 iPad / 2 phone. The Press Room link stays hidden with its tile until one is posted.
+- `src/components/Footer.astro` — footer. Its links = the menu tiles: Home + every page in pages.js, same names and order, on its own (owner, Dec 2026);
+  rows of 7 desktop / 5 iPad / 2 phone. The Press Room link stays hidden with its tile until one is posted.
 - Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
   dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
   `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.

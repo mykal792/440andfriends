@@ -3,7 +3,7 @@
 //
 // icon  - file name in src/components/icons/
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
-// The footer lists every page here, same names and order as the menu tiles.
+// The footer lists every page here (after Home, MENU below), same names and order as the menu tiles.
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [
@@ -31,6 +31,9 @@ export const PAGES = [
   { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations' },
   { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup' },
 ];
+
+// Home leads the menu tiles and the footer links. It isn't in PAGES: it has no pill, and the page itself is index.astro.
+export const MENU = [{ slug: '', name: 'Home', icon: 'home' }, ...PAGES];
 
 export const PILLS = PAGES.filter((p) => p.pill).sort((a, b) => a.pill - b.pill);
 
