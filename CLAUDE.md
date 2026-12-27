@@ -66,6 +66,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Back-of-card sentences per category are in `backText()`. Never hand-edit cards.
 - `src/data/live/` — cached copies of 440-data JSON + the avatar library,
   refreshed by `scripts/sync-widgets.mjs` on every build.
+  A dropped data download is tried 3 times (`get`), then the repo's old copy is used, so the page can come out weeks old
+  (Dec 2026: the Bonus page read "Week 13 Live" in Week 16). If a live page looks old after a publish, run "Publish site" again.
 - Avatar library (Cam + Chipper's animated motion/profile/dance files were rigged from their static art with Schilling's animation layers) : 440-data `docs/<style>/<key>.svg` (guide: 440-data
   `docs/AVATARS.md`). Styles: avatars (head on gray circle), avatars-head (head
   only, drawn at Weekly Winners card scale), avatars-profile, avatars-box,

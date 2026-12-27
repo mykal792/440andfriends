@@ -109,7 +109,13 @@ console.log(`Widgets synced from 440-data: ${updated} updated.`);
 
 // ---- data files + avatar faces ----
 fs.mkdirSync(path.join(DATA_DEST, 'avatars'), { recursive: true });
-const get = async (url) => { const r = await fetch(url + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); return r.text(); };
+// three tries: one dropped download once published the site with the repo's old bonus.json (Week 13 instead of 16)
+const get = async (url) => {
+  for (let i = 1; ; i++) {
+    try { const r = await fetch(url + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); return await r.text(); }
+    catch (e) { if (i === 3) throw e; await new Promise((done) => setTimeout(done, i * 1500)); }
+  }
+};
 for (const [src, dest] of Object.entries(DATA_FILES)) {
   try { const txt = await get(RAW + src); JSON.parse(txt); fs.writeFileSync(path.join(DATA_DEST, dest), txt); console.log(`  data  ${dest}`); }
   catch (e) { console.log(`  keep  ${dest} (${e.message})`); }
@@ -178,8 +184,6 @@ console.log(`Avatar library synced: ${faces} files for ${keys.size} people.`);
 try {
   const cats = JSON.parse(fs.readFileSync(path.join(DATA_DEST, 'bonus-categories.json'), 'utf8'));
   const last = Math.max(0, ...(cats.categories || []).map((c) => c.week));
-  const r = await fetch(RAW + `docs/weeks/w${last}.json?t=${Date.now()}`, { signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error(r.status);
-  const w = await r.json();
+  const w = JSON.parse(await get(RAW + `docs/weeks/w${last}.json`));
   if (w?.week === last && w.bonus?.category) fs.writeFileSync(path.join(DATA_DEST, 'bonus-last.json'), JSON.stringify(w));
 } catch (e) { console.log(`  keep  bonus-last.json (${e.message})`); }
