@@ -3,6 +3,7 @@
 // Every section sits directly on the page (no iframes) and the gap between
 // sections is the same everywhere (--section-gap in the layout).
 import Base from '../layouts/Base.astro';
+import DkChamps from '../components/DkChamps.astro';
 import Widget from '../components/Widget.astro';
 import { BRIDGE_JS } from '../lib/power-lines-bridge.js';
 import PowerLines from '../components/PowerLines.astro';
@@ -97,6 +98,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
     </script>
     <BonusSection />
     <Widget file="dk-block.html" id="draftkings" label="DraftKings challenge and high scores" width={902} />
+    <DkChamps />
   </div>
 </Base>
 
