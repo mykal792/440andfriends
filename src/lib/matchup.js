@@ -14,6 +14,8 @@ import { PLAYOFFS } from '../data/league.js';
 import '../styles/matchup.css';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+// the small first names over the last names, as on the championship box scores
+if (![...document.fonts].some((f) => f.family.includes('Laro Soft 440'))) document.fonts.add(new FontFace('Laro Soft 440', `url(${BASE}/fonts/laro-soft-medium.woff) format('woff')`, { weight: '400 600', display: 'swap' }));
 const N = PLAYOFFS.names;
 const J = (f, live) => fetch(D + f + (live ? '?t=' + Date.now() : ''), live ? { cache: 'no-store' } : {}).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const NAMES = () => window.S4_PROFILE_NAMES || {};
@@ -61,10 +63,10 @@ async function describe(c, wk, a, b) {
 
 // one view in one element: show(a, b, week), kept live while it's on screen
 function view(el, { anyPair = false } = {}) {
-  let at = null, run = 0, all = false, info = false, draw = null;
+  let at = null, run = 0, info = false, draw = null;
   async function show(a, b, wn) {
     const id = ++run, fresh = !at || at.a !== a || at.b !== b || at.w !== wn;
-    if (fresh) { all = false; info = false; draw = null; el.innerHTML = '<div class="mu-wait" role="status"><i></i><span>Pulling the history</span></div>'; }
+    if (fresh) { info = false; draw = null; el.innerHTML = '<div class="mu-wait" role="status"><i></i><span>Pulling the history</span></div>'; }
     at = { a, b, w: wn };
     try {
       const c = await loadCore();
@@ -80,9 +82,8 @@ function view(el, { anyPair = false } = {}) {
       const st = wk?.status === 'final' ? 'final' : wk?.status === 'live' ? 'live' : 'pre';
       const v = { a, b, s, names: NAMES(), data: D, season: c.season, week: n, ...d, poTeams: c.cur.num_playoff_teams,
         game: m ? { st, a: +hs.score || 0, b: +as.score || 0, leftA: hs.left, leftB: as.left } : null,
-        rows: m ? lineupRows(wk.top_players || [], a, b, seasonAverages(before, n)) : null, pos: positionAverages(before, n), top: [a, b].map((k) => topScorers(before, n, k)),
-        boxUrl: (y) => `${BASE}/boxscores/?year=${y}` };
-      draw = () => { const html = matchupHtml({ ...v, all, info }); if (el.querySelector('.mu')) patchHtml(el, html); else el.innerHTML = html; };
+        rows: m ? lineupRows(wk.top_players || [], a, b, seasonAverages(before, n)) : null, pos: positionAverages(before, n), top: [a, b].map((k) => topScorers(before, n, k)) };
+      draw = () => { const html = matchupHtml({ ...v, info }); if (el.querySelector('.mu')) patchHtml(el, html); else el.innerHTML = html; };
       draw();
       at.live = !!m && st !== 'final' && !demo && n === c.now;
     } catch (e) {
@@ -90,8 +91,7 @@ function view(el, { anyPair = false } = {}) {
     }
   }
   el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-mu-all]')) { all = !all; draw?.(); if (!all) el.querySelector('.mu-meet')?.scrollIntoView({ block: 'nearest' }); }
-    else if (e.target.closest('[data-mu-info]')) { info = !info; draw?.(); }
+    if (e.target.closest('[data-mu-info]')) { info = !info; draw?.(); }
     else if (e.target.closest('[data-mu-again]')) { const x = at; at = null; show(x.a, x.b, x.w); }
   });
   setInterval(() => { if (at?.live && !document.hidden && el.offsetParent !== null) show(at.a, at.b, at.w); }, (PLAYOFFS.refreshS || 60) * 1000);
@@ -106,19 +106,18 @@ function drawer() {
   const pop = document.createElement('div');
   pop.className = 'mu-pop'; pop.hidden = true;
   pop.innerHTML = `<div class="mu-sh" role="dialog" aria-modal="true" aria-label="Match-up" tabindex="-1">
-    <div class="mu-top"><i class="mu-grab"></i><button type="button" class="mu-back" hidden><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M2.21 7.18 7.79 2.62Q8.8 1.8 8.8 3.1v9.8q0 1.3-1.01.48L2.21 8.82Q1.2 8 2.21 7.18Z" fill="currentColor"/></svg><span></span></button><button type="button" class="mu-x" aria-label="Close">${X}</button></div>
+    <div class="mu-top"><i class="mu-grab"></i><button type="button" class="mu-x" aria-label="Close">${X}</button></div>
     <div class="mu-body"><div class="mu-in"></div><a class="mu-any" href="${BASE}/matchups/">Compare any two teams</a></div></div>`;
   document.body.append(pop);   // out of the home page's phone zoom
-  const sh = pop.querySelector('.mu-sh'), body = pop.querySelector('.mu-body'), back = pop.querySelector('.mu-back');
+  const sh = pop.querySelector('.mu-sh'), body = pop.querySelector('.mu-body');
   const V = view(pop.querySelector('.mu-in'));
-  let trail = [], last = null, t = 0;
+  let last = null, t = 0;
   const go = (a, b, w) => {
     V.show(a, b, w); body.scrollTop = 0;
     history.replaceState(history.state, '', `#matchup-${a}-${b}${w ? '-w' + w : ''}`);
-    const p = trail[trail.length - 1]; back.hidden = !p; if (p) back.querySelector('span').textContent = p.w ? `Week ${p.w}` : 'This game';
   };
   const open = (a, b, w) => {
-    trail = []; go(a, b, w);
+    go(a, b, w);
     if (!pop.hidden && pop.classList.contains('on')) return;
     last = document.activeElement; clearTimeout(t); pop.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('on')));
@@ -131,10 +130,7 @@ function drawer() {
     last?.focus?.({ preventScroll: true });
   };
   pop.addEventListener('click', (e) => {
-    const m = e.target.closest('[data-mu-week]');
-    if (m) { const c = V.at(); trail.push({ ...c, y: body.scrollTop }); go(c.a, c.b, +m.dataset.muWeek); }
-    else if (e.target.closest('.mu-back')) { const p = trail.pop(); if (p) go(p.a, p.b, p.w); }
-    else if (e.target === pop || e.target.closest('.mu-x')) close();
+    if (e.target === pop || e.target.closest('.mu-x')) close();
   });
   addEventListener('keydown', (e) => {
     if (pop.hidden) return;
@@ -193,7 +189,6 @@ if (page) {
   };
   page.addEventListener('change', (e) => { if (e.target.matches('select')) pick(sa.value, sb.value); });
   strip.addEventListener('click', (e) => { const x = e.target.closest('button'); if (x) pick(...x.dataset.p.split(',')); });
-  page.addEventListener('click', (e) => { const m = e.target.closest('[data-mu-week]'); if (m) { pick(sa.value, sb.value, +m.dataset.muWeek); page.querySelector('.mu-in').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
   const q = new URLSearchParams(location.search), want = (q.get('teams') || '').split(','), ok = (k) => [...sa.options].some((o) => o.value === k);
   loadCore().then((c) => week(c.now, true)).then((wk) => {
     const seen = wk.matchups || [];

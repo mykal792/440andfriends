@@ -7,12 +7,13 @@ import { I_MARK } from './info-mark.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f2 = (n) => (n == null ? '-' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const f1 = (n) => (n == null ? '-' : Number(n).toFixed(1));
+// a defense's city over its name, like the championship box scores
+const CITY = Object.fromEntries('ARI Arizona,ATL Atlanta,BAL Baltimore,BUF Buffalo,CAR Carolina,CHI Chicago,CIN Cincinnati,CLE Cleveland,DAL Dallas,DEN Denver,DET Detroit,GB Green Bay,HOU Houston,IND Indianapolis,JAX Jacksonville,KC Kansas City,LV Las Vegas,LAC Los Angeles,LAR Los Angeles,MIA Miami,MIN Minnesota,NE New England,NO New Orleans,NYG New York,NYJ New York,PHI Philadelphia,PIT Pittsburgh,SF San Francisco,SEA Seattle,TB Tampa Bay,TEN Tennessee,WAS Washington'.split(',').map((x) => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)]));
 const POS_COLOR = { QB: '#ed402e', RB: '#0c9bd7', WR: '#2eb57b', TE: '#f4862c', K: '#a55cec', DEF: '#989898' };
 const posName = (p) => (p === 'DEF' ? 'DST' : p);
-const TRI = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg>';
 
 // v: { a, b (keys), s (matchupStats), names {key: NAME}, data (440-data url), season, week, game {st, a, b scores, left},
-//      label ('Championship'), round, rows (lineupRows), pos (positionAverages), boxUrl (year -> address), all (show every meeting), info }
+//      label ('Championship'), round, rows (lineupRows), pos (positionAverages), info }
 export function matchupHtml(v) {
   const { s, game: g } = v, K = [v.a, v.b], D = v.data;
   const NAME = (k) => esc(v.names[k] || String(k).toUpperCase());
@@ -42,24 +43,31 @@ export function matchupHtml(v) {
   const lines = storyLines(s, { nm: nice, round: v.round, done: g?.st === 'final' ? { win: ['', 'a', 'b'][lead + 1], hi: Math.max(g.a, g.b), lo: Math.min(g.a, g.b) } : null });
   const story = lines.length ? `<section class="mu-box mu-story"><h3>The story</h3><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '';
 
-  // ---- the box score ----
+  // ---- the box score, laid out like the championship box scores (/boxscores/): name | stats | points | spot | points | name | stats ----
+  const pre = g?.st === 'pre';
   const short = (n) => { const w = String(n).split(' '); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(' ')}` : n; };
   const num = (n) => String(+Number(n).toFixed(1));
-  const stat = (p) => (p.stats || []).map((x) => `${num(x.value)} ${esc(x.stat)}`).join(', ');
-  const cell = (p, i, won) => {
-    const c = i ? 'r' : 'l';
-    if (!p) return i ? `<b class="mu-pt r"></b><div class="mu-pl r"><span class="mu-pn">Empty</span></div>` : `<div class="mu-pl l"><span class="mu-pn">Empty</span></div><b class="mu-pt l"></b>`;
-    const line = on ? stat(p) : '', idle = !line && !p.points && g.st !== 'final';   // nothing yet: his season average instead of a 0.00
-    const sub = line || (p.avg ? `Avg ${f1(p.avg.avg)} in ${p.avg.n} start${p.avg.n === 1 ? '' : 's'}` : idle ? 'First start this season' : '');
-    const who = `<div class="mu-pl ${c}"><span class="mu-pn"><span class="f">${esc(p.name)}</span><span class="s">${esc(short(p.name))}</span><em>${esc(String(p.team || '').toUpperCase())}</em></span><small>${sub}</small></div>`;
-    const pt = `<b class="mu-pt ${c}${won ? ' up' : ''}${idle ? ' idle' : ''}">${idle ? '-' : f2(p.points)}</b>`;
-    return i ? pt + who : who + pt;
+  const word = (x) => String(x).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bTd\b/, 'TD').replace(/\bInt\b/, 'INT').replace(/\bFg\b/, 'FG').replace(/\bXp\b/, 'XP').replace(/\bYd\b/, 'Yds');
+  const stat = (p) => (p.stats || []).map((x) => `${num(x.value)} ${esc(word(x.stat))}`.replace(/ /g, '&nbsp;')).join(', ');
+  const starts = (p) => `${p.avg.n} start${p.avg.n === 1 ? '' : 's'}`;
+  const who = (p) => {   // first name small over the last name; a long double name is cut to "S. Njigba"
+    if (!p) return { first: '', last: 'Empty' };
+    if (p.pos === 'DEF') return { first: CITY[String(p.team || '').toUpperCase()] || '', last: p.name };
+    const w = String(p.name).split(' '), last = w.slice(1).join(' ') || w[0];
+    return { first: w.length > 1 ? w[0] : '', last: last.length > 11 && last.includes('-') ? `${last[0]}. ${last.split('-').pop()}` : last };
   };
-  const pill = (r) => { const q = [r.a?.pos, r.b?.pos], flex = r.slot === 'W/R'; return `<span class="mu-pos" style="background:${flex ? '#333' : POS_COLOR[r.slot] || '#989898'}" title="${flex ? q.filter(Boolean).join(' / ') : ''}">${posName(r.slot)}</span>`; };
-  const lineups = v.rows?.some((r) => r.a || r.b) ? `<section class="mu-box mu-lu"><h3>${g.st === 'pre' ? 'Starting lineups' : 'Box score'}</h3>
-      <div class="mu-lh"><b>${NAME(K[0])}</b><b>${NAME(K[1])}</b></div>
-      ${v.rows.map((r) => { const x = r.a?.points || 0, y = r.b?.points || 0; return `<div class="mu-lr">${cell(r.a, 0, on && x > y)}${pill(r)}${cell(r.b, 1, on && y > x)}</div>`; }).join('')}
-      ${on ? `<div class="mu-lr mu-tot"><span class="mu-pl l">Total</span><b class="mu-pt l${lead === 0 ? ' up' : ''}">${f2(g.a)}</b><span></span><b class="mu-pt r${lead === 1 ? ' up' : ''}">${f2(g.b)}</b><span class="mu-pl r">Total</span></div>` : ''}
+  const nameCell = (p, c) => { const n = who(p); return `<div class="mu-pn ${c}${n.last.length > 8 ? ' lg' : ''}"${p ? ` title="${esc(p.name)}"` : ''}>${n.first ? `<small>${esc(n.first)}</small>` : ''}<span>${esc(n.last)}</span></div>`; };
+  const statCell = (p, c) => `<div class="mu-ln ${c}">${!p ? '' : pre ? (p.avg ? `Avg in ${starts(p)}` : 'First start') : stat(p) || (p.avg ? `Avg ${f1(p.avg.avg)} in ${starts(p)}` : 'First start')}</div>`;
+  const cells = (p, i, up) => {
+    const c = i ? 'r' : 'l', idle = p && !pre && g.st === 'live' && !p.points && !stat(p);   // hasn't scored yet
+    const pt = `<div class="mu-pt ${c}${up ? ' up' : ''}">${!p ? '' : pre ? (p.avg ? f1(p.avg.avg) : '-') : idle ? '-' : f2(p.points)}</div>`;
+    return i ? pt + nameCell(p, c) + statCell(p, c) : nameCell(p, c) + statCell(p, c) + pt;
+  };
+  const pill = (q) => `<span class="mu-pos" style="background:${q === 'W/R' ? '#333' : POS_COLOR[q] || '#989898'}">${posName(q)}</span>`;
+  const lineups = v.rows?.some((r) => r.a || r.b) ? `<section class="mu-box mu-lu"><h3>${pre ? 'Starting lineups' : 'Box score'}</h3>
+      <div class="mu-bars"><b>${NAME(K[0])}</b><i>VS</i><b>${NAME(K[1])}</b></div>
+      <div class="mu-tbl">${v.rows.map((r) => { const val = (p) => (pre ? p?.avg?.avg : p?.points) || 0, x = val(r.a), y = val(r.b); return `<div class="mu-lr">${cells(r.a, 0, x > y)}<div class="mu-sp">${pill(r.slot)}</div>${cells(r.b, 1, y > x)}</div>`; }).join('')}</div>
+      ${on ? `<div class="mu-tot"><b class="${lead === 0 ? 'up' : ''}">${f2(g.a)}</b><span>Total</span><b class="${lead === 1 ? 'up' : ''}">${f2(g.b)}</b></div>` : '<p class="mu-cap">Season averages as a starter. The real points take over at kickoff.</p>'}
     </section>` : g ? '<section class="mu-box mu-lu"><h3>Starting lineups</h3><p class="mu-none">Not in yet. They show up here once Yahoo has them.</p></section>' : '';
 
   // ---- tale of the tape: his number | what it is | the other guy's; the better one in mint ----
@@ -88,25 +96,6 @@ export function matchupHtml(v) {
       ])}
     </section>`;
 
-  // ---- every meeting, newest first: the scores with a bar toward whoever won, as long as the margin ----
-  const maxM = Math.max(1, ...s.h2h.map((x) => Math.abs(x.a - x.b)));
-  const kind = (x) => (x.title ? 'Championship' : x.type === 'playoff' ? 'Playoffs' : x.type === 'consolation' ? 'Consolation' : '');
-  const meet = s.h2h.slice().reverse().map((x, i) => {
-    const m = Math.abs(x.a - x.b), w = (m / maxM * 100).toFixed(1), k = kind(x), here = x.season === v.season;
-    const inner = `<span class="mu-wk"><b>${x.season}</b>Week ${x.week}${k ? `<em${x.title ? ' class="t"' : ''}>${k}</em>` : ''}</span>
-      <span class="mu-ms${x.win === 'a' ? ' w' : ''}">${f2(x.a)}</span>
-      <span class="mu-mb" aria-hidden="true"><i>${x.win === 'a' ? `<u style="width:${w}%"></u>` : ''}</i><i class="r">${x.win === 'b' ? `<u style="width:${w}%"></u>` : ''}</i></span>
-      <span class="mu-ms r${x.win === 'b' ? ' w' : ''}">${f2(x.b)}</span>
-      <span class="mu-go">${here || x.title ? TRI : ''}</span>`;
-    const lab = `${x.season} Week ${x.week}: ${nice(K[0])} ${f2(x.a)}, ${nice(K[1])} ${f2(x.b)}. Open the box score`;
-    const hide = i >= 6 && !v.all ? ' hidden' : '';
-    return `<li${hide}>${here ? `<button type="button" class="mu-m" data-mu-week="${x.week}" aria-label="${esc(lab)}">${inner}</button>`
-      : x.title ? `<a class="mu-m" href="${esc(v.boxUrl(x.season))}" aria-label="${esc(lab)}">${inner}</a>` : `<div class="mu-m">${inner}</div>`}</li>`;
-  }).join('');
-  const meetings = !n ? '' : `<section class="mu-box mu-meet"><h3>Every meeting</h3>
-      <div class="mu-lh m"><span></span><b>${NAME(K[0])}</b><span>Won by</span><b>${NAME(K[1])}</b><span></span></div>
-      <ul>${meet}</ul>${n > 6 ? `<button type="button" class="mu-more" data-mu-all aria-expanded="${!!v.all}">${v.all ? 'Show less' : `Show all ${n}`}</button>` : ''}</section>`;
-
   // ---- this season + where the points come from ----
   const dots = (l) => `<span class="mu-l5" aria-label="Last ${l.length}: ${l.join(' ')}">${l.map((r) => `<i class="${r}">${r}</i>`).join('')}</span>`;
   const e = s.every, now = !A.now.games || !B.now.games ? '' : `<section class="mu-box mu-now"><h3>This season<button type="button" class="mu-i" data-mu-info aria-expanded="${!!v.info}" aria-label="What these numbers mean">${I_MARK}</button></h3>
@@ -126,7 +115,7 @@ export function matchupHtml(v) {
     </section>`;
   const P = [v.pos?.[K[0]], v.pos?.[K[1]]];
   const pos = !P[0] || !P[1] ? '' : `<section class="mu-box mu-posb"><h3>Points a week by position</h3>${two}
-      ${tape(['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter((q) => P[0][q] != null || P[1][q] != null).map((q) => [`<i class="mu-pos" style="background:${POS_COLOR[q]}">${posName(q)}</i>`, P[0][q] || 0, P[1][q] || 0, { f: f1 }]))}
+      ${tape(['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter((q) => P[0][q] != null || P[1][q] != null).map((q) => [pill(q), P[0][q] || 0, P[1][q] || 0, { f: f1 }]))}
       <p class="mu-cap">Starters only, the flex included.</p>
       ${v.top?.every((l) => l.length) ? `<h4>Top scorers</h4><div class="mu-ts">${v.top.map((l, i) => `<ol class="${i ? 'r' : ''}">${l.map((p) => `<li><span>${esc(short(p.name))}</span><b>${f1(p.pts)}</b></li>`).join('')}</ol>`).join('')}</div>` : ''}
     </section>`;
@@ -144,5 +133,5 @@ export function matchupHtml(v) {
       ])}
     </section>`;
 
-  return `<article class="mu">${hero}${story}${lineups}${h2h}${meetings}<div class="mu-two">${now}${pos}</div>${career}</article>`;
+  return `<article class="mu">${hero}${story}${lineups}${h2h}<div class="mu-two">${now}${pos}</div>${career}</article>`;
 }
