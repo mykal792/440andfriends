@@ -318,14 +318,14 @@ async function start() {
     $('#view').innerHTML = '<div class="lock"><div><b class="d">Not set up yet</b><small>The board shows up here once the league robot publishes this week’s players.</small></div></div>';
     return;
   }
-  // live: new picks show up right away; the board/odds/touchdowns refresh every 2 minutes
+  // live: new picks show up right away; the board/odds/touchdowns refresh every 5 minutes
   if (ME) sb.channel('td-picks').on('postgres_changes', { event: '*', schema: 'public', table: 'td_picks' }, async () => { await loadPicks(); render(); }).subscribe();
   setInterval(async () => {
     const wasLocked = locked();
     try { await loadBoard(); } catch (e) { return; }
     if (view !== 'picks' || locked() || wasLocked !== locked()) render();
     else { const c = $('#cd'); if (c) c.textContent = timeLeft(); }
-  }, 120000);
+  }, 300000);
   setInterval(() => { const c = $('#cd'); if (c && CUR && !locked()) c.textContent = timeLeft(); else if (CUR && locked() && $('#t1').textContent === 'Make picks') render(); }, 30000);
 }
 start();

@@ -4,8 +4,8 @@ import { TD } from '../data/league.js';
 //   hit scored | miss his game is over, no touchdown | live playing now | up still to kick off | out
 export const pickStatus = ({ s, g, out }) => (out && !(s > 0) ? 'out' : s > 0 ? 'hit' : g?.state === 'post' ? 'miss' : g?.state === 'in' ? 'live' : 'up');
 
-// 440-data only knows a game's state when ESPN answers (it has been refusing that request), so without one the kickoff time decides:
-// playing from kickoff, over GAME_H hours later (the same cutoff pull_td.py uses to say who didn't play). A touchdown shows either way.
+// 440-data says which games are on (pull_td.py works it out from Yahoo's player stats). A file without that goes by the kickoff time:
+// playing from kickoff, over GAME_H hours later (pull_td.py's own cutoff).
 const GAME_H = 4.5;
 export const clockGames = (board) => {
   (board?.games || []).forEach((g) => {

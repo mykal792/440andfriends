@@ -112,7 +112,7 @@ function start() {
     await refresh();
     if (force) return;
     sb.channel('td-home').on('postgres_changes', { event: '*', schema: 'public', table: 'td_picks' }, refresh).subscribe();
-    setInterval(() => { if (!document.hidden) refresh(); }, 120000);
+    setInterval(() => { if (!document.hidden) refresh(); }, 300000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   })();
 }
