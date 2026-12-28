@@ -231,8 +231,8 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-dropClip{position:absolute;left:0;right:0;top:var(--C);height:calc(100dvh - var(--C));overflow:hidden;pointer-events:none}
 .s4-catch{position:absolute;inset:0}
 .s4-hdr.s4-open .s4-catch{pointer-events:auto}
-.s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:40px var(--px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0);visibility:hidden;touch-action:pan-x pan-y}
-.s4-hdr.s4-open .s4-drop{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.25,1)}
+.s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:40px var(--px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0),background-color .3s;visibility:hidden;touch-action:pan-x pan-y}
+.s4-hdr.s4-open .s4-drop{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.25,1),background-color .3s}
 .s4-hdr.s4-closing .s4-drop{visibility:visible}
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
@@ -264,6 +264,24 @@ html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
   .s4-drop .s4-tile{gap:12px}
   .s4-drop .s4-tile .s4-label{font-size:clamp(10px,1.35vw,16px);white-space:nowrap}
 }
+/* iPad (owner, Dec 2026: fill more of the screen top to bottom). --row = the gap between rows, height left over once the tiles are in.
+   Sideways: still 7 x 3, tiles closer together so they're bigger. */
+@media (min-width:701px) and (max-width:1400px){
+  .s4-drop{--g:clamp(14px,2vw,28px);--row:clamp(24px,calc((100dvh - var(--C) - 170px - 3*(var(--t) + 32px))/2),60px);
+    --t:clamp(64px,min(calc((100dvh - var(--C) - 314px)/3),calc((100vw - 2*var(--px) - 6*var(--g))/7)),176px)}
+  .s4-pages{row-gap:var(--row)}
+  .s4-drop .s4-tile .s4-label{font-size:clamp(10px,1.2vw,16px)}
+}
+/* Upright: 5 across x 5 rows. The drawer itself is the grid, so the Dark mode switch shares the short last row. */
+@media (min-width:701px) and (max-aspect-ratio:9/10){
+  .s4-drop{--px:max(4.5vw,16px);--g:clamp(18px,3.4vw,44px);--row:clamp(20px,calc((100dvh - var(--C) - 124px - 5*(var(--t) + 32px))/4),56px);
+    --t:clamp(64px,min(calc((100dvh - var(--C) - 364px)/5),calc((100vw - 2*var(--px) - 4*var(--g))/5)),190px);
+    display:grid;grid-template-columns:repeat(5,var(--t));justify-content:center;gap:var(--row) var(--g)}
+  .s4-pages{display:contents}
+  .s4-mfoot{grid-column:3/-1;align-self:end;display:flex;justify-content:flex-end;width:auto;margin:0}
+  .s4-drop .s4-handle{grid-column:1/-1;margin-top:calc(12px - var(--row))}
+  .s4-drop .s4-tile .s4-label{font-size:clamp(11px,1.6vw,17px);line-height:20px}
+}
 .s4-tile{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--ink);text-decoration:none}
 .s4-tile .s4-box{position:relative;width:100%;aspect-ratio:1;background:#fff;border-radius:14.4%;box-shadow:inset 0 0 0 0 var(--ink),6px 6px 16px #00000026;transition:box-shadow .22s ease-out}
 .s4-tile .s4-box svg{position:absolute;left:18%;top:18%;width:64%;height:64%}
@@ -286,7 +304,8 @@ html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
 /* the dark menu (owner's mock, Dec 2026): #58595b drawer, charcoal tiles, gray-stroke + mint icons, light gray labels.
    Both icon copies stay in place; only which one shows changes, so nothing moves. The Squid Game page keeps its own look. */
 .s4-tile .s4-box svg.s4-dk{opacity:0}
-.s4-drop,.s4-tile .s4-box{transition:background-color .3s,box-shadow .22s ease-out}
+/* not .s4-drop here: a transition on it this far down beats its slide, and the menu blinks shut */
+.s4-tile .s4-box{transition:background-color .3s,box-shadow .22s ease-out}
 .s4-tile .s4-box svg.s4-lt,.s4-tile .s4-box svg.s4-dk{transition:transform .25s cubic-bezier(.3,1.3,.5,1),opacity .3s}
 html.s4-mdk .s4-drop{background:#58595b;box-shadow:0 12px 24px #0006}
 html.s4-mdk .s4-tile{color:#e4e4e4}
