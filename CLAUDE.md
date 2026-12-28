@@ -1158,7 +1158,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (any game, Drives | Full | 2nd half | Last 5; only the first time through a game counts; ranked by average after `freeMin` games). This week's game and the ones to come stay
   off the Free Play list until their week is over. Teams are shown (owner: no guess-the-game); no play clock (owner).
   Score = % right on passes and % right on runs, averaged (always pass = 50), + how each drive ends (TD 3, FG 5, none 2) + 1 per right call on a roll (max 10). All of it is worked
-  out from the saved calls by `src/lib/run-or-pass-score.js` + the answer key, so a scoring change re-scores old games with no migration. Run = orange, pass = blue; mint / loss red = right / wrong only.
+  out from the saved calls by `src/lib/run-or-pass-score.js` + the answer key, so a scoring change re-scores old games with no migration. Run = orange, pass = blue; mint / loss red = right / wrong only. Each play in the look-back rows = the check or X (were you right) over a small Run / Pass tag (what the play really was; `played()`; owner, Dec 2026).
   Saved after every call: device (localStorage `rop-plays:<key>`) + `rop_plays` through `rop_save()` (migration 082: calls can only be added, a finished game is locked, a week's game
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
