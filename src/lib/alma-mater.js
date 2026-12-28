@@ -103,7 +103,7 @@ function ask() {
   if (!p) { answer('C:-'); return; }                                      // a player no longer in the list
   const [a, word, c] = POS[p.p], w = p.n.split(' '), first = w.length > 1 ? w.shift() : '';
   $('#amCard').innerHTML = `${picture(p)}<div><span class="am-pos" style="background:${c}">${a}</span><h2>${first ? `<small>${esc(first)}</small>` : ''}${esc(w.join(' '))}</h2><p><b>${esc(team(p.t))}</b> ${word.toLowerCase()}</p><p>${years(p)}${p.a ? `. Also ${esc(and(p.a.map(team)))}` : ''}</p></div>`;
-  fit(); $('#amRes').hidden = true; $('#amIn').value = ''; list([]); say('');
+  fit(); $('#amRes').hidden = true; $('#amIn').value = ''; list([]); say(HINT);
   if (store.get(opened(), '') === R.id + at) four(); else { $('#amFour').hidden = true; $('#amAsk').hidden = false; if (!TOUCH) $('#amIn').focus({ preventScroll: true }); }
 }
 // a long last name gets smaller until it fits on its line
@@ -134,11 +134,15 @@ function list(found) {
   L = found; at = -1; $('#amIn').setAttribute('aria-expanded', !!L.length); $('#amAsk').classList.toggle('some', !!L.length);
   $('#amList').innerHTML = L.map((s, i) => `<button type="button" role="option" data-s="${i}">${esc(s.name)}</button>`).join('');
 }
-const type = () => { const v = $('#amIn').value; list(find(v)); say(v.trim().length > 2 && !L.length ? 'No college by that name. Check the spelling.' : ''); };
+// what he typed, or said into his keyboard's own microphone ("the University of Miami")
+const type = () => { const v = $('#amIn').value, by = find(v); list(by.length || v.trim().length < 5 ? by : heard([v])); say(v.trim().length > 2 && !L.length ? 'No college by that name. Check the spelling.' : v ? '' : HINT); };
 const move = (d) => { if (!L.length) return; at = (at + d + L.length) % L.length; [...$('#amList').children].forEach((b, i) => b.classList.toggle('on', i === at)); };
-const enter = () => { const s = at >= 0 ? L[at] : L.length === 1 ? L[0] : exact($('#amIn').value); if (s) answer('T:' + s.name); else if (L.length) say('Tap the one you mean.'); };
+const enter = () => { const s = at >= 0 ? L[at] : L.length === 1 && find($('#amIn').value).length ? L[0] : exact($('#amIn').value); if (s) answer('T:' + s.name); else if (L.length) say('Tap the one you mean.'); };
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// no microphone button on iPhone / iPad: Safari's speech recognition heard the owner once in five tries at best (Dec 2026); the keyboard's own microphone does the job there
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const HINT = IOS ? 'Or say it: tap the box, then the microphone on your keyboard.' : '';
+const SR = !IOS && (window.SpeechRecognition || window.webkitSpeechRecognition);
 // iPhones (owner, Dec 2026: nothing came through): Safari may never mark what it heard as finished and never stop by itself. So the words show as
 // they come in, we call it done after PAUSE of quiet, a second tap on the microphone means "I'm done" (never "forget it"), and it gives up after WAIT.
 const PAUSE = 1300, WAIT = 9000, LAST = 1800;

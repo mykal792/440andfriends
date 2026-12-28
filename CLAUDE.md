@@ -1180,7 +1180,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
   (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Type 2+ letters and tap the school
-  from the full list, or tap the mic and say it (browser speech recognition, hidden where there is none; `heard()` fixes near misses, he still taps to confirm; iPhone Safari may never call the words final or stop by itself, so `listen()` shows them live and ends on 1.3 s of quiet or a second tap) = 2 points;
+  from the full list, or tap the mic and say it (browser speech recognition, hidden where there is none; `heard()` fixes near misses, he still taps to confirm; no button on iPhone / iPad (`IOS`): Safari took the owner about five tries to hear him, so there it is the keyboard's own microphone, and `type()` runs what it writes through `heard()` too) = 2 points;
   "Show me 4 choices" = 1 point, no going back to typing on that player. The three wrong ones are comparable (owner, Dec 2026): his school's own conference, else the same level (`LEVELS`, `PEERS` in core), never a small college beside a big one. Wrong = 0. Any college he attended counts. No clock.
   This week's 10 = the same for everybody, one try, members only, changes Tuesday 6:30 AM ET, adds up in Standings; Random 10 = as many rounds as you want (3 easy, 4 middle, 3 hard,
   nobody twice until he has had them all, never someone from this week's or a coming week's ten), ranked by average after `freeMin`; logged out = Random only, on the device.
