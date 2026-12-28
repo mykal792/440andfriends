@@ -1309,7 +1309,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`/podium/?up`), Send the changes (no second bell; only changed questions are recorded again) and Call it off (`press_invite_off`). The member sees only his questions; `press_submit()` posts it and closes the
   invite; anyone else = nothing waiting; logged out = Log in, then straight back (`/login/?next=`, this site's pages only). The commish's What he sees is a preview with no Submit; to answer
   his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling so far).
-  When Claude writes the weekly questions, they should arrive in the commish inbox with this same box (not built).
+  Claude's picks (owner, Dec 2026; migration 085 `press_plans`, one row a week): Tuesday morning Claude suggests three members, a one-line reason and 4-5 questions each (440-data `press_inbox.py`
+  + `.claude/skills/press-questions/SKILL.md`, same key as the weekly update). It lands in the commish inbox (under Updates) with one bell notice that opens `/podium/?setup`, where the "Claude's picks" card sits on top of
+  Setup: tap a man and who / topic / questions fill in, everything changeable (kept on the device per man, `S.mine`); picking someone who isn't one of the three offers "Ask Claude for X's"; "Ask Claude for something
+  different" = notes, status 'changes', redone at the next check-in (Tue / Wed). Someone with no drawing in press-art/ can be picked and edited but not sent. Sending marks it 'sent' and keeps what he sent (`sent`), so Claude learns from his changes.
+  Two in a week (owner, Dec 2026: the title game has two men): after one is sent the other picks stay open, so he sends a second man his own questions (`sent` = one entry per man, a "Sent" tag on each);
+  `pair` = Claude suggests the first two together (always the finalists, the Tuesday before the championship). Each is his own press conference; home What's new shows the newest one you haven't opened.
 - The Press Room (owner, Dec 2026: yes to its own tile; `/press-room/`: `src/pages/press-room.astro` + `src/lib/press-room.js` + `src/styles/press.css`): posted press
   conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 083).
   Submit on /podium/ (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the

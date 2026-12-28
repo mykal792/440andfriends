@@ -58,16 +58,16 @@ async function loadRPS() {
   } catch { return null; }
 }
 
-// The latest press conference, for its first PRESS.newDays days. NEW until he has opened it (press_seen, migration 083; logged out: until this
+// The latest press conference he hasn't opened (else the latest), for its first PRESS.newDays days. NEW until he has opened it (press_seen, migration 083; logged out: until this
 // device has). Phones keep showing it after that too (wn-keep), until the x.
 const CONF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="11.5" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8 21.5h8"/></svg>';
 async function loadConf() {
-  const { data } = await sb.from('press_conferences').select('id, member_key, topic').eq('down', false).gte('posted_at', new Date(Date.now() - PRESS.newDays * 864e5).toISOString()).order('posted_at', { ascending: false }).limit(1);
-  const c = data?.[0]; if (!c) return null;
-  let seen = ME?.key === c.member_key;
-  if (ME && !seen) { const v = await sb.from('press_seen').select('conference_id').eq('conference_id', c.id).eq('member_key', ME.key); seen = !!v.data?.length; }
-  else if (!ME) try { seen = localStorage.getItem('press-seen') === c.id; } catch {}
-  return { ...c, seen };
+  const { data } = await sb.from('press_conferences').select('id, member_key, topic').eq('down', false).gte('posted_at', new Date(Date.now() - PRESS.newDays * 864e5).toISOString()).order('posted_at', { ascending: false }).limit(ME ? 4 : 1);
+  if (!data?.length) return null;
+  if (!ME) { let seen = false; try { seen = localStorage.getItem('press-seen') === data[0].id; } catch {} return { ...data[0], seen }; }
+  const v = await sb.from('press_seen').select('conference_id').in('conference_id', data.map((c) => c.id)).eq('member_key', ME.key);
+  const unopened = data.find((c) => c.member_key !== ME.key && !v.data?.some((o) => o.conference_id === c.id)); // some weeks have two
+  return { ...(unopened || data[0]), seen: !unopened };
 }
 
 // "x" on a button hides it until the next update / poll comes out. Logged in, that's
