@@ -4,6 +4,7 @@
 // icon  - file name in src/components/icons/
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
 // The footer lists every page here (after Home, MENU below), same names and order as the menu tiles.
+// more  - on the menu's second page (phones + iPad swipe to it; a computer shows every tile at once). 16 on the first = 4 x 4
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [
@@ -20,17 +21,17 @@ export const PAGES = [
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6 },
   { slug: 'poker',         name: 'Card Table',    icon: 'card-table' },   // temporary tile (owner, Dec 2026)
   { slug: 'rpo',           name: 'RPO',           icon: 'run-or-pass', shareName: 'RPO: Run or Pass?' },   // kept apart from RPS (owner, Dec 2026)
-  { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry' },
+  { slug: 'press-room',    name: 'Press Room',    icon: 'press-room', wait: true },   // tile hidden until one is posted (Header.astro)
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5 },
   { slug: 'records',       name: 'Records',       icon: 'records',       pill: 7 },
   { slug: 'trophy-room',   name: 'Trophy Room',   icon: 'trophy-room' },
-  // The league
-  { slug: 'constitution',  name: 'Constitution',  icon: 'constitution' },
-  { slug: 'podcast',       name: 'Podcast',       icon: 'podcast' },
-  { slug: 'press-room',    name: 'Press Room',    icon: 'press-room', wait: true },   // tile hidden until one is posted (Header.astro)
-  { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations' },
-  { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup' },
+  // The league (the menu's second page)
+  { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry', more: true },
+  { slug: 'constitution',  name: 'Constitution',  icon: 'constitution', more: true },
+  { slug: 'podcast',       name: 'Podcast',       icon: 'podcast', more: true },
+  { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations', more: true },
+  { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup', more: true },
 ];
 
 // Home leads the menu tiles and the footer links. It isn't in PAGES: it has no pill, and the page itself is index.astro.

@@ -29,7 +29,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
-  Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 7 (19 tiles in 3 rows, no scrolling on a normal screen).
+  Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones + iPad = two pages of 4 across that swipe and
+  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4), `more: true` in pages.js = page 2 (Rivalry, Constitution, Podcast, Illustrations,
+  Ryder Cup). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). Desktop (mouse, 1101px+) = no
+  pages, all 21 at once, 7 x 3. A new tile on page 1 means moving one to page 2.
   Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon is redrawn as vectors from the owner's picture (Dec 2026), light + dark; he may send his own SVG later.
   A short last row is fine (left-aligned, like a phone home screen).
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and

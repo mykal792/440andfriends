@@ -27,6 +27,8 @@ const tileArt = (name) => {
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const href = (slug) => slug ? `${base}/${slug}/` : `${base}/`;
 const home = `${base}/`;
+// two pages of tiles, like a phone's home screen (owner, Dec 2026): `more` in pages.js = the second page
+const PAGED = [MENU.filter((p) => !p.more), MENU.filter((p) => p.more)].filter((g) => g.length);
 // the Press Room's tile waits for its first press conference
 const posted = await pressPosted();
 
@@ -85,13 +87,20 @@ const UI = {
   <div class="s4-dropClip">
     <div class="s4-catch" id="menuCatch"></div>
     <nav class="s4-drop" id="menuPanel" aria-label="All pages">
-      <div class="s4-grid">
-        {MENU.map((p) => (
-          <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} hidden={p.wait && !posted}>
-            <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
-            <span class="s4-label">{p.name}</span>
-          </a>
+      <div class="s4-pages" id="s4Pages">
+        {PAGED.map((pages) => (
+          <div class="s4-grid">
+            {pages.map((p) => (
+              <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} hidden={p.wait && !posted}>
+                <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
+                <span class="s4-label">{p.name}</span>
+              </a>
+            ))}
+          </div>
         ))}
+      </div>
+      <div class="s4-mfoot">
+        <div class="s4-dots" id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
         <div class="s4-mode"><span class="s4-label" id="s4DarkL">Dark mode</span><button class="s4-msw" type="button" role="switch" aria-checked="false" aria-labelledby="s4DarkL" id="s4Dark"><i></i></button></div>
       </div>
       <button class="s4-handle" id="menuHandle" type="button" aria-label="Close menu"></button>
@@ -222,24 +231,44 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-dropClip{position:absolute;left:0;right:0;top:var(--C);height:calc(100dvh - var(--C));overflow:hidden;pointer-events:none}
 .s4-catch{position:absolute;inset:0}
 .s4-hdr.s4-open .s4-catch{pointer-events:auto}
-.s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:40px max(5vw,16px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0);visibility:hidden;touch-action:pan-y}
+.s4-drop{position:relative;width:100%;background:var(--panel);border-radius:0 0 30px 30px;padding:40px var(--px) 0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 12px 24px #0000001f;transform:translateY(calc(-100% - 40px));transition:transform .4s cubic-bezier(.5,0,.75,0);visibility:hidden;touch-action:pan-x pan-y}
 .s4-hdr.s4-open .s4-drop{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.25,1)}
 .s4-hdr.s4-closing .s4-drop{visibility:visible}
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
+/* phones + iPad: two pages side by side that swipe and snap, dots under them (owner, Dec 2026). The pages run the full width of the
+   drawer (--px = its side padding) so a tile slides off the screen's edge, and the top room keeps the count badges from being cut. */
+.s4-drop{--px:max(5vw,16px)}
+.s4-pages{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:-12px calc(-1*var(--px)) 0}
+.s4-pages::-webkit-scrollbar{display:none}
+.s4-pages .s4-grid{flex:0 0 100%;box-sizing:border-box;padding:12px var(--px) 18px;scroll-snap-align:start;scroll-snap-stop:always}
 .s4-drop .s4-grid{display:grid;grid-template-columns:repeat(4,min(160px,calc((100% - 3*var(--g))/4)));justify-content:center;gap:26px var(--g)}
-/* tablets (iPad any way up, and narrow windows): 5 across (phones 4, desktop 7), smaller tiles, bigger labels.
+.s4-mfoot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.s4-dots{grid-column:2;display:flex}
+.s4-dots button{border:0;background:none;padding:10px 7px;cursor:pointer;line-height:0}
+.s4-dots i{display:block;width:10px;height:10px;border-radius:50%;background:#bababa;transition:background .25s,box-shadow .25s}
+.s4-dots [aria-current=true] i{background:var(--ink)}
+/* something new on the page you're not looking at: its dot turns mint with a charcoal ring */
+.s4-dots .s4-new:not([aria-current=true]) i{background:var(--mint);box-shadow:0 0 0 2.5px var(--ink)}
+.s4-dots button:focus-visible{outline:3px solid var(--mint);border-radius:12px}
+html.s4-mdk .s4-dots i{background:#8d8e90}
+html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
+/* tablets (iPad any way up, and narrow windows): 4 x 4 too, as big as the screen allows, bigger labels.
    The desktop rule below wins on a wide mouse screen. */
 @media (min-width:701px){
-  .s4-drop{--g:clamp(18px,3vw,36px);--t:min(calc((100vw - 2*max(5vw,16px) - 4*var(--g))/5),calc((100dvh - 400px)/4),150px)}
-  .s4-drop .s4-grid{grid-template-columns:repeat(5,var(--t));gap:22px var(--g)}
+  .s4-drop{--g:clamp(24px,5vw,60px);--t:min(calc((100vw - 2*var(--px) - 3*var(--g))/4),calc((100dvh - 462px)/4),150px)}
+  .s4-drop .s4-grid{grid-template-columns:repeat(4,var(--t));gap:22px var(--g)}
+  .s4-mfoot{width:calc(4*var(--t) + 3*var(--g));margin:0 auto}
   .s4-drop .s4-tile{gap:10px}
   .s4-drop .s4-tile .s4-label{font-size:14px;white-space:normal;text-align:center;line-height:1.2}
 }
-/* desktop (mouse, wide): 7 across x 3 rows (Home made it 19 tiles), as big as the screen allows both ways */
+/* desktop (mouse, wide): no pages, every tile at once, 7 across x 3 rows, as big as the screen allows both ways */
 @media (min-width:1101px) and (hover:hover) and (pointer:fine){
-  .s4-drop{--g:clamp(28px,3.2vw,56px);--t:clamp(96px,min(calc((100dvh - 350px)/3),calc((100vw - 2*max(5vw,16px) - 6*var(--g))/7)),176px)}
-  .s4-drop .s4-grid{grid-template-columns:repeat(7,var(--t));gap:28px var(--g)}
+  .s4-drop{--g:clamp(28px,3.2vw,56px);--t:clamp(88px,min(calc((100dvh - 394px)/3),calc((100vw - 2*var(--px) - 6*var(--g))/7)),176px)}
+  .s4-pages{display:grid;grid-template-columns:repeat(7,var(--t));justify-content:center;gap:28px var(--g);overflow:visible;margin:0}
+  .s4-pages .s4-grid{display:contents}
+  .s4-dots{display:none}
+  .s4-mfoot{width:calc(7*var(--t) + 6*var(--g));margin:20px auto 0}
   .s4-drop .s4-tile{gap:14px}
   .s4-drop .s4-tile .s4-label{font-size:clamp(11px,1.25vw,16px);white-space:nowrap}
 }
@@ -255,7 +284,7 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-handle::after{content:"";display:block;margin:0 auto;width:64px;height:7px;border-radius:9px;background:var(--handle);transition:background .2s,width .2s}
 .s4-handle:hover::after{background:var(--ink);width:80px}
 /* Dark mode switch: under the tiles, lined up with the grid's right edge. Switches slide, never jump. */
-.s4-mode{grid-column:1/-1;justify-self:end;display:flex;align-items:center;gap:12px;margin-top:4px;color:var(--ink)}
+.s4-mode{grid-column:3;justify-self:end;display:flex;align-items:center;gap:12px;color:var(--ink)}
 .s4-mode .s4-label{font-size:13px;cursor:pointer}
 .s4-msw{flex:none;position:relative;width:48px;height:28px;border:0;padding:0;border-radius:14px;background:#bababa;cursor:pointer;transition:background .25s}
 .s4-msw i{position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.3,.5,1),background .25s}
@@ -288,12 +317,13 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
   .s4-drop .s4-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px clamp(14px,5vw,22px)}
-  .s4-drop{padding:26px clamp(18px,6vw,26px) 0;border-radius:0 0 24px 24px;--press:4px}
+  .s4-drop{--px:clamp(18px,6vw,26px);padding-top:26px;border-radius:0 0 24px 24px;--press:4px}
   .s4-tile{gap:8px}
   .s4-tile .s4-box{box-shadow:inset 0 0 0 0 var(--ink),4px 4px 12px #00000026}
   .s4-tile .s4-label{font-size:9.5px;letter-spacing:.01em;white-space:normal;text-align:center;line-height:1.2;min-height:2.4em}
-  .s4-mode{margin-top:0;gap:10px}
-  .s4-mode .s4-label{font-size:11px}
+  .s4-pages .s4-grid{padding-bottom:10px}
+  .s4-mode{gap:8px}
+  .s4-mode .s4-label{font-size:clamp(8.5px,2.7vw,11px);white-space:nowrap}
   .s4-tile .s4-tn{top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;padding:0 5px;font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -388,9 +418,16 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
     ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, () => { clearTimeout(t); if (ev === 'pointerup' && !el.classList.contains('s4-down')) { el.classList.add('s4-down'); setTimeout(() => el.classList.remove('s4-down'), 120); } else el.classList.remove('s4-down'); }));
   });
 
+  // two pages of tiles: the dots follow the swipe, a tap on one goes there, and the menu always opens on the first
+  const pages = document.getElementById('s4Pages'), dots = [...document.querySelectorAll('#s4Dots button')];
+  const markDots = () => { const at = Math.round(pages.scrollLeft / (pages.clientWidth || 1)); dots.forEach((d, i) => d.setAttribute('aria-current', i === at)); };
+  pages.addEventListener('scroll', markDots, { passive: true });
+  dots.forEach((d, i) => d.addEventListener('click', () => pages.scrollTo({ left: i * pages.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })));
+
   // open / close
   const setOpen = (open) => {
     if (open === hdr.classList.contains('s4-open')) return;
+    if (open) pages.scrollTo({ left: 0, behavior: 'instant' });
     hdr.classList.toggle('s4-open', open);
     btn.setAttribute('aria-expanded', open);
     if (!open) { hdr.classList.add('s4-closing'); setTimeout(() => hdr.classList.remove('s4-closing'), 420); }
@@ -633,6 +670,8 @@ function setBadge(slug, n) {
   COUNTS[slug] = n || 0;
   const b = document.querySelector(`.s4-tile[data-slug="${slug}"] .s4-tn`);
   if (b) { const t = b.closest('.s4-tile'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; t.setAttribute('aria-label', t.querySelector('.s4-label').textContent + (n ? `, ${n} new` : '')); }
+  // its page's dot lights up too, so a count on the second page isn't missed
+  document.querySelectorAll('#s4Pages .s4-grid').forEach((g, i) => document.querySelectorAll('#s4Dots button')[i]?.classList.toggle('s4-new', !!g.querySelector('.s4-tile:not([hidden]) .s4-tn:not([hidden])')));
 }
 window.s4Badge = setBadge;
 async function countUpdates(me) {
