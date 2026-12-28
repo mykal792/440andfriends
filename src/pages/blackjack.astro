@@ -9,6 +9,7 @@ import cardsSvg from '../components/icons/page/blackjack.svg?raw';
 import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/blackjack.css';
+import '../styles/leave-table.css';
 
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace('<svg', '<svg aria-hidden="true" focusable="false"');
@@ -36,7 +37,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li>Beat the dealer = you win your bet. Tie = push, your bet comes back. A <b>blackjack</b> (an ace and a ten-card as your first two) pays 3 to 2.</li>
           <li>With an ace or a ten showing, the dealer checks for blackjack first. If he has it, the hand is over (a blackjack of your own pushes).</li>
           <li>Six decks, shuffled again when three quarters are used. Each turn has a clock; if it runs out, you stand.</li>
-          <li><b>Matches</b> (Play a match in the lobby, or Start a match under your bet): everyone who joins starts with the same chips and its own min and max bet. <b>Tournament</b> = a set number of hands, the biggest stack wins. <b>Elimination</b> = the lowest stack goes out every few hands (a tie at the bottom waits one more hand), the last one left wins. Everyone still in plays every hand: no bet when the clock runs out = the minimum bet. Can't make the minimum = out. Standing up = out.</li>
+          <li><b>Matches</b> (Play a match in the lobby, or Start a match under your bet): everyone who joins starts with the same chips and its own min and max bet. <b>Tournament</b> = a set number of hands, the biggest stack wins. <b>Elimination</b> = the lowest stack goes out every few hands (a tie at the bottom waits one more hand), the last one left wins. Everyone still in plays every hand: no bet when the clock runs out = the minimum bet. Can't make the minimum = out. Leaving the table = out.</li>
           <li><b>Entry fee</b>: comes out of your poker bank when you join (it goes back if you leave before it starts or it's called off). The winner gets the whole pot in his poker bank; a tie splits it. Or play it for fun, no fee.</li>
           <li><b>Streaks</b>: the small pill beside "Your turn" is your run right now: W5 = won 5 in a row, L3 = lost 3 in a row. A push doesn't break it, and a split counts as two hands. In a match it counts that match only.</li>
           <li>Everyone starts with 1,000 chips. Broke? Reload for another 1,000; reloads count against you on the chip count board. Nothing here is real money and it has nothing to do with the poker bank.</li>

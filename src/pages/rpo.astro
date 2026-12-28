@@ -22,7 +22,6 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="8.5 14 68 60" aria-hidden="
       {SET.on && <div class="rp-ctl">
         <div class="rp-seg" id="rpTabs" style={`--n:${SET.perfect.on ? 3 : 2}`}><button data-tab="week"><span class="w">Game of the Week</span><span class="n">Weekly</span></button>{SET.perfect.on && <button data-tab="drive">{SET.perfect.name}</button>}<button data-tab="free">Free Play</button></div>
         <button class="rp-lnk" id="rpBack" type="button">‹ Back</button>
-        <button class="rp-ic" id="rpSnd" type="button" aria-label="Sound"></button>
       </div>}
     </div>
     <div class="rp-how" id="rpHow" hidden>
@@ -41,7 +40,8 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="8.5 14 68 60" aria-hidden="
     {!SET.on ? <p class="rp-note">Closed for now.</p> : <Fragment>
     <section class="rp-tv" id="rpTv" aria-label="Game">
       <div class="rp-sb"><div class="rp-tm a"><b></b><i></i><span>0</span></div><div class="rp-ck"><b></b><small></small></div><div class="rp-tm h"><b></b><i></i><span>0</span></div></div>
-      <div class="rp-fw" id="rpField"><canvas></canvas><div class="rp-pop" id="rpPop" role="status"></div></div>
+      <div class="rp-fw" id="rpField"><canvas></canvas><div class="rp-pop" id="rpPop" role="status"></div>
+        <div class="rp-snd">{SET.music.on && <button class="rp-ic" id="rpMus" type="button" aria-label="Music"></button>}<button class="rp-ic" id="rpSnd" type="button" aria-label="Sound"></button></div></div>
       <div class="rp-sit" id="rpSit"><b></b><span></span><p><i></i><span></span></p></div>
     </section>
     <section class="rp-play" id="rpPlay">

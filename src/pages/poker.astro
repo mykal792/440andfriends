@@ -11,6 +11,7 @@ import tableIcon from '../components/icons/dark/card-table.svg?raw';
 import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/poker.css';
+import '../styles/leave-table.css';
 // the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
@@ -80,9 +81,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <ul>
             <li>The first guy in sets up the game before he sits down: the game, the buy-in, the table color and the card backs. Everyone after him taps an empty seat to sit down with that buy-in. Hands start on their own when two or more guys are sitting in.</li>
             <li>Invite copies a message to paste in the group text, with the link. Schedule a game puts the next poker night on this page and in the invite; Add to calendar sets a reminder on your phone. No emails.</li>
-            <li>Chips are dollars, and everybody has a bank. Venmo the banker (the commish), then tap Bank &gt; Add. Sitting down and rebuys come out of your bank; standing up puts what's in front of you back in.</li>
+            <li>Chips are dollars, and everybody has a bank. Venmo the banker (the commish), then tap Bank &gt; Add. Sitting down and rebuys come out of your bank; leaving the table puts what's in front of you back in.</li>
             <li>Winnings stay in your bank for the next game. Down to nothing? Add more. The banker pays you out whenever you ask: after a night or at the end of the season.</li>
-            <li>Come and go as you like: Stand up any time (mid-hand, you leave when the hand ends). The site never takes money: it keeps the books.</li>
+            <li>Come and go as you like: tap Leave table when you're done (mid-hand, your cards are folded and you leave when the hand ends). The site never takes money: it keeps the books.</li>
             <li>Blinds: two forced bets before the cards, so every hand has money in it. The small blind (half) and the big blind (full) move one seat left each hand. Before the flop you call the big blind, raise or fold; if everyone just calls, the big blind can check. After the flop betting starts at $0 again.</li>
             <li>Standard blinds are 1/100 of the buy-in ($20 plays $0.10/$0.20, 100 big blinds deep). Bigger blinds = a faster, swingier game; Smaller = slower. The first guy in picks, or types any big blind up to a tenth of the buy-in.</li>
             <li>Once guys are sitting, only the commish can change those (Table settings). A change starts with the next hand.</li>
@@ -100,6 +101,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-feed" id="pkFeed" aria-live="polite"></div>
     <TableTalk />
     <div class="pk-bar" id="pkBar"></div>
+    <div class="pk-log" id="pkLog" hidden></div>
     <section class="pk-hist" id="pkHist" hidden></section>
     <section class="pk-lb" id="pkLb"></section>
     <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div>{backs.map((b) => <div class="pk-back" data-key={b.key} data-name={b.name} set:html={b.svg}></div>)}</template>

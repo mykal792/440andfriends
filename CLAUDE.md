@@ -33,6 +33,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
   line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still lists every page. Squid Game + Dot Pot stay out (fantasy scores), and so
   does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
+  Move your own tiles (owner, Dec 2026: "like you would on an iPhone screen"; `src/lib/menu-edit.js`, members only): Edit under the tiles, or press and hold one; they wiggle. Drag to
+  reorder (phones: hold at the side = the other page), drop on Games to put a tile in, the – in the folder or a drag up to ‹ Menu takes one out; Reset = the league's order (then reads Undo). Saved on
+  the account (`member_settings.menu_layout`, migration 088) + device (localStorage `s4-menu`). pages.js stays the default for everyone else; `fit()` puts a new page at the end of a moved
+  menu, a new game in his Games folder. An empty folder only shows while editing. Rows on iPad / desktop size themselves (`--nw`, `--nu`). Footer + pills never change.
+  Hide tiles (owner, Dec 2026: clean up the menu, but be able to bring them back): while editing, the – on a tile (or the whole Games folder) hides it; it waits in the Hidden row by Reset / Done
+  (only while editing), a tap puts it back where it was (`hide: [[slug, place]]` in the layout; the tiles wait in `#s4Shed`). No making your own folders (the menu is only ~20 tiles).
   Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
   snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4, owner), `more: true` in pages.js = page 2 (Podcast, Illustrations). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
   iPhone needs pages) = all 18 at once, tiles sized to fit: 6 x 3 on desktop + iPad sideways, 4 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
@@ -1056,7 +1062,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dark room (owner, Dec 2026): the poker page is dark (`<Base theme="dark">` + `src/styles/dark.css` = the site's shared dark chrome,
   made from squid.css with mint for pink; meant for more pages once the owner's dark menu icons come in). Poker's own dark rules sit at
   the end of poker.css (`html[data-theme=dark] .pk ...`): #191919 page, #262626 panels, #2b2b2b bar + rail, white seat plates with
-  charcoal text. The move feed under the table is three lines (FEED max 3; owner put the room back: it matters, things move fast). Button text centered with pill-check (phones: 2px top pad in the bar).
+  charcoal text. The newest move is one line under the table (`#pkFeed`); the four before it sit under the bar (`#pkLog`; owner, Dec 2026: older moves don't belong front and center). Button text centered with pill-check (phones: 2px top pad in the bar).
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
   Set-up screen (owner, Dec 2026: the bubbles felt crowded): a game list (`.pk-gml`, one row per game with a radio, its
@@ -1149,9 +1155,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   from every old hand); phones: a line under each name. Pill + board wait for the dealer's reveal (`revealDelay`). `?demo=cold` = a losing run.
   Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
   Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
-  under the finger as the bar got shorter. Now that link shows only between hands, and the links under the bar take no taps for 1.2 s after they move
-  (`FOOT_AT`). Sitting down no longer opens the chip picker (no pick = a color from the key).
+  under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
+  (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+- Your cards on the poker table (owner, Dec 2026: in the box they felt cut off from the game; `drawMine` in poker.js, `#pkMine` in the stage): they lie on
+  the felt in front of your face, bigger than everyone's but clear of the guys either side (owner: the first size crowded them), with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
+  table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the
+  result box is up. Demos ?demo=mybet / folded / omahabet (fullest table).
+- Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):
+  the bar's foot (`.lt-foot`) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
+  blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
+  bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
+  (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
 - Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
@@ -1177,6 +1192,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   About 2,500 such drives exist. More: `python3 scripts/run-or-pass-games.py drives 800` (keeps the ones there; ~80 s; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p', drives = 'A'-'D' (migration 086).
   Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
   named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
+  Theme music (owner, Dec 2026: "90s Nintendo style"; RUN_OR_PASS.music, on:false = gone): our own tunes written as notes in `src/lib/run-or-pass-music.js` (kickoff | drill | chalk) and worked out in the browser, no
+  sound files. Plays only while a game is being played, loops, steps back for touchdowns, stops for a team song / the radio / the podcast. Music and sound effects = two buttons on the crowd (top right of the field, `.rp-snd`),
+  each remembered per device (`rop-mus`, `rop-snd`). Clips to listen to: `node scripts/run-or-pass-music.mjs <folder>`.
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
   (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Colleges show as he types, from the

@@ -66,10 +66,12 @@ function state0(kind) {
   }
   const night = new Date(now.getTime() - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const money = MONEY.map(([key, i, o]) => ({ key, night, in: i, out: o })).concat(MONEY.map(([key, i, o]) => ({ key, night: '2026-12-05', in: i, out: Math.max(0, i * 2 - o) })));
-  if (kind === 'omaha') {
+  if (kind === 'omaha' || kind === 'omahabet') {
     hand = { ...hand, game: 'omaha', players: hand.players.map((p) => p.key === 'schilling' ? { ...p, cards: ['Ks', 'Qs', 'Jh', 'Td'], hand: 'Straight, king high' } : p) };
     hand.board = ['Kh', '9d', '4c'];
     hand.players = hand.players.map((p) => p.key === 'schilling' ? { ...p, hand: 'Pair of kings' } : p);
+    // ?demo=omahabet: nobody has folded and you've raised (the fullest the table gets)
+    if (kind === 'omahabet') { hand.to_act = 1; hand.players = hand.players.map((p) => ({ ...p, folded: false, ...(p.key === 'schilling' ? { bet: 180, last: 'raise to 180' } : { bet: 60, last: 'call 60' }) })); }
     return { now: now.toISOString(), night, money, me: ME, table: { ...T, game: 'omaha' }, seats, hand, stats: STATS };
   }
   if (kind === 'draw') {
@@ -85,6 +87,9 @@ function state0(kind) {
     const st = kind !== 'setup' ? [{ seat: 5, key: 'schilling', stack: 2000, away: false, leaving: false }] : [];
     return { now: now.toISOString(), night, money, me: ME, table: tb, seats: st, hand: null, stats: STATS };
   }
+  // ?demo=mybet: you've bet and wait; ?demo=folded: you're out, your cards stay faded
+  if (kind === 'mybet' || kind === 'folded') hand = { ...hand, to_act: 1, players: hand.players.map((p) => p.key !== 'schilling' ? p : kind === 'folded'
+    ? { ...p, folded: true, last: 'fold' } : { ...p, bet: 180, total: 200, last: 'raise to 180', hand: 'Two pair, kings and queens' }) };
   if (kind === 'watch') return { now: now.toISOString(), night, money, me: null, table: T, seats: seats.filter((s) => s.key !== 'schilling'), hand: { ...hand, to_act: 1, players: hand.players.filter((p) => p.key !== 'schilling').map((p) => ({ ...p, cards: null, hand: null })) }, stats: STATS };
   return { now: now.toISOString(), night, money, me: ME, table: T, seats, hand, stats: STATS, raise: kind === 'raise' };
 }

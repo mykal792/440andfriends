@@ -15,6 +15,7 @@ import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
+import { DOOR, leaveSheet, footGuard } from './leave-table.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -162,8 +163,10 @@ async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { 
 // and a pill takes you back
 window.S4Keep = {
   on: () => !DEMO && (!!V?.on || (!!mySeat() && VIEWNOW === 'room')),
-  label: () => V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
+  label: () => mySeat()?.leaving ? 'Leaving after this hand' : V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
   back: 'Back to the table',
+  // the pill can also give up the seat from another page (null = no seat to give up)
+  leave: () => (!DEMO && mySeat() && !mySeat().leaving ? leaveNow : null),
 };
 const player = (seat) => hand()?.players?.find((p) => p.seat === seat) || null;
 const myPlayer = () => { const h = hand(); return h?.players?.find((p) => p.key === ME) || null; };
@@ -184,7 +187,7 @@ function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
     <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
-    <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span>
+    <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span><div class="pk-mine" id="pkMine" hidden></div>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
 }
@@ -290,6 +293,8 @@ function unclash(N, rot) {
     seat.querySelectorAll('.pk-who, .pk-plate, .pk-hole, .pk-hn').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) blocks.push(box(r, dx, dy, id)); });
     const t = seat.querySelector('.pk-tag'); if (t) { t.classList.remove('in'); const r = t.getBoundingClientRect(); if (r.width) tags.push({ t, b: box(r, dx, dy, id), dx, dy, id }); }
   });
+  // your own cards on the felt (bigger than the others')
+  const mineR = $('#pkMine')?.getBoundingClientRect(); if (mineR?.width) blocks.push(box(mineR));
   // a move tag sits over the face; if a neighbour's plate is in the way it drops onto the top of the face instead
   tags.forEach((g) => {
     if (blocks.some((b) => b.s !== g.id && hit(g.b, b))) { g.t.classList.add('in'); const r = g.t.getBoundingClientRect(); g.b = box(r, g.dx, g.dy, g.id); }
@@ -297,7 +302,8 @@ function unclash(N, rot) {
   });
   ['#pkPot', '#pkBoard', '#pkRes'].forEach((q) => { const r = $(q)?.getBoundingClientRect(); if (r && r.width && r.height) blocks.push(box(r)); });
   const placed = [], g = geometry();
-  stage.querySelectorAll('.pk-bet:not([hidden])').forEach((el) => {
+  // yours first, so it keeps the spot nearest you
+  [...stage.querySelectorAll('.pk-bet:not([hidden])')].sort((a, b) => (+b.dataset.bet === rot) - (+a.dataset.bet === rot)).forEach((el) => {
     const i = +el.dataset.bet, k0 = g.bx, w = el.offsetWidth, h = el.offsetHeight;
     const rect = (at) => { const cx = st.left + (at.x / 100) * W, cy = st.top + (at.y / 100) * H; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
     const home = pos(i, N, rot, k0), cands = [];
@@ -306,6 +312,9 @@ function unclash(N, rot) {
       const c = pos(i, N, rot, k); c.y += (n * (h + 4) * 100) / H;
       const ex = (c.x - 50) / g.rx, ey = (c.y - 50) / g.ry;
       if (ex * ex + ey * ey > 0.8) continue;   // stay on the felt
+      if (mineR?.width && [0, 1, N - 1].includes((i - rot + N) % N)) for (const m of [1, -1]) for (let x = 2; x <= 34; x += 2) {   // yours + the guys beside you: around your cards
+        const e = { x: c.x + m * x, y: c.y }; if (((e.x - 50) / g.rx) ** 2 + ey * ey <= 0.8) cands.push({ c: e, d: Math.hypot(((e.x - home.x) * W) / 100, ((e.y - home.y) * H) / 100) });
+      }
       cands.push({ c, d: Math.hypot(((c.x - home.x) * W) / 100, ((c.y - home.y) * H) / 100) });
     }
     cands.sort((a, b) => a.d - b.d);
@@ -317,12 +326,49 @@ function unclash(N, rot) {
 }
 
 // ---------------------------------------------------------------- my controls
+const GUARD = footGuard(root, '.lt-foot');
+// "Leave the table?": from the bar, or from the Lobby button while you're sitting (then "Keep my seat" goes to the lobby too)
+function askLeave(toLobby) {
+  const m = mySeat(), p = myPlayer(); if (!m) return;
+  const inHand = !!(live() && p && !p.folded), where = PRACTICE || S.table.fun ? '' : ' to your bank';
+  const line = inHand
+    ? (p.all_in ? 'You\'re all in, so your seat is yours until this hand ends. Then you\'re out.' : `You're still in this hand, so your cards will be folded.${where ? ' What you have left goes back to your bank.' : ''}`)
+    : where && m.stack > 0 ? `Leave, and your ${usd(m.stack)} goes back${where}.` : toLobby ? 'You\'re still in your seat, and the table waits on you.' : 'You can sit back down any time.';
+  leaveSheet({ title: toLobby ? 'Done playing?' : undefined, line, no: toLobby ? 'Keep my seat' : 'Keep playing', onYes: leaveNow, onNo: toLobby ? () => go('lobby', true) : null });
+}
+async function leaveNow() {
+  const m = mySeat(); if (!m) return;
+  const back = !PRACTICE && !S.table.fun ? m.stack : 0;
+  await rpc('poker_leave', {});
+  if (DEMO || PRACTICE) return;
+  const still = mySeat();
+  if (still && !still.leaving) return;                                    // it didn't go through (rpc said why)
+  toast(still ? 'You\'ll leave when this hand ends.' : `You left the table.${back ? ` ${usd(back)} is back in your bank.` : ''}`);
+  if (!still && VIEWNOW !== 'lobby' && !document.documentElement.classList.contains('s4-shell')) go('lobby', true);   // (not from under another page)
+}
+// your cards lie on the felt in front of your seat, bigger than everyone else's (owner, Dec 2026: in the box under the table they felt
+// cut off from the game). Folded: they stay, faded, for the rest of the hand, with what you would have had.
+let MINEV = '';
+function drawMine(p, drawing) {
+  const el = $('#pkMine'); if (!el) return;
+  const cards = p?.cards || null, h = hand();
+  el.hidden = !cards; stage.classList.toggle('hasmine', !!cards);
+  if (!cards) { MINEV = ''; el.innerHTML = ''; return; }
+  const id = `${h?.id}|${cards.join(',')}`, fresh = MINEV !== id ? 'deal' : ''; MINEV = id;
+  const name = p.folded ? `Folded${p.hand ? ` · ${esc(p.hand)}` : ''}` : esc(p.hand || '');
+  const html = `<div class="pk-mc">${cards.map((c, i) => drawing
+    ? `<button class="pk-pick ${DISCARD.has(i) ? 'on' : ''}" data-dc="${i}" aria-pressed="${DISCARD.has(i)}" aria-label="Throw away card ${i + 1}">${card(c, 'lg ' + fresh)}<span class="pk-x pk-d">Toss</span></button>`
+    : card(c, 'lg ' + fresh)).join('')}</div>${name ? `<span class="pk-mh pk-d">${name}</span>` : ''}`;
+  el.className = `pk-mine n${cards.length}${p.folded ? ' fold' : ''}${drawing ? ' pick' : ''}`;
+  if (el.dataset.h !== html.replace(/ deal/g, '')) { el.innerHTML = html; el.dataset.h = html.replace(/ deal/g, ''); }
+}
 function drawBar() {
   if (view() !== 'room') { bar.innerHTML = ''; return; }
   const h = live(), m = mySeat(), p = myPlayer();
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
   if (setupMode()) { bar.innerHTML = setupHtml(); return; }
   if (!m) {
+    drawMine(null);
     bar.innerHTML = canBuy(S.table.buy_in)
       ? `<div class="pk-note">${S.table.fun ? `For fun tonight. Tap an empty seat to sit down with ${usd(S.table.buy_in)} in play chips.` : `Tap an empty seat to sit down with ${usd(S.table.buy_in)} from your bank (you have ${usd(myBal())}).`}</div>`
       : `<div class="pk-ctl nohole"><div class="pk-move"><div class="pk-wait">Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.</div><div class="pk-acts one"><button class="pk-b mint pk-d" data-x="bank">Add money</button></div></div></div>`;
@@ -330,10 +376,7 @@ function drawBar() {
   }
   const drawing = myTurn() && h.street === 'draw';
   if (!drawing) DISCARD = new Set();
-  // folded: your cards stay, faded, for the rest of the hand, with what you would have had (owner; the big sites do the same)
-  const hole = p && p.cards ? `<div class="pk-mine n${p.cards.length}${p.folded ? ' fold' : ''}"><div class="pk-mc">${p.cards.map((c, i) => drawing
-      ? `<button class="pk-pick ${DISCARD.has(i) ? 'on' : ''}" data-dc="${i}" aria-pressed="${DISCARD.has(i)}" aria-label="Throw away card ${i + 1}">${card(c, 'lg')}<span class="pk-x pk-d">Toss</span></button>`
-      : card(c, 'lg')).join('')}</div>${p.folded ? `<span class="pk-mh">${p.hand ? `Folded · would have ${esc(p.hand.charAt(0).toLowerCase() + p.hand.slice(1))}` : 'Folded'}</span>` : p.hand ? `<span class="pk-mh">${esc(p.hand)}</span>` : ''}</div>` : '';
+  drawMine(p, drawing);
   let main = '';
   if (drawing) {
     const k = DISCARD.size;
@@ -367,7 +410,7 @@ function drawBar() {
     main = `<div class="pk-your pk-d"><span class="pk-dot"></span>Your turn <span class="pk-left" id="pkLeft"></span></div>${main}`;
   } else {
     let line = '';
-    if (m.leaving) line = 'You\'ll stand up when this hand ends.';
+    if (m.leaving) line = 'You\'ll leave the table when this hand ends.';
     else if (m.away) line = 'You\'re sitting out.';
     else if (m.stack < S.table.bb && (!p || p.folded || !h)) line = 'You\'re out of chips.';
     else if (h && h.to_act != null) { const w = S.seats.find((s) => s.seat === h.to_act); line = w ? `Waiting on ${esc(nm(w.key))}` : ''; }
@@ -376,14 +419,14 @@ function drawBar() {
     const btns = [];
     if (!PRACTICE && !h && S.seats.length < 2) btns.push('<button class="pk-b mint pk-d" data-x="inv">Invite</button>');
     if (m.stack < S.table.bb && (!p || p.folded || !h)) btns.push(canBuy(S.table.buy_in) ? '<button class="pk-b mint pk-d" data-x="rebuy">Rebuy</button>' : '<button class="pk-b mint pk-d" data-x="bank">Add money</button>');
-    if (m.away) btns.push('<button class="pk-b pk-d" data-x="back">I\'m back</button>');
-    else if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="away">Sit out</button>');
-    if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
     // a no-clock table waits forever on a guy who walked away: the commish can run his clock out (poker_skip, migration 057)
     const stuck = IS_COMMISH && !PRACTICE && !DEMO && noClock() && h && h.to_act != null && h.to_act !== m.seat;
-    main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div><div class="pk-acts sm">${btns.join('')}</div>`;
+    main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div>${btns.length ? `<div class="pk-acts sm">${btns.join('')}</div>` : ''}`;
   }
-  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}${voiceOk() ? ' hasv' : ''}">${hole}<div class="pk-move">${main}</div>${vCtl()}</div>`;
+  // the way out, in the same spot the whole time you sit, your turn or not (owner: the guys missed "Stand up" and closed the page)
+  const foot = m.leaving ? '' : `<div class="lt-foot">${m.away ? '<button class="mint" data-x="back">I\'m back</button>' : '<button data-x="away">Sit out</button>'}<button data-x="leave">${DOOR}Leave table</button></div>`;
+  bar.innerHTML = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${main}</div>${vCtl()}</div>${foot}</div>`;
+  GUARD.look();
 }
 
 // ---------------------------------------------------------------- clock ring + timers
@@ -474,16 +517,21 @@ function said(key, last, amt) {
 }
 function feedAdd(key, text, cls = '', hid = null) {
   FEED.unshift({ key, text, cls, hid, at: Date.now() });
-  FEED.length = Math.min(FEED.length, 3);
+  FEED.length = Math.min(FEED.length, 5);
   drawFeed();
 }
+// the newest move sits right under the table; the ones before it go under your buttons (owner, Dec 2026: not everyone needs the
+// older moves front and center)
 function drawFeed() {
-  const el = $('#pkFeed'); if (!el) return;
+  const el = $('#pkFeed'), log = $('#pkLog'); if (!el || !log) return;
   if (!el.dataset.tap) {   // tapping a "wins" line opens that hand's result box again
     el.dataset.tap = 1;
-    el.addEventListener('click', (e) => { const l = e.target.closest('[data-hid]'); if (!l) return; const i = RES.findIndex((r) => String(r.id) === l.dataset.hid); if (i >= 0) showRes(i); });
+    [el, log].forEach((x) => x.addEventListener('click', (e) => { const l = e.target.closest('[data-hid]'); if (!l) return; const i = RES.findIndex((r) => String(r.id) === l.dataset.hid); if (i >= 0) showRes(i); }));
   }
-  el.innerHTML = FEED.map((f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}"${f.hid != null ? ` data-hid="${esc(String(f.hid))}" role="button" tabindex="0"` : ''}>${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`).join('');
+  const row = (f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}"${f.hid != null ? ` data-hid="${esc(String(f.hid))}" role="button" tabindex="0"` : ''}>${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`;
+  el.innerHTML = FEED.slice(0, 1).map(row).join('');
+  log.innerHTML = FEED.slice(1).map((f) => row(f, 1)).join('');
+  log.hidden = FEED.length < 2;
 }
 function announce(a, b) {
   const h = b?.hand, ah = a?.hand;
@@ -1237,6 +1285,7 @@ root.addEventListener('click', (e) => {
   if (x === 'raise') { const i = $('#pkAmt'); let v = RAISE; if (i) v = Math.max(Math.round(+i.min * 100), Math.min(Math.round(+i.max * 100), v)); RAISE = null; rpc('poker_act', { act: 'raise', amt: v }); return; }
   if (x === 'draw') { const idx = [...DISCARD].map((i) => i + 1); DISCARD = new Set(); rpc('poker_draw', { idx }); return; }
   if (['fold', 'check', 'call'].includes(x)) { rpc('poker_act', { act: x, amt: null }); return; }
+  if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
@@ -1258,7 +1307,7 @@ root.addEventListener('click', (e) => {
   if (x === 'botAdd') rpc('bot_add', {});
   if (x === 'botDrop') rpc('bot_drop', {});
   if (x === 'restart') rpc('practice_reset', {});
-  if (x === 'leave') rpc('poker_leave', {});
+  if (x === 'leave') askLeave();
 });
 root.addEventListener('change', (e) => {
   if (e.target.id === 'pkAmt') {   // a typed bet: snap into the allowed range in place (no redraw, so a tap on Raise still lands)
@@ -1341,7 +1390,8 @@ function seatView() {
   const top = stage.getBoundingClientRect().top + scrollY - pinnedTop() - 44 + 6;   // 44 = the stage's top margin (the top seat rides over it)
   scrollTo({ top: Math.max(0, top) });
 }
-function go(where) {
+function go(where, sure) {
+  if (where === 'lobby' && !sure && !PRACTICE && !DEMO && VIEWNOW === 'room' && mySeat() && !mySeat().leaving) { askLeave(true); return; }
   if (where === 'practice') { location.href = `${BASE}/poker/?practice`; return; }
   if (where === 'lobby') {
     if (PRACTICE || DEMO) { location.href = `${BASE}/poker/`; return; }
@@ -1421,6 +1471,8 @@ async function boot() {
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
+    // the moves so far, so the lines under the table show here too
+    if (S.hand && S.hand.street !== 'done') { feedAdd(null, `<b>Hand ${S.hand.n}</b> · ${esc(gameOf(S.hand.game || S.table.game).name)}`, 'deal'); [...S.hand.players].sort((x, y) => (y.last === 'fold') - (x.last === 'fold')).forEach((p) => { const t = p.last && said(p.key, p.last, p.bet); if (t) feedAdd(p.key, `<b>${esc(nmYou(p.key))}</b> ${t}`, p.last === 'fold' ? 'fold' : ''); }); }
     startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
     startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {

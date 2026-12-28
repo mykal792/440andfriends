@@ -88,6 +88,7 @@ const UI = {
   <div class="s4-dropClip">
     <div class="s4-catch" id="menuCatch"></div>
     <nav class="s4-drop" id="menuPanel" aria-label="All pages">
+      <p class="s4-ehint" id="s4EditHint" hidden></p><span class="s4-esay" id="s4EditSay" role="status"></span>
       <div class="s4-pages" id="s4Pages">
         {PAGED.map((pages) => (
           <div class="s4-grid">
@@ -121,8 +122,14 @@ const UI = {
         </div>
       ))}
       <div class="s4-mfoot">
+        {/* hidden tiles: a row while editing (tap = back); the tiles themselves wait in the shed */}
+        <div class="s4-hid" id="s4Hid" role="group" aria-label="Hidden tiles" hidden><span class="s4-hidl">Hidden</span><div class="s4-hidrow" id="s4HidRow"></div></div>
+        <div id="s4Shed" hidden></div>
+        {/* move your own tiles around (members; menu-edit.js) */}
+        <div class="s4-ebtns"><button class="s4-ebtn s4-label" type="button" id="s4Edit">Edit</button><button class="s4-ebtn s4-label" type="button" id="s4EditReset" hidden>Reset</button></div>
         <div class="s4-dots" id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
         <div class="s4-mode"><span class="s4-label" id="s4DarkL">Dark mode</span><button class="s4-msw" type="button" role="switch" aria-checked="false" aria-labelledby="s4DarkL" id="s4Dark"><i></i></button></div>
+        <button class="s4-ebtn s4-edone s4-label" type="button" id="s4EditDone" hidden>Done</button>
       </div>
       <button class="s4-handle" id="menuHandle" type="button" aria-label="Close menu"></button>
     </nav>
@@ -277,7 +284,7 @@ html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
 /* iPad + desktop: no pages, every tile at once, 6 across x 3 rows, as big as the screen allows both ways (owner, Dec 2026: only the
    iPhone needs two pages; the iPad just gets smaller tiles) */
 @media (min-width:701px){
-  .s4-drop{--px:max(4vw,16px);--g:clamp(16px,3.2vw,56px);--t:clamp(64px,min(calc((100dvh - 400px)/3),calc((100vw - 2*var(--px) - 5*var(--g))/6)),176px)}
+  .s4-drop{--px:max(4vw,16px);--g:clamp(16px,3.2vw,56px);--t:clamp(64px,min(calc((100dvh - 220px - var(--nw,3)*60px)/var(--nw,3)),calc((100vw - 2*var(--px) - 5*var(--g))/6)),176px)}
   .s4-pages{display:grid;grid-template-columns:repeat(6,var(--t));justify-content:center;gap:28px var(--g);overflow:visible;margin:0}
   .s4-pages .s4-grid{display:contents}
   .s4-dots{display:none}
@@ -288,15 +295,15 @@ html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
 /* iPad (owner, Dec 2026: fill more of the screen top to bottom). --row = the gap between rows, height left over once the tiles are in.
    Sideways: 6 x 3, tiles closer together so they're bigger. */
 @media (min-width:701px) and (max-width:1400px){
-  .s4-drop{--g:clamp(14px,2vw,28px);--row:clamp(24px,calc((100dvh - var(--C) - 170px - 3*(var(--t) + 32px))/2),60px);
-    --t:clamp(64px,min(calc((100dvh - var(--C) - 314px)/3),calc((100vw - 2*var(--px) - 5*var(--g))/6)),190px)}
+  .s4-drop{--g:clamp(14px,2vw,28px);--row:clamp(24px,calc((100dvh - var(--C) - 170px - var(--nw,3)*(var(--t) + 32px))/max(1,var(--nw,3) - 1)),60px);
+    --t:clamp(64px,min(calc((100dvh - var(--C) - 146px - var(--nw,3)*56px)/var(--nw,3)),calc((100vw - 2*var(--px) - 5*var(--g))/6)),190px)}
   .s4-pages{row-gap:var(--row)}
   .s4-drop .s4-tile .s4-label{font-size:clamp(10px,1.2vw,16px)}
 }
 /* Upright: 4 across x 5 rows. The drawer itself is the grid, so the Dark mode switch shares the short last row. */
 @media (min-width:701px) and (max-aspect-ratio:9/10){
-  .s4-drop{--px:max(4.5vw,16px);--g:clamp(18px,3.4vw,44px);--row:clamp(20px,calc((100dvh - var(--C) - 124px - 5*(var(--t) + 32px))/4),56px);
-    --t:clamp(64px,min(calc((100dvh - var(--C) - 364px)/5),calc((100vw - 2*var(--px) - 3*var(--g))/4)),190px);
+  .s4-drop{--px:max(4.5vw,16px);--g:clamp(18px,3.4vw,44px);--row:clamp(20px,calc((100dvh - var(--C) - 124px - var(--xf,0px) - var(--nu,5)*(var(--t) + 32px))/max(1,var(--nu,5) - 1)),56px);
+    --t:clamp(64px,min(calc((100dvh - var(--C) - 104px - var(--xf,0px) - var(--nu,5)*52px)/var(--nu,5)),calc((100vw - 2*var(--px) - 3*var(--g))/4)),190px);
     display:grid;grid-template-columns:repeat(4,var(--t));justify-content:center;gap:var(--row) var(--g)}
   .s4-pages{display:contents}
   .s4-mfoot{grid-column:3/-1;align-self:end;display:flex;justify-content:flex-end;width:auto;margin:0}
@@ -347,7 +354,7 @@ html.s4-mdk .s4-fback{background:#333;color:#e4e4e4}
   .s4-drop .s4-fgrid .s4-tile .s4-label{font-size:18px;line-height:26px}
 }
 @media (min-width:701px) and (max-aspect-ratio:9/10){
-  .s4-fin{--c:2!important;--r:var(--ri)!important;--ft:min(calc((var(--mw) - var(--g))/2),calc((100cqh - 32px - var(--hd) - var(--ri)*var(--lb) - (var(--ri) - 1)*28px)/var(--ri)),300px)}
+  .s4-fin{--c:var(--cu,2)!important;--r:var(--ri)!important;--ft:min(calc((var(--mw) - (var(--cu,2) - 1)*var(--g))/var(--cu,2)),calc((100cqh - 32px - var(--hd) - var(--ri)*var(--lb) - (var(--ri) - 1)*28px)/var(--ri)),300px)}
   .s4-fgrid{row-gap:28px}
 }
 /* count badge on a tile (Updates, RPS, later Podcast): same chip as the bell's */
@@ -403,6 +410,90 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 @media (prefers-reduced-motion:reduce){
   .s4-drop,.s4-hdr.s4-open .s4-drop{transition:none}
 }
+/* moving your own tiles around (menu-edit.js; owner, Dec 2026: "like you would on an iPhone screen"). Members only. */
+.s4-ebtns{grid-column:1;justify-self:start;display:flex}
+.s4-ebtn{display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:36px;padding:0 calc(18px - .04em) 0 18px;border:0;border-radius:18px;background:#fff;color:var(--ink);font-size:13px;letter-spacing:.04em;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+.s4-ebtn[hidden],.s4-hdr:not(.s4-in) #s4Edit{display:none}
+.s4-ebtn:disabled{opacity:.45;cursor:default}
+.s4-ebtn:focus-visible,.s4-minus:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.s4-edone{grid-column:3;justify-self:end;background:var(--ink);color:var(--mint)}
+html.s4-mdk .s4-ebtn{background:#333;color:#e4e4e4}
+html.s4-mdk .s4-edone{background:var(--mint);color:var(--ink)}
+@media (hover:hover){.s4-ebtn:not(:disabled):hover{background:var(--ink);color:#fff}html.s4-mdk .s4-ebtn:not(:disabled):hover{background:var(--mint);color:var(--ink)}}
+.s4-edit .s4-mode{display:none}
+.s4-ehint{position:absolute;left:0;right:0;top:5px;z-index:2;margin:0;padding:0 16px;text-align:center;font:500 14px/18px 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#6f6f6c;pointer-events:none}
+.s4-ehint[hidden]{display:none}
+html.s4-mdk .s4-ehint{color:#c9c9c9}
+.s4-esay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.s4-in .s4-drop .s4-tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.s4-edit .s4-tile{cursor:grab}
+.s4-edit .s4-tile .s4-box{animation:s4wig .34s ease-in-out infinite alternate}
+.s4-edit .s4-tile:nth-child(2n) .s4-box{animation-duration:.3s;animation-delay:-.13s;animation-direction:alternate-reverse}
+.s4-edit .s4-tile:nth-child(3n) .s4-box{animation-duration:.37s;animation-delay:-.22s}
+@keyframes s4wig{from{transform:rotate(-1.1deg)}to{transform:rotate(1.1deg)}}
+.s4-edit .s4-tile .s4-box,.s4-edit .s4-tile:hover .s4-box,.s4-ghost .s4-box{box-shadow:inset 0 0 0 0 var(--ink),6px 6px 16px #00000026!important}
+.s4-edit .s4-tile .s4-box svg,.s4-edit .s4-tile:hover .s4-box svg{transform:none}
+.s4-lifting,.s4-lifting *{cursor:grabbing!important}
+.s4-drop .s4-tile.s4-gone{opacity:0}
+.s4-ghost{position:fixed;left:0;top:0;z-index:70;pointer-events:none}
+.s4-ghost .s4-box{box-shadow:0 14px 30px #00000045!important}
+/* over a folder: it opens its arms */
+.s4-edit .s4-tile.s4-into .s4-box{animation:none;transform:scale(1.12);box-shadow:0 0 0 5px var(--mint),6px 6px 16px #00000026!important}
+.s4-drop:not(.s4-edit) .s4-ftile.s4-none,.s4-grid.s4-off{display:none!important}
+.s4-dots.s4-off{visibility:hidden}
+/* the minus: hides a tile; inside a folder it takes it out, and so does dragging it up to the Menu button */
+.s4-minus{position:absolute;left:-10px;top:-10px;z-index:2;width:34px;height:34px;border:0;padding:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--panel);cursor:pointer;display:none}
+.s4-minus::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+.s4-minus::after{content:"";position:absolute;left:10px;top:15.5px;width:14px;height:3px;border-radius:2px;background:var(--mint)}
+.s4-edit .s4-minus{display:block}
+html.s4-mdk .s4-minus{background:var(--mint);box-shadow:0 0 0 3px #58595b}
+html.s4-mdk .s4-minus::after{background:var(--ink)}
+/* the Hidden row, only while editing: iPad sideways + desktop between Reset and Done, else a line of its own above them */
+.s4-hid{display:flex;align-items:center;gap:12px;min-width:0;color:var(--ink);transition:opacity .22s ease}
+.s4-hid[hidden]{display:none}
+.s4-infold .s4-hid{opacity:0;visibility:hidden}
+.s4-hidl{flex:none;font:500 14px/18px 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#6f6f6c}
+.s4-hidrow{display:flex;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px;overscroll-behavior-x:contain}
+.s4-hidrow::-webkit-scrollbar{display:none}
+/* more to swipe to: that side fades */
+.s4-hidrow{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.s4-hl{--fl:28px}.s4-hr{--fr:28px}
+.s4-hchip{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 9px 0 5px;border:0;border-radius:12px;background:#fff;color:inherit;font-size:12px;cursor:pointer;transition:background-color .2s}
+.s4-hchip .s4-label{white-space:nowrap}
+.s4-hart{position:relative;flex:none;width:30px;height:30px}
+.s4-hart svg{position:absolute;left:18%;top:18%;width:64%;height:64%}
+.s4-hart svg.s4-full{left:0;top:0;width:100%;height:100%}
+.s4-hart svg.s4-dk,html.s4-mdk .s4-hart svg.s4-lt{opacity:0}
+html.s4-mdk .s4-hart svg.s4-dk{opacity:1}
+.s4-hchip i{position:relative;flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.s4-hchip i::before,.s4-hchip i::after{content:"";position:absolute;left:5px;top:8.75px;width:10px;height:2.5px;border-radius:2px;background:var(--mint)}
+.s4-hchip i::after{transform:rotate(90deg)}
+.s4-hchip:focus-visible{outline:3px solid var(--mint)}
+@media (hover:hover){.s4-hchip:hover{background:var(--mint)}html.s4-mdk .s4-hchip:hover{background:#4a4b4d}}
+html.s4-mdk .s4-hid{color:#e4e4e4}
+html.s4-mdk .s4-hidl{color:#c9c9c9}
+html.s4-mdk .s4-hchip{background:#333}
+html.s4-mdk .s4-hchip i{background:var(--mint)}
+html.s4-mdk .s4-hchip i::before,html.s4-mdk .s4-hchip i::after{background:var(--ink)}
+@media (min-width:701px){.s4-hashid .s4-mfoot{grid-template-columns:auto minmax(0,1fr) auto;gap:24px}.s4-hid{grid-column:2;grid-row:1;justify-self:center;max-width:100%}.s4-ebtns,.s4-edone{grid-row:1}}
+.s4-lifting .s4-fback{box-shadow:0 0 0 3px var(--ink)}
+.s4-fold.s4-toout .s4-fback{background:var(--mint)!important;color:var(--ink)!important;box-shadow:0 0 0 3px var(--ink)}
+@media (max-width:700px){
+  .s4-ebtn{min-width:66px;height:32px;border-radius:16px;font-size:11.5px;padding:0 calc(14px - .04em) 0 14px}
+  .s4-ehint{top:1px;font-size:12px;line-height:15px}
+  .s4-minus{width:28px;height:28px;left:-8px;top:-8px}
+  .s4-minus::after{left:8px;top:12.5px;width:12px}
+  .s4-pages .s4-minus{width:24px;height:24px;left:-7px;top:-7px}
+  .s4-pages .s4-minus::after{left:7px;top:10.5px;width:10px}
+  .s4-hid{grid-column:1/-1;margin:0 calc(-1*var(--px)) 12px 0;gap:10px}
+  .s4-hidl{font-size:12px}
+  .s4-hidrow{padding-right:var(--px)}
+  .s4-hchip{font-size:10.5px;height:38px;gap:6px}
+}
+/* upright iPad: the buttons share the short last row with the Dark mode switch */
+@media (min-width:701px) and (max-aspect-ratio:9/10){.s4-mfoot{gap:16px;align-items:center}.s4-ebtns{margin-right:auto}
+  .s4-hashid .s4-mfoot{flex-wrap:wrap}.s4-hid{order:-1;flex:0 0 100%}.s4-ownfoot{--xf:64px}.s4-ownfoot.s4-hashid{--xf:120px}.s4-ownfoot .s4-mfoot{grid-column:1/-1}.s4-drop .s4-mode .s4-label{white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){.s4-edit .s4-tile .s4-box{animation:none!important}}
 /* signed in: avatar + name + menu (replaces LOG IN) */
 .s4-hdr .s4-left{position:relative}
 .s4-hdr.s4-in .s4-login{display:none}
@@ -556,6 +647,7 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
 import { PODCAST, PRESS } from '../data/league.js';
+import '../lib/menu-edit.js';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
 const btn = document.getElementById('s4MeBtn');
@@ -778,13 +870,16 @@ function paintBadge(slug, n) {
 function setBadge(slug, n) {
   COUNTS[slug] = n || 0;
   paintBadge(slug, n);
-  // a folder's tile adds up what's inside
-  const f = document.querySelector(`.s4-fold .s4-tile[data-slug="${slug}"]`)?.closest('.s4-fold');
-  if (f) paintBadge(f.dataset.folder, [...f.querySelectorAll('.s4-tile')].reduce((s, t) => s + (COUNTS[t.dataset.slug] || 0), 0));
+  sumBadges();
+}
+function sumBadges() {
+  // a folder's tile adds up what's inside (whatever he has put in it)
+  document.querySelectorAll('.s4-fold').forEach((f) => paintBadge(f.dataset.folder, [...f.querySelectorAll('.s4-tile')].reduce((s, t) => s + (COUNTS[t.dataset.slug] || 0), 0)));
   // its page's dot lights up too, so a count on the second page isn't missed
   document.querySelectorAll('#s4Pages .s4-grid').forEach((g, i) => document.querySelectorAll('#s4Dots button')[i]?.classList.toggle('s4-new', !!g.querySelector('.s4-tile:not([hidden]) .s4-tn:not([hidden])')));
 }
 window.s4Badge = setBadge;
+window.s4Badges = sumBadges;   // the tiles were moved around (menu-edit.js)
 async function countUpdates(me) {
   const now = new Date().toISOString(), since = new Date(Date.now() - 30 * 864e5).toISOString();
   const polls = (inl) => { let q = sb.from('polls').select('id').eq('legacy', false).is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`); return inl ? q.eq('in_update', false) : q; };
@@ -839,7 +934,7 @@ document.getElementById('menuBtn').addEventListener('click', refreshBadges);
 document.getElementById('menuBtn').addEventListener('click', async () => {
   const tile = document.querySelector('.s4-tile[data-slug="press-room"][hidden]'); if (!tile) return;
   const { data } = await sb.from('press_conferences').select('id').eq('down', false).limit(1);
-  tile.hidden = !data?.length;
+  tile.hidden = !data?.length; window.s4MenuLay?.();
   const foot = document.querySelector('.s4-foot [data-slug="press-room"]'); if (foot) foot.hidden = tile.hidden;
 }, { once: true });
 // the menu's Dark mode switch (kept per device, localStorage s4-mdark)

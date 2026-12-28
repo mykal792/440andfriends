@@ -187,15 +187,19 @@ html.s4-shell .s4-shell-f{opacity:1;pointer-events:auto}
 html.s4-shell body>:not(.s4-shell-f):not(.s4-mp):not(.s4-keep){display:none!important}
 html.s4-shell .s4-mp{z-index:2147483001}
 /* the way back to a page that stayed alive under the frame (the poker table with voice on) */
-.s4-keep{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:2147483002;display:flex;align-items:center;gap:10px;
+.s4-keep{position:fixed;left:50%;transform:translateX(-50%);--up:0px;bottom:calc(20px + max(var(--tk-h,0px),env(safe-area-inset-bottom,0px)) + var(--up));z-index:2147483002;display:flex;align-items:center;gap:10px;
   border:0;border-radius:999px;background:#333;color:#fff;padding:6px 6px 6px 14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.3);
   font:400 13px/1 'Madefor 440','Madefor',system-ui,sans-serif;white-space:nowrap;max-width:calc(100% - 32px)}
-.s4-keep.up{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.s4-keep.up{--up:64px}   /* over the music player; the live ticker (--tk-h) counts too */
 .s4-keep i{width:9px;height:9px;border-radius:50%;background:#8aebc1;flex:none;animation:s4-keep 1.2s infinite}
 @keyframes s4-keep{50%{opacity:.35}}
 .s4-keep span{overflow:hidden;text-overflow:ellipsis}
-.s4-keep b{font:400 12px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#8aebc1;color:#333;border-radius:999px;padding:9px 14px 8px}
-@media (hover:hover){.s4-keep:hover b{background:#fff}}`;
+.s4-keep button{border:0;cursor:pointer;flex:none;font:400 12px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#8aebc1;color:#333;border-radius:999px;padding:9px 14px 8px}
+.s4-keep button.g{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c}
+.s4-keep button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:600px){.s4-keep.seat{--up:66px}   /* wide with its two buttons: rides over the chat button */
+ .s4-keep.two{padding:6px;gap:6px}.s4-keep.two i,.s4-keep.two span{display:none}}
+@media (hover:hover){.s4-keep button:hover{background:#fff;color:#333}}`;
   document.head.append(css);
 
   const el = document.createElement('div');
@@ -311,18 +315,27 @@ html.s4-shell .s4-mp{z-index:2147483001}
   // A page can ask to stay alive too (window.S4Keep = { on(), label(), back }: the poker table while you sit or are in voice
   // chat): site links then open in the frame over it, its live connections stay up, and a pill takes you back.
   const keep = () => { try { return !!window.S4Keep?.on?.(); } catch (e) { return false; } };
-  let homeHref = location.href, homeTitle = document.title, pill = null;
+  let homeHref = location.href, homeTitle = document.title, pill = null, pillAsk = 0;
   const samePage = (u) => { try { const h = new URL(homeHref); return u.pathname === h.pathname && u.search === h.search; } catch (e) { return false; } };
   const drawPill = () => {
     const want = frame && keep();
     if (!want) { pill?.remove(); pill = null; return; }
     if (!pill) {
-      pill = document.createElement('button'); pill.className = 's4-keep'; pill.type = 'button';
-      pill.addEventListener('click', () => close());
+      pill = document.createElement('div'); pill.className = 's4-keep'; pillAsk = 0;
+      // Leave table (S4Keep.leave: he's still in a seat) asks once, right in the pill; anything else goes back to the page
+      pill.addEventListener('click', (e) => {
+        const k = e.target.closest('button')?.dataset.k;
+        if (k === 'ask') pillAsk = Date.now() + 6000; else if (k === 'stay') pillAsk = 0;
+        else if (k === 'yes') { pillAsk = 0; window.S4Keep.leave?.()?.(); }
+        else if (pillAsk <= Date.now()) { close(); return; }
+        drawPill();
+      });
       document.body.append(pill);
     }
-    const t = window.S4Keep.label?.() || 'Back';
-    if (pill.dataset.t !== t) { pill.dataset.t = t; pill.innerHTML = `<i></i><span>${esc(t)}</span><b>${esc(window.S4Keep.back || 'Back')}</b>`; }
+    const t = window.S4Keep.label?.() || 'Back', out = !!window.S4Keep.leave?.(), ask = out && pillAsk > Date.now();
+    const html = ask ? '<span>Leave the table?</span><button type="button" class="g" data-k="stay">Stay</button><button type="button" data-k="yes">Yes, leave</button>'
+      : `<i></i><span>${esc(t)}</span>${out ? '<button type="button" class="g" data-k="ask">Leave table</button>' : ''}<button type="button" data-k="back">${esc(window.S4Keep.back || 'Back')}</button>`;
+    if (pill.dataset.t !== html) { pill.dataset.t = html; pill.innerHTML = html; pill.classList.toggle('two', out && !ask); pill.classList.toggle('seat', out); }
     pill.classList.toggle('up', !el.hidden);
   };
   setInterval(drawPill, 500);
