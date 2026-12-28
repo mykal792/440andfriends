@@ -1,7 +1,7 @@
 ---
 // Sticky header: LOG IN | logo (folds to the flag on scroll) | Ryder Cup + MENU
 // plus the drop-down menu panel with every page.
-import { MENU } from '../data/pages.js';
+import { MENU_TILES } from '../data/pages.js';
 import { pressPosted } from '../lib/press-posted.js';
 import AskGods from './AskGods.astro';
 import logoSvg from './logo.svg?raw';
@@ -28,7 +28,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const href = (slug) => slug ? `${base}/${slug}/` : `${base}/`;
 const home = `${base}/`;
 // two pages of tiles, like a phone's home screen (owner, Dec 2026): `more` in pages.js = the second page
-const PAGED = [MENU.filter((p) => !p.more), MENU.filter((p) => p.more)].filter((g) => g.length);
+const PAGED = [MENU_TILES.filter((p) => !p.more), MENU_TILES.filter((p) => p.more)].filter((g) => g.length);
+const FOLDS = MENU_TILES.filter((p) => p.pages);
 // the Press Room's tile waits for its first press conference
 const posted = await pressPosted();
 
@@ -90,7 +91,12 @@ const UI = {
       <div class="s4-pages" id="s4Pages">
         {PAGED.map((pages) => (
           <div class="s4-grid">
-            {pages.map((p) => (
+            {pages.map((p) => p.pages ? (
+              <button class="s4-tile s4-ftile" type="button" data-slug={p.slug} data-fold={p.slug} aria-expanded="false" aria-controls={`s4Fold-${p.slug}`}>
+                <span class="s4-box"><span class="s4-minis" aria-hidden="true">{p.pages.slice(0, 4).map((g) => <span class="s4-mini" data-mini={g.slug} set:html={tileArt(g.icon)} />)}</span><b class="s4-tn" hidden></b></span>
+                <span class="s4-label">{p.name}</span>
+              </button>
+            ) : (
               <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} hidden={p.wait && !posted}>
                 <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
                 <span class="s4-label">{p.name}</span>
@@ -99,6 +105,21 @@ const UI = {
           </div>
         ))}
       </div>
+      {FOLDS.map((f) => (
+        <div class="s4-fold" id={`s4Fold-${f.slug}`} data-folder={f.slug} role="group" aria-label={f.name} inert>
+          <div class="s4-fin" style={`--c:${f.pages.length > 4 ? 3 : 2};--r:${Math.ceil(f.pages.length / (f.pages.length > 4 ? 3 : 2))};--cw:${Math.min(Math.max(f.pages.length, 3), 4)};--rw:${Math.ceil(f.pages.length / 4)}`}>
+            <div class="s4-fhd"><button class="s4-fback s4-label" type="button"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</button><span class="s4-ftitle">{f.name}</span></div>
+            <div class="s4-fgrid">
+              {f.pages.map((p) => (
+                <a class="s4-tile" href={href(p.slug)} data-slug={p.slug}>
+                  <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
+                  <span class="s4-label">{p.name}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
       <div class="s4-mfoot">
         <div class="s4-dots" id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
         <div class="s4-mode"><span class="s4-label" id="s4DarkL">Dark mode</span><button class="s4-msw" type="button" role="switch" aria-checked="false" aria-labelledby="s4DarkL" id="s4Dark"><i></i></button></div>
@@ -253,30 +274,30 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-dots button:focus-visible{outline:3px solid var(--mint);border-radius:12px}
 html.s4-mdk .s4-dots i{background:#8d8e90}
 html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
-/* iPad + desktop: no pages, every tile at once, 7 across x 3 rows, as big as the screen allows both ways (owner, Dec 2026: only the
+/* iPad + desktop: no pages, every tile at once, 6 across x 3 rows, as big as the screen allows both ways (owner, Dec 2026: only the
    iPhone needs two pages; the iPad just gets smaller tiles) */
 @media (min-width:701px){
-  .s4-drop{--px:max(4vw,16px);--g:clamp(16px,3.2vw,56px);--t:clamp(64px,min(calc((100dvh - 400px)/3),calc((100vw - 2*var(--px) - 6*var(--g))/7)),176px)}
-  .s4-pages{display:grid;grid-template-columns:repeat(7,var(--t));justify-content:center;gap:28px var(--g);overflow:visible;margin:0}
+  .s4-drop{--px:max(4vw,16px);--g:clamp(16px,3.2vw,56px);--t:clamp(64px,min(calc((100dvh - 400px)/3),calc((100vw - 2*var(--px) - 5*var(--g))/6)),176px)}
+  .s4-pages{display:grid;grid-template-columns:repeat(6,var(--t));justify-content:center;gap:28px var(--g);overflow:visible;margin:0}
   .s4-pages .s4-grid{display:contents}
   .s4-dots{display:none}
-  .s4-mfoot{width:calc(7*var(--t) + 6*var(--g));margin:20px auto 0}
+  .s4-mfoot{width:calc(6*var(--t) + 5*var(--g));margin:20px auto 0}
   .s4-drop .s4-tile{gap:12px}
   .s4-drop .s4-tile .s4-label{font-size:clamp(10px,1.35vw,16px);white-space:nowrap}
 }
 /* iPad (owner, Dec 2026: fill more of the screen top to bottom). --row = the gap between rows, height left over once the tiles are in.
-   Sideways: still 7 x 3, tiles closer together so they're bigger. */
+   Sideways: 6 x 3, tiles closer together so they're bigger. */
 @media (min-width:701px) and (max-width:1400px){
   .s4-drop{--g:clamp(14px,2vw,28px);--row:clamp(24px,calc((100dvh - var(--C) - 170px - 3*(var(--t) + 32px))/2),60px);
-    --t:clamp(64px,min(calc((100dvh - var(--C) - 314px)/3),calc((100vw - 2*var(--px) - 6*var(--g))/7)),176px)}
+    --t:clamp(64px,min(calc((100dvh - var(--C) - 314px)/3),calc((100vw - 2*var(--px) - 5*var(--g))/6)),190px)}
   .s4-pages{row-gap:var(--row)}
   .s4-drop .s4-tile .s4-label{font-size:clamp(10px,1.2vw,16px)}
 }
-/* Upright: 5 across x 5 rows. The drawer itself is the grid, so the Dark mode switch shares the short last row. */
+/* Upright: 4 across x 5 rows. The drawer itself is the grid, so the Dark mode switch shares the short last row. */
 @media (min-width:701px) and (max-aspect-ratio:9/10){
   .s4-drop{--px:max(4.5vw,16px);--g:clamp(18px,3.4vw,44px);--row:clamp(20px,calc((100dvh - var(--C) - 124px - 5*(var(--t) + 32px))/4),56px);
-    --t:clamp(64px,min(calc((100dvh - var(--C) - 364px)/5),calc((100vw - 2*var(--px) - 4*var(--g))/5)),190px);
-    display:grid;grid-template-columns:repeat(5,var(--t));justify-content:center;gap:var(--row) var(--g)}
+    --t:clamp(64px,min(calc((100dvh - var(--C) - 364px)/5),calc((100vw - 2*var(--px) - 3*var(--g))/4)),190px);
+    display:grid;grid-template-columns:repeat(4,var(--t));justify-content:center;gap:var(--row) var(--g)}
   .s4-pages{display:contents}
   .s4-mfoot{grid-column:3/-1;align-self:end;display:flex;justify-content:flex-end;width:auto;margin:0}
   .s4-drop .s4-handle{grid-column:1/-1;margin-top:calc(12px - var(--row))}
@@ -287,6 +308,48 @@ html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
 .s4-tile .s4-box svg{position:absolute;left:18%;top:18%;width:64%;height:64%}
 .s4-tile .s4-box svg.s4-full{left:0;top:0;width:100%;height:100%}
 .s4-tile .s4-label{font-size:clamp(11px,1.25vw,16px);white-space:nowrap}
+/* a folder (owner, Dec 2026: the games in one tile, like an iPhone folder): its tile shows small copies of what's inside; a tap clears
+   the other tiles and the small ones grow into big ones, still in the menu (FOLDERS in pages.js). Sizes come from the drawer (cq units). */
+button.s4-tile{border:0;background:none;padding:0;margin:0;font:inherit;cursor:pointer}
+.s4-minis{position:absolute;inset:13%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:9%;transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+.s4-mini{position:relative;border-radius:22%;background:#ededec;transition:background-color .3s}
+html.s4-mdk .s4-mini{background:#4a4b4d}
+.s4-ftile .s4-box .s4-mini svg{transform:scale(1.18)!important}
+.s4-ftile:active .s4-minis,.s4-ftile.s4-down .s4-minis{transform:scale(.86)}
+@media (hover:hover){ .s4-ftile:hover .s4-minis{transform:scale(.9)} }
+.s4-pages .s4-tile,.s4-dots{transition:opacity .22s ease,transform .3s ease}
+.s4-drop.s4-infold{overflow:hidden}
+.s4-infold .s4-pages .s4-tile{opacity:0;transform:scale(.9);pointer-events:none}
+.s4-infold .s4-dots{opacity:0;pointer-events:none}
+.s4-drop{--mw:calc(100vw - 2*var(--px))}   /* how wide the tiles run: the folder lines up with them */
+@media (min-width:701px){.s4-drop{--mw:calc(6*var(--t) + 5*var(--g))}}
+@media (min-width:701px) and (max-aspect-ratio:9/10){.s4-drop{--mw:calc(4*var(--t) + 3*var(--g))}}
+.s4-fold{position:absolute;left:0;right:0;top:0;bottom:108px;z-index:1;container-type:size;visibility:hidden;opacity:0;transition:opacity .2s ease,visibility 0s .2s}
+.s4-fold.s4-fon{visibility:visible;opacity:1;transition:opacity .2s ease}
+.s4-fin{--g:20px;--lb:32px;--hd:62px;height:100%;box-sizing:border-box;padding:22px var(--px) 0;display:flex;flex-direction:column;align-items:center;
+  --ft:min(calc((var(--mw) - (var(--c) - 1)*var(--g))/var(--c)),calc((100cqh - 22px - var(--hd) - var(--r)*var(--lb) - (var(--r) - 1)*14px)/var(--r)),260px)}
+.s4-fhd{flex:none;width:min(100%,var(--mw));height:var(--hd);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;color:var(--ink)}
+.s4-fback{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 13px;border:0;border-radius:18px;background:#fff;color:var(--ink);font-size:13px;cursor:pointer;transition:background .2s,color .2s}
+.s4-fback svg{width:8px;height:12px}
+.s4-ftitle{font:400 26px/36px var(--display)}
+.s4-fgrid{margin:auto 0;display:grid;grid-template-columns:repeat(var(--c),var(--ft));justify-content:center;gap:14px var(--g)}
+.s4-drop .s4-fgrid .s4-tile{gap:10px}
+.s4-drop .s4-fgrid .s4-tile .s4-label{font-size:13px;line-height:22px;min-height:0;white-space:nowrap}
+.s4-fback:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+@media (hover:hover){.s4-fback:hover{background:var(--ink);color:#fff}}
+html.s4-mdk .s4-fhd{color:#fff}
+html.s4-mdk .s4-fback{background:#333;color:#e4e4e4}
+@media (hover:hover){html.s4-mdk .s4-fback:hover{background:var(--mint);color:var(--ink)}}
+@media (min-width:701px){
+  .s4-fin{--g:clamp(20px,3vw,44px);--lb:40px;--hd:64px;padding-top:32px;--c:var(--cw)!important;--r:var(--rw)!important}
+  .s4-fback{height:42px;border-radius:21px;font-size:15px;padding:0 20px 0 17px}
+  .s4-ftitle{font-size:36px;line-height:42px}
+  .s4-drop .s4-fgrid .s4-tile .s4-label{font-size:18px;line-height:26px}
+}
+@media (min-width:701px) and (max-aspect-ratio:9/10){
+  .s4-fin{--c:2!important;--r:2!important;--ft:min(calc((var(--mw) - var(--g))/2),calc((100cqh - 32px - var(--hd) - 2*var(--lb) - 28px)/2),300px)}
+  .s4-fgrid{row-gap:28px}
+}
 /* count badge on a tile (Updates, RPS, later Podcast): same chip as the bell's */
 .s4-tile .s4-tn{position:absolute;top:-8px;right:-8px;min-width:28px;height:28px;border-radius:14px;padding:0 7px;background:var(--ink);color:var(--mint);font:400 15px/1 var(--display);letter-spacing:0;display:grid;place-items:center;box-shadow:0 0 0 3px var(--panel);z-index:1}
 .s4-tile .s4-tn[hidden]{display:none}
@@ -435,17 +498,46 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
   pages.addEventListener('scroll', markDots, { passive: true });
   dots.forEach((d, i) => d.addEventListener('click', () => pages.scrollTo({ left: i * pages.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })));
 
+  // a folder: the small tiles on it grow into the big ones, and shrink back into it
+  let fold = null, ftile = null;
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const fly = (back) => {
+    if (still.matches) return;
+    fold.querySelectorAll('.s4-tile').forEach((t) => {
+      const box = t.querySelector('.s4-box'), m = (ftile.querySelector(`[data-mini="${t.dataset.slug}"]`) || ftile.querySelector('.s4-box')).getBoundingClientRect();
+      box.getAnimations().forEach((a) => a.id === 's4fly' && a.cancel());
+      const b = box.getBoundingClientRect(); if (!b.width) return;
+      const small = { transform: `translate(${m.left + m.width / 2 - b.left - b.width / 2}px,${m.top + m.height / 2 - b.top - b.height / 2}px) scale(${m.width / b.width})` }, big = { transform: 'none' };
+      box.animate(back ? [big, small] : [small, big], { id: 's4fly', duration: back ? 220 : 420, easing: back ? 'ease-in' : 'cubic-bezier(.2,.9,.25,1)', fill: back ? 'forwards' : 'none' });
+    });
+  };
+  const setFold = (tile) => {
+    if (tile) {
+      ftile = tile; fold = document.getElementById(tile.getAttribute('aria-controls'));
+      drop.scrollTop = 0;
+      fly(false);
+    } else if (fold) fly(true);
+    if (!fold) return;
+    fold.classList.toggle('s4-fon', !!tile); fold.inert = !tile; pages.inert = !!tile;
+    drop.classList.toggle('s4-infold', !!tile);
+    ftile.setAttribute('aria-expanded', !!tile);
+    if (tile) fold.querySelector('.s4-fback').focus({ preventScroll: true }); else { ftile.focus({ preventScroll: true }); fold = null; }
+  };
+  document.querySelectorAll('.s4-ftile').forEach((t) => t.addEventListener('click', () => setFold(t)));
+  // back = the Menu button or anywhere that isn't a tile
+  document.querySelectorAll('.s4-fold').forEach((f) => f.addEventListener('click', (e) => { if (!e.target.closest('a')) setFold(null); }));
+
   // open / close
   const setOpen = (open) => {
     if (open === hdr.classList.contains('s4-open')) return;
-    if (open) pages.scrollTo({ left: 0, behavior: 'instant' });
+    if (open) { setFold(null); pages.scrollTo({ left: 0, behavior: 'instant' }); }
     hdr.classList.toggle('s4-open', open);
     btn.setAttribute('aria-expanded', open);
     if (!open) { hdr.classList.add('s4-closing'); setTimeout(() => hdr.classList.remove('s4-closing'), 420); }
   };
   btn.addEventListener('click', () => setOpen(!hdr.classList.contains('s4-open')));
   document.getElementById('menuCatch').addEventListener('click', () => setOpen(false));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (fold && hdr.classList.contains('s4-open')) setFold(null); else setOpen(false); } });
 
   // handle: tap to close, or drag it up
   const h = document.getElementById('menuHandle');
@@ -678,10 +770,17 @@ addEventListener('focus', () => refreshNotes().catch(() => {}));
 // (the podcast page sets it too, with window.s4Badge). Everything is counted
 // from the database, so it matches on every device.
 const COUNTS = {};
+function paintBadge(slug, n) {
+  const b = document.querySelector(`.s4-tile[data-slug="${slug}"] .s4-tn`); if (!b) return;
+  const t = b.closest('.s4-tile'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n || '';
+  t.setAttribute('aria-label', t.querySelector('.s4-label').textContent + (n ? `, ${n} new` : ''));
+}
 function setBadge(slug, n) {
   COUNTS[slug] = n || 0;
-  const b = document.querySelector(`.s4-tile[data-slug="${slug}"] .s4-tn`);
-  if (b) { const t = b.closest('.s4-tile'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; t.setAttribute('aria-label', t.querySelector('.s4-label').textContent + (n ? `, ${n} new` : '')); }
+  paintBadge(slug, n);
+  // a folder's tile adds up what's inside
+  const f = document.querySelector(`.s4-fold .s4-tile[data-slug="${slug}"]`)?.closest('.s4-fold');
+  if (f) paintBadge(f.dataset.folder, [...f.querySelectorAll('.s4-tile')].reduce((s, t) => s + (COUNTS[t.dataset.slug] || 0), 0));
   // its page's dot lights up too, so a count on the second page isn't missed
   document.querySelectorAll('#s4Pages .s4-grid').forEach((g, i) => document.querySelectorAll('#s4Dots button')[i]?.classList.toggle('s4-new', !!g.querySelector('.s4-tile:not([hidden]) .s4-tn:not([hidden])')));
 }

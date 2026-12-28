@@ -4,7 +4,10 @@
 // icon  - file name in src/components/icons/
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
 // The footer lists every page here (after Home, MENU below), same names and order as the menu tiles.
-// more  - on the menu's second page (phones swipe to it; iPad + computers show every tile at once). 16 on the first = 4 x 4
+// more  - on the menu's second page (phones swipe to it; iPad + computers show every tile at once). 16 on the first = 4 x 4.
+//         The first page is LOCKED (owner, Dec 2026: the menu should stay familiar): a new game goes in the Games folder, any other new page
+//         goes at the END with more: true
+// folder - sits inside that folder's tile in the menu (FOLDERS below) instead of having its own; the footer still lists it
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [
@@ -16,26 +19,36 @@ export const PAGES = [
   // League games
   { slug: 'squid-game',    name: 'Squid Game',    icon: 'squid-game',    pill: 8 },
   { slug: 'dot-pot',       name: 'Dot Pot',       icon: 'dot-pot' },
-  { slug: 'td-syndicate',  name: 'TD Syndicate',  icon: 'td-syndicate', shareName: 'Touchdown Syndicate' },
-  { slug: 'rps',           name: 'RPS',           icon: 'rps' },
+  { slug: 'td-syndicate',  name: 'TD Syndicate',  icon: 'td-syndicate', folder: 'games', shareName: 'Touchdown Syndicate' },
+  { slug: 'rps',           name: 'RPS',           icon: 'rps', folder: 'games' },
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6 },
   { slug: 'poker',         name: 'Card Table',    icon: 'card-table' },   // temporary tile (owner, Dec 2026)
-  { slug: 'rpo',           name: 'RPO',           icon: 'run-or-pass', shareName: 'RPO: Run or Pass?' },   // kept apart from RPS (owner, Dec 2026)
+  { slug: 'rpo',           name: 'RPO',           icon: 'run-or-pass', folder: 'games', shareName: 'RPO: Run or Pass?' },   // kept apart from RPS (owner, Dec 2026)
   { slug: 'press-room',    name: 'Press Room',    icon: 'press-room', wait: true },   // tile hidden until one is posted (Header.astro)
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5 },
   { slug: 'records',       name: 'Records',       icon: 'records',       pill: 7 },
   { slug: 'trophy-room',   name: 'Trophy Room',   icon: 'trophy-room' },
-  // The league (the menu's second page)
-  { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry', more: true },
-  { slug: 'constitution',  name: 'Constitution',  icon: 'constitution', more: true },
+  // The league
+  { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry' },
+  { slug: 'constitution',  name: 'Constitution',  icon: 'constitution' },
   { slug: 'podcast',       name: 'Podcast',       icon: 'podcast', more: true },
   { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations', more: true },
-  { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup', more: true },
+  { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup', folder: 'games' },
 ];
 
 // Home leads the menu tiles and the footer links. It isn't in PAGES: it has no pill, and the page itself is index.astro.
 export const MENU = [{ slug: '', name: 'Home', icon: 'home' }, ...PAGES];
+
+// Folders in the menu, like an iPhone home screen: one tile (small copies of what's inside) that opens to bigger tiles, still
+// in the menu. It sits where its first page would. A new game = `folder: 'games'` on its line above.
+export const FOLDERS = [{ slug: 'games', name: 'Games' }];
+export const MENU_TILES = MENU.reduce((out, p) => {
+  const f = p.folder && FOLDERS.find((x) => x.slug === p.folder);
+  if (!f) out.push(p);
+  else if (!out.some((x) => x.slug === f.slug)) out.push({ ...f, more: p.more, pages: MENU.filter((x) => x.folder === f.slug) });
+  return out;
+}, []);
 
 export const PILLS = PAGES.filter((p) => p.pill).sort((a, b) => a.pill - b.pill);
 

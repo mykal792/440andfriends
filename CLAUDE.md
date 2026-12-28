@@ -29,11 +29,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
+  Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO + Ryder Cup sit in one Games tile (small copies of
+  their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
+  line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still lists every page. Squid Game + Dot Pot stay out (fantasy scores), and so
+  does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
   Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
-  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4), `more: true` in pages.js = page 2 (Rivalry, Constitution, Podcast, Illustrations,
-  Ryder Cup). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
-  iPhone needs pages) = all 21 at once, tiles sized to fit: 7 x 3 on desktop + iPad sideways, 5 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
-  row gap takes what's left, the Dark mode switch shares the short last row). Don't set a `transition` on .s4-drop further down the CSS: it kills the slide (it blinked shut). A new tile on page 1 means moving one to page 2.
+  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4, owner), `more: true` in pages.js = page 2 (Podcast, Illustrations). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
+  iPhone needs pages) = all 18 at once, tiles sized to fit: 6 x 3 on desktop + iPad sideways, 4 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
+  row gap takes what's left, the Dark mode switch shares the short last row). Don't set a `transition` on .s4-drop further down the CSS: it kills the slide (it blinked shut).
   Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon is redrawn as vectors from the owner's picture (Dec 2026), light + dark; he may send his own SVG later.
   A short last row is fine (left-aligned, like a phone home screen).
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
@@ -1167,6 +1170,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
   writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No computer opponent anywhere (owner, Dec 2026): the end page just gives your score and stats, next to the best member score when there is one. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
+  Perfect 10 (owner, Dec 2026; the middle tab, `#drive`; RUN_OR_PASS.perfect, on:false = gone): one random 10-play touchdown drive, try to get all 10 calls right (~2 minutes). The 10th play is always the touchdown: after his run or
+  pass he picks who scores it from four names, +1 bonus = the Scorers column, breaks ties, never makes a 9 a perfect 10. Names = two runners + two receivers from that game whatever the play was; the QB counts as a runner (owner), so he's on about
+  1 list in 4 and scored on about a third of those. No guessing how the drive ends. Each drive once per member, a half-done one comes back first, then a new random one. The 499 drives (`public/run-or-pass/drives/`, `drives.json` = names +
+  answers, `t` = the scorer) come from games never in the Game of the Week / Free Play lists, so nothing is given away; seasons 2001-2025 (no pass odds before); no Patriots; 3+ runs and 3+ passes, two surprises at most.
+  About 2,500 such drives exist. More: `python3 scripts/run-or-pass-games.py drives 800` (keeps the ones there; ~80 s; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p', drives = 'A'-'D' (migration 086).
+  Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
+  named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
   `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
@@ -1345,6 +1355,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
   Strokes: three weights, all #e4e4e4 - thin 1px row rules (inset, never edge to edge), medium 2px
   panel dividers, thick 3px control/box borders (DESIGN.md > Strokes). Switches slide, never jump. Fonts: Rotundo (display), Madefor (text).
 - Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
+- Switches: chunky, never thin (owner, Dec 2026). One height for the whole site in `src/styles/switches.css`; a new switch adds its class there. DESIGN.md > Switches; check with `scripts/switch-check.cjs`.
 - Pills: all the same width (longest label); dark gray + white text on hover;
   no outline. No pills on phones.
 - Menu panel drops over content (does not push it), full-width gray band with
