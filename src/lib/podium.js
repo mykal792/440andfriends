@@ -4,6 +4,7 @@
 //   Setup        = the commish's: who's up, each reporter's name + voice, per question who asks, how he opens and our guy's face,
 //                  then Send it (sendInvite(): the reporters' voices are recorded once and saved with the questions, so the
 //                  member never needs ElevenLabs), the text to send him and the link (/podium/?up).
+//                  On top, Claude's picks for the week (press_plans, migration 085): tap one and Setup fills in, all of it changeable.
 // Submit posts it for the league (send(): one MP3 in the 'uploads' bucket + press_submit(), migrations 075 + 083), and the
 // Press Room (press-room.js) plays it. The questions' words go to ElevenLabs through the Edge Function press-voice (commish only).
 // Voices already bought and answers already given are kept on this device (Cache Storage), so a reload picks up where he left off.
@@ -19,6 +20,7 @@ import { currentMember, sb } from './supabase.js';
 import { dueWords, late, nextThursday } from './press-due.js';
 import { mp3, pack } from './press-tape.js';
 import { PRESS } from '../data/league.js';
+import { DATA_URL } from '../data/pages.js';
 
 let sendNote = ''; // what the Send box says after a tap (sent, a question is empty, ...); gone with the next change
 const $ = (id) => document.getElementById(id), root = $('pr');
@@ -29,7 +31,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // ---------- what the commish set up (this device) ----------
 const fresh = () => PRESS.sample.map((q) => ({ ...q }));
-const S = { who: {}, set: PRESS.set, topic: PRESS.topic, him: '', due: nextThursday(), qs: fresh() };
+// plan = the set of Claude's this came from ('<plan id>.<version>'), pick = whose questions they are, mine = what he changed on the others
+const S = { who: {}, set: PRESS.set, topic: PRESS.topic, him: '', due: nextThursday(), qs: fresh(), plan: '', pick: '', mine: {} };
 try { const was = JSON.parse(localStorage.getItem('pr-setup') || 'null'); if (was?.set === PRESS.set) Object.assign(S, was); else if (was?.who) S.who = was.who; } catch {}
 if (S.due && late(S.due)) S.due = nextThursday();
 const keep = () => { sendNote = ''; try { localStorage.setItem('pr-setup', JSON.stringify(S)); } catch {} };
@@ -265,7 +268,7 @@ function drawSetup() {
     <label><span>${esc(p.kind)}</span><input data-f="name" value="${esc(r.name)}" maxlength="30" aria-label="${esc(p.kind)}: name" /></label>
     <span class="pr-pick"><select data-f="voice" aria-label="${esc(r.name)}: voice"${list.length ? '' : ' disabled'}>${list.length ? list.map((v) => `<option value="${esc(v.id)}"${v.id === r.voice ? ' selected' : ''}>${esc(v.about ? `${v.name} (${v.about})` : v.name)}</option>`).join('') : '<option>No voice yet</option>'}</select></span>
     <button class="pr-btn pr-d" data-hear${list.length ? '' : ' disabled'}>Hear</button></div>`; }).join('');
-  $('prHim').innerHTML = MEN.map((m) => `<option value="${m.key}"${m.key === S.him ? ' selected' : ''}${m.face ? '' : ' disabled'}>${esc(m.name)}${m.face ? '' : ' (no face yet)'}</option>`).join('');
+  $('prHim').innerHTML = MEN.map((m) => `<option value="${m.key}"${m.key === S.him ? ' selected' : ''}${m.face || pickOf(m.key) ? '' : ' disabled'}>${esc(m.name)}${m.face ? '' : ' (no face yet)'}</option>`).join('');
   $('prDue').value = S.due; $('prTopic').value = S.topic; $('prTopicL').textContent = `What it’s about (shows as “${nameOf(S.him)} on ${S.topic}”)`;
   const pick = (f, label, now, opts) => `<label><span>${label}</span><span class="pr-pick"><select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></label>`;
   $('prQs').innerHTML = S.qs.map((q, n) => `<div class="pr-qrow" data-n="${n}"><textarea class="pr-q" rows="2" maxlength="320" aria-label="Question ${n + 1}" placeholder="Write a question">${esc(q.text)}</textarea>
@@ -294,9 +297,53 @@ $('prQs').onclick = (e) => { const b = e.target.closest('[data-cut]'); if (!b) r
 $('prAdd').onclick = () => { S.qs.push({ by: PRESS.reporters.find((r) => r.id !== S.qs.at(-1)?.by).id, intro: 'short', mood: 'flat', text: '' }); keep(); asked = []; drawSetup(); $('prQs').querySelector('.pr-qrow:last-child .pr-q').focus(); };
 $('prTopic').onchange = (e) => { S.topic = e.target.value.replace(/\s+/g, ' ').trim() || PRESS.topic; keep(); drawSetup(); };
 $('prDue').onchange = (e) => { S.due = e.target.value; keep(); drawSend(); };
-$('prHim').onchange = (e) => pickHim(e.target.value);
-async function pickHim(k) { S.him = k; keep(); asked = []; drawSetup(); await seat(k).catch(() => {}); }
-$('prReset').onclick = () => { S.qs = fresh(); keep(); asked = []; drawSetup(); };
+$('prHim').onchange = (e) => (pickOf(e.target.value) ? usePick(e.target.value) : pickHim(e.target.value));
+const faced = (k) => !!MEN.find((m) => m.key === k)?.face;
+async function pickHim(k) { S.him = k; keep(); asked = []; drawSetup(); drawPlan(); if (faced(k)) await seat(k).catch(() => {}); }
+$('prReset').onclick = () => { S.qs = fresh(); S.pick = ''; keep(); asked = []; drawSetup(); drawPlan(); };
+
+// ---------- Claude's picks (press_plans) ----------
+let PLAN = null, planNote = '';
+const tagOf = (p) => `${p.id}.${p.version}`, pickOf = (k) => PLAN?.picks.find((p) => p.key === k);
+async function loadPlan() {
+  const { data } = await sb.from('press_plans').select('id, week, picks, reply, status, notes, version, read_at, sent_to').gt('updated_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('id', { ascending: false }).limit(1);
+  PLAN = data?.[0] || null; if (!PLAN) return;
+  if (!PLAN.read_at) sb.from('press_plans').update({ read_at: new Date().toISOString() }).eq('id', PLAN.id).then(() => {});
+  if (PLAN.status === 'review' && S.plan !== tagOf(PLAN)) { S.plan = tagOf(PLAN); S.mine = {}; S.pick = ''; S.due = nextThursday(); load(PLAN.picks.find((p) => faced(p.key)) || PLAN.picks[0]); keep(); }
+}
+function load(p) {
+  if (S.pick) S.mine[S.pick] = { topic: S.topic, qs: S.qs };
+  const { topic, questions } = p, was = S.mine[p.key];
+  Object.assign(S, { him: p.key, pick: p.key, topic: was?.topic || topic, qs: was?.qs || questions.map((q) => ({ by: PRESS.reporters.some((r) => r.id === q.by) ? q.by : PRESS.reporters[0].id, intro: PRESS.intros[q.intro] ? q.intro : 'short', mood: PRESS.moods[q.mood] ? q.mood : 'flat', text: q.text })) });
+}
+function usePick(k) { S.plan = tagOf(PLAN); load(pickOf(k)); pickHim(k); }
+function drawPlan() {
+  const box = $('prPlan'), p = PLAN; box.hidden = !p; if (!p) return;
+  const him = esc(nameOf(S.him)), other = S.pick && S.pick !== S.him, words = box.querySelector('textarea')?.value || '', open = box.querySelector('details')?.open;
+  box.innerHTML = `<h2 class="pr-d">Claude’s picks</h2>
+    <div class="pr-men" role="radiogroup" aria-label="Claude’s picks">${p.picks.map((c) => `<button class="pr-man" role="radio" aria-checked="${c.key === S.pick && !other}" data-pick="${c.key}"><img src="${DATA_URL}avatars/${c.key}.svg" alt="" width="52" height="52" /><span><b class="pr-d">${esc(nameOf(c.key))}</b>${faced(c.key) ? '' : '<i>Needs his face drawn first</i>'}<span>${esc(c.why)}</span></span></button>`).join('')}</div>
+    ${p.reply ? `<p class="pr-note">${esc(p.reply)}</p>` : ''}
+    ${other ? `<p class="pr-chg">These questions were written for ${esc(nameOf(S.pick))}. <button class="pr-btn pr-d" data-ask="${S.him}">Ask Claude for ${him}’s</button></p>` : ''}
+    ${p.status === 'sent' ? `<p class="pr-note">You sent ${esc(nameOf(p.sent_to))} his questions.</p>` : p.status === 'changes' ? `<p class="pr-note">Claude has your notes: “${esc(p.notes)}” You’ll get a notice when the new ones are in.</p>`
+      : `<details${open ? ' open' : ''}><summary>Ask Claude for something different</summary><textarea class="pr-q" id="prWish" rows="3" maxlength="1000" aria-label="What should change" placeholder="Someone else, tougher questions, ask about the trade…">${esc(words)}</textarea><button class="pr-btn pr-d" data-wish>Send to Claude</button></details>`}
+    <p class="pr-note" role="status"${planNote ? '' : ' hidden'}>${esc(planNote)}</p>`;
+  planNote = '';
+}
+$('prPlan').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pick) { if (b.dataset.pick !== S.him || S.pick !== S.him) usePick(b.dataset.pick); return; }
+  const notes = b.dataset.ask ? `Write a set for ${nameOf(b.dataset.ask)}.` : $('prWish').value.trim(); if (!notes) { $('prWish').focus(); return; }
+  b.disabled = true;
+  const { error } = await sb.from('press_plans').update({ status: 'changes', notes, updated_at: new Date().toISOString() }).eq('id', PLAN.id);
+  if (error) planNote = 'That didn’t send. Try again.'; else Object.assign(PLAN, { status: 'changes', notes });
+  drawPlan();
+};
+// he sent it: the plan is settled, and Claude learns from what he changed
+async function planSent(him) {
+  if (!PLAN || S.plan !== tagOf(PLAN) || !S.pick) return;
+  const { error } = await sb.from('press_plans').update({ status: 'sent', sent_to: him, sent: { topic: S.topic, questions: S.qs }, updated_at: new Date().toISOString() }).eq('id', PLAN.id);
+  if (!error) { Object.assign(PLAN, { status: 'sent', sent_to: him }); drawPlan(); }
+}
 
 // ---------- Send it ----------
 let OPEN = []; // every invite still waiting on an answer
@@ -318,6 +365,7 @@ function drawSend() {
       <div class="pr-row">${share ? '<button class="pr-btn mint pr-d" data-s="text">Text it</button>' : ''}<button class="pr-btn ${share ? 'gray' : 'mint'} pr-d" data-s="copy">Copy text</button><button class="pr-btn gray pr-d" data-s="link">Copy link</button></div>
       ${same ? '' : `<p class="pr-chg">You changed something since you sent it. <button class="pr-btn pr-d" data-s="send"${busy ? ' disabled' : ''}>${busy || 'Send the changes'}</button></p>`}
       <button class="pr-lnk" data-s="off">Call it off</button>`
+      : !faced(S.him) ? `<p>${him} can’t go yet. His face has to be drawn for the podium first. Your changes are saved on this device.</p>`
       : `<p>${him} gets a notice on the site, and you get a text with the link to send him. Only ${him} can answer.</p>
       <div class="pr-row"><button class="pr-btn mint pr-d" data-s="send"${busy ? ' disabled' : ''}>${busy || `Send to ${him}`}</button></div>`)
     + `<p class="pr-note" role="status"${sendNote ? '' : ' hidden'}>${esc(sendNote)}</p>`;
@@ -326,6 +374,7 @@ function drawSend() {
 const tell = (t) => { sendNote = t; drawSend(); };
 async function loadOpen() { const { data } = await sb.from('press_invites').select('id, member_key, topic, questions, due, sent_at').eq('status', 'open').order('sent_at'); OPEN = data || []; }
 async function sendInvite() {
+  if (!faced(S.him)) return;
   const blank = S.qs.findIndex((q) => !q.text); if (blank >= 0) { tell(`Question ${blank + 1} is empty. Write it or remove it.`); return; }
   sendNote = ''; const qs = ours(), him = S.him, old = invited()?.questions || [];
   try {
@@ -338,7 +387,7 @@ async function sendInvite() {
       if (error) throw error; q.say = sb.storage.from('uploads').getPublicUrl(path).data.publicUrl;
     }
     const { error } = await sb.rpc('press_invite', { who: him, about: S.topic, qs, by_day: S.due || null }); if (error) throw error;
-    await loadOpen(); sendNote = 'Sent.';
+    await loadOpen(); sendNote = 'Sent.'; planSent(him);
   } catch (e) { console.error('press', e); sendNote = `It didn’t send. ${/ElevenLabs|voice/i.test(e.message) ? e.message : 'Try again in a minute.'}`; }
   busy = ''; drawSend();
 }
@@ -376,10 +425,11 @@ function gate(words, label, to) { $('prGate').hidden = false; $('prGateT').textC
     INVITE = OPEN.find((v) => v.member_key === ME.key);
     if (!INVITE) { gate('No questions are waiting for you right now.', 'Press Room', '/press-room/'); return; }
     Object.assign(S, { him: ME.key, topic: INVITE.topic, qs: INVITE.questions });
-  } else if (!MEN.find((m) => m.key === S.him)?.face) S.him = ME.key;
-  try { await seat(S.him); } catch { gate('This didn’t load. Try again in a minute.', 'Try again', '/podium/?up'); return; }
+  } else { await loadPlan().catch(() => {}); if (!faced(S.him) && !pickOf(S.him)) S.him = ME.key; }
+  try { await seat(faced(S.him) ? S.him : ME.key); } catch { gate('This didn’t load. Try again in a minute.', 'Try again', '/podium/?up'); return; }
   $('prMain').hidden = false; $('prSeg').hidden = mine; restore();
   if (mine) return;
-  slide(); drawSetup();
+  slide(); drawSetup(); drawPlan();
+  if (new URLSearchParams(location.search).has('setup')) seg.querySelector('[data-side=setup]').click();
   ready.voices = getVoices(); ready.voices.then(() => { drawSetup(); drawKept(); }, (e) => err(e.message));
 })();

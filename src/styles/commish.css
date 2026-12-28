@@ -502,3 +502,8 @@
 .cm-party-now{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;padding:14px 16px;background:#fff;border-radius:16px;font-size:15px}
 .cm-party-now audio{width:100%;height:40px}
 @media (max-width:600px){.cm-party{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cm-party label:nth-of-type(4){grid-column:1/-1}}
+/* Claude's Press Room picks */
+.ib-men{list-style:none;margin:14px 0 0;padding:0;border-radius:16px;background:#fff}
+.ib-men li{margin:0 16px;padding:14px 0}.ib-men li+li{border-top:1px solid #e4e4e4}
+.ib-men b{font:400 15px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.ib-men p{margin:5px 0 0;font-size:15px;line-height:1.45}.ib-men .ib-sm{font-size:13px;color:#6f6f6c}
