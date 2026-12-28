@@ -10,10 +10,15 @@ Out: public/run-or-pass/<id>.json       one game: teams, score, every play in or
      src/data/run-or-pass-games.json    the list the page is built from (names, no scores)
      public/run-or-pass/key.json        the answer key every score is worked out from (src/lib/run-or-pass-score.js)
 
+Perfect 10 (one 10-play touchdown drive on its own), run by hand to add more of them:
+    python3 scripts/run-or-pass-games.py drives [how many in all]
+Out: public/run-or-pass/drives/<game id>_<drive>.json + drives.json (names + answer key). Drives already there are kept, since people
+have played them. They come from games that aren't in run-or-pass-games.json, so a drive never gives away a Game of the Week.
+
 What's a call: every run or pass, two-point tries included. Sacks and scrambles are passes (the play that was called).
 Penalties that wipe the play out, kneel-downs, spikes, kicks, bad snaps and fakes are shown but not called.
 """
-import json, os, re, sys, urllib.request
+import json, os, random, re, sys, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 import pandas as pd
@@ -133,9 +138,99 @@ def one(gid):
     its, rows, final = plays(d, A, H); cs = [i for i in its if i['k'] == 'call']
     try: dr, dw = drives(cs, rows)
     except SystemExit as e: raise RuntimeError(f'{gid}: {e}')
-    ca, ch = TEAMS[A][1], TEAMS[H][1]
-    if apart(ca, ch) < 75: ca = max(TEAMS[A][1:], key=lambda c: apart(c, ch))
+    ca, ch = colors(A, H)
     return gid, {'id': gid, 'tm': [{'a': A, 'n': TEAMS[A][0], 'c': ca}, {'a': H, 'n': TEAMS[H][0], 'c': ch}], 'f': final, 'dr': dr, 'dw': dw, 'its': its}
+
+
+def titles(gid, r, A, H):
+    """What a game is called on the page: Super Bowls by number, the rest by teams and week."""
+    kind, year = r['game_type'], int(gid[:4])
+    if kind == 'SB': return f'Super Bowl {year - 1965}', f"{A['n']} vs {H['n']}, {year} season"
+    conf = 'AFC' if A['a'] in 'BAL BUF CIN CLE DEN HOU IND JAX KC LAC LV MIA NE NYJ PIT TEN'.split() else 'NFC'
+    return f"{A['n']} at {H['n']}", (ROUND[kind].format(conf) if kind in ROUND else f"Week {int(r['week'])}") + f', {year} season'
+
+
+def colors(A, H):
+    ca, ch = TEAMS[A][1], TEAMS[H][1]
+    return (max(TEAMS[A][1:], key=lambda c: apart(c, ch)) if apart(ca, ch) < 75 else ca), ch
+
+
+def letters(cs):
+    """The answer key, one letter per call: c the play, m what the computer says, d the down (0 = two-point try), s a surprise."""
+    p = [.74 if c['p'] is None else c['p'] for c in cs]
+    return {'c': ''.join(c['c'] for c in cs), 'm': ''.join('P' if x > .5 else 'R' for x in p), 'd': ''.join(str(c['d'] if c['d'] < 4 else 0) for c in cs),
+            's': ''.join('1' if (x if c['c'] == 'P' else 1 - x) < 1 / 3 else '0' for x, c in zip(p, cs))}
+
+
+# ---------- Perfect 10 ----------
+DRIVES = os.path.join(OUT, 'drives'); SEASONS = range(2001, 2026)      # pass odds start in 2001
+
+
+def ten(its):
+    """A drive of exactly 10 calls where the 10th is the offense's touchdown, cut off right there; None if it isn't one. A drive with a
+    kneel-down, spike or busted play is out."""
+    cs = [i for i in its if i['k'] == 'call' and i['d']]
+    if len(cs) != 10 or cs[-1].get('td') != 1 or not cs[-1]['by'] or cs[-1].get('fl') or len({c['o'] for c in cs}) > 1: return None
+    its = its[:its.index(cs[-1]) + 1]
+    return None if {i['k'] for i in its} & {'odd', 'kneel', 'spike', 'punt', 'fg'} else its
+
+
+def fair(its):
+    """Playable: 3 runs and 3 passes at least, so one button never gets there, and two surprises at most, so knowing football can."""
+    cs = [i for i in its if i['k'] == 'call']; runs = sum(c['c'] == 'R' for c in cs)
+    return 3 <= runs <= 7 and all(c['p'] is not None for c in cs) and letters(cs)['s'].count('1') <= 2 and sum(i['k'] == 'flag' for i in its) <= 2
+
+
+def scorers(its, x, rnd):
+    """Four names for "who scores?": the scorer and three teammates from that game, two runners and two receivers whatever the play was, so
+    the list doesn't give the call away. Returns the names and which one it was (A-D); None when the team didn't use enough players."""
+    last = its[-1]; team = x.away_team[0] if last['o'] == 0 else x.home_team[0]; mine = x[x.posteam == team]
+    run = mine[(mine.rush == 1) & (mine.qb_scramble != 1)].rusher_player_name.map(nn).value_counts(); rec = mine[mine['pass'] == 1].receiver_player_name.map(nn).value_counts()
+    kind = {n: 'R' if run.get(n, 0) > rec.get(n, 0) else 'P' for n in {*run.index, *rec.index}}; kind.setdefault(last['by'], last['c']); got = [last['by']]
+    for k, pool in (('R', run), ('P', rec)):
+        names = [n for n in pool.index if kind[n] == k and n != last['by']][:4]; want = 2 - (kind[last['by']] == k)
+        if len(names) < want: return None
+        while want: got.append(names.pop(rnd.choices(range(len(names)), [pool[n] for n in names])[0])); want -= 1      # busier players come up more
+    rnd.shuffle(got); return got, 'ABCD'[got.index(last['by'])]
+
+
+def season_drives(year, want, skip):
+    """How many 10-play touchdown drives a season had, and `want` of them to play, one a game, from games that stayed close."""
+    d = pd.read_csv(fetch(f'pbp/play_by_play_{year}.csv.gz', f'p{year}.csv.gz'), low_memory=False)
+    calls = d[((d['pass'] == 1) | (d.rush == 1)) & (d.play_type.isin(['pass', 'run']))].groupby(['game_id', 'fixed_drive']).size()
+    near = {g for g, _ in calls[calls.between(10, 12)].index}; games = {g: x for g, x in d.groupby('game_id') if g in near}      # the only games worth walking through
+    ids = sorted(games); random.Random(year).shuffle(ids); out = []; n = 0
+    for gid in ids:
+        x = games[gid].sort_values('order_sequence').reset_index(drop=True); A, H = x.away_team[0], x.home_team[0]; by = {}
+        for i in plays(x, A, H)[0]:
+            if i['k'] not in ('ko', 'qtr') and i['v'] >= 0: by.setdefault(i['v'], []).append(i)
+        tens = {v: t for v in sorted(by) if (t := ten(by[v]))}; n += len(tens)
+        ok = [v for v in tens if fair(tens[v])]
+        if len(out) == want or gid in skip or not ok or 'NE' in (A, H) or abs(x.away_score[0] - x.home_score[0]) > 10: continue      # the owner: anything but the Patriots
+        rnd = random.Random(gid); v = rnd.choice(ok); who = scorers(tens[v], x, rnd)
+        if not who: continue
+        ca, ch = colors(A, H)
+        out.append(({'id': f'{gid}_{v}', 'tm': [{'a': A, 'n': TEAMS[A][0], 'c': ca}, {'a': H, 'n': TEAMS[H][0], 'c': ch}], 'who': who[0], 'its': tens[v]}, who[1]))
+    return n, out
+
+
+def save(path, g):
+    s = json.dumps(g, separators=(',', ':'), default=lambda v: float(v)); assert 'NaN' not in s, path
+    open(path, 'w').write(re.sub(r'(\d)\.0(?=[,}\]])', r'\1', s))
+
+
+def add_drives(total):
+    lists = json.load(open(os.path.join(HERE, 'run-or-pass-games.json'))); os.makedirs(DRIVES, exist_ok=True); at = os.path.join(OUT, 'drives.json')
+    have = json.load(open(at)) if os.path.exists(at) else {}
+    sched = pd.read_csv(fetch('schedules/games.csv', 'games.csv'), low_memory=False).set_index('game_id')
+    skip = set(lists['weekly'] + lists['free']) | {i.rsplit('_', 1)[0] for i in have}; need = max(0, total - len(have)); each = -(-need // len(SEASONS))
+    with ProcessPoolExecutor() as ex: got = list(ex.map(season_drives, SEASONS, [each] * len(SEASONS), [skip] * len(SEASONS)))
+    for g, t in [d for _, ds in got for d in ds][:need]:
+        gid = g['id'].rsplit('_', 1)[0]; save(os.path.join(DRIVES, g['id'] + '.json'), g); g = json.load(open(os.path.join(DRIVES, g['id'] + '.json')))
+        name, sub = titles(gid, sched.loc[gid], *g['tm']); have[g['id']] = {'name': name, 'sub': sub, **letters([i for i in g['its'] if i['k'] == 'call']), 't': t}
+    json.dump(have, open(at, 'w'), separators=(',', ':')); c = ''.join(k['c'] for k in have.values()); m = ''.join(k['m'] for k in have.values())
+    print(f"{len(have)} drives of the {sum(n for n, _ in got)} 10-play touchdown drives since {SEASONS[0]}. {100 * c.count('P') // len(c)}% pass, last play {100 * sum(k['c'][-1] == 'P' for k in have.values()) // len(have)}% pass, "
+          f"going by the odds gets {100 * sum(a == b for a, b in zip(c, m)) // len(c)}% right and {sum(k['c'] == k['m'] for k in have.values())} perfect")
 
 
 def main(only):
@@ -145,24 +240,17 @@ def main(only):
     todo = [i for i in ids if not only or i in only]
     with ProcessPoolExecutor() as ex:
         for gid, g in ex.map(one, todo):
-            s = json.dumps(g, separators=(',', ':'), default=lambda v: float(v)); assert 'NaN' not in s, gid
-            open(os.path.join(OUT, gid + '.json'), 'w').write(re.sub(r'(\d)\.0(?=[,}\]])', r'\1', s))
+            save(os.path.join(OUT, gid + '.json'), g)
     index, key = [], {}
     for gid in ids:
-        g = json.load(open(os.path.join(OUT, gid + '.json'))); r = sched.loc[gid]; kind = r['game_type']; year = int(gid[:4])
+        g = json.load(open(os.path.join(OUT, gid + '.json'))); r = sched.loc[gid]; kind = r['game_type']
         cs = [i for i in g['its'] if i['k'] == 'call']; A, H = g['tm']
-        if kind == 'SB': name, sub = f'Super Bowl {year - 1965}', f"{A['n']} vs {H['n']}, {year} season"
-        else:
-            name = f"{A['n']} at {H['n']}"
-            conf = 'AFC' if A['a'] in 'BAL BUF CIN CLE DEN HOU IND JAX KC LAC LV MIA NE NYJ PIT TEN'.split() else 'NFC'
-            sub = (ROUND[kind].format(conf) if kind in ROUND else f"Week {int(r['week'])}") + f', {year} season'
+        name, sub = titles(gid, r, A, H)
         index.append({'id': gid, 'name': name, 'sub': sub, 'kind': 'sb' if kind == 'SB' else 'po' if kind in ROUND else 'reg', 'tm': [[t['n'], t['c']] for t in g['tm']],
                       'n': len(cs), 'nd': sum(c['v'] in g['dr'] for c in cs)})
-        # one letter per call: c the play, m what the computer says, d the down (0 = two-point try), v which picked drive, s a surprise
-        p = [.74 if c['p'] is None else c['p'] for c in cs]
+        # letters() + v which picked drive
         late = lambda c: c['q'] > 4 or c['q'] == 4 and int(c['t'].split(':')[0]) < 5
-        key[gid] = {'c': ''.join(c['c'] for c in cs), 'm': ''.join('P' if x > .5 else 'R' for x in p), 'd': ''.join(str(c['d'] if c['d'] < 4 else 0) for c in cs),
-                    'v': ''.join(str(g['dr'].index(c['v'])) if c['v'] in g['dr'] else '.' for c in cs), 's': ''.join('1' if (x if c['c'] == 'P' else 1 - x) < 1 / 3 else '0' for x, c in zip(p, cs)),
+        key[gid] = {**letters(cs), 'v': ''.join(str(g['dr'].index(c['v'])) if c['v'] in g['dr'] else '.' for c in cs),
                     'h': next((i for i, c in enumerate(cs) if c['q'] >= 3), len(cs)), 'l': next((i for i, c in enumerate(cs) if late(c)), len(cs)),
                     'w': ''.join({'Touchdown': 'T', 'Field goal': 'F'}.get(w, 'N') for w in g['dw']),
                     'g': ''.join('T' if (c['x'] - 10 if c['o'] else 110 - c['x']) < 45 else 'N' for c in (next(c for c in cs if c['v'] == v) for v in g['dr']))}
@@ -171,4 +259,6 @@ def main(only):
     json.dump({'weekly': lists['weekly'], 'games': index}, open(INDEX, 'w'), separators=(',', ':')); json.dump(key, open(os.path.join(OUT, 'key.json'), 'w'), separators=(',', ':'))
 
 
-if __name__ == '__main__': main(sys.argv[1:])
+if __name__ == '__main__':
+    if sys.argv[1:2] == ['drives']: add_drives(int(sys.argv[2]) if len(sys.argv) > 2 else 500)
+    else: main(sys.argv[1:])

@@ -162,6 +162,11 @@ one dark pill moves behind the labels; the labels just change color. The same go
 list of choices (the draft drawer's YEARS column: the charcoal pill slides up and down). If the switch is redrawn on a
 change, play the slide as an animation from the old side. Under reduce-motion it just moves.
 
+Size (owner, Dec 2026: no thin sliders, a little taller and chunkier): the dark pill is 38px tall (track 46px); 34px (track 40-42px) on
+a small switch that shares a line with a title or sits inside a box. One place sets it for the whole site: `src/styles/switches.css`; a
+new switch adds its class there. At least 10px between a word and the end of its pill, on phones too (shrink the type a step before
+squeezing it), and the letters centered top to bottom. Check: `scripts/switch-check.cjs` (LOW / TIGHT / OFF).
+
 ## Drop-down arrows (owner, Dec 2026)
 Anything that opens or folds (a row, a list, a menu) uses ONE arrow: the solid rounded triangle from the
 Standings rows (light gray #c4c4c4; points down when closed, up when open, turns smoothly). Never a thin

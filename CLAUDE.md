@@ -1170,6 +1170,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
   writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No computer opponent anywhere (owner, Dec 2026): the end page just gives your score and stats, next to the best member score when there is one. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
+  Perfect 10 (owner, Dec 2026; the middle tab, `#drive`; RUN_OR_PASS.perfect, on:false = gone): one random 10-play touchdown drive, try to get all 10 calls right (~2 minutes). The 10th play is always the touchdown: after his run or
+  pass he picks who scores it from four names, +1 bonus = the Scorers column, breaks ties, never makes a 9 a perfect 10. Names = two runners + two receivers from that game whatever the play was; the QB counts as a runner (owner), so he's on about
+  1 list in 4 and scored on about a third of those. No guessing how the drive ends. Each drive once per member, a half-done one comes back first, then a new random one. The 499 drives (`public/run-or-pass/drives/`, `drives.json` = names +
+  answers, `t` = the scorer) come from games never in the Game of the Week / Free Play lists, so nothing is given away; seasons 2001-2025 (no pass odds before); no Patriots; 3+ runs and 3+ passes, two surprises at most.
+  About 2,500 such drives exist. More: `python3 scripts/run-or-pass-games.py drives 800` (keeps the ones there; ~80 s; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p', drives = 'A'-'D' (migration 086).
+  Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
+  named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
   `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
@@ -1289,6 +1296,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..8.svg` = his mouths (1 closed,
   2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the quiet face, `REST`, from each question's mood) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
+  Scarpitti (owner's art, Dec 2026): his own mouths in `press-art/scarpitti/mouth-1..9.svg`. A folder with the member's key = his own set (else Schilling's shared one), already sized and
+  placed in the 103.95 x 64.04 mouth box, so no skin patch, FIT or LIFT. mouth-9 = the big teeth smile (`REST.big`): worn right after he answers a good question; the shut smile (7) while he listens. The owner draws
+  each avatar to one spec: scaled so the jersey's bottom lands at y 571 (his 318-wide files x 1.548), middle at x 249.47, gray box + clip taken out.
   Eyebrows while he answers (owner, Dec 2026: turn in when he sounds angry; `src/lib/press-mood.js`, sound only, free, no words): each phrase's loudness / pitch / speed
   next to his own usual over all his answers = fired up or flat; fired up turns in (angry) or up (excited) by whether his pitch climbs + the question's mood; flat on a bad question = worried; a leaned-on word
   punches. Angry is kept mild on purpose (owner: in case it misreads; `MAD` = how far the brows turn in, `SURE` = how fired up he must sound). Quiet faces have their own brows (`BROW` in press-mouths.js). Reading the words with Claude too = the next step if sound isn't enough.
@@ -1308,7 +1318,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`<commish>/press/q-<id>.mp3`), `press_invite()` saves it all and rings that member's bell once (kind 'press-up', bell only). The box then shows the text to send, editable, with Text it / Copy text / Copy link
   (`/podium/?up`), Send the changes (no second bell; only changed questions are recorded again) and Call it off (`press_invite_off`). The member sees only his questions; `press_submit()` posts it and closes the
   invite; anyone else = nothing waiting; logged out = Log in, then straight back (`/login/?next=`, this site's pages only). The commish's What he sees is a preview with no Submit; to answer
-  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling so far).
+  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling, Scarpitti).
   Claude's picks (owner, Dec 2026; migration 085 `press_plans`, one row a week): Tuesday morning Claude suggests three members, a one-line reason and 4-5 questions each (440-data `press_inbox.py`
   + `.claude/skills/press-questions/SKILL.md`, same key as the weekly update). It lands in the commish inbox (under Updates) with one bell notice that opens `/podium/?setup`, where the "Claude's picks" card sits on top of
   Setup: tap a man and who / topic / questions fill in, everything changeable (kept on the device per man, `S.mine`); picking someone who isn't one of the three offers "Ask Claude for X's"; "Ask Claude for something
@@ -1344,6 +1354,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
   Strokes: three weights, all #e4e4e4 - thin 1px row rules (inset, never edge to edge), medium 2px
   panel dividers, thick 3px control/box borders (DESIGN.md > Strokes). Switches slide, never jump. Fonts: Rotundo (display), Madefor (text).
 - Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
+- Switches: chunky, never thin (owner, Dec 2026). One height for the whole site in `src/styles/switches.css`; a new switch adds its class there. DESIGN.md > Switches; check with `scripts/switch-check.cjs`.
 - Pills: all the same width (longest label); dark gray + white text on hover;
   no outline. No pills on phones.
 - Menu panel drops over content (does not push it), full-width gray band with
