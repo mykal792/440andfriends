@@ -1257,10 +1257,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   stop (stop-by-stop list = the Claude Doc "Welcome tour: stop by stop"). Test: /tmp-style Playwright run clicking Next through /?tour.
   Home Full buttons (index.astro, widgets untouched): Full Bonus pill on the Bonus Board bar, "Full Dot Pot" under the Dot Pot box (was
   the "See the Dot Pot leaderboard" link), Full Standings with the triangle; phones read "FULL ▸".
-- `src/pages/press-lab.astro` (hidden, commish only until every member's face is ready (owner: the guys must not see it; anyone else gets "not open yet", tab title + link preview too), nothing saved or sent) — Press conference test page (owner, Dec 2026: once a week a guy
+- `src/pages/podium.astro` + `src/lib/podium.js` (/podium/, was /press-lab/, which forwards here; not in the menu; its scene = /press-stage/<key>/) — where a press conference is set up and recorded (owner, Dec 2026: once a week a guy
   answers questions by voice and his avatar says it at a press table). `src/components/PressStage.astro` = the scene (logo + skull backdrop, table,
   four mics, avatar), `src/lib/press-stage.js` moves it (mouth swap, blink, nod with the voice), `src/lib/lipsync.js` = sound to one of six
-  mouths every 1/100 s (no words, no service), `src/lib/press-lab.js` = the page (press-player.js plays a clip through the avatar, press-recorder.js = the mic, press-sound.js = decode / loudness / join). Art in `src/components/press-art/`: `<key>.svg` = the
+  mouths every 1/100 s (no words, no service), `src/lib/podium.js` = the page (press-player.js plays a clip through the avatar, press-recorder.js = the mic, press-sound.js = decode / loudness / join). Art in `src/components/press-art/`: `<key>.svg` = the
   owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..8.svg` = his mouths (1 closed,
   2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the quiet face, `REST`, from each question's mood) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
@@ -1277,9 +1277,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Agreed plan for the real one (owner, Dec 2026): Claude suggests who (top pick + two backups, a one-line reason each) and writes 4-5 questions from his matchup;
   the commish picks and APPROVES THE QUESTIONS before anything goes to him; no review after: Submit posts it straight to the site, commish can take it down.
   Who goes (owner gave a thumbs-up): nobody twice until everyone has gone once; due by Thursday kickoff, else "declined to speak to the media". Own menu page: yes, the Press Room.
+  "You're up" (owner, Dec 2026: the bell AND a text with a link; migration 082 `press_invites`, one open per member): Setup = Who's up (who, due day, next Thursday by default, topic), the
+  reporters, the questions (up to 8, add / remove), then Send it: the reporters' voices are recorded on the commish's device (press-voice is commish only) and saved in 'uploads'
+  (`<commish>/press/q-<id>.mp3`), `press_invite()` saves it all and rings that member's bell once (kind 'press-up', bell only). The box then shows the text to send, editable, with Text it / Copy text / Copy link
+  (`/podium/?up`), Send the changes (no second bell; only changed questions are recorded again) and Call it off (`press_invite_off`). The member sees only his questions; `press_submit()` posts it and closes the
+  invite; anyone else = nothing waiting; logged out = Log in, then straight back (`/login/?next=`, this site's pages only). The commish's What he sees is a preview with no Submit; to answer
+  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling so far).
+  When Claude writes the weekly questions, they should arrive in the commish inbox with this same box (not built).
 - The Press Room (owner, Dec 2026: yes to its own tile; `/press-room/`: `src/pages/press-room.astro` + `src/lib/press-room.js` + `src/styles/press.css`): posted press
-  conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; insert / take down / delete = commish only until every member's face is ready).
-  Submit in press-lab (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
+  conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 082).
+  Submit on /podium/ (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
   'uploads' bucket (`<key>/press/<id>.mp3`) and saves what the mouth + brows do in `clip`, so nothing is worked out again when it plays. Everyone else gets a bell notice kind 'press' (bell only).
   The avatar's scene comes from `/press-stage/<key>/` (a partial page per drawing in press-art/), so only the one playing loads. Tap a question = jump to it. Commish: Take it down (only he
   sees it) > Put it back / Delete it (recording too). Titles read "<Name> on <topic>"; the topic is set in Setup (`PRESS.topic`). The menu tile (pages.js `wait`) stays hidden and the page

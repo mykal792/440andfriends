@@ -56,7 +56,7 @@ export const TEAM_COLORS = {
 export const TEAM_COLORS_LIGHT = { scarpitti: '#8CC4D8' };
 export const SPARE_COLORS = ['#F4862C', '#7E57C2', '#FB287E', '#D9A400'];
 
-// The press conference (test page /press-lab/): four made-up reporters, one per mic on the table (mic = data-mic in
+// The press conference (/podium/): four made-up reporters, one per mic on the table (mic = data-mic in
 // PressStage.astro). Names and voices can be tried out on the page's Setup side; these are the starting ones.
 // voice = the kind picked for him until the commish picks one. maxS = seconds he gets per answer. sample = the test questions (the real ones will be written each week and approved
 // by the commish); by = the reporter's id;
@@ -78,16 +78,16 @@ export const PRESS = {
     none: { label: 'No intro', say: '' },
   },
   moods: { good: 'Smile', flat: 'Straight face', bad: 'Frown' },
-  // the questions waiting for him. set = their name: a new one throws out what the Setup side kept of the last set.
-  // topic = what it's about, as in "Schilling on the new website"
-  set: 'launch-2026',
-  topic: 'the new website',
+  // the usual five Setup starts from. set = their name: a new one throws out what the Setup side kept of the last set.
+  // topic = what it's about, as in "Greg on the season"
+  set: 'season',
+  topic: 'the season',
   sample: [
-    { by: 'dottie', intro: 'full', mood: 'good', text: 'The new website is finally here. Why did you decide to leave the old one behind and build this from scratch?' },
-    { by: 'norm', intro: 'short', mood: 'flat', text: 'Trophy shelves, a card table, draft grades going back years. If a guy only has five minutes, where should he go first?' },
-    { by: 'vince', intro: 'none', mood: 'bad', text: 'You built a whole page for the playoffs, and then you missed them. How much did the website cost you this season?' },
-    { by: 'rex', intro: 'name', mood: 'good', text: 'There’s poker and blackjack on this thing now. Who’s going to be the first guy to lose his whole bank?' },
-    { by: 'dottie', intro: 'again', mood: 'good', text: 'Last one. What’s coming next, and what do you want to say to the guys seeing it for the first time?' },
+    { by: 'dottie', intro: 'full', mood: 'good', text: 'Sum up your season in one sentence. Then tell us what you really think.' },
+    { by: 'norm', intro: 'short', mood: 'flat', text: 'Looking back at your draft, which pick are you proudest of, and which one keeps you up at night?' },
+    { by: 'vince', intro: 'none', mood: 'bad', text: 'Let’s talk about the losses. How much of that was bad luck, and how much was you?' },
+    { by: 'rex', intro: 'name', mood: 'good', text: 'You’ve got a hundred bucks to put on one guy to win it all next year, and it can’t be you. Who’s getting your money?' },
+    { by: 'dottie', intro: 'again', mood: 'good', text: 'Last one. Anything you want to say to the league while the mics are on?' },
   ],
   newDays: 10, // how long the latest one stays in the home page's What's new
 };

@@ -7,7 +7,7 @@ import { PAGES } from '../data/pages.js';
 const has = (img) => fs.existsSync(path.resolve('public/share', img + '.png'));
 
 // pages that aren't in the menu -> the menu page whose picture they use
-const COUSINS = { blackjack: 'poker', boxscores: 'champions', matchups: 'records', 'shelf-lab': 'trophy-room' };
+const COUSINS = { blackjack: 'poker', podium: 'press-room', boxscores: 'champions', matchups: 'records', 'shelf-lab': 'trophy-room' };
 
 // at: the address after the site's base ('/profiles/schilling/'); names: { key: 'SCHILLING' }
 export function sharePreview(at, title, names = {}) {

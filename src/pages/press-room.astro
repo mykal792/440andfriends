@@ -1,6 +1,6 @@
 ---
 // The Press Room: posted press conferences, the newest on top (anyone may watch, like the podcast). Until the first one is
-// posted the menu tile is hidden and this page says so. Script = src/lib/press-room.js; recording one = press-lab.astro.
+// posted the menu tile is hidden and this page says so. Script = src/lib/press-room.js; recording one = podium.astro.
 import Base from '../layouts/Base.astro';
 import { pressPosted } from '../lib/press-posted.js';
 import '../styles/press.css';
@@ -11,7 +11,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
     <div class="pr-gate" id="pmGate" hidden><p>This page isn’t open yet.</p></div>
     <div id="pmMain" hidden>
       <div class="pm-hero">
-        <h1 class="pr-d">Press room</h1>
+        <div class="pr-top"><h1 class="pr-d">Press room</h1><a class="pr-btn mint pr-d" id="pmUp" hidden></a></div>
         <div class="pr-stage" id="pmStage">
           <div id="pmScene"></div>
           <span class="pr-tag" id="pmTag" hidden><b class="pr-d"></b><span></span></span>

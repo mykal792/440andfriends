@@ -77,6 +77,8 @@ const fE = document.getElementById('lgEmail');
 const fC = document.getElementById('lgCode');
 const done = document.getElementById('lgDone');
 let email = '';
+// a page that sent him here to log in (?next=/podium/?up): straight back once he's in. This site's own pages only.
+const want = new URLSearchParams(location.search).get('next') || '', next = /^\/[a-z0-9][\w\-/?=&]*$/i.test(want) ? want : '';
 
 const show = (el) => [fE, fC, done].forEach((x) => (x.hidden = x !== el));
 const msg = (form, text, ok = false) => { const m = form.querySelector('.lg-msg'); m.textContent = text; m.classList.toggle('ok', ok); };
@@ -97,6 +99,7 @@ async function sendCode() {
 
 async function showDone() {
   const me = await currentMember({ fresh: true });
+  if (me && next) { location.replace(base + next); return; }
   if (!me) { show(fE); msg(fE, "You're signed in, but your email isn't linked to a member. Ask the commish."); return; }
   done.querySelector('.lg-av').src = `${base}/avatars/${me.key}.svg`;
   done.querySelector('.lg-hi').textContent = `Hey, ${me.display_name}`;

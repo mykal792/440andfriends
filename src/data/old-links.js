@@ -5,6 +5,7 @@
 import { DATA_URL } from './pages.js';
 
 const PAGES = {
+  'press-lab': 'podium/',   // ours, before it had a real name
   home: '',
   members: 'profiles/',
   'copy-of-schilling': 'profiles/schilling/',

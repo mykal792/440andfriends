@@ -1,4 +1,4 @@
-/* Press conferences: where one is recorded (press-lab) and the Press Room. Official palette only. */
+/* Press conferences: where one is set up and recorded (podium) and the Press Room. Official palette only. */
 .pr{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;font:16px/1.45 'Madefor 440','Madefor',system-ui,sans-serif;color:#333;max-width:960px;margin:0 auto;padding-bottom:96px}
 .pr [hidden]{display:none!important}
 .pr p{margin:0}
@@ -66,10 +66,16 @@
 .pr-hint{color:#6f6f6c;font-size:15px}
 .pr-rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:end;gap:12px;padding:12px 0}
 .pr-rep:first-child{padding-top:0}.pr-rep+.pr-rep{border-top:1px solid #e4e4e4}
-.pr-rep label,.pr-qrow label,.pr-topic{display:grid;gap:5px;font-size:13px;color:#6f6f6c}
-.pr-rep input,.pr-topic input{box-sizing:border-box;width:100%;height:46px;border:3px solid #e4e4e4;border-radius:999px;padding:0 16px;font:inherit;font-size:16px;color:#333;background:#fff}
+.pr-rep label,.pr-qrow label,.pr-up label{display:grid;gap:5px;font-size:13px;color:#6f6f6c}
+.pr-rep input,.pr-up input{box-sizing:border-box;width:100%;height:46px;border:3px solid #e4e4e4;border-radius:999px;padding:0 16px;font:inherit;font-size:16px;color:#333;background:#fff}
 .pr-rep .pr-btn{min-width:86px}
-.pr-topic{padding-bottom:16px;border-bottom:1px solid #e4e4e4;margin-bottom:4px}
+.pr-up{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pr-up .pr-wide{grid-column:1/-1}.pr-up label,.pr-up input{min-width:0}.pr-up input[type=date]{-webkit-appearance:none;appearance:none}
+.pr-x{justify-self:start}.pr-x,#prAdd,#prSend .pr-lnk{padding-left:0}
+#prSend p{font-size:15px}#prSend .pr-q{margin-top:12px;min-height:112px}
+.pr-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:14px 0 6px;max-width:520px}
+.pr-row .pr-btn{min-width:0;padding-left:8px;padding-right:calc(8px - .04em)}
+.pr-chg{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:14px 0 6px!important}
 .pr-qrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;padding:12px 0}
 .pr-qrow .pr-q{grid-column:1/-1}
 .pr-qrow+.pr-qrow{border-top:1px solid #e4e4e4}
@@ -81,7 +87,7 @@
 .pr-card{border:3px solid #e4e4e4;border-radius:22px;padding:18px 22px 20px;min-width:0}
 .pr-card h2{margin:0 0 14px;padding-bottom:12px;border-bottom:2px solid #e4e4e4;font-size:17px;line-height:1}
 .pr-q{display:block;box-sizing:border-box;width:100%;border:0;border-radius:14px;padding:12px 14px;background:#f4f4f3;color:#333;font:inherit;font-size:17px;line-height:1.4;resize:none;field-sizing:content;min-height:72px}
-.pr-rep input:focus-visible,.pr-topic input:focus-visible,.pr-q:focus-visible,.pr-pick select:focus-visible{outline:3px solid #8aebc1;outline-offset:0}
+.pr-rep input:focus-visible,.pr-up input:focus-visible,.pr-q:focus-visible,.pr-pick select:focus-visible{outline:3px solid #8aebc1;outline-offset:0}
 .pr-pick{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:15px;color:#6f6f6c}
 .pr-pick select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:46px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;font:inherit;font-size:16px;padding:0 34px 0 16px;text-overflow:ellipsis}
 .pr-pick::after{content:'';position:absolute;right:18px;top:50%;width:14px;height:10px;margin-top:-5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M2.5 2.5h9L7 7.5z' fill='%23333' stroke='%23333' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
@@ -89,10 +95,9 @@
 .pr .pr-note{margin-top:12px;font-size:15px;color:#6f6f6c}
 .pr-gate{border:3px solid #e4e4e4;border-radius:22px;padding:32px 20px;text-align:center;display:grid;gap:16px;justify-items:center}
 /* ---- the Press Room ---- */
-.pm h1{margin:0 0 20px;font-size:clamp(26px,4.4vw,40px);line-height:1;letter-spacing:.02em}
 .pm-hero{width:min(100%,max(480px,(100svh - 400px)*1.5));margin:0 auto}
 .pm .pr-stage{cursor:pointer}
-#pmScene{height:100%}
+#pmScene,#prScene{height:100%}
 .pm .pm-big{position:absolute;right:22px;bottom:22px;background:#8aebc1;color:#333;margin:0;transition:opacity .2s}
 .pm.on .pm-big{opacity:0;pointer-events:none}
 .pm-bar{display:flex;align-items:center;gap:14px;margin-top:14px}
@@ -126,12 +131,13 @@
   .pr-rec{left:10px;top:10px;height:30px;padding:0 calc(12px - .04em) 0 12px;font-size:13px}
   .pr-tag{left:8px;top:8px;padding:9px 11px;border-radius:12px;width:min-content}.pr-tag b{font-size:12px;line-height:1.15}.pr-tag span{display:none}
   .pr-list{padding:2px 14px;border-radius:20px}.pr-list li{gap:10px}
-  .pm h1{margin-bottom:14px}.pm-old{margin-top:36px}
+  .pm-old{margin-top:36px}
   .pm .pr-stage{height:auto;aspect-ratio:1/.9}.pm .pm-big{right:14px;bottom:14px;width:60px;height:60px}
   .pr-two{gap:16px}
   .pr-card{border-radius:20px;padding:16px}
   .pr-rep{grid-template-columns:minmax(0,1fr) auto}.pr-rep label{grid-column:1/-1}
   .pr-qrow{grid-template-columns:1fr 1fr;gap:10px}
+  .pr-row .pr-btn{font-size:13px;letter-spacing:.02em}
   .pr-qrow label:first-of-type{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){.pr-rec i,.pr-tag,.pr-mk.on,.pr-mic.call .pr-ring{animation:none}.pr-seg i{transition:none}}

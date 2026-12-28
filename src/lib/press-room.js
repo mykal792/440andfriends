@@ -84,7 +84,10 @@ function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.l
     sb.from('press_conferences').select('id, member_key, topic, dur, down, posted_at').order('posted_at', { ascending: false }).limit(200),
     sb.from('members').select('key, display_name'),
   ]);
-  boss = !!me?.is_commish; ALL = rows.data || []; (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
+  boss = !!me?.is_commish;
+  // the way to the podium: his own questions waiting, else the commish's set-up
+  const up = me && (await sb.from('press_invites').select('id').eq('member_key', me.key).eq('status', 'open').limit(1)).data?.length;
+  $('pmUp').hidden = !up && !boss; $('pmUp').textContent = up ? 'You’re up' : 'Set one up'; $('pmUp').href = `${BASE}/podium/${up ? '?up' : ''}`; ALL = rows.data || []; (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   const top = ALL.find((p) => !p.down);
   if (top) { document.title = 'Press Room | 440 & Friends'; try { localStorage.setItem('press-seen', top.id); } catch {} }
   draw();
