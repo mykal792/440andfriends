@@ -4,7 +4,7 @@
 //   Setup        = the commish's: who's up, each reporter's name + voice, per question who asks, how he opens and our guy's face,
 //                  then Send it (sendInvite(): the reporters' voices are recorded once and saved with the questions, so the
 //                  member never needs ElevenLabs), the text to send him and the link (/podium/?up).
-// Submit posts it for the league (send(): one MP3 in the 'uploads' bucket + press_submit(), migrations 075 + 082), and the
+// Submit posts it for the league (send(): one MP3 in the 'uploads' bucket + press_submit(), migrations 075 + 083), and the
 // Press Room (press-room.js) plays it. The questions' words go to ElevenLabs through the Edge Function press-voice (commish only).
 // Voices already bought and answers already given are kept on this device (Cache Storage), so a reload picks up where he left off.
 // The commish opens /podium/?up to answer his own.

@@ -1277,7 +1277,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Agreed plan for the real one (owner, Dec 2026): Claude suggests who (top pick + two backups, a one-line reason each) and writes 4-5 questions from his matchup;
   the commish picks and APPROVES THE QUESTIONS before anything goes to him; no review after: Submit posts it straight to the site, commish can take it down.
   Who goes (owner gave a thumbs-up): nobody twice until everyone has gone once; due by Thursday kickoff, else "declined to speak to the media". Own menu page: yes, the Press Room.
-  "You're up" (owner, Dec 2026: the bell AND a text with a link; migration 082 `press_invites`, one open per member): Setup = Who's up (who, due day, next Thursday by default, topic), the
+  "You're up" (owner, Dec 2026: the bell AND a text with a link; migration 083 `press_invites`, one open per member): Setup = Who's up (who, due day, next Thursday by default, topic), the
   reporters, the questions (up to 8, add / remove), then Send it: the reporters' voices are recorded on the commish's device (press-voice is commish only) and saved in 'uploads'
   (`<commish>/press/q-<id>.mp3`), `press_invite()` saves it all and rings that member's bell once (kind 'press-up', bell only). The box then shows the text to send, editable, with Text it / Copy text / Copy link
   (`/podium/?up`), Send the changes (no second bell; only changed questions are recorded again) and Call it off (`press_invite_off`). The member sees only his questions; `press_submit()` posts it and closes the
@@ -1285,7 +1285,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling so far).
   When Claude writes the weekly questions, they should arrive in the commish inbox with this same box (not built).
 - The Press Room (owner, Dec 2026: yes to its own tile; `/press-room/`: `src/pages/press-room.astro` + `src/lib/press-room.js` + `src/styles/press.css`): posted press
-  conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 082).
+  conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 083).
   Submit on /podium/ (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
   'uploads' bucket (`<key>/press/<id>.mp3`) and saves what the mouth + brows do in `clip`, so nothing is worked out again when it plays. Everyone else gets a bell notice kind 'press' (bell only).
   The avatar's scene comes from `/press-stage/<key>/` (a partial page per drawing in press-art/), so only the one playing loads. Tap a question = jump to it. Commish: Take it down (only he

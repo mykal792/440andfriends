@@ -1,8 +1,8 @@
--- 082: "You're up" for a press conference. The commish sets up the questions on /podium/ and sends them to one member:
+-- 083: "You're up" for a press conference. The commish sets up the questions on /podium/ and sends them to one member:
 -- one open invite per member at a time, his questions (words, who asks, the reporter's recorded voice, his face) in
 -- `questions`. He gets one bell notice (kind 'press-up', bell only) that opens /podium/?up; the commish texts him the same link.
 -- Only that member (or the commish) can read it, and only that member can submit it (press_submit), which posts it to the Press
--- Room and closes the invite. Run after 081. Running it again is harmless.
+-- Room and closes the invite. Run after 082. Running it again is harmless.
 
 create table if not exists public.press_invites (
   id            uuid primary key default gen_random_uuid(),

@@ -502,7 +502,7 @@ const text = (n) => {
   if (n.kind === 'rps') return rpsText(n, who);
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
-  if (n.kind === 'press-up') return `<span class="s4-rpst">PRESS</span>You’re up at the podium: ${esc(n.body)}`;   // "5 questions waiting for you, due Thursday, Dec 31" (migration 082)
+  if (n.kind === 'press-up') return `<span class="s4-rpst">PRESS</span>You’re up at the podium: ${esc(n.body)}`;   // "5 questions waiting for you, due Thursday, Dec 31" (migration 083)
   if (n.kind === 'press') return `<span class="s4-rpst">PRESS</span>${who} on ${esc(n.body)}`;   // "SCHILLING on the new website" (migration 075)
   if (n.kind === 'inbox') return `<span class="s4-rpst">INBOX</span>${esc(n.body)}`;   // "Message from Dana: ..." / "Your Week 15 Update is ready to read." (migration 066)
   if (n.kind === 'shelf') return `<span class="s4-rpst">SHELF</span>${esc(n.body)}`;   // "Your shelf request is in: ..." (migration 069)
