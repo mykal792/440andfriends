@@ -1192,6 +1192,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   About 2,500 such drives exist. More: `python3 scripts/run-or-pass-games.py drives 800` (keeps the ones there; ~80 s; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p', drives = 'A'-'D' (migration 086).
   Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
   named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
+  Theme music (owner, Dec 2026: "90s Nintendo style"; RUN_OR_PASS.music, on:false = gone): our own tunes written as notes in `src/lib/run-or-pass-music.js` (kickoff | drill | chalk) and worked out in the browser, no
+  sound files. Plays only while a game is being played, loops, steps back for touchdowns, stops for a team song / the radio / the podcast. Music and sound effects = two buttons on the crowd (top right of the field, `.rp-snd`),
+  each remembered per device (`rop-mus`, `rop-snd`). Clips to listen to: `node scripts/run-or-pass-music.mjs <folder>`.
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
   (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Type 2+ letters and tap the school

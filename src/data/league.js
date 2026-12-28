@@ -225,6 +225,7 @@ export const RUN_OR_PASS = {
   rollMax: 10,                      // most points a roll can add in one game
   freeMin: 3,                       // Free Play games before you're ranked
   perfect: { on: true, name: 'Perfect 10' },      // one random 10-play touchdown drive, every call right (owner, Dec 2026)
+  music: { on: true, tune: 'kickoff', vol: 0.16 },   // the theme while a game is played: kickoff | drill | chalk (src/lib/run-or-pass-music.js)
 };
 
 // Alma Mater (/alma-mater/; owner, Dec 2026): ten NFL players, say what college each one went to.

@@ -4,6 +4,7 @@
 // ?demo = made-up scores, nothing saved. Not logged in = Free Play only, kept on the device.
 import { sb, currentMember } from './supabase.js';
 import { effectSound } from './audio-mix.js';
+import { music } from './run-or-pass-music.js';
 import { pFace, pName } from './profile-link.js';
 import { DATA_URL } from '../data/pages.js';
 import { RUN_OR_PASS as SET } from '../data/league.js';
@@ -96,8 +97,11 @@ const pct = (q) => (q[0] ? Math.round((100 * q[1]) / q[0]) + '%' : '–');
 const name = (k) => { const n = (NAMES[k] || k).toLowerCase(); return n[0].toUpperCase() + n.slice(1); };
 
 /* ---------- sounds: made in the browser, quiet, no files ---------- */
-let ac = null, snd = store.get('snd', true);
-const wakeSound = () => { if (!snd || view !== 'play') return; try { effectSound(); ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {} };
+let ac = null, snd = store.get('snd', true), mus = store.get('mus', true);
+const wakeSound = () => { if (!(snd || mus) || view !== 'play') return; try { effectSound(); ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {} tune(); };
+// the theme music: only while a game is being played, never over a team song, the radio or the podcast, or with the page put away
+const song = music(SET.music.tune, () => ac, SET.music.vol);
+const tune = () => { if (SET.music.on && mus && ac && view === 'play' && !document.hidden && !window.S4Song?.state?.()?.playing) song.on(); else song.off(); };
 const tone = (f, at = 0, d = 0.16, v = 0.07, type = 'sine', to) => {
   if (!snd || !ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
   a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + 0.012); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
@@ -108,9 +112,11 @@ const hush = (d, v, f) => {
 };
 const FX = {
   pick: () => tone(190, 0, 0.09, 0.12, 'triangle', 110), run: () => hush(0.7, 0.05, 500), pass: () => hush(0.8, 0.06, 1500), kick: () => tone(130, 0, 0.14, 0.16, 'triangle', 62), no: () => tone(233, 0, 0.26, 0.08, 'triangle', 175),
-  yes: () => { tone(587, 0, 0.14, 0.06); tone(880, 0.09, 0.24, 0.06); }, wow: () => { tone(587, 0, 0.14, 0.06); tone(880, 0.09, 0.14, 0.06); tone(1175, 0.18, 0.3, 0.06); }, td: () => { hush(2, 0.13, 900); [523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.4, 0.045)); },
+  yes: () => { tone(587, 0, 0.14, 0.06); tone(880, 0.09, 0.24, 0.06); }, wow: () => { tone(587, 0, 0.14, 0.06); tone(880, 0.09, 0.14, 0.06); tone(1175, 0.18, 0.3, 0.06); }, td: () => { song.duck(1.6); hush(2, 0.13, 900); [523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.4, 0.045)); },
 };
 const soundIcon = () => { const b = $('#rpSnd'); b.innerHTML = `<svg viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5v5h3.2L10 15.5v-13L5.2 6.5z" fill="currentColor"/>${snd ? '<path d="M13.2 6.2q2 2.8 0 5.6M16 3.8q3.6 5.2 0 10.4"/>' : '<path d="M13.5 6.5l5 5M18.5 6.5l-5 5"/>'}</svg>`; b.setAttribute('aria-pressed', snd); b.setAttribute('aria-label', snd ? 'Sound on' : 'Sound off'); };
+
+const musicIcon = () => { const b = $('#rpMus'); if (!b) return; b.innerHTML = `<svg viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14V3.6l9-1.8v10.4"/><ellipse cx="4.7" cy="14.2" rx="2.4" ry="2" fill="currentColor"/><ellipse cx="13.7" cy="12.4" rx="2.4" ry="2" fill="currentColor"/>${mus ? '' : '<path d="M2.5 1.5l15 15" stroke="var(--line)" stroke-width="5"/><path d="M2.5 1.5l15 15"/>'}</svg>`; b.setAttribute('aria-pressed', mus); b.setAttribute('aria-label', mus ? 'Music on' : 'Music off'); };
 
 /* ---------- the game on screen ---------- */
 const wait = (ms) => new Promise((ok) => { const id = F.run; setTimeout(() => id === F.run && ok(), ms); });
@@ -118,7 +124,7 @@ const board = (p, s) => {
   ['a', 'h'].forEach((k, i) => { const e = $('.rp-tm.' + k), t = g.tm[i]; e.querySelector('b').textContent = innerWidth < 600 ? t.a : t.n; e.querySelector('span').textContent = s[i]; e.style.boxShadow = `inset 0 -5px ${t.c}`; e.classList.toggle('has', p.o === i && p.k === 'call'); });
   text('.rp-ck b', p.t || ''); text('.rp-ck small', p.q > 4 ? 'Overtime' : p.q ? ord[p.q] + ' quarter' : '');
 };
-const pop = (a, b = '', cls = '') => { const e = $('#rpPop'); if (!a) { e.classList.remove('up'); return; } e.innerHTML = `<b>${esc(a)}</b>${b ? `<p>${esc(b)}</p>` : ''}`; e.className = 'rp-pop up ' + cls; };
+const pop = (a, b = '', cls = '') => { const e = $('#rpPop'); if (!a) { e.classList.remove('up'); return; } e.innerHTML = `<b>${esc(a)}</b>${b ? `<p>${esc(b)}</p>` : ''}`; e.className = 'rp-pop up ' + cls; e.classList.toggle('low', e.offsetWidth > e.parentNode.clientWidth - 200); };
 const sit = (big, small, team) => { text('#rpSit>b', big); text('#rpSit p span', small); const i = $('#rpSit i'); i.hidden = team == null; if (team != null) i.style.background = g.tm[team].c; };
 const corner = (h = '', hot = false) => { const e = $('#rpSit>span'); e.innerHTML = h; e.classList.toggle('hot', hot); };
 const count = () => { if (S.part === 'p') return dcount(); const a = score(S.r.calls, S.K, S.key, S.part, S.r.drives), d = S.r.drives.at(-1); corner(`<em>${a.roll ? `${a.streak} in a row, +1` : `Call ${Math.min(Math.max(S.at, 1), S.K.length)} of ${S.K.length}`}</em>${S.part === 'd' && d ? `<small>Drive: ${{ T: 'TD', F: 'FG', N: 'no points' }[d]}</small>` : ''}`, a.roll); };
@@ -292,7 +298,7 @@ function boards() {
 const slide = (el, i) => { el.style.setProperty('--i', i); [...el.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
 const pinned = () => { let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0); const p = document.querySelector('.s4-pills-stick'); if (p?.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(p).top) || 0) + p.offsetHeight); return b; };
 const toGame = () => scrollTo({ top: Math.max(0, $('#rpTv').getBoundingClientRect().top + scrollY - pinned() - 10), behavior: CALM ? 'auto' : 'smooth' });
-function show(v) { view = v; root.dataset.view = v; wake = null; pop(''); if (v !== 'load' && v !== 'free') F.size(); }
+function show(v) { view = v; root.dataset.view = v; if (ac) tune(); wake = null; pop(''); if (v !== 'load' && v !== 'free') F.size(); }
 async function open(id) { const [d] = await Promise.all([g?.id === id ? g : getJson(GAMES[id].drive ? `drives/${id}` : id)]); g = d; F.teams(g.tm); }
 async function home(t = tab) {
   if (t === 'drive' && !DRIVES.length) t = 'week';
@@ -335,9 +341,11 @@ root.addEventListener('click', (e) => {
   else if ('hof' in d) { allHof = true; boards(); }
   else if (d.week) { boardWeek += +d.week; boards(); } else if ('next' in d) home('drive').then(() => { if (view === 'drive' && !$('#rpGo').disabled) play(); }); else if (b.id === 'rpBack' || 'back' in d) { home(); if ('back' in d) scrollTo({ top: 0 }); }
   else if (b.id === 'rpSnd') { snd = !snd; store.set('snd', snd); soundIcon(); wakeSound(); if (snd) FX.yes(); }
+  else if (b.id === 'rpMus') { mus = !mus; store.set('mus', mus); musicIcon(); wakeSound(); tune(); }
   else if (d.d) S?.pickDrive?.(d.d); else if (d.w) S?.pickWho?.(d.w); else if (b.id === 'rpNext') wake?.(); else if (b.id === 'rpR' || b.id === 'rpP') S?.pick?.(b.id.slice(2));
 });
 addEventListener('pointerdown', wakeSound, true);
+document.addEventListener('visibilitychange', () => { if (ac) tune(); });
 addEventListener('keydown', (e) => {
   if (view !== 'play' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
   if (e.key === 'ArrowLeft' || e.key === 'r') S?.pick?.('R'); else if (e.key === 'ArrowRight' || e.key === 'p') S?.pick?.('P'); else if ((e.key === 'Enter' || e.key === ' ') && wake) { e.preventDefault(); wake(); }
@@ -345,7 +353,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden || view === 'play') return; loadRows().then(() => { if (view === 'free') games(); if (view !== 'play' && view !== 'end') boards(); }); });
 
 async function start() {
-  if (!SET.on) return; soundIcon(); NAMES = window.S4_PROFILE_NAMES || {};
+  if (!SET.on) return; soundIcon(); musicIcon(); window.S4Song?.on?.(() => { if (ac) tune(); }); NAMES = window.S4_PROFILE_NAMES || {};
   // room = what's left for the field on a wide screen once the scoreboard, the situation and the buttons have their share
   F = makeField($('canvas'), $('#rpField'), () => innerHeight - pinned() - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tk-row')) || 0) * document.documentElement.classList.contains('s4-tk') - (view === 'play' || view === 'end' ? 64 + 95 + 146 + 24 : 64 + 80 + 252 + (view === 'pre' ? 56 : 0)));
   ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null);
