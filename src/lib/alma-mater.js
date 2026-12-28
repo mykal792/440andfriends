@@ -139,23 +139,42 @@ const move = (d) => { if (!L.length) return; at = (at + d + L.length) % L.length
 const enter = () => { const s = at >= 0 ? L[at] : L.length === 1 ? L[0] : exact($('#amIn').value); if (s) answer('T:' + s.name); else if (L.length) say('Tap the one you mean.'); };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let ear = null;
-const mic = (on) => { $('#amMic').classList.toggle('on', on); $('#amMic').setAttribute('aria-label', on ? 'Stop listening' : 'Say it'); $('#amIn').placeholder = on ? 'Listening...' : 'Type his college'; };
-function hush() { if (!ear) return; const e = ear; ear = null; e.onresult = e.onerror = e.onend = null; try { e.abort(); } catch {} micOff(); mic(false); }
+// iPhones (owner, Dec 2026: nothing came through): Safari may never mark what it heard as finished and never stop by itself. So the words show as
+// they come in, we call it done after PAUSE of quiet, a second tap on the microphone means "I'm done" (never "forget it"), and it gives up after WAIT.
+const PAUSE = 1300, WAIT = 9000, LAST = 1800;
+let ear = null;   // { e, words, why, t }
+const mic = (on) => { $('#amMic').classList.toggle('on', on); $('#amMic').setAttribute('aria-label', on ? 'Done talking' : 'Say it'); $('#amIn').placeholder = on ? 'Listening...' : 'Type his college'; };
+function hush() {
+  if (!ear) return; const { e, t } = ear; ear = null; clearTimeout(t);
+  e.onresult = e.onerror = e.onend = null; try { e.abort(); } catch {} micOff(); mic(false);
+}
+function heardIt() {   // done listening, with or without words
+  if (!ear) return; const { words, why } = ear; hush();
+  if (words.length) {
+    const found = heard(words); $('#amIn').value = words[0]; list(found); if (innerWidth <= 600) toTop($('#amCard'));
+    say(found.length ? `Heard "${words[0]}". Tap the college.` : `Heard "${words[0]}". Try again or type it.`); return;
+  }
+  say(why === 'not-allowed' ? "The microphone is blocked for this site. Your keyboard's own microphone works too."
+    : /service|language/.test(why) ? "This phone won't turn speech into words here. Tap the box and use your keyboard's own microphone."
+    : why === 'network' ? 'No connection for the microphone. Type it instead.'
+    : why === 'audio-capture' ? 'The microphone is busy. Try again or type it.'
+    : "Didn't hear anything. Try again, or tap the box and use your keyboard's own microphone.");
+}
 function listen() {
-  if (ear) { hush(); return; }
-  $('#amIn').blur(); $('#amIn').value = ''; list([]); say(''); micOn();
-  const e = (ear = new SR()); e.lang = 'en-US'; e.interimResults = false; e.maxAlternatives = 5;
-  let got = false, why = '';
+  if (ear) { clearTimeout(ear.t); if (ear.words.length) { heardIt(); return; } say('One second...'); ear.t = setTimeout(heardIt, LAST); try { ear.e.stop(); } catch {} return; }
+  $('#amIn').blur(); $('#amIn').value = ''; list([]); say('Say the college, then tap the microphone again.'); micOn();
+  const e = new SR(), me = (ear = { e, words: [], why: '', t: 0 }); e.lang = 'en-US'; e.interimResults = true; e.maxAlternatives = 5;
+  const later = (ms) => { clearTimeout(me.t); me.t = setTimeout(heardIt, ms); };
+  e.onstart = () => { if (ear === me) later(WAIT); };   // after he taps Allow, not before
   e.onresult = (ev) => {
-    got = true; const says = [...ev.results[0]].map((x) => x.transcript), found = heard(says);
-    $('#amIn').value = says[0]; list(found); if (innerWidth <= 600) toTop($('#amCard')); say(found.length ? `Heard "${says[0]}". Tap the college.` : `Heard "${says[0]}". Try again or type it.`);
+    if (ear !== me) return;
+    const all = [...ev.results], best = all.map((r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (!best) return;
+    me.words = [best, ...(all.length === 1 ? [...all[0]].slice(1).map((x) => x.transcript.trim()).filter(Boolean) : [])];
+    $('#amIn').value = best; list(heard(me.words));
+    if (all.every((r) => r.isFinal)) heardIt(); else later(PAUSE);
   };
-  e.onerror = (ev) => { why = ev.error; };
-  e.onend = () => {
-    if (ear !== e) return; ear = null; micOff(); mic(false); if (got) return;
-    if (/not-allowed|service|language/.test(why)) { $('#amMic').hidden = true; say("The microphone is off for this site. Your keyboard's own microphone works too."); } else say(why === 'network' ? 'No connection for the microphone. Type it instead.' : "Didn't hear anything. Tap the microphone and try again.");
-  };
+  e.onerror = (ev) => { me.why = ev.error; if (ear === me) later(300); };
+  e.onend = () => { if (ear === me) heardIt(); };
   try { e.start(); mic(true); } catch { hush(); say('The microphone would not start. Type it instead.'); }
 }
 
