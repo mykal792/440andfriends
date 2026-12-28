@@ -1,5 +1,5 @@
 /* RPO, the run or pass game (/rpo/). Everything under .rp. Run = orange, pass = blue (their buttons, bars and trails only);
-   mint / loss red = right / wrong. data-view: load, week, drive (Perfect Drive), free, pre (a Free Play game picked), play, end. */
+   mint / loss red = right / wrong. data-view: load, week, drive (Perfect 10), free, pre (a Free Play game picked), play, end. */
 .rp{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;
   --ink:#333;--line:#e4e4e4;--mint:#8aebc1;--loss:#ff697b;--gray:#6f6f6c;--gold:#f6c835;--run:#f4862c;--pass:#0c9bd7;--slide:cubic-bezier(.3,1.2,.5,1);--gap:20px;
   max-width:1040px;margin:0 auto;padding:24px 0 100px;font:16px/1.45 var(--M);color:var(--ink)}
@@ -105,7 +105,9 @@
 .rp-t .me td{background:#e9fbf3}.rp-t .me td:first-child{box-shadow:-10px 0 #e9fbf3;border-radius:0}.rp-t .me td:last-child{box-shadow:10px 0 #e9fbf3}
 .rp-t .wait td{color:var(--gray)}.rp-t .wait td:last-child{font-weight:400;font-size:14px;white-space:nowrap}
 .rp-boards .rp-note{padding:12px 0 14px;border-top:1px solid var(--line);margin-top:10px}
-/* Perfect Drive's end: the plays in a row */
+/* Perfect 10: who scores (four names), and the end */
+.rp-pick{grid-template-columns:1fr 1fr}.rp .rp-pick button{text-transform:none;font:700 20px/1.15 var(--M);letter-spacing:0;border-radius:18px}
+.rp-two.three{grid-template-columns:repeat(3,1fr)}
 .rp .rp-dp{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 7px}.rp-dp+p{color:var(--gray);font-size:14px;margin-top:10px!important}.rp-go+.rp-two{margin-top:20px}
 /* the end */
 .rp-end{margin-top:16px;padding:20px 24px}
@@ -136,5 +138,7 @@
   .rp-games{grid-template-columns:minmax(0,1fr);gap:10px}.rp .rp-games button{height:68px;padding:0 14px}.rp-games strong{font-size:16px}
   .rp-boards>div{padding:14px 16px 8px}.rp-end{padding:16px}.rp-mix>div{grid-template-columns:72px 62px 1fr 68px;font-size:13px}
   .rp-t :is(td,th){padding-left:7px}.rp-t.free .rp-who img{width:28px;height:28px}.rp-t.free .rp-who{gap:7px}.rp-t.free .rp-who b{font-size:13px}.rp-t.free td{font-size:14px}.rp-t.free th{font-size:12px}}
+@media (max-width:600px){.rp .rp-pick button{font-size:17px}.rp-two.three{gap:8px}.rp-two.three div{padding:10px 6px;flex-direction:column;gap:9px;text-align:center}.rp-two.three span{font-size:12.5px;line-height:1.2}
+  .rp-t.ten :is(td,th){padding-left:4px}.rp-t.ten th{font-size:11.5px}.rp-t.ten .rp-who img{width:26px;height:26px}.rp-t.ten .rp-who b{font-size:12.5px}}
 @media (max-width:375px){.rp-res strong{font-size:13.5px;line-height:1.18}.rp-res h2{font-size:18px}.rp-res{gap:8px}}
 @media (prefers-reduced-motion:reduce){.rp *{transition:none!important}}
