@@ -66,12 +66,12 @@ const name = (k) => { const n = (NAMES[k] || k).toLowerCase(); return n[0].toUpp
 const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 const team = (t) => TEAMS[t]?.[0] ?? t;
-// his drawing from the NFL player library when there's one in this team's uniform, else the back of his jersey: team color, his last name arched over his number (owner, Dec 2026)
+// his drawing from the NFL player library when there's one in this team's uniform, else the back of his jersey: team color, his last name over his number (owner, Dec 2026)
 const plain = (n) => n.toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z]/g, '');
 const jersey = (p) => {
   const [, c, trim] = TEAMS[p.t] ?? ['', '#333', '#6f6f6c'];
   return `<svg viewBox="0 0 124 116" aria-hidden="true"><path d="M44 7 19 15 3 45l20 11 5-8v65h68V48l5 8 20-11L105 15 80 7c-9 6-27 6-36 0z" fill="${c}" stroke="#333" stroke-width="3" stroke-linejoin="round"/><path d="M7.500 37.500 28 48.500M116.500 37.500 96 48.500" stroke="${trim}" stroke-width="5"/><path d="M44 7c9 6 27 6 36 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-  <path id="amArc" d="M23 44.500Q62 22 101 44.500" fill="none"/><text class="nm" text-anchor="middle"><textPath href="#amArc" startOffset="50%">${esc(p.n.split(' ').slice(1).join(' ').toUpperCase())}</textPath></text><text x="62" y="85" text-anchor="middle">${p.no ?? ''}</text></svg>`;
+  <text class="nm" transform="translate(62 36)" text-anchor="middle">${esc(p.n.split(' ').slice(1).join(' ').toUpperCase())}</text><text x="62" y="81" text-anchor="middle">${p.no ?? ''}</text></svg>`;
 };
 const picture = (p) => { const f = ART[plain(p.n)]?.[p.t]; return f ? `<span class="am-pic art"><img src="${DATA_URL}nfl-players/${esc(f)}" alt=""></span>` : `<span class="am-pic">${jersey(p)}</span>`; };
 const years = (p) => (p.y[1] >= 2026 ? (p.y[0] === 2026 ? 'Rookie in 2026' : `Since ${p.y[0]}`) : p.y[0] === p.y[1] ? p.y[0] : `${p.y[0]} to ${p.y[1]}`);
@@ -106,9 +106,10 @@ function ask() {
   fit(); $('#amRes').hidden = true; $('#amIn').value = ''; list([]); say('');
   if (store.get(opened(), '') === R.id + at) four(); else { $('#amFour').hidden = true; $('#amAsk').hidden = false; if (!TOUCH) $('#amIn').focus({ preventScroll: true }); }
 }
-// the name on the back of the jersey: as big as the arch has room for (NAME_W wide, in the drawing's units)
-const NAME_W = 68, NAME_MAX = 12.5;
-const fitBack = () => { const t = $('#amCard .nm'); if (!t) return; t.style.fontSize = '10px'; const w = t.getComputedTextLength(); if (w) t.style.fontSize = Math.min(NAME_MAX, (NAME_W * 10) / w).toFixed(2) + 'px'; };
+// the name on the back of the jersey, straight from shoulder to shoulder (owner, Dec 2026: arched, the long ones came out tiny): every name the same
+// height; one wider than NAME_W (the drawing's units) gets narrower letters, down to NAME_SQ, and only then smaller
+const NAME_W = 86, NAME_PX = 13.5, NAME_SQ = 0.7;
+const fitBack = () => { const t = $('#amCard .nm'); if (!t) return; t.style.fontSize = NAME_PX + 'px'; const w = t.getComputedTextLength(); if (!w) return; const r = Math.min(1, NAME_W / w), z = Math.min(1, r / NAME_SQ); t.style.fontSize = (NAME_PX * z).toFixed(2) + 'px'; t.setAttribute('transform', `translate(62 36) scale(${(r / z).toFixed(3)} 1)`); };
 // a long last name gets smaller until it fits on its line
 const fit = () => { fitBack(); const h = $('#amCard h2'); if (!h) return; h.style.fontSize = ''; let s = parseFloat(getComputedStyle(h).fontSize); while (s > 17 && h.scrollWidth > h.clientWidth) h.style.fontSize = --s + 'px'; };
 function four() {
