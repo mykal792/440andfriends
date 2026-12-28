@@ -4,6 +4,10 @@ const MID = 26.65, K = 0.62, FONT = "'Rotundo 440','Rotundo',sans-serif";
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2), lin = (t) => t;
 
+// the owner's own football (Football_small.svg, the Power Lines bar's), 204.91 x 125.54
+const BALL = new Path2D('M204.91,62.75c0-.09,0-.17,0-.26C204.91,39.92,158.07-.01,100.63,0,43.18.01,0,45.15,0,62.53c0,.09,0,.17,0,.26h0c0,.09,0,.17,0,.26,0,22.57,46.84,62.5,104.28,62.49,57.44-.01,100.63-45.15,100.63-62.53,0-.09,0-.17,0-.26h0Z');
+const LACES = new Path2D('M47.19 62.38H157.73M66.1 49.49V76.05M90.34 49.49V76.05M114.57 49.49V76.05M138.81 49.49V76.05');
+
 export function makeField(cv, box, room) {
   const c = cv.getContext('2d');
   const F = { mid: MID, tm: null, run: 0, cam: { x: 60, w: 128 }, ball: { x: 60, y: MID, z: 0, r: 0 }, los: null, fd: null, off: 0, trail: [], live: null, flash: null, pin: false };
@@ -53,9 +57,8 @@ export function makeField(cv, box, room) {
   const football = () => {
     const b = F.ball, p = P(b.x, b.y, b.z + 0.8), q = P(b.x, b.y), r = Math.max(8, Math.min(13, p[2] * 1.25));
     c.fillStyle = '#0005'; c.beginPath(); c.ellipse(q[0], q[1] + 2, r * 0.95, r * 0.35, 0, 0, 7); c.fill();
-    c.save(); c.translate(p[0], p[1]); c.rotate(b.r); c.fillStyle = '#8a4a24'; c.strokeStyle = '#fff'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(-r * 1.25, 0); c.quadraticCurveTo(0, -r * 1.35, r * 1.25, 0); c.quadraticCurveTo(0, r * 1.35, -r * 1.25, 0); c.fill(); c.stroke();
-    c.lineWidth = 1.6; c.beginPath(); c.moveTo(-r * 0.45, 0); c.lineTo(r * 0.45, 0); for (const k of [-0.3, 0, 0.3]) { c.moveTo(k * r, -r * 0.2); c.lineTo(k * r, r * 0.2); } c.stroke(); c.restore();
+    c.save(); c.translate(p[0], p[1]); c.rotate(b.r); const k = (r * 2.5) / 204.91; c.scale(k, k); c.translate(-102.46, -62.77); c.lineJoin = c.lineCap = 'round';
+    c.strokeStyle = '#fff'; c.lineWidth = 3.4 / k; c.stroke(BALL); c.fillStyle = '#754c29'; c.fill(BALL); c.lineWidth = 1.4 / k; c.stroke(LACES); c.restore();
     if (!F.pin || F.los == null) return;
     // whose ball, and which way they're going
     const t = F.tm[F.off], d = F.off ? -1 : 1, y = p[1] - r - 13; c.font = `14px ${FONT}`; const bw = c.measureText(t.a).width + 34, x = Math.min(W - bw / 2 - 6, Math.max(bw / 2 + 6, p[0]));

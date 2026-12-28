@@ -1157,7 +1157,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Score = % right on passes and % right on runs, averaged (always pass = 50), + how each drive ends (TD 3, FG 5, none 2) + 1 per right call on a roll (max 10). All of it is worked
   out from the saved calls by `src/lib/run-or-pass-score.js` + the answer key, so a scoring change re-scores old games with no migration. Run = orange, pass = blue; mint / loss red = right / wrong only.
   Saved after every call: device (localStorage `rop-plays:<key>`) + `rop_plays` through `rop_save()` (migration 082: calls can only be added, a finished game is locked, a week's game
-  finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas).
+  finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
   writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. New season's standings = a line in `seasons`.
   `?demo` = made-up scores, nothing saved.
