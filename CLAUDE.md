@@ -1285,7 +1285,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Two sides (owner, Dec 2026: "as simple as possible"). What he sees = no options at all: Start > a reporter asks (his mic hops, name tag) > mic, up to
   PRESS.maxS (45 s) > plays back as his avatar > Redo or Next > watch it all back (Redo any one) > Submit. Setup = the commish's: each reporter's name + voice,
   per question who asks, how they open and his face (localStorage `pr-setup`). Reporters open differently on purpose (owner: natural, not every one says who he is):
-  PRESS.intros, spoken only, not in the words on screen. His quiet face follows each question's `mood` (good / flat / bad), so whoever writes the questions sets it. Four made-up reporters, one per mic, + the sample questions = PRESS in league.js. Bought voices and his
+  PRESS.intros, spoken only, not in the words on screen. His quiet face follows each question's `mood` (good / flat / bad), so whoever writes the questions sets it. Four made-up reporters, one per mic, + the sample questions = PRESS in league.js. The reporters' voices + names are saved on the site
+  (league_settings 'press-voices', `saveWho`; owner, Dec 2026), so every device and every new press conference starts from them. Bought voices and his
   answers are kept on the device (Cache Storage 'press-lab'), so a question is paid for once and a reload picks up where he left off. Submit posts it (see The Press Room).
   Voices: a question's words + voice go to the Edge Function `supabase/functions/press-voice` (owner pasted it, Verify JWT ON, secret ELEVENLABS_API_KEY; commish
   only; model eleven_v4; lists the voices saved in his ElevenLabs account, no voice settings sent so his own apply) and come back as an MP3. No voice = he reads the question instead.

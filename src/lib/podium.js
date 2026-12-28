@@ -83,7 +83,27 @@ function speak(voice, text) {
 }
 let list = [];
 const ready = { voices: Promise.resolve() };
+// the reporters' voices + names are kept on the site (league_settings 'press-voices', { id: { voice, name, label } }), so every
+// device and every new press conference starts from them. SAVED = what's there; null = couldn't be read.
+let SAVED = null;
+async function loadWho() {
+  const { data, error } = await sb.from('league_settings').select('value').eq('key', 'press-voices').maybeSingle();
+  SAVED = error ? null : data?.value || {}; if (SAVED) Object.assign(S.who, SAVED);
+}
+async function saveWho(ids) {
+  const now = Object.fromEntries(ids.map((id) => { const { voice, name } = reporter(id); return [id, { voice, name, label: list.find((v) => v.id === voice)?.name || '' }]; }));
+  const { data, error } = await sb.from('league_settings').select('value').eq('key', 'press-voices').maybeSingle(); // the newest, in case another device changed one
+  const val = { ...data?.value, ...now }, bad = error || (await sb.rpc('set_league_setting', { k: 'press-voices', val })).error;
+  if (!bad) { SAVED = val; Object.assign(S.who, now); keep(); }
+  drawKept(bad ? 'That didn’t save. Try again.' : 'Saved. Every new press conference starts with these.');
+}
+function drawKept(words = '') {
+  const loose = SAVED && list.length && PRESS.reporters.some((r) => !SAVED[r.id]?.voice);
+  $('prKept').hidden = !words && !loose;
+  $('prKept').innerHTML = `${words ? `<span role="status">${words}</span> ` : ''}${loose ? `${words ? '' : 'These voices are only on this device so far.'}<button class="pr-btn mint pr-d" data-keep>Keep them for good</button>` : ''}`;
+}
 async function getVoices() {
+  await loadWho();
   list = (await ask({ action: 'voices' })).voices || [];
   if (!list.length) throw new Error('No voices in your ElevenLabs account yet.');
   // a reporter with no voice (or one he deleted) gets the first voice nobody else has
@@ -258,7 +278,9 @@ const err = (t) => { $('prVNote').textContent = t; $('prVNote').hidden = !t; };
 $('prReps').onchange = (e) => {
   const id = e.target.closest('.pr-rep')?.dataset.id, f = e.target.dataset.f; if (!f) return;
   const v = e.target.value.trim(); S.who[id] = { ...S.who[id], [f]: v || PRESS.reporters.find((p) => p.id === id)[f] }; keep(); asked = []; if (f === 'name') drawSetup(); else drawSend();
+  if (list.length) saveWho([id]);
 };
+$('prKept').onclick = (e) => { if (e.target.dataset?.keep === undefined) return; e.target.disabled = true; saveWho(PRESS.reporters.map((r) => r.id)); };
 $('prReps').onclick = async (e) => {
   const b = e.target.closest('[data-hear]'); if (!b) return;
   const id = b.closest('.pr-rep').dataset.id, r = reporter(id), n = S.qs.findIndex((q) => q.by === id);
@@ -359,5 +381,5 @@ function gate(words, label, to) { $('prGate').hidden = false; $('prGateT').textC
   $('prMain').hidden = false; $('prSeg').hidden = mine; restore();
   if (mine) return;
   slide(); drawSetup();
-  ready.voices = getVoices(); ready.voices.then(drawSetup, (e) => err(e.message));
+  ready.voices = getVoices(); ready.voices.then(() => { drawSetup(); drawKept(); }, (e) => err(e.message));
 })();
