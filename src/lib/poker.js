@@ -15,6 +15,7 @@ import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
+import { DOOR, leaveSheet, footGuard } from './leave-table.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -162,8 +163,10 @@ async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { 
 // and a pill takes you back
 window.S4Keep = {
   on: () => !DEMO && (!!V?.on || (!!mySeat() && VIEWNOW === 'room')),
-  label: () => V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
+  label: () => mySeat()?.leaving ? 'Leaving after this hand' : V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
   back: 'Back to the table',
+  // the pill can also give up the seat from another page (null = no seat to give up)
+  leave: () => (!DEMO && mySeat() && !mySeat().leaving ? leaveNow : null),
 };
 const player = (seat) => hand()?.players?.find((p) => p.seat === seat) || null;
 const myPlayer = () => { const h = hand(); return h?.players?.find((p) => p.key === ME) || null; };
@@ -317,6 +320,26 @@ function unclash(N, rot) {
 }
 
 // ---------------------------------------------------------------- my controls
+const GUARD = footGuard(root, '.lt-foot');
+// "Leave the table?": from the bar, or from the Lobby button while you're sitting (then "Keep my seat" goes to the lobby too)
+function askLeave(toLobby) {
+  const m = mySeat(), p = myPlayer(); if (!m) return;
+  const inHand = !!(live() && p && !p.folded), where = PRACTICE || S.table.fun ? '' : ' to your bank';
+  const line = inHand
+    ? (p.all_in ? 'You\'re all in, so your seat is yours until this hand ends. Then you\'re out.' : `You're still in this hand, so your cards will be folded.${where ? ' What you have left goes back to your bank.' : ''}`)
+    : where && m.stack > 0 ? `Leave, and your ${usd(m.stack)} goes back${where}.` : toLobby ? 'You\'re still in your seat, and the table waits on you.' : 'You can sit back down any time.';
+  leaveSheet({ title: toLobby ? 'Done playing?' : undefined, line, no: toLobby ? 'Keep my seat' : 'Keep playing', onYes: leaveNow, onNo: toLobby ? () => go('lobby', true) : null });
+}
+async function leaveNow() {
+  const m = mySeat(); if (!m) return;
+  const back = !PRACTICE && !S.table.fun ? m.stack : 0;
+  await rpc('poker_leave', {});
+  if (DEMO || PRACTICE) return;
+  const still = mySeat();
+  if (still && !still.leaving) return;                                    // it didn't go through (rpc said why)
+  toast(still ? 'You\'ll leave when this hand ends.' : `You left the table.${back ? ` ${usd(back)} is back in your bank.` : ''}`);
+  if (!still && VIEWNOW !== 'lobby' && !document.documentElement.classList.contains('s4-shell')) go('lobby', true);   // (not from under another page)
+}
 function drawBar() {
   if (view() !== 'room') { bar.innerHTML = ''; return; }
   const h = live(), m = mySeat(), p = myPlayer();
@@ -367,7 +390,7 @@ function drawBar() {
     main = `<div class="pk-your pk-d"><span class="pk-dot"></span>Your turn <span class="pk-left" id="pkLeft"></span></div>${main}`;
   } else {
     let line = '';
-    if (m.leaving) line = 'You\'ll stand up when this hand ends.';
+    if (m.leaving) line = 'You\'ll leave the table when this hand ends.';
     else if (m.away) line = 'You\'re sitting out.';
     else if (m.stack < S.table.bb && (!p || p.folded || !h)) line = 'You\'re out of chips.';
     else if (h && h.to_act != null) { const w = S.seats.find((s) => s.seat === h.to_act); line = w ? `Waiting on ${esc(nm(w.key))}` : ''; }
@@ -376,14 +399,14 @@ function drawBar() {
     const btns = [];
     if (!PRACTICE && !h && S.seats.length < 2) btns.push('<button class="pk-b mint pk-d" data-x="inv">Invite</button>');
     if (m.stack < S.table.bb && (!p || p.folded || !h)) btns.push(canBuy(S.table.buy_in) ? '<button class="pk-b mint pk-d" data-x="rebuy">Rebuy</button>' : '<button class="pk-b mint pk-d" data-x="bank">Add money</button>');
-    if (m.away) btns.push('<button class="pk-b pk-d" data-x="back">I\'m back</button>');
-    else if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="away">Sit out</button>');
-    if (!m.leaving) btns.push('<button class="pk-b ghost pk-d" data-x="leave">Stand up</button>');
     // a no-clock table waits forever on a guy who walked away: the commish can run his clock out (poker_skip, migration 057)
     const stuck = IS_COMMISH && !PRACTICE && !DEMO && noClock() && h && h.to_act != null && h.to_act !== m.seat;
-    main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div><div class="pk-acts sm">${btns.join('')}</div>`;
+    main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div>${btns.length ? `<div class="pk-acts sm">${btns.join('')}</div>` : ''}`;
   }
-  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}${voiceOk() ? ' hasv' : ''}">${hole}<div class="pk-move">${main}</div>${vCtl()}</div>`;
+  // the way out, in the same spot the whole time you sit, your turn or not (owner: the guys missed "Stand up" and closed the page)
+  const foot = m.leaving ? '' : `<div class="lt-foot">${m.away ? '<button class="mint" data-x="back">I\'m back</button>' : '<button data-x="away">Sit out</button>'}<button data-x="leave">${DOOR}Leave table</button></div>`;
+  bar.innerHTML = `<div class="pk-ctl ${hole ? '' : 'nohole'}${voiceOk() ? ' hasv' : ''}"><div class="pk-crow">${hole}<div class="pk-move">${main}</div>${vCtl()}</div>${foot}</div>`;
+  GUARD.look();
 }
 
 // ---------------------------------------------------------------- clock ring + timers
@@ -1237,6 +1260,7 @@ root.addEventListener('click', (e) => {
   if (x === 'raise') { const i = $('#pkAmt'); let v = RAISE; if (i) v = Math.max(Math.round(+i.min * 100), Math.min(Math.round(+i.max * 100), v)); RAISE = null; rpc('poker_act', { act: 'raise', amt: v }); return; }
   if (x === 'draw') { const idx = [...DISCARD].map((i) => i + 1); DISCARD = new Set(); rpc('poker_draw', { idx }); return; }
   if (['fold', 'check', 'call'].includes(x)) { rpc('poker_act', { act: x, amt: null }); return; }
+  if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
@@ -1258,7 +1282,7 @@ root.addEventListener('click', (e) => {
   if (x === 'botAdd') rpc('bot_add', {});
   if (x === 'botDrop') rpc('bot_drop', {});
   if (x === 'restart') rpc('practice_reset', {});
-  if (x === 'leave') rpc('poker_leave', {});
+  if (x === 'leave') askLeave();
 });
 root.addEventListener('change', (e) => {
   if (e.target.id === 'pkAmt') {   // a typed bet: snap into the allowed range in place (no redraw, so a tap on Raise still lands)
@@ -1341,7 +1365,8 @@ function seatView() {
   const top = stage.getBoundingClientRect().top + scrollY - pinnedTop() - 44 + 6;   // 44 = the stage's top margin (the top seat rides over it)
   scrollTo({ top: Math.max(0, top) });
 }
-function go(where) {
+function go(where, sure) {
+  if (where === 'lobby' && !sure && !PRACTICE && !DEMO && VIEWNOW === 'room' && mySeat() && !mySeat().leaving) { askLeave(true); return; }
   if (where === 'practice') { location.href = `${BASE}/poker/?practice`; return; }
   if (where === 'lobby') {
     if (PRACTICE || DEMO) { location.href = `${BASE}/poker/`; return; }

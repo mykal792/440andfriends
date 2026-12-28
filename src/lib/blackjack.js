@@ -9,6 +9,7 @@ import * as snd from './poker-sound.js';
 import { chipOf, chipFace, chipStack, chipCount } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
+import { DOOR, leaveSheet, footGuard } from './leave-table.js';
 
 const root = document.getElementById('bj');
 const BASE = root.dataset.base, TID = +root.dataset.table || 1, START = +root.dataset.start || 1000;
@@ -42,7 +43,7 @@ const chipFor = (k) => chipOf(CHIPS, chipKey(k));
 
 // ---------------------------------------------------------------- tournaments (migration 062)
 // TV = the tournament as drawn: held back while the dealer turns his cards, so a knock-out doesn't give the hand away.
-let TV = null, TOUR_HOLD = 0, SETUP = null, LEAVE_ARM = 0;
+let TV = null, TOUR_HOLD = 0, SETUP = null;
 const usd = (c) => '$' + (c % 100 ? (c / 100).toFixed(2) : fmt(c / 100));
 const tLive = () => (S?.tourney?.state === 'running' ? S.tourney : null);
 const tvP = (k) => TV?.players?.find((p) => p.key === k) || null;
@@ -312,7 +313,7 @@ function drawBar() {
   const tx = S.tourney, tl = tLive(), tme = tl?.players.find((p) => p.key === ME);
   if (!ME && !LOCAL) html = `<p class="bj-msg">Members only. <a href="${BASE}/login/">Log in</a> to play.</p>`;
   else if (!me && tl) html = `<p class="bj-msg">A tournament is on. Watch from here; the table opens again when it ends.</p>`;
-  else if (me && tx?.state === 'open' && !playing()) html = `<p class="bj-msg">Sign-up is open. Join below, or stand up to watch.</p>`;
+  else if (me && tx?.state === 'open' && !playing()) html = `<p class="bj-msg">Sign-up is open. Join below, or leave the table to watch.</p>`;
   else if (me && tl && (!tme || tme.out_at != null) && !(playing() && r.hands.some((h) => h.key === ME))) html = `<p class="bj-msg">You're out of this one. Stick around for the finish.</p>`;
   else if (!me) html = `<p class="bj-msg">${S.seats.length >= S.table.seats ? 'The table is full.' : 'Tap an open seat to sit down.'}</p><span class="bj-mine">Your chips <b>${fmt(chips)}</b></span>`;
   else if (myTurn()) {
@@ -345,22 +346,33 @@ function drawBar() {
         <button class="bj-b bj-d" data-x="same" ${last ? '' : 'disabled'}>${last ? `Same ${fmt(last)}` : 'Same bet'}</button>
         <button class="bj-b mint bj-d" data-x="bet" ${PEND >= S.table.min_bet ? '' : 'disabled'}>Deal${PEND ? ` ${fmt(PEND)}` : ''}</button></div>`;
   }
-  const inT = tl && tme && tme.out_at == null, arm = LEAVE_ARM > Date.now();
-  // Start a match only between hands (owner, Dec 2026: the match set-up kept opening on its own: a quick second tap on Hit or
-  // Stand landed on this link, because the bar gets shorter once your turn is over and the link slides up under the finger)
-  const foot = me ? `<div class="bj-foot">${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button class="bj-lk" data-t="setup">Start a match</button>' : ''}
-    <button class="bj-lk" data-x="leave">${inT ? (arm ? 'Tap again: you\'ll be out' : 'Leave the tournament') : 'Stand up'}</button></div>` : '';
+  // the way out, in the same spot the whole time you sit (owner: the guys missed "Stand up" and closed the page)
+  // Start a match only between hands (owner: the match set-up kept opening on its own: a quick second tap on Hit or Stand landed
+  // on it, because the bar gets shorter once your turn is over and it slides up under the finger; GUARD drops those taps too)
+  const foot = me ? `<div class="lt-foot">${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button></div>` : '';
   html = `<div class="bj-ctl">${html}${foot}</div>`;
-  if (bar.dataset.h !== html) {
-    const y = () => bar.querySelector('.bj-foot')?.offsetTop ?? null, was = y();
-    bar.innerHTML = html; bar.dataset.h = html;
-    if (y() !== was) FOOT_AT = Date.now();
-  }
+  if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
+  GUARD.look();
   if (me && RUN !== runShown) { if (runShown != null) bar.querySelector('.bj-run')?.classList.add('pop'); runShown = RUN; }
 }
-// the links under the bar (Start a match, Stand up) take no taps right after they moved: that tap was meant for a button
-let FOOT_AT = 0;
-const FOOT_MS = 1200;
+const GUARD = footGuard(root, '.lt-foot');
+// "Leave the table?": from the bar, or from the Lobby button while you're sitting (then "Keep my seat" goes to the lobby too)
+function askLeave(toLobby) {
+  const me = mySeat(), r = round(); if (!me) return;
+  const inT = tLive()?.players.some((p) => p.key === ME && p.out_at == null), signed = S.tourney?.state === 'open' && S.tourney.players.some((p) => p.key === ME);
+  const line = inT ? 'You\'ll be out of the match, and you can\'t get back in.'
+    : signed ? 'This takes you out of the match sign-up too.'
+    : playing() && r.hands.some((h) => h.key === ME) ? 'Your hand stands as it is, and it still counts.'
+    : me.bet > 0 ? `Your ${fmt(me.bet)} bet comes back to you.`
+    : toLobby ? 'You\'re still in your seat, and the table waits on you.' : 'Your chips are saved for next time.';
+  leaveSheet({ title: toLobby ? 'Done playing?' : undefined, line, no: toLobby ? 'Keep my seat' : 'Keep playing', onYes: leaveNow, onNo: toLobby ? () => go('lobby') : null });
+}
+async function leaveNow() {
+  PEND = 0;
+  try { await call('bj_leave'); await load(); } catch (er) { toast(errMsg(er)); return; }
+  toast('You left the table.');
+  if (VIEWNOW !== 'lobby' && !document.documentElement.classList.contains('s4-shell')) go('lobby');   // (not from under another page)
+}
 const cv = (c) => (c[0] === 'A' ? 1 : 'TJQK'.includes(c[0]) ? 10 : +c[0]);
 function pickHtml() {
   const cur = myChip();
@@ -503,7 +515,6 @@ setInterval(() => { if (S && (myTurn() || ((mySeat()?.bet || tLive()) && S.table
 // ---------------------------------------------------------------- taps
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.closest('.bj-foot') && Date.now() - FOOT_AT < FOOT_MS) return;
   if (t.id === 'bjSound') { snd.setOn(!snd.on); paintSound(); return; }
   if (t.id === 'bjInfo') { const h = $('#bjHow'); h.hidden = !h.hidden; t.setAttribute('aria-expanded', String(!h.hidden)); return; }
   if (t.dataset.sit != null) {
@@ -511,8 +522,9 @@ root.addEventListener('click', (e) => {
     call('bj_sit', { s: +t.dataset.sit }).then(load).catch((er) => toast(errMsg(er)));
     return;
   }
+  if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger
   if (t.dataset.v && !t.dataset.o) { voiceTap(t.dataset.v, t); return; }
-  if (t.dataset.go) { if (t.dataset.go === 'lobby') { PICK = false; go('lobby'); } else door(t.dataset.go, t); return; }
+  if (t.dataset.go) { if (t.dataset.go === 'lobby') { PICK = false; if (VIEWNOW === 'room' && mySeat()) askLeave(true); else go('lobby'); } else door(t.dataset.go, t); return; }
   if (t.dataset.felt) {
     const k = t.dataset.felt; OPENROW = null;
     if (VIEWNOW === 'setup') { SETUP.felt = k; draw(); return; }
@@ -540,8 +552,7 @@ root.addEventListener('click', (e) => {
   if (x === 'bet') { const amt = PEND; call('bj_bet', { amt }).then(() => { PEND = 0; snd.play.chips(3); return load(); }).catch((er) => toast(errMsg(er))); return; }
   if (x === 'unbet') { call('bj_bet', { amt: 0 }).then(load).catch((er) => toast(errMsg(er))); return; }
   if (x === 'reload') { call('bj_reload').then(load).catch((er) => toast(errMsg(er))); return; }
-  if (x === 'leave' && tLive()?.players.some((p) => p.key === ME && p.out_at == null) && LEAVE_ARM < Date.now()) { LEAVE_ARM = Date.now() + 4000; draw(); setTimeout(draw, 4100); return; }
-  if (x === 'leave') { PEND = 0; LEAVE_ARM = 0; call('bj_leave').then(load).catch((er) => toast(errMsg(er))); return; }
+  if (x === 'leave') { askLeave(); return; }
   if (x === 'pick') { PICK = !PICK; STK = false; draw(); return; }
   if (x === 'stakes') { STK = !STK; PICK = false; OPENROW = null; draw(); return; }
   if (x === 'go') { setupGo(t); return; }
@@ -591,6 +602,7 @@ window.S4Keep = {
   on: () => !LOCAL && (!!V.on || !!mySeat()),
   label: () => (V.on ? 'Voice on · Blackjack' : 'At the blackjack table'),
   back: 'Back to the table',
+  leave: () => (!LOCAL && mySeat() ? leaveNow : null),       // the pill can also give up the seat from another page
 };
 function paintSound() { const b = $('#bjSound'); b.setAttribute('aria-pressed', String(snd.on)); b.setAttribute('aria-label', snd.on ? 'Sound on' : 'Sound off'); b.classList.toggle('off', !snd.on); }
 // "still here" for the idle sweep (migration 065: off the page 2 min = Away, 10 min = stood up)

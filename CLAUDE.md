@@ -1155,9 +1155,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   from every old hand); phones: a line under each name. Pill + board wait for the dealer's reveal (`revealDelay`). `?demo=cold` = a losing run.
   Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
   Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
-  under the finger as the bar got shorter. Now that link shows only between hands, and the links under the bar take no taps for 1.2 s after they move
-  (`FOOT_AT`). Sitting down no longer opens the chip picker (no pick = a color from the key).
+  under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
+  (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+- Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):
+  the bar's foot (`.lt-foot`) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
+  blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
+  bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
+  (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
 - Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where

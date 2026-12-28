@@ -180,7 +180,7 @@
 @media (hover:hover){.bj .bj-chip:not(:disabled):hover{transform:translateY(-4px)}}
 .bj .bj-cpick{width:34px;height:34px;border:0;background:none;padding:0;cursor:pointer;border-radius:50%;flex:none;box-shadow:0 0 0 2px #4a4a4a}
 @media (hover:hover){.bj .bj-cpick:hover{box-shadow:0 0 0 2px var(--mint)}}
-.bj-foot{display:flex;justify-content:center;border-top:1px solid #3a3a3a;padding-top:10px;margin:0 6px}
+.bj .lt-foot{margin-top:2px}
 .bj .bj-lk{border:0;background:none;padding:2px 0;font-size:13px;font-weight:700;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (hover:hover){.bj .bj-lk:hover{color:#fff}}
 .bj-pick{max-width:620px;margin:10px auto 0;background:#262626;border-radius:22px;padding:16px 20px;text-align:center}
@@ -294,7 +294,6 @@
 .bj-tx svg{width:16px;height:16px}
 @media (hover:hover){.bj .bj-tx:hover{background:var(--mint);color:#333}}
 .bj-seat.tout .bj-face,.bj-seat.tout .bj-plate,.bj-seat.aw .bj-face,.bj-seat.aw .bj-plate{opacity:.45}
-.bj-foot{gap:22px}
 /* set-up: the poker set-up's look (game list with a radio + tap-to-open setting rows), dark */
 .bj-ts{display:flex;flex-direction:column;gap:14px}
 .bj-ts>b{font-size:17px;text-align:center}
