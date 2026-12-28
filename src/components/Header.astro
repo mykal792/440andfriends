@@ -122,6 +122,9 @@ const UI = {
         </div>
       ))}
       <div class="s4-mfoot">
+        {/* hidden tiles: a row while editing (tap = back); the tiles themselves wait in the shed */}
+        <div class="s4-hid" id="s4Hid" role="group" aria-label="Hidden tiles" hidden><span class="s4-hidl">Hidden</span><div class="s4-hidrow" id="s4HidRow"></div></div>
+        <div id="s4Shed" hidden></div>
         {/* move your own tiles around (members; menu-edit.js) */}
         <div class="s4-ebtns"><button class="s4-ebtn s4-label" type="button" id="s4Edit">Edit</button><button class="s4-ebtn s4-label" type="button" id="s4EditReset" hidden>Reset</button></div>
         <div class="s4-dots" id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
@@ -418,7 +421,7 @@ html.s4-mdk .s4-ebtn{background:#333;color:#e4e4e4}
 html.s4-mdk .s4-edone{background:var(--mint);color:var(--ink)}
 @media (hover:hover){.s4-ebtn:not(:disabled):hover{background:var(--ink);color:#fff}html.s4-mdk .s4-ebtn:not(:disabled):hover{background:var(--mint);color:var(--ink)}}
 .s4-edit .s4-mode{display:none}
-.s4-ehint{position:absolute;left:0;right:0;top:9px;z-index:2;margin:0;padding:0 16px;text-align:center;font:500 14px/18px 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#6f6f6c;pointer-events:none}
+.s4-ehint{position:absolute;left:0;right:0;top:5px;z-index:2;margin:0;padding:0 16px;text-align:center;font:500 14px/18px 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#6f6f6c;pointer-events:none}
 .s4-ehint[hidden]{display:none}
 html.s4-mdk .s4-ehint{color:#c9c9c9}
 .s4-esay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -438,24 +441,58 @@ html.s4-mdk .s4-ehint{color:#c9c9c9}
 .s4-edit .s4-tile.s4-into .s4-box{animation:none;transform:scale(1.12);box-shadow:0 0 0 5px var(--mint),6px 6px 16px #00000026!important}
 .s4-drop:not(.s4-edit) .s4-ftile.s4-none,.s4-grid.s4-off{display:none!important}
 .s4-dots.s4-off{visibility:hidden}
-/* inside a folder: a minus takes the tile out, and so does dragging it up to the Menu button */
+/* the minus: hides a tile; inside a folder it takes it out, and so does dragging it up to the Menu button */
 .s4-minus{position:absolute;left:-10px;top:-10px;z-index:2;width:34px;height:34px;border:0;padding:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--panel);cursor:pointer;display:none}
 .s4-minus::before{content:"";position:absolute;inset:-6px;border-radius:50%}
 .s4-minus::after{content:"";position:absolute;left:10px;top:15.5px;width:14px;height:3px;border-radius:2px;background:var(--mint)}
-.s4-edit .s4-fold .s4-minus{display:block}
+.s4-edit .s4-minus{display:block}
 html.s4-mdk .s4-minus{background:var(--mint);box-shadow:0 0 0 3px #58595b}
 html.s4-mdk .s4-minus::after{background:var(--ink)}
+/* the Hidden row, only while editing: iPad sideways + desktop between Reset and Done, else a line of its own above them */
+.s4-hid{display:flex;align-items:center;gap:12px;min-width:0;color:var(--ink);transition:opacity .22s ease}
+.s4-hid[hidden]{display:none}
+.s4-infold .s4-hid{opacity:0;visibility:hidden}
+.s4-hidl{flex:none;font:500 14px/18px 'Madefor 440',ui-sans-serif,system-ui,sans-serif;color:#6f6f6c}
+.s4-hidrow{display:flex;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px;overscroll-behavior-x:contain}
+.s4-hidrow::-webkit-scrollbar{display:none}
+/* more to swipe to: that side fades */
+.s4-hidrow{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.s4-hl{--fl:28px}.s4-hr{--fr:28px}
+.s4-hchip{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 9px 0 5px;border:0;border-radius:12px;background:#fff;color:inherit;font-size:12px;cursor:pointer;transition:background-color .2s}
+.s4-hchip .s4-label{white-space:nowrap}
+.s4-hart{position:relative;flex:none;width:30px;height:30px}
+.s4-hart svg{position:absolute;left:18%;top:18%;width:64%;height:64%}
+.s4-hart svg.s4-full{left:0;top:0;width:100%;height:100%}
+.s4-hart svg.s4-dk,html.s4-mdk .s4-hart svg.s4-lt{opacity:0}
+html.s4-mdk .s4-hart svg.s4-dk{opacity:1}
+.s4-hchip i{position:relative;flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.s4-hchip i::before,.s4-hchip i::after{content:"";position:absolute;left:5px;top:8.75px;width:10px;height:2.5px;border-radius:2px;background:var(--mint)}
+.s4-hchip i::after{transform:rotate(90deg)}
+.s4-hchip:focus-visible{outline:3px solid var(--mint)}
+@media (hover:hover){.s4-hchip:hover{background:var(--mint)}html.s4-mdk .s4-hchip:hover{background:#4a4b4d}}
+html.s4-mdk .s4-hid{color:#e4e4e4}
+html.s4-mdk .s4-hidl{color:#c9c9c9}
+html.s4-mdk .s4-hchip{background:#333}
+html.s4-mdk .s4-hchip i{background:var(--mint)}
+html.s4-mdk .s4-hchip i::before,html.s4-mdk .s4-hchip i::after{background:var(--ink)}
+@media (min-width:701px){.s4-hashid .s4-mfoot{grid-template-columns:auto minmax(0,1fr) auto;gap:24px}.s4-hid{grid-column:2;grid-row:1;justify-self:center;max-width:100%}.s4-ebtns,.s4-edone{grid-row:1}}
 .s4-lifting .s4-fback{box-shadow:0 0 0 3px var(--ink)}
 .s4-fold.s4-toout .s4-fback{background:var(--mint)!important;color:var(--ink)!important;box-shadow:0 0 0 3px var(--ink)}
 @media (max-width:700px){
   .s4-ebtn{min-width:66px;height:32px;border-radius:16px;font-size:11.5px;padding:0 calc(14px - .04em) 0 14px}
-  .s4-ehint{top:5px;font-size:12px;line-height:16px}
+  .s4-ehint{top:1px;font-size:12px;line-height:15px}
   .s4-minus{width:28px;height:28px;left:-8px;top:-8px}
   .s4-minus::after{left:8px;top:12.5px;width:12px}
+  .s4-pages .s4-minus{width:24px;height:24px;left:-7px;top:-7px}
+  .s4-pages .s4-minus::after{left:7px;top:10.5px;width:10px}
+  .s4-hid{grid-column:1/-1;margin:0 calc(-1*var(--px)) 12px 0;gap:10px}
+  .s4-hidl{font-size:12px}
+  .s4-hidrow{padding-right:var(--px)}
+  .s4-hchip{font-size:10.5px;height:38px;gap:6px}
 }
 /* upright iPad: the buttons share the short last row with the Dark mode switch */
 @media (min-width:701px) and (max-aspect-ratio:9/10){.s4-mfoot{gap:16px;align-items:center}.s4-ebtns{margin-right:auto}
-  .s4-ownfoot{--xf:64px}.s4-ownfoot .s4-mfoot{grid-column:1/-1}.s4-drop .s4-mode .s4-label{white-space:nowrap}}
+  .s4-hashid .s4-mfoot{flex-wrap:wrap}.s4-hid{order:-1;flex:0 0 100%}.s4-ownfoot{--xf:64px}.s4-ownfoot.s4-hashid{--xf:120px}.s4-ownfoot .s4-mfoot{grid-column:1/-1}.s4-drop .s4-mode .s4-label{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.s4-edit .s4-tile .s4-box{animation:none!important}}
 /* signed in: avatar + name + menu (replaces LOG IN) */
 .s4-hdr .s4-left{position:relative}

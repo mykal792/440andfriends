@@ -1,6 +1,7 @@
 // Move your own menu tiles around, like an iPhone home screen (owner, Dec 2026). Members only: the menu's Edit button, or press and
 // hold a tile. Drag to reorder, drop on a folder to put a tile in it, the – on a tile inside a folder takes it out (or drag it up to
-// "‹ Menu"). Saved on the account (member_settings.menu_layout, migration 088) and on the device (localStorage s4-menu), so the
+// "‹ Menu"). The – on any other tile hides it: it waits in the Hidden row (only there while editing), a tap puts it back where it was.
+// Hidden pages keep their footer link. Saved on the account (member_settings.menu_layout, migration 088) and on the device (localStorage s4-menu), so the
 // menu is right before the account answers. Nothing saved = the order in pages.js.
 import { sb, currentMember } from './supabase.js';
 
@@ -13,6 +14,7 @@ const hdr = document.getElementById('s4-hdr'), drop = document.getElementById('m
 const grids = [...pages.querySelectorAll('.s4-grid')], dots = document.getElementById('s4Dots');
 const editBtn = document.getElementById('s4Edit'), doneBtn = document.getElementById('s4EditDone'), resetBtn = document.getElementById('s4EditReset');
 const hint = document.getElementById('s4EditHint'), say = document.getElementById('s4EditSay');
+const hid = document.getElementById('s4Hid'), hidRow = document.getElementById('s4HidRow'), shed = document.getElementById('s4Shed');
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const folds = Object.fromEntries([...drop.querySelectorAll('.s4-fold')].map((f) => [f.dataset.folder, f]));
 const TILE = Object.fromEntries([...drop.querySelectorAll('.s4-tile')].map((t) => [t.dataset.slug, t]));
@@ -21,17 +23,19 @@ const gridOf = (f) => folds[f].querySelector('.s4-fgrid');
 const slugs = (el) => [...el.querySelectorAll('.s4-tile')].map((t) => t.dataset.slug);
 
 // ---- the layout ----
-const read = () => ({ top: grids.flatMap(slugs), in: Object.fromEntries(Object.keys(folds).map((f) => [f, slugs(gridOf(f))])) });
+// top = the menu's tiles in order, in = each folder's, hide = [slug, the place it had] for each hidden one
+const read = () => ({ top: grids.flatMap(slugs), in: Object.fromEntries(Object.keys(folds).map((f) => [f, slugs(gridOf(f))])), hide: [] });
 const DEF = read();
-const copy = (l) => ({ top: [...l.top], in: Object.fromEntries(Object.entries(l.in).map(([k, v]) => [k, [...v]])) });
+const copy = (l) => ({ top: [...l.top], in: Object.fromEntries(Object.entries(l.in).map(([k, v]) => [k, [...v]])), hide: l.hide.map((h) => [...h]) });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-let NOW = copy(DEF);
+let NOW = copy(DEF), EDIT = false, DRAG = null, UNDO = null;
 
 // a saved layout against today's pages: gone pages drop out, a new one goes where pages.js puts it: in its folder, else at the end
 function fit(l) {
   if (!l || !Array.isArray(l.top)) return copy(DEF);
   const seen = new Set(), keep = (a, noFold) => (Array.isArray(a) ? a : []).filter((s) => TILE[s] && !(noFold && folds[s]) && !seen.has(s) && seen.add(s));
-  const out = { top: keep(l.top), in: {} };
+  const out = { top: keep(l.top), in: {}, hide: [] };
+  (Array.isArray(l.hide) ? l.hide : []).forEach((h) => { if (Array.isArray(h) && keep([h[0]]).length) out.hide.push([h[0], Math.max(0, h[1] | 0)]); });
   Object.keys(folds).forEach((f) => { out.in[f] = keep(l.in?.[f], true); });
   Object.keys(folds).forEach((f) => DEF.in[f].forEach((s) => { if (!seen.has(s)) out.in[f].push(s); }));
   DEF.top.forEach((s) => { if (!seen.has(s)) out.top.push(s); });
@@ -54,6 +58,7 @@ function lay() {
   // take the pages in turn: page 1 fills up first, the rest go on page 2
   fill(grids[0], grids[1] ? NOW.top.slice(0, PAGE1) : NOW.top);
   if (grids[1]) fill(grids[1], NOW.top.slice(PAGE1));
+  NOW.hide.forEach(([s]) => { if (TILE[s].parentNode !== shed) shed.append(TILE[s]); });
   Object.keys(folds).forEach((f) => {
     fill(gridOf(f), NOW.in[f]); minis(f);
     const n = NOW.in[f].length, c = n > 4 ? 3 : 2, cu = n > 8 ? 3 : 2, s = folds[f].querySelector('.s4-fin').style;
@@ -69,7 +74,23 @@ function lay() {
   // a tile that left a folder drops what the folder's closing did to it (it shrank into the small icon)
   NOW.top.forEach((s) => TILE[s].querySelector('.s4-box').getAnimations().forEach((a) => a.id === 's4fly' && a.cancel()));
   if (grids[1]) { grids[1].classList.toggle('s4-off', !two); dots.classList.toggle('s4-off', !two); }
+  hiddenRow();
   window.s4Badges?.();
+}
+// the Hidden row: a small pill per hidden tile, only while editing
+function hiddenRow() {
+  const want = NOW.hide.map((h) => h[0]).filter(shown), on = EDIT && want.length > 0;
+  hid.hidden = !on; drop.classList.toggle('s4-hashid', on);
+  if (!on || want.join('|') === [...hidRow.children].map((c) => c.dataset.back).join('|')) return;
+  hidRow.replaceChildren(...want.map((s) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 's4-hchip' }), art = document.createElement('span'), name = document.createElement('span');
+    b.dataset.back = s; b.setAttribute('aria-label', `Put ${nameOf(s)} back in the menu`);
+    art.className = 's4-hart'; art.append(...[...TILE[s].querySelectorAll(folds[s] ? '.s4-minis' : '.s4-box > svg')].map((v) => v.cloneNode(true)));
+    name.className = 's4-label'; name.textContent = nameOf(s);
+    const plus = document.createElement('i'); b.append(art, name, plus);
+    return b;
+  }));
+  fades();
 }
 
 // ---- saving ----
@@ -80,6 +101,7 @@ const value = () => (same(NOW, DEF) ? null : NOW);
 function changed() {
   resetBtn.disabled = same(NOW, DEF) && !UNDO;
   if (!UNDO) resetBtn.textContent = 'Reset';
+  tip();
   keep({ key: ME, layout: value(), due: true });
   clearTimeout(saveT); saveT = setTimeout(save, 900);
 }
@@ -124,15 +146,17 @@ function glide(change) {
 }
 
 // ---- edit mode ----
-let EDIT = false, DRAG = null, UNDO = null;
 const openFold = () => Object.keys(folds).find((f) => folds[f].classList.contains('s4-fon')) || null;
-hint.textContent = `Drag a tile to move it. Drop it on ${nameOf(Object.keys(folds)[0])} to put it in.`;
-const tip = () => { hint.hidden = !EDIT || !!openFold(); };   // inside a folder the – says it
+const tip = () => {
+  const f = Object.keys(folds).find((k) => NOW.top.includes(k)), text = `Drag to move${f ? `, or onto ${nameOf(f)} to put it in` : ''}. Tap – to hide.`;
+  if (hint.textContent !== text) hint.textContent = text;
+  hint.hidden = !EDIT || !!openFold();
+};   // inside a folder the – says it
 function edit(on) {
   if (on === EDIT || (on && !ME)) return;
   EDIT = on; UNDO = null;
   drop.classList.toggle('s4-edit', on);
-  editBtn.hidden = on; doneBtn.hidden = resetBtn.hidden = !on; tip();
+  editBtn.hidden = on; doneBtn.hidden = resetBtn.hidden = !on; tip(); hiddenRow();
   resetBtn.textContent = 'Reset'; resetBtn.disabled = same(NOW, DEF);
   if (!on) { if (DRAG) letGo(); save(); }
   say.textContent = on ? 'Editing the menu. Arrow keys move the tile you are on.' : 'Menu saved.';
@@ -151,7 +175,9 @@ new MutationObserver(() => { if (EDIT) tip(); }).observe(drop, { attributes: tru
 addEventListener('keydown', (e) => {
   if (!EDIT) return;
   if (e.key === 'Escape' && (DRAG || !openFold())) { e.stopImmediatePropagation(); if (DRAG) letGo(true); else edit(false); return; }
-  const t = e.target.closest?.('.s4-tile'), by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  const t = e.target.closest?.('.s4-tile');
+  if (t && drop.contains(t) && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); t.querySelector('.s4-minus').click(); (hidRow.lastElementChild || doneBtn).focus({ preventScroll: true }); return; }
+  const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
   if (!t || !by || !drop.contains(t)) return;
   e.preventDefault();
   const f = t.closest('.s4-fold')?.dataset.folder, list = f ? NOW.in[f] : NOW.top, i = list.indexOf(t.dataset.slug), j = i + by;
@@ -160,19 +186,38 @@ addEventListener('keydown', (e) => {
   t.focus({ preventScroll: false }); say.textContent = `${nameOf(t.dataset.slug)}, place ${j + 1} of ${list.length}`;
 }, true);
 
-// the – on a tile inside a folder: out it goes, right after the folder
-Object.entries(folds).forEach(([f, el]) => {
-  const add = (t) => { if (t.querySelector('.s4-minus')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 's4-minus'; b.setAttribute('aria-label', `Take ${nameOf(t.dataset.slug)} out of ${nameOf(f)}`); t.firstElementChild.append(b); };
-  Object.entries(TILE).forEach(([s, t]) => { if (!folds[s]) add(t); });
-  el.addEventListener('click', (e) => {
-    const b = e.target.closest('.s4-minus'); if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    const s = b.closest('.s4-tile').dataset.slug; UNDO = null;
-    glide(() => { takeOut(s); NOW.top.splice(NOW.top.indexOf(f) + 1, 0, s); }); changed();
-    say.textContent = `${nameOf(s)} is out of ${nameOf(f)}`;
-    if (!NOW.in[f].length) el.querySelector('.s4-fback').click();
-  }, true);
+// the –: inside a folder it takes the tile out, right after the folder; anywhere else it hides the tile
+Object.values(TILE).forEach((t) => {
+  // a folder's tile is a button itself, so its – is a plain span (keyboard: Delete on the tile)
+  const f = folds[t.dataset.slug], b = document.createElement(f ? 'span' : 'button');
+  if (!f) { b.type = 'button'; b.setAttribute('aria-label', `Take ${nameOf(t.dataset.slug)} out`); }
+  b.className = 's4-minus'; t.firstElementChild.append(b);
 });
+drop.addEventListener('click', (e) => {
+  const b = e.target.closest('.s4-minus'); if (!b || !EDIT) return;
+  e.preventDefault(); e.stopPropagation();
+  const s = b.closest('.s4-tile').dataset.slug, el = b.closest('.s4-fold'), f = el?.dataset.folder; UNDO = null;
+  if (f) glide(() => { takeOut(s); NOW.top.splice(NOW.top.indexOf(f) + 1, 0, s); });
+  else glide(() => { NOW.hide.push([s, NOW.top.indexOf(s)]); takeOut(s); });
+  changed();
+  say.textContent = f ? `${nameOf(s)} is out of ${nameOf(f)}` : `${nameOf(s)} is hidden`;
+  if (f) { if (!NOW.in[f].length) el.querySelector('.s4-fback').click(); } else hidRow.scrollTo({ left: 1e5, behavior: still.matches ? 'auto' : 'smooth' });
+}, true);
+// a tap in the Hidden row: back where it was, and a phone turns to that page
+hidRow.addEventListener('click', (e) => {
+  const s = e.target.closest('.s4-hchip')?.dataset.back; if (s === undefined) return;
+  // its place was counted before the ones hidden after it left, so step it past those (and them past it)
+  const k = NOW.hide.findIndex((h) => h[0] === s); let at = NOW.hide[k][1]; UNDO = null;
+  NOW.hide.slice(k + 1).forEach((h) => { if (h[1] < at) at--; else h[1]++; });
+  glide(() => { NOW.hide.splice(k, 1); NOW.top.splice(Math.min(at, NOW.top.length), 0, s); }); changed();
+  if (pages.scrollWidth > pages.clientWidth + 4) pages.scrollTo({ left: (grids[1].contains(TILE[s]) ? 1 : 0) * pages.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
+  if (!still.matches) TILE[s].animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  say.textContent = `${nameOf(s)} is back in the menu`;
+});
+const fades = () => { hidRow.classList.toggle('s4-hl', hidRow.scrollLeft > 4); hidRow.classList.toggle('s4-hr', hidRow.scrollLeft < hidRow.scrollWidth - hidRow.clientWidth - 4); };
+hidRow.addEventListener('scroll', fades, { passive: true });
+new ResizeObserver(fades).observe(hidRow);
+hidRow.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && hidRow.scrollWidth > hidRow.clientWidth) { e.preventDefault(); hidRow.scrollLeft += e.deltaY; } }, { passive: false });
 const takeOut = (s) => { NOW.top = NOW.top.filter((x) => x !== s); Object.keys(NOW.in).forEach((f) => { NOW.in[f] = NOW.in[f].filter((x) => x !== s); }); };
 
 // ---- dragging ----

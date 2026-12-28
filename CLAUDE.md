@@ -37,6 +37,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   reorder (phones: hold at the side = the other page), drop on Games to put a tile in, the – in the folder or a drag up to ‹ Menu takes one out; Reset = the league's order (then reads Undo). Saved on
   the account (`member_settings.menu_layout`, migration 088) + device (localStorage `s4-menu`). pages.js stays the default for everyone else; `fit()` puts a new page at the end of a moved
   menu, a new game in his Games folder. An empty folder only shows while editing. Rows on iPad / desktop size themselves (`--nw`, `--nu`). Footer + pills never change.
+  Hide tiles (owner, Dec 2026: clean up the menu, but be able to bring them back): while editing, the – on a tile (or the whole Games folder) hides it; it waits in the Hidden row by Reset / Done
+  (only while editing), a tap puts it back where it was (`hide: [[slug, place]]` in the layout; the tiles wait in `#s4Shed`). No making your own folders (the menu is only ~20 tiles).
   Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
   snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4, owner), `more: true` in pages.js = page 2 (Podcast, Illustrations). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
   iPhone needs pages) = all 18 at once, tiles sized to fit: 6 x 3 on desktop + iPad sideways, 4 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
