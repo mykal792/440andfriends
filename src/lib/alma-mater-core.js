@@ -48,12 +48,31 @@ export function heard(says, max = 5) {
 const dice = (seed) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const shuffle = (list, rnd) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// four choices: his school + three that make sense beside it (two from its conference, one about as big), never one he also went to.
-// The same four for everybody in a weekly ten.
+// four choices: his school + three just like it (owner: comparable schools, no giveaways): all from its own conference, picked from the ones with
+// the closest number of NFL players. A conference too small for that is filled from the same level (big conferences / the rest of the top
+// division / the division below / small colleges), never from a lower one. Never a school he also went to. The same four for everybody in a weekly ten.
+const NEAR = 8;                 // how many of the closest schools the three are drawn from
+const confOf = (n) => SCHOOLS.find((s) => s.name === n)?.conf;
+// one school per conference names it (the numbers in the file can change)
+const LEVELS = [['Ohio State', 'Alabama', 'Miami', 'Oklahoma', 'USC'], ['Memphis', 'Marshall', 'Toledo', 'Boise State', 'Troy'],
+  ['Montana', 'Delaware', 'North Dakota State', 'Harvard', 'Hampton', 'Grambling State', 'Eastern Illinois', 'Furman', 'McNeese State', 'Holy Cross']].map((l) => new Set(l.map(confOf)));
+const level = (s) => { const i = LEVELS.findIndex((l) => l.has(s.conf)); return i < 0 ? LEVELS.length : i; };
+// no conference of their own (or a tiny one here): the schools they get mixed up with
+const PEERS = {
+  'Notre Dame': ['USC', 'Michigan', 'Penn State', 'Ohio State', 'Stanford', 'Michigan State', 'Boston College', 'Pitt'],
+  BYU: ['Utah', 'Boise State', 'Colorado State', 'San Diego State', 'Utah State', 'Arizona State', 'TCU'],
+  Liberty: ['Old Dominion', 'Marshall', 'Appalachian State', 'James Madison', 'Coastal Carolina', 'East Carolina'],
+  'Minnesota State': ['Northwest Missouri State', 'Omaha', 'Ferris State', 'Grand Valley State', 'Saginaw Valley State'],
+  'Western State': ['Chadron State', 'Kearney State', 'West Texas A&M', 'Pittsburg State (KS)', 'Abilene Christian'],
+  'Chadron State': ['Western State', 'Kearney State', 'Omaha', 'Northwest Missouri State', 'Missouri Western', 'Washburn'],
+  'Coe College': ['Mount Union', 'Minnesota State', 'Northwest Missouri State', 'Omaha', 'Washburn'],
+  'Mount Union': ['Tiffin', 'Grand Valley State', 'Ferris State', 'Saginaw Valley State', 'Indiana (Pa.)', 'Shepherd'],
+};
 export function choices(p, seed) {
   const rnd = dice(seed + p.i), it = SCHOOLS[p.s[0]], ok = SCHOOLS.filter((s) => s.uni && !p.s.includes(s.i));
-  const near = (n) => ok.filter((s) => Math.abs(s.i - it.i) <= n), conf = near(60).filter((s) => s.conf === it.conf), out = shuffle(conf, rnd).slice(0, 2);
-  for (const s of shuffle(near(22), rnd)) { if (out.length === 3) break; if (!out.includes(s)) out.push(s); }
+  const close = (list) => shuffle([...list].sort((a, b) => Math.abs(a.i - it.i) - Math.abs(b.i - it.i)).slice(0, NEAR), rnd), peers = PEERS[it.name];
+  const out = close(ok.filter((s) => (peers ? peers.includes(s.name) : s.conf === it.conf))).slice(0, 3);
+  for (const s of close(ok.filter((x) => !out.includes(x) && level(x) === level(it)))) { if (out.length === 3) break; out.push(s); }
   return shuffle([it, ...out], rnd).map((s) => s.name);
 }
 
