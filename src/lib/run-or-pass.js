@@ -7,7 +7,7 @@ import { effectSound } from './audio-mix.js';
 import { pFace, pName } from './profile-link.js';
 import { RUN_OR_PASS as SET } from '../data/league.js';
 import LIST from '../data/run-or-pass-games.json';
-import { PARTS, callsOf, score, computer, weekNow, weekStart, seasonBoard, freeBoard } from './run-or-pass-score.js';
+import { PARTS, callsOf, score, weekNow, weekStart, seasonBoard, freeBoard } from './run-or-pass-score.js';
 import { makeField } from './run-or-pass-field.js';
 
 const root = document.getElementById('rp'), $ = (s) => root.querySelector(s), BASE = root.dataset.base;
@@ -115,9 +115,9 @@ const count = () => { const a = score(S.r.calls, S.K, S.key, S.part, S.r.drives)
 const buttons = (on) => { for (const k of ['R', 'P']) { const b = $('#rp' + k); b.disabled = !on; b.className = ''; } $('#rpRes').hidden = $('#rpDq').hidden = true; };
 const answer = async (ok, head, big, small) => { $('#rpRes').classList.toggle('no', !ok); $('#rpRes>span').innerHTML = mark(ok).match(/<svg.*<\/svg>/)[0]; text('#rpRes h2', head); text('#rpRes strong', big); text('#rpRes p', small); $('#rpRes').hidden = false; await new Promise((f) => { wake = f; }); wake = null; buttons(false); pop(''); };
 function tally() {
-  const n = S.r.calls.length, a = score(S.r.calls, S.K, S.key, S.part, S.r.drives), him = S.rival || { ...computer(S.K, S.key, S.part), name: 'Computer' };
-  const b = score(him.c.slice(0, n), S.K, S.key, S.part, him.d), of = (q) => `${q[1]} of ${q[0]}`;
-  $('#rpTally').innerHTML = [['You', a.total], [him.name, b.total], ['Passes right', of(a.P)], ['Runs right', of(a.R)]].map((t) => `<div><b>${t[1]}</b><span>${esc(t[0])}</span></div>`).join('');
+  const n = S.r.calls.length, a = score(S.r.calls, S.K, S.key, S.part, S.r.drives), him = S.rival;
+  const b = him && score(him.c.slice(0, n), S.K, S.key, S.part, him.d), of = (q) => `${q[1]} of ${q[0]}`;
+  $('#rpTally').innerHTML = [[him ? 'You' : 'Your score', a.total], ...(him ? [[him.name, b.total]] : []), ['Passes right', of(a.P)], ['Runs right', of(a.R)]].map((t) => `<div><b>${t[1]}</b><span>${esc(t[0])}</span></div>`).join('');
   const l = $('#rpLog'); l.innerHTML = S.K.slice(0, n).map((p, i) => played(p, S.r.calls[i])).join(''); l.scrollLeft = 1e6;
 }
 const save = () => { if (!S.real) return; S.r.done_at = S.r.calls.length === S.r.total ? new Date().toISOString() : null; keep(S.r); saveHere(); clearTimeout(save.t); if (S.r.done_at) send({ ...S.r }); else save.t = setTimeout(() => send({ ...S.r }), 600); };
@@ -195,14 +195,14 @@ const rivals = (id, pt) => finished((r) => r.game === id && r.part === pt && r.m
 const who = (k) => `<span class="rp-who">${pFace(k, `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="this.style.visibility='hidden'">`)}${pName(k, `<b>${esc(name(k))}</b>`)}</span>`;
 function finish(r, real) {
   show('end'); F.empty(); board({ q: 0, t: 'Final' }, g.f); sit('Final', GAMES[g.id].name, null); corner('');
-  const key = KEY[g.id], K = callsOf(key, r.part), L = playlist(key, r.part).filter((p) => p.k === 'call'), a = score(r.calls, K, key, r.part, r.drives), pc = computer(K, key, r.part), top = rivals(g.id, r.part)[0];
-  const v = top?.s, x = v || score(pc.c, K, key, r.part, pc.d), them = v ? name(top.who) : 'the computer', nP = K.filter((p) => p.c === 'P').length;
-  const cols = [['You', a], ...(v ? [[them, v]] : []), ['Computer', score(pc.c, K, key, r.part, pc.d)]];
+  const key = KEY[g.id], K = callsOf(key, r.part), L = playlist(key, r.part).filter((p) => p.k === 'call'), a = score(r.calls, K, key, r.part, r.drives), top = rivals(g.id, r.part)[0];
+  const v = top?.s, them = v ? name(top.who) : '', nP = K.filter((p) => p.c === 'P').length;
+  const cols = [['You', a], ...(v ? [[them, v]] : [])];
   const line = (n, f) => `<tr><td>${n}</td>${cols.map((c) => `<td>${pct(f(c[1]))}</td>`).join('')}</tr>`;
   const bar = (n, p, t) => { const q = Math.round((100 * p) / t); return `<div><span>${esc(n)}</span><b>Run ${100 - q}%</b><span class="rp-bar"><i style="width:${100 - q}%"></i><i></i></span><b>Pass ${q}%</b></div>`; };
   const rate = (q) => (q[0] ? (100 * q[1]) / q[0] : 0), gap = rate(a.P) - rate(a.R), qs = [...new Set(L.map((p) => p.q))];
   const all = finished((o) => o.game === g.id && o.part === r.part).sort((m, n) => n.total - m.total);
-  $('#rpEnd').innerHTML = `<h2>${a.total > x.total ? `You beat ${them}` : a.total === x.total ? `You tied ${them}` : `${them[0].toUpperCase() + them.slice(1)} got you`}, ${a.total} to ${x.total}</h2>
+  $('#rpEnd').innerHTML = `<h2>${!v ? `You scored ${a.total}` : `${a.total > v.total ? `You beat ${them}` : a.total === v.total ? `You tied ${them}` : `${them} got you`}, ${a.total} to ${v.total}`}</h2>
   <div class="rp-two"><div style="--c:var(--pass)"><b>${pct(a.P)}</b><span>Passes right<br>${a.P[1]} of ${a.P[0]}</span></div><div style="--c:var(--run)"><b>${pct(a.R)}</b><span>Runs right<br>${a.R[1]} of ${a.R[0]}</span></div></div>
   <p class="rp-big">${Math.abs(gap) < 5 ? 'You read passes and runs about the same.' : `You read ${gap > 0 ? 'passes better than runs' : 'runs better than passes'}.`} Best streak ${a.best}. Surprises you saw coming: ${a.saw}.${real ? '' : " This one was just for fun. Your first score stands."}</p>
   <table class="rp-sum"><tr><td>Passes and runs, averaged</td><td>${a.base}</td></tr>${r.part === 'd' ? `<tr><td>Drives you called (${a.drives} of ${g.dr.length})</td><td>+${a.drivePts}</td></tr>` : ''}<tr><td>On a roll</td><td>+${a.rollPts}</td></tr><tr class="all"><td>Your score</td><td>${a.total}</td></tr></table>

@@ -1162,7 +1162,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Saved after every call: device (localStorage `rop-plays:<key>`) + `rop_plays` through `rop_save()` (migration 082: calls can only be added, a finished game is locked, a week's game
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
-  writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
+  writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No computer opponent anywhere (owner, Dec 2026): the end page just gives your score and stats, next to the best member score when there is one. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
   `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS

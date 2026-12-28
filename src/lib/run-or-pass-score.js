@@ -40,9 +40,6 @@ export function score(calls, L, key, part, drives = '') {
   return o;
 }
 
-// what the computer called (the usual play for that down, distance, clock and score) and how it said the drives would end
-export const computer = (L, key, part) => ({ c: L.map((p) => p.m).join(''), d: part === 'd' ? key.g : '' });
-
 // the Game of the Week changes Tuesday at 6:30 AM Eastern, with the rest of the site. Weeks go by their Tuesday ('2026-12-29').
 const DAY = 864e5;
 export const dayOf = (t = Date.now()) => {

@@ -65,7 +65,7 @@
 .rp-res h2{margin:0 0 3px;font-size:25px}.rp-res strong{display:block;font-size:17px;line-height:1.25}.rp-res p{font-size:15px;line-height:1.3;margin-top:2px}
 .rp .rp-res button,.rp .rp-go{background:var(--ink);color:#fff}
 .rp .rp-res button{height:100%;border-radius:14px;font-size:19px}
-.rp-tally{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);padding:12px 0}
+.rp-tally{margin-top:14px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:12px 0}
 .rp-tally div{text-align:center;border-left:1px solid var(--line);padding:0 4px}.rp-tally div:first-child{border:0}
 .rp-tally b{display:block;font-size:27px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.rp-tally span{font-size:13px;color:var(--gray);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-o{width:24px;height:24px;border-radius:99px;background:var(--mint);display:grid;place-items:center;flex:none}.rp-o.x{background:var(--loss)}.rp-o svg{width:60%;display:block}
