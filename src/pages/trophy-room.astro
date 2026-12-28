@@ -8,6 +8,7 @@
 // to the counter tops (frame=crop); phones zoomed in on the tower, a swipe / the side arrows ease to each wall (frame=zoom).
 // Frames load as they come near the screen. No shelf yet = "coming soon".
 import Base from '../layouts/Base.astro';
+import PageArt from '../components/PageArt.astro';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 import seasonsAll from '../data/live/seasons.json';
@@ -31,7 +32,7 @@ const people = allMembers(season).map((m) => ({ ...m, nice: nice(m.name), team: 
 <Base title="Trophy Room">
   <div class="tr" id="tr" data-base={base}>
     <header class="tr-top">
-      <h1 class="tr-h1">Trophy Room</h1>
+      <h1 class="tr-h1">Trophy Room<PageArt icon="trophy-room" /></h1>
       <p class="tr-sub">Every shelf in the league. Tap a light to flip it.</p>
     </header>
     <nav class="tr-faces" data-even="46" aria-label="Jump to a shelf">

@@ -38,6 +38,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   theme="dark" and Squid Game pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game uses this dark menu too (owner, Dec 2026; its old black-and-white menu is gone). Start of site-wide dark mode.
   Stroked icons: a closed stroked path can show a miter spike at its start corner (Illustrator's tiny corner curves + the default miter join); add stroke-linejoin:round to that path (done on rivalry.svg). Dark RPS = the light rps.svg recolored (same shapes and spot).
   The old art the TD Syndicate / Podcast / Updates pages show as titles is kept in `icons/page/`.
+- `src/components/PageArt.astro` — a page's own menu-tile art right AFTER its title, inside the h1 (owner, Dec 2026: headers get their icon or some art,
+  not just words; icons to the right, except Blackjack + Card Table, whose (i) and speaker sit there; none on Standings): Bonus, Trophy Room, Illustrations, Ryder Cup, Press Room. It sizes with the title; `CROP` cuts the tile's empty room off. New plain-title page =
+  one `<PageArt icon="..." />`. Pages with their own lettering / art don't use it. Blackjack's ace + jack = `icons/page/blackjack.svg` (the lobby door's cards, no circle).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).

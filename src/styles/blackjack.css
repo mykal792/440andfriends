@@ -20,6 +20,11 @@
 .bj-back svg{width:18px;height:18px}
 .bj-tt{display:flex;align-items:center;gap:10px}
 .bj h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:.01em;color:#fff;flex:0 1 auto}
+/* the ace + jack beside the title (owner, Dec 2026) = the lobby door's cards without the circle */
+.bj-cards{flex:none;width:clamp(46px,7vw,72px);line-height:0}
+.bj-cards svg{display:block;width:100%;height:auto}
+.bj-cards text{font-family:var(--R);font-weight:400}
+@media (max-width:600px){.bj-tt{gap:8px}.bj h1{font-size:clamp(26px,8vw,34px)}}
 .bj-snd,.bj-i{width:26px;height:26px;border-radius:50%;border:0;background:#333;color:#bababa;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
 .bj-snd{order:3}
 .bj-snd svg{width:15px;height:15px}.bj-snd .x{display:none}.bj-snd.off .x{display:inline}.bj-snd.off .w{display:none}
