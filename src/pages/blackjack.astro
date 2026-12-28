@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import { BLACKJACK, CHIPS, POKER } from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import logoSvg from '../components/logo.svg?raw';
+import cardsSvg from '../components/icons/page/blackjack.svg?raw';
 import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/blackjack.css';
@@ -18,7 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)} data-felts={JSON.stringify(POKER.felts)}>
     <div class="bj-top">
       <div class="bj-tt">
-        <h1 class="bj-d">{BLACKJACK.name}</h1>
+        <h1 class="bj-d"><span class="bj-hart" aria-hidden="true" set:html={cardsSvg}></span>{BLACKJACK.name}</h1>
         <button class="bj-snd" id="bjSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="bj-i" id="bjInfo" aria-label="How to play" aria-expanded="false" set:html={I_MARK}></button>
       </div>

@@ -38,6 +38,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   theme="dark" and Squid Game pages): #58595b drawer, #333 tiles, #e4e4e4 labels, mint hover edge. Squid Game uses this dark menu too (owner, Dec 2026; its old black-and-white menu is gone). Start of site-wide dark mode.
   Stroked icons: a closed stroked path can show a miter spike at its start corner (Illustrator's tiny corner curves + the default miter join); add stroke-linejoin:round to that path (done on rivalry.svg). Dark RPS = the light rps.svg recolored (same shapes and spot).
   The old art the TD Syndicate / Podcast / Updates pages show as titles is kept in `icons/page/`.
+- `src/components/PageArt.astro` — a page's own menu-tile art right AFTER its title, inside the h1 (owner, Dec 2026: headers get their icon or some art,
+  not just words; icons to the right, except Blackjack + Card Table, whose (i) and speaker sit there; none on Standings): Bonus, Trophy Room, Illustrations, Ryder Cup, Press Room. Its bottom sits flush with the bottom of the letters and it's only a little taller than them (owner; .9em), so `CROP` must end where the drawing ends; Blackjack's `.bj-hart` + Card Table's `.pk-beat` (inside their h1s, left) follow the same rule. It sizes with the title; `CROP` cuts the tile's empty room off. New plain-title page =
+  one `<PageArt icon="..." />`. Pages with their own lettering / art don't use it. Blackjack's ace + jack = `icons/page/blackjack.svg` (the lobby door's cards, no circle).
 - `src/components/Pills.astro` — the shortcut pill row (hidden under 768px). All
   pills share the longest label's width; if they don't all fit at >=12px text,
   pills drop off the END of the list (order in pages.js = priority).
@@ -1146,6 +1149,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
   it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
   in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
+- `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
+  its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Two sides, two leaderboards: Game of the Week
+  (five picked drives, ~30 calls, the same for everyone, one try, no clock, changes Tuesday 6:30 AM ET; This week + season Standings = every weekly score added up) and Free Play
+  (any game, Drives | Full | 2nd half | Last 5; only the first time through a game counts; ranked by average after `freeMin` games). This week's game and the ones to come stay
+  off the Free Play list until their week is over. Teams are shown (owner: no guess-the-game); no play clock (owner).
+  Score = % right on passes and % right on runs, averaged (always pass = 50), + how each drive ends (TD 3, FG 5, none 2) + 1 per right call on a roll (max 10). All of it is worked
+  out from the saved calls by `src/lib/run-or-pass-score.js` + the answer key, so a scoring change re-scores old games with no migration. Run = orange, pass = blue; mint / loss red = right / wrong only.
+  Saved after every call: device (localStorage `rop-plays:<key>`) + `rop_plays` through `rop_save()` (migration 082: calls can only be added, a finished game is locked, a week's game
+  finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
+  Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
+  writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. New season's standings = a line in `seasons`.
+  `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
@@ -1290,8 +1305,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   'uploads' bucket (`<key>/press/<id>.mp3`) and saves what the mouth + brows do in `clip`, so nothing is worked out again when it plays. Everyone else gets a bell notice kind 'press' (bell only).
   The avatar's scene comes from `/press-stage/<key>/` (a partial page per drawing in press-art/), so only the one playing loads. Tap a question = jump to it. Commish: Take it down (only he
   sees it) > Put it back / Delete it (recording too). Titles read "<Name> on <topic>"; the topic is set in Setup (`PRESS.topic`). The menu tile (pages.js `wait`) stays hidden and the page
-  reads "Not open yet" until one is posted (`src/lib/press-posted.js` at build; the menu asks once more when opened). Home What's new shows the latest for `PRESS.newDays` days (NEW until this
-  device opens the Press Room, localStorage `press-seen`). Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
+  reads "Not open yet" until one is posted (`src/lib/press-posted.js` at build; the menu asks once more when opened). Home What's new shows the latest for `PRESS.newDays` days (NEW until he has opened it: `press_seen`,
+  migration 083, any device; logged out = localStorage `press-seen`; phones keep it up until the x like iPad, `.wn-keep`, owner Dec 2026: they hid whatever you'd seen, so he couldn't see his own). A number on the
+  menu tile (`countPress` in Header.astro) = the ones he hasn't opened + his own questions waiting; never his own press conference. Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
   so a device drops the old ones. First one: the owner's own, on launching the site.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 

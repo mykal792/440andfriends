@@ -415,7 +415,7 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 <script>
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
-import { PODCAST } from '../data/league.js';
+import { PODCAST, PRESS } from '../data/league.js';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
 const btn = document.getElementById('s4MeBtn');
@@ -663,13 +663,25 @@ async function countRPS(me) {
   const { data, error } = await sb.rpc('rps_load');
   return error || !data ? 0 : data.filter((m) => m.status === 'live' && m.due === me.key).length;
 }
+// Press Room: his own questions waiting + press conferences from the last PRESS.newDays days he hasn't opened (press_seen, migration 083)
+async function countPress(me) {
+  const since = new Date(Date.now() - PRESS.newDays * 864e5).toISOString();
+  const [c, v, up] = await Promise.all([
+    sb.from('press_conferences').select('id, member_key').eq('down', false).gte('posted_at', since),
+    sb.from('press_seen').select('conference_id').eq('member_key', me.key),
+    sb.from('press_invites').select('id').eq('member_key', me.key).eq('status', 'open'),
+  ]);
+  if (c.error || v.error) return 0;
+  const seen = new Set(v.data.map((x) => x.conference_id));
+  return c.data.filter((x) => x.member_key !== me.key && !seen.has(x.id)).length + (up.data?.length || 0);
+}
 let badgeBusy = null;
 async function loadBadges() {
   const { data } = await sb.auth.getSession();
   const me = data.session ? await currentMember() : null;
-  if (!me) { setBadge('updates', 0); setBadge('rps', 0); setBadge('podcast', 0); return; }
-  const [u, r, p] = await Promise.all([countUpdates(me).catch(() => 0), countRPS(me).catch(() => 0), countPodcast(me).catch(() => 0)]);
-  setBadge('updates', u); setBadge('rps', r); setBadge('podcast', p);
+  if (!me) { setBadge('updates', 0); setBadge('rps', 0); setBadge('podcast', 0); setBadge('press-room', 0); return; }
+  const [u, r, p, c] = await Promise.all([countUpdates(me).catch(() => 0), countRPS(me).catch(() => 0), countPodcast(me).catch(() => 0), countPress(me).catch(() => 0)]);
+  setBadge('updates', u); setBadge('rps', r); setBadge('podcast', p); setBadge('press-room', c);
 }
 const refreshBadges = () => { if (window.__S4_FAKE_BADGES) return; if (!badgeBusy) badgeBusy = loadBadges().catch(() => {}).finally(() => { badgeBusy = null; }); };
 document.getElementById('menuBtn').addEventListener('click', refreshBadges);
@@ -699,6 +711,7 @@ document.getElementById('s4Out').addEventListener('click', async () => {
   await signOut(); setMenu(false); paint();
   window.dispatchEvent(new CustomEvent('s4-auth'));
 });
+addEventListener('s4-press-seen', () => Promise.resolve(badgeBusy).then(refreshBadges));   // after a count already under way
 addEventListener('s4-auth', () => { paintAll().catch(() => {}); refreshBadges(); });
 paintAll().catch(() => {});
 if (!window.__S4_FAKE_BADGES) refreshBadges();

@@ -11,6 +11,7 @@
 // The live races refresh in the browser every minute. The home Bonus buttons link to #past-champs and #categories
 // (the same section, opened on By Category).
 import Base from '../layouts/Base.astro';
+import PageArt from '../components/PageArt.astro';
 import { I_MARK } from '../lib/info-mark.js';
 import season from '../data/live/season.json';
 import matchups from '../data/live/matchups.json';
@@ -198,7 +199,7 @@ const f2 = (n) => Number(n).toFixed(2);
   {!BONUS.on ? <p class="s4-soon">Weekly bonuses aren't part of this league.</p> :
   <div class="bn" id="bn" data-data={DATA_URL} data-week={race ? race.week : ''} data-over={over ? '1' : undefined} data-have={[...HAVE].join(',')} data-profiles={[...PROFILE].join(',')} data-base={base}>
     <div class="bn-top">
-      <h1 class="bn-h1"><span class="bn-yr">{YEAR}</span> Bonus</h1>
+      <h1 class="bn-h1"><span class="bn-yr">{YEAR}</span> Bonus<PageArt icon="bonus" /></h1>
     </div>
 
     {lastWk && <section class="bn-sec" aria-labelledby="last-h">

@@ -4,6 +4,7 @@
 // a year switch, the score, then Matches | Players | All time. Anyone can look; it updates live. The commish (and
 // whoever he adds) gets an Edit pencil on each match (who plays + the score) and "Set up teams & games".
 import Base from '../layouts/Base.astro';
+import PageArt from '../components/PageArt.astro';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 import { DATA_URL } from '../data/pages.js';
@@ -25,7 +26,7 @@ const eur = `<svg viewBox="0 0 57 38" aria-hidden="true"><rect width="57" height
     <template id="rcFlagEur"><Fragment set:html={eur} /></template>
     <header class="rc-top">
       <div>
-        <h1 class="rc-h1">Ryder Cup</h1>
+        <h1 class="rc-h1">Ryder Cup<PageArt icon="ryder-cup" /></h1>
         <p class="rc-tag">Team USA vs Team Europe · the Draft Weekend yard games</p>
       </div>
       <div class="rc-seg rc-years" id="rcYears" role="tablist" aria-label="Year"></div>

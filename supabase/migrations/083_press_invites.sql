@@ -2,7 +2,8 @@
 -- one open invite per member at a time, his questions (words, who asks, the reporter's recorded voice, his face) in
 -- `questions`. He gets one bell notice (kind 'press-up', bell only) that opens /podium/?up; the commish texts him the same link.
 -- Only that member (or the commish) can read it, and only that member can submit it (press_submit), which posts it to the Press
--- Room and closes the invite. Run after 082. Running it again is harmless.
+-- Room and closes the invite. press_seen = which press conferences a member has opened (the number on the Press Room menu tile, the
+-- same on every device). Run after 082. Running it again is harmless.
 
 create table if not exists public.press_invites (
   id            uuid primary key default gen_random_uuid(),
@@ -64,3 +65,19 @@ end $$;
 
 revoke all on function public.press_invite(text, text, jsonb, date), public.press_invite_off(uuid), public.press_submit(uuid, text, real, jsonb) from public, anon;
 grant execute on function public.press_invite(text, text, jsonb, date), public.press_invite_off(uuid), public.press_submit(uuid, text, real, jsonb) to authenticated;
+
+-- what each member has opened
+create table if not exists public.press_seen (
+  member_key    text not null default public.my_key() references public.members(key) on delete cascade,
+  conference_id uuid not null references public.press_conferences(id) on delete cascade,
+  seen_at       timestamptz not null default now(),
+  primary key (member_key, conference_id)
+);
+alter table public.press_seen enable row level security;
+revoke all on public.press_seen from anon, authenticated;
+grant select on public.press_seen to authenticated;
+grant insert (conference_id) on public.press_seen to authenticated;
+drop policy if exists "own press seen" on public.press_seen;
+create policy "own press seen" on public.press_seen for select to authenticated using (member_key = public.my_key());
+drop policy if exists "add own press seen" on public.press_seen;
+create policy "add own press seen" on public.press_seen for insert to authenticated with check (member_key = public.my_key());

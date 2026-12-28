@@ -10,7 +10,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy">`;
-let ALL = [], NAMES = {}, boss = false, P = null, film = null, starts = [], turn = 0;
+let ALL = [], NAMES = {}, boss = false, ME = null, P = null, film = null, starts = [], turn = 0;
 const called = (p) => `${(NAMES[p.member_key] || p.member_key).toLowerCase().replace(/^./, (c) => c.toUpperCase())} on ${p.topic}`;
 
 const micFor = (id) => root.querySelectorAll('.pr-mk').forEach((g) => g.classList.toggle('on', g.dataset.mic === id));
@@ -27,6 +27,8 @@ function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = 
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true;
   $('pmName').textContent = called(p); $('pmDate').textContent = `${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list();
+  // opened: it comes off the count on the menu tile, on all his devices
+  if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
   const [art, row] = await Promise.all([
     fetch(`${BASE}/press-stage/${encodeURIComponent(p.member_key)}/`).then((r) => (r.ok ? r.text() : '')).catch(() => ''),
     sb.from('press_conferences').select('audio_url, clip').eq('id', p.id).maybeSingle(),
@@ -84,10 +86,11 @@ function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.l
     sb.from('press_conferences').select('id, member_key, topic, dur, down, posted_at').order('posted_at', { ascending: false }).limit(200),
     sb.from('members').select('key, display_name'),
   ]);
-  boss = !!me?.is_commish;
+  ME = me; boss = !!me?.is_commish;
   // the way to the podium: his own questions waiting, else the commish's set-up
   const up = me && (await sb.from('press_invites').select('id').eq('member_key', me.key).eq('status', 'open').limit(1)).data?.length;
-  $('pmUp').hidden = !up && !boss; $('pmUp').textContent = up ? 'You’re up' : 'Set one up'; $('pmUp').href = `${BASE}/podium/${up ? '?up' : ''}`; ALL = rows.data || []; (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
+  $('pmUp').hidden = !up && !boss; $('pmUp').textContent = up ? 'You’re up' : 'Set one up'; $('pmUp').href = `${BASE}/podium/${up ? '?up' : ''}`;
+  ALL = rows.data || []; (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   const top = ALL.find((p) => !p.down);
   if (top) { document.title = 'Press Room | 440 & Friends'; try { localStorage.setItem('press-seen', top.id); } catch {} }
   draw();

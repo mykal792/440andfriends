@@ -6,6 +6,7 @@
 // illustrations.json (styles in order, their names, who has one), synced to src/data/live/illustrations.json.
 // A member with no drawing in a style gets a blank spot; a new style shows up once it's in the json.
 import Base from '../layouts/Base.astro';
+import PageArt from '../components/PageArt.astro';
 import season from '../data/live/season.json';
 import ill from '../data/live/illustrations.json';
 import { allMembers } from '../data/members.js';
@@ -23,7 +24,7 @@ const ARROW = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path 
 <Base title="Illustrations">
   <div class="il" id="il" data-art={ART}>
     <header class="il-top">
-      <h1 class="il-h1">Illustrations</h1>
+      <h1 class="il-h1">Illustrations<PageArt icon="illustrations" /></h1>
       <p class="il-sub">Every drawing of every member. Tap one to download it.</p>
     </header>
     <section class="il-box" style={`--n:${styles.length}`}>
