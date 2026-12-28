@@ -29,7 +29,7 @@ const STEPS = [
   { page: '/', el: '#menuBtn', title: 'The menu moved',
     text: 'The menu that used to sit in the middle of the page now lives up here, top right, on every page. Tap it any time.' },
   { page: '/', el: '#s4Pages', before: () => menu(true), after: () => menu(false), title: 'Every page, one tap away',
-    text: 'Tap a tile to jump to that page. Some tiles get a mint count when there\'s something new for you. On a phone, swipe for the second page. The switch under the tiles turns the menu dark.' },
+    text: 'Tap a tile to jump to that page. Some tiles get a mint count when there\'s something new for you. On a phone, swipe for the second page. Logged in, tap Edit to move the tiles where you want them. The switch under the tiles turns the menu dark.' },
   { page: '/', el: '.s4-pills', only: 'wide', title: 'Shortcuts',
     text: 'The pages people open most also sit in this row, right under the header.' },
   { page: '/', el: '#s4Me', auth: 'in', when: signedIn, title: 'Your corner',
