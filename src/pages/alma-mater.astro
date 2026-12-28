@@ -38,7 +38,9 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="12.5 26 61.5 35" aria-hidde
       <div class="am-dots" id="amDots"></div>
       <div class="am-box am-card" id="amCard"></div>
       <div class="am-ask" id="amAsk">
-        <div class="am-in"><input id="amIn" type="text" placeholder="Type his college" aria-label="Type his college" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="amList" /></div>
+        <div class="am-in"><svg class="am-mag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500 20.500 20.500"/></svg>
+          <input id="amIn" type="text" placeholder="Type his college" aria-label="Type his college" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="amList" />
+          <button type="button" id="amGo" aria-label="Answer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10.500 4.500 16 10l-5.500 5.500"/></svg></button></div>
         <p class="am-say" id="amSay" role="status"></p>
         <div class="am-list" id="amList" role="listbox"></div>
         <button type="button" class="am-help" id="amHelp">Show me 4 choices<b>{SET.choice} point</b></button>

@@ -1180,7 +1180,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
   (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Colleges show as he types, from the
-  first letter, the ones with the most NFL players on top (O = Ohio State, Oklahoma, ...; owner: nobody types the whole name), he taps his; `guess()` catches misspellings. No microphone (owner, Dec 2026: taken out,
+  first letter, the ones with the most NFL players on top (O = Ohio State, Oklahoma, ...; owner: nobody types the whole name), he taps his; the box has a magnifying glass on the left and an arrow on the right (= Enter; gray until he types); `guess()` catches misspellings. No microphone (owner, Dec 2026: taken out,
   phones hardly heard him; don't bring it back). Plain spellings only (Hawaii, never Hawai'i): `NAMES` in scripts/alma-mater.py; a renamed school also needs a line in `OLD` in core so saved answers still count = 2 points;
   "Show me 4 choices" = 1 point, no going back to typing on that player. The three wrong ones are comparable (owner, Dec 2026): his school's own conference, else the same level (`LEVELS`, `PEERS` in core), never a small college beside a big one. Wrong = 0. Any college he attended counts. No clock.
   This week's 10 = the same for everybody, one try, members only, changes Tuesday 6:30 AM ET, adds up in Standings; Random 10 = as many rounds as you want (3 easy, 4 middle, 3 hard,

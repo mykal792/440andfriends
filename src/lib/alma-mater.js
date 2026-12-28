@@ -187,7 +187,7 @@ if ($('#amTabs')) {
     if (b.dataset.tab) home(b.dataset.tab); else if (b.id === 'amBack' || 'home' in b.dataset) { home(); if ('home' in b.dataset) toTop($('#amBoards')); }
     else if ('start' in b.dataset || 'again' in b.dataset) { b.disabled = true; start().finally(() => { b.disabled = false; }); }
     else if (b.dataset.s) answer('T:' + L[b.dataset.s].name); else if (b.dataset.c) answer('C:' + b.dataset.c);
-    else if (b.id === 'amHelp') four(); else if (b.id === 'amNext') { if (R.done_at) finish(); else { ask(); toPlay(); } }
+    else if (b.id === 'amHelp') four(); else if (b.id === 'amGo') { if ($('#amIn').value.trim()) enter(); else $('#amIn').focus(); } else if (b.id === 'amNext') { if (R.done_at) finish(); else { ask(); toPlay(); } }
     else if (b.dataset.week) { boardWeek += +b.dataset.week; boards(); }
   });
   $('#amIn').addEventListener('input', type);
