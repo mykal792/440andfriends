@@ -29,7 +29,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
-  Menu panel tiles: phones 4 across, tablets (701px+, iPad any way up) 5 across with 14px labels, desktop (mouse, 1101px+) 7 (19 tiles in 3 rows, no scrolling on a normal screen).
+  Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
+  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4), `more: true` in pages.js = page 2 (Rivalry, Constitution, Podcast, Illustrations,
+  Ryder Cup). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
+  iPhone needs pages) = all 21 at once, 7 x 3, tiles sized to fit. A new tile on page 1 means moving one to page 2.
   Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon is redrawn as vectors from the owner's picture (Dec 2026), light + dark; he may send his own SVG later.
   A short last row is fine (left-aligned, like a phone home screen).
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
@@ -1159,7 +1162,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Saved after every call: device (localStorage `rop-plays:<key>`) + `rop_plays` through `rop_save()` (migration 082: calls can only be added, a finished game is locked, a week's game
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
-  writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. New season's standings = a line in `seasons`.
+  writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
   `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS

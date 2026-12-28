@@ -30,8 +30,10 @@ const freeGames = () => LIST.games.filter((x) => { const i = LIST.weekly.indexOf
 /* ---------- saving ---------- */
 const mineKey = () => 'plays:' + (ME ? ME.key : 'guest');
 const mine = (id) => ROWS.find((r) => r.member_key === (ME?.key ?? 'guest') && r.game === id);
-const keep = (r) => {                                    // the longer of two copies of the same play wins
-  const i = ROWS.findIndex((x) => x.member_key === r.member_key && x.game === r.game);
+// a game that was a Game of the Week when he played it but isn't any more (the list changed) counts as Free Play
+const fixWeek = (r) => (r.week && LIST.weekly[Math.round((Date.parse(r.week) - Date.parse(weekStart(0))) / 6048e5)] !== r.game ? { ...r, week: null } : r);
+const keep = (r0) => {                                   // the longer of two copies of the same play wins
+  const r = fixWeek(r0), i = ROWS.findIndex((x) => x.member_key === r.member_key && x.game === r.game);
   if (i < 0) ROWS.push(r); else if (r.done_at || (r.calls + r.drives).length >= (ROWS[i].calls + ROWS[i].drives).length) ROWS[i] = { ...ROWS[i], ...r };
 };
 const saveHere = () => { if (!DEMO) store.set(mineKey(), ROWS.filter((r) => r.member_key === (ME?.key ?? 'guest'))); };
@@ -46,7 +48,7 @@ async function loadRows() {
     const { data, error } = await sb.from('rop_plays').select('member_key,game,part,week,calls,drives,total,done_at').order('started_at').range(at, at + 999);
     if (error) return; got.push(...data); if (data.length < 1000) break;
   }
-  const here = ROWS.filter((r) => r.member_key === ME.key); ROWS = got; here.forEach(keep);
+  const here = ROWS.filter((r) => r.member_key === ME.key); ROWS = got.map(fixWeek); here.forEach(keep);
   for (const r of here) { const s = got.find((x) => x.member_key === r.member_key && x.game === r.game); if (!s || (!s.done_at && (s.calls + s.drives).length < (r.calls + r.drives).length)) send(r); }   // played with no signal
 }
 const demoRows = () => {
@@ -287,7 +289,7 @@ async function start() {
   F = makeField($('canvas'), $('#rpField'), () => innerHeight - pinned() - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tk-row')) || 0) * document.documentElement.classList.contains('s4-tk') - (view === 'play' || view === 'end' ? 64 + 95 + 146 + 24 : 64 + 80 + 252 + (view === 'pre' ? 56 : 0)));
   ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null);
   [KEY] = await Promise.all([getJson('key'), document.fonts?.load("20px 'Rotundo 440'").catch(() => {})]);
-  ROWS = DEMO ? demoRows() : store.get(mineKey(), []); const rows = loadRows(); await Promise.race([rows, new Promise((ok) => setTimeout(ok, 2500))]);
+  ROWS = DEMO ? demoRows() : store.get(mineKey(), []).map(fixWeek); const rows = loadRows(); await Promise.race([rows, new Promise((ok) => setTimeout(ok, 2500))]);
   await home(location.hash === '#free' ? 'free' : 'week'); rows.then(() => { if (view === 'week' || view === 'pre') pregame(); else if (view === 'free') { games(); boards(); } });
 }
 start().catch(() => { root.dataset.view = 'free'; $('#rpList').innerHTML = '<p class="rp-note">The games didn\'t load. Refresh to try again.</p>'; });
