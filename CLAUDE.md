@@ -29,7 +29,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
-  Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO + Ryder Cup sit in one Games tile (small copies of
+  Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO, Alma Mater + Ryder Cup sit in one Games tile (small copies of
   their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
   line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still lists every page. Squid Game + Dot Pot stay out (fantasy scores), and so
   does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
@@ -1178,6 +1178,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
   named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
   `?demo` = made-up scores, nothing saved.
+- `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
+  (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Type 2+ letters and tap the school
+  from the full list, or tap the mic and say it (browser speech recognition, hidden where there is none; `heard()` fixes near misses, he still taps to confirm) = 2 points;
+  "Show me 4 choices" = 1 point, no going back to typing on that player. The three wrong ones are comparable (owner, Dec 2026): his school's own conference, else the same level (`LEVELS`, `PEERS` in core), never a small college beside a big one. Wrong = 0. Any college he attended counts. No clock.
+  This week's 10 = the same for everybody, one try, members only, changes Tuesday 6:30 AM ET, adds up in Standings; Random 10 = as many rounds as you want (3 easy, 4 middle, 3 hard,
+  nobody twice until he has had them all, never someone from this week's or a coming week's ten), ranked by average after `freeMin`; logged out = Random only, on the device.
+  Saved after every answer: device (localStorage `alma-rounds:<key>`) + `alma_rounds` through `alma_save()` (migration 087: answers only added, one weekly try on any device). Rows hold
+  the player ids + answers ('T:' typed / 'C:' choice), the score is worked out in core, so a fix re-scores old rounds.
+  Players: `python3 scripts/alma-mater.py` (nflverse, needs pandas; who gets in = fame against ERAS, the further back the bigger the name) writes `src/data/alma-mater.json`; run it once a season
+  for rookies + new teams. It keeps the weekly lists already in the file (26 to start; after them the week's ten is drawn from everybody). Card picture = the 440-data NFL player drawing when
+  there is one in that team's uniform, else a drawn jersey (team color + number). `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its

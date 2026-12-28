@@ -1,0 +1,58 @@
+---
+// Alma Mater (/alma-mater/; owner, Dec 2026): ten NFL players, say what college each one went to. Type or say the school for 2 points,
+// or ask for four choices and get 1. This week's ten = the same for everybody, one try; Random ten = as many as you want, its own board.
+// Played in the browser by src/lib/alma-mater.js (finding schools, choices, score: alma-mater-core.js); saved in Supabase (migration 087).
+// Players: scripts/alma-mater.py. Settings: ALMA_MATER in league.js.
+import Base from '../layouts/Base.astro';
+import '../styles/alma-mater.css';
+import { I_MARK } from '../lib/info-mark.js';
+import { ALMA_MATER as SET } from '../data/league.js';
+import art from '../components/icons/alma-mater.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="12.5 15.5 63 58" aria-hidden="true"');
+---
+<Base title={SET.name}>
+  <div class="am" id="am" data-base={base} data-view="load">
+    <div class="am-top">
+      <span class="am-art" set:html={pic}></span>
+      <div class="am-ttl">
+        <h1>{SET.name}<button class="am-ib" type="button" aria-expanded="false" aria-controls="amHow" aria-label="How it works" set:html={I_MARK}></button></h1>
+        <p>Ten NFL players. Where did they go to college?</p>
+      </div>
+      {SET.on && <div class="am-ctl">
+        <div class="am-seg" id="amTabs"><button type="button" data-tab="week">This week's 10</button><button type="button" data-tab="random">Random 10</button></div>
+        <button class="am-lnk" id="amBack" type="button">‹ Back</button>
+      </div>}
+    </div>
+    <div class="am-how" id="amHow" hidden>
+      <p><b>How to play.</b> You see a player, his position and his teams. Type the first few letters of his college and tap it, or tap the microphone and say it. That's {SET.named} points.
+        Don't know? Ask for four choices, worth {SET.choice} point. Once you see the choices you can't go back to typing.</p>
+      <p><b>One guess each.</b> A wrong school is 0. If he went to more than one college, any of them counts.</p>
+      <p><b>This week's 10.</b> The same ten for everybody, one try, easy ones first. A new ten comes out Tuesday morning, and every week adds up in the standings.</p>
+      <p><b>Random 10.</b> Play as many as you want. You're ranked by your average after {SET.freeMin} rounds.</p>
+      <p>Players from the early 2000s on; the older ones are the big names. Colleges come from nflverse.</p>
+    </div>
+    {!SET.on ? <p class="am-note">Closed for now.</p> : <Fragment>
+    <section class="am-pre am-box" id="amPre"></section>
+    <section class="am-play" id="amPlay" aria-label="Game">
+      <div class="am-dots" id="amDots"></div>
+      <div class="am-box am-card" id="amCard"></div>
+      <div class="am-ask" id="amAsk">
+        <div class="am-in"><input id="amIn" type="text" placeholder="Type his college" aria-label="Type his college" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="amList" />
+          <button type="button" id="amMic" aria-label="Say it" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V21.500"/></svg></button></div>
+        <p class="am-say" id="amSay" role="status"></p>
+        <div class="am-list" id="amList" role="listbox"></div>
+        <button type="button" class="am-help" id="amHelp">Show me 4 choices<b>{SET.choice} point</b></button>
+      </div>
+      <div class="am-four" id="amFour" hidden></div>
+      <div class="am-res" id="amRes" hidden><span></span><div role="status"><h2></h2><p></p></div><button id="amNext" type="button">Next</button></div>
+    </section>
+    <section class="am-end am-box" id="amEnd"></section>
+    <section class="am-boards" id="amBoards"></section>
+    </Fragment>}
+  </div>
+</Base>
+
+<script>
+import '../lib/alma-mater.js';
+</script>

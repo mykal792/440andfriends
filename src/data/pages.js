@@ -24,6 +24,7 @@ export const PAGES = [
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6 },
   { slug: 'poker',         name: 'Card Table',    icon: 'card-table' },   // temporary tile (owner, Dec 2026)
   { slug: 'rpo',           name: 'RPO',           icon: 'run-or-pass', folder: 'games', shareName: 'RPO: Run or Pass?' },   // kept apart from RPS (owner, Dec 2026)
+  { slug: 'alma-mater',    name: 'Alma Mater',    icon: 'alma-mater', folder: 'games' },
   { slug: 'press-room',    name: 'Press Room',    icon: 'press-room', wait: true },   // tile hidden until one is posted (Header.astro)
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5 },

@@ -107,7 +107,7 @@ const UI = {
       </div>
       {FOLDS.map((f) => (
         <div class="s4-fold" id={`s4Fold-${f.slug}`} data-folder={f.slug} role="group" aria-label={f.name} inert>
-          <div class="s4-fin" style={`--c:${f.pages.length > 4 ? 3 : 2};--r:${Math.ceil(f.pages.length / (f.pages.length > 4 ? 3 : 2))};--cw:${Math.min(Math.max(f.pages.length, 3), 4)};--rw:${Math.ceil(f.pages.length / 4)}`}>
+          <div class="s4-fin" style={`--c:${f.pages.length > 4 ? 3 : 2};--r:${Math.ceil(f.pages.length / (f.pages.length > 4 ? 3 : 2))};--cw:${Math.min(Math.max(f.pages.length, 3), 4)};--rw:${Math.ceil(f.pages.length / 4)};--ri:${Math.ceil(f.pages.length / 2)}`}>
             <div class="s4-fhd"><button class="s4-fback s4-label" type="button"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</button><span class="s4-ftitle">{f.name}</span></div>
             <div class="s4-fgrid">
               {f.pages.map((p) => (
@@ -347,7 +347,7 @@ html.s4-mdk .s4-fback{background:#333;color:#e4e4e4}
   .s4-drop .s4-fgrid .s4-tile .s4-label{font-size:18px;line-height:26px}
 }
 @media (min-width:701px) and (max-aspect-ratio:9/10){
-  .s4-fin{--c:2!important;--r:2!important;--ft:min(calc((var(--mw) - var(--g))/2),calc((100cqh - 32px - var(--hd) - 2*var(--lb) - 28px)/2),300px)}
+  .s4-fin{--c:2!important;--r:var(--ri)!important;--ft:min(calc((var(--mw) - var(--g))/2),calc((100cqh - 32px - var(--hd) - var(--ri)*var(--lb) - (var(--ri) - 1)*28px)/var(--ri)),300px)}
   .s4-fgrid{row-gap:28px}
 }
 /* count badge on a tile (Updates, RPS, later Podcast): same chip as the bell's */

@@ -226,3 +226,15 @@ export const RUN_OR_PASS = {
   freeMin: 3,                       // Free Play games before you're ranked
   perfect: { on: true, name: 'Perfect 10' },      // one random 10-play touchdown drive, every call right (owner, Dec 2026)
 };
+
+// Alma Mater (/alma-mater/; owner, Dec 2026): ten NFL players, say what college each one went to.
+// The players are picked by scripts/alma-mater.py (src/data/alma-mater.json: players, schools, the weekly lists).
+export const ALMA_MATER = {
+  on: true,
+  name: 'Alma Mater',
+  first: '2026-12-29',              // the first weekly ten's Tuesday (changes 6:30 AM Eastern)
+  seasons: [{ name: '2026 season', from: '2026-12-29' }],   // standings start over at each `from` (a Tuesday)
+  named: 2,                         // points for typing or saying the school
+  choice: 1,                        // points for getting it from four choices
+  freeMin: 3,                       // random rounds before you're ranked
+};
