@@ -4,6 +4,7 @@
 import { RUN_OR_PASS as SET } from '../data/league.js';
 
 // which part of the game he plays: d = the five picked drives, f = all of it, h = second half, l = last five minutes
+// (and p = Perfect Drive, one drive on its own: public/run-or-pass/drives/, no bonuses, just how many calls he got right)
 export const PARTS = [['d', 'Drives'], ['f', 'Full'], ['h', '2nd half'], ['l', 'Last 5']];
 
 // the calls in that part, in order: c the play, m the computer's call, d the down (0 = 4th down or a two-point try), v drive, s a surprise
@@ -11,7 +12,7 @@ export function callsOf(key, part) {
   const o = [];
   for (let i = part === 'h' ? key.h : part === 'l' ? key.l : 0; i < key.c.length; i++) {
     if (part === 'd' && key.v[i] === '.') continue;
-    o.push({ c: key.c[i], m: key.m[i], d: +key.d[i], v: key.v[i], s: key.s[i] === '1' });
+    o.push({ c: key.c[i], m: key.m[i], d: +key.d[i], v: key.v?.[i], s: key.s[i] === '1' });
   }
   return o;
 }
@@ -62,4 +63,11 @@ export function freeBoard(rows) {
   const by = {};
   for (const r of rows) { const b = (by[r.who] ??= { who: r.who, n: 0, sum: 0, P: [0, 0], R: [0, 0] }); b.n++; b.sum += r.total; for (const k of ['P', 'R']) { b[k][0] += r.s[k][0]; b[k][1] += r.s[k][1]; } }
   return Object.values(by).map((b) => ({ ...b, avg: b.sum / b.n, in: b.n >= SET.freeMin })).sort((a, b) => b.in - a.in || b.avg - a.avg);
+}
+// Perfect Drive: drives played, % of calls right, his best drive, and the ones he called perfectly. Most perfect drives first, then best drive.
+export function driveBoard(rows) {
+  const by = {};
+  for (const r of rows) { const b = (by[r.who] ??= { who: r.who, n: 0, perfect: 0, best: [0, 1], C: [0, 0] }), c = [r.s.right, r.s.n]; b.n++; b.C[0] += c[1]; b.C[1] += c[0]; if (c[0] === c[1]) b.perfect++; if (c[0] / c[1] > b.best[0] / b.best[1] || (c[0] / c[1] === b.best[0] / b.best[1] && c[1] > b.best[1])) b.best = c; }
+  const bst = (b) => b.best[0] / b.best[1], all = (b) => b.C[1] / b.C[0];
+  return Object.values(by).sort((a, b) => b.perfect - a.perfect || bst(b) - bst(a) || all(b) - all(a));
 }

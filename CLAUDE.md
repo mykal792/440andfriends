@@ -1167,6 +1167,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
   writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No computer opponent anywhere (owner, Dec 2026): the end page just gives your score and stats, next to the best member score when there is one. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
+  Perfect Drive (owner, Dec 2026; the middle tab, `#drive`; RUN_OR_PASS.perfect, on:false = gone): one random drive, 8-12 calls, try to get every one right. No touchdown / field goal guess, no bonus points (owner: that guess
+  has no skill in it; Game of the Week still has it). Each drive once per member, a half-done one comes back first, then a new random one. Board = most perfect drives, then best drive. The 240 drives (`public/run-or-pass/drives/`, `drives.json` =
+  names + answers) come from games that are never in the Game of the Week / Free Play lists, so nothing is given away; no Patriots; 3+ runs and 3+ passes in each, two surprises at most. More: `python3 scripts/run-or-pass-games.py drives 400`
+  (keeps the ones there; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p' (migration 085).
   `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS

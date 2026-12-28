@@ -1,6 +1,6 @@
 ---
-// RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game, play by play. You call run or pass before each snap. Two sides, two leaderboards:
-// the Game of the Week (the same five drives for everyone, one try) and Free Play (any game in the list; stats kept apart).
+// RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game, play by play. You call run or pass before each snap. Three sides, three leaderboards:
+// the Game of the Week (the same five drives for everyone, one try), Perfect Drive (one random drive, get every call right) and Free Play (any game in the list; stats kept apart).
 // Played in the browser by src/lib/run-or-pass.js; calls saved in Supabase (migration 082). Settings: RUN_OR_PASS in league.js.
 import Base from '../layouts/Base.astro';
 import '../styles/run-or-pass.css';
@@ -17,10 +17,10 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="8.5 14 68 60" aria-hidden="
       <span class="rp-art" set:html={pic}></span>
       <div class="rp-ttl">
         <h1>{SET.name}<button class="rp-ib" type="button" aria-expanded="false" aria-controls="rpHow" aria-label="How it works" set:html={I_MARK}></button></h1>
-        <p>Run or pass? Call real NFL games before the snap.</p>
+        <p>Real NFL plays. You make the call.</p>
       </div>
       {SET.on && <div class="rp-ctl">
-        <div class="rp-seg" id="rpTabs" style="--n:2"><button data-tab="week">Game of the Week</button><button data-tab="free">Free Play</button></div>
+        <div class="rp-seg" id="rpTabs" style={`--n:${SET.perfect.on ? 3 : 2}`}><button data-tab="week"><span class="w">Game of the Week</span><span class="n">Weekly</span></button>{SET.perfect.on && <button data-tab="drive">{SET.perfect.name}</button>}<button data-tab="free">Free Play</button></div>
         <button class="rp-lnk" id="rpBack" type="button">‹ Back</button>
         <button class="rp-ic" id="rpSnd" type="button" aria-label="Sound"></button>
       </div>}
@@ -33,6 +33,8 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="8.5 14 68 60" aria-hidden="
         Get {SET.hot} in a row with a run and a pass in there and every right call after that is +1, up to {SET.rollMax}.</p>
       <p><b>Game of the Week.</b> Five drives from one big game, the same for everybody. One try. No clock on you: stop any time and pick up at the same call.
         A new one comes out Tuesday morning. Every week's score adds up in the season standings.</p>
+      {SET.perfect.on && <p><b>{SET.perfect.name}.</b> One real drive, picked at random, 8 to 12 calls. Try to get every one right. Each drive is one try, and there's always another.
+        No points to add up and no guessing how it ends. The leaderboard goes by who has the most perfect drives, then the best drive.</p>}
       <p><b>Free Play.</b> Any game on the list, as much of it as you want. Your first time through a game counts; after that it's just for fun. None of it touches the season standings.</p>
       <p>Play-by-play and the computer's odds come from nflverse.</p>
     </div>
