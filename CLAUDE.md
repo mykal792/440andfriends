@@ -1062,7 +1062,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Dark room (owner, Dec 2026): the poker page is dark (`<Base theme="dark">` + `src/styles/dark.css` = the site's shared dark chrome,
   made from squid.css with mint for pink; meant for more pages once the owner's dark menu icons come in). Poker's own dark rules sit at
   the end of poker.css (`html[data-theme=dark] .pk ...`): #191919 page, #262626 panels, #2b2b2b bar + rail, white seat plates with
-  charcoal text. The move feed under the table is three lines (FEED max 3; owner put the room back: it matters, things move fast). Button text centered with pill-check (phones: 2px top pad in the bar).
+  charcoal text. The newest move is one line under the table (`#pkFeed`); the four before it sit under the bar (`#pkLog`; owner, Dec 2026: older moves don't belong front and center). Button text centered with pill-check (phones: 2px top pad in the bar).
   Folded (owner): your cards stay in the bar, faded, for the rest of the hand, with "Folded · would have <hand>" as the board comes
   (poker_load already sends your own cards + hand name after a fold).
   Set-up screen (owner, Dec 2026: the bubbles felt crowded): a game list (`.pk-gml`, one row per game with a radio, its
@@ -1159,7 +1159,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
 - Your cards on the poker table (owner, Dec 2026: in the box they felt cut off from the game; `drawMine` in poker.js, `#pkMine` in the stage): they lie on
-  the felt in front of your face, bigger than everyone's, with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
+  the felt in front of your face, bigger than everyone's but clear of the guys either side (owner: the first size crowded them), with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
   table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the
   result box is up. Demos ?demo=mybet / folded / omahabet (fullest table).
 - Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):

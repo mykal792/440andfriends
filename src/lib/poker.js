@@ -517,16 +517,21 @@ function said(key, last, amt) {
 }
 function feedAdd(key, text, cls = '', hid = null) {
   FEED.unshift({ key, text, cls, hid, at: Date.now() });
-  FEED.length = Math.min(FEED.length, 3);
+  FEED.length = Math.min(FEED.length, 5);
   drawFeed();
 }
+// the newest move sits right under the table; the ones before it go under your buttons (owner, Dec 2026: not everyone needs the
+// older moves front and center)
 function drawFeed() {
-  const el = $('#pkFeed'); if (!el) return;
+  const el = $('#pkFeed'), log = $('#pkLog'); if (!el || !log) return;
   if (!el.dataset.tap) {   // tapping a "wins" line opens that hand's result box again
     el.dataset.tap = 1;
-    el.addEventListener('click', (e) => { const l = e.target.closest('[data-hid]'); if (!l) return; const i = RES.findIndex((r) => String(r.id) === l.dataset.hid); if (i >= 0) showRes(i); });
+    [el, log].forEach((x) => x.addEventListener('click', (e) => { const l = e.target.closest('[data-hid]'); if (!l) return; const i = RES.findIndex((r) => String(r.id) === l.dataset.hid); if (i >= 0) showRes(i); }));
   }
-  el.innerHTML = FEED.map((f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}"${f.hid != null ? ` data-hid="${esc(String(f.hid))}" role="button" tabindex="0"` : ''}>${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`).join('');
+  const row = (f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}"${f.hid != null ? ` data-hid="${esc(String(f.hid))}" role="button" tabindex="0"` : ''}>${f.key ? `<span class="pk-ff">${face(f.key)}</span>` : ''}<span>${f.text}</span></div>`;
+  el.innerHTML = FEED.slice(0, 1).map(row).join('');
+  log.innerHTML = FEED.slice(1).map((f) => row(f, 1)).join('');
+  log.hidden = FEED.length < 2;
 }
 function announce(a, b) {
   const h = b?.hand, ah = a?.hand;
@@ -1466,6 +1471,8 @@ async function boot() {
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
+    // the moves so far, so the lines under the table show here too
+    if (S.hand && S.hand.street !== 'done') { feedAdd(null, `<b>Hand ${S.hand.n}</b> · ${esc(gameOf(S.hand.game || S.table.game).name)}`, 'deal'); [...S.hand.players].sort((x, y) => (y.last === 'fold') - (x.last === 'fold')).forEach((p) => { const t = p.last && said(p.key, p.last, p.bet); if (t) feedAdd(p.key, `<b>${esc(nmYou(p.key))}</b> ${t}`, p.last === 'fold' ? 'fold' : ''); }); }
     startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
     startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {

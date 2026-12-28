@@ -209,10 +209,10 @@
 .pk-ctl:has(.pk-crow){display:block}
 .pk-crow{display:flex;align-items:center;justify-content:center;gap:inherit;flex-direction:inherit}   /* the cards, moves + voice; .lt-foot (leave-table.css) sits under it */
 /* my cards on the felt, right in front of my face; four or five of them overlap like a held hand, the middle of each still showing */
-.pk-mine{position:absolute;left:50%;bottom:calc(9% + var(--face)/2 + 32px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;--mw:66px;--ov:6px}
+.pk-mine{position:absolute;left:50%;bottom:calc(9% + var(--face)/2 + 32px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;--mw:56px;--ov:5px}
 .pk-mine[hidden]{display:none}
-.pk-mine.n4,.pk-mine.n5{--mw:60px;--ov:-10px}
-.pk-mine .pk-c{--w:var(--mw);box-shadow:0 0 0 1px rgba(51,51,51,.22),0 3px 8px rgba(0,0,0,.35)}
+.pk-mine.n4,.pk-mine.n5{--mw:52px;--ov:-8px}
+.pk-mine .pk-c.lg{--w:var(--mw);box-shadow:0 0 0 1px rgba(51,51,51,.22),0 3px 8px rgba(0,0,0,.35)}
 .pk-mc{display:flex}
 .pk-mine .pk-pick:not(:last-child) .pk-x{left:calc((var(--mw) + var(--ov))/2)}   /* centered on the part you can see */
 .pk-mc>*+*{margin-left:var(--ov)}
@@ -347,10 +347,11 @@
   .pk-c{--w:34px}
   .pk-board{gap:4px}
   .pk-c.lg{--w:52px}
-  .pk-mine{bottom:calc(6% + var(--face)/2 + 26px);--mw:56px;--ov:4px}
-  .pk-mine.n4{--mw:48px;--ov:-9px}.pk-mine.n5{--mw:46px;--ov:-7px}
-  .pk-mine:is(.n4,.n5){bottom:calc(6% + var(--face)/2 + 70px)}   /* clear of the guys either side */
+  .pk-mine{bottom:calc(6% + var(--face)/2 + 26px);--mw:46px;--ov:4px}
+  .pk-mine:is(.n4,.n5){--mw:44px;--ov:-6px}
+  .pk-mine:is(.n4,.n5){bottom:calc(6% + var(--face)/2 + 74px)}   /* clear of the guys either side */
   .pk-mh{order:-1;font-size:10.5px;padding:5px 10px 4px;margin:0 0 -7px;z-index:1}
+  .pk .pk-mine .pk-pick.on{transform:translateY(7px)}.pk-mine .pk-x{top:80%;font-size:9px;padding:3px 6px 2px}   /* down, away from the hand name, the number still showing */
   .pk-stage.hasmine .pk-mid{top:46%}
   .pk-stage.hasmine:has(.pk-mine:is(.n4,.n5)) .pk-mid{top:41.5%}   /* room for the bets between the board and the fan */
   .pk-seat{width:76px}
@@ -432,7 +433,7 @@
 @media (max-width:600px){.pk-pre{gap:6px}.pk .pk-ctl .pk-pre .pk-chip{font-size:10px;letter-spacing:.05em;padding:1px 4px 0;height:30px;display:grid;place-items:center}}
 
 /* ---- what just happened: the feed under the table + the hand's result pop (poker.js announce) ---- */
-.pk-feed{height:84px;margin:-6px 0 14px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
+.pk-feed{height:32px;margin:0 0 16px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
 .pk-fl{display:flex;align-items:center;gap:8px;font:400 12px/1.2 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#8a8a87;white-space:nowrap;max-width:100%}
 .pk-fl b{font-weight:400;color:inherit}
 .pk-fl>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -444,7 +445,8 @@
 .pk-fl.win{color:var(--ink)}
 .pk-fl.new.win b{background:var(--mint);border-radius:999px;padding:3px 10px 2px}
 .pk-fl.deal{color:#bababa}.pk-fl.new.deal{color:var(--mute);font-size:13px}
-.pk-fl.old{opacity:.9}
+.pk-log{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
+.pk-log[hidden],.pk[data-view=lobby] .pk-log,.pk[data-view=setup] .pk-log{display:none}
 @keyframes pk-fl{from{opacity:0;transform:translateY(-8px)}}
 .pk-ff{display:block;flex:none;border-radius:50%;overflow:hidden;background:#e4e4e4;position:relative}
 .pk-ff>img{width:100%;height:100%;display:block;object-fit:cover}
@@ -464,7 +466,7 @@
 .pk-pn{font:400 13px/1.2 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#bababa;border-top:1px solid #4a4a4a;padding-top:7px;align-self:stretch;text-align:center}
 .pk-pn.up{color:var(--mint)}.pk-pn.down{color:#ff697b}
 @media (max-width:600px){
-  .pk-feed{height:72px;margin:-4px 0 10px}
+  .pk-feed{height:26px;margin:2px 0 12px}
   .pk-fl{font-size:10.5px}.pk-fl.new{font-size:13.5px}.pk-fl.new .pk-ff{width:24px;height:24px}
   .pk-pop{padding:9px 12px 8px;border-radius:14px;max-width:76%}
   .pk-pw b{white-space:normal}
