@@ -1130,6 +1130,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (window.S4CardVoice); both pages set S4Keep while you're in voice or sitting, so going to the other table opens it in the keep-playing
   frame and a page in the frame drives the call on the page under it (window.parent.S4CardVoice). Blackjack strip #bjVoice (Join voice /
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
+  Streaks (owner, Dec 2026: "I don't know if I've won 4 or 5 hands in a row"; migration 081): a small pill beside the bar's title ("Your turn", "Place your bet", ...)
+  the whole time you sit, W5 (mint) / L3 (loss red); owner: small, not a big "4 wins in a row" pill; `S.streak` = signed run from bj_load; a push doesn't break it, a split = two hands, in a match only
+  that match's hands (`bj_match_run`). The chip count has Streak now (W4 / L2) | Best streak | Worst streak (`bj_chips.loss_streak`, `worst_streak`, filled
+  from every old hand); phones: a line under each name. Pill + board wait for the dealer's reveal (`revealDelay`). `?demo=cold` = a losing run.
   Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
   Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
   under the finger as the bar got shorter. Now that link shows only between hands, and the links under the bar take no taps for 1.2 s after they move

@@ -194,7 +194,7 @@
 .bj-lh h2{margin:0;font-size:20px;color:#fff}
 .bj-lnote{font-size:13px;color:var(--mute)}
 .bj-lt{border:3px solid #333;border-radius:20px;padding:6px 18px}
-.bj-lr{display:grid;grid-template-columns:28px minmax(0,1.6fr) 1fr 1fr .8fr .7fr .6fr .7fr 1fr;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #333;font:400 14px/1 var(--R);letter-spacing:.02em}
+.bj-lr{display:grid;grid-template-columns:28px minmax(0,1.7fr) 1fr 1fr .75fr .7fr .5fr .85fr .95fr .95fr .9fr;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #333;font:400 14px/1 var(--R);letter-spacing:.02em}
 .bj-lr.h{border-top:0;font:400 11px/1 var(--M);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding:8px 0 4px}
 .bj-lr.h+.bj-lr{border-top:0}
 .bj-lr>span:nth-child(n+3){text-align:right}
@@ -451,3 +451,17 @@
 .bj .bj-seat.mine .bj-plate span.cu-on{color:var(--mint)}
 .bj-plate span.cu-end{animation:bj-bump .4s ease-out}
 @media (prefers-reduced-motion:reduce){.bj-betv b.bump,.bj-plate span.cu-end{animation:none}}
+/* streaks (owner, Dec 2026): your run right now = a small W5 / L3 pill beside the bar's title; the board has everyone's run + longest both ways */
+.bj-rt.up{background:var(--mint)}
+.bj-rt.down{background:var(--loss)}
+.bj-run.pop{animation:bj-bump .45s cubic-bezier(.3,1.6,.5,1)}
+.bj-rt{display:inline-block;border-radius:999px;font:400 12px/1 var(--R);letter-spacing:.03em;color:#333;padding:5px 9px 4px}
+.bj-lr.h{align-items:end;line-height:1.25}
+.bj-lsk{display:none}
+@media (max-width:600px){
+  .bj-lsk{display:flex;align-items:center;gap:6px;grid-column:2/-1;font:400 12px/1 var(--M);letter-spacing:0;color:var(--mute);margin-top:-6px;padding-left:44px}
+  .bj-lsk>span{margin-left:8px}
+  .bj-lsk b{font:700 12px/1 var(--M);color:#fff}
+  .bj-lsk .bj-rt{font-size:11px;padding:4px 7px 3px}
+}
+@media (prefers-reduced-motion:reduce){.bj-run.pop{animation:none}}

@@ -42,7 +42,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
   let shoe = [], pos = 0, round = null, n = 0, timers = [];
   const seats = [];                   // { seat, key, bet, last_bet, chip }
   const chips = {};                   // key -> stats
-  const stat = (k) => (chips[k] ||= { key: k, chips: start, reloads: 0, hands: 0, wins: 0, losses: 0, pushes: 0, blackjacks: 0, best_win: 0, best_chips: start, streak: 0, best_streak: 0 });
+  const stat = (k) => (chips[k] ||= { key: k, chips: start, reloads: 0, hands: 0, wins: 0, losses: 0, pushes: 0, blackjacks: 0, best_win: 0, best_chips: start, streak: 0, best_streak: 0, loss_streak: 0, worst_streak: 0 });
   const later = (ms, f) => { const t = setTimeout(() => { timers = timers.filter((x) => x !== t); f(); }, ms); timers.push(t); };
   const changed = () => { T.ver++; onChange(); };
   // a tournament (062): { id, mode, state, start_chips, hands, every, min_bet, max_bet, fee, fun, played, next_cut, by, ended_at, players: {key: {...}} }
@@ -81,11 +81,13 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
       else if (hv === dv) { res = 'push'; pay = h.bet; }
       else { res = 'lose'; pay = 0; }
       Object.assign(h, { result: res, paid: pay, done: true });
+      if (round.tourney && res !== 'push') { const up = res === 'win' || res === 'bj', x = X?.runs?.[h.key] || 0; if (X) (X.runs ||= {})[h.key] = up ? Math.max(x, 0) + 1 : Math.min(x, 0) - 1; }
       if (round.tourney) { const p = X?.id === round.tourney ? X.players[h.key] : null; if (p) p.chips += pay; continue; }
       const c = stat(h.key), won = res === 'win' || res === 'bj';
       c.chips += pay; c.hands++; c.wins += won; c.losses += res === 'lose' || res === 'bust'; c.pushes += res === 'push'; c.blackjacks += res === 'bj';
       c.best_win = Math.max(c.best_win, pay - h.bet); c.streak = won ? c.streak + 1 : res === 'push' ? c.streak : 0;
-      c.best_streak = Math.max(c.best_streak, c.streak); c.best_chips = Math.max(c.best_chips, c.chips);
+      if (res !== 'push') c.loss_streak = won ? 0 : c.loss_streak + 1;
+      c.worst_streak = Math.max(c.worst_streak, c.loss_streak); c.best_streak = Math.max(c.best_streak, c.streak); c.best_chips = Math.max(c.best_chips, c.chips);
     }
     const hold = 5000 + 1100 * Math.max(0, round.dealer.length - 2);
     Object.assign(round, { phase: 'done', to_seat: null, to_idx: null, deadline: new Date(Date.now() + hold).toISOString() });
@@ -198,7 +200,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
   // ?demo looks: a hand in play on your turn (default), betting, or the end of a hand
   if (demo && !['lobby', 'setup', 'match'].includes(demo)) {
     seats.push({ seat: 2, key: me, bet: 0, last_bet: 25, chip: 'blue' });
-    const st = (k, c) => { const x = stat(k); x.chips = c; x.hands = 40; x.wins = 19; x.losses = 17; x.pushes = 4; x.blackjacks = 2; x.best_win = 150; x.best_streak = 5; };
+    const st = (k, c) => { const x = stat(k); x.chips = c; x.hands = 40; x.wins = 19; x.losses = 17; x.pushes = 4; x.blackjacks = 2; x.best_win = 150; x.best_streak = 5; x.worst_streak = 6; if (k === me) x.streak = demo === 'cold' ? 0 : 4; else x.loss_streak = 2; if (k === me && demo === 'cold') x.loss_streak = 3; };
     st(me, 1240); seats.filter((s) => s.key !== me).forEach((s, i) => st(s.key, [860, 1515, 990][i]));
     if (demo.startsWith('t') && demo !== 'talk') {
       // tournament looks: tsign = sign-up open, tour = Elimination mid-way (one out), twin = it's over
@@ -320,7 +322,8 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
         round: r && { id: r.id, n: r.n, phase: r.phase, to_seat: r.to_seat, to_idx: r.to_idx, deadline: r.deadline,
           dealer: shown ? r.dealer : [r.dealer[0], null], dealer_total: shown ? val(r.dealer) : val([r.dealer[0]]), dealer_soft: shown ? soft(r.dealer) : soft([r.dealer[0]]),
           hands: r.hands.map((h) => ({ ...h, total: val(h.cards), soft: soft(h.cards) })) },
-        chips: live()?.players[me] ? live().players[me].chips : stat(me).chips, board, bank: null, commish: false,
+        chips: live()?.players[me] ? live().players[me].chips : stat(me).chips, board,
+        streak: live()?.players[me] ? live().runs?.[me] || 0 : stat(me).streak || -stat(me).loss_streak, bank: null, commish: false,
         tourney: X && X.state !== 'off' ? { ...X, pot: Object.values(X.players).reduce((a, p) => a + (p.fee || 0), 0), players: Object.entries(X.players).map(([key, p]) => {
           const s = seats.find((z) => z.key === key), lv = r?.phase === 'play' && r.tourney === X.id ? hands().filter((h) => h.key === key).reduce((a, h) => a + h.bet, 0) : 0;
           return { key, ...p, chips: p.chips + (X.state === 'running' ? (s?.bet || 0) + lv : 0) };

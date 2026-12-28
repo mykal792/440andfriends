@@ -297,8 +297,17 @@ function draw() {
 // ---------------------------------------------------------------- the bar
 const TIME_SVG = (left, all) => `<svg class="bj-clk" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="stroke-dasharray:${(94.25 * Math.max(0, left) / all).toFixed(1)} 94.25"/></svg>`;
 function secsLeft(at) { return at ? Math.max(0, Math.ceil((new Date(at).getTime() - serverNow()) / 1000)) : 0; }
+// your run right now (migration 081): S.streak = 5 (won 5 in a row) or -3 (lost 3), a small W5 / L3 pill beside the bar's title
+// the whole time you sit. Held back while the dealer turns his cards, so it doesn't give the hand away.
+let RUN = 0, runShown = null;
+function runHtml() {
+  if (revealDelay() <= 0) RUN = S.streak || 0;
+  const n = Math.abs(RUN), t = `${n} ${RUN > 0 ? 'win' : 'loss'}${n === 1 ? '' : RUN > 0 ? 's' : 'es'} in a row`;
+  return RUN ? `<i class="bj-rt bj-run ${RUN > 0 ? 'up' : 'down'}" role="img" aria-label="${t}" title="${t}">${RUN > 0 ? 'W' : 'L'}${n}</i>` : '';
+}
 function drawBar() {
   const me = mySeat(), r = round(), chips = S.chips ?? 0, ch = chipOf(CHIPS, myChip());
+  const run = me ? runHtml() : '';
   let html;
   const tx = S.tourney, tl = tLive(), tme = tl?.players.find((p) => p.key === ME);
   if (!ME && !LOCAL) html = `<p class="bj-msg">Members only. <a href="${BASE}/login/">Log in</a> to play.</p>`;
@@ -311,25 +320,25 @@ function drawBar() {
     const canD = two && !(h.split && h.cards[0][0] === 'A') && chips >= h.bet;
     const canS = two && cv(h.cards[0]) === cv(h.cards[1]) && chips >= h.bet && r.hands.filter((x) => x.seat === h.seat).length < 4;
     const left = secsLeft(r.deadline), all = S.table.turn_s || 30;
-    html = `<div class="bj-row"><span class="bj-st"><i class="dot"></i><b class="bj-d">Your turn</b><span>${h.split ? `Hand ${h.idx + 1} · ` : ''}${h.total > 21 ? 'Bust' : totalTxt(h)}</span></span>${r.deadline && all < 999 ? `<span class="bj-left">${TIME_SVG(left, all)}<i>${left}s</i></span>` : ''}</div>
+    html = `<div class="bj-row"><span class="bj-st"><i class="dot"></i><b class="bj-d">Your turn</b>${run}<span>${h.split ? `Hand ${h.idx + 1} · ` : ''}${h.total > 21 ? 'Bust' : totalTxt(h)}</span></span>${r.deadline && all < 999 ? `<span class="bj-left">${TIME_SVG(left, all)}<i>${left}s</i></span>` : ''}</div>
       <div class="bj-acts four"><button class="bj-b bj-d" data-act="hit">Hit</button><button class="bj-b solid bj-d" data-act="stand">Stand</button>
         <button class="bj-b bj-d" data-act="double" ${canD ? '' : 'disabled'}>Double</button><button class="bj-b bj-d" data-act="split" ${canS ? '' : 'disabled'}>Split</button></div>`;
   } else if (playing()) {
     const h = curHand(), mine = r.hands.filter((x) => x.key === ME);
     const line = mine.length ? mine.map((x) => (x.total > 21 ? 'Bust' : x.total === 21 && x.cards.length === 2 && !x.split ? 'Blackjack!' : `You have ${x.total}`)).join(' · ') : "You're sitting this one out.";
-    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">${h ? `${esc(nm(h.key))}'s turn` : 'Dealer'}</b><span>${line}</span></span></div>`;
+    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">${h ? `${esc(nm(h.key))}'s turn` : 'Dealer'}</b>${run}<span>${line}</span></span></div>`;
   } else if (me.bet > 0) {
     const wait = S.seats.filter((s) => !s.bet).map((s) => nm(s.key));
     const left = secsLeft(S.table.bet_until);
-    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Bet out · ${fmt(me.bet)}</b><span>${wait.length ? `Waiting on ${esc(wait.join(', '))}${left ? ` · cards in ${left}s` : ''}` : 'Here come the cards…'}</span></span></div>
+    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Bet out · ${fmt(me.bet)}</b>${run}<span>${wait.length ? `Waiting on ${esc(wait.join(', '))}${left ? ` · cards in ${left}s` : ''}` : 'Here come the cards…'}</span></span></div>
       <div class="bj-acts one"><button class="bj-b bj-d" data-x="unbet">Take it back</button></div>`;
   } else if (chips + PEND < S.table.min_bet && !PEND && !tl) {
-    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Out of chips</b><span>Reload for another ${fmt(START)}. It counts on the board.</span></span></div>
+    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Out of chips</b>${run}<span>Reload for another ${fmt(START)}. It counts on the board.</span></span></div>
       <div class="bj-acts one"><button class="bj-b mint bj-d" data-x="reload">Reload ${fmt(START)}</button></div>`;
   } else {
     const last = me.last_bet && me.last_bet <= chips ? me.last_bet : 0;
     const tleft = tl && S.table.bet_until ? secsLeft(S.table.bet_until) : 0;
-    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b><span>You have ${fmt(chips)} · ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)}</span></span><span class="bj-betv ${PEND ? 'on' : ''}"><small>Your bet</small><b class="bj-d">${fmt(PEND)}</b></span>${tleft ? `<span class="bj-left" title="No bet by then = the minimum">${TIME_SVG(tleft, S.table.bet_s + 6)}<i>${tleft}s</i></span>` : ''}
+    html = `<div class="bj-row"><span class="bj-st"><b class="bj-d">Place your bet</b>${run}<span>You have ${fmt(chips)} · ${fmt(S.table.min_bet)} to ${fmt(S.table.max_bet)}</span></span><span class="bj-betv ${PEND ? 'on' : ''}"><small>Your bet</small><b class="bj-d">${fmt(PEND)}</b></span>${tleft ? `<span class="bj-left" title="No bet by then = the minimum">${TIME_SVG(tleft, S.table.bet_s + 6)}<i>${tleft}s</i></span>` : ''}
 </div>
       <div class="bj-chips">${BETS.map((b) => `<button class="bj-chip" data-add="${b}" ${PEND + b > Math.min(chips, S.table.max_bet) ? 'disabled' : ''} aria-label="Add ${b}">${chipFace(ch, b >= 1000 ? b / 1000 + 'K' : String(b))}</button>`).join('')}</div>
       <div class="bj-acts three"><button class="bj-b bj-d" data-x="clear" ${PEND ? '' : 'disabled'}>Clear</button>
@@ -347,6 +356,7 @@ function drawBar() {
     bar.innerHTML = html; bar.dataset.h = html;
     if (y() !== was) FOOT_AT = Date.now();
   }
+  if (me && RUN !== runShown) { if (runShown != null) bar.querySelector('.bj-run')?.classList.add('pop'); runShown = RUN; }
 }
 // the links under the bar (Start a match, Stand up) take no taps right after they moved: that tap was meant for a button
 let FOOT_AT = 0;
@@ -437,18 +447,23 @@ function slide(r) {
 }
 
 // ---------------------------------------------------------------- the chip count
-let LBV = 'net';
+let LBV = 'net', lbT = 0;
+const runTag = (r) => (r.streak > 0 ? `<i class="bj-rt up">W${r.streak}</i>` : r.loss_streak > 0 ? `<i class="bj-rt down">L${r.loss_streak}</i>` : '—');
 function lb() {
+  clearTimeout(lbT);
+  const hold = revealDelay();      // the board waits for the dealer too
+  if (hold > 0 && lbBox.innerHTML) { lbT = setTimeout(lb, hold + 300); return; }
   const rows = S?.board || [];
   if (!rows.length) { lbBox.innerHTML = ''; return; }
   const body = rows.map((r, i) => {
     const pct = r.hands ? Math.round((100 * r.wins) / r.hands) : 0;
     return `<div class="bj-lr ${r.key === ME ? 'me' : ''}" role="row"><span class="bj-n">${i + 1}</span><span class="bj-lp"><span class="bj-ff">${face(r.key)}</span><b>${esc(nm(r.key))}</b></span>
       <span class="w">${fmt(r.chips)}</span><span class="net ${r.net > 0 ? 'up' : r.net < 0 ? 'down' : ''}">${signed(r.net)}</span>
-      <span class="w">${fmt(r.hands)}</span><span class="w m">${r.hands ? pct + '%' : '—'}</span><span class="m">${fmt(r.blackjacks)}</span><span class="m">${fmt(r.best_streak)}</span><span class="m">${r.best_win ? '+' + fmt(r.best_win) : '—'}</span></div>`;
+      <span class="w">${fmt(r.hands)}</span><span class="w m">${r.hands ? pct + '%' : '—'}</span><span class="m">${fmt(r.blackjacks)}</span><span class="m">${runTag(r)}</span><span class="m">${fmt(r.best_streak)}</span><span class="m">${r.worst_streak == null ? '—' : fmt(r.worst_streak)}</span><span class="m">${r.best_win ? '+' + fmt(r.best_win) : '—'}</span>
+      <span class="bj-lsk">Streak ${runTag(r)}<span>Best <b>${fmt(r.best_streak)}</b></span><span>Worst <b>${r.worst_streak == null ? '—' : fmt(r.worst_streak)}</b></span></span></div>`;
   }).join('');
   lbBox.innerHTML = `<div class="bj-lh"><h2 class="bj-d">The chip count</h2><span class="bj-lnote">${LOCAL?.isLocal ? 'This device only' : 'Net = chips − reloads'}</span></div>
-    <div class="bj-lt" role="table"><div class="bj-lr h" role="row"><span></span><span>Player</span><span class="w">Chips</span><span>Net</span><span class="w">Hands</span><span class="w m">Won</span><span class="m">BJs</span><span class="m">Streak</span><span class="m">Best hand</span></div>${body}</div>`;
+    <div class="bj-lt" role="table"><div class="bj-lr h" role="row"><span></span><span>Player</span><span class="w">Chips</span><span>Net</span><span class="w">Hands</span><span class="w m">Won</span><span class="m">BJs</span><span class="m">Streak now</span><span class="m">Best streak</span><span class="m">Worst streak</span><span class="m">Best hand</span></div>${body}</div>`;
 }
 
 // ---------------------------------------------------------------- data
