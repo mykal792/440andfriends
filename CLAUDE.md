@@ -150,6 +150,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   haven't seen (unread update / poll you haven't voted in). The x on a button hides
   it until the next update/poll (saved on the account in `member_settings.home_dismissed`, migration 007,
   so it follows you across devices; localStorage `wn-dismissed` as well).
+  Every notice bar is the same (owner, Dec 2026), poker + blackjack included: height, 46px icon circle with a 22px mint line icon (stroke 2, centered), title 15px,
+  second line 13.5px, 4px between them; phones 26 / 13 / 11 / 10 in the 290px world, always two lines. Only an update + a poll with nothing else up stay two small
+  side-by-side pills on phones. Poker's sizes sit in index.astro (`.s4n .pkbn-*`), the rest in WhatsNew.astro: change both.
 - `src/components/Chat.astro` + `src/lib/chat.js` — live chat on every page (in
   Base.astro), members only: corner button (green glow + "N online" on hover when someone else is
   on, no dot; mint unread count top right), panel with the league room (`chat_messages`, room 'league',
