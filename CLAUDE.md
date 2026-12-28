@@ -1286,6 +1286,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..8.svg` = his mouths (1 closed,
   2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the quiet face, `REST`, from each question's mood) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
+  Scarpitti (owner's art, Dec 2026): his own mouths in `press-art/scarpitti/mouth-1..9.svg`. A folder with the member's key = his own set (else Schilling's shared one), already sized and
+  placed in the 103.95 x 64.04 mouth box, so no skin patch, FIT or LIFT. mouth-9 = the big teeth smile (`REST.big`): worn right after he answers a good question; the shut smile (7) while he listens. The owner draws
+  each avatar to one spec: scaled so the jersey's bottom lands at y 571 (his 318-wide files x 1.548), middle at x 249.47, gray box + clip taken out.
   Eyebrows while he answers (owner, Dec 2026: turn in when he sounds angry; `src/lib/press-mood.js`, sound only, free, no words): each phrase's loudness / pitch / speed
   next to his own usual over all his answers = fired up or flat; fired up turns in (angry) or up (excited) by whether his pitch climbs + the question's mood; flat on a bad question = worried; a leaned-on word
   punches. Angry is kept mild on purpose (owner: in case it misreads; `MAD` = how far the brows turn in, `SURE` = how fired up he must sound). Quiet faces have their own brows (`BROW` in press-mouths.js). Reading the words with Claude too = the next step if sound isn't enough.
@@ -1305,7 +1308,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`<commish>/press/q-<id>.mp3`), `press_invite()` saves it all and rings that member's bell once (kind 'press-up', bell only). The box then shows the text to send, editable, with Text it / Copy text / Copy link
   (`/podium/?up`), Send the changes (no second bell; only changed questions are recorded again) and Call it off (`press_invite_off`). The member sees only his questions; `press_submit()` posts it and closes the
   invite; anyone else = nothing waiting; logged out = Log in, then straight back (`/login/?next=`, this site's pages only). The commish's What he sees is a preview with no Submit; to answer
-  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling so far).
+  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling, Scarpitti).
   Claude's picks (owner, Dec 2026; migration 085 `press_plans`, one row a week): Tuesday morning Claude suggests three members, a one-line reason and 4-5 questions each (440-data `press_inbox.py`
   + `.claude/skills/press-questions/SKILL.md`, same key as the weekly update). It lands in the commish inbox (under Updates) with one bell notice that opens `/podium/?setup`, where the "Claude's picks" card sits on top of
   Setup: tap a man and who / topic / questions fill in, everything changeable (kept on the device per man, `S.mine`); picking someone who isn't one of the three offers "Ask Claude for X's"; "Ask Claude for something
