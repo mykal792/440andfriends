@@ -26,7 +26,7 @@
 /* sliding switches: --n buttons, --i the one that's on */
 .rp-seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);background:var(--line);border-radius:99px;padding:4px}
 .rp-seg::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/var(--n));border-radius:99px;background:var(--ink);transform:translateX(calc(var(--i,0)*100%));transition:transform .3s var(--slide)}
-.rp .rp-seg button{position:relative;height:34px;padding:0 16px;font-size:13px;white-space:nowrap;transition:color .2s}.rp .rp-seg button[aria-pressed=true]{color:#fff}
+.rp .rp-seg button{position:relative;height:38px;padding:0 16px;font-size:13px;white-space:nowrap;transition:color .2s}.rp .rp-seg button[aria-pressed=true]{color:#fff}
 #rpTabs .n{display:none}
 /* what shows when */
 .rp:is([data-view=load],[data-view=free]) .rp-tv,.rp:not([data-view=play]) .rp-play,.rp:not([data-view=week],[data-view=drive],[data-view=pre]) .rp-pre,.rp:not([data-view=end]) .rp-end,.rp:not([data-view=free]) .rp-list,.rp:is([data-view=load],[data-view=play],[data-view=end]) .rp-boards,
@@ -104,6 +104,19 @@
 .rp-who{display:flex;align-items:center;gap:10px}.rp-who img{width:34px;height:34px;border-radius:50%;display:block;flex:none}.rp-who b{font:400 15px/1.1 var(--R);letter-spacing:.02em;text-transform:uppercase}
 .rp-t .me td{background:#e9fbf3}.rp-t .me td:first-child{box-shadow:-10px 0 #e9fbf3;border-radius:0}.rp-t .me td:last-child{box-shadow:10px 0 #e9fbf3}
 .rp-t .wait td{color:var(--gray)}.rp-t .wait td:last-child{font-weight:400;font-size:14px;white-space:nowrap}
+/* Hall of Fame: a card for every perfect 10, the member's happy face on gold */
+.rp-boards>.rp-hof{grid-column:1/-1;padding-bottom:22px;border-color:var(--gold)}
+.rp-hof ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:24px 16px}
+.rp-hof li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14px;line-height:1.4;color:var(--gray)}
+.rp-hof li img,.rp-in img{width:118px;height:auto;display:block}
+.rp-hof em{font:400 12px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--gold);border-radius:99px;padding:7px 12px;margin:-26px 0 0;position:relative}
+.rp-hof h3{font-size:19px;color:var(--ink);margin:12px 0 4px!important}
+.rp-hof .s{display:flex;align-items:center;gap:5px;color:var(--ink)}.rp-hof .s svg{width:14px;color:var(--gold);flex:none}
+.rp-hof time{font-size:13px;margin-top:2px}
+.rp .rp-hof>button{display:block;margin:20px auto 0}
+.rp-hof .none{display:flex;align-items:center;gap:18px;margin-top:14px;font-size:15px;color:var(--gray)}.rp-hof .none b{color:var(--ink)}
+.rp-hof .none i{flex:none;width:76px;height:76px;border-radius:18px;background:#fdf2cd;display:grid;place-items:center;font:400 34px/1 var(--R);color:var(--ink)}
+.rp-in{display:flex;align-items:center;gap:16px;margin:14px 0 4px;padding:14px 18px;border-radius:18px;background:#fdf2cd}.rp-in img{width:76px;flex:none}.rp-in p{font-size:16px}
 .rp-boards .rp-note{padding:12px 0 14px;border-top:1px solid var(--line);margin-top:10px}
 /* Perfect 10: who scores (four names), and the end */
 .rp-pick{grid-template-columns:1fr 1fr}.rp .rp-pick button{text-transform:none;font:700 20px/1.15 var(--M);letter-spacing:0;border-radius:18px}
@@ -139,6 +152,7 @@
   .rp-boards>div{padding:14px 16px 8px}.rp-end{padding:16px}.rp-mix>div{grid-template-columns:72px 62px 1fr 68px;font-size:13px}
   .rp-t :is(td,th){padding-left:7px}.rp-t.free .rp-who img{width:28px;height:28px}.rp-t.free .rp-who{gap:7px}.rp-t.free .rp-who b{font-size:13px}.rp-t.free td{font-size:14px}.rp-t.free th{font-size:12px}}
 @media (max-width:600px){.rp .rp-pick button{font-size:17px}.rp-two.three{gap:8px}.rp-two.three div{padding:10px 6px;flex-direction:column;gap:9px;text-align:center}.rp-two.three span{font-size:12.5px;line-height:1.2}
+  .rp-hof ul{grid-template-columns:1fr 1fr;gap:22px 10px}.rp-hof li{font-size:13px}.rp-hof li img{width:104px}
   .rp-t.ten :is(td,th){padding-left:4px}.rp-t.ten th{font-size:11.5px}.rp-t.ten .rp-who img{width:26px;height:26px}.rp-t.ten .rp-who b{font-size:12.5px}}
 @media (max-width:375px){.rp-res strong{font-size:13.5px;line-height:1.18}.rp-res h2{font-size:18px}.rp-res{gap:8px}}
 @media (prefers-reduced-motion:reduce){.rp *{transition:none!important}}

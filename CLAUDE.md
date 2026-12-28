@@ -1172,6 +1172,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   1 list in 4 and scored on about a third of those. No guessing how the drive ends. Each drive once per member, a half-done one comes back first, then a new random one. The 499 drives (`public/run-or-pass/drives/`, `drives.json` = names +
   answers, `t` = the scorer) come from games never in the Game of the Week / Free Play lists, so nothing is given away; seasons 2001-2025 (no pass odds before); no Patriots; 3+ runs and 3+ passes, two surprises at most.
   About 2,500 such drives exist. More: `python3 scripts/run-or-pass-games.py drives 800` (keeps the ones there; ~80 s; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p', drives = 'A'-'D' (migration 085).
+  Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
+  named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
   `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
@@ -1349,6 +1351,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
   Strokes: three weights, all #e4e4e4 - thin 1px row rules (inset, never edge to edge), medium 2px
   panel dividers, thick 3px control/box borders (DESIGN.md > Strokes). Switches slide, never jump. Fonts: Rotundo (display), Madefor (text).
 - Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
+- Switches: chunky, never thin (owner, Dec 2026). One height for the whole site in `src/styles/switches.css`; a new switch adds its class there. DESIGN.md > Switches; check with `scripts/switch-check.cjs`.
 - Pills: all the same width (longest label); dark gray + white text on hover;
   no outline. No pills on phones.
 - Menu panel drops over content (does not push it), full-width gray band with

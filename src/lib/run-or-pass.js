@@ -5,6 +5,7 @@
 import { sb, currentMember } from './supabase.js';
 import { effectSound } from './audio-mix.js';
 import { pFace, pName } from './profile-link.js';
+import { DATA_URL } from '../data/pages.js';
 import { RUN_OR_PASS as SET } from '../data/league.js';
 import LIST from '../data/run-or-pass-games.json';
 import { PARTS, callsOf, score, weekNow, weekStart, seasonBoard, freeBoard, driveBoard } from './run-or-pass-score.js';
@@ -62,7 +63,7 @@ async function loadRows() {
 const demoRows = () => {
   const who = ['schilling', 'coyne', 'greg', 'scarpitti', 'garrett', 'hayden', 'anthony', 'graham'], out = []; let z = 7;
   const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647;
-  const add = (w, id, wk, p, some) => { const L = callsOf(KEY[id], p), sk = 0.5 + rnd() * 0.3; out.push({ member_key: w, game: id, part: p, week: wk, total: L.length, calls: L.slice(0, some ?? L.length).map((c) => (rnd() < sk ? c.c : c.c === 'P' ? 'R' : 'P')).join(''), drives: p === 'd' ? [...KEY[id].w].map((d) => (rnd() < 0.5 ? d : 'N')).join('') : p === 'p' ? 'ABCD'[(rnd() * 4) | 0] : '', done_at: some ? null : '2026-12-29' }); };
+  const add = (w, id, wk, p, some) => { const L = callsOf(KEY[id], p), sk = 0.5 + rnd() * 0.3; out.push({ member_key: w, game: id, part: p, week: wk, total: L.length, calls: L.slice(0, some ?? L.length).map((c) => (rnd() < sk ? c.c : c.c === 'P' ? 'R' : 'P')).join(''), drives: p === 'd' ? [...KEY[id].w].map((d) => (rnd() < 0.5 ? d : 'N')).join('') : p === 'p' ? 'ABCD'[(rnd() * 4) | 0] : '', done_at: some ? null : `2026-12-${String(12 + (out.length % 17)).padStart(2, '0')}T20:00Z` }); };
   who.slice(1, 6).forEach((w) => add(w, weekly(), weekStart(WEEK), 'd')); add('anthony', weekly(), weekStart(WEEK), 'd', 14);
   who.forEach((w, i) => LIST.games.slice(-25).slice(i, i + 2 + ((i * 3) % 5)).forEach((x, j) => add(w, x.id, null, j % 3 ? 'd' : 'f')));
   who.forEach((w, i) => DRIVES.slice(i * 9, i * 9 + 3 + ((i * 5) % 8)).forEach((id, j) => { add(w, id, null, 'p'); if (i % 3 === 1 && j === 2) out.at(-1).calls = KEY[id].c; }));
@@ -236,11 +237,23 @@ function finish(r, real) {
 // Perfect 10: how many he got, every call, who scored it, and straight on to the next one
 const driveTable = (b) => { const same = (x) => [x.perfect, x.best, x.scorers, x.avg.toFixed(1)].join(); return table(['', '', 'Drives', 'Avg', 'Best', 'Scorers', '10s'], b.map((x, i) => row(x.who, [place(b, i, same), who(x.who), x.n, x.avg.toFixed(1), x.best, x.scorers, x.perfect])), 'free ten'); };
 const allDrives = () => driveBoard(finished((r) => r.part === 'p'));
+// the Hall of Fame: every perfect 10 ever called, newest first. The first one ever keeps its tag, and a star = he named the scorer too.
+let allHof = false;
+const HOF = 8;
+const perfects = () => finished((r) => r.part === 'p').filter((x) => x.s.right === x.s.n).sort((a, b) => Date.parse(b.r.done_at) - Date.parse(a.r.done_at));
+const calledOn = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+const happy = (k) => `<img src="${DATA_URL}avatars-won/${esc(k)}.svg" alt="" width="98" height="105" loading="lazy" onerror="this.onerror=null;this.src=this.src.replace('avatars-won','avatars-dance')">`;
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.6l6-.9z"/></svg>';
+function hall() {
+  const b = perfects(), show = allHof ? b : b.slice(0, HOF);
+  return `<div class="rp-hof"><div class="rp-bh"><h2>Hall of Fame</h2><span>${b.length ? `${b.length} perfect 10${b.length === 1 ? '' : 's'}` : ''}</span></div>${b.length ? `<ul>${show.map((x) => { const d = GAMES[x.r.game]; return `<li class="${x.who === ME?.key ? 'me' : ''}">${pFace(x.who, happy(x.who))}${x === b.at(-1) ? '<em>First ever</em>' : ''}<h3>${pName(x.who, esc(name(x.who)))}</h3><p>${esc(d.name)}<br>${esc(d.sub.replace(/, (\d{4}) season$/, ', $1'))}</p><time>${calledOn(x.r.done_at)}</time>${x.scorer ? `<p class="s">${STAR}Named the scorer</p>` : ''}</li>`; }).join('')}</ul>${b.length > show.length ? `<button class="rp-lnk" type="button" data-hof>Show all ${b.length}</button>` : ''}` : `<div class="none"><i>?</i><p><b>Nobody's in yet.</b> Call all 10 right and your face goes up here for good, with the drive and the day you did it.</p></div>`}</div>`;
+}
 function finishDrive(r) {
   show('end'); F.empty(); const key = KEY[r.game], a = score(r.calls, callsOf(key, 'p'), key, 'p'), last = g.its.at(-1), b = allDrives(), hit = r.drives === key.t, nm = (l) => esc(g.who['ABCD'.indexOf(l)]);
   board({ q: last.q, t: last.t }, last.e); sit(GAMES[r.game].name, GAMES[r.game].sub, null); corner('');
   const me = driveBoard(myDrives().filter((x) => x.done_at).map(scored).filter(Boolean))[0], box = (n, one, many, c) => `<div style="--c:${c}"><b>${n}</b><span>${n === 1 ? one : many}</span></div>`;
   $('#rpEnd').innerHTML = `<h2>${a.right === a.n ? 'Perfect 10!' : `${a.right} of ${a.n}`}</h2>
+  ${a.right === a.n && ME ? `<div class="rp-in">${happy(ME.key)}<p><b>You're in the Hall of Fame.</b>${perfects().length < 2 ? ' The first one ever.' : ''}</p></div>` : ''}
   <p class="rp-big">${a.right === a.n - 1 ? 'One call away. ' : ''}${hit ? `You named the scorer, ${nm(key.t)}. <b>+1</b>` : `${nm(key.t)} scored it. You said ${nm(r.drives)}.`}</p>
   <div class="rp-dp">${g.its.filter((p) => p.k === 'call').map((p, i) => played(p, r.calls[i])).join('')}</div>
   <p>The word is what the play was. In color, you called it. In gray, you missed it.</p>
@@ -262,7 +275,7 @@ function boards() {
   const el = $('#rpBoards'), wk = weekStart(boardWeek);
   if (view === 'pre') { const all = finished((r) => r.game === g.id && r.part === part).sort((a, b) => b.total - a.total); el.innerHTML = all.length ? `<div><div class="rp-bh"><h2>This game</h2><span>${partName(part)}</span></div>${gameTable(all)}</div>` : ''; return; }
   if (!ME) { el.innerHTML = ''; return; }
-  if (tab === 'drive') { const b = allDrives(); el.innerHTML = `<div><div class="rp-bh"><h2>Leaderboard</h2><span>Most perfect 10s</span></div>${b.length ? driveTable(b) : '<p class="rp-note">Nobody has finished a drive yet.</p>'}</div>`; return; }
+  if (tab === 'drive') { const b = allDrives(); el.innerHTML = hall() + `<div><div class="rp-bh"><h2>Leaderboard</h2><span>Most perfect 10s</span></div>${b.length ? driveTable(b) : '<p class="rp-note">Nobody has finished a drive yet.</p>'}</div>`; return; }
   if (tab === 'free') {
     const b = freeBoard(finished((r) => !r.week && r.part !== 'p')), rank = b.filter((x) => x.in);
     el.innerHTML = `<div><div class="rp-bh"><h2>Leaderboard</h2><span>${SET.freeMin} games to be ranked</span></div>${b.length ? table(['', '', 'Games', 'Passes', 'Runs', 'Average'], b.map((x, i) => row(x.who, [x.in ? place(rank, i, (y) => Math.round(y.avg)) : '', who(x.who), x.n, pct(x.P), pct(x.R), Math.round(x.avg)], !x.in)), 'free') : '<p class="rp-note">Nobody has finished a game yet.</p>'}</div>`; return;
@@ -319,6 +332,7 @@ root.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.matches('.rp-ib')) { const h = $('#rpHow'); h.hidden = !h.hidden; b.setAttribute('aria-expanded', !h.hidden); }
   else if (d.tab) home(d.tab); else if (d.kind) { kind = d.kind; games(); } else if (d.game) pick(d.game); else if (d.part) { part = d.part; pregame(); }
+  else if ('hof' in d) { allHof = true; boards(); }
   else if (d.week) { boardWeek += +d.week; boards(); } else if ('next' in d) home('drive').then(() => { if (view === 'drive' && !$('#rpGo').disabled) play(); }); else if (b.id === 'rpBack' || 'back' in d) { home(); if ('back' in d) scrollTo({ top: 0 }); }
   else if (b.id === 'rpSnd') { snd = !snd; store.set('snd', snd); soundIcon(); wakeSound(); if (snd) FX.yes(); }
   else if (d.d) S?.pickDrive?.(d.d); else if (d.w) S?.pickWho?.(d.w); else if (b.id === 'rpNext') wake?.(); else if (b.id === 'rpR' || b.id === 'rpP') S?.pick?.(b.id.slice(2));
