@@ -1,5 +1,5 @@
-// Alma Mater without the page: finding a school from what was typed or said, the four choices, picking ten players, and the score.
-// Rounds are kept as the ten player ids + the answers ('T:Ohio State' typed or said, 'C:Ohio State' from the four choices), and every
+// Alma Mater without the page: finding a school from what was typed, the four choices, picking ten players, and the score.
+// Rounds are kept as the ten player ids + the answers ('T:Ohio State' typed, 'C:Ohio State' from the four choices), and every
 // score is worked out from them here, so a fix to a player's schools or the points re-scores everything already played.
 import { ALMA_MATER as SET } from '../data/league.js';
 import DATA from '../data/alma-mater.json';
@@ -9,9 +9,12 @@ export const TEAMS = DATA.teams;
 export const PLAYER = Object.fromEntries(DATA.players.map((p) => [p.i, p]));
 // schools: name, conference, other names, 1 = four-year (0 = junior college); the ones with the most NFL players first
 export const SCHOOLS = DATA.schools.map(([name, conf, also, uni], i) => ({ name, conf, uni, i, keys: [name, ...also.split('|').filter(Boolean)].map(norm) }));
+// names that changed after the game opened (Dec 2026): answers saved under the old one still count
+const OLD = { "Hawai'i": 'Hawaii', 'Univ of California-San Diego': 'UC San Diego', 'Independence Comm. College': 'Independence CC', 'Fort Valley State College': 'Fort Valley State', 'Langston University': 'Langston', 'Norwich University': 'Norwich', 'Carson Newman': 'Carson-Newman', 'Southern Utah State': 'Southern Utah' };
+export const said = (answer) => OLD[answer.slice(2)] || answer.slice(2);
 export const schoolsOf = (p) => p.s.map((i) => SCHOOLS[i].name);
 
-/* ---------- finding a school ---------- */
+/* ---------- finding a school as he types ---------- */
 export function norm(t) {
   return String(t).toLowerCase().replace(/['’.]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
     .replace(/\ba and m\b/g, 'a m').replace(/ st$/, ' state').replace(/^n c /, 'nc ').replace(/^(u c|u s|l s|t c|b y|s m|u n|u t|u a|u m) /, (x) => x.replace(/ /g, ''));
@@ -27,21 +30,17 @@ const rank = (s, q) => {
   return best;
 };
 export function find(text, max = 5) {
-  const q = norm(text); if (q.length < 2) return [];
+  const q = norm(text); if (!q) return [];
+  if (q.length === 1) return SCHOOLS.filter((s) => s.keys[0].startsWith(q)).slice(0, max);   // the first letter already helps (owner): O = Ohio State, Oklahoma, ...
   return SCHOOLS.map((s) => [rank(s, q), s]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].i - b[1].i).slice(0, max).map((x) => x[1]);
 }
 export const exact = (text) => { const q = norm(text), hit = SCHOOLS.filter((s) => s.keys.includes(q)); return hit.length === 1 ? hit[0] : null; };
 const apart = (a, b) => { let d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(d[j] + 1, n[j - 1] + 1, d[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); d = n; } return d[b.length]; };
-// what the phone heard (its best guess first): "he went to the University of Miami" -> Miami; a near miss ("clemsen") finds the closest name
-export function heard(says, max = 5) {
-  const clean = says.map((t) => norm(t).replace(/^.*\b(went to|played at|played for|is it|its|it was|think)\b ?/, '').replace(/^(the )?((university|college|school) (of|at) )/, '').replace(/^the (?!u$)/, '').replace(/ (university|college)$/, (m, w) => (w === 'college' ? m : '')));
-  const out = [];
-  for (const t of clean) for (const s of find(t, max)) if (!out.includes(s)) out.push(s);
-  if (!out.length) for (const t of clean) {
-    const near = SCHOOLS.map((s) => [Math.min(...s.keys.map((k) => apart(t.replace(/ /g, ''), k.replace(/ /g, '')) / Math.max(4, k.length))), s]).filter((x) => x[0] <= 0.34).sort((a, b) => a[0] - b[0] || a[1].i - b[1].i);
-    for (const [, s] of near) if (!out.includes(s)) out.push(s);
-  }
-  return out.slice(0, max);
+// nothing starts with what he typed: the closest names, so a misspelling ("clemsen", "Tennesee") still finds his school
+export function guess(text, max = 5) {
+  const t = norm(text).replace(/^(the )?((university|college) of )/, '').replace(/ university$/, ''), by = find(t, max); if (by.length) return by;
+  return SCHOOLS.map((s) => [Math.min(...s.keys.map((k) => apart(t.replace(/ /g, ''), k.replace(/ /g, '')) / Math.max(4, k.length))), s])
+    .filter((x) => x[0] <= 0.34).sort((a, b) => a[0] - b[0] || a[1].i - b[1].i).slice(0, max).map((x) => x[1]);
 }
 
 /* ---------- dice that always roll the same for the same words ---------- */
@@ -95,7 +94,7 @@ export function randomTen(seen, week, rnd = Math.random) {
 }
 
 /* ---------- the score ---------- */
-export const points = (id, answer) => { const p = PLAYER[id]; return p && answer && schoolsOf(p).includes(answer.slice(2)) ? (answer[0] === 'T' ? SET.named : SET.choice) : 0; };
+export const points = (id, answer) => { const p = PLAYER[id]; return p && answer && schoolsOf(p).includes(said(answer)) ? (answer[0] === 'T' ? SET.named : SET.choice) : 0; };
 export function score(r) {
   const each = r.players.map((id, i) => points(id, r.answers[i]));
   return { each, total: each.reduce((a, b) => a + b, 0), right: each.filter(Boolean).length, named: each.filter((x) => x === SET.named).length };

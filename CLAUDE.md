@@ -1179,8 +1179,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
-  (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Type 2+ letters and tap the school
-  from the full list, or tap the mic and say it (browser speech recognition, hidden where there is none; `heard()` fixes near misses, he still taps to confirm; no button on iPhone / iPad (`IOS`): Safari took the owner about five tries to hear him, so there it is the keyboard's own microphone, and `type()` runs what it writes through `heard()` too) = 2 points;
+  (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Colleges show as he types, from the
+  first letter, the ones with the most NFL players on top (O = Ohio State, Oklahoma, ...; owner: nobody types the whole name), he taps his; `guess()` catches misspellings. No microphone (owner, Dec 2026: taken out,
+  phones hardly heard him; don't bring it back). Plain spellings only (Hawaii, never Hawai'i): `NAMES` in scripts/alma-mater.py; a renamed school also needs a line in `OLD` in core so saved answers still count = 2 points;
   "Show me 4 choices" = 1 point, no going back to typing on that player. The three wrong ones are comparable (owner, Dec 2026): his school's own conference, else the same level (`LEVELS`, `PEERS` in core), never a small college beside a big one. Wrong = 0. Any college he attended counts. No clock.
   This week's 10 = the same for everybody, one try, members only, changes Tuesday 6:30 AM ET, adds up in Standings; Random 10 = as many rounds as you want (3 easy, 4 middle, 3 hard,
   nobody twice until he has had them all, never someone from this week's or a coming week's ten), ranked by average after `freeMin`; logged out = Random only, on the device.

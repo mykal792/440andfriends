@@ -2,12 +2,11 @@
 // on his account (alma_save, migration 087), so he picks up at the same player anywhere. Logged out = Random 10 only, on the device.
 // ?demo = made-up scores, nothing saved.
 import { sb, currentMember } from './supabase.js';
-import { micOn, micOff } from './audio-mix.js';
 import { pFace, pName } from './profile-link.js';
 import { ALMA_MATER as SET } from '../data/league.js';
 import { DATA_URL } from '../data/pages.js';
 import { seasonBoard } from './run-or-pass-score.js';
-import { TEAMS, PLAYER, schoolsOf, find, exact, heard, choices, weekStart, weekNow, weekTen, randomTen, points, score, MOST, randomBoard } from './alma-mater-core.js';
+import { TEAMS, PLAYER, schoolsOf, find, exact, guess, said, choices, weekStart, weekNow, weekTen, randomTen, points, score, MOST, randomBoard } from './alma-mater-core.js';
 
 const root = document.getElementById('am'), $ = (s) => root.querySelector(s), BASE = root.dataset.base;
 const DEMO = new URLSearchParams(location.search).has('demo'), TOUCH = matchMedia('(hover:none)').matches, CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -80,7 +79,7 @@ const years = (p) => (p.y[1] >= 2026 ? (p.y[0] === 2026 ? 'Rookie in 2026' : `Si
 const pinned = () => { let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0); const p = document.querySelector('.s4-pills-stick'); if (p?.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(p).top) || 0) + p.offsetHeight); return b; };
 const toTop = (el) => scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - pinned() - 12), behavior: CALM ? 'auto' : 'smooth' });
 const toPlay = () => toTop(innerWidth > 600 && innerHeight > 700 ? $('.am-top') : $('#amPlay'));      // phones: straight to the player
-const show = (v) => { root.dataset.view = v; hush(); };
+const show = (v) => { root.dataset.view = v; };
 const opened = () => 'four:' + meKey();                                   // which player he has asked for choices on (a reload doesn't bring the typing back)
 
 async function start() {
@@ -103,84 +102,41 @@ function ask() {
   if (!p) { answer('C:-'); return; }                                      // a player no longer in the list
   const [a, word, c] = POS[p.p], w = p.n.split(' '), first = w.length > 1 ? w.shift() : '';
   $('#amCard').innerHTML = `${picture(p)}<div><span class="am-pos" style="background:${c}">${a}</span><h2>${first ? `<small>${esc(first)}</small>` : ''}${esc(w.join(' '))}</h2><p><b>${esc(team(p.t))}</b> ${word.toLowerCase()}</p><p>${years(p)}${p.a ? `. Also ${esc(and(p.a.map(team)))}` : ''}</p></div>`;
-  fit(); $('#amRes').hidden = true; $('#amIn').value = ''; list([]); say(HINT);
+  fit(); $('#amRes').hidden = true; $('#amIn').value = ''; list([]); say('');
   if (store.get(opened(), '') === R.id + at) four(); else { $('#amFour').hidden = true; $('#amAsk').hidden = false; if (!TOUCH) $('#amIn').focus({ preventScroll: true }); }
 }
 // a long last name gets smaller until it fits on its line
 const fit = () => { const h = $('#amCard h2'); if (!h) return; h.style.fontSize = ''; let s = parseFloat(getComputedStyle(h).fontSize); while (s > 17 && h.scrollWidth > h.clientWidth) h.style.fontSize = --s + 'px'; };
 function four() {
-  hush(); store.set(opened(), R.id + R.answers.length);
+  store.set(opened(), R.id + R.answers.length);
   const p = PLAYER[R.players[R.answers.length]]; $('#amAsk').hidden = true;
   $('#amFour').innerHTML = choices(p, R.week ?? R.id).map((s) => `<button type="button" data-c="${esc(s)}">${esc(s)}</button>`).join(''); $('#amFour').hidden = false;
 }
 function answer(a) {
-  if (locked) return; locked = true; hush(); $('#amIn').blur();
-  const id = R.players[R.answers.length], p = PLAYER[id], got = points(id, a), said = a.slice(2);
+  if (locked) return; locked = true; $('#amIn').blur();
+  const id = R.players[R.answers.length], p = PLAYER[id], got = points(id, a), his = said(a);
   R.answers.push(a); if (R.answers.length === 10) R.done_at = new Date().toISOString();
   keep({ ...R, answers: [...R.answers] }); saveHere(); send({ ...R, answers: [...R.answers] }); dots();
   if (!p) { R.done_at ? finish() : ask(); return; }
-  const all = schoolsOf(p), more = all.filter((s) => s !== (got ? said : all[0])), box = $('#amRes');
-  document.querySelectorAll('#amFour button').forEach((b) => { b.disabled = true; b.className = all.includes(b.dataset.c) ? 'yes' : b.dataset.c === said ? 'bad' : ''; });
+  const all = schoolsOf(p), more = all.filter((s) => s !== (got ? his : all[0])), box = $('#amRes');
+  document.querySelectorAll('#amFour button').forEach((b) => { b.disabled = true; b.className = all.includes(b.dataset.c) ? 'yes' : b.dataset.c === his ? 'bad' : ''; });
   $('#amAsk').hidden = true; box.classList.toggle('no', !got); box.querySelector('span').innerHTML = sign(got);
   box.querySelector('h2').textContent = got ? `Correct, +${got}` : 'Incorrect';
-  box.querySelector('p').innerHTML = `${got ? '' : `You said ${esc(said)}. `}<b>${esc(got ? said : all[0])}</b>${more.length ? `. He was also at ${esc(and(more))}.` : got ? ' it is.' : ' is the answer.'}`;
+  box.querySelector('p').innerHTML = `${got ? '' : `You said ${esc(his)}. `}<b>${esc(got ? his : all[0])}</b>${more.length ? `. He was also at ${esc(and(more))}.` : got ? ' it is.' : ' is the answer.'}`;
   $('#amNext').textContent = R.done_at ? 'Finish' : 'Next'; box.hidden = false; $('#amNext').focus({ preventScroll: true });
 }
 
-/* ---------- typing and talking ---------- */
+/* ---------- typing ---------- */
 let L = [], at = -1;
 const say = (t) => { $('#amSay').textContent = t; };
 function list(found) {
   L = found; at = -1; $('#amIn').setAttribute('aria-expanded', !!L.length); $('#amAsk').classList.toggle('some', !!L.length);
   $('#amList').innerHTML = L.map((s, i) => `<button type="button" role="option" data-s="${i}">${esc(s.name)}</button>`).join('');
 }
-// what he typed, or said into his keyboard's own microphone ("the University of Miami")
-const type = () => { const v = $('#amIn').value, by = find(v); list(by.length || v.trim().length < 5 ? by : heard([v])); say(v.trim().length > 2 && !L.length ? 'No college by that name. Check the spelling.' : v ? '' : HINT); };
+// suggestions from the first letter, so nobody types the whole name (owner, Dec 2026; there was a microphone too, but it never heard him well enough)
+const type = () => { const v = $('#amIn').value, by = find(v); list(by.length || v.trim().length < 5 ? by : guess(v)); say(v.trim().length > 2 && !L.length ? 'No college by that name. Check the spelling.' : ''); };
 const move = (d) => { if (!L.length) return; at = (at + d + L.length) % L.length; [...$('#amList').children].forEach((b, i) => b.classList.toggle('on', i === at)); };
 const enter = () => { const s = at >= 0 ? L[at] : L.length === 1 && find($('#amIn').value).length ? L[0] : exact($('#amIn').value); if (s) answer('T:' + s.name); else if (L.length) say('Tap the one you mean.'); };
-
-// no microphone button on iPhone / iPad: Safari's speech recognition heard the owner once in five tries at best (Dec 2026); the keyboard's own microphone does the job there
-const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const HINT = IOS ? 'Or say it: tap the box, then the microphone on your keyboard.' : '';
-const SR = !IOS && (window.SpeechRecognition || window.webkitSpeechRecognition);
-// iPhones (owner, Dec 2026: nothing came through): Safari may never mark what it heard as finished and never stop by itself. So the words show as
-// they come in, we call it done after PAUSE of quiet, a second tap on the microphone means "I'm done" (never "forget it"), and it gives up after WAIT.
-const PAUSE = 1300, WAIT = 9000, LAST = 1800;
-let ear = null;   // { e, words, why, t }
-const mic = (on) => { $('#amMic').classList.toggle('on', on); $('#amMic').setAttribute('aria-label', on ? 'Done talking' : 'Say it'); $('#amIn').placeholder = on ? 'Listening...' : 'Type his college'; };
-function hush() {
-  if (!ear) return; const { e, t } = ear; ear = null; clearTimeout(t);
-  e.onresult = e.onerror = e.onend = null; try { e.abort(); } catch {} micOff(); mic(false);
-}
-function heardIt() {   // done listening, with or without words
-  if (!ear) return; const { words, why } = ear; hush();
-  if (words.length) {
-    const found = heard(words); $('#amIn').value = words[0]; list(found); if (innerWidth <= 600) toTop($('#amCard'));
-    say(found.length ? `Heard "${words[0]}". Tap the college.` : `Heard "${words[0]}". Try again or type it.`); return;
-  }
-  say(why === 'not-allowed' ? "The microphone is blocked for this site. Your keyboard's own microphone works too."
-    : /service|language/.test(why) ? "This phone won't turn speech into words here. Tap the box and use your keyboard's own microphone."
-    : why === 'network' ? 'No connection for the microphone. Type it instead.'
-    : why === 'audio-capture' ? 'The microphone is busy. Try again or type it.'
-    : "Didn't hear anything. Try again, or tap the box and use your keyboard's own microphone.");
-}
-function listen() {
-  if (ear) { clearTimeout(ear.t); if (ear.words.length) { heardIt(); return; } say('One second...'); ear.t = setTimeout(heardIt, LAST); try { ear.e.stop(); } catch {} return; }
-  $('#amIn').blur(); $('#amIn').value = ''; list([]); say('Say the college, then tap the microphone again.'); micOn();
-  const e = new SR(), me = (ear = { e, words: [], why: '', t: 0 }); e.lang = 'en-US'; e.interimResults = true; e.maxAlternatives = 5;
-  const later = (ms) => { clearTimeout(me.t); me.t = setTimeout(heardIt, ms); };
-  e.onstart = () => { if (ear === me) later(WAIT); };   // after he taps Allow, not before
-  e.onresult = (ev) => {
-    if (ear !== me) return;
-    const all = [...ev.results], best = all.map((r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (!best) return;
-    me.words = [best, ...(all.length === 1 ? [...all[0]].slice(1).map((x) => x.transcript.trim()).filter(Boolean) : [])];
-    $('#amIn').value = best; list(heard(me.words));
-    if (all.every((r) => r.isFinal)) heardIt(); else later(PAUSE);
-  };
-  e.onerror = (ev) => { me.why = ev.error; if (ear === me) later(300); };
-  e.onend = () => { if (ear === me) heardIt(); };
-  try { e.start(); mic(true); } catch { hush(); say('The microphone would not start. Type it instead.'); }
-}
 
 /* ---------- the end ---------- */
 const who = (k) => `<span class="am-who">${pFace(k, `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="this.style.visibility='hidden'">`)}${pName(k, `<b>${esc(name(k))}</b>`)}</span>`;
@@ -188,7 +144,7 @@ const word = (n) => (n >= 18 ? 'You should be a scout.' : n >= 14 ? 'You know yo
 function finish() {
   const s = score(R); show('end');
   $('#amEnd').innerHTML = `<h2>${s.total} of ${MOST} points</h2><p>${word(s.total)} ${s.right} of 10 right, ${s.named} without the choices.</p>
-  <ol class="am-ten">${R.players.map((id, i) => { const p = PLAYER[id]; if (!p) return ''; const all = schoolsOf(p); return `<li>${mark(s.each[i])}<div><b>${esc(p.n)}</b><span>${esc(all.join(', '))}</span>${s.each[i] ? '' : `<span>You said ${esc(R.answers[i].slice(2))}</span>`}</div><em>${s.each[i] ? '+' + s.each[i] : 0}</em></li>`; }).join('')}</ol>
+  <ol class="am-ten">${R.players.map((id, i) => { const p = PLAYER[id]; if (!p) return ''; const all = schoolsOf(p); return `<li>${mark(s.each[i])}<div><b>${esc(p.n)}</b><span>${esc(all.join(', '))}</span>${s.each[i] ? '' : `<span>You said ${esc(said(R.answers[i]))}</span>`}</div><em>${s.each[i] ? '+' + s.each[i] : 0}</em></li>`; }).join('')}</ol>
   ${R.week ? '<button class="am-go" type="button" data-home>See the standings</button>' : '<button class="am-go" type="button" data-again>Play another 10</button>'}`;
   boards(); toTop($('#amEnd'));
 }
@@ -226,19 +182,18 @@ function home(t = tab) {
   show('home'); boards();
 }
 if ($('#amTabs')) {
-  $('#amMic').hidden = !SR;
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) home(b.dataset.tab); else if (b.id === 'amBack' || 'home' in b.dataset) { home(); if ('home' in b.dataset) toTop($('#amBoards')); }
     else if ('start' in b.dataset || 'again' in b.dataset) { b.disabled = true; start().finally(() => { b.disabled = false; }); }
     else if (b.dataset.s) answer('T:' + L[b.dataset.s].name); else if (b.dataset.c) answer('C:' + b.dataset.c);
-    else if (b.id === 'amHelp') four(); else if (b.id === 'amMic') listen(); else if (b.id === 'amNext') { if (R.done_at) finish(); else { ask(); toPlay(); } }
+    else if (b.id === 'amHelp') four(); else if (b.id === 'amNext') { if (R.done_at) finish(); else { ask(); toPlay(); } }
     else if (b.dataset.week) { boardWeek += +b.dataset.week; boards(); }
   });
-  $('#amIn').addEventListener('input', () => { hush(); type(); });
+  $('#amIn').addEventListener('input', type);
   $('#amIn').addEventListener('focus', () => { if (TOUCH && innerWidth <= 600) setTimeout(() => toTop($('#amCard')), 250); });      // the card + the list stay above the keyboard
   $('#amIn').addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); } else if (e.key === 'Enter') { e.preventDefault(); enter(); } });
-  addEventListener('resize', fit); addEventListener('pagehide', hush); document.fonts?.ready.then(fit);
+  addEventListener('resize', fit); document.fonts?.ready.then(fit);
   addEventListener('hashchange', () => { if (root.dataset.view === 'home') home(location.hash === '#random' ? 'random' : 'week'); });
   (async () => {
     ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null);

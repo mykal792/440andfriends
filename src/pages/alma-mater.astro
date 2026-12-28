@@ -25,7 +25,7 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="12.5 26 61.5 35" aria-hidde
       </div>}
     </div>
     <div class="am-how" id="amHow" hidden>
-      <p><b>How to play.</b> You see a player, his position and his teams. Type the first few letters of his college and tap it, or tap the microphone and say it (on an iPhone or iPad, the one on your keyboard). That's {SET.named} points.
+      <p><b>How to play.</b> You see a player, his position and his teams. Start typing his college and tap it when it shows up; one letter is enough to get going. That's {SET.named} points.
         Don't know? Ask for four choices, worth {SET.choice} point. Once you see the choices you can't go back to typing.</p>
       <p><b>One guess each.</b> A wrong school is 0. If he went to more than one college, any of them counts.</p>
       <p><b>This week's 10.</b> The same ten for everybody, one try, easy ones first. A new ten comes out Tuesday morning, and every week adds up in the standings.</p>
@@ -38,8 +38,7 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="12.5 26 61.5 35" aria-hidde
       <div class="am-dots" id="amDots"></div>
       <div class="am-box am-card" id="amCard"></div>
       <div class="am-ask" id="amAsk">
-        <div class="am-in"><input id="amIn" type="text" placeholder="Type his college" aria-label="Type his college" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="amList" />
-          <button type="button" id="amMic" aria-label="Say it" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V21.500"/></svg></button></div>
+        <div class="am-in"><input id="amIn" type="text" placeholder="Type his college" aria-label="Type his college" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="amList" /></div>
         <p class="am-say" id="amSay" role="status"></p>
         <div class="am-list" id="amList" role="listbox"></div>
         <button type="button" class="am-help" id="amHelp">Show me 4 choices<b>{SET.choice} point</b></button>

@@ -29,7 +29,7 @@ NAMES = {
     'Texas-San Antonio': 'UTSA', 'Louisiana-Lafayette': 'Louisiana', 'Louisiana-Monroe': 'UL Monroe', 'Texas Christian': 'TCU',
     'Brigham Young': 'BYU', 'Louisiana State': 'LSU', 'Southern California': 'USC', 'Central Florida': 'UCF',
     'Alabama-Birmingham': 'UAB', 'Nevada-Las Vegas': 'UNLV', 'Miami (Fla.)': 'Miami', 'UMass Amherst': 'UMass',
-    'Massachusetts': 'UMass', 'California': 'Cal', 'Hawaii': "Hawai'i", 'Northwestern State (LA)': 'Northwestern State',
+    'Massachusetts': 'UMass', 'California': 'Cal', "Hawai'i": 'Hawaii', 'Northwestern State (LA)': 'Northwestern State',
     'Tennessee-Chattanooga': 'Chattanooga', 'Tennessee-Martin': 'UT Martin', 'Texas State-San Marcos': 'Texas State',
     'Jackson State University': 'Jackson State', 'University of Arkansas at Pine Bluff': 'Arkansas-Pine Bluff',
     'Bethune-Cookman College': 'Bethune-Cookman', 'Cal Poly (San Luis Obispo)': 'Cal Poly', 'California (PA)': 'California (Pa.)',
@@ -42,6 +42,8 @@ NAMES = {
     'Delta State University': 'Delta State', 'Tuskegee University': 'Tuskegee', 'Bucknell University': 'Bucknell',
     'Lafayette College': 'Lafayette', 'University of West Florida': 'West Florida', 'Campbell University': 'Campbell',
     'Pittsburgh': 'Pitt', 'Penn': 'Penn (Pennsylvania)', 'Nebraska-Omaha': 'Omaha',
+    'Univ of California-San Diego': 'UC San Diego', 'Independence Comm. College': 'Independence CC', 'Fort Valley State College': 'Fort Valley State',
+    'Langston University': 'Langston', 'Norwich University': 'Norwich', 'Carson Newman': 'Carson-Newman', 'Southern Utah State': 'Southern Utah',
 }
 # other ways to type or say it
 ALSO = {
