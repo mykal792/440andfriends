@@ -74,7 +74,7 @@ export async function loadInbox() {
     sb.from('inbox_messages').select('*').order('created_at', { ascending: false }).limit(100),
     sb.rpc('inbox_bot_info'),
     sb.from('update_style').select('notes,updated_at,updated_by').maybeSingle(),
-    sb.from('press_plans').select('id,updated_at,week,picks,reply,status,notes,version,read_at,sent_to').order('updated_at', { ascending: false }).limit(12),
+    sb.from('press_plans').select('id,updated_at,week,picks,reply,status,notes,version,read_at,pair,sent').order('updated_at', { ascending: false }).limit(12),
   ]);
   X.style = st.error ? null : (st.data || { notes: '', updated_at: null, updated_by: null });
   X.err = d.error || m.error ? (/relation|does not exist|schema cache/i.test((d.error || m.error).message) ? 'Run database update #66 first.' : (d.error || m.error).message) : '';
@@ -165,8 +165,8 @@ function planView(p) {
     ${p.reply ? `<div class="ib-note"><b>From Claude</b><p>${esc(p.reply)}</p></div>` : ''}
     <ol class="ib-men">${p.picks.map((c) => `<li><b>${esc(manName(c.key))}</b><p>${esc(c.why)}</p><p class="ib-sm">${c.questions.length} question${c.questions.length === 1 ? '' : 's'} on ${esc(c.topic)}</p></li>`).join('')}</ol>
     ${p.status === 'changes' ? `<div class="ib-note g"><b>Your notes</b><p>${esc(p.notes)}</p><p class="ib-sm">Claude has these. The new questions land here.</p></div>` : ''}
-    ${p.status === 'sent' ? `<div class="ib-note k"><b>Sent</b><p>${esc(manName(p.sent_to || ''))} has his questions.</p></div>` : ''}
-    <div class="cm-btns"><a class="cm-btn dark" href="${base()}/podium/?setup">${p.status === 'review' ? 'Pick one and see the questions' : 'Open Setup'}</a></div></div>`;
+    ${p.sent.length ? `<div class="ib-note k"><b>Sent</b><p>${esc(p.sent.map((x) => manName(x.to)).join(' and '))} ${p.sent.length > 1 ? 'have their' : 'has his'} questions.</p></div>` : ''}
+    <div class="cm-btns"><a class="cm-btn dark" href="${base()}/podium/?setup">${p.status === 'review' ? p.pair ? 'See the questions for both' : 'Pick one and see the questions' : 'Open Setup'}</a></div></div>`;
 }
 function cfgView() {
   return `<div class="ib-cv"><div class="ib-dh">${backBtn()}</div>${styleBox()}${keyBox()}</div>`;

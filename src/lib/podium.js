@@ -304,12 +304,13 @@ $('prReset').onclick = () => { S.qs = fresh(); S.pick = ''; keep(); asked = []; 
 
 // ---------- Claude's picks (press_plans) ----------
 let PLAN = null, planNote = '';
-const tagOf = (p) => `${p.id}.${p.version}`, pickOf = (k) => PLAN?.picks.find((p) => p.key === k);
+const tagOf = (p) => `${p.id}.${p.version}`, pickOf = (k) => PLAN?.picks.find((p) => p.key === k), gone = (k) => !!PLAN?.sent.some((x) => x.to === k); // gone = he has his questions
+const names = (ks) => ks.map(nameOf).join(' and ');
 async function loadPlan() {
-  const { data } = await sb.from('press_plans').select('id, week, picks, reply, status, notes, version, read_at, sent_to').gt('updated_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('id', { ascending: false }).limit(1);
+  const { data } = await sb.from('press_plans').select('id, week, picks, reply, status, notes, version, read_at, pair, sent').gt('updated_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('id', { ascending: false }).limit(1);
   PLAN = data?.[0] || null; if (!PLAN) return;
   if (!PLAN.read_at) sb.from('press_plans').update({ read_at: new Date().toISOString() }).eq('id', PLAN.id).then(() => {});
-  if (PLAN.status === 'review' && S.plan !== tagOf(PLAN)) { S.plan = tagOf(PLAN); S.mine = {}; S.pick = ''; S.due = nextThursday(); load(PLAN.picks.find((p) => faced(p.key)) || PLAN.picks[0]); keep(); }
+  if (PLAN.status === 'review' && S.plan !== tagOf(PLAN)) { S.plan = tagOf(PLAN); S.mine = {}; S.pick = ''; S.due = nextThursday(); load(PLAN.picks.find((p) => faced(p.key) && !gone(p.key)) || PLAN.picks[0]); keep(); }
 }
 function load(p) {
   if (S.pick) S.mine[S.pick] = { topic: S.topic, qs: S.qs };
@@ -320,11 +321,14 @@ function usePick(k) { S.plan = tagOf(PLAN); load(pickOf(k)); pickHim(k); }
 function drawPlan() {
   const box = $('prPlan'), p = PLAN; box.hidden = !p; if (!p) return;
   const him = esc(nameOf(S.him)), other = S.pick && S.pick !== S.him, words = box.querySelector('textarea')?.value || '', open = box.querySelector('details')?.open;
+  const did = p.sent.map((x) => x.to), more = did.length === 1 && p.status !== 'changes';
   box.innerHTML = `<h2 class="pr-d">Claude’s picks</h2>
-    <div class="pr-men" role="radiogroup" aria-label="Claude’s picks">${p.picks.map((c) => `<button class="pr-man" role="radio" aria-checked="${c.key === S.pick && !other}" data-pick="${c.key}"><img src="${DATA_URL}avatars/${c.key}.svg" alt="" width="52" height="52" /><span><b class="pr-d">${esc(nameOf(c.key))}</b>${faced(c.key) ? '' : '<i>Needs his face drawn first</i>'}<span>${esc(c.why)}</span></span></button>`).join('')}</div>
+    ${p.pair && !did.length ? `<p>Two this week: ${esc(names(p.picks.slice(0, 2).map((c) => c.key)))}. Send one, then the other.</p>` : ''}
+    <div class="pr-men" role="radiogroup" aria-label="Claude’s picks">${p.picks.map((c) => `<button class="pr-man" role="radio" aria-checked="${c.key === S.pick && !other}" data-pick="${c.key}"><img src="${DATA_URL}avatars/${c.key}.svg" alt="" width="52" height="52" /><span><b class="pr-d">${esc(nameOf(c.key))}</b>${gone(c.key) ? '<i class="ok">Sent</i>' : faced(c.key) ? '' : '<i>Needs his face drawn first</i>'}<span>${esc(c.why)}</span></span></button>`).join('')}</div>
     ${p.reply ? `<p class="pr-note">${esc(p.reply)}</p>` : ''}
     ${other ? `<p class="pr-chg">These questions were written for ${esc(nameOf(S.pick))}. <button class="pr-btn pr-d" data-ask="${S.him}">Ask Claude for ${him}’s</button></p>` : ''}
-    ${p.status === 'sent' ? `<p class="pr-note">You sent ${esc(nameOf(p.sent_to))} his questions.</p>` : p.status === 'changes' ? `<p class="pr-note">Claude has your notes: “${esc(p.notes)}” You’ll get a notice when the new ones are in.</p>`
+    ${did.length ? `<p class="pr-note">${esc(names(did))} ${did.length > 1 ? 'have their' : 'has his'} questions.${more ? ' Want a second press conference this week? Tap another man and send his too.' : ''}</p>` : ''}
+    ${p.status === 'changes' ? `<p class="pr-note">Claude has your notes: “${esc(p.notes)}” You’ll get a notice when the new ones are in.</p>` : did.length > 1 ? ''
       : `<details${open ? ' open' : ''}><summary>Ask Claude for something different</summary><textarea class="pr-q" id="prWish" rows="3" maxlength="1000" aria-label="What should change" placeholder="Someone else, tougher questions, ask about the trade…">${esc(words)}</textarea><button class="pr-btn pr-d" data-wish>Send to Claude</button></details>`}
     <p class="pr-note" role="status"${planNote ? '' : ' hidden'}>${esc(planNote)}</p>`;
   planNote = '';
@@ -338,11 +342,12 @@ $('prPlan').onclick = async (e) => {
   if (error) planNote = 'That didn’t send. Try again.'; else Object.assign(PLAN, { status: 'changes', notes });
   drawPlan();
 };
-// he sent it: the plan is settled, and Claude learns from what he changed
+// he sent it: kept with the plan, so Claude learns from what he changed. A second man the same week goes next to the first.
 async function planSent(him) {
   if (!PLAN || S.plan !== tagOf(PLAN) || !S.pick) return;
-  const { error } = await sb.from('press_plans').update({ status: 'sent', sent_to: him, sent: { topic: S.topic, questions: S.qs }, updated_at: new Date().toISOString() }).eq('id', PLAN.id);
-  if (!error) { Object.assign(PLAN, { status: 'sent', sent_to: him }); drawPlan(); }
+  const now = new Date().toISOString(), sent = [...PLAN.sent.filter((x) => x.to !== him), { to: him, topic: S.topic, questions: S.qs }];
+  const { error } = await sb.from('press_plans').update({ status: 'sent', sent, sent_at: now, updated_at: now }).eq('id', PLAN.id);
+  if (!error) { Object.assign(PLAN, { status: 'sent', sent }); drawPlan(); }
 }
 
 // ---------- Send it ----------

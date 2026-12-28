@@ -1310,6 +1310,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   + `.claude/skills/press-questions/SKILL.md`, same key as the weekly update). It lands in the commish inbox (under Updates) with one bell notice that opens `/podium/?setup`, where the "Claude's picks" card sits on top of
   Setup: tap a man and who / topic / questions fill in, everything changeable (kept on the device per man, `S.mine`); picking someone who isn't one of the three offers "Ask Claude for X's"; "Ask Claude for something
   different" = notes, status 'changes', redone at the next check-in (Tue / Wed). Someone with no drawing in press-art/ can be picked and edited but not sent. Sending marks it 'sent' and keeps what he sent (`sent`), so Claude learns from his changes.
+  Two in a week (owner, Dec 2026: the title game has two men): after one is sent the other picks stay open, so he sends a second man his own questions (`sent` = one entry per man, a "Sent" tag on each);
+  `pair` = Claude suggests the first two together (always the finalists, the Tuesday before the championship). Each is his own press conference; home What's new shows the newest one you haven't opened.
 - The Press Room (owner, Dec 2026: yes to its own tile; `/press-room/`: `src/pages/press-room.astro` + `src/lib/press-room.js` + `src/styles/press.css`): posted press
   conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 083).
   Submit on /podium/ (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
