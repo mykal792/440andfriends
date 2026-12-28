@@ -1168,6 +1168,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
   writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No computer opponent anywhere (owner, Dec 2026): the end page just gives your score and stats, next to the best member score when there is one. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
   `?demo` = made-up scores, nothing saved.
+- `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
+  (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Type 2+ letters and tap the school
+  from the full list, or tap the mic and say it (browser speech recognition, hidden where there is none; `heard()` fixes near misses, he still taps to confirm) = 2 points;
+  "Show me 4 choices" = 1 point, no going back to typing on that player. Wrong = 0. Any college he attended counts. No clock.
+  This week's 10 = the same for everybody, one try, members only, changes Tuesday 6:30 AM ET, adds up in Standings; Random 10 = as many rounds as you want (3 easy, 4 middle, 3 hard,
+  nobody twice until he has had them all, never someone from this week's or a coming week's ten), ranked by average after `freeMin`; logged out = Random only, on the device.
+  Saved after every answer: device (localStorage `alma-rounds:<key>`) + `alma_rounds` through `alma_save()` (migration 086: answers only added, one weekly try on any device). Rows hold
+  the player ids + answers ('T:' typed / 'C:' choice), the score is worked out in core, so a fix re-scores old rounds.
+  Players: `python3 scripts/alma-mater.py` (nflverse, needs pandas; who gets in = fame against ERAS, the further back the bigger the name) writes `src/data/alma-mater.json`; run it once a season
+  for rookies + new teams. It keeps the weekly lists already in the file (26 to start; after them the week's ten is drawn from everybody). Card picture = the 440-data NFL player drawing when
+  there is one in that team's uniform, else a drawn jersey (team color + number). `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
