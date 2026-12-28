@@ -1091,7 +1091,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   board net = chips + out - 1,000 x (1 + reloads)). Six decks, reshuffle at 3/4, dealer stands on soft 17, peeks with an ace/ten,
   blackjack pays 3:2. Cards come once everyone sitting has bet, or 12 s after the first bet. Logged out, ?demo (=bet/done) or before
   056 runs: the same table in the browser (`src/lib/blackjack-local.js`, mirrors the SQL; guests play basic strategy). Keep the two
-  in step. Chips (owner): striped casino chips in your color (league.js CHIPS; picked on first sit, `card_chip()` / `card_chips`,
+  in step. Chips (owner): striped casino chips in your color (league.js CHIPS; picked with the chip button, `card_chip()` / `card_chips`,
   shared with poker later), `src/lib/card-chips.js` chipFace (from above: bet buttons, the picker) + chipStack (SVG stack from the
   side, counted in 25/10/5/1 chips so bigger bets stand taller, new chips drop in). Bets stack in front of the seat; at the end lost
   stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). The plate's chip count holds
@@ -1131,6 +1131,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   frame and a page in the frame drives the call on the page under it (window.parent.S4CardVoice). Blackjack strip #bjVoice (Join voice /
   Mute / hang up, faces with a mint ring while talking, seats get .vt). Keep pill: "Voice on · Poker" / "Voice on · Blackjack". ?demo=voice.
   Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
+  Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
+  under the finger as the bar got shorter. Now that link shows only between hands, and the links under the bar take no taps for 1.2 s after they move
+  (`FOOT_AT`). Sitting down no longer opens the chip picker (no pick = a color from the key).
 - Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where

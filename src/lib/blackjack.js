@@ -337,11 +337,20 @@ function drawBar() {
         <button class="bj-b mint bj-d" data-x="bet" ${PEND >= S.table.min_bet ? '' : 'disabled'}>Deal${PEND ? ` ${fmt(PEND)}` : ''}</button></div>`;
   }
   const inT = tl && tme && tme.out_at == null, arm = LEAVE_ARM > Date.now();
-  const foot = me ? `<div class="bj-foot">${!tx || tx.state === 'done' ? '<button class="bj-lk" data-t="setup">Start a match</button>' : ''}
+  // Start a match only between hands (owner, Dec 2026: the match set-up kept opening on its own: a quick second tap on Hit or
+  // Stand landed on this link, because the bar gets shorter once your turn is over and the link slides up under the finger)
+  const foot = me ? `<div class="bj-foot">${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button class="bj-lk" data-t="setup">Start a match</button>' : ''}
     <button class="bj-lk" data-x="leave">${inT ? (arm ? 'Tap again: you\'ll be out' : 'Leave the tournament') : 'Stand up'}</button></div>` : '';
   html = `<div class="bj-ctl">${html}${foot}</div>`;
-  if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
+  if (bar.dataset.h !== html) {
+    const y = () => bar.querySelector('.bj-foot')?.offsetTop ?? null, was = y();
+    bar.innerHTML = html; bar.dataset.h = html;
+    if (y() !== was) FOOT_AT = Date.now();
+  }
 }
+// the links under the bar (Start a match, Stand up) take no taps right after they moved: that tap was meant for a button
+let FOOT_AT = 0;
+const FOOT_MS = 1200;
 const cv = (c) => (c[0] === 'A' ? 1 : 'TJQK'.includes(c[0]) ? 10 : +c[0]);
 function pickHtml() {
   const cur = myChip();
@@ -479,11 +488,12 @@ setInterval(() => { if (S && (myTurn() || ((mySeat()?.bet || tLive()) && S.table
 // ---------------------------------------------------------------- taps
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.closest('.bj-foot') && Date.now() - FOOT_AT < FOOT_MS) return;
   if (t.id === 'bjSound') { snd.setOn(!snd.on); paintSound(); return; }
   if (t.id === 'bjInfo') { const h = $('#bjHow'); h.hidden = !h.hidden; t.setAttribute('aria-expanded', String(!h.hidden)); return; }
   if (t.dataset.sit != null) {
     if (!ME && !LOCAL) { location.href = `${BASE}/login/`; return; }
-    call('bj_sit', { s: +t.dataset.sit }).then(() => { if (!myChip()) PICK = true; return load(); }).catch((er) => toast(errMsg(er)));
+    call('bj_sit', { s: +t.dataset.sit }).then(load).catch((er) => toast(errMsg(er)));
     return;
   }
   if (t.dataset.v && !t.dataset.o) { voiceTap(t.dataset.v, t); return; }
