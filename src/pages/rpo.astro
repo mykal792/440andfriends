@@ -1,0 +1,71 @@
+---
+// RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game, play by play. You call run or pass before each snap. Two sides, two leaderboards:
+// the Game of the Week (the same five drives for everyone, one try) and Free Play (any game in the list; stats kept apart).
+// Played in the browser by src/lib/run-or-pass.js; calls saved in Supabase (migration 082). Settings: RUN_OR_PASS in league.js.
+import Base from '../layouts/Base.astro';
+import '../styles/run-or-pass.css';
+import { I_MARK } from '../lib/info-mark.js';
+import { RUN_OR_PASS as SET } from '../data/league.js';
+import { PARTS } from '../lib/run-or-pass-score.js';
+import art from '../components/icons/run-or-pass.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="11 14 66 60" aria-hidden="true"');
+---
+<Base title={`${SET.name}: Run or Pass?`}>
+  <div class="rp" id="rp" data-base={base} data-view="load">
+    <div class="rp-top">
+      <span class="rp-art" set:html={pic}></span>
+      <div class="rp-ttl">
+        <h1>{SET.name}<button class="rp-ib" type="button" aria-expanded="false" aria-controls="rpHow" aria-label="How it works" set:html={I_MARK}></button></h1>
+        <p>Run or pass? Call real NFL games before the snap.</p>
+      </div>
+      {SET.on && <div class="rp-ctl">
+        <div class="rp-seg" id="rpTabs" style="--n:2"><button data-tab="week">Game of the Week</button><button data-tab="free">Free Play</button></div>
+        <button class="rp-lnk" id="rpBack" type="button">‹ Back</button>
+        <button class="rp-ic" id="rpSnd" type="button" aria-label="Sound"></button>
+      </div>}
+    </div>
+    <div class="rp-how" id="rpHow" hidden>
+      <p><b>How to play.</b> You see the ball, the down, the clock and the score from a real game. Call run or pass, then watch what they did.
+        A sack or a scramble counts as a pass, since that's the play they called. Kicks, kneel-downs and plays wiped out by a flag aren't called.</p>
+      <p><b>Your score.</b> Your % right on passes and your % right on runs, averaged, so calling pass every time gets you 50.
+        Say how a drive ends before it starts: touchdown +{SET.drive.T}, field goal +{SET.drive.F}, no points +{SET.drive.N}.
+        Get {SET.hot} in a row with a run and a pass in there and every right call after that is +1, up to {SET.rollMax}.</p>
+      <p><b>Game of the Week.</b> Five drives from one big game, the same for everybody. One try. No clock on you: stop any time and pick up at the same call.
+        A new one comes out Tuesday morning. Every week's score adds up in the season standings.</p>
+      <p><b>Free Play.</b> Any game on the list, as much of it as you want. Your first time through a game counts; after that it's just for fun. None of it touches the season standings.</p>
+      <p>Play-by-play and the computer's odds come from nflverse.</p>
+    </div>
+    {!SET.on ? <p class="rp-note">Closed for now.</p> : <Fragment>
+    <section class="rp-tv" id="rpTv" aria-label="Game">
+      <div class="rp-sb"><div class="rp-tm a"><b></b><i></i><span>0</span></div><div class="rp-ck"><b></b><small></small></div><div class="rp-tm h"><b></b><i></i><span>0</span></div></div>
+      <div class="rp-fw" id="rpField"><canvas></canvas><div class="rp-pop" id="rpPop" role="status"></div></div>
+      <div class="rp-sit" id="rpSit"><b></b><span></span><p><i></i><span></span></p></div>
+    </section>
+    <section class="rp-play" id="rpPlay">
+      <div class="rp-act" id="rpAct">
+        <div class="rp-calls">
+          <button id="rpR" type="button"><svg viewBox="0 0 44 28" aria-hidden="true"><path d="M3 14h36M29 4l10 10-10 10"/></svg>Run</button>
+          <button id="rpP" type="button"><svg viewBox="0 0 44 28" aria-hidden="true"><path d="M3 25C9 4 28 0 39 19M41 8l-2 11-11-1"/></svg>Pass</button>
+        </div>
+        <div class="rp-dq" id="rpDq" hidden><button type="button" data-d="T">Touch&shy;down<b>+{SET.drive.T}</b></button><button type="button" data-d="F">Field goal<b>+{SET.drive.F}</b></button><button type="button" data-d="N">No points<b>+{SET.drive.N}</b></button></div>
+        <div class="rp-res" id="rpRes" hidden><span></span><div role="status"><h2></h2><strong></strong><p></p></div><button id="rpNext" type="button">Next</button></div>
+      </div>
+      <div class="rp-box rp-tally" id="rpTally"></div>
+      <div class="rp-log" id="rpLog" aria-label="Your calls so far"></div>
+    </section>
+    <section id="rpPre" class="rp-pre">
+      <div id="rpPart" hidden><div class="rp-seg" style="--n:4">{PARTS.map(([k, n]) => <button type="button" data-part={k}>{n}</button>)}</div></div>
+      <p id="rpNote"></p>
+      <button class="rp-go" id="rpGo" type="button">Kick off</button>
+    </section>
+    <section id="rpEnd" class="rp-end"></section>
+    <section id="rpList" class="rp-list"><div class="rp-seg" id="rpKind" style="--n:3"><button type="button" data-kind="sb">Super Bowls</button><button type="button" data-kind="po">Playoffs</button><button type="button" data-kind="reg">Regular</button></div><div id="rpGames" class="rp-games"></div></section>
+    <section id="rpBoards" class="rp-boards"></section>
+    </Fragment>}
+  </div>
+</Base>
+
+<script>
+import '../lib/run-or-pass.js';
+</script>

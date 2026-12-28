@@ -19,6 +19,7 @@ export const PAGES = [
   { slug: 'rps',           name: 'RPS',           icon: 'rps' },
   { slug: 'draft',         name: 'The Draft',     icon: 'draft',         pill: 6 },
   { slug: 'poker',         name: 'Card Table',    icon: 'card-table' },   // temporary tile (owner, Dec 2026)
+  { slug: 'rpo',           name: 'RPO',           icon: 'run-or-pass', shareName: 'RPO: Run or Pass?' },   // kept apart from RPS (owner, Dec 2026)
   { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry' },
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5 },

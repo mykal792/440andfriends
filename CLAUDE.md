@@ -1149,6 +1149,18 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
   it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
   in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
+- `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
+  its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Two sides, two leaderboards: Game of the Week
+  (five picked drives, ~30 calls, the same for everyone, one try, no clock, changes Tuesday 6:30 AM ET; This week + season Standings = every weekly score added up) and Free Play
+  (any game, Drives | Full | 2nd half | Last 5; only the first time through a game counts; ranked by average after `freeMin` games). This week's game and the ones to come stay
+  off the Free Play list until their week is over. Teams are shown (owner: no guess-the-game); no play clock (owner).
+  Score = % right on passes and % right on runs, averaged (always pass = 50), + how each drive ends (TD 3, FG 5, none 2) + 1 per right call on a roll (max 10). All of it is worked
+  out from the saved calls by `src/lib/run-or-pass-score.js` + the answer key, so a scoring change re-scores old games with no migration. Run = orange, pass = blue; mint / loss red = right / wrong only.
+  Saved after every call: device (localStorage `rop-plays:<key>`) + `rop_plays` through `rop_save()` (migration 082: calls can only be added, a finished game is locked, a week's game
+  finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas).
+  Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
+  writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. New season's standings = a line in `seasons`.
+  `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its

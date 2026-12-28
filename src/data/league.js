@@ -212,3 +212,16 @@ export const POKER = {
   // card backs: 'flag' (the skull flag) is built in; every SVG in src/components/poker-backs/ is another choice
   defaultBack: 'flag',
 };
+
+// RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game play by play, call run or pass before the snap.
+// The games are in scripts/run-or-pass-games.json (weekly = the Games of the Week in order, one each Tuesday from `first`).
+export const RUN_OR_PASS = {
+  on: true,
+  name: 'RPO',                      // owner, Dec 2026 (run-pass option)
+  first: '2026-12-29',              // the first Game of the Week's Tuesday (changes 6:30 AM Eastern)
+  seasons: [{ name: '2026 season', from: '2026-12-29' }],   // standings start over at each `from` (a Tuesday)
+  drive: { T: 3, F: 5, N: 2 },      // points for saying how a drive ends: touchdown, field goal (the rarest), no points
+  hot: 3,                           // right calls in a row to be on a roll
+  rollMax: 10,                      // most points a roll can add in one game
+  freeMin: 3,                       // Free Play games before you're ranked
+};
