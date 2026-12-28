@@ -119,7 +119,46 @@
 .pm-down{background:#e4e4e4;border-radius:999px;padding:7px calc(11px - .04em) 7px 11px;font-size:11px;line-height:1;white-space:nowrap}
 .pm-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:14px;font-size:15px;color:#6f6f6c}
 @media (hover:hover){.pm-j:hover b{text-decoration:underline;text-underline-offset:3px}}
+/* reactions + comments (press-talk.js) */
+.pt{margin-top:22px}
+.pt h2{margin:26px 0 0;padding-bottom:12px;border-bottom:2px solid #e4e4e4;font-size:18px;line-height:1}
+.pt h2 span{margin-left:8px;color:#8a8a87}
+.pt button{cursor:pointer}
+.pt-rx{position:relative;display:flex;align-items:center;gap:8px}
+.pt-rx svg{display:block}
+.pt-main,.pt-add{display:grid;place-items:center;height:44px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;padding:0;width:58px;transition:background .2s,border-color .2s}
+.pt-main svg{width:22px;height:22px}.pt-add{width:44px;color:#6f6f6c}.pt-add svg{width:20px;height:20px}
+.pt-main.on{background:#effcf6;border-color:#8aebc1}
+.pt-sum{display:flex;align-items:center;min-height:44px;border:0;background:none;color:#333;font:inherit;font-size:15px;padding:0 6px}
+.pt-sum i{width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff}.pt-sum i+i{margin-left:-6px}
+.pt-sum svg{width:22px;height:22px;margin:1px}.pt-sum b{font-weight:600;margin-left:6px}
+.pt-pick,.pt-who{position:absolute;left:0;bottom:calc(100% + 8px);z-index:5;background:#fff;border:3px solid #333;box-shadow:0 8px 24px rgba(0,0,0,.14);max-width:calc(100vw - 2*var(--gut,16px))}
+.pt-pick{display:flex;padding:4px;border-radius:999px}
+.pt-pick button{flex:0 1 44px;min-width:0;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;padding:0}
+.pt-pick svg{width:28px;height:28px;transition:transform .15s}.pt-pick .on{background:#e9fbf3;box-shadow:inset 0 0 0 3px #333}
+.pt-who{display:grid;gap:8px;padding:12px 16px;border-radius:18px;font-size:14px}.pt-who span{display:flex;align-items:center;gap:8px;white-space:nowrap}.pt-who svg{width:20px;height:20px}
+.pt-none{margin:16px 0 0!important;font-size:15px;color:#6f6f6c}.pt-none a{color:#333;font-weight:600}
+.pt-list{list-style:none;margin:0;padding:0}
+.pt-list li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:16px 0 10px}
+.pt-list li+li{border-top:1px solid #e4e4e4}
+.pt img{display:block;width:40px;height:40px;border-radius:50%;background:#e4e4e4}
+.pt-by{display:flex;align-items:center;gap:10px;font-size:13px;color:#6f6f6c;min-height:24px}
+.pt-by b{font-size:14px;line-height:1;color:#333}.pt-by a{text-decoration:none}
+.pt-del{margin:-6px 0 -6px auto;min-width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:999px;background:none;color:#8a8a87;padding:0 8px;font:inherit}
+.pt-del svg{width:17px;height:17px}.pt-del.sure{background:#ff697b;color:#333;font-weight:600}
+.pt-tx{margin-top:4px;font-size:16px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.pt-list .pt-rx{gap:2px;margin:4px 0 0 -8px}
+.pt-list :is(.pt-main,.pt-add){width:34px;height:36px;border:0;background:none;color:#8a8a87}.pt-list .pt-main svg{width:18px;height:18px}.pt-list .pt-add svg{width:17px;height:17px}
+.pt-list .pt-sum{min-height:36px;font-size:13px}.pt-list .pt-sum i{width:20px;height:20px}.pt-list .pt-sum svg{width:18px;height:18px}
+.pt-form{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:end;gap:12px;margin-top:16px}
+.pt-form img{margin-bottom:4px}
+.pt-form textarea{box-sizing:border-box;width:100%;min-height:48px;max-height:200px;field-sizing:content;resize:none;border:3px solid #e4e4e4;border-radius:22px;background:#fff;color:#333;font:inherit;font-size:16px;line-height:1.35;padding:10px 16px;outline:none}
+.pt-form textarea:focus{border-color:#8aebc1}
+.pt-form .pr-btn{height:48px}
+.pt-msg{margin-top:10px!important;font-size:14px;color:#333}
+@media (hover:hover){.pt-main:hover,.pt-add:hover{border-color:#bababa;color:#333}.pt-pick button:hover svg{transform:translateY(-3px) scale(1.15)}.pt-del:hover{color:#333}.pt-sum:hover b{text-decoration:underline}}
 @media (max-width:700px){
+  .pt-list .pt-pick{left:-44px}
   .pr-top{margin-bottom:14px}
   #prPlayer{width:100%}
   .pr-stage{aspect-ratio:auto;height:clamp(236px,100svh - 404px,390px);border-radius:20px;scroll-margin-top:76px}

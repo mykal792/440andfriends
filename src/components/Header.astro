@@ -493,7 +493,7 @@ const chatAt = (n) => { const q = new URLSearchParams(String(n.link || '').split
 // read that message in the chat already = the notice is read too
 const readFromChat = () => { if (myKey) markRead((n) => { const c = chatAt(n); return !!c && c.id <= (window.S4Chat?.seen(c.room) || 0); }).catch(() => {}); };
 addEventListener('s4-chat-read', readFromChat);
-const mentionPlace = (n) => { const l = n.link || '', c = chatAt(n); return c ? (c.room === 'league' ? ' in the league chat' : c.room === 'cardroom' ? ' in the poker chat' : c.room === 'cardroom:blackjack' ? ' in the blackjack chat' : ' in a group chat') : l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
+const mentionPlace = (n) => { const l = n.link || '', c = chatAt(n); return c ? (c.room === 'league' ? ' in the league chat' : c.room === 'cardroom' ? ' in the poker chat' : c.room === 'cardroom:blackjack' ? ' in the blackjack chat' : ' in a group chat') : l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/press-room/') ? ' in the Press Room' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;
@@ -503,6 +503,7 @@ const text = (n) => {
   if (n.kind === 'podcast-q') return `<span class="s4-rpst">PODCAST</span>${who} called in a question${n.body ? `: <i>${esc(n.body)}</i>` : ''}`;
   if (n.kind === 'podcast') return `<span class="s4-rpst">PODCAST</span>${who} put up a new episode: <i>${esc(n.body)}</i>`;
   if (n.kind === 'press-up') return `<span class="s4-rpst">PRESS</span>You’re up at the podium: ${esc(n.body)}`;   // "5 questions waiting for you, due Thursday, Dec 31" (migration 083)
+  if (n.kind === 'press-c') return `${who} commented on your press conference: “${esc(n.body)}”`;   // migration 084
   if (n.kind === 'press') return `<span class="s4-rpst">PRESS</span>${who} on ${esc(n.body)}`;   // "SCHILLING on the new website" (migration 075)
   if (n.kind === 'inbox') return `<span class="s4-rpst">INBOX</span>${esc(n.body)}`;   // "Message from Dana: ..." / "Your Week 15 Update is ready to read." (migration 066)
   if (n.kind === 'shelf') return `<span class="s4-rpst">SHELF</span>${esc(n.body)}`;   // "Your shelf request is in: ..." (migration 069)

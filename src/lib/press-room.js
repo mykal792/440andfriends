@@ -4,13 +4,14 @@ import { stage } from './press-stage.js';
 import { player } from './press-player.js';
 import { unpack } from './press-tape.js';
 import { currentMember, sb } from './supabase.js';
+import { talk, talkOn } from './press-talk.js';
 
 const $ = (id) => document.getElementById(id), root = $('pm'), BASE = root.dataset.base;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy">`;
-let ALL = [], NAMES = {}, boss = false, ME = null, P = null, film = null, starts = [], turn = 0;
+let ALL = [], NAMES = {}, boss = false, ME = null, P = null, film = null, starts = [], turn = 0, toTalk = new URLSearchParams(location.search).has('talk');
 const called = (p) => `${(NAMES[p.member_key] || p.member_key).toLowerCase().replace(/^./, (c) => c.toUpperCase())} on ${p.topic}`;
 
 const micFor = (id) => root.querySelectorAll('.pr-mk').forEach((g) => g.classList.toggle('on', g.dataset.mic === id));
@@ -26,7 +27,7 @@ function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = 
 
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true;
-  $('pmName').textContent = called(p); $('pmDate').textContent = `${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list();
+  $('pmName').textContent = called(p); $('pmDate').textContent = `${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
   // opened: it comes off the count on the menu tile, on all his devices
   if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
   const [art, row] = await Promise.all([
@@ -39,6 +40,8 @@ async function show(p) {
   const tape = unpack(row.data.clip), qs = [...new Map(tape.parts.map((q) => [q.i, q])).values()];
   P = { ...p, audio_url: row.data.audio_url }; starts = qs.map((q) => tape.parts.find((o) => o.i === q.i).at);
   $('pmQs').innerHTML = qs.map((q, n) => `<li><button class="pm-j" data-n="${n}"><span class="pr-d">${n + 1}</span><span><b>${esc(q.by.name)}</b>${esc(q.text)}</span></button></li>`).join('');
+  // from a bell notice (?talk=1): straight to the comments, once the questions over them are in
+  if (toTalk) { toTalk = false; said.then(() => $('pmTalk').scrollIntoView({ block: 'center' })); }
   film = player(stage(svg), { part, tick, state: playing, end: () => film.seek(0) });
   film.rest(tape.parts[0].rest); film.load(tape, P.audio_url);
 }
@@ -79,6 +82,7 @@ $('pmTools').onclick = async (e) => {
   const row = ALL.find((p) => p.id === it.id); row.down = it.down = k === 'down'; tools();
 };
 
+talkOn($('pmTalk'));
 function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.length; if (ALL.length) fromHash(); }
 (async () => {
   const [me, rows, mem] = await Promise.all([
