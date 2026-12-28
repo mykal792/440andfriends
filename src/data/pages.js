@@ -4,7 +4,7 @@
 // icon  - file name in src/components/icons/
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
 // The footer lists every page here (after Home, MENU below), same names and order as the menu tiles.
-// more  - on the menu's second page (phones + iPad swipe to it; a computer shows every tile at once). 16 on the first = 4 x 4
+// more  - on the menu's second page (phones swipe to it; iPad + computers show every tile at once). 16 on the first = 4 x 4
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [

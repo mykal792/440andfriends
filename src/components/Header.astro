@@ -236,7 +236,7 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-hdr.s4-closing .s4-drop{visibility:visible}
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
-/* phones + iPad: two pages side by side that swipe and snap, dots under them (owner, Dec 2026). The pages run the full width of the
+/* phones: two pages side by side that swipe and snap, dots under them (owner, Dec 2026). The pages run the full width of the
    drawer (--px = its side padding) so a tile slides off the screen's edge, and the top room keeps the count badges from being cut. */
 .s4-drop{--px:max(5vw,16px)}
 .s4-pages{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:-12px calc(-1*var(--px)) 0}
@@ -253,24 +253,16 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-dots button:focus-visible{outline:3px solid var(--mint);border-radius:12px}
 html.s4-mdk .s4-dots i{background:#8d8e90}
 html.s4-mdk .s4-dots [aria-current=true] i{background:#fff}
-/* tablets (iPad any way up, and narrow windows): 4 x 4 too, as big as the screen allows, bigger labels.
-   The desktop rule below wins on a wide mouse screen. */
+/* iPad + desktop: no pages, every tile at once, 7 across x 3 rows, as big as the screen allows both ways (owner, Dec 2026: only the
+   iPhone needs two pages; the iPad just gets smaller tiles) */
 @media (min-width:701px){
-  .s4-drop{--g:clamp(24px,5vw,60px);--t:min(calc((100vw - 2*var(--px) - 3*var(--g))/4),calc((100dvh - 462px)/4),150px)}
-  .s4-drop .s4-grid{grid-template-columns:repeat(4,var(--t));gap:22px var(--g)}
-  .s4-mfoot{width:calc(4*var(--t) + 3*var(--g));margin:0 auto}
-  .s4-drop .s4-tile{gap:10px}
-  .s4-drop .s4-tile .s4-label{font-size:14px;white-space:normal;text-align:center;line-height:1.2}
-}
-/* desktop (mouse, wide): no pages, every tile at once, 7 across x 3 rows, as big as the screen allows both ways */
-@media (min-width:1101px) and (hover:hover) and (pointer:fine){
-  .s4-drop{--g:clamp(28px,3.2vw,56px);--t:clamp(88px,min(calc((100dvh - 394px)/3),calc((100vw - 2*var(--px) - 6*var(--g))/7)),176px)}
+  .s4-drop{--px:max(4vw,16px);--g:clamp(16px,3.2vw,56px);--t:clamp(64px,min(calc((100dvh - 400px)/3),calc((100vw - 2*var(--px) - 6*var(--g))/7)),176px)}
   .s4-pages{display:grid;grid-template-columns:repeat(7,var(--t));justify-content:center;gap:28px var(--g);overflow:visible;margin:0}
   .s4-pages .s4-grid{display:contents}
   .s4-dots{display:none}
   .s4-mfoot{width:calc(7*var(--t) + 6*var(--g));margin:20px auto 0}
-  .s4-drop .s4-tile{gap:14px}
-  .s4-drop .s4-tile .s4-label{font-size:clamp(11px,1.25vw,16px);white-space:nowrap}
+  .s4-drop .s4-tile{gap:12px}
+  .s4-drop .s4-tile .s4-label{font-size:clamp(10px,1.35vw,16px);white-space:nowrap}
 }
 .s4-tile{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--ink);text-decoration:none}
 .s4-tile .s4-box{position:relative;width:100%;aspect-ratio:1;background:#fff;border-radius:14.4%;box-shadow:inset 0 0 0 0 var(--ink),6px 6px 16px #00000026;transition:box-shadow .22s ease-out}
