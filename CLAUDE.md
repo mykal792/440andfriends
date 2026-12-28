@@ -32,7 +32,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
   snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4), `more: true` in pages.js = page 2 (Rivalry, Constitution, Podcast, Illustrations,
   Ryder Cup). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
-  iPhone needs pages) = all 21 at once, 7 x 3, tiles sized to fit. A new tile on page 1 means moving one to page 2.
+  iPhone needs pages) = all 21 at once, tiles sized to fit: 7 x 3 on desktop + iPad sideways, 5 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
+  row gap takes what's left, the Dark mode switch shares the short last row). Don't set a `transition` on .s4-drop further down the CSS: it kills the slide (it blinked shut). A new tile on page 1 means moving one to page 2.
   Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon is redrawn as vectors from the owner's picture (Dec 2026), light + dark; he may send his own SVG later.
   A short last row is fine (left-aligned, like a phone home screen).
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
@@ -150,6 +151,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   haven't seen (unread update / poll you haven't voted in). The x on a button hides
   it until the next update/poll (saved on the account in `member_settings.home_dismissed`, migration 007,
   so it follows you across devices; localStorage `wn-dismissed` as well).
+  Every notice bar is the same (owner, Dec 2026), poker + blackjack included: height, 46px icon circle with a 22px mint line icon (stroke 2, centered), title 15px,
+  second line 13.5px, 4px between them; phones 26 / 13 / 11 / 10 in the 290px world, always two lines. Only an update + a poll with nothing else up stay two small
+  side-by-side pills on phones. Poker's sizes sit in index.astro (`.s4n .pkbn-*`), the rest in WhatsNew.astro: change both.
 - `src/components/Chat.astro` + `src/lib/chat.js` — live chat on every page (in
   Base.astro), members only: corner button (green glow + "N online" on hover when someone else is
   on, no dot; mint unread count top right), panel with the league room (`chat_messages`, room 'league',

@@ -8,10 +8,12 @@ const el = document.getElementById('pkbn');
 const usd = (c) => { c = Math.round(+c || 0); return '$' + (c / 100).toLocaleString('en-US', c % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const CHIP = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#333"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8aebc1" stroke-width="10" stroke-dasharray="14 15.8"/><circle cx="50" cy="50" r="25" fill="#8aebc1"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="700" fill="#333" font-family="system-ui,sans-serif">$</text></svg>';
+// line icons, the same size and weight as What's new's
+const CHIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>';
 // two cards fanned, for the blackjack banner
-const BJ = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#4a4a4a"/><g transform="rotate(-14 50 56)"><rect x="19" y="24" width="34" height="48" rx="5" fill="#fff"/><text x="34" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#333" font-family="system-ui,sans-serif">A</text></g><g transform="rotate(14 50 56)"><rect x="47" y="24" width="34" height="48" rx="5" fill="#fff" stroke="#4a4a4a" stroke-width="2"/><text x="64" y="54" text-anchor="middle" font-size="24" font-weight="700" fill="#ed402e" font-family="system-ui,sans-serif">J</text></g></svg>';
-const CHIP_LIVE = CHIP.replace('fill="#333"/>', 'fill="#4a4a4a"/>');
+const BJ = '<svg viewBox="-.9 .3 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="10" height="14" rx="2" transform="rotate(-10 8 13)"/><path d="M12.2 3.9l6.6 1.2a2 2 0 0 1 1.6 2.3l-1.7 9.8a2 2 0 0 1-2.3 1.6"/></svg>';
+// phones have room for a short button
+const chair = (mine) => `<span class="pkbn-l">${mine ? 'Back to my seat' : 'Pull up a chair'}</span><span class="pkbn-s">${mine ? 'My seat' : 'Join'}</span>`;
 // a poker night runs 8 AM to 8 AM Eastern (the database's poker_night)
 const night = (t = Date.now()) => new Date(t - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const dayTime = (d) => `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
@@ -47,8 +49,8 @@ async function start() {
     if ((!S || !S.seats.length) && bn && x.bj !== night()) {        // blackjack's on and poker isn't
       const mine = B.seats.some((s) => s.key === me);
       el.innerHTML = `<div class="pkbn-in live" data-k="bj"><span class="pkbn-ic">${BJ}</span>
-        <a class="pkbn-t" href="${bjLink}"><b>Blackjack's open</b><small>${mine ? "You're at the table" : `${bn} at the table`} · play chips, just for fun</small></a>
-        <div class="pkbn-acts"><a class="pkbn-b mint" href="${bjLink}">${mine ? 'Back to my seat' : 'Pull up a chair'}</a></div>
+        <a class="pkbn-t" href="${bjLink}"><b>Blackjack's open</b><small>${mine ? "You're at the table" : `${bn} at the table`} · play chips<span class="pkbn-l">, just for fun</span></small></a>
+        <div class="pkbn-acts"><a class="pkbn-b mint" href="${bjLink}">${chair(mine)}</a></div>
         <button class="pkbn-x" data-x="bj" aria-label="Close">${X}</button></div>`;
       return;
     }
@@ -58,14 +60,14 @@ async function start() {
     const nx = t.next_at ? new Date(t.next_at) : null, nxOk = nx && nx.getTime() > Date.now() - 3 * 36e5;
     if (n && x.live !== night()) {
       const mine = S.seats.some((s) => s.key === me);
-      el.innerHTML = `<div class="pkbn-in live" data-k="live"><span class="pkbn-ic">${CHIP_LIVE}</span>
+      el.innerHTML = `<div class="pkbn-in live" data-k="live"><span class="pkbn-ic">${CHIP}</span>
         <a class="pkbn-t" href="${link}"><b>Poker's on</b><small>${mine ? "You're at the table" : `${n} at the table`} · ${esc(game)} · ${usd(t.buy_in)} buy-in</small></a>
-        <div class="pkbn-acts"><a class="pkbn-b mint" href="${link}">${mine ? 'Back to my seat' : 'Pull up a chair'}</a></div>
+        <div class="pkbn-acts"><a class="pkbn-b mint" href="${link}">${chair(mine)}</a></div>
         <button class="pkbn-x" data-x="live" aria-label="Close">${X}</button></div>`;
     } else if (nxOk && !n && x.sched !== schedKey(t.next_at)) {
       const rv = RV?.data(), n2 = rv ? RV.list('in').length : 0;      // RSVPs (migration 076); without them, just the calendar button
       el.innerHTML = `<div class="pkbn-in" data-k="sched"><span class="pkbn-ic">${CHIP}</span>
-        <a class="pkbn-t" href="${link}"><b><span class="pkbn-l">${esc(schedTitle(nx))}</span><span class="pkbn-s">${esc(soon(nx) ? schedTitle(nx).replace(' night is ', ' ') : 'Poker night')}</span></b><small>${esc(dayTime(nx))}${n2 ? ` · ${n2}\u00a0in` : ''} · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</small></a>
+        <a class="pkbn-t" href="${link}"><b><span class="pkbn-l">${esc(schedTitle(nx))}</span><span class="pkbn-s">${esc(soon(nx) ? schedTitle(nx).replace(' night is ', ' ') : 'Poker night')}</span></b><small>${esc(dayTime(nx))}${n2 ? ` · ${n2}\u00a0in` : ''}<span class="pkbn-l"> · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</span></small></a>
         <div class="pkbn-acts">${rv ? `<button class="pkbn-b ${RV.mine() ? '' : 'mint'}" data-rsvp>${RV.mine() === 'in' ? "You're in" : RV.mine() === 'out' ? "You're out" : 'RSVP'}</button>`
           : '<button class="pkbn-b" data-cal><span class="pkbn-l">Add to calendar</span><span class="pkbn-s">Calendar</span></button>'}</div>
         <button class="pkbn-x" data-x="sched" aria-label="Close">${X}</button></div>`;

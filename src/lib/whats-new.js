@@ -8,6 +8,9 @@ import { PRESS } from '../data/league.js';
 import rpsArt from '../components/icons/rps-hand.svg?raw';
 
 const box = document.getElementById('wn');
+// the notices' icons share one line weight and sit in the middle of their circle
+const FEED_IC = I.feed.replace('stroke-width="2.4"', 'stroke-width="2"');
+const POLL_IC = I.poll.replace('viewBox="0 0 24 24"', 'viewBox="0 1 24 24"');
 const BASE = box.dataset.base;
 const UPD = `${BASE}/updates/`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,7 +41,7 @@ async function loadTD() {
 // Rock Paper Scissors reminder: shows whenever a match is waiting on your throw.
 // x hides it until the next throw comes in (the id changes with every throw).
 const RPS_URL = `${BASE}/rps/`;
-const RPS_IC = rpsArt.replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:12px');
+const RPS_IC = rpsArt.replace(/viewBox="[^"]*"/, 'viewBox="30 39 165 145"').replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:12px');
 async function loadRPS() {
   if (!ME || ME.key === 'dean') return null;
   try {
@@ -157,8 +160,8 @@ function paint(upd, seen) {
     ${showT ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${TD_URL}"><span class="wn-ic">${TD_IC}</span><span class="wn-txt"><b><span class="wn-long">Make your TD pick</span><span class="wn-short">TD pick</span></b><small>Week ${TD.week} · locks ${esc(lockTxt)} ET</small></span><span class="wn-go">${I.chev}</span></a>${x('t', 'reminder')}</div>` : ''}
     ${showR ? `<div class="wn-item wn-td wn-rps is-new"><a class="wn-btn" href="${RPS.href}"><span class="wn-ic">${RPS_IC}</span><span class="wn-txt"><b><span class="wn-long">Your turn in RPS</span><span class="wn-short">RPS</span></b><small>${RPS.many ? `${RPS.n} matches waiting on you` : `${esc(RPS.vs)} · ${esc(RPS.mid)} · ${esc(RPS.left)}`}</small></span><span class="wn-go">${I.chev}</span></a>${x('r', 'reminder')}</div>` : ''}
     ${showC ? `<div class="wn-item wn-keep ${CONF.seen ? '' : 'is-new'}"><a class="wn-btn" href="${BASE}/press-room/#p-${CONF.id}"><span class="wn-ic">${CONF_IC}</span><span class="wn-txt"><b><span class="wn-long">Press conference</span><span class="wn-short">Press</span></b><small>${esc(nice(CONF.member_key))} on ${esc(CONF.topic)}</small></span>${CONF.seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('c', 'press conference')}</div>` : ''}
-    ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${I.feed}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
-    ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${I.poll}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
+    ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${FEED_IC}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
+    ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${POLL_IC}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
   </div>
   <div class="wn-panel" id="wnPanel" ${OPEN && showP ? '' : 'hidden'}>${showP ? pollHTML(POLL) : ''}</div>`;
 }

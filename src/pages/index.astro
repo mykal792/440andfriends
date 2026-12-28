@@ -113,8 +113,15 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
 .s4n .pkbn,.s4n .wn{margin:0}
 .pkbn-s{display:none}
 .s4n .pkbn:not(:empty)+.wn:not(:empty){margin-top:14px}
-/* poker notice in the What's new look: same gray card, icon size, x in the corner */
-.s4n .pkbn-in{min-height:70px;padding:12px 14px 12px 13px}
+/* poker / blackjack notice = What's new's bar exactly: same height, icon, text sizes, line gap, x in the corner (keep in step with WhatsNew.astro) */
+.s4n .pkbn-in{min-height:70px;padding:12px 14px 12px 13px;gap:12px}
+.s4n .pkbn-ic{display:grid;place-items:center;border-radius:50%;background:#333333;color:#8aebc1}
+.s4n .pkbn-in.live .pkbn-ic{background:#4a4a4a}
+.s4n .pkbn-ic svg{width:22px;height:22px}
+.s4n .pkbn-t{gap:4px}
+.s4n .pkbn-t b{font-size:15px;letter-spacing:.02em}
+.s4n .pkbn-t small{font-size:13.5px;line-height:1.25}
+.s4n .pkbn-t :is(b,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s4n .pkbn-x{position:absolute;top:-7px;right:-7px;width:24px;height:24px;background:#333333;color:#fff;box-shadow:0 0 0 3px #fff}
 .s4n .pkbn-in.live .pkbn-x{background:#333333;color:#fff}
 .s4n .pkbn-x svg{width:10px;height:10px}
@@ -143,12 +150,13 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
   /* phones: the 290px world (zoomed up), notices as small rows like What's new's */
   .s4n{margin:2px auto 16px}
   .s4n .pkbn:not(:empty)+.wn:not(:empty){margin-top:8px}
-  .s4n .pkbn-in{flex-wrap:nowrap;min-height:40px;gap:7px;padding:5px 6px 5px 5px;border-radius:999px}
-  .s4n .pkbn-ic{width:28px;height:28px}
-  .s4n .pkbn-in.live .pkbn-ic::after{width:7px;height:7px;top:0;right:0;box-shadow:0 0 0 2px #333333;animation:none}
-  .s4n .pkbn-t{padding-right:0;gap:2px}
-  .s4n .pkbn-t b{font-size:10.5px}
-  .s4n .pkbn-t small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s4n .pkbn-in{flex-wrap:nowrap;min-height:40px;gap:7px;padding:4px 6px 4px 4px;border-radius:999px}
+  .s4n .pkbn-ic{width:26px;height:26px}
+  .s4n .pkbn-ic svg{width:13px;height:13px}
+  .s4n .pkbn-in.live .pkbn-ic::after{width:9px;height:9px;box-shadow:0 0 0 2px #333333;animation:none}
+  .s4n .pkbn-t{padding-right:0}
+  .s4n .pkbn-t b{font-size:11px}
+  .s4n .pkbn-t small{font-size:10px}
   .s4n .pkbn-acts{flex:none}
   .s4n .pkbn-acts .pkbn-b{height:28px;padding:1px 10px 0;font-size:9px}
   .s4n .pkbn-x{position:absolute;top:-6px;right:3px;width:17px;height:17px;box-shadow:0 0 0 2px #fff}

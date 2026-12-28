@@ -73,19 +73,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .wn-foot svg{width:7px;height:11px}
 @media (max-width:600px){
   /* phones: the home stack is a 290px column scaled up, so sizes here are in that world */
-  /* phones: two small side-by-side pills, only for things you haven't seen yet; a press conference stays until the x (wn-keep, owner) */
+  /* phones: only things you haven't seen yet; a press conference stays until the x (wn-keep, owner). Every notice = the same two-line bar
+     (owner, Dec 2026); an update + a poll with nothing else up = two small side-by-side pills */
   .wn{margin:2px auto 16px}
   .wn:not(:has(.wn-item.is-new,.wn-item.is-open,.wn-item.wn-keep)){display:none}
   .wn-item:not(.is-new,.is-open,.wn-keep){display:none}
-  .wn-row{flex-wrap:nowrap;gap:8px}
-  .wn-item{flex:1 1 0}
-  .wn-btn{min-height:34px;border-radius:999px;padding:4px 10px 4px 4px;gap:7px}
+  .wn-row{gap:8px}
+  .wn-item{flex:1 1 100%}
+  .wn-btn{min-height:40px;border-radius:999px;padding:4px 10px 4px 4px;gap:7px}
   .wn-btn:hover,.wn-btn.on{box-shadow:inset 0 0 0 2px #333333}
   .wn-ic{width:26px;height:26px}
   .wn-ic svg{width:13px;height:13px}
-  .wn-long,.wn-txt small{display:none}
-  .wn-short{display:inline}
   .wn-txt b{font-size:11px}
+  .wn-txt small{font-size:10px}
   /* NEW becomes a mint dot on the icon */
   .wn-new{display:none}
   .wn-ic{position:relative}
@@ -95,12 +95,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .wn-go svg{width:6px;height:9px}
   .wn-x{top:-6px;right:3px;width:17px;height:17px;box-shadow:0 0 0 2px #fff}
   .wn-x svg{width:7px;height:7px}
-  .wn-row{flex-wrap:wrap}
-  .wn-item:is(.wn-td,.wn-keep){flex:1 1 100%}
-  :is(.wn-td,.wn-keep) .wn-long{display:inline}
-  :is(.wn-td,.wn-keep) .wn-short{display:none}
-  :is(.wn-td,.wn-keep) .wn-txt small{display:block;font-size:10px}
-  :is(.wn-td,.wn-keep) .wn-btn{min-height:40px}
+  .s4n:not(:has(.pkbn-in,.wn-td,.wn-keep)) .wn-row:has(.wn-item:is(.is-new,.is-open)~.wn-item:is(.is-new,.is-open)){flex-wrap:nowrap;
+    .wn-item{flex:1 1 0}
+    .wn-btn{min-height:34px}
+    .wn-long,.wn-txt small{display:none}
+    .wn-short{display:inline}
+  }
   .wn-panel{margin-top:8px;border-radius:16px;padding:14px 12px 12px;border-width:2px}
   .wn-poll h3{font-size:13.5px;margin-bottom:12px}
   .wn-opts{gap:8px}
