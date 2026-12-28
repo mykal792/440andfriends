@@ -322,7 +322,7 @@ function pregame() {
   const what = `${part === 'd' ? `${g.dr.length} drives, ` : ''}${n} calls`;
   if (half) { note.innerHTML = `You're ${r.calls.length} calls in${wk ? '. Finish by Tuesday morning.' : ` (${partName(r.part)}).`}`; go.textContent = `Pick up at call ${r.calls.length + 1}`; }
   else if (wk && !ME) { note.innerHTML = `${what}. Log in to play the Game of the Week.`; go.textContent = 'Log in'; go.onclick = () => { location.href = `${BASE}/login/`; }; }
-  else if (r) { const s = scored(r); note.innerHTML = wk ? `You scored <b>${s?.total ?? 0}</b>. New game Tuesday.` : `Your score: <b>${s?.total ?? 0}</b> (${partName(r.part)}). Play it again just for fun.`; go.textContent = wk ? 'See my calls' : 'Play it again'; if (wk) go.onclick = () => finish(r, true); }
+  else if (r) { const s = scored(r); note.innerHTML = wk ? `You scored <b>${s?.total ?? 0}</b>. New game Tuesday.` : `You scored <b>${s?.total ?? 0}</b> on the ${partName(r.part)} version. Play it again just for fun.`; go.textContent = wk ? 'See my calls' : 'Play it again'; if (wk) go.onclick = () => finish(r, true); }
   else { note.innerHTML = wk ? `${what}. One try, and you can stop and pick it back up.` : `${what}.${ME ? ' Your first time through counts.' : ''}`; go.textContent = 'Kick off'; }
   boards();
 }
@@ -330,7 +330,7 @@ function games() {
   const ks = ['sb', 'po', 'reg']; slide($('#rpKind'), ks.indexOf(kind));
   $('#rpGames').innerHTML = freeGames().filter((x) => x.kind === kind).sort((a, b) => b.id.localeCompare(a.id)).map((x) => {
     const r = mine(x.id), s = r?.done_at && scored(r);
-    return `<button type="button" data-game="${x.id}"><u style="--a:${x.tm[0][1]};--h:${x.tm[1][1]}"></u><span><strong>${x.name}</strong><small>${x.sub}</small></span>${s ? `<em>${s.total}<small>${partName(r.part)}</small></em>` : r ? `<em class="go">Call ${r.calls.length + 1}</em>` : ''}</button>`;
+    return `<button type="button" data-game="${x.id}"><u style="--a:${x.tm[0][1]};--h:${x.tm[1][1]}"></u><span><strong>${x.name}</strong><small>${x.sub}</small></span>${s ? `<em>${s.total}<small>Score</small></em>` : r ? `<em class="go">Call ${r.calls.length + 1}</em>` : ''}</button>`;
   }).join('');
 }
 

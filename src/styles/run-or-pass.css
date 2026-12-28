@@ -152,7 +152,7 @@
   .rp-play{margin-top:12px}.rp-act{height:146px}.rp-calls{gap:12px}.rp .rp-calls button{font-size:27px;flex-direction:column;gap:8px}
   .rp-res{grid-template-columns:44px 1fr 68px;padding:9px 9px 9px 12px;gap:10px}.rp-res>span{width:44px;height:44px}.rp-res>span svg{width:26px}.rp-res h2{font-size:20px}.rp-res strong{font-size:14.5px;line-height:1.22}.rp-res p{font-size:13px}.rp .rp-res button{font-size:16px}
   .rp .rp-dq button{font-size:15px;letter-spacing:.01em}.rp-tally{margin-top:12px;padding:9px 0}.rp-tally b{font-size:23px}
-  .rp-games{grid-template-columns:minmax(0,1fr);gap:10px}.rp .rp-games button{height:68px;padding:0 14px}.rp-games strong{font-size:16px}
+  .rp-games{grid-template-columns:minmax(0,1fr);gap:10px}.rp .rp-games button{height:auto;min-height:68px;padding:9px 14px}.rp-games strong{font-size:16px}
   .rp-boards>div{padding:14px 16px 8px}.rp-end{padding:16px}.rp-mix>div{grid-template-columns:72px 62px 1fr 68px;font-size:13px}
   .rp-t :is(td,th){padding-left:7px}.rp-t.free .rp-who img{width:28px;height:28px}.rp-t.free .rp-who{gap:7px}.rp-t.free .rp-who b{font-size:13px}.rp-t.free td{font-size:14px}.rp-t.free th{font-size:12px}}
 @media (max-width:600px){.rp .rp-pick button{font-size:17px}.rp-two.three{gap:8px}.rp-two.three div{padding:10px 6px;flex-direction:column;gap:9px;text-align:center}.rp-two.three span{font-size:12.5px;line-height:1.2}
