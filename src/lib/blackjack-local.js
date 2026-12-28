@@ -184,7 +184,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
       round.hands.push(nh); round.hands.sort((a, b) => a.seat - b.seat || a.idx - b.idx);
       [h, nh].forEach((x) => { if (aces || val(x.cards) === 21) x.done = true; });
     } else throw new Error('Unknown move.');
-    if (h.done) next();
+    if (h.done || h.key !== me) next();      // a guest who can still take a card goes again (the hand used to freeze there)
   }
   function guestMove(h) {
     if (!round || round.phase !== 'play' || cur() !== h) return;

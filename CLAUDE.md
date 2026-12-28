@@ -1134,6 +1134,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
   under the finger as the bar got shorter. Now that link shows only between hands, and the links under the bar take no taps for 1.2 s after they move
   (`FOOT_AT`). Sitting down no longer opens the chip picker (no pick = a color from the key).
+  Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
 - Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
