@@ -1158,6 +1158,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+- Your cards on the poker table (owner, Dec 2026: in the box they felt cut off from the game; `drawMine` in poker.js, `#pkMine` in the stage): they lie on
+  the felt in front of your face, bigger than everyone's, with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
+  table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the
+  result box is up. Demos ?demo=mybet / folded / omahabet (fullest table).
 - Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):
   the bar's foot (`.lt-foot`) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your

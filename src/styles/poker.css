@@ -144,11 +144,10 @@
 /* draw: my cards are buttons; a tossed one lifts and gets a TOSS tag */
 .pk .pk-pick{border:0;background:none;padding:0;cursor:pointer;position:relative;transition:transform .15s;line-height:0;border-radius:10px}
 .pk .pk-pick.on{transform:translateY(-12px)}
-.pk .pk-pick.on .pk-c{opacity:.55}
+.pk .pk-pick.on .pk-c{background:#bababa}
 .pk-x{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;border-radius:999px;font-size:10px;padding:3px 7px 2px;line-height:1;opacity:0;transition:opacity .15s}
 .pk .pk-pick.on .pk-x{opacity:1}
 @media (hover:hover){.pk .pk-pick:not(.on):hover{transform:translateY(-4px)}}
-.pk-mine.n4 .pk-c.lg,.pk-mine.n5 .pk-c.lg{--w:56px}
 .pk-rule{border-top:1px solid #e4e4e4;padding:8px 0}
 .pk-rule:first-child{border-top:0;padding-top:0}
 .pk-rule summary{cursor:pointer;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px}
@@ -156,7 +155,7 @@
 .pk-rule summary::before{content:'';width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;border-radius:1px;transition:transform .2s}
 .pk-rule[open] summary::before{transform:rotate(90deg)}
 .pk-rule ul{margin:8px 0 2px}
-.pk-seat.mine .pk-hole,.pk-seat.mine .pk-hn{display:none}            /* yours are big, under the table */
+.pk-seat.mine .pk-hole,.pk-seat.mine .pk-hn{display:none}            /* yours are big, on the felt in front of you (#pkMine) */
 .pk-plate{margin-top:8px;background:#fff;border-radius:12px;padding:4px 10px 3px;display:flex;flex-direction:column;align-items:center;line-height:1.15;
   box-shadow:0 1px 3px rgba(0,0,0,.18);min-width:76px;max-width:110px}
 .pk-plate b{font:400 12px/1.15 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -209,9 +208,19 @@
 .pk-ctl{display:flex;align-items:center;justify-content:center;gap:28px;background:#f4f4f3;border-radius:22px;padding:16px 20px}
 .pk-ctl:has(.pk-crow){display:block}
 .pk-crow{display:flex;align-items:center;justify-content:center;gap:inherit;flex-direction:inherit}   /* the cards, moves + voice; .lt-foot (leave-table.css) sits under it */
-.pk-mine{display:flex;flex-direction:column;align-items:center;gap:6px}
-.pk-mc{display:flex;gap:6px}
-.pk-mh{font-size:13px;font-weight:700}
+/* my cards on the felt, right in front of my face; four or five of them overlap like a held hand, the middle of each still showing */
+.pk-mine{position:absolute;left:50%;bottom:calc(9% + var(--face)/2 + 32px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;--mw:66px;--ov:6px}
+.pk-mine[hidden]{display:none}
+.pk-mine.n4,.pk-mine.n5{--mw:60px;--ov:-10px}
+.pk-mine .pk-c{--w:var(--mw);box-shadow:0 0 0 1px rgba(51,51,51,.22),0 3px 8px rgba(0,0,0,.35)}
+.pk-mc{display:flex}
+.pk-mine .pk-pick:not(:last-child) .pk-x{left:calc((var(--mw) + var(--ov))/2)}   /* centered on the part you can see */
+.pk-mc>*+*{margin-left:var(--ov)}
+.pk-mh{margin-top:-9px;position:relative;background:var(--ink);color:#fff;font-size:12px;line-height:1;border-radius:999px;padding:6px 12px 5px;white-space:nowrap;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.pk-stage .pk-logo{transition:opacity .3s}
+.pk-stage.hasmine .pk-mid{top:44%}
+.pk:has(#pkSd.on) .pk-mine{opacity:0;pointer-events:none}   /* the result box shows them */
+.pk-stage.hasmine .pk-logo{opacity:0}
 .pk-move{display:flex;flex-direction:column;gap:10px;min-width:0;flex:0 1 460px}
 .pk-your{display:flex;align-items:center;gap:8px;font-size:14px}
 .pk-dot{width:9px;height:9px;border-radius:50%;background:var(--green);animation:pk-pulse 1.2s infinite}
@@ -246,7 +255,7 @@
 /* ---- the bar on charcoal (owner, Dec 2026: the cards stand out more); buttons flipped to show on dark ---- */
 .pk-ctl{background:var(--ink);color:#fff}
 .pk-ctl .pk-wait,.pk-ctl .pk-left{color:#bababa}
-.pk-ctl .pk-mh,.pk-ctl .pk-your,.pk-ctl .pk-amt{color:#fff}
+.pk-ctl .pk-your,.pk-ctl .pk-amt{color:#fff}
 .pk-ctl .pk-dot{background:var(--mint)}
 .pk .pk-ctl .pk-b{background:#fff;color:var(--ink)}
 .pk .pk-ctl .pk-b.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 3px #6f6f6c}
@@ -338,8 +347,12 @@
   .pk-c{--w:34px}
   .pk-board{gap:4px}
   .pk-c.lg{--w:52px}
-  .pk-mine.n4 .pk-c.lg{--w:54px}.pk-mine.n5 .pk-c.lg{--w:50px}
-  .pk-mc{gap:5px}
+  .pk-mine{bottom:calc(6% + var(--face)/2 + 26px);--mw:56px;--ov:4px}
+  .pk-mine.n4{--mw:48px;--ov:-9px}.pk-mine.n5{--mw:46px;--ov:-7px}
+  .pk-mine:is(.n4,.n5){bottom:calc(6% + var(--face)/2 + 70px)}   /* clear of the guys either side */
+  .pk-mh{order:-1;font-size:10.5px;padding:5px 10px 4px;margin:0 0 -7px;z-index:1}
+  .pk-stage.hasmine .pk-mid{top:46%}
+  .pk-stage.hasmine:has(.pk-mine:is(.n4,.n5)) .pk-mid{top:41.5%}   /* room for the bets between the board and the fan */
   .pk-seat{width:76px}
   .pk-plate{min-width:60px;max-width:76px;padding:3px 6px 2px;margin-top:6px;border-radius:9px}
   .pk-plate b{font-size:10px}.pk-plate span{font-size:11px}
@@ -460,8 +473,8 @@
 }
 @media (prefers-reduced-motion:reduce){.pk-fl.new{animation:none}.pk-pop{transition:opacity .2s}}
 
-/* folded: your cards stay under the table, faded (poker.js drawBar) */
-.pk-mine.fold .pk-c{opacity:.4}
+/* folded: your cards stay on the felt, faded (poker.js drawBar) */
+.pk-mine.fold .pk-mc{opacity:.45}
 .pk-mine.fold .pk-mh{color:#bababa}
 /* ---- lobby > set-up > the room (owner Dec 2026): the table shows only once you've sat down ---- */
 .pk[data-view=lobby] :is(.pk-stage,.pk-feed,.pk-bar,.pk-stakes,.pk-plan,.pk-planp,.pk-voice),
@@ -579,6 +592,7 @@
   .pk-vb2 .pk-vl,.pk-vs{display:none}
   .pk-vn{top:-5px;right:-5px}
   .pk-ctl.hasv.nohole .pk-vc{top:14px}
+  .pk-ctl.hasv.nohole .pk-your{min-height:40px;padding-right:52px}   /* the clock clear of the mic button */
   .pk-ctl.hasv.nohole .pk-wait{min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 46px}
 }
 @media (min-width:601px) and (max-width:1100px){
