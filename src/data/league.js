@@ -223,9 +223,10 @@ export const RUN_OR_PASS = {
   drive: { T: 3, F: 5, N: 2 },      // points for saying how a drive ends: touchdown, field goal (the rarest), no points
   hot: 3,                           // right calls in a row to be on a roll
   rollMax: 10,                      // most points a roll can add in one game
-  freeMin: 3,                       // Free Play games before you're ranked
+  freeMin: 3,                       // old games before you're ranked, in 5 Drives and in Full Game
   perfect: { on: true, name: 'Perfect 10' },      // one random 10-play touchdown drive, every call right (owner, Dec 2026)
-  music: { on: true, tune: 'kickoff', vol: 0.16 },   // the theme while a game is played: kickoff | drill | chalk (src/lib/run-or-pass-music.js)
+  long: { f: ['About 130 plays', '25 minutes'], d: ['About 33 plays', '7 minutes'], p: ['10 plays', '2 minutes'] },   // under each tab, so you know what you're getting into (owner, Dec 2026)
+  music: { on: true, tunes: { f: 'chalk', d: 'kickoff', p: 'drill' }, vol: 0.16 },   // while a game is played: Full Game, 5 Drives, Perfect 10 (src/lib/run-or-pass-music.js)
 };
 
 // Alma Mater (/alma-mater/; owner, Dec 2026): ten NFL players, say what college each one went to.

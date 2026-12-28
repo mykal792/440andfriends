@@ -1,6 +1,6 @@
 ---
-// RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game, play by play. You call run or pass before each snap. Three sides, three leaderboards:
-// the Game of the Week (the same five drives for everyone, one try), Perfect 10 (one random 10-play touchdown drive, get every call right) and Free Play (any game in the list; stats kept apart).
+// RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game, play by play. You call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026):
+// Full Game, 5 Drives (the Game of the Week on top, the same five drives for everyone, one try; any old game under it) and Perfect 10 (one random 10-play touchdown drive).
 // Played in the browser by src/lib/run-or-pass.js; calls saved in Supabase (migration 082). Settings: RUN_OR_PASS in league.js.
 import Base from '../layouts/Base.astro';
 import '../styles/run-or-pass.css';
@@ -8,6 +8,7 @@ import { I_MARK } from '../lib/info-mark.js';
 import { RUN_OR_PASS as SET } from '../data/league.js';
 import { PARTS } from '../lib/run-or-pass-score.js';
 import art from '../components/icons/run-or-pass.svg?raw';
+const tabs = PARTS.filter(([k]) => k === 'f' || k === 'd' || (k === 'p' && SET.perfect.on));      // Full Game | 5 Drives | Perfect 10
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="22 25 66.2 60" aria-hidden="true"');
 ---
@@ -20,7 +21,7 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="22 25 66.2 60" aria-hidden=
         <p>Real NFL plays. You make the call.</p>
       </div>
       {SET.on && <div class="rp-ctl">
-        <div class="rp-seg" id="rpTabs" style={`--n:${SET.perfect.on ? 3 : 2}`}><button data-tab="week"><span class="w">Game of the Week</span><span class="n">Weekly</span></button>{SET.perfect.on && <button data-tab="drive">{SET.perfect.name}</button>}<button data-tab="free">Free Play</button></div>
+        <div class="rp-seg" id="rpTabs" style={`--n:${SET.perfect.on ? 3 : 2}`}>{tabs.map(([k, n]) => <button type="button" data-tab={k}>{n}<small>{SET.long[k][0]}<br />{SET.long[k][1]}</small></button>)}</div>
         <button class="rp-lnk" id="rpBack" type="button">‹ Back</button>
       </div>}
     </div>
@@ -30,14 +31,16 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="22 25 66.2 60" aria-hidden=
       <p><b>Your score.</b> Your % right on passes and your % right on runs, averaged, so calling pass every time gets you 50.
         Say how a drive ends before it starts: touchdown +{SET.drive.T}, field goal +{SET.drive.F}, no points +{SET.drive.N}.
         Get {SET.hot} in a row with a run and a pass in there and every right call after that is +1, up to {SET.rollMax}.</p>
-      <p><b>Game of the Week.</b> Five drives from one big game, the same for everybody. One try. No clock on you: stop any time and pick up at the same call.
-        A new one comes out Tuesday morning. Every week's score adds up in the season standings.</p>
+      <p><b>Three ways to play.</b> Full Game is every play of a real game, about 130 calls. 5 Drives is five drives from one game, about 33 calls. {SET.perfect.on && `${SET.perfect.name} is one touchdown drive.`}
+        No clock on you: stop any time and pick up at the same call. Your first time through a game counts, whichever way you play it. After that it's just for fun.</p>
+      <p><b>Game of the Week.</b> It's at the top of 5 Drives. Same game for everybody, one try. A new one comes out Tuesday morning, and every week's score adds up in the season standings.
+        Old games have their own leaderboards and don't touch the standings.</p>
       {SET.perfect.on && <p><b>{SET.perfect.name}.</b> One real 10-play touchdown drive, picked at random. Try to get all 10 calls right. The 10th play is always the touchdown,
         so after you call it, pick who scores for a +1 bonus. The bonus breaks ties; it can't turn a 9 into a perfect 10. One try at each drive, and there's always another.</p>}
-      <p><b>Free Play.</b> Any game on the list, as much of it as you want. Your first time through a game counts; after that it's just for fun. None of it touches the season standings.</p>
       <p>Play-by-play and the computer's odds come from nflverse.</p>
     </div>
     {!SET.on ? <p class="rp-note">Closed for now.</p> : <Fragment>
+    <div class="rp-bh rp-hd" id="rpHd"></div>
     <section class="rp-tv" id="rpTv" aria-label="Game">
       <div class="rp-sb"><div class="rp-tm a"><b></b><i></i><span>0</span></div><div class="rp-ck"><b></b><small></small></div><div class="rp-tm h"><b></b><i></i><span>0</span></div></div>
       <div class="rp-fw" id="rpField"><canvas></canvas><div class="rp-pop" id="rpPop" role="status"></div>
@@ -58,13 +61,13 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="22 25 66.2 60" aria-hidden=
       <div class="rp-log" id="rpLog" aria-label="Your calls so far"></div>
     </section>
     <section id="rpPre" class="rp-pre">
-      <div id="rpPart" hidden><div class="rp-seg" style="--n:4">{PARTS.map(([k, n]) => <button type="button" data-part={k}>{n}</button>)}</div></div>
       <p id="rpNote"></p>
       <button class="rp-go" id="rpGo" type="button">Kick off</button>
     </section>
     <section id="rpEnd" class="rp-end"></section>
-    <section id="rpList" class="rp-list"><div class="rp-seg" id="rpKind" style="--n:3"><button type="button" data-kind="sb">Super Bowls</button><button type="button" data-kind="po">Playoffs</button><button type="button" data-kind="reg">Regular</button></div><div id="rpGames" class="rp-games"></div></section>
     <section id="rpBoards" class="rp-boards"></section>
+    <section id="rpList" class="rp-list"><h2>Pick an old game</h2><div class="rp-seg" id="rpKind" style="--n:3"><button type="button" data-kind="sb">Super Bowls</button><button type="button" data-kind="po">Playoffs</button><button type="button" data-kind="reg">Regular</button></div><div id="rpGames" class="rp-games"></div></section>
+    <section id="rpOld" class="rp-boards"></section>
     </Fragment>}
   </div>
 </Base>

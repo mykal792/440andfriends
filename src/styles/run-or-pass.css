@@ -1,5 +1,5 @@
 /* RPO, the run or pass game (/rpo/). Everything under .rp. Run = orange, pass = blue (their buttons, bars and trails only);
-   mint / loss red = right / wrong. data-view: load, week, drive (Perfect 10), free, pre (a Free Play game picked), play, end. */
+   mint / loss red = right / wrong. data-view: load, week, drive (Perfect 10), free (a list of old games), pre (an old game picked), play, end. */
 .rp{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;
   --ink:#333;--line:#e4e4e4;--mint:#8aebc1;--loss:#ff697b;--gray:#6f6f6c;--gold:#f6c835;--run:#f4862c;--pass:#0c9bd7;--slide:cubic-bezier(.3,1.2,.5,1);--gap:20px;
   max-width:1040px;margin:0 auto;padding:24px 0 100px;font:16px/1.45 var(--M);color:var(--ink)}
@@ -30,9 +30,11 @@
 .rp-seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);background:var(--line);border-radius:99px;padding:4px}
 .rp-seg::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/var(--n));border-radius:99px;background:var(--ink);transform:translateX(calc(var(--i,0)*100%));transition:transform .3s var(--slide)}
 .rp .rp-seg button{position:relative;height:38px;padding:0 16px;font-size:13px;white-space:nowrap;transition:color .2s}.rp .rp-seg button[aria-pressed=true]{color:#fff}
-#rpTabs .n{display:none}
+/* the three ways to play: the name, how many plays, how long it takes */
+#rpTabs{border-radius:26px}#rpTabs::before{border-radius:22px}.rp #rpTabs.rp-seg button{height:auto;padding:12px 20px 11px;font-size:15px;line-height:1}
+#rpTabs small{display:block;margin-top:7px;font:400 13px/1.35 var(--M);letter-spacing:0;text-transform:none;color:#5a5a58;transition:color .2s}#rpTabs [aria-pressed=true] small{color:#fff}
 /* what shows when */
-.rp:is([data-view=load],[data-view=free]) .rp-tv,.rp:not([data-view=play]) .rp-play,.rp:not([data-view=week],[data-view=drive],[data-view=pre]) .rp-pre,.rp:not([data-view=end]) .rp-end,.rp:not([data-view=free]) .rp-list,.rp:is([data-view=load],[data-view=play],[data-view=end]) .rp-boards,
+.rp:is([data-view=load],[data-view=free]) .rp-tv,.rp:not([data-view=play]) .rp-play,.rp:not([data-view=week],[data-view=drive],[data-view=pre]) .rp-pre,.rp:not([data-view=end]) .rp-end,.rp:not([data-view=free],[data-view=week]) .rp-list,.rp:not([data-view=week],[data-view=pre]) .rp-hd,.rp-boards:empty,.rp:is([data-view=load],[data-view=play],[data-view=end]) .rp-boards,
 .rp:not([data-view=week],[data-view=drive],[data-view=free]) #rpTabs,.rp:is([data-view=load],[data-view=week],[data-view=drive],[data-view=free]) #rpBack{display:none}
 /* the game */
 .rp-tv{border-radius:22px;overflow:hidden;background:var(--ink);color:#fff}
@@ -85,8 +87,9 @@
 .rp .rp-go{width:100%;white-space:nowrap;height:60px;border-radius:99px;background:var(--mint);color:var(--ink);font-size:21px;display:block}
 .rp a.rp-go{display:grid;place-items:center;font-family:var(--R);line-height:1;letter-spacing:.03em;text-transform:uppercase;text-decoration:none}
 .rp-note{color:var(--gray);font-size:15px}
-@media (min-width:901px){.rp-pre{grid-template-columns:minmax(0,1fr) 340px;align-items:center}.rp-pre #rpPart{grid-column:1/-1}.rp-pre p{text-align:left;padding-left:20px;font-size:16px}}
-/* Free Play list */
+@media (min-width:901px){.rp-pre{grid-template-columns:minmax(0,1fr) 340px;align-items:center}.rp-pre p{text-align:left;padding-left:20px;font-size:16px}}
+/* the old games */
+.rp-hd{margin-bottom:12px}.rp-hd :is(h2,span){white-space:nowrap}.rp[data-view=week] .rp-list{margin-top:36px}
 .rp-list{display:grid;gap:14px}
 .rp-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rp .rp-games button{border:3px solid var(--line);border-radius:20px;height:76px;padding:0 16px;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;text-align:left;transition:border-color .15s,background .15s}
@@ -94,6 +97,7 @@
 .rp-games strong{display:block;font:400 17px/1.15 var(--R);letter-spacing:.02em}
 .rp-games small{display:block;font:400 13.5px/1.3 var(--M);letter-spacing:0;text-transform:none;color:var(--gray);margin-top:3px}
 .rp-games em{font:700 20px/1 var(--M);font-style:normal;letter-spacing:0;text-align:right}.rp-games em small{font-size:12.5px;margin-top:2px}
+.rp-games em.was{font-size:14px;text-transform:none;font-weight:400;color:var(--gray)}
 .rp-games em.go{font-size:13px;background:var(--mint);border-radius:99px;padding:7px 11px;text-transform:none}
 /* leaderboards */
 .rp-boards{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:var(--gap);align-items:start}
@@ -143,7 +147,7 @@
   .rp .rp-dq button:hover,.rp .rp-res button:hover{background:#4d4d4b}.rp .rp-games button:hover{border-color:var(--mint);background:#e9fbf3}.rp .rp-go:hover{box-shadow:inset 0 0 0 4px var(--ink)}}
 @media (max-width:900px){.rp-top{grid-template-columns:auto minmax(0,1fr)}.rp-ctl{grid-column:1/-1}#rpTabs{flex:1}#rpBack{margin-right:auto}}
 @media (max-width:600px){
-  #rpTabs .w{display:none}#rpTabs .n{display:inline}.rp .rp-seg#rpTabs button{padding:0;letter-spacing:.01em}
+  .rp #rpTabs.rp-seg button{padding:11px 0 10px;font-size:clamp(12px,3.35vw,14px);letter-spacing:.01em}.rp-hd h2{font-size:clamp(17px,5vw,20px)}#rpTabs small{font-size:clamp(11.5px,3.2vw,12.5px)}
   .rp{--gap:16px;padding-top:16px}.rp-top{gap:12px 14px}.rp-art svg{width:62px}.rp-ttl h1{font-size:clamp(23px,7.4vw,31px)}.rp-ttl p{font-size:14px;line-height:1.3;margin-top:4px}
   .rp .rp-ib{margin-left:8px;width:22px;height:22px}.rp[data-view=play] :is(.rp-art,.rp-ttl p){display:none}.rp[data-view=play] .rp-top{grid-template-columns:minmax(0,1fr)}
   .rp .rp-seg button{padding:0 4px;font-size:clamp(10px,3vw,12px)}.rp-box,.rp-end,.rp-boards>div,.rp-how,.rp-tv,.rp .rp-calls button,.rp-res{border-radius:20px}
@@ -160,3 +164,4 @@
   .rp-t.ten :is(td,th){padding-left:4px}.rp-t.ten th{font-size:11.5px}.rp-t.ten .rp-who img{width:26px;height:26px}.rp-t.ten .rp-who b{font-size:12.5px}}
 @media (max-width:375px){.rp-res strong{font-size:13.5px;line-height:1.18}.rp-res h2{font-size:18px}.rp-res{gap:8px}}
 @media (prefers-reduced-motion:reduce){.rp *{transition:none!important}}
+@media (max-width:380px){.rp-boards>div{padding-left:16px;padding-right:16px}.rp-t.free .rp-who img{width:24px;height:24px}}

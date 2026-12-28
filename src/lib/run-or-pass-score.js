@@ -3,10 +3,11 @@
 // (public/run-or-pass/key.json, written by scripts/run-or-pass-games.py). So a scoring change re-scores everything already played.
 import { RUN_OR_PASS as SET } from '../data/league.js';
 
-// which part of the game he plays: d = the five picked drives, f = all of it, h = second half, l = last five minutes
+// which part of the game he plays: d = the five picked drives, f = all of it. h (second half) and l (last five minutes) can't be picked any more
+// (owner, Dec 2026: three ways to play); the ones already saved count with the full games
 // (and p = Perfect 10, one 10-play touchdown drive on its own: public/run-or-pass/drives/. Just how many calls he got right; drives = who he
 // said scores it, A to D, key.t = who did)
-export const PARTS = [['d', 'Drives'], ['f', 'Full'], ['h', '2nd half'], ['l', 'Last 5']];
+export const PARTS = [['f', 'Full Game'], ['d', '5 Drives'], ['h', '2nd half'], ['l', 'Last 5 minutes'], ['p', SET.perfect.name]];
 
 // the calls in that part, in order: c the play, m the computer's call, d the down (0 = 4th down or a two-point try), v drive, s a surprise
 export function callsOf(key, part) {
@@ -59,7 +60,7 @@ export function seasonBoard(rows) {
   for (const r of rows) { const b = (by[r.who] ??= { who: r.who, n: 0, sum: 0, wins: 0 }); b.n++; b.sum += r.total; if (r.total === top[r.week] && r.closed) b.wins++; }
   return Object.values(by).map((b) => ({ ...b, avg: b.sum / b.n })).sort((a, b) => b.sum - a.sum || b.avg - a.avg);
 }
-// Free Play: games played, average score, % right on passes and runs. Ranked by average once he has SET.freeMin games.
+// Old games, 5 Drives or Full Game: games played, average score, % right on passes and runs. Ranked by average once he has SET.freeMin games.
 export function freeBoard(rows) {
   const by = {};
   for (const r of rows) { const b = (by[r.who] ??= { who: r.who, n: 0, sum: 0, P: [0, 0], R: [0, 0] }); b.n++; b.sum += r.total; for (const k of ['P', 'R']) { b[k][0] += r.s[k][0]; b[k][1] += r.s[k][1]; } }

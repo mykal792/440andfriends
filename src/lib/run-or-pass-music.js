@@ -3,6 +3,7 @@
 //   TUNES       the songs, written as notes. A tune is a list of parts; a part is 8 bars of 16 steps.
 //   render()    turns one into sound samples that loop without a seam (scripts/run-or-pass-music.mjs makes clips with it too)
 //   music(...)  the player the game uses
+//   SOUNDS      the sound effects, made from the same parts; effect() turns one into samples
 // Notes: "d5/3" = that note for 3 steps (no number = 2), "r" = rest, "|" is only there to read by. Drums, one letter a step: k kick, s snare, h hat, o open hat.
 export const TUNES = {
   // bright and marching: a kickoff show
@@ -57,18 +58,45 @@ export async function render(T, rest = () => new Promise((ok) => setTimeout(ok))
   return { data: out, rate: RATE };
 }
 
-// ctx() = the page's audio context. on() starts it (or keeps it going), off() fades it out, duck(s) steps back for a moment (a touchdown).
-export function music(tune, ctx, vol) {
-  let buf, src, amp, want = false, busy = false;
+// The sound effects. Each is a list of beeps: [what, when it starts, how long, volume, pitch, pitch it slides to] in seconds and Hz.
+// q = thin square wave, s = full square wave, t = triangle, n = noise (its pitch = how fine the hiss is).
+const run = (type, notes, step, len, vol, t0 = 0) => notes.map((n, i) => [type, t0 + i * step, len, vol, hz(midi(n))]);
+export const SOUNDS = {
+  pick: [['q', 0, 0.035, 0.05, 523], ['q', 0.035, 0.05, 0.05, 784]],
+  run: [0, 0.11, 0.21, 0.3, 0.38, 0.45, 0.52].flatMap((t, i) => [['n', t, 0.045, 0.045, 5000], ['t', t, 0.05, 0.1, i % 2 ? 130 : 98]]),                 // quick feet
+  pass: [['q', 0, 0.34, 0.04, 330, 1175], ['q', 0.34, 0.34, 0.03, 1175, 494], ['n', 0, 0.09, 0.035, 9000]],                                        // up and over
+  kick: [['t', 0, 0.16, 0.2, 260, 55], ['n', 0, 0.06, 0.07, 4000]],
+  yes: [...run('q', ['e5', 'g5'], 0.055, 0.055, 0.06), ...run('q', ['c6'], 0, 0.2, 0.06, 0.11)],
+  no: [['s', 0, 0.12, 0.045, 196, 185], ['s', 0.13, 0.28, 0.045, 139, 98]],
+  wow: [...run('q', ['c5', 'e5', 'g5', 'c6', 'e6'], 0.05, 0.05, 0.06), ...run('q', ['g6'], 0, 0.26, 0.055, 0.25), ...run('s', ['e6'], 0, 0.26, 0.02, 0.25)],
+  td: [...run('q', ['g4', 'c5', 'e5', 'g5'], 0.09, 0.085, 0.06), ...run('q', ['e5', 'g5'], 0.12, 0.11, 0.06, 0.4), ...run('q', ['c6'], 0, 0.75, 0.06, 0.66),                    // a little fanfare, and the crowd
+    ...run('s', ['e4', 'g4', 'c5', 'e5'], 0.09, 0.085, 0.025), ...run('s', ['c5', 'e5'], 0.12, 0.11, 0.025, 0.4), ...run('s', ['g5'], 0, 0.75, 0.025, 0.66), ['t', 0, 0.3, 0.12, 131], ['t', 0.4, 0.2, 0.12, 98], ['t', 0.66, 0.6, 0.12, 131], ['n', 0.1, 1.8, 0.05, 3500]],
+};
+export function effect(id) {
+  const L = SOUNDS[id], out = new Float32Array(Math.ceil((Math.max(...L.map((b) => b[1] + b[2])) + 0.02) * RATE)); let seed = 1;
+  for (const [type, at, len, vol, f0, f1 = f0] of L) {
+    const a = Math.round(at * RATE), n = Math.round(len * RATE); let ph = 0, v = 0;
+    for (let i = 0; i < n; i++) {
+      const f = f0 * (f1 / f0) ** (Math.floor((i / n) * 24) / 24), d = f / RATE, was = ph; ph = (ph + d) % 1;      // a slide goes in little steps, like the old chips did it
+      if (type === 'n') { if (ph < was || !i) { const b = (seed ^ (seed >> 1)) & 1; seed = (seed >> 1) | (b << 14); v = b ? 1 : -1; } } else v = type === 't' ? Math.round((4 * Math.abs(ph - 0.5) - 1) * 8) / 8 : ph < (type === 'q' ? 0.25 : 0.5) ? 1 : -1;
+      out[a + i] += v * vol * Math.min(1, i / 40, (n - i) / 200) * (len > 0.15 ? 1 - 0.75 * (i / n) : 1);
+    }
+  }
+  return { data: out, rate: RATE };
+}
+
+// ctx() = the page's audio context. on(tune) starts it (or keeps it going), off() fades it out, duck(s) steps back for a moment (a touchdown).
+export function music(ctx, vol) {
+  const bufs = {}; let src, amp, want = null, now = null, busy = false;
   const go = async () => {
-    const ac = ctx(); if (!ac || src || busy) return;
-    if (!buf) { busy = true; try { const r = await render(TUNES[tune]); buf = ac.createBuffer(1, r.data.length, r.rate); buf.copyToChannel(r.data, 0); } finally { busy = false; } if (!want) return; }
+    const ac = ctx(); if (!ac || !want || src || busy) return; const id = want;
+    if (!bufs[id]) { busy = true; try { const r = await render(TUNES[id]), buf = ac.createBuffer(1, r.data.length, r.rate); buf.copyToChannel(r.data, 0); bufs[id] = buf; } finally { busy = false; } if (want !== id) { go(); return; } }
     amp = ac.createGain(); amp.gain.setValueAtTime(0.0001, ac.currentTime); amp.gain.linearRampToValueAtTime(vol, ac.currentTime + 0.5);
-    src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(amp).connect(ac.destination); src.start();
+    src = ac.createBufferSource(); now = id; src.buffer = bufs[id]; src.loop = true; src.connect(amp).connect(ac.destination); src.start();
   };
   return {
-    on() { want = true; go(); },
-    off() { want = false; if (!src) return; const t = ctx().currentTime; amp.gain.cancelScheduledValues(t); amp.gain.setTargetAtTime(0, t, 0.08); src.stop(t + 0.5); src = null; },
+    on(id) { if (src && now !== id) this.off(); want = id; go(); },
+    off() { want = null; if (!src) return; const t = ctx().currentTime; amp.gain.cancelScheduledValues(t); amp.gain.setTargetAtTime(0, t, 0.08); src.stop(t + 0.5); src = null; },
     duck(s) { if (!src) return; const t = ctx().currentTime, a = amp.gain; a.cancelScheduledValues(t); a.setTargetAtTime(vol * 0.25, t, 0.06); a.setTargetAtTime(vol, t + s, 0.4); },
     playing: () => !!src,
   };
