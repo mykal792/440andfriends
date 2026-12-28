@@ -15,7 +15,7 @@ import '../styles/poker.css';
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
 // the Card Table menu tile's art (dark version, the page is dark) beside the title, view box cut to the drawing
-const beat = tableIcon.replace(/ id="[^"]*"/g, '').replace(' class="s4-full"', '').replace(/viewBox="[^"]*"/, 'viewBox="375.3 620.85 49.4 56.1"')
+const beat = tableIcon.replace(/ id="[^"]*"/g, '').replace(' class="s4-full"', '').replace(/viewBox="[^"]*"/, 'viewBox="375.3 620.85 49.4 54.5"')
   .replace('<svg', '<svg aria-hidden="true" focusable="false"');
 // custom card backs: drop an SVG in src/components/poker-backs/ and it shows up as a choice (README there)
 const backFiles = import.meta.glob('../components/poker-backs/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -30,8 +30,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)}>
     <div class="pk-top">
       <div class="pk-tt">
-        <span class="pk-beat" set:html={beat}></span>
-        <h1 class="pk-d">{POKER.name}</h1>
+        <h1 class="pk-d"><span class="pk-beat" aria-hidden="true" set:html={beat}></span><span>{POKER.name}</span></h1>
         <button class="pk-snd" id="pkSound" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z" fill="currentColor"/><path class="w" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>

@@ -76,7 +76,8 @@ padding). Pages and widgets don't add their own space above the title. The home 
 
 ## Page titles carry art (owner, Dec 2026)
 A page's title is never just words: it has its own lettering, or its menu icon right after it
-(`PageArt.astro`; before it only where buttons already follow the title: Blackjack, Card Table; Standings has none), about as tall as the title's line and on one line with it on phones.
+(`PageArt.astro`; before it only where buttons already follow the title: Blackjack, Card Table; Standings has none), on one line with it on phones. The art's
+bottom sits flush with the bottom of the letters, never below it, and it is only a little taller than they are (.9em; the capitals are .7em).
 
 ## Content widths on desktop (owner, Dec 2026)
 The site is responsive, so nothing is stuck at the old Wix width, but nothing runs edge to edge on

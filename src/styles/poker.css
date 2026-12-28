@@ -69,11 +69,12 @@
 .pk .pk-bk.on{box-shadow:inset 0 0 0 3px var(--ink)}
 @media (hover:hover){.pk .pk-sw:not(.on):hover,.pk .pk-bk:not(.on):hover{box-shadow:inset 0 0 0 3px var(--mint)}}
 @media (max-width:600px){.pk-sr{grid-template-columns:1fr}}
-/* the Bad Beat art beside the title */
-.pk-beat{order:-1;width:clamp(40px,6vw,58px);flex:none;line-height:0}
-.pk-beat svg{width:100%;height:auto;display:block}
-.pk h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:.01em}
-@media (max-width:600px){.pk h1{font-size:clamp(26px,8vw,34px)}}   /* same as Blackjack's, so it stays on two lines */
+/* the Bad Beat art beside the title: its bottom flush with the letters' bottom (Rotundo leaves .15em under them), a little taller than
+   one line of them; on phones the title is two lines and the art stands as tall as both */
+.pk-beat{flex:none;height:.9em;width:.82em;margin:0 .24em .15em 0;line-height:0}
+.pk-beat svg{width:100%;height:100%;display:block}
+.pk h1{display:flex;align-items:flex-end;margin:0;font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:.01em}
+@media (max-width:600px){.pk h1{font-size:clamp(26px,8vw,34px)}.pk-beat{height:1.7em;width:1.54em}}   /* same as Blackjack's, so it stays on two lines */
 .pk-sub{margin:8px 0 0;color:var(--mute);font-size:15px}
 .pk-i{width:26px;height:26px;border-radius:50%;border:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
 .pk-i svg{width:12px;height:12px}
