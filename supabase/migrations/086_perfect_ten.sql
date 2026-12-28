@@ -1,4 +1,4 @@
--- 085: RPO's Perfect 10 (owner, Dec 2026): one random 10-play touchdown drive on its own. Saved in rop_plays like the rest: part 'p', the
+-- 086: RPO's Perfect 10 (owner, Dec 2026): one random 10-play touchdown drive on its own. Saved in rop_plays like the rest: part 'p', the
 -- game is the drive's own id ('2006_17_DET_DAL_8'), and drives = who he said scores it ('A' to 'D', saved with the 10th call).
 alter table public.rop_plays drop constraint if exists rop_plays_part_check;
 alter table public.rop_plays add constraint rop_plays_part_check check (part in ('d', 'f', 'h', 'l', 'p'));
