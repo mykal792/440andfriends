@@ -69,10 +69,11 @@
 .rp-tally div{text-align:center;border-left:1px solid var(--line);padding:0 4px}.rp-tally div:first-child{border:0}
 .rp-tally b{display:block;font-size:27px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.rp-tally span{font-size:13px;color:var(--gray);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-o{width:24px;height:24px;border-radius:99px;background:var(--mint);display:grid;place-items:center;flex:none}.rp-o.x{background:var(--loss)}.rp-o svg{width:60%;display:block}
-/* a mark with what the play really was under it */
-.rp-pl{flex:none;width:38px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.rp-pl b{width:100%;border-radius:99px;background:var(--run);color:var(--ink);font:700 11px/17px var(--M);text-align:center;letter-spacing:0}.rp-pl.p b{background:var(--pass);color:#fff}
-.rp-log{margin:10px -2px 0;padding:4px 2px;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:53px}.rp-log::-webkit-scrollbar{display:none}
+/* one play: what it was + a small mark inside the same pill; gray = missed; the mark's circle is plain white (owner: green + red on top was too many colors) */
+.rp-pl{flex:none;width:62px;height:26px;border-radius:99px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 10px;font:700 12px/1 var(--M);letter-spacing:0;background:var(--run);color:var(--ink)}
+.rp-pl.p{background:var(--pass);color:#fff}.rp-pl.no{background:var(--line);color:#5a5a58}
+.rp .rp-pl .rp-o{width:18px;height:18px;background:#fff}.rp-pl.no .rp-o svg{stroke:var(--gray)}
+.rp-log{margin:10px -2px 0;padding:4px 2px;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:34px}.rp-log::-webkit-scrollbar{display:none}
 /* before kickoff */
 .rp-pre{margin-top:14px;display:grid;gap:12px}
 .rp-pre p{font-size:15px;text-align:center}.rp-pre p b{font-weight:700}
@@ -112,7 +113,7 @@
 .rp-sum{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:12px}
 .rp-sum :is(td,th){padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-weight:600}.rp-sum th{color:var(--gray);font-size:14px;font-weight:400}.rp-sum :is(td,th):first-child{text-align:left;font-weight:400}.rp-sum .all td{font-weight:700}
 .rp-dl{padding:0;list-style:none;margin:0}.rp-dl li{display:grid;grid-template-columns:26px 1fr 40px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}.rp-dl li div span{color:var(--gray);font-size:14px}.rp-dl li>b{text-align:right}
-.rp .rp-end p+.rp-q{margin-top:12px}.rp-q>div{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--gray)}.rp-q>div>div{display:flex;flex-wrap:wrap;gap:10px 6px}.rp-q .rp-o{width:21px;height:21px}
+.rp .rp-end p+.rp-q{margin-top:12px}.rp-q>div{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--gray)}.rp-q>div>div{display:flex;flex-wrap:wrap;gap:7px 6px}.rp-q .rp-o{width:21px;height:21px}
 .rp-mix>div{display:grid;grid-template-columns:92px 68px 1fr 76px;align-items:center;gap:8px;font-size:14px;margin-top:7px}.rp-mix b{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.rp-mix b:last-child{text-align:right}.rp-mix span:first-child{overflow:hidden;text-overflow:ellipsis}
 .rp-bar{display:flex;height:18px;border-radius:99px;overflow:hidden}.rp-bar i{background:var(--run)}.rp-bar i+i{background:var(--pass);flex:1}
 .rp-end .rp-go.rp-go{margin-top:20px}.rp-end .rp-t :is(td,th){height:auto}.rp-end .rp-t td{height:50px}

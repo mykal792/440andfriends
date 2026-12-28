@@ -80,8 +80,8 @@ const DSAY = { T: 'touchdown', F: 'field goal', N: 'no points' };
 const DEND = { Touchdown: 'It ended in a touchdown', 'Field goal': 'It ended in a field goal', Punt: 'They punted', Turnover: 'They turned it over', 'Turnover on downs': 'They were stopped on 4th down', 'Missed field goal': 'They missed a field goal', 'Opp touchdown': 'The other team scored', 'End of half': 'The clock ran out', Safety: 'It ended in a safety' };
 const dend = (j) => DEND[g.dw[j]] || 'No points';
 const mark = (ok) => `<span class="rp-o${ok ? '' : ' x'}" title="${ok ? 'Correct' : 'Incorrect'}"><svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="${ok ? 'M4 13l5 5L20 6' : 'M6 6l12 12M18 6L6 18'}"/></svg></span>`;
-// one play in the look-back rows: the mark = were you right, the word under it = what the play really was
-const played = (p, call) => `<span class="rp-pl ${p.c === 'P' ? 'p' : 'r'}">${mark(call === p.c)}<b>${p.c === 'P' ? 'Pass' : 'Run'}</b></span>`;
+// one play in the look-back rows, one pill: the word = what the play really was; full color + check = you called it, gray + X = you didn't
+const played = (p, call) => `<span class="rp-pl ${call === p.c ? (p.c === 'P' ? 'p' : 'r') : 'no'}">${p.c === 'P' ? 'Pass' : 'Run'}${mark(call === p.c)}</span>`;
 const pct = (q) => (q[0] ? Math.round((100 * q[1]) / q[0]) + '%' : '–');
 const name = (k) => { const n = (NAMES[k] || k).toLowerCase(); return n[0].toUpperCase() + n.slice(1); };
 
@@ -208,7 +208,7 @@ function finish(r, real) {
   <table class="rp-sum"><tr><td>Passes and runs, averaged</td><td>${a.base}</td></tr>${r.part === 'd' ? `<tr><td>Drives you called (${a.drives} of ${g.dr.length})</td><td>+${a.drivePts}</td></tr>` : ''}<tr><td>On a roll</td><td>+${a.rollPts}</td></tr><tr class="all"><td>Your score</td><td>${a.total}</td></tr></table>
   ${all.length ? `<h2>${isWeekly(g.id) ? 'This week' : `${GAMES[g.id].name}, everyone's score`}</h2>${gameTable(all)}` : ''}
   ${r.part === 'd' ? `<h2>Calling the drive</h2><ul class="rp-dl">${g.dr.map((_, j) => { const d = r.drives[j], ok = d === key.w[j]; return `<li>${mark(ok)}<div>${dend(j)}<br><span>You said ${DSAY[d]}</span></div><b>${ok ? '+' + SET.drive[d] : '0'}</b></li>`; }).join('')}</ul>` : ''}
-  <h2>Every call</h2><p>The word is what the play was. The mark is whether you called it.</p><div class="rp-q">${qs.map((q) => `<div><span>${quarter(q)}</span><div>${L.map((p, i) => (p.q === q ? played(p, r.calls[i]) : '')).join('')}</div></div>`).join('')}</div>
+  <h2>Every call</h2><p>The word is what the play was. In color, you called it. In gray, you missed it.</p><div class="rp-q">${qs.map((q) => `<div><span>${quarter(q)}</span><div>${L.map((p, i) => (p.q === q ? played(p, r.calls[i]) : '')).join('')}</div></div>`).join('')}</div>
   <h2>What you called</h2><p>You said run ${a.n - a.p} times and pass ${a.p} times. The game had ${K.length - nP} runs and ${nP} passes.</p><div class="rp-mix">${bar('You', a.p, a.n)}${v ? bar(them, v.p, v.n) : ''}${bar('The game', nP, K.length)}</div>
   <h2>Right calls</h2><table class="rp-sum"><tr><th></th>${cols.map((c) => `<th>${esc(c[0])}</th>`).join('')}</tr>${line(`Passes (${a.P[0]})`, (s) => s.P)}${line(`Runs (${a.R[0]})`, (s) => s.R)}${['1st down', '2nd down', '3rd down', '4th down, 2-pt tries'].map((n, i) => (a.downs[i][0] ? line(`${n} (${a.downs[i][0]})`, (s) => s.downs[i]) : '')).join('')}</table>
   <button class="rp-go" type="button" data-back>${tab === 'week' ? 'See the standings' : 'Pick another game'}</button>`;
