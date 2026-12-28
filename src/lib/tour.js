@@ -100,7 +100,7 @@ const STEPS = [
     text: 'Once you\'re logged in, this is where you upload your team songs (up to 20) for your profile and 440 Radio, and choose which alerts come to the bell or your email. Tap your face up top, then Settings.' },
   { page: '/settings/', el: '#s4Pages', before: () => menu(true), after: () => menu(false),
     rings: ['squid-game', 'games', 'draft', 'press-room'].map(tile), title: 'Plenty more to find',
-    text: 'Squid Game, a Games folder with Rock Paper Scissors, RPO and the Card Table, every draft pick graded, the Podcast, the Ryder Cup scorecard and more. Poke around.' },
+    text: 'Squid Game, a Games folder with Rock Paper Scissors, RPO and the Ryder Cup scorecard, the Card Table, every draft pick graded, the Podcast and more. Poke around.' },
   { page: '/settings/', center: true, last: true, title: 'That\'s the tour',
     text: 'Want to see it again? Tap your face up top and pick Site tour, or tap Take the tour at the bottom of any page.' },
 ];
