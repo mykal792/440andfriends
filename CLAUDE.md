@@ -29,11 +29,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The spacer under the header (.s4-hdr-space) is sized with `.s4-sub ~ .s4-hdr-space` (an inline script sits between them; `+` broke it
   and pushed the pills down on every page).
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
+  Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO, Alma Mater + Ryder Cup sit in one Games tile (small copies of
+  their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
+  line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still lists every page. Squid Game + Dot Pot stay out (fantasy scores), and so
+  does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
   Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
-  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4), `more: true` in pages.js = page 2 (Rivalry, Constitution, Podcast, Illustrations,
-  Ryder Cup). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
-  iPhone needs pages) = all 21 at once, tiles sized to fit: 7 x 3 on desktop + iPad sideways, 5 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
-  row gap takes what's left, the Dark mode switch shares the short last row). Don't set a `transition` on .s4-drop further down the CSS: it kills the slide (it blinked shut). A new tile on page 1 means moving one to page 2.
+  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4, owner), `more: true` in pages.js = page 2 (Podcast, Illustrations). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
+  iPhone needs pages) = all 18 at once, tiles sized to fit: 6 x 3 on desktop + iPad sideways, 4 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
+  row gap takes what's left, the Dark mode switch shares the short last row). Don't set a `transition` on .s4-drop further down the CSS: it kills the slide (it blinked shut).
   Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon is redrawn as vectors from the owner's picture (Dec 2026), light + dark; he may send his own SVG later.
   A short last row is fine (left-aligned, like a phone home screen).
   Tile icons (owner's Menu Icons file, Dec 2026) are full-tile art (`s4-full`, viewBox = the 87.2 tile): `icons/<icon>.svg` (light) and
@@ -1167,6 +1170,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   finished late turns into Free Play). Logged out = Free Play only, on the device. Field = `src/lib/run-or-pass-field.js` (canvas). The ball on the menu icon (gray outline) and on the field = the owner's football from the Power Lines bar.
   Games: ids in `scripts/run-or-pass-games.json` (weekly = in order, one each Tuesday from RUN_OR_PASS.first, 26 of them; free), then `python3 scripts/run-or-pass-games.py [id]` (nflverse, needs pandas)
   writes `public/run-or-pass/<id>.json` + key.json + `src/data/run-or-pass-games.json`. Seasons from 2001 on (no computer odds before). Never reorder weeks already played. No computer opponent anywhere (owner, Dec 2026): the end page just gives your score and stats, next to the best member score when there is one. No Patriots game is ever the Game of the Week (owner); they're Free Play only. New season's standings = a line in `seasons`.
+  Perfect 10 (owner, Dec 2026; the middle tab, `#drive`; RUN_OR_PASS.perfect, on:false = gone): one random 10-play touchdown drive, try to get all 10 calls right (~2 minutes). The 10th play is always the touchdown: after his run or
+  pass he picks who scores it from four names, +1 bonus = the Scorers column, breaks ties, never makes a 9 a perfect 10. Names = two runners + two receivers from that game whatever the play was; the QB counts as a runner (owner), so he's on about
+  1 list in 4 and scored on about a third of those. No guessing how the drive ends. Each drive once per member, a half-done one comes back first, then a new random one. The 499 drives (`public/run-or-pass/drives/`, `drives.json` = names +
+  answers, `t` = the scorer) come from games never in the Game of the Week / Free Play lists, so nothing is given away; seasons 2001-2025 (no pass odds before); no Patriots; 3+ runs and 3+ passes, two surprises at most.
+  About 2,500 such drives exist. More: `python3 scripts/run-or-pass-games.py drives 800` (keeps the ones there; ~80 s; add a game to the lists only if no drive comes from it). Saved in `rop_plays` as part 'p', drives = 'A'-'D' (migration 086).
+  Hall of Fame (owner, Dec 2026: a perfect 10 is really hard, so whoever calls one is recognized): gold box over the Perfect 10 leaderboard (`hall()`), a card per perfect 10 for good: happy face, name, the drive, the day, a star if he
+  named the scorer too, "First ever" on the first. Worked out from `rop_plays`, nothing extra saved; his end page says he's in.
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
   (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Type 2+ letters and tap the school
@@ -1174,7 +1184,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "Show me 4 choices" = 1 point, no going back to typing on that player. The three wrong ones are comparable (owner, Dec 2026): his school's own conference, else the same level (`LEVELS`, `PEERS` in core), never a small college beside a big one. Wrong = 0. Any college he attended counts. No clock.
   This week's 10 = the same for everybody, one try, members only, changes Tuesday 6:30 AM ET, adds up in Standings; Random 10 = as many rounds as you want (3 easy, 4 middle, 3 hard,
   nobody twice until he has had them all, never someone from this week's or a coming week's ten), ranked by average after `freeMin`; logged out = Random only, on the device.
-  Saved after every answer: device (localStorage `alma-rounds:<key>`) + `alma_rounds` through `alma_save()` (migration 086: answers only added, one weekly try on any device). Rows hold
+  Saved after every answer: device (localStorage `alma-rounds:<key>`) + `alma_rounds` through `alma_save()` (migration 087: answers only added, one weekly try on any device). Rows hold
   the player ids + answers ('T:' typed / 'C:' choice), the score is worked out in core, so a fix re-scores old rounds.
   Players: `python3 scripts/alma-mater.py` (nflverse, needs pandas; who gets in = fame against ERAS, the further back the bigger the name) writes `src/data/alma-mater.json`; run it once a season
   for rookies + new teams. It keeps the weekly lists already in the file (26 to start; after them the week's ten is drawn from everybody). Card picture = the 440-data NFL player drawing when
@@ -1297,6 +1307,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   owner's avatar with NO mouth (full beard), split into .pr-body / .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth; `mouth-1..8.svg` = his mouths (1 closed,
   2 teeth, 3 open, 4 wide, 5 round, 6 teeth on lip; 7 smile + 8 frown = the quiet face, `REST`, from each question's mood) without their skin patch. The patch is drawn on top of the beard, under the mouth, refitted
   per mouth (`FIT` in `src/lib/press-mouths.js`; `LIFT` raises the shut ones; the frown's patch top arches up). Owner: calm mouth, so each stays up at least `HOLD` 0.12 s (lipsync.js). 
+  Scarpitti (owner's art, Dec 2026): his own mouths in `press-art/scarpitti/mouth-1..9.svg`. A folder with the member's key = his own set (else Schilling's shared one), already sized and
+  placed in the 103.95 x 64.04 mouth box, so no skin patch, FIT or LIFT. mouth-9 = the big teeth smile (`REST.big`): worn right after he answers a good question; the shut smile (7) while he listens. Garrett (owner's art, Dec 2026; stubble + soul patch): his folder also has `skin.svg`, the bare patch under every mouth
+  (his soul patch comes with each mouth); no mouth-9, so his shut smile stands in. Multiply shades inside an avatar are worked out as plain colors (a moving group is its own blend group).
+  The owner draws each avatar to one spec: scaled so the jersey's bottom lands at y 571 (his 318-wide files x 1.548), middle at x 249.47, gray box + clip taken out.
   Eyebrows while he answers (owner, Dec 2026: turn in when he sounds angry; `src/lib/press-mood.js`, sound only, free, no words): each phrase's loudness / pitch / speed
   next to his own usual over all his answers = fired up or flat; fired up turns in (angry) or up (excited) by whether his pitch climbs + the question's mood; flat on a bad question = worried; a leaned-on word
   punches. Angry is kept mild on purpose (owner: in case it misreads; `MAD` = how far the brows turn in, `SURE` = how fired up he must sound). Quiet faces have their own brows (`BROW` in press-mouths.js). Reading the words with Claude too = the next step if sound isn't enough.
@@ -1316,8 +1330,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (`<commish>/press/q-<id>.mp3`), `press_invite()` saves it all and rings that member's bell once (kind 'press-up', bell only). The box then shows the text to send, editable, with Text it / Copy text / Copy link
   (`/podium/?up`), Send the changes (no second bell; only changed questions are recorded again) and Call it off (`press_invite_off`). The member sees only his questions; `press_submit()` posts it and closes the
   invite; anyone else = nothing waiting; logged out = Log in, then straight back (`/login/?next=`, this site's pages only). The commish's What he sees is a preview with no Submit; to answer
-  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling so far).
-  When Claude writes the weekly questions, they should arrive in the commish inbox with this same box (not built).
+  his own he sends it to himself and opens the link. Press Room shows "You're up" to whoever has one waiting, "Set one up" to the commish. Only members with a drawing in press-art/ can be picked (Schilling, Scarpitti, Garrett).
+  Claude's picks (owner, Dec 2026; migration 085 `press_plans`, one row a week): Tuesday morning Claude suggests three members, a one-line reason and 4-5 questions each (440-data `press_inbox.py`
+  + `.claude/skills/press-questions/SKILL.md`, same key as the weekly update). It lands in the commish inbox (under Updates) with one bell notice that opens `/podium/?setup`, where the "Claude's picks" card sits on top of
+  Setup: tap a man and who / topic / questions fill in, everything changeable (kept on the device per man, `S.mine`); picking someone who isn't one of the three offers "Ask Claude for X's"; "Ask Claude for something
+  different" = notes, status 'changes', redone at the next check-in (Tue / Wed). Someone with no drawing in press-art/ can be picked and edited but not sent. Sending marks it 'sent' and keeps what he sent (`sent`), so Claude learns from his changes.
+  Two in a week (owner, Dec 2026: the title game has two men): after one is sent the other picks stay open, so he sends a second man his own questions (`sent` = one entry per man, a "Sent" tag on each);
+  `pair` = Claude suggests the first two together (always the finalists, the Tuesday before the championship). Each is his own press conference; home What's new shows the newest one you haven't opened.
 - The Press Room (owner, Dec 2026: yes to its own tile; `/press-room/`: `src/pages/press-room.astro` + `src/lib/press-room.js` + `src/styles/press.css`): posted press
   conferences, newest on top, anyone may watch. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 083).
   Submit on /podium/ (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
@@ -1347,6 +1366,7 @@ Live data comes from the `440-data` repo's GitHub Pages site
   Strokes: three weights, all #e4e4e4 - thin 1px row rules (inset, never edge to edge), medium 2px
   panel dividers, thick 3px control/box borders (DESIGN.md > Strokes). Switches slide, never jump. Fonts: Rotundo (display), Madefor (text).
 - Hover on tiles: black edge slides in, icon shrinks; tiles never grow.
+- Switches: chunky, never thin (owner, Dec 2026). One height for the whole site in `src/styles/switches.css`; a new switch adds its class there. DESIGN.md > Switches; check with `scripts/switch-check.cjs`.
 - Pills: all the same width (longest label); dark gray + white text on hover;
   no outline. No pills on phones.
 - Menu panel drops over content (does not push it), full-width gray band with

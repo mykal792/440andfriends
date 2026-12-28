@@ -1,4 +1,4 @@
--- 086: Alma Mater (owner, Dec 2026): ten NFL players, what college did each go to. One row per round per member.
+-- 087: Alma Mater (owner, Dec 2026): ten NFL players, what college did each go to. One row per round per member.
 -- players = the ten ids (src/data/alma-mater.json), answers = 'T:School' (typed or said) or 'C:School' (picked from the four choices), in order.
 -- No scores here: the site works them out from these (src/lib/alma-mater-core.js). week = the Tuesday of the weekly ten, null = a random ten.
 create table if not exists public.alma_rounds (

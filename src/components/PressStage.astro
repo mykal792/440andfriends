@@ -2,6 +2,8 @@
 // The press conference scene: the 440 backdrop, one member's avatar with the owner's mouths, the table and the mics.
 // Drawn here once, moved by src/lib/press-stage.js. who = a file in press-art/ (an avatar drawn with no mouth, split into
 // .pr-body and .pr-head with .pr-eye / .pr-brow / an empty .pr-mouth); no file = nothing is drawn.
+// A folder with his name (press-art/<who>/mouth-1..8.svg, plus a big smile mouth-9) = his own mouths, drawn for a face with
+// nothing to hide behind them; with a beard his folder also has skin.svg, the bare patch under all of them; no folder = the first set, made for a full beard.
 import logoSvg from './logo.svg?raw';
 import skullSvg from './footer-skull.svg?raw';
 import { FIT, LIFT, SKIN, SPOT, skin } from '../lib/press-mouths.js';
@@ -11,10 +13,15 @@ const art = import.meta.glob('./press-art/*.svg', { query: '?raw', import: 'defa
 const inner = (s: string) => s.replace(/<\?xml[^>]*>/, '').replace(/^\s*<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 const box = (s: string) => s.match(/viewBox="([^"]*)"/)![1];
 const logo = logoSvg.replace(/ id="lg-[a-z]"/g, '');
-const mouths = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}${LIFT[n as 1] ? ` transform="translate(0 ${LIFT[n as 1]})"` : ''}>${inner(art[`./press-art/mouth-${n}.svg`])}</g>`).join('');
+const his = import.meta.glob('./press-art/*/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const own = !!his[`./press-art/${who}/mouth-1.svg`];
+const mouths = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+  const m = own ? his[`./press-art/${who}/mouth-${n}.svg`] : art[`./press-art/mouth-${n}.svg`], up = own ? 0 : LIFT[n as 1];
+  return m ? `<g class="pr-m" data-m="${n}"${n > 1 ? ' hidden' : ''}${up ? ` transform="translate(0 ${up})"` : ''}>${inner(m)}</g>` : '';
+}).join('');
 const man = art[`./press-art/${who}.svg`];
 const avatar = man && inner(man).replace('<g class="pr-mouth"></g>',
-  `<g class="pr-mouth" transform="translate(${SPOT})"><path class="pr-skin" d="${skin(...(FIT[1] as [number, number]))}" fill="${SKIN}"/>${mouths}</g>`);
+  `<g class="pr-mouth" transform="translate(${SPOT})">${own ? inner(his[`./press-art/${who}/skin.svg`] || '') : `<path class="pr-skin" d="${skin(...(FIT[1] as [number, number]))}" fill="${SKIN}"/>`}${mouths}</g>`);
 
 // the backdrop: logo and skull, every other spot, like a real sponsor wall
 const CW = 178, CH = 104, wall: string[] = [];

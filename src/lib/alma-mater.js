@@ -1,5 +1,5 @@
 // Alma Mater (/alma-mater/), the page. Schools, choices and scoring: alma-mater-core.js. A round is saved after every answer, on the device and
-// on his account (alma_save, migration 086), so he picks up at the same player anywhere. Logged out = Random 10 only, on the device.
+// on his account (alma_save, migration 087), so he picks up at the same player anywhere. Logged out = Random 10 only, on the device.
 // ?demo = made-up scores, nothing saved.
 import { sb, currentMember } from './supabase.js';
 import { micOn, micOff } from './audio-mix.js';

@@ -1,0 +1,32 @@
+/* One height for every sliding switch on the site (owner, Dec 2026: "I don't like thin sliders, I like them a little taller and chunkier").
+   The dark pill is 38px tall on a page's own switch, 34px on a small one that shares a line with a title or sits inside a box; the track is
+   4px more all round. Padding still sets where the letters sit, so a taller pill keeps them centered. A new switch = add its class here.
+   Check them all with scripts/switch-check.cjs. DESIGN.md > Switches and toggles. */
+html :is(.seg, .st-seg, .st-tabs, .dp-seg, .bn-seg, .dr-seg, .md-seg, .bdr-seg, .dpl-seg, .ch-seg, .rc-seg, .rp-seg, .am-seg, .pr-seg, .an-seg, .dw-seg, .ib-seg, .sk-seg, .lc-seg, .s4-pop-tabs, .dp-pos) button,
+html .dsw a { min-height: 38px; box-sizing: border-box }
+html :is(.pl-seg, .pk-seg, .dr-tsw, .dp-tsw, .pe-seg) button,
+html :is(.lc-seg.side, .an-seg.sm, .seg.mini, .seg.sm) button,
+html .mu-seg span { min-height: 34px; box-sizing: border-box }
+html .dsw a { display: grid; place-items: center }
+
+/* room beside the words where phones had squeezed it (at least 10px each side) */
+html .dp-tsw button { padding-left: 13px; padding-right: calc(13px - .05em); font-size: max(calc(4.9 * var(--u)), 10.5px) }
+html .mu .mu-seg { margin-top: -13px; margin-bottom: -13px }
+@media (max-width: 600px) {
+  html .pl-seg button { padding-left: 10px; padding-right: calc(10px - .04em); letter-spacing: .02em }
+  html .dr-tsw button { font-size: 11px }
+}
+/* the ones with a long middle word */
+html .lc-seg.n3:not(.side) button { font-size: 12px !important; letter-spacing: .03em }
+html .pe-seg { grid-template-columns: repeat(var(--n), minmax(82px, 1fr)) }
+@media (max-width: 600px) {
+  html .dw-ctl .dw-seg { grid-template-columns: 1.1fr 1.3fr .8fr }
+  html .s4-pop-tabs button { font-size: 11.5px; letter-spacing: .04em; padding-top: 12px }
+  html .tds #tabs.seg button { font-size: 10.5px; padding-left: 1px; padding-right: 1px }
+  html .md-seg button { flex: 1 1 auto; font-size: 11px; gap: 4px }
+  html .ib-seg button { font-size: 10.5px; letter-spacing: .02em }
+  html .ib-seg button b { font-size: 10px; padding: 2px 5px 1px; margin-left: 2px }
+}
+/* Power Lines keeps its title and switch on one line down to the smallest phones */
+@media (max-width: 409px) { html .pl .pl-title h2 { font-size: 15px; letter-spacing: .02em } }
+@media (max-width: 385px) { html .pl .pl-title h2 { font-size: 13.5px } html .pl .pl-seg button { font-size: 9px; padding-left: 8px; padding-right: 8px } }
