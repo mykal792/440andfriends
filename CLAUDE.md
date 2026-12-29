@@ -163,6 +163,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Every notice bar is the same (owner, Dec 2026), poker + blackjack included: height, 46px icon circle with a 22px mint line icon (stroke 2, centered), title 15px,
   second line 13.5px, 4px between them; phones 26 / 13 / 11 / 10 in the 290px world, always two lines. Only an update + a poll with nothing else up stay two small
   side-by-side pills on phones. Poker's sizes sit in index.astro (`.s4n .pkbn-*`), the rest in WhatsNew.astro: change both.
+- Opened once = cleared everywhere (owner, Dec 2026; `src/lib/notices.js` + Header.astro `openedBy` / `openedAt`): the bell, the home bar and the menu
+  tile's count all go by whether the notice in `notifications` is still unread, so opening the thing from any of them clears it in the others, on every device.
+  A page's own address clears what its tile counts (/rps/ = all RPS, /updates/ = posts + polls, not comments); an address pointing at one thing clears just that
+  one; things with no address call `opened({ rps | poll | press | poker | inbox })`. The home bar drops what you've opened (update, poll, press conference, RPS turn,
+  poker night until its day-before reminder); your own stay until opened / the x. An RPS match you opened but didn't throw in comes back with
+  the next throw, a nudge or the 5-day reminder. New notice kind with a tile or bar: count it only while its notice is unread.
 - `src/components/Chat.astro` + `src/lib/chat.js` — live chat on every page (in
   Base.astro), members only: corner button (green glow + "N online" on hover when someone else is
   on, no dot; mint unread count top right), panel with the league room (`chat_messages`, room 'league',

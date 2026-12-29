@@ -100,7 +100,6 @@ async function load() {
     const { data } = await sb.from('members').select('key, display_name');
     (data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   }
-  window.s4Badge?.('podcast', EPS.filter(isNew).length);
 }
 async function loadComments(id) {
   if (!ME) return;
