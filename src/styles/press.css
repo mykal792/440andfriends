@@ -81,9 +81,11 @@
 .pr-qrow .pr-q,.pr-qrow .pr-note{grid-column:1/-1;margin:0}.pr-qrow [data-say]{min-width:86px}.pr-x{grid-column:1}
 .pr-qrow+.pr-qrow{border-top:1px solid #e4e4e4}
 .pr-seek{display:flex;align-items:center;gap:14px;font-size:14px;color:#6f6f6c;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pr-seek input{flex:1;min-width:0;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#333,#333) left/var(--at,0%) 6px no-repeat,linear-gradient(#e4e4e4,#e4e4e4) center/100% 6px no-repeat;border-radius:3px;cursor:pointer}
-.pr-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#8aebc1;border:3px solid #333}
-.pr-seek input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#8aebc1;border:3px solid #333}
+/* the site's media bar: a thin gray line, charcoal behind, the football as the handle (same as the song bar + Power Lines) */
+.pr-seek input{--ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 204.91 125.54'%3E%3Cpath d='M204.91,62.75c0-.09,0-.17,0-.26C204.91,39.92,158.07-.01,100.63,0,43.18.01,0,45.15,0,62.53c0,.09,0,.17,0,.26h0c0,.09,0,.17,0,.26,0,22.57,46.84,62.5,104.28,62.49,57.44-.01,100.63-45.15,100.63-62.53,0-.09,0-.17,0-.26h0Z' fill='%23754c29'/%3E%3Cg stroke='%23fff' stroke-width='9.03'%3E%3Cline x1='47.19' y1='62.38' x2='157.73' y2='62.38'/%3E%3Cline x1='66.1' y1='49.49' x2='66.1' y2='76.05'/%3E%3Cline x1='90.34' y1='49.49' x2='90.34' y2='76.05'/%3E%3Cline x1='114.57' y1='49.49' x2='114.57' y2='76.05'/%3E%3Cline x1='138.81' y1='49.49' x2='138.81' y2='76.05'/%3E%3C/g%3E%3C/svg%3E");flex:1;min-width:0;height:30px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#333,#333) left/var(--at,0%) 4px no-repeat,linear-gradient(#bababa,#bababa) center/100% 3px no-repeat;cursor:grab}
+.pr-seek input:active{cursor:grabbing}
+.pr-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border:0;border-radius:0;background:var(--ball) center/30px 19px no-repeat}
+.pr-seek input::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:0;background:var(--ball) center/30px 19px no-repeat}
 .pr-two{display:grid;gap:20px}
 .pr-card{border:3px solid #e4e4e4;border-radius:22px;padding:18px 22px 20px;min-width:0}
 .pr-card h2{margin:0 0 14px;padding-bottom:12px;border-bottom:2px solid #e4e4e4;font-size:17px;line-height:1}
