@@ -6,6 +6,7 @@ import { player } from './press-player.js';
 import { unpack } from './press-tape.js';
 import { currentMember, sb } from './supabase.js';
 import { talk, talkOn } from './press-talk.js';
+import { heard, watched } from './press-watched.js';
 
 const $ = (id) => document.getElementById(id), root = $('pm'), BASE = root.dataset.base;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -29,6 +30,7 @@ function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = 
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true;
   $('pmName').textContent = called(p); $('pmDate').textContent = `${p.event && ALL.filter((o) => o.event === p.event).length < 2 ? `${p.event} · ` : ''}${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; SEEN.add(p.id); tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
+  $('pmWho').hidden = true; if (ME) watched($('pmWho'), p, NAMES, boss);
   opened({ press: p.id });
   // opened: it comes off the count on the menu tile, on all his devices
   if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
@@ -44,7 +46,9 @@ async function show(p) {
   $('pmQs').innerHTML = qs.map((q, n) => `<li><button class="pm-j" data-n="${n}"><span class="pr-d">${n + 1}</span><span><b>${esc(q.by.name)}</b>${esc(q.text)}</span></button></li>`).join('');
   // from a bell notice (?talk=1): straight to the comments, once the questions over them are in
   if (toTalk) { toTalk = false; said.then(() => $('pmTalk').scrollIntoView({ block: 'center' })); }
-  film = player(stage(svg), { part, tick, state: playing, end: () => film.seek(0) });
+  // who pressed play and how much he heard, for the roll call; never the speaker's own plays
+  const ear = ME && ME.key !== p.member_key && !p.down ? heard(p.id, tape.dur) : null;
+  film = player(stage(svg), { part, tick, heard: ear?.at, end: () => film.seek(0), state(on) { playing(on); if (on) ear?.play(); else if (ME) watched($('pmWho'), p, NAMES, boss); } });
   film.rest(tape.parts[0].rest); film.load(tape, P.audio_url);
 }
 // a team song, the radio or the podcast steps aside

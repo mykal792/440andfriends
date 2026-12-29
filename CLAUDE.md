@@ -1389,7 +1389,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   reads "Not open yet" until one is posted (`src/lib/press-posted.js` at build; the menu asks once more when opened). Home What's new shows the latest for `PRESS.newDays` days (NEW until he has opened it: `press_seen`,
   migration 083, any device; logged out = localStorage `press-seen`; phones keep it up until the x like iPad, `.wn-keep`, owner Dec 2026: they hid whatever you'd seen, so he couldn't see his own). A number on the
   menu tile (`countPress` in Header.astro) = the ones he hasn't opened + his own questions waiting; never his own press conference. Reactions + comments at the bottom of each one (owner, Dec 2026; `src/lib/press-talk.js`, migration 084 `press_comments` / `press_reactions`, members only): the Updates
-  look, the same small reaction bar on every comment, @mentions; a comment bells the speaker (kind 'press-c', bell only), link `/press-room/?talk=1#p-<id>` = opens at the comments. Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
+  look, the same small reaction bar on every comment, @mentions; a comment bells the speaker (kind 'press-c', bell only), link `/press-room/?talk=1#p-<id>` = opens at the comments. Roll call over the comments (owner, Dec 2026: who really pressed play; `src/lib/press-watched.js`, migration 090
+  `press_watches`, `press_watch()` / `press_watched()`): every member sees who pressed play + the day, like Updates; the commish also sees how much each one heard (twentieths really listened to, skipping doesn't count) and who only opened it.
+  "Make it only for me" under it = the whole list is the commish's (league_settings 'press-rollcall' = "private", kept by the database). Logged-out plays and the speaker's own aren't counted. Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
   so a device drops the old ones. First one: the owner's own, on launching the site.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 

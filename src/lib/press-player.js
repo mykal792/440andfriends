@@ -3,7 +3,7 @@
 //   show(parts)  parts = [{ kind: 'q' | 'a', i, x, rest, shapes?, level?, brow?, from?, to? }] (from press-sound / lipsync)
 //                rest = the mouth he wears while that part has him quiet
 //   load(clip, url)  a posted one: press-tape.js unpack() + its MP3 (the first play() must come from a tap)
-//   on = { part(p or null), tick(t, dur), state(playing), end() }
+//   on = { part(p or null), tick(t, dur), state(playing), end(), heard(t) = the sound is running at t }
 import { STEP } from './lipsync.js';
 import { REST } from './press-mouths.js';
 import { join, wav } from './press-sound.js';
@@ -23,6 +23,7 @@ export function player(man, on = {}) {
   const loop = () => { if (!clip || aud.paused) return; draw(); raf = requestAnimationFrame(loop); };
   const still = () => { cancelAnimationFrame(raf); if (clip) { draw(); face(); on.state?.(false); } };
   aud.onplay = () => { if (!clip) return; on.state?.(true); cancelAnimationFrame(raf); loop(); };
+  aud.ontimeupdate = () => { if (clip && !aud.paused) on.heard?.(aud.currentTime - (clip.lag || 0)); }; // keeps going with the screen off
   aud.onpause = still;
   aud.onended = () => { if (!clip) return; still(); on.end?.(); };
   return {
