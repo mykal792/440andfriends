@@ -1163,7 +1163,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the
   result box is up. Demos ?demo=mybet / folded / omahabet (fullest table).
 - Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):
-  the bar's foot (`.lt-foot`) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
+  the bar's foot (`.lt-foot`; its CSS says `div.lt-foot button` so `.bj button{font:inherit}` can't take its Rotundo away) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
   bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
   (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".

@@ -1,6 +1,7 @@
 /* Leaving the card table: the foot of the betting bar + the "Leave the table?" sheet (src/lib/leave-table.js), poker + blackjack */
+/* "div.lt-foot" on purpose: a plain .lt-foot button ties with `.pk button` / `.bj button {font:inherit}` and lost Rotundo on the built site */
 .lt-foot{display:flex;justify-content:center;gap:10px;border-top:1px solid #3a3a3a;padding-top:14px;margin-top:16px}
-.lt-foot button{flex:0 1 190px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#fff;
+div.lt-foot button{flex:0 1 190px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#fff;
   box-shadow:inset 0 0 0 2px #6f6f6c;font:400 13px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
 .lt-foot button.mint{background:#8aebc1;color:#333;box-shadow:none}
 .lt-foot button:focus-visible,.lt-b button:focus-visible{outline:none;box-shadow:0 0 0 3px #8aebc1}
@@ -19,4 +20,4 @@
 .lt-b button{height:48px;border:0;border-radius:999px;padding:0 10px;background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c;font:400 14px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
 .lt-b .mint{background:#8aebc1;color:#333;box-shadow:none}
 @media (hover:hover){.lt-b button:hover{background:#8aebc1;color:#333;box-shadow:none}.lt-b .mint:hover{background:#fff}}
-@media (max-width:600px){.lt-foot{padding-top:12px;margin-top:12px;gap:8px}.lt-foot button{flex:1 1 0;font-size:12px;padding:0 8px}.lt-foot button:only-child{flex:0 1 190px}.lt-b button{font-size:13px}}
+@media (max-width:600px){.lt-foot{padding-top:12px;margin-top:12px;gap:8px}div.lt-foot button{flex:1 1 0;font-size:12px;padding:0 8px}.lt-foot button:only-child{flex:0 1 190px}.lt-b button{font-size:13px}}
