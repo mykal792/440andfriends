@@ -31,7 +31,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
   Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO, Alma Mater + Ryder Cup sit in one Games tile (small copies of
   their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
-  line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still lists every page. Squid Game + Dot Pot stay out (fantasy scores), and so
+  line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still has every page (behind More). Squid Game + Dot Pot stay out (fantasy scores), and so
   does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
   Move your own tiles (owner, Dec 2026: "like you would on an iPhone screen"; `src/lib/menu-edit.js`, members only): Edit under the tiles, or press and hold one; they wiggle. Drag to
   reorder (phones: hold at the side = the other page), drop on Games to put a tile in, the – in the folder or a drag up to ‹ Menu takes one out; Reset = the league's order (then reads Undo). Saved on
@@ -60,8 +60,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   On every page but home (iPad + desktop) the pills + dashed line are pinned under the header bar.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
-- `src/components/Footer.astro` — footer. Its links = the menu tiles: Home + every page in pages.js, same names and order, on its own (owner, Dec 2026);
-  rows of 7 desktop / 5 iPad / 2 phone. The Press Room link stays hidden with its tile until one is posted.
+- `src/components/Footer.astro` — footer (redone Dec 2026, owner: columns of short + long names looked scattered). Everything is centered, never in columns: the same gap between
+  any two names, rows balanced by `text-wrap:balance`. Up front = Home + the first 7 pill pages (`FOOT` in pages.js) + a mint More button that opens the rest
+  (`FOOT_MORE`, in an order that keeps the rows even; a new page shows up there on its own, last). Then the icons + Yahoo in one row, then the tour + credit.
+  The Press Room link stays hidden with its tile until one is posted.
 - Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
   dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
   `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.
