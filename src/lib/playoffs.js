@@ -64,7 +64,7 @@ if (po && stack) {
     if (m.phase !== 'season') {
       const keep = [document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
       keep.forEach((e) => e.remove());   // keep them out of the redraw (place() puts them back under the banner)
-      po.innerHTML = playoffHtml(m, { data: D, cup, banner });
+      po.innerHTML = playoffHtml(m, { site: po.dataset.site, data: D, cup, banner });
       po.querySelector('.pyo-hd')?.after(...keep);
       ago();
     }

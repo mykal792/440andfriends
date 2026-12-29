@@ -93,23 +93,23 @@
 .pyo-row.lead .pyo-rs{background:#e9fbf3}
 .pyo-row.out{opacity:.5}
 
-/* title week: the championship, big */
-.pyo-fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,240px) minmax(0,1fr);align-items:end;gap:10px;
-  padding:40px 30px 30px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
-.pyo-fin .pyo-cup{height:270px}
-.pyo-fin .pyo-mid{align-self:center}
-.pyo-big{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0;transition:opacity .3s}
+/* title week, the owner's layout (Dec 2026; art in playoffs-view.js champArt): the ribbon + trophy, a face either side under the
+   ribbon, seed on the box's top right corner, name, then the score. Everything over the art is in % of its width (412.2 units),
+   so it stays put at any size; names + scores are the only sizes set here. */
+.pyo-fin{display:flex;flex-direction:column;align-items:center;padding:28px 30px 30px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
+.pyo-ch{position:relative;width:min(760px,100%);display:grid;grid-template-columns:43.72% 43.72%;justify-content:space-between;align-items:start}
+.pyo-chart{position:absolute;left:0;top:0;width:100%;height:auto;display:block;overflow:visible}
+.pyo-big{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;margin-top:48.3%;transition:opacity .3s}
 .pyo-big.out{opacity:.5}
-.pyo-bav{height:190px;width:auto;aspect-ratio:97.89/104.56;max-width:100%;margin-bottom:6px}
-.pyo-bn{display:flex;align-items:center;gap:8px;max-width:100%}
-.pyo-bn b{font:400 28px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pyo-bt{font:400 13px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pyo-bs b{display:inline-block;margin-top:6px;font:400 52px/1 var(--display);font-variant-numeric:tabular-nums}
-.pyo-bs b.pyo-pj{color:#6f6f6c;font-size:40px}
+.pyo-bf{display:block;position:relative;width:58.6%;line-height:0}
+.pyo-bav{display:block;width:100%;height:auto;aspect-ratio:97.89/104.56}
+.pyo-bsd{position:absolute;width:21.9%;height:auto;right:-5.6%;top:8.4%;pointer-events:none}
+.pyo-bn b{display:block;margin-top:2px;font:400 27px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.pyo-bs b{display:inline-block;margin-top:22px;font:400 52px/1 var(--display);font-variant-numeric:tabular-nums}
 .pyo-big.lead .pyo-bs b{background:#e9fbf3;box-shadow:0 0 0 8px #e9fbf3;border-radius:10px}
-.pyo-bnote{font:400 12px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
+.pyo-bnote{margin-top:12px;font:400 13px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
 .pyo-bnote:empty{display:none}
-.pyo-big .pyo-tag{align-self:center;background:#f6c835;color:#333;font-size:12px;padding:6px calc(12px - .05em) 6px 12px}
+.pyo-big .pyo-tag{align-self:center;margin-top:14px;background:#f6c835;color:#333;font-size:12px;padding:6px calc(12px - .05em) 6px 12px}
 
 /* 3rd place: one game, the bracket cards side by side */
 .pyo-3h{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
@@ -144,8 +144,7 @@
   .pyo-team{display:none}
   .pyo-sc b{font-size:24px}.pyo-sc b.pyo-pj{font-size:20px}
   .pyo-nm small,.pyo-sc small{font-size:11px}
-  .pyo-bav{height:150px}.pyo-fin .pyo-cup{height:210px}
-  .pyo-bs b{font-size:40px}
+  .pyo-bn b{font-size:25px}.pyo-bs b{font-size:42px}
 }
 
 /* phones (the 290px world): the bracket runs top to bottom, the trophy between the two semifinals */
@@ -201,18 +200,12 @@
   .pyo-rs{font-size:12px}
   .pyo-rs{padding:4px 7px;margin:-4px 0;border-radius:6px}
 
-  .pyo-fin{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:4px;padding:18px 8px 14px;border-radius:16px;border-width:2px}
-  .pyo-fin .pyo-cup{height:96px}
-  .pyo-fin .pyo-lbl{display:none}
-  .pyo-bav{height:84px;margin-bottom:2px}
-  .pyo-bn{gap:4px}
-  .pyo-bn .pyo-sd{width:15px;height:15px;font-size:8px}
-  .pyo-bn b{font-size:13px}
-  .pyo-bt{font-size:7.5px}
-  .pyo-bs b{font-size:22px;margin-top:3px}.pyo-bs b.pyo-pj{font-size:17px}
+  .pyo-fin{padding:12px 6px 14px;border-radius:calc(20px * var(--mzi,1));border-width:calc(3px * var(--mzi,1))}
+  .pyo-bn b{font-size:12px;margin-top:1px}
+  .pyo-bs b{font-size:23px;margin-top:10px}
   .pyo-big.lead .pyo-bs b{box-shadow:0 0 0 4px #e9fbf3;border-radius:6px}
-  .pyo-bnote{font-size:7.5px}
-  .pyo-big .pyo-tag{font-size:7px;padding:3px calc(7px - .05em) 3px 7px}
+  .pyo-bnote{font-size:8.5px;margin-top:7px}
+  .pyo-big .pyo-tag{font-size:7.5px;margin-top:7px;padding:3px calc(7px - .05em) 3px 7px}
   .pyo-3h{gap:6px;margin-bottom:10px}
   .pyo-3cup svg{height:20px}
   .pyo-3g{grid-template-columns:minmax(0,1fr);gap:16px;--sh:76px}

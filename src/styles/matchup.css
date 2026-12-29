@@ -249,7 +249,7 @@
 .pyo-more svg{width:6px;height:10px;flex:none}
 .pyo-more:focus-visible{outline:3px solid #8aebc1;outline-offset:2px}
 .pyo-semi .pyo-more{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);box-shadow:0 0 0 4px #fff;z-index:3}
-.pyo-fin .pyo-more{grid-column:1/-1;justify-self:center;height:40px;margin-top:16px;padding:1px 17px 0 20px;font-size:14px}
+.pyo-fin .pyo-more{height:40px;margin-top:26px;padding:1px 17px 0 20px;font-size:14px}
 .pyo-third>.pyo-more{display:flex;width:max-content;margin:18px auto 0}
 .pyo-mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pyo-mh .pyo-more{height:26px;padding:1.5px 10px 0 11px;background:#e4e4e4;color:#333;font-size:10.5px;gap:5px}
@@ -267,7 +267,7 @@ html [data-widget=scoreboard] .rb__card[data-mu-card]:focus-visible{outline:3px 
   .pyo-more{height:20px;padding:0 7px 0 8px;gap:4px;font-size:8px}
   .pyo-more svg{width:4px;height:7px}
   .pyo-semi .pyo-more{bottom:auto;top:3px;height:17px;padding:0 5px 0 6px;gap:3px;font-size:7px;letter-spacing:.02em;box-shadow:none}   /* over the VS, between the two faces */
-  .pyo-fin .pyo-more{height:26px;margin-top:8px;padding:1px 11px 0 13px;font-size:9.5px}
+  .pyo-fin .pyo-more{height:26px;margin-top:14px;padding:1px 11px 0 13px;font-size:9.5px}
   .pyo-third>.pyo-more{margin-top:10px}
   .pyo-mh .pyo-more{height:17px;font-size:7.5px;padding:0 6px 0 7px}
   .pyo-br+.pyo-cons{margin-top:12px}

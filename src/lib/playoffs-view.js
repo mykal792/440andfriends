@@ -6,6 +6,7 @@
 // season.json): 1 v 4 on the left, 2 v 3 on the right, the trophy in the middle. In the last playoff week the
 // title game is the one between last week's winners (440-data weeks/w<N>.json).
 import { pFace, pName } from './profile-link.js';
+import RIBBON from '../components/playoffs-art/championship.svg?raw';
 import { PLAYOFFS } from '../data/league.js';
 import { homePhase } from './home-phase.js';
 
@@ -66,9 +67,19 @@ function titleArt(year) {
   </svg>`;
 }
 
-// opts: { data: 440-data base url, banner (that year's banner svg markup), trophy (3rd place cup svg markup) }
+// Title week's art, the owner's layout (Championship layout.svg, Dec 2026) in its own units, everything centered on x 213.1: his gray
+// ribbon + CHAMPIONSHIP lettering, his trophy with its shadow standing over it (public/playoffs/championship-trophy.svg), the year slanted
+// on top. The two faces, seeds and names are laid over it (.pyo-big), so the same art serves every year.
+function champArt(year, site) {
+  return `<svg class="pyo-chart" viewBox="7 18 412.2 211" role="img" aria-label="${esc(year)} ${esc(N.final)}">
+    <text transform="translate(213.1 34) skewX(-13)" text-anchor="middle" fill="#2d2d2d" style="font-family:var(--display);font-size:16.9px;letter-spacing:.02em">${esc(year)}</text>
+    ${RIBBON}<image href="${site}playoffs/championship-trophy.svg" x="168.4" y="80" width="89.4" height="148.2"/>
+  </svg>`;
+}
+
+// opts: { site: this site's base path, data: 440-data base url, banner (that year's banner svg markup), trophy (3rd place cup svg markup) }
 export function playoffHtml(m, opts = {}) {
-  const D = opts.data || '';
+  const D = opts.data || '', site = opts.site || '/';
   const stTag = { pre: 'Pregame', live: 'Live', final: 'Final' }[m.st];
   const round = m.phase === 'final' ? `${N.final} week` : N.semi;
   const head = `<header class="pyo-hd">
@@ -100,7 +111,7 @@ export function playoffHtml(m, opts = {}) {
   const semi = (g, side) => g ? `<div class="pyo-semi ${side}" role="group" aria-label="${esc(g.a.seed)} vs ${esc(g.b.seed)}" ${mu(g)}>${slot(g.a, g, side)}${vs}${slot(g.b, g, side)}${more(g)}</div>`
     : `<div class="pyo-semi ${side} pyo-tbd"><div class="pyo-tm"></div>${vs}<div class="pyo-tm"></div></div>`;
   const arm = (g, side) => `<div class="pyo-arm ${side}" aria-hidden="true"><i class="t${g && g.lead && g.lead === g.a.k ? ' on' : ''}"></i><i class="b${g && g.lead && g.lead === g.b.k ? ' on' : ''}"></i><i class="h"></i></div>`;
-  const trophy = (word, small) => `<div class="pyo-mid${small ? ' sm' : ''}"><img class="pyo-cup" src="${D}champions/hero-trophy.svg" alt="The 440 &amp; Friends championship trophy" onerror="this.remove()">${small ? '' : `<span class="pyo-lbl">${word}</span>`}</div>`;   // the bracket's cup has no label (owner: it says CHAMPION on it)
+  const trophy = () => `<div class="pyo-mid sm"><img class="pyo-cup" src="${D}champions/hero-trophy.svg" alt="The 440 &amp; Friends championship trophy" onerror="this.remove()"></div>`;   // the bracket's cup has no label (owner: it says CHAMPION on it)
 
   // every game opens its breakdown (src/lib/matchup.js): a tap anywhere on it but a face or name, or this button
   const mu = (g) => `data-mu="${esc(g.a.k)},${esc(g.b.k)}"`;
@@ -113,14 +124,19 @@ export function playoffHtml(m, opts = {}) {
   const consBox = m.cons.length ? `<section class="pyo-cons" aria-label="${N.cons}"><h3 class="pyo-h3">${N.cons}</h3><div class="pyo-cgrid n${m.cons.length}">${m.cons.map(mini).join('')}</div></section>` : '';
 
   if (m.phase === 'final') {
+    // the title game's faces: the same moving avatars on the layout's plain gray box (src/pages/faces/)
+    const bigFace = (t, g) => {
+      const mood = g.st === 'final' && g.lead ? (g.lead === t.k ? 'won' : 'lost') : 'motion';
+      return pFace(t.k, `<img class="pyo-bav" src="${site}faces/${mood}/${esc(t.k)}.svg" alt="" onerror="this.onerror=null;this.src='${D}avatars-motion/${esc(t.k)}.svg'">`);
+    };
+    const seedDot = (t) => t.seed > 90 ? '' : `<svg class="pyo-bsd" viewBox="0 0 23.1 23.1" role="img" aria-label="Seed ${t.seed}"><circle cx="11.55" cy="11.55" r="11.55" fill="#2d2d2d"/><text x="11.55" y="16.3" text-anchor="middle" fill="#fff" style="font-family:var(--display);font-size:13.4px;letter-spacing:0">${t.seed}</text></svg>`;
     const big = (t, g, side) => `<div class="pyo-big ${side} ${cls(t, g)}" data-k="${esc(t.k)}">
-        ${av(t, g, 'pyo-bav')}
-        <span class="pyo-bn"><span class="pyo-sd">${t.seed}</span><b>${pName(t.k, esc(t.name))}</b></span>
-        ${t.team ? `<small class="pyo-bt">${esc(t.team)}</small>` : ''}
+        <span class="pyo-bf">${bigFace(t, g)}${seedDot(t)}</span>
+        <span class="pyo-bn"><b>${pName(t.k, esc(t.name))}</b></span>
         <span class="pyo-bs">${scoreHtml(t, g)}</span><small class="pyo-bnote">${note(t, g)}</small>${tag(t, g, 'Champion')}
       </div>`;
     const f = m.final;
-    const finalBox = f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}>${big(f.a, f, 'l')}${trophy(N.final)}${big(f.b, f, 'r')}${more(f, 'Full match-up')}</section>` : '';
+    const finalBox = f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}><div class="pyo-ch">${champArt(m.year, site)}${big(f.a, f, 'l')}${big(f.b, f, 'r')}</div>${more(f, 'Full match-up')}</section>` : '';
     const t3 = m.third;
     const thirdBox = t3 ? `<section class="pyo-third" aria-label="${N.third}" ${mu(t3)}>
         <div class="pyo-3h">${opts.cup ? `<span class="pyo-3cup" aria-hidden="true">${opts.cup}</span>` : ''}<h3 class="pyo-h3">${N.third}</h3></div>
@@ -128,7 +144,7 @@ export function playoffHtml(m, opts = {}) {
       </section>` : '';
     return `${head}${finalBox}${thirdBox}${consBox}`;
   }
-  return `${head}<section class="pyo-br" aria-label="${N.semi}">${semi(m.left, 'l')}${arm(m.left, 'l')}${trophy(N.final, true)}${arm(m.right, 'r')}${semi(m.right, 'r')}</section>${consBox}`;
+  return `${head}<section class="pyo-br" aria-label="${N.semi}">${semi(m.left, 'l')}${arm(m.left, 'l')}${trophy()}${arm(m.right, 'r')}${semi(m.right, 'r')}</section>${consBox}`;
 }
 
 // "Upd 3 min ago" (filled in the browser)

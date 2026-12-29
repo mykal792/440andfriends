@@ -1270,6 +1270,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the trophy big in the middle, 2 | VS | 3 across the bottom; each team = avatar, name, score with NO box round it (owner: bigger faces, smaller scores; the leader's score in a mint tint pill, no stroke; the consolation leader's tint is roomy too), a line through the VS, the 150-unit trophy rising into the gap under the top VS; the bracket's trophy has no Championship label (owner: it says CHAMPION on it); phone seeds sit over the avatar box's top corner (`.pyo-avw`). Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,
   build fallback matchups.json), 3rd place (bronze cup), consolation (seeds 5-8: "5 vs 8" / "6 vs 7", then 5th / 7th place;
   PLAYOFFS.consolation in league.js). No full-body avatars exist yet; drop them in and swap the style in playoffs-view.js `av()`.
+  Title game box = the owner's Championship layout.svg (Dec 2026; `champArt` in playoffs-view.js): year (live text, slanted), his ribbon + lettering
+  (`playoffs-art/championship.svg`), his trophy + shadow (`public/playoffs/championship-trophy.svg`), all on one center line; over it, in % of the art's width: face, seed on the box's
+  top right corner, name, score, "N to play", then Full match-up. No team names, no VS. Faces = `/faces/<motion|won|lost>/<key>.svg` (`src/pages/faces/`: the moving avatars on his plain #e4e4e4 box, no
+  black edge; avatars-won + avatars-lost are synced for it). The Week 17 update carries the same graphic: change both.
   Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) swaps the bracket for the scoreboard widget one week back
   (stack `data-past`; its own week archive = match-ups, bonus board, high score; place() puts the notices back under its title); the widget's ▶
   from the week before the playoff week brings the bracket back (playoffs.js).
