@@ -266,7 +266,7 @@ function trayBox(k) {
   const o = meter.getBoundingClientRect();
   const dark = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; const v = m[1].split(',').map(Number); return v[0] < 64 && v[1] < 64 && v[2] < 64 && (v[3] == null || v[3] > 0); };
   const opa = (n) => { let a = +getComputedStyle(n).fillOpacity; for (let e = n; e && e !== g; e = e.parentNode) a *= +getComputedStyle(e).opacity; return a; };
-  const shapes = [...g.querySelectorAll('path,rect,polygon,ellipse,circle,polyline')].filter((n) => !n.closest('defs,clipPath,mask,symbol,pattern,linearGradient,radialGradient'));
+  const shapes = [...g.querySelectorAll('path,rect,polygon,ellipse,circle,polyline,image')].filter((n) => !n.closest('defs,clipPath,mask,symbol,pattern,linearGradient,radialGradient'));
   const cand = new Set(), solid = [];
   shapes.forEach((n) => {
     const st = getComputedStyle(n), r = n.getBoundingClientRect(); if (!(r.width || r.height) || st.display === 'none') return;
