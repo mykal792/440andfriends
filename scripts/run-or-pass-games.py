@@ -227,7 +227,7 @@ def add_drives(total):
     with ProcessPoolExecutor() as ex: got = list(ex.map(season_drives, SEASONS, [each] * len(SEASONS), [skip] * len(SEASONS)))
     for g, t in [d for _, ds in got for d in ds][:need]:
         gid = g['id'].rsplit('_', 1)[0]; save(os.path.join(DRIVES, g['id'] + '.json'), g); g = json.load(open(os.path.join(DRIVES, g['id'] + '.json')))
-        name, sub = titles(gid, sched.loc[gid], *g['tm']); have[g['id']] = {'name': name, 'sub': sub, **letters([i for i in g['its'] if i['k'] == 'call']), 't': t}
+        name, sub = titles(gid, sched.loc[gid], *g['tm']); have[g['id']] = {'name': name, 'sub': sub, 'day': sched.loc[gid]['gameday'], **letters([i for i in g['its'] if i['k'] == 'call']), 't': t}
     json.dump(have, open(at, 'w'), separators=(',', ':')); c = ''.join(k['c'] for k in have.values()); m = ''.join(k['m'] for k in have.values())
     print(f"{len(have)} drives of the {sum(n for n, _ in got)} 10-play touchdown drives since {SEASONS[0]}. {100 * c.count('P') // len(c)}% pass, last play {100 * sum(k['c'][-1] == 'P' for k in have.values()) // len(have)}% pass, "
           f"going by the odds gets {100 * sum(a == b for a, b in zip(c, m)) // len(c)}% right and {sum(k['c'] == k['m'] for k in have.values())} perfect")
@@ -246,7 +246,7 @@ def main(only):
         g = json.load(open(os.path.join(OUT, gid + '.json'))); r = sched.loc[gid]; kind = r['game_type']
         cs = [i for i in g['its'] if i['k'] == 'call']; A, H = g['tm']
         name, sub = titles(gid, r, A, H)
-        index.append({'id': gid, 'name': name, 'sub': sub, 'kind': 'sb' if kind == 'SB' else 'po' if kind in ROUND else 'reg', 'tm': [[t['n'], t['c']] for t in g['tm']],
+        index.append({'id': gid, 'name': name, 'sub': sub, 'day': r['gameday'], 'kind': 'sb' if kind == 'SB' else 'po' if kind in ROUND else 'reg', 'tm': [[t['n'], t['c']] for t in g['tm']],
                       'n': len(cs), 'nd': sum(c['v'] in g['dr'] for c in cs)})
         # letters() + v which picked drive
         late = lambda c: c['q'] > 4 or c['q'] == 4 and int(c['t'].split(':')[0]) < 5

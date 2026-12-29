@@ -1204,6 +1204,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Theme music (owner, Dec 2026: "90s Nintendo style"; RUN_OR_PASS.music, on:false = gone): our own tunes written as notes in `src/lib/run-or-pass-music.js` and worked out in the browser, no
   sound files. One tune per tab (`music.tunes`): Full Game = Chalk Talk (quieter, it's long), 5 Drives = Kickoff, Perfect 10 = Two-Minute Drill. The sound effects are 8-bit too (owner; `SOUNDS` in the same file). Plays only while a game is being played, loops, steps back for touchdowns, stops for a team song / the radio / the podcast. Music and sound effects = two buttons on the crowd (top right of the field, `.rp-snd`),
   one switch for all three tunes, each remembered per device (`rop-mus`, `rop-snd`). Clips to listen to: `node scripts/run-or-pass-music.mjs <folder>`.
+  The real game's week + date stay up under the score the whole time you play (`#rpDay`; owner, Dec 2026: so the guys know it's a real game; `day` in the game lists, from the nflverse schedule).
   `?demo` = made-up scores, nothing saved.
 - `src/pages/alma-mater.astro` + `src/lib/alma-mater.js` (page) + `src/lib/alma-mater-core.js` (school search, choices, score, no page) + `src/styles/alma-mater.css`
   (prefix `am-`) — Alma Mater (/alma-mater/; owner, Dec 2026; ALMA_MATER in league.js): ten NFL players, say what college each went to. Colleges show as he types, from the

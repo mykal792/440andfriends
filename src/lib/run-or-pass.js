@@ -119,6 +119,12 @@ const board = (p, s) => {
 };
 const pop = (a, b = '', cls = '') => { const e = $('#rpPop'); if (!a) { e.classList.remove('up'); return; } e.innerHTML = `<b>${esc(a)}</b>${b ? `<p>${esc(b)}</p>` : ''}`; e.className = 'rp-pop up ' + cls; e.classList.toggle('low', e.offsetWidth > e.parentNode.clientWidth - 200); };
 const sit = (big, small, team) => { text('#rpSit>b', big); text('#rpSit p span', small); const i = $('#rpSit i'); i.hidden = team == null; if (team != null) i.style.background = g.tm[team].c; };
+// the real game's week + date, up the whole time he plays (owner, Dec 2026). A January or February game says which season it belongs to.
+const realDay = (m) => {
+  const d = m.day, bowl = m.name.startsWith('Super Bowl'), what = bowl ? m.name : m.sub.replace(/, \d{4} season$/, ''), year = m.sub.match(/(\d{4}) season/)?.[1];
+  if (!d) return m.sub;
+  return `${what}${!bowl && d.slice(0, 4) !== year ? `, ${year} season` : ''} · ${new Date(d + 'T12:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })}`;
+};
 const corner = (h = '', hot = false) => { const e = $('#rpSit>span'); e.innerHTML = h; e.classList.toggle('hot', hot); };
 const count = () => { if (S.part === 'p') return dcount(); const a = score(S.r.calls, S.K, S.key, S.part, S.r.drives), d = S.r.drives.at(-1); corner(`<em>${a.roll ? `${a.streak} in a row, +1` : `Call ${Math.min(Math.max(S.at, 1), S.K.length)} of ${S.K.length}`}</em>${S.part === 'd' && d ? `<small>Drive: ${{ T: 'TD', F: 'FG', N: 'no points' }[d]}</small>` : ''}`, a.roll); };
 // Perfect 10's corner: which call, and whether it's still perfect
@@ -249,7 +255,7 @@ function hall() {
 }
 function finishDrive(r) {
   show('end'); F.empty(); const key = KEY[r.game], a = score(r.calls, callsOf(key, 'p'), key, 'p'), last = g.its.at(-1), b = allDrives(), hit = r.drives === key.t, nm = (l) => esc(g.who['ABCD'.indexOf(l)]);
-  board({ q: last.q, t: last.t }, last.e); sit(GAMES[r.game].name, GAMES[r.game].sub, null); corner('');
+  board({ q: last.q, t: last.t }, last.e); sit(GAMES[r.game].name, GAMES[r.game].sub, null); $('#rpDay').hidden = true; corner('');
   const me = driveBoard(myDrives().filter((x) => x.done_at).map(scored).filter(Boolean))[0], box = (n, one, many, c) => `<div style="--c:${c}"><b>${n}</b><span>${n === 1 ? one : many}</span></div>`;
   $('#rpEnd').innerHTML = `<h2>${a.right === a.n ? 'Perfect 10!' : `${a.right} of ${a.n}`}</h2>
   ${a.right === a.n && ME ? `<div class="rp-in">${happy(ME.key)}<p><b>You're in the Hall of Fame.</b>${perfects().length < 2 ? ' The first one ever.' : ''}</p></div>` : ''}
@@ -293,7 +299,7 @@ const slide = (el, i) => { el.style.setProperty('--i', i); [...el.children].forE
 const pinned = () => { let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0); const p = document.querySelector('.s4-pills-stick'); if (p?.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(p).top) || 0) + p.offsetHeight); return b; };
 const toGame = () => scrollTo({ top: Math.max(0, $('#rpTv').getBoundingClientRect().top + scrollY - pinned() - 10), behavior: CALM ? 'auto' : 'smooth' });
 function show(v) { view = v; root.dataset.view = v; if (ac) tune(); wake = null; pop(''); if (v !== 'load' && v !== 'free') F.size(); }
-async function open(id) { const [d] = await Promise.all([g?.id === id ? g : getJson(GAMES[id].drive ? `drives/${id}` : id)]); g = d; F.teams(g.tm); }
+async function open(id) { const [d] = await Promise.all([g?.id === id ? g : getJson(GAMES[id].drive ? `drives/${id}` : id)]); g = d; F.teams(g.tm); text('#rpDay', realDay(GAMES[id])); $('#rpDay').hidden = false; }
 // three ways to play, one tab each (the tab = the part saved): f Full Game, d 5 Drives (the Game of the Week on top, any old game under it), p Perfect 10
 const HASH = { f: '#full', d: '', p: '#drive' };
 async function home(t = tab) {
