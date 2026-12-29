@@ -123,7 +123,7 @@ for (const [src, dest] of Object.entries(DATA_FILES)) {
 // ---- avatar library: 440-data/docs/<style>/<key>.svg (see 440-data/docs/AVATARS.md) ----
 // Every style is tried for every known manager: everyone in season.json and the
 // ledger, plus the new members in src/data/members.js (before their first season).
-const STYLES = ['avatars', 'avatars-head', 'avatars-profile', 'avatars-box', 'avatars-dance', 'avatars-motion'];
+const STYLES = ['avatars', 'avatars-head', 'avatars-profile', 'avatars-box', 'avatars-dance', 'avatars-motion', 'avatars-won', 'avatars-lost'];
 const EXTRA_KEYS = NEW_MEMBERS.map((m) => m.key);   // src/data/members.js
 const keys = new Set(EXTRA_KEYS);
 try {

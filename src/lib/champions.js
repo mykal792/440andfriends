@@ -11,7 +11,7 @@
 // Only finished seasons count, so the season being played shows up once it's over.
 import seasons from '../data/live/seasons.json';
 import matchups from '../data/live/matchups.json';
-import { FULL_NAMES } from '../data/members.js';
+import { fullName } from '../data/members.js';
 
 const finished = seasons.seasons.filter((s) => s.finished).sort((a, b) => b.season - a.season);
 const games = matchups.games;
@@ -42,14 +42,6 @@ function best(list, ...keys) {
     for (const k of keys) { const d = k(y) - k(x); if (d) return d; }
     return 0;
   })[0];
-}
-
-// the big name is always his league display name (the key, like everywhere else on the site; owner: Greg is GREG,
-// not CAMERON); his real first name goes above it only when the display name isn't his first name (MIKE / SCHILLING)
-export function fullName(key) {
-  const last = String(key).toUpperCase(), n = FULL_NAMES[key];
-  const first = n ? n.split(' ')[0].toUpperCase() : '';
-  return { first: first && !last.startsWith(first) ? first : '', last };
 }
 
 // one row per finished season, newest first

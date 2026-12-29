@@ -2,6 +2,7 @@
 // the newest live poll, which opens right here so the guys can vote from home.
 // NEW shows until you've opened the update / voted in the poll.
 import { sb, currentMember } from './supabase.js';
+import { unread, opened } from './notices.js';
 import { I } from './updates/icons.js';
 import { DATA_URL } from '../data/pages.js';
 import { PRESS } from '../data/league.js';
@@ -20,7 +21,9 @@ const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', d
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" onerror="this.remove()">`;
 
-let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null, CONF = null;
+let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null, CONF = null, UN = null;
+// Opened from the bell, the menu or here = off the bar (owner, Dec 2026). UN = my unread notices (null = logged out or couldn't ask: show it).
+const fresh = (test) => !UN || UN.some(test);
 // Touchdown Syndicate reminder: shows from when the week's board is up until the
 // Sunday noon lock, only for members who haven't picked yet. x hides it for that week.
 const TD_URL = `${BASE}/td-syndicate/`;
@@ -38,8 +41,8 @@ async function loadTD() {
   } catch { return null; }
 }
 
-// Rock Paper Scissors reminder: shows whenever a match is waiting on your throw.
-// x hides it until the next throw comes in (the id changes with every throw).
+// Rock Paper Scissors reminder: a match is waiting on your throw and you haven't opened it since. His next throw, a nudge or the
+// 5-day reminder brings it back. x hides it until the next throw comes in (the id changes with every throw).
 const RPS_URL = `${BASE}/rps/`;
 const RPS_IC = rpsArt.replace(/viewBox="[^"]*"/, 'viewBox="30 39 165 145"').replace(/fill:#fff/g, 'fill:none').replace(/stroke:#333333/g, 'stroke:currentColor').replace(/stroke-width:7.5px/g, 'stroke-width:12px');
 async function loadRPS() {
@@ -47,7 +50,7 @@ async function loadRPS() {
   try {
     const { data, error } = await sb.rpc('rps_load');
     if (error || !data) return null;
-    const due = data.filter((m) => m.status === 'live' && m.due === ME.key).sort((a, b) => Date.parse(a.last) - Date.parse(b.last));
+    const due = data.filter((m) => m.status === 'live' && m.due === ME.key && fresh((n) => n.kind === 'rps' && n.rps_match === m.id)).sort((a, b) => Date.parse(a.last) - Date.parse(b.last));
     if (!due.length) return null;
     const m = due[0], opp = m.a === ME.key ? m.b : m.a, last = m.rounds[m.rounds.length - 1];
     const open = last && (!last.ta || !last.tb), left = Math.max(1, Math.ceil(7 - (Date.now() - Date.parse(m.last)) / 864e5));
@@ -58,16 +61,17 @@ async function loadRPS() {
   } catch { return null; }
 }
 
-// The latest press conference he hasn't opened (else the latest), for its first PRESS.newDays days. NEW until he has opened it (press_seen, migration 083; logged out: until this
-// device has). Phones keep showing it after that too (wn-keep), until the x.
+// The latest press conference he hasn't opened, for its first PRESS.newDays days (press_seen, migration 083; logged out: NEW until this device has
+// opened it). His own stays up until the x, on phones too (wn-keep).
 const CONF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="11.5" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8 21.5h8"/></svg>';
 async function loadConf() {
   const { data } = await sb.from('press_conferences').select('id, member_key, topic').eq('down', false).gte('posted_at', new Date(Date.now() - PRESS.newDays * 864e5).toISOString()).order('posted_at', { ascending: false }).limit(ME ? 4 : 1);
   if (!data?.length) return null;
   if (!ME) { let seen = false; try { seen = localStorage.getItem('press-seen') === data[0].id; } catch {} return { ...data[0], seen }; }
   const v = await sb.from('press_seen').select('conference_id').in('conference_id', data.map((c) => c.id)).eq('member_key', ME.key);
-  const unopened = data.find((c) => c.member_key !== ME.key && !v.data?.some((o) => o.conference_id === c.id)); // some weeks have two
-  return { ...(unopened || data[0]), seen: !unopened };
+  const unopened = data.find((c) => c.member_key !== ME.key && !v.data?.some((o) => o.conference_id === c.id) && fresh((n) => n.kind === 'press' && String(n.link).endsWith('#p-' + c.id))); // some weeks have two
+  const own = data.find((c) => c.member_key === ME.key);
+  return unopened || own ? { ...(unopened || own), seen: !unopened } : null;
 }
 
 // "x" on a button hides it until the next update / poll comes out. Logged in, that's
@@ -88,9 +92,10 @@ const X = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-wid
 
 async function load() {
   ME = await currentMember();
+  UN = ME ? await unread(ME.key) : null;
   const now = new Date().toISOString();
   const [up, pl, mem, st] = await Promise.all([
-    sb.from('posts').select('id, title, week, created_at').eq('kind', 'update').order('created_at', { ascending: false }).limit(1),
+    sb.from('posts').select('id, title, week, created_at, author').eq('kind', 'update').order('created_at', { ascending: false }).limit(1),
     sb.from('polls').select('*, poll_options(*)').is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`).order('created_at', { ascending: false }).limit(8),
     sb.from('members').select('key, display_name'),
     ME ? sb.from('member_settings').select('home_dismissed').eq('member_key', ME.key).maybeSingle() : null,
@@ -99,13 +104,18 @@ async function load() {
   TD = await loadTD();
   (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   [RPS, CONF] = await Promise.all([loadRPS(), loadConf().catch(() => null)]);
-  const upd = up.data?.[0] || null;
+  let upd = up.data?.[0] || null;
   let seen = true;
-  if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = !!v.data; }
+  if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = false;
+    if (v.data || (upd.author !== ME.key && !fresh((n) => n.kind === 'post' && n.post_id === upd.id))) upd = null; }
   else if (upd) seen = Date.now() - Date.parse(upd.created_at) > 7 * 864e5;
   const polls = (pl.data || []).filter((p) => !p.in_update); // picks built into an update stay in it
   MORE = Math.max(0, polls.length - 1);
-  POLL = polls[0] ? await withVotes(polls[0]) : null;
+  // the newest poll you haven't opened or voted in; one that's open right here stays while you're at it
+  const keep = OPEN && POLL ? POLL.id : null;
+  let next = keep ? polls.find((p) => p.id === keep) : polls.find((p) => !ME || p.author === ME.key || fresh((n) => n.kind === 'poll' && n.poll_id === p.id));
+  if (next) { next = await withVotes(next); if (ME && next.id !== keep && mineIdx(next).length) next = null; }
+  POLL = next || null;
   return { upd, seen };
 }
 
@@ -186,7 +196,7 @@ async function vote(j) {
 
 box.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.id === 'wnPollBtn') { OPEN = !OPEN; t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
+  if (t.id === 'wnPollBtn') { OPEN = !OPEN; if (OPEN) opened({ poll: POLL.id }); t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
   if (t.dataset.wndismiss) {
     const k = t.dataset.wndismiss, it = t.closest('.wn-item');
     setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : k === 'r' ? RPS.id : k === 'c' ? CONF.id : POLL.id);
@@ -198,5 +208,14 @@ box.addEventListener('click', (e) => {
   if (t.dataset.wnvote !== undefined) vote(+t.dataset.wnvote);
 });
 
-load().then((s) => { STATE = s; paint(s.upd, s.seen); }).catch((e) => { console.error(e); box.hidden = true; });
-window.addEventListener('s4-auth', () => load().then((s) => { STATE = s; paint(s.upd, s.seen); }));
+let turn = 0;
+async function refresh() {
+  const n = ++turn, s = await load(); if (n !== turn) return;
+  STATE = s; paint(s.upd, s.seen);
+}
+refresh().catch((e) => { console.error(e); box.hidden = true; });
+// notices opened or cleared anywhere (Header.astro), and coming back to this tab
+const again = () => { if (ME) refresh().catch(() => {}); };
+window.addEventListener('s4-auth', () => refresh().catch(() => {}));
+window.addEventListener('s4-notices', again);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });

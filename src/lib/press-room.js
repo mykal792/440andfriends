@@ -1,5 +1,6 @@
 // The Press Room page (src/pages/press-room.astro): plays a posted press conference (press_conferences, migration 075)
 // through that member's avatar, with every other one listed under it. The commish can take one down, put it back or delete it.
+import { opened } from './notices.js';
 import { stage } from './press-stage.js';
 import { player } from './press-player.js';
 import { unpack } from './press-tape.js';
@@ -28,6 +29,7 @@ function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = 
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true;
   $('pmName').textContent = called(p); $('pmDate').textContent = `${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
+  opened({ press: p.id });
   // opened: it comes off the count on the menu tile, on all his devices
   if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
   const [art, row] = await Promise.all([

@@ -5,7 +5,7 @@
 // 3rd place, consolation. Drawn at build from the synced data, then kept live in the browser
 // (src/lib/playoffs.js re-reads 440-data scoreboard.json every PLAYOFFS.refreshS). Markup: src/lib/playoffs-view.js.
 import { playoffModel, playoffHtml } from '../lib/playoffs-view.js';
-import { homePhase } from '../lib/home-phase.js';
+import { homePhase, weekRecords } from '../lib/home-phase.js';
 import { PLAYOFFS } from '../data/league.js';
 import { DATA_URL } from '../data/pages.js';
 import scoreboard from '../data/live/scoreboard.json';
@@ -13,11 +13,15 @@ import season from '../data/live/season.json';
 import seasons from '../data/live/seasons.json';
 import history from '../data/live/matchups.json';
 import cup3 from './icons/trophy-3.svg?raw';
+import '../styles/champ-hero.css';
+import '../styles/champ-card.css';
 import '../styles/playoffs.css';
 
 // the owner's playoff banner per year (playoffs-art/2026.svg, ...); a year with none gets the drawn lettering
 const BANNERS = import.meta.glob('./playoffs-art/*.svg', { query: '?raw', import: 'default', eager: true });
 
+// this site's base path, always ending in / (the title game's art + faces)
+const site = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const year = season.league?.season;
 const banner = BANNERS[`./playoffs-art/${year}.svg`] || '';
 const regularWeeks = season.league?.regular_weeks;
@@ -31,6 +35,9 @@ for (const t of cur.teams || []) { if (t.playoff_seed) seeds[t.manager] = t.play
 const lastReg = (season.weeks || []).find((w) => w.week === regularWeeks);
 if (lastReg) for (const t of lastReg.teams || []) seeds[t.key] = t.rank;
 
+// each team's regular-season record + average (the champion card)
+const records = weekRecords((season.weeks || []).filter((w) => w.week <= regularWeeks).sort((a, b) => a.week - b.week).pop());
+
 // last playoff week's results (for the title game vs 3rd place)
 const prev = {};
 for (const g of history.games || []) {
@@ -39,12 +46,14 @@ for (const g of history.games || []) {
 }
 
 const data = { year, week: scoreboard.week, status: scoreboard.status, updated: scoreboard.updated, matchups: scoreboard.matchups,
-  seeds, teamNames, regularWeeks, endWeek, teams, prev };
+  seeds, teamNames, records, regularWeeks, endWeek, teams, prev };
+// the Champions page has this year's champion (same test as champions.js `finished`)
+const crowned = !!(cur.finished);
 const phase = homePhase({ week: scoreboard.week, regularWeeks, endWeek, teams, on: PLAYOFFS.on });
-const html = phase === 'season' ? '' : playoffHtml(playoffModel(data), { data: DATA_URL, cup: cup3, banner });
-const cfg = JSON.stringify({ year, regularWeeks, endWeek, teams, seeds, teamNames, prev, prevWeek: scoreboard.week - 1 });
+const html = phase === 'season' ? '' : playoffHtml(playoffModel(data), { site, crowned, data: DATA_URL, cup: cup3, banner });
+const cfg = JSON.stringify({ year, crowned, regularWeeks, endWeek, teams, seeds, teamNames, records, prev, prevWeek: scoreboard.week - 1 });
 ---
-<section class="pyo" id="pyo" data-phase={phase} data-data={DATA_URL} data-cfg={cfg} hidden={phase === 'season'} aria-label={`${year} Playoffs`}>
+<section class="pyo" id="pyo" data-phase={phase} data-data={DATA_URL} data-site={site} data-cfg={cfg} hidden={phase === 'season'} aria-label={`${year} Playoffs`}>
   <Fragment set:html={html} />
 </section>
 <template id="pyo-cup3" set:html={cup3}></template>

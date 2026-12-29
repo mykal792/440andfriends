@@ -31,7 +31,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No drop shadow under the header bar or the pinned pill row (owner, Dec 2026: it flickered over the pills on hover).
   Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO, Alma Mater + Ryder Cup sit in one Games tile (small copies of
   their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
-  line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still lists every page. Squid Game + Dot Pot stay out (fantasy scores), and so
+  line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still has every page (behind More). Squid Game + Dot Pot stay out (fantasy scores), and so
   does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
   Move your own tiles (owner, Dec 2026: "like you would on an iPhone screen"; `src/lib/menu-edit.js`, members only): Edit under the tiles, or press and hold one; they wiggle. Drag to
   reorder (phones: hold at the side = the other page), drop on Games to put a tile in, the – in the folder or a drag up to ‹ Menu takes one out; Reset = the league's order (then reads Undo). Saved on
@@ -60,8 +60,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   On every page but home (iPad + desktop) the pills + dashed line are pinned under the header bar.
   Desktop pills are longer (padFor); the header spans the pill row (`--hdrW`), the page column keeps the
   old row width (`--prow`). Widths: DESIGN.md > Content widths on desktop.
-- `src/components/Footer.astro` — footer. Its links = the menu tiles: Home + every page in pages.js, same names and order, on its own (owner, Dec 2026);
-  rows of 7 desktop / 5 iPad / 2 phone. The Press Room link stays hidden with its tile until one is posted.
+- `src/components/Footer.astro` — footer (redone Dec 2026, owner: columns of short + long names looked scattered). Everything is centered, never in columns: the same gap between
+  any two names, rows balanced by `text-wrap:balance`. Up front = Home + the first 7 pill pages (`FOOT` in pages.js) + a mint More button that opens the rest
+  (`FOOT_MORE`, in an order that keeps the rows even; a new page shows up there on its own, last). Then the icons + Yahoo in one row, then the tour + credit.
+  The Press Room link stays hidden with its tile until one is posted.
 - Menu tile icons: `src/components/icons/<icon>.svg` (named in pages.js). The owner's full-tile art (td-syndicate, rps,
   dot-pot, squid-game, ...) has class `s4-full`, viewBox = the 87.2 tile, its white box + shadow taken out (the tile draws them).
   `rps-hand.svg` = the old single hand, still used for RPS bell notices and the home "Your turn" note.
@@ -163,6 +165,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Every notice bar is the same (owner, Dec 2026), poker + blackjack included: height, 46px icon circle with a 22px mint line icon (stroke 2, centered), title 15px,
   second line 13.5px, 4px between them; phones 26 / 13 / 11 / 10 in the 290px world, always two lines. Only an update + a poll with nothing else up stay two small
   side-by-side pills on phones. Poker's sizes sit in index.astro (`.s4n .pkbn-*`), the rest in WhatsNew.astro: change both.
+- Opened once = cleared everywhere (owner, Dec 2026; `src/lib/notices.js` + Header.astro `openedBy` / `openedAt`): the bell, the home bar and the menu
+  tile's count all go by whether the notice in `notifications` is still unread, so opening the thing from any of them clears it in the others, on every device.
+  A page's own address clears what its tile counts (/rps/ = all RPS, /updates/ = posts + polls, not comments); an address pointing at one thing clears just that
+  one; things with no address call `opened({ rps | poll | press | poker | inbox })`. The home bar drops what you've opened (update, poll, press conference, RPS turn,
+  poker night until its day-before reminder); your own stay until opened / the x. An RPS match you opened but didn't throw in comes back with
+  the next throw, a nudge or the 5-day reminder. New notice kind with a tile or bar: count it only while its notice is unread.
 - `src/components/Chat.astro` + `src/lib/chat.js` — live chat on every page (in
   Base.astro), members only: corner button (green glow + "N online" on hover when someone else is
   on, no dot; mint unread count top right), panel with the league room (`chat_messages`, room 'league',
@@ -1270,6 +1278,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the trophy big in the middle, 2 | VS | 3 across the bottom; each team = avatar, name, score with NO box round it (owner: bigger faces, smaller scores; the leader's score in a mint tint pill, no stroke; the consolation leader's tint is roomy too), a line through the VS, the 150-unit trophy rising into the gap under the top VS; the bracket's trophy has no Championship label (owner: it says CHAMPION on it); phone seeds sit over the avatar box's top corner (`.pyo-avw`). Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,
   build fallback matchups.json), 3rd place (bronze cup), consolation (seeds 5-8: "5 vs 8" / "6 vs 7", then 5th / 7th place;
   PLAYOFFS.consolation in league.js). No full-body avatars exist yet; drop them in and swap the style in playoffs-view.js `av()`.
+  Title game = the owner's Championship layout.svg (Dec 2026; `champArt` in playoffs-view.js): year (live text, slanted), his ribbon + lettering
+  (`playoffs-art/championship.svg`), his trophy + shadow (`public/playoffs/championship-trophy.svg`), all on one center line; over it, in % of the art's width: face, seed on the box's
+  top right corner, name; under it one row (`.pyo-bsr`): score | match-up button | score, "N to play" below. No box round it, scores SMALLER than the names, a roomy mint tint on the leader (owner). Phones: the
+  button reads "Match-up" (Full match-up touched the scores). No team names, no VS. Faces = `/faces/<motion|won|lost>/<key>.svg` (`src/pages/faces/`: the moving avatars on his plain #e4e4e4 box, no
+  black edge; avatars-won + avatars-lost are synced for it). The Week 17 update carries the same graphic: change both.
+  Once the title game is final (owner, Dec 2026) the champion takes that whole spot (`champHome` in `src/lib/champ-hero.js`, look `src/styles/champ-card.css`): year, CHAMPION ribbon, his avatar dead center
+  under it (owner: no trophy, no banner, no gray panel; the trophy lives on the Champions page), record + avg points in thin boxes either side (phones: under his name), the final score
+  ("125.48 beat GARRETT 101.96"), one button, then cannon | Confetti drop | cannon. The button = "See the championship" (Champions page) once that page has the year (seasons.json `finished`), "Full match-up" until then.
+  The Champions page keeps its own hero (`champHero`, `src/styles/champ-hero.css`); cannons / confetti / song = `src/lib/champ-party.js` for both. The minute's redraw keeps the same hero
+  (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
   Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) swaps the bracket for the scoreboard widget one week back
   (stack `data-past`; its own week archive = match-ups, bonus board, high score; place() puts the notices back under its title); the widget's ▶
   from the week before the playoff week brings the bracket back (playoffs.js).
