@@ -131,7 +131,9 @@ export const PLATE = { on: true, from: 2020 };
 // home: the tracker on the home page (who picked who, check or X; src/components/TdHome.astro).
 // stake: dollars a pick. bets: the real FanDuel slip per week (what was bet, what it pays), from the commish's screenshot; a week
 // without one shows an estimate from the odds.
-export const TD = { lastSeasonWeeks: 4, home: true, stake: 0.5, bets: { 2026: { 16: { bet: 2, pays: 22.9 } } } };
+// remindH: the home page's "Make your TD pick" reminder starts with the first odds pulled this many hours or less before the Sunday
+// noon lock (84 = Thursday on; the pull is 9 AM Thursday, when every game has had its odds).
+export const TD = { lastSeasonWeeks: 4, home: true, stake: 0.5, remindH: 84, bets: { 2026: { 16: { bet: 2, pays: 22.9 } } } };
 
 export const DOT_POT = {
   on: true,

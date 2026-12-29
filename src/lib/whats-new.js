@@ -6,6 +6,7 @@ import { unread, opened } from './notices.js';
 import { I } from './updates/icons.js';
 import { DATA_URL } from '../data/pages.js';
 import { PRESS } from '../data/league.js';
+import { remindNow } from './td-status.js';
 import rpsArt from '../components/icons/rps-hand.svg?raw';
 
 const box = document.getElementById('wn');
@@ -24,8 +25,8 @@ const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" o
 let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null, CONF = null, UN = null;
 // Opened from the bell, the menu or here = off the bar (owner, Dec 2026). UN = my unread notices (null = logged out or couldn't ask: show it).
 const fresh = (test) => !UN || UN.some(test);
-// Touchdown Syndicate reminder: shows from when the week's board is up until the
-// Sunday noon lock, only for members who haven't picked yet. x hides it for that week.
+// Touchdown Syndicate reminder: shows from Thursday morning, once the week's odds are in
+// (owner, Dec 2026: it came before there were any odds to see), until the Sunday noon lock, only for members who haven't picked yet. x hides it for that week.
 const TD_URL = `${BASE}/td-syndicate/`;
 const TD_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 19.8c-1.6-4.4.2-10.3 4-13.3 3.4-2.7 8-3 11.6-2.3.7 3.6.4 8.2-2.3 11.6-3 3.8-8.9 5.6-13.3 4z"/><path d="M9 15l6-6M10.5 10.5l1.4 1.4M12.1 8.9l1.4 1.4M8.9 12.1l1.4 1.4"/></svg>';
 async function loadTD() {
@@ -34,7 +35,7 @@ async function loadTD() {
     const r = await fetch(`${DATA_URL}td/current.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
     if (!r.ok) return null;
     const c = await r.json();
-    if (!c.lock || Date.now() >= Date.parse(c.lock)) return null;
+    if (!remindNow(c)) return null;
     const { data, error } = await sb.from('td_picks').select('player_id').eq('season', c.season).eq('week', c.week).eq('member_key', ME.key).maybeSingle();
     if (error || data) return null;
     return { id: `${c.season}-${c.week}`, week: c.week, lock: c.lock };

@@ -154,6 +154,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   week stays up until the Tuesday flip (TICKER.to), then until the new week's first pick. Status rule shared with the Syndicate page: `src/lib/td-status.js`. Which games are on / over comes from 440-data (pull_td.py works it out from Yahoo's player stats, no ESPN; owner); a file without it goes by the kickoff time (`clockGames`). Both pages re-read the data every 5 minutes, like the rest of the site (owner).
   Foot = the parlay payout (owner, Dec 2026): the real FanDuel slip per week from `TD.bets` in league.js (he sends the screenshot: bet + pays), else "about" from the odds;
   busted = struck through, won = mint pill; `parlayOf` in td-status.js, the Syndicate page uses it too. Position pills = the letters as SVG shapes (`LETTERS`), never text: Safari sat them off center.
+  The "Make your TD pick" reminder in What's new (whats-new.js) waits for Thursday's 9 AM odds pull (owner, Dec 2026: it came Monday, before any odds;
+  `remindNow` in td-status.js, `TD.remindH`). FanDuel: about half to all the games by Wednesday 9 AM, all of them by Thursday 9 AM (weeks 14-16). No odds = no reminder.
   On / off: `TD.home` in league.js. Test: `/?td=pre` / `live` / `final` (made-up picks, no log in; add `&po=off` for the in-season spot).
 - `src/components/WhatsNew.astro` + `src/lib/whats-new.js` — home "What's new"
   strip (latest weekly update + newest live poll, votable on the home page). It is
