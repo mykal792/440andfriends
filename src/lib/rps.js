@@ -8,6 +8,7 @@
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
 import { patchHtml } from './patch.js';
+import { opened } from './notices.js';
 import rockSvg from '../components/rps/rock.svg?raw';
 import paperSvg from '../components/rps/paper.svg?raw';
 import scissorsSvg from '../components/rps/scissors.svg?raw';
@@ -197,7 +198,7 @@ function picker(label, note, chat = '') {
     ${chat ? `<div style="margin-top:28px">${chat}</div>` : ''}`;
 }
 function matchSheet(m) {
-  CUR = m; PICK = null;
+  CUR = m; PICK = null; opened({ rps: m.id });
   const s = stateOf(m), n = roundNo(m), last = m.rounds[m.rounds.length - 1], o = esc(nm(m.opp));
   let body = '';
   const chat = chatBlock(m.id, m.opp, s === 'answer' || s === 'lead'), end = `<div style="margin-top:24px">${chat}</div>`;
@@ -214,6 +215,7 @@ function matchSheet(m) {
 const nudgeRow = (m) => `<div class="go-row" style="margin-top:18px"><button class="btn d ghost" data-nudge="${m.id}" ${canNudge(m) ? '' : 'disabled'}>${canNudge(m) ? 'Nudge ' + esc(nm(m.opp)) : 'Nudged today'}</button></div>`;
 
 function watchSheet(p) {
+  opened({ rps: p.id });
   const done = p.status !== 'live';
   const rows = p.rounds.filter((r) => T[r.ta] && T[r.tb]).map((r) => { const k = win(r.ta, r.tb) ? 'a' : win(r.tb, r.ta) ? 'b' : 't';
     return `<div class="rd"><span class="r d"><span class="rw">Rd </span>${r.n}</span><span class="me">${ic(r.ta, k === 'a')}</span>

@@ -4,6 +4,7 @@
 // Before 076 has run (or with no night set) data() is null and the pages leave RSVPs out.
 import '../styles/poker-rsvp.css';
 import { pokerIcs, pokerGoogle } from './poker-ics.js';
+import { opened } from './notices.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
@@ -35,7 +36,7 @@ export function pokerRsvp({ sb, tid, me, base, night, onChange, reload, invite, 
       let e = null;
       try { ({ error: e } = await sb.rpc('poker_rsvp', { tid, p_at: d.at, p_answer: a })); } catch (x) { e = x; }
       if (e) { row.answer = was; err = (e.message || 'That didn\'t save. Try again.').replace(/^.*?ERROR:\s*/, ''); await reload(); }
-      else await load();
+      else { opened({ poker: true }); await load(); }
     }
     busy = false; paint(); onChange();
   }

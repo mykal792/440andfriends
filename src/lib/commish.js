@@ -17,6 +17,7 @@
 //               migration 066); first tile, #inbox opens it.
 //   Party Song  the Champions page's "Let's party" song (src/lib/party-song.js, league_settings 'party-song').
 //   Dues        a calculator (src/lib/dues-calc.js): prizes in, dues per team out; sliders split the playoff pool.
+import { opened } from './notices.js';
 import { sb, currentMember } from './supabase.js';
 import { loadSquid } from './squid.js';
 import { DATA_URL } from '../data/pages.js';
@@ -72,6 +73,7 @@ function pick(k, scroll) {
     const b = document.getElementById(`cmb-${key}`); if (b) b.hidden = !on;
     card.querySelector('.cm-fold')?.setAttribute('aria-expanded', on);
   }
+  if (CUR === 'inbox') opened({ inbox: true });
   if (CUR === 'an') startAnalytics(document.getElementById('an'));
   const card = CUR && document.getElementById(TILES.find((t) => t[0] === CUR)[1]);
   if (card && scroll) {

@@ -647,6 +647,7 @@ html.s4-mdk .s4-hchip i::before,html.s4-mdk .s4-hchip i::after{background:var(--
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
 import { PODCAST, PRESS } from '../data/league.js';
+import { unread, tell } from '../lib/notices.js';
 import '../lib/menu-edit.js';
 const hdr = document.getElementById('s4-hdr');
 const box = document.getElementById('s4Me');
@@ -766,12 +767,15 @@ function drawNotes() {
 }
 const setNotes = (open) => { notes.hidden = !open; bell.setAttribute('aria-expanded', open); if (open) { menu.hidden = true; btn.setAttribute('aria-expanded', false); drawNotes(); } };
 bell.addEventListener('click', (e) => { e.stopPropagation(); setNotes(notes.hidden); });
-async function markRead(filter) {
-  const now = new Date().toISOString(); let changed = false;
-  NOTES.forEach((n) => { if (!n.read_at && filter(n)) { n.read_at = now; changed = true; } });
-  if (!changed) return; drawNotes();
-  const ids = NOTES.filter((n) => n.read_at === now).map((n) => n.id);
-  await sb.from('notifications').update({ read_at: now }).in('id', ids);
+// deep = look past the 30 in the list too, and at kinds switched off for the bell (the menu tiles and the home bar go by all of them)
+async function markRead(filter, deep = false) {
+  const now = new Date().toISOString(), ids = new Set();
+  NOTES.forEach((n) => { if (!n.read_at && filter(n)) { n.read_at = now; ids.add(n.id); } });
+  if (ids.size) drawNotes();
+  if (deep) ((await unread(myKey)) || []).forEach((n) => { if (filter(n)) ids.add(n.id); });
+  if (!ids.size) return;
+  await sb.from('notifications').update({ read_at: now }).in('id', [...ids]);
+  tell();
 }
 // A tap marks the notice read BEFORE the page changes (leaving at once cut the save off,
 // so it came back unread). An RPS notice opens its match in a pop-up right here instead.
@@ -788,7 +792,7 @@ nlist.addEventListener('click', async (e) => {
   (window.S4Go || ((u) => { location.href = u; }))(a.href);   // a song playing keeps going (song-player.js)
 });
 addEventListener('s4-rps-closed', () => { loadRpsLive().catch(() => {}); refreshBadges(); });
-readAll.addEventListener('click', (e) => { e.stopPropagation(); markRead(() => true); });
+readAll.addEventListener('click', (e) => { e.stopPropagation(); markRead(() => true, true).catch(() => {}); });
 // Clear all: the rows slide away and they're deleted (your own only). If the
 // database says no, they come back.
 clearAll.addEventListener('click', async (e) => {
@@ -804,14 +808,33 @@ clearAll.addEventListener('click', async (e) => {
   // reappearing on the next page
   const left = error ? null : (await sb.from('notifications').select('id').eq('member_key', myKey).lte('created_at', upTo).limit(1)).data;
   if (error || !left || left.length) { console.warn('clear', error?.message || 'nothing deleted (run migration 019)'); NOTES = gone; drawNotes(); }
+  tell();
 });
-// opening a post or poll on the Updates page counts as reading its notifications
-function readFromHash() {
-  if (!myKey || !location.pathname.endsWith('/updates/')) return;
-  const m = location.hash.match(/^#(post|poll)-([\w-]+)$/); if (!m) return;
-  markRead((n) => (m[1] === 'post' ? n.post_id : n.poll_id) === m[2]);
+// Opened in one place = cleared in all of them (owner, Dec 2026): the bell, the bar on the home page and the count on the menu tile all go by
+// the notice, so whatever you open, from wherever, only has to mark its notice read.
+//   openedAt: the address points at that very thing (#post-.., #poll-.., #p-.., /settings/#inbox)
+//   openedBy: a page's own address clears what its menu tile counts (the RPS page = every RPS notice). Only what was already there when the page
+//             loaded: something that comes in later still rings.
+//   's4-opened' (notices.js opened()): opened with no address of its own: an RPS match, the poll on the home page, the poker RSVP
+const here = () => location.pathname.slice(base.length);
+const at = (n) => new URL(link(n), location.origin);
+const openedAt = (n) => location.hash.length > 1 && !chatAt(n) && at(n).pathname === location.pathname && at(n).hash === location.hash;
+function openedBy(n) {
+  if (openedAt(n)) return true;
+  if (chatAt(n) || at(n).pathname !== location.pathname) return n.kind === 'press-up' && here() === '/press-room/';   // "You're up" shows there too
+  if (n.kind === 'rps' || n.kind === 'podcast') return true;
+  if (here() === '/updates/') return ['post', 'poll'].includes(n.kind) && !/^#(post|poll)-/.test(location.hash);     // comments and replies wait for their own post
+  if (n.kind === 'press') return !location.hash.startsWith('#p-');
+  if (here() === '/podium/') return at(n).search === location.search;
+  return !at(n).hash;
 }
+const readFromHash = () => { if (myKey) markRead(openedAt, true).catch(() => {}); };
 addEventListener('hashchange', readFromHash);
+addEventListener('s4-opened', async ({ detail: d }) => {
+  myKey ||= (await currentMember())?.key || null; if (!myKey) return;
+  markRead((n) => (d.rps ? n.kind === 'rps' && n.rps_match === d.rps : d.poll ? n.poll_id === d.poll && n.kind === 'poll' : d.press ? String(n.link || '').endsWith('#p-' + d.press)
+    : d.poker ? n.kind === 'poker' && /rsvp/.test(n.link || '') : d.inbox ? n.kind === 'inbox' && at(n).hash === '#inbox' : false), true).catch(() => {});
+});
 const NCOLS = 'id, kind, actor, post_id, poll_id, body, created_at, read_at';
 async function notesQuery() {
   const q = (cols) => sb.from('notifications').select(cols).order('created_at', { ascending: false }).limit(30);
@@ -830,7 +853,7 @@ async function loadNotes(me) {
     sb.from('member_settings').select('notify').eq('member_key', me.key).maybeSingle(),
   ]).then(([a, b, c]) => { PREF = c.data?.notify || {}; return [a, b]; });
   NOTES = (nt.data || []).filter(wanted); NAMES = Object.fromEntries((mem.data || []).map((m) => [m.key, m.display_name]));
-  drawNotes(); readFromHash(); readFromChat(); loadRpsLive();
+  drawNotes(); markRead(openedBy, true).catch(() => {}); readFromChat(); loadRpsLive();
   chan = sb.channel('s4-bell-' + me.key).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
     if (NOTES.some((x) => x.id === n.id) || !wanted(n)) return;
     NOTES.unshift(n); NOTES = NOTES.slice(0, 30); drawNotes(); readFromHash(); readFromChat(); if (n.kind === 'rps') loadRpsLive();
@@ -840,9 +863,10 @@ async function loadNotes(me) {
   // read or cleared on another device: follow along here
   .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `member_key=eq.${me.key}` }, ({ new: n }) => {
     const x = NOTES.find((y) => y.id === n.id); if (x && (x.read_at !== n.read_at || x.body !== n.body)) { x.read_at = n.read_at; x.body = n.body; drawNotes(); }
+    tell();
   })
   .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'notifications' }, ({ old: o }) => {
-    if (o?.id != null && NOTES.some((y) => y.id === o.id)) { NOTES = NOTES.filter((y) => y.id !== o.id); drawNotes(); }
+    if (o?.id != null && NOTES.some((y) => y.id === o.id)) { NOTES = NOTES.filter((y) => y.id !== o.id); drawNotes(); tell(); }
   }).subscribe();
 }
 // coming back to this tab: pick up anything read or cleared elsewhere while it was away
@@ -856,11 +880,9 @@ async function refreshNotes() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNotes().catch(() => {}); });
 addEventListener('focus', () => refreshNotes().catch(() => {}));
 // ---- counts on the menu tiles ----
-// Updates: posts from the last 30 days you haven't opened + live polls you haven't
-// voted in (the same "New" the Updates page shows). RPS: matches waiting on your
-// throw, new challenges included. Podcast: episodes from the last 30 days you haven't started
-// (the podcast page sets it too, with window.s4Badge). Everything is counted
-// from the database, so it matches on every device.
+// Updates: posts from the last 30 days + live polls you haven't voted in. RPS: matches waiting on your throw. Podcast: episodes from the last
+// 30 days you haven't started. Press Room: ones you haven't opened + your own questions. Each only while its notice is unread (notices.js), so
+// opening it from the bell or the home bar takes it off the tile too. From the database, so it matches on every device.
 const COUNTS = {};
 function paintBadge(slug, n) {
   const b = document.querySelector(`.s4-tile[data-slug="${slug}"] .s4-tn`); if (!b) return;
@@ -880,7 +902,9 @@ function sumBadges() {
 }
 window.s4Badge = setBadge;
 window.s4Badges = sumBadges;   // the tiles were moved around (menu-edit.js)
-async function countUpdates(me) {
+// un = my unread notices; null (couldn't ask) = count everything
+const waiting = (un, test) => !un || un.some(test);
+async function countUpdates(me, un) {
   const now = new Date().toISOString(), since = new Date(Date.now() - 30 * 864e5).toISOString();
   const polls = (inl) => { let q = sb.from('polls').select('id').eq('legacy', false).is('closed_at', null).or(`closes_at.is.null,closes_at.gt.${now}`); return inl ? q.eq('in_update', false) : q; };
   const [ps, pv, qv] = await Promise.all([
@@ -890,26 +914,26 @@ async function countUpdates(me) {
   ]);
   let pl = await polls(true); if (pl.error) pl = await polls(false);
   const seen = new Set((pv.data || []).map((x) => x.post_id)), voted = new Set((qv.data || []).map((x) => x.poll_id));
-  return (ps.data || []).filter((p) => p.author !== me.key && !seen.has(p.id)).length + (pl.data || []).filter((p) => !voted.has(p.id)).length;
+  return (ps.data || []).filter((p) => p.author !== me.key && !seen.has(p.id) && waiting(un, (n) => n.kind === 'post' && n.post_id === p.id)).length + (pl.data || []).filter((p) => !voted.has(p.id) && waiting(un, (n) => n.kind === 'poll' && n.poll_id === p.id)).length;
 }
-async function countPodcast(me) {
-  if (!PODCAST.on) return 0;
+async function countPodcast(me, un) {
+  if (!PODCAST.on || !waiting(un, (n) => n.kind === 'podcast')) return 0;
   const since = new Date(Date.now() - PODCAST.newDays * 864e5).toISOString();
   const [e, l] = await Promise.all([
-    sb.from('podcast_episodes').select('id, created_by').gte('published_at', since),
+    sb.from('podcast_episodes').select('id, title, created_by').gte('published_at', since),
     sb.from('podcast_listens').select('episode_id').eq('member_key', me.key),
   ]);
   if (e.error) return 0;
   const heard = new Set((l.data || []).map((x) => x.episode_id));
-  return (e.data || []).filter((x) => x.created_by !== me.key && !heard.has(x.id)).length;
+  return (e.data || []).filter((x) => x.created_by !== me.key && !heard.has(x.id) && waiting(un, (n) => n.kind === 'podcast' && n.body === x.title)).length;
 }
-async function countRPS(me) {
-  if (me.key === 'dean') return 0;
+async function countRPS(me, un) {
+  if (me.key === 'dean' || !waiting(un, (n) => n.kind === 'rps')) return 0;
   const { data, error } = await sb.rpc('rps_load');
-  return error || !data ? 0 : data.filter((m) => m.status === 'live' && m.due === me.key).length;
+  return error || !data ? 0 : data.filter((m) => m.status === 'live' && m.due === me.key && waiting(un, (n) => n.kind === 'rps' && n.rps_match === m.id)).length;
 }
 // Press Room: his own questions waiting + press conferences from the last PRESS.newDays days he hasn't opened (press_seen, migration 083)
-async function countPress(me) {
+async function countPress(me, un) {
   const since = new Date(Date.now() - PRESS.newDays * 864e5).toISOString();
   const [c, v, up] = await Promise.all([
     sb.from('press_conferences').select('id, member_key').eq('down', false).gte('posted_at', since),
@@ -918,14 +942,16 @@ async function countPress(me) {
   ]);
   if (c.error || v.error) return 0;
   const seen = new Set(v.data.map((x) => x.conference_id));
-  return c.data.filter((x) => x.member_key !== me.key && !seen.has(x.id)).length + (up.data?.length || 0);
+  return c.data.filter((x) => x.member_key !== me.key && !seen.has(x.id) && waiting(un, (n) => n.kind === 'press' && String(n.link).endsWith('#p-' + x.id))).length
+    + (waiting(un, (n) => n.kind === 'press-up') ? up.data?.length || 0 : 0);
 }
 let badgeBusy = null;
 async function loadBadges() {
   const { data } = await sb.auth.getSession();
   const me = data.session ? await currentMember() : null;
   if (!me) { setBadge('updates', 0); setBadge('rps', 0); setBadge('podcast', 0); setBadge('press-room', 0); return; }
-  const [u, r, p, c] = await Promise.all([countUpdates(me).catch(() => 0), countRPS(me).catch(() => 0), countPodcast(me).catch(() => 0), countPress(me).catch(() => 0)]);
+  const un = await unread(me.key);
+  const [u, r, p, c] = await Promise.all([countUpdates, countRPS, countPodcast, countPress].map((f) => f(me, un).catch(() => 0)));
   setBadge('updates', u); setBadge('rps', r); setBadge('podcast', p); setBadge('press-room', c);
 }
 const refreshBadges = () => { if (window.__S4_FAKE_BADGES) return; if (!badgeBusy) badgeBusy = loadBadges().catch(() => {}).finally(() => { badgeBusy = null; }); };
@@ -956,7 +982,11 @@ document.getElementById('s4Out').addEventListener('click', async () => {
   await signOut(); setMenu(false); paint();
   window.dispatchEvent(new CustomEvent('s4-auth'));
 });
-addEventListener('s4-press-seen', () => Promise.resolve(badgeBusy).then(refreshBadges));   // after a count already under way
+const recount = () => Promise.resolve(badgeBusy).then(refreshBadges);   // after a count already under way
+addEventListener('s4-press-seen', recount);
+addEventListener('s4-notices', recount);
+// Back to a page the browser kept: what you opened since then is cleared here too
+addEventListener('pageshow', (e) => { if (e.persisted) { notesAt = 0; refreshNotes().catch(() => {}); tell(); } });
 addEventListener('s4-auth', () => { paintAll().catch(() => {}); refreshBadges(); });
 paintAll().catch(() => {});
 if (!window.__S4_FAKE_BADGES) refreshBadges();

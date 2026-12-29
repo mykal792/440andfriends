@@ -2,6 +2,7 @@
 import { sb, currentMember } from './supabase.js';
 import { pokerIcs } from './poker-ics.js';
 import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
+import { unread, opened } from './notices.js';
 
 const el = document.getElementById('pkbn');
 
@@ -41,7 +42,10 @@ async function start() {
   const games = Object.fromEntries(JSON.parse(el.dataset.games || '[]'));
   const link = `${base}/poker/?live`;
   const bjLink = el.dataset.bj || '';
-  let S = null, B = null, me = null, RV = null;
+  let S = null, B = null, me = null, RV = null, UN = null;
+  // the poker night was opened already (its bell notice, this banner, the poker page): gone until the day-before reminder (owner, Dec 2026).
+  // Whoever set the night has no notice, so his stays until the x.
+  const seenIt = () => { const d = RV?.data(); return !!(UN && d?.by && d.by !== me && !soon(S.table.next_at) && !UN.some((n) => n.kind === 'poker' && /rsvp/.test(n.link || ''))); };
   const sched = () => { const t = S?.table; return t?.next_at && Date.parse(t.next_at) > Date.now() - 3 * 36e5 ? { at: t.next_at, game: games[t.game] || "Hold'em", buyIn: usd(t.buy_in), place: t.name, link: location.origin + link } : null; };
   const draw = () => {
     if (!S && !B) { el.innerHTML = ''; return; }
@@ -64,7 +68,7 @@ async function start() {
         <a class="pkbn-t" href="${link}"><b>Poker's on</b><small>${mine ? "You're at the table" : `${n} at the table`} · ${esc(game)} · ${usd(t.buy_in)} buy-in</small></a>
         <div class="pkbn-acts"><a class="pkbn-b mint" href="${link}">${chair(mine)}</a></div>
         <button class="pkbn-x" data-x="live" aria-label="Close">${X}</button></div>`;
-    } else if (nxOk && !n && x.sched !== schedKey(t.next_at)) {
+    } else if (nxOk && !n && x.sched !== schedKey(t.next_at) && !seenIt()) {
       const rv = RV?.data(), n2 = rv ? RV.list('in').length : 0;      // RSVPs (migration 076); without them, just the calendar button
       el.innerHTML = `<div class="pkbn-in" data-k="sched"><span class="pkbn-ic">${CHIP}</span>
         <a class="pkbn-t" href="${link}"><b><span class="pkbn-l">${esc(schedTitle(nx))}</span><span class="pkbn-s">${esc(soon(nx) ? schedTitle(nx).replace(' night is ', ' ') : 'Poker night')}</span></b><small>${esc(dayTime(nx))}${n2 ? ` · ${n2}\u00a0in` : ''}<span class="pkbn-l"> · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</span></small></a>
@@ -76,7 +80,7 @@ async function start() {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || (!S && !B)) return;
     if (b.dataset.cal != null) { const n = sched(); if (n) pokerIcs(n); return; }
-    if (b.dataset.rsvp != null) { RV.open(); return; }
+    if (b.dataset.rsvp != null) { RV.open(); opened({ poker: true }); return; }
     if (b.dataset.x) {
       shutSet(b.dataset.x, b.dataset.x === 'sched' ? schedKey(S.table.next_at) : night());
       const box = el.firstElementChild; box?.classList.add('bye'); setTimeout(draw, 200);
@@ -86,6 +90,7 @@ async function start() {
     try { const { data, error } = await sb.rpc('poker_load', { tid }); if (error) throw error; S = data; } catch (e) { S = null; }
     if (bjLink) { try { const { data, error } = await sb.rpc('bj_load', { tid: +el.dataset.bjTable || 1 }); if (error) throw error; B = data; } catch (e) { B = null; } }
     await RV?.load();
+    if (me) UN = await unread(me);
     draw();
   };
   if (new URLSearchParams(location.search).has('pkbn')) {        // test: ?pkbn=live | ?pkbn=sched | ?pkbn=soon (day-before reminder) (made-up table, no log in)
@@ -102,6 +107,7 @@ async function start() {
   // ask by itself, once per night: not over a game going on, and not over a first visit's welcome card (tour.js)
   let toured = false; try { toured = localStorage.getItem('s4-tour') === 'done'; } catch (e) {}
   if (toured && !S?.seats?.length) setTimeout(() => RV.pop(), 900);
+  addEventListener('s4-notices', async () => { UN = await unread(me); draw(); });
   setInterval(() => { if (!document.hidden) load(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 }
