@@ -62,7 +62,7 @@ async function loadRPS() {
 }
 
 // The latest press conference he hasn't opened, for its first PRESS.newDays days (press_seen, migration 083; logged out: NEW until this device has
-// opened it). His own stays up until the x, on phones too (wn-keep).
+// opened it). His own stays up until the x or the next one, on phones too (wn-keep).
 const CONF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="11.5" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8 21.5h8"/></svg>';
 async function loadConf() {
   const { data } = await sb.from('press_conferences').select('id, member_key, topic').eq('down', false).gte('posted_at', new Date(Date.now() - PRESS.newDays * 864e5).toISOString()).order('posted_at', { ascending: false }).limit(ME ? 4 : 1);
@@ -70,7 +70,7 @@ async function loadConf() {
   if (!ME) { let seen = false; try { seen = localStorage.getItem('press-seen') === data[0].id; } catch {} return { ...data[0], seen }; }
   const v = await sb.from('press_seen').select('conference_id').in('conference_id', data.map((c) => c.id)).eq('member_key', ME.key);
   const unopened = data.find((c) => c.member_key !== ME.key && !v.data?.some((o) => o.conference_id === c.id) && fresh((n) => n.kind === 'press' && String(n.link).endsWith('#p-' + c.id))); // some weeks have two
-  const own = data.find((c) => c.member_key === ME.key);
+  const own = data[0].member_key === ME.key && data[0]; // only while it's the newest: an old one of his must not stand in for one he just opened
   return unopened || own ? { ...(unopened || own), seen: !unopened } : null;
 }
 

@@ -824,7 +824,7 @@ function openedBy(n) {
   if (chatAt(n) || at(n).pathname !== location.pathname) return n.kind === 'press-up' && here() === '/press-room/';   // "You're up" shows there too
   if (n.kind === 'rps' || n.kind === 'podcast') return true;
   if (here() === '/updates/') return ['post', 'poll'].includes(n.kind) && !/^#(post|poll)-/.test(location.hash);     // comments and replies wait for their own post
-  if (n.kind === 'press') return !location.hash.startsWith('#p-');
+  if (n.kind === 'press') return false;   // only the one that's really opened (press-room.js opened()), not all of them
   if (here() === '/podium/') return at(n).search === location.search;
   return !at(n).hash;
 }
