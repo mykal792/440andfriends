@@ -1275,9 +1275,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   top right corner, name; under it one row (`.pyo-bsr`): score | match-up button | score, "N to play" below. No box round it, scores SMALLER than the names, a roomy mint tint on the leader (owner). Phones: the
   button reads "Match-up" (Full match-up touched the scores). No team names, no VS. Faces = `/faces/<motion|won|lost>/<key>.svg` (`src/pages/faces/`: the moving avatars on his plain #e4e4e4 box, no
   black edge; avatars-won + avatars-lost are synced for it). The Week 17 update carries the same graphic: change both.
-  Once the title game is final (owner, Dec 2026) the champion takes that whole spot: the Champions page's hero (ONE component for both pages: `src/lib/champ-hero.js` markup, `champ-party.js` cannons / confetti /
-  song, `src/styles/champ-hero.css`) + the final score ("125.48 beat GARRETT 101.96") and Full match-up. No "Champion" tag. No banner for the year yet = trophy + champion as a centered pair with his team name;
-  440-data `champions/banners/<year>.svg` shows up on its own. The minute's redraw keeps the same hero (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
+  Once the title game is final (owner, Dec 2026) the champion takes that whole spot (`champHome` in `src/lib/champ-hero.js`, look `src/styles/champ-card.css`): year, CHAMPION ribbon, his avatar dead center
+  under it (owner: no trophy, no banner, no gray panel; the trophy lives on the Champions page), record + avg points in thin boxes either side (phones: under his name), the final score
+  ("125.48 beat GARRETT 101.96"), one button, then cannon | Confetti drop | cannon. The button = "See the championship" (Champions page) once that page has the year (seasons.json `finished`), "Full match-up" until then.
+  The Champions page keeps its own hero (`champHero`, `src/styles/champ-hero.css`); cannons / confetti / song = `src/lib/champ-party.js` for both. The minute's redraw keeps the same hero
+  (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
   Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) swaps the bracket for the scoreboard widget one week back
   (stack `data-past`; its own week archive = match-ups, bonus board, high score; place() puts the notices back under its title); the widget's ▶
   from the week before the playoff week brings the bracket back (playoffs.js).

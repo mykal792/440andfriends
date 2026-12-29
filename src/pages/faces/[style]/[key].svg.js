@@ -1,7 +1,7 @@
-// /faces/<style>/<key>.svg: the moving avatars (motion, won, lost) on the plain light gray box of the owner's championship layout
+// /faces/<style>/<key>.svg: the moving avatars (motion, won, lost, dance = sunglasses) on the plain light gray box of the owner's championship layout
 // (Dec 2026) instead of the library's darker box with a thick black edge. Made at build from the synced avatar library.
 // Used by the title game on the home page (src/lib/playoffs-view.js). A drawing built another way comes out unchanged.
-const files = import.meta.glob('../../../data/live/avatars-{motion,won,lost}/*.svg', { query: '?raw', import: 'default', eager: true });
+const files = import.meta.glob('../../../data/live/avatars-{motion,won,lost,dance}/*.svg', { query: '?raw', import: 'default', eager: true });
 
 export const getStaticPaths = () => Object.entries(files).map(([f, svg]) => {
   const [, style, key] = f.match(/avatars-(\w+)\/([^/]+)\.svg$/);

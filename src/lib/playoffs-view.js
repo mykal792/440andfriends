@@ -6,7 +6,7 @@
 // season.json): 1 v 4 on the left, 2 v 3 on the right, the trophy in the middle. In the last playoff week the
 // title game is the one between last week's winners (440-data weeks/w<N>.json).
 import { pFace, pName } from './profile-link.js';
-import { champHero } from './champ-hero.js';
+import { champHome } from './champ-hero.js';
 import { fullName } from '../data/members.js';
 import RIBBON from '../components/playoffs-art/championship.svg?raw';
 import { PLAYOFFS } from '../data/league.js';
@@ -17,14 +17,14 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const f2 = (v) => num(v).toFixed(2);
 const N = PLAYOFFS.names;
 
-// data: { year, week, status, updated, matchups (scoreboard.json), seeds {key: seed}, teamNames {key: name},
+// data: { year, week, status, updated, matchups (scoreboard.json), seeds {key: seed}, teamNames {key: name}, records {key: {wl, avg}},
 //         regularWeeks, endWeek, teams (playoff teams), prev {key: 'W'|'L'} (last playoff week's results) }
 export function playoffModel(d) {
   const teams = d.teams || 4, cons = PLAYOFFS.consolation ?? 4;
   const phase = homePhase({ week: d.week, regularWeeks: d.regularWeeks, endWeek: d.endWeek, teams, on: PLAYOFFS.on });
   const seed = (k) => d.seeds?.[k] ?? 99;
   const prev = d.prev || {};
-  const side = (s) => ({ k: s.face, name: s.name || String(s.face || '').toUpperCase(), seed: seed(s.face), team: d.teamNames?.[s.face] || '',
+  const side = (s) => ({ k: s.face, name: s.name || String(s.face || '').toUpperCase(), seed: seed(s.face), team: d.teamNames?.[s.face] || '', rec: d.records?.[s.face],
     score: num(s.score), left: s.left ?? null });
   const games = (d.matchups || []).map((m) => {
     let a = side(m.home), b = side(m.away);
@@ -79,7 +79,7 @@ function champArt(year, site) {
   </svg>`;
 }
 
-// opts: { site: this site's base path, data: 440-data base url, banner (that year's banner svg markup), trophy (3rd place cup svg markup) }
+// opts: { site: this site's base path, crowned: the Champions page already has this year, data: 440-data base url, banner (that year's banner svg markup), trophy (3rd place cup svg markup) }
 export function playoffHtml(m, opts = {}) {
   const D = opts.data || '', site = opts.site || '/';
   const stTag = { pre: 'Pregame', live: 'Live', final: 'Final' }[m.st];
@@ -117,7 +117,8 @@ export function playoffHtml(m, opts = {}) {
 
   // every game opens its breakdown (src/lib/matchup.js): a tap anywhere on it but a face or name, or this button
   const mu = (g) => `data-mu="${esc(g.a.k)},${esc(g.b.k)}"`;
-  const more = (g, word = 'Match-up') => `<button type="button" class="pyo-more" aria-label="${esc(g.a.name)} vs ${esc(g.b.name)}: open the match-up">${word}<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg></button>`;
+  const TRI = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M7.79 7.18 2.21 2.62Q1.2 1.8 1.2 3.1v9.8q0 1.3 1.01.48l5.58-4.56q1.01-.82 0-1.64Z" fill="currentColor"/></svg>';
+  const more = (g, word = 'Match-up') => `<button type="button" class="pyo-more" aria-label="${esc(g.a.name)} vs ${esc(g.b.name)}: open the match-up">${word}${TRI}</button>`;
 
   // a small two-row game card (consolation; 3rd place on phones)
   const face = (t) => pFace(t.k, `<img class="pyo-fc" src="${D}avatars/${esc(t.k)}.svg" alt="" loading="lazy">`);
@@ -139,12 +140,15 @@ export function playoffHtml(m, opts = {}) {
     const f = m.final;
     // under the names: the two scores with the match-up button between them (owner)
     const pts = (t, g) => `<span class="pyo-bs ${cls(t, g)}">${scoreHtml(t, g)}<small class="pyo-bnote">${note(t, g)}</small></span>`;
-    // the title game is over (owner, Dec 2026): the champion takes the whole spot, the Champions page's hero (champ-hero.js) with
+    // the title game is over (owner, Dec 2026): the champion takes the whole spot, under the CHAMPION ribbon (champ-hero.js champHome) with
     // the final score and who he beat. playoffs.js wires it (party) and keeps the same one through the minute's redraws.
     const won = f && f.st === 'final' && f.lead ? (f.lead === f.a.k ? f.a : f.b) : null, lost = won && (won === f.a ? f.b : f.a);
-    const beat = won && `<div class="pyo-beat" ${mu(f)}><p><b class="w">${f2(won.score)}</b><span>beat ${esc(lost.name)}</span><b>${f2(lost.score)}</b></p>${more(f, 'Full match-up')}</div>`;
+    const beat = won && `<div class="pyo-beat" ${mu(f)}><b class="w">${f2(won.score)}</b><span>beat ${esc(lost.name)}</span><b>${f2(lost.score)}</b></div>`;
+    // the button goes to the Champions page once that page has this year (opts.crowned, the history pull); until then it opens the match-up
+    const story = won && (opts.crowned ? `<a class="pyo-more" href="${site}champions/">See the championship${TRI}</a>` : `<span ${mu(f)}>${more(f, 'Full match-up')}</span>`);
     const finalBox = won
-      ? `<div class="pyo-crown"><div class="pyo-champ">${champHero({ year: m.year, key: won.k, ...fullName(won.k), team: won.team, art: D + 'champions/', face: (s, k) => `${D}${s}/${k}.svg`, href: `${site}profiles/${won.k}/`, extra: beat })}</div></div>`
+      ? `<div class="pyo-crown"><div class="pyo-champ">${champHome({ year: m.year, key: won.k, ...fullName(won.k), art: D + 'champions/', record: won.rec?.wl, avg: won.rec?.avg,
+        faces: ['dance', 'won', 'motion'].map((s) => `${site}faces/${s}/${won.k}.svg`), href: `${site}profiles/${won.k}/`, beat, more: `<div class="chm-more">${story}</div>` })}</div></div>`
       : f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}><div class="pyo-ch">${champArt(m.year, site)}${big(f.a, f, 'l')}${big(f.b, f, 'r')}</div><div class="pyo-bsr">${pts(f.a, f)}${more(f, '<span><i>Full </i>match-up</span>')}${pts(f.b, f)}</div></section>` : '';
     const t3 = m.third;
     const thirdBox = t3 ? `<section class="pyo-third" aria-label="${N.third}" ${mu(t3)}>

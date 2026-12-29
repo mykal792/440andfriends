@@ -114,17 +114,9 @@
 .pyo-bnote{margin-top:7px;font:400 13px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
 .pyo-bnote:empty{display:none}
 
-/* the title game is over: the Champions page's hero (champ-hero.css) in its place. It undoes the phone zoom (its sizes are cqw). */
+/* the title game is over: the champion card (champ-card.css) in its place. It undoes the phone zoom (its sizes are cqw). */
 .pyo-crown{padding:16px 0 12px}   /* the room goes here: no margin on the zoomed box */
 .pyo-champ{zoom:var(--mzi,1);overflow-x:clip}
-.pyo-champ .ch-hfirst{font-family:'Laro Soft Medium 440','Madefor 440',system-ui,sans-serif}
-.pyo-champ .ch-stage:has(.none){grid-template-columns:auto auto;justify-content:center}   /* no banner for the year yet: trophy + champion, centered as a pair */
-.pyo-champ .ch-side.none{display:none}
-.pyo-beat{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px}
-.pyo-beat p{display:flex;align-items:center;justify-content:center;gap:12px;margin:0;font:500 17px/1.2 'Madefor 440',system-ui,sans-serif;color:#333}
-.pyo-beat p b{padding:9px 16px 8px;border-radius:14px;font:400 24px/1 var(--display);font-variant-numeric:tabular-nums;color:#6f6f6c}
-.pyo-beat p b:last-child{background:#f6f6f6}
-.pyo-beat p b.w{background:#e9fbf3;color:#333}
 
 /* 3rd place: one game, the bracket cards side by side */
 .pyo-3h{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
@@ -221,8 +213,6 @@
   .pyo-bsr{margin-top:5px}
   .pyo-bs b{font-size:11.5px;padding:5px 8px 4.5px;border-radius:7px}
   .pyo-bnote{font-size:8.5px;margin-top:3px}
-  .pyo-beat p{gap:9px;font-size:15px}
-  .pyo-beat p b{font-size:19px;padding:8px 12px 7px;border-radius:12px}
   .pyo-3h{gap:6px;margin-bottom:10px}
   .pyo-3cup svg{height:20px}
   .pyo-3g{grid-template-columns:minmax(0,1fr);gap:16px;--sh:76px}

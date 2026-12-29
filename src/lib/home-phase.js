@@ -20,3 +20,6 @@ export function homePhase({ week, regularWeeks, endWeek, teams, on = true }) {
   const end = Number(endWeek) || reg + playoffRounds(teams);
   return Number(week) >= end ? 'final' : 'playoffs';
 }
+
+// a season.json week's regular-season records so far -> { key: { wl: '11-4', avg: '135.2' } } (the home page's champion card)
+export const weekRecords = (w) => Object.fromEntries((w?.teams || []).map((t) => [t.key, { wl: `${t.wins}-${t.losses}${t.ties ? '-' + t.ties : ''}`, avg: Number(t.avg_per_week).toFixed(1) }]));

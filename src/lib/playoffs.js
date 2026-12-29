@@ -7,6 +7,7 @@
 // Testing: ?po=16 (semifinals, live), ?po=16p (pregame), ?po=16f (final), ?po=17 (title week, live), ?po=17f, ?po=off.
 import { playoffModel, playoffHtml, agoText } from './playoffs-view.js';
 import { PLAYOFFS } from '../data/league.js';
+import { weekRecords } from './home-phase.js';
 import { party } from './champ-party.js';
 
 const po = document.getElementById("pyo");
@@ -64,12 +65,12 @@ if (po && stack) {
     if (seedsDone) return;
     const s = await getJson('season.json');
     const w = s?.weeks?.find((x) => x.week === cfg.regularWeeks);
-    if (w) { for (const t of w.teams || []) cfg.seeds[t.key] = t.rank; seedsDone = true; }
+    if (w) { for (const t of w.teams || []) cfg.seeds[t.key] = t.rank; cfg.records = weekRecords(w); seedsDone = true; }
   }
 
   function draw(sb, prev) {
     const m = playoffModel({ year: cfg.year, week: sb.week, status: sb.status, updated: sb.updated, matchups: sb.matchups,
-      seeds: cfg.seeds, teamNames: cfg.teamNames, regularWeeks: cfg.regularWeeks, endWeek: cfg.endWeek, teams: cfg.teams, prev });
+      seeds: cfg.seeds, teamNames: cfg.teamNames, records: cfg.records, regularWeeks: cfg.regularWeeks, endWeek: cfg.endWeek, teams: cfg.teams, prev });
     stack.dataset.phase = m.phase; po.dataset.phase = m.phase; curWeek = Number(m.week) || 0;
     if (m.phase === 'season') delete stack.dataset.past;
     po.hidden = m.phase === 'season';
@@ -77,7 +78,7 @@ if (po && stack) {
       const old = po.querySelector('.ch-hero');
       const keep = [document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
       keep.forEach((e) => e.remove());   // keep them out of the redraw (place() puts them back under the banner)
-      po.innerHTML = playoffHtml(m, { site: po.dataset.site, data: D, cup, banner });
+      po.innerHTML = playoffHtml(m, { site: po.dataset.site, crowned: cfg.crowned || !!force, data: D, cup, banner });
       po.querySelector('.pyo-hd')?.after(...keep);
       crown(old);
       ago();
