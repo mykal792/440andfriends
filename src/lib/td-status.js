@@ -25,3 +25,9 @@ export function parlayOf(season, week, odds) {
   const d = odds.reduce((x, o) => x * (o ? dec(o) : 1), 1);
   return { stake, d, pay: stake * d, real: false };
 }
+
+// Time for the home page's "Make your TD pick" reminder: odds have come in on Thursday or later (TD.remindH), and picks haven't locked.
+export const remindNow = (board, now = Date.now()) => {
+  const lock = Date.parse(board?.lock), odds = Date.parse(board?.odds_updated);
+  return now < lock && lock - odds <= TD.remindH * 36e5;
+};
