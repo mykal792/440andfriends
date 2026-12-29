@@ -1,5 +1,5 @@
 // The Press Room page (src/pages/press-room.astro): plays a posted press conference (press_conferences, migration 075)
-// through that member's avatar, with every other one listed under it. The commish can take one down, put it back or delete it.
+// through that member's avatar, with the ones that go with it as tiles over it and older groups under it. The commish can take one down, put it back or delete it.
 import { opened } from './notices.js';
 import { stage } from './press-stage.js';
 import { player } from './press-player.js';
@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy">`;
-let ALL = [], NAMES = {}, boss = false, ME = null, P = null, film = null, starts = [], turn = 0, toTalk = new URLSearchParams(location.search).has('talk');
+let ALL = [], NAMES = {}, SEEN = new Set(), boss = false, ME = null, P = null, film = null, starts = [], turn = 0, toTalk = new URLSearchParams(location.search).has('talk');
 const called = (p) => `${(NAMES[p.member_key] || p.member_key).toLowerCase().replace(/^./, (c) => c.toUpperCase())} on ${p.topic}`;
 
 const micFor = (id) => root.querySelectorAll('.pr-mk').forEach((g) => g.classList.toggle('on', g.dataset.mic === id));
@@ -28,7 +28,7 @@ function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = 
 
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true;
-  $('pmName').textContent = called(p); $('pmDate').textContent = `${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
+  $('pmName').textContent = called(p); $('pmDate').textContent = `${p.event && ALL.filter((o) => o.event === p.event).length < 2 ? `${p.event} · ` : ''}${day(p.posted_at)} · ${clock(p.dur)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; SEEN.add(p.id); tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
   opened({ press: p.id });
   // opened: it comes off the count on the menu tile, on all his devices
   if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
@@ -54,11 +54,22 @@ $('pmStage').onclick = $('pmPlay').onclick = () => (film?.paused ? play() : film
 $('pmPos').oninput = () => film?.seek($('pmPos').value / 1000);
 $('pmQs').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b || !film) return; film.seek(starts[b.dataset.n] / film.clip.dur); play(); };
 
+// tiles: the group being watched sits over the player (only when it has more than one), the older groups at the bottom
+const tile = (p) => `<li><button class="pm-t" data-id="${p.id}"${p.id === P?.id ? ' aria-current="true"' : ''}>${face(p.member_key)}<span><b class="pr-d">${esc(NAMES[p.member_key] || p.member_key)}</b><small>${esc(p.topic[0].toUpperCase() + p.topic.slice(1))}</small></span>${p.down ? '<i class="pr-d off">Taken down</i>' : isNew(p) ? '<i class="pr-d">New</i>' : ''}</button></li>`;
+const tiles = (g) => `<ul class="pm-tiles">${g.map(tile).join('')}</ul>`;
+const isNew = (p) => !!ME && ME.key !== p.member_key && p.id !== P?.id && !SEEN.has(p.id);
 function list() {
-  const rest = ALL.filter((p) => p.id !== P?.id); $('pmOld').hidden = !rest.length;
-  $('pmList').innerHTML = rest.map((p) => `<li><button class="pm-j" data-id="${p.id}">${face(p.member_key)}<span><b>${esc(called(p))}</b><small>${day(p.posted_at)} · ${clock(p.dur)}</small></span>${p.down ? '<span class="pm-down pr-d">Taken down</span>' : ''}</button></li>`).join('');
+  const groups = new Map(); ALL.forEach((p) => { const k = p.event || ''; groups.set(k, [...(groups.get(k) || []), p]); });
+  const mine = P?.event ? groups.get(P.event) : [P]; if (P?.event) groups.delete(P.event); else if (groups.has('')) groups.set('', groups.get('').filter((p) => p !== P && p.id !== P?.id));
+  $('pmSet').hidden = mine.length < 2; $('pmSet').innerHTML = mine.length < 2 ? '' : `<h2 class="pr-d">${esc(P.event)}</h2>${tiles(mine)}`;
+  const rest = [...groups].filter(([, g]) => g.length); $('pmOld').hidden = !rest.length;
+  $('pmList').innerHTML = rest.map(([k, g]) => `${k ? `<h3 class="pr-d">${esc(k)}</h3>` : ''}${tiles(g)}`).join('');
 }
-$('pmList').onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; history.replaceState(null, '', `#p-${b.dataset.id}`); fromHash(); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+$('pmSet').onclick = $('pmList').onclick = (e) => {
+  const b = e.target.closest('[data-id]'); if (!b || b.dataset.id === P?.id) return; const up = !!b.closest('#pmSet');
+  history.replaceState(null, '', `#p-${b.dataset.id}`); fromHash();
+  if (up) $('pmSet').querySelector('[aria-current]')?.focus({ preventScroll: true }); else scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
 const fromHash = () => { const p = ALL.find((o) => location.hash === `#p-${o.id}`) || ALL.find((o) => !o.down) || ALL[0]; if (p && p.id !== P?.id) show(p); };
 addEventListener('hashchange', fromHash);
 
@@ -89,13 +100,14 @@ function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.l
 (async () => {
   const [me, rows, mem] = await Promise.all([
     currentMember().catch(() => null),
-    sb.from('press_conferences').select('id, member_key, topic, dur, down, posted_at').order('posted_at', { ascending: false }).limit(200),
+    sb.from('press_conferences').select('id, member_key, topic, dur, down, posted_at, event').order('posted_at', { ascending: false }).limit(200),
     sb.from('members').select('key, display_name'),
   ]);
   ME = me; boss = !!me?.is_commish;
   // the way to the podium: his own questions waiting, else the commish's set-up
   const up = me && (await sb.from('press_invites').select('id').eq('member_key', me.key).eq('status', 'open').limit(1)).data?.length;
   $('pmUp').hidden = !up && !boss; $('pmUp').textContent = up ? 'You’re up' : 'Set one up'; $('pmUp').href = `${BASE}/podium/${up ? '?up' : ''}`;
+  if (me) SEEN = new Set(((await sb.from('press_seen').select('conference_id').eq('member_key', me.key)).data || []).map((o) => o.conference_id));
   ALL = rows.data || []; (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   const top = ALL.find((p) => !p.down);
   if (top) { document.title = 'Press Room | 440 & Friends'; try { localStorage.setItem('press-seen', top.id); } catch {} }

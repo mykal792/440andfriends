@@ -5,6 +5,7 @@
 // goes to the Press Room (press-room.astro). Script = src/lib/podium.js, scene = PressStage.astro through /press-stage/<key>/.
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
+import board from '../data/live/scoreboard.json';
 import { allMembers } from '../data/members.js';
 import { PRESS } from '../data/league.js';
 import '../styles/press.css';
@@ -14,7 +15,7 @@ const faces = Object.keys(import.meta.glob('../components/press-art/*.svg')).map
 const men = allMembers(season).map((m) => ({ key: m.key, name: m.name[0] + m.name.slice(1).toLowerCase(), face: faces.includes(m.key) })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="You’re up in the Press Room" noindex ticker={false}>
-  <div class="pr" id="pr" data-base={base} data-men={JSON.stringify(men)} data-step="intro">
+  <div class="pr" id="pr" data-base={base} data-men={JSON.stringify(men)} data-now={JSON.stringify([season.league.season, board.week - (board.status === 'pregame' ? 1 : 0), season.league.regular_weeks])} data-step="intro">
     <div class="pr-gate" id="prGate" hidden><p id="prGateT"></p><a class="pr-btn pr-d" id="prGateA"></a></div>
     <div id="prMain" hidden>
       <div class="pr-top"><h1 class="pr-d">Press conference</h1>
@@ -57,6 +58,7 @@ const men = allMembers(season).map((m) => ({ key: m.key, name: m.name[0] + m.nam
           <label><span>Who</span><span class="pr-pick"><select id="prHim"></select></span></label>
           <label><span>Due</span><input type="date" id="prDue" /></label>
           <label class="pr-wide"><span id="prTopicL"></span><input id="prTopic" maxlength="80" /></label>
+          <label class="pr-wide"><span>Group in the Press Room</span><input id="prEvent" maxlength="40" /></label>
           <div class="pr-wide pr-snd"><label><span id="prSoundL"></span><input id="prSound" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false" /></label><button class="pr-btn pr-d" id="prSoundGo" disabled>Hear</button></div></div>
           <p class="pr-note" id="prSNote" role="status" hidden></p>
           <p class="pr-note" id="prAlso" hidden></p></section>
