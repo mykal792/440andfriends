@@ -3,11 +3,11 @@
 //
 // icon  - file name in src/components/icons/
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
-// The footer lists every page here (after Home, MENU below), same names and order as the menu tiles.
+// The footer shows Home + the pill pages, and every other page here behind its More button (FOOT, FOOT_MORE below).
 // more  - on the menu's second page (phones swipe to it; iPad + computers show every tile at once). 16 on the first = 4 x 4.
 //         The first page is LOCKED (owner, Dec 2026: the menu should stay familiar): a new game goes in the Games folder, any other new page
 //         goes at the END with more: true
-// folder - sits inside that folder's tile in the menu (FOLDERS below) instead of having its own; the footer still lists it
+// folder - sits inside that folder's tile in the menu (FOLDERS below) instead of having its own; the footer still has it
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [
@@ -52,6 +52,14 @@ export const MENU_TILES = MENU.reduce((out, p) => {
 }, []);
 
 export const PILLS = PAGES.filter((p) => p.pill).sort((a, b) => a.pill - b.pill);
+
+// The footer (owner, Dec 2026: all of them at once was a scattered mess): Home + the first 7 pill pages up front, in the menu's order; the rest behind More.
+const front = new Set(PILLS.slice(0, 7));
+export const FOOT = MENU.filter((p) => !p.slug || front.has(p));
+// Behind More, in an order that keeps the rows about the same length (the short names sit between long ones). A page not listed goes last.
+const EVEN = ['td-syndicate', 'rps', 'poker', 'squid-game', 'rpo', 'trophy-room', 'dot-pot', 'alma-mater', 'ryder-cup', 'press-room', 'podcast', 'rivalry', 'constitution', 'illustrations'];
+const spot = (p) => (EVEN.indexOf(p.slug) + 1) || 99;
+export const FOOT_MORE = PAGES.filter((p) => !front.has(p)).sort((a, b) => spot(a) - spot(b));
 
 export const LINKS = {
   instagram: 'https://www.instagram.com/440andfriends',
