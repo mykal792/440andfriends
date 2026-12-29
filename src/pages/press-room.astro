@@ -1,6 +1,7 @@
 ---
 // The Press Room: posted press conferences, the newest first (anyone may watch, like the podcast). The ones that
-// belong together (same `event`: a week, or the whole playoffs) are small tiles over the player; older groups sit at the bottom. Until the first one is
+// belong together (same `event`: a week, or the whole playoffs) open as equal big tiles, none ahead of the others; a tap opens the player with
+// the rest as small tiles over it. Older groups sit at the bottom. Until the first one is
 // posted the menu tile is hidden and this page says so. Script = src/lib/press-room.js; recording one = podium.astro.
 import Base from '../layouts/Base.astro';
 import PageArt from '../components/PageArt.astro';
@@ -14,6 +15,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
     <div id="pmMain" hidden>
       <div class="pm-hero">
         <div class="pr-top"><h1 class="pr-d">Press room<PageArt icon="press-room" /></h1><a class="pr-btn mint pr-d" id="pmUp" hidden></a></div>
+        <section class="pm-all" id="pmAll" hidden></section>
         <section class="pm-set" id="pmSet" hidden></section>
         <div class="pm-main">
         <div class="pr-stage" id="pmStage">
@@ -32,8 +34,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
         <section class="pw" id="pmWho" aria-label="Roll call" hidden></section>
         <section class="pt" id="pmTalk" aria-label="Reactions and comments"></section>
         <div class="pm-tools" id="pmTools" hidden></div>
-        <section class="pm-old" id="pmOld" hidden><h2 class="pr-d">More press conferences</h2><div id="pmList"></div></section>
         </div>
+        <section class="pm-old" id="pmOld" hidden><h2 class="pr-d">More press conferences</h2><div id="pmList"></div></section>
       </div>
     </div>
   </div>

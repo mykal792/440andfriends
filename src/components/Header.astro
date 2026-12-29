@@ -129,6 +129,7 @@ const UI = {
         <div class="s4-ebtns"><button class="s4-ebtn s4-label" type="button" id="s4Edit">Edit</button><button class="s4-ebtn s4-label" type="button" id="s4EditReset" hidden>Reset</button></div>
         <div class="s4-dots" id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
         <div class="s4-mode"><span class="s4-label" id="s4DarkL">Dark mode</span><button class="s4-msw" type="button" role="switch" aria-checked="false" aria-labelledby="s4DarkL" id="s4Dark"><i></i></button></div>
+        <button class="s4-ebtn s4-clr s4-label" type="button" id="s4Clr" hidden></button>
         <button class="s4-ebtn s4-edone s4-label" type="button" id="s4EditDone" hidden>Done</button>
       </div>
       <button class="s4-handle" id="menuHandle" type="button" aria-label="Close menu"></button>
@@ -412,6 +413,9 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 }
 /* moving your own tiles around (menu-edit.js; owner, Dec 2026: "like you would on an iPhone screen"). Members only. */
 .s4-ebtns{grid-column:1;justify-self:start;display:flex}
+.s4-clr{white-space:nowrap;grid-column:2;grid-row:1;justify-self:center}.s4-edit .s4-clr{display:none}
+@media (max-width:700px){.s4-clr{grid-column:1/-1;grid-row:2;margin-top:14px}}
+@media (min-width:701px) and (max-aspect-ratio:9/10){.s4-mfoot:has(.s4-clr:not([hidden])){flex-wrap:wrap}.s4-clr{order:-1;margin-left:auto}}
 .s4-ebtn{display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:36px;padding:0 calc(18px - .04em) 0 18px;border:0;border-radius:18px;background:#fff;color:var(--ink);font-size:13px;letter-spacing:.04em;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
 .s4-ebtn[hidden],.s4-hdr:not(.s4-in) #s4Edit{display:none}
 .s4-ebtn:disabled{opacity:.45;cursor:default}
@@ -824,7 +828,7 @@ function openedBy(n) {
   if (chatAt(n) || at(n).pathname !== location.pathname) return n.kind === 'press-up' && here() === '/press-room/';   // "You're up" shows there too
   if (n.kind === 'rps' || n.kind === 'podcast') return true;
   if (here() === '/updates/') return ['post', 'poll'].includes(n.kind) && !/^#(post|poll)-/.test(location.hash);     // comments and replies wait for their own post
-  if (n.kind === 'press') return false;   // only the one that's really opened (press-room.js opened()), not all of them
+  if (n.kind === 'press') return !location.hash.startsWith('#p-');
   if (here() === '/podium/') return at(n).search === location.search;
   return !at(n).hash;
 }
@@ -892,7 +896,7 @@ function paintBadge(slug, n) {
 function setBadge(slug, n) {
   COUNTS[slug] = n || 0;
   paintBadge(slug, n);
-  sumBadges();
+  sumBadges(); clrBtn();
 }
 function sumBadges() {
   // a folder's tile adds up what's inside (whatever he has put in it)
@@ -900,6 +904,10 @@ function sumBadges() {
   // its page's dot lights up too, so a count on the second page isn't missed
   document.querySelectorAll('#s4Pages .s4-grid').forEach((g, i) => document.querySelectorAll('#s4Dots button')[i]?.classList.toggle('s4-new', !!g.querySelector('.s4-tile:not([hidden]) .s4-tn:not([hidden])')));
 }
+// one tap wipes every number: all the notices are read, so the bell and the home bar clear too (owner, Dec 2026: they stack up for whoever is away a while)
+const clr = document.getElementById('s4Clr');
+function clrBtn() { const n = Object.values(COUNTS).reduce((s, c) => s + c, 0); clr.hidden = !n; clr.textContent = `Clear ${n > 99 ? '99+' : n} new`; }
+clr.addEventListener('click', () => { Object.keys(COUNTS).forEach((k) => setBadge(k, 0)); document.getElementById('menuBtn').focus({ preventScroll: true }); markRead(() => true, true).catch(() => refreshBadges()); });
 window.s4Badge = setBadge;
 window.s4Badges = sumBadges;   // the tiles were moved around (menu-edit.js)
 // un = my unread notices; null (couldn't ask) = count everything
