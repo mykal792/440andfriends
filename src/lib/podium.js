@@ -42,8 +42,12 @@ const reporter = (id) => { if (id?.name) return id; const r = PRESS.reporters.fi
 // what the voice says: how this reporter opens, then the question (only the question is written on the screen)
 const lines = (q) => {
   const r = reporter(q.by), fill = { him: nameOf(S.him), me: r.name, first: r.name.split(' ')[0], from: r.aloud || r.from };
-  return `${(PRESS.intros[q.intro]?.say || '').replace(/\{(\w+)\}/g, (_, k) => fill[k])} ${q.text}`.trim();
+  return aloud(`${(PRESS.intros[q.intro]?.say || '').replace(/\{(\w+)\}/g, (_, k) => fill[k])} ${q.text}`.trim());
 };
+// names the voices get wrong are spelled the way they sound, for the voices only: PRESS.sounds, or what the commish typed in Setup
+// (S.who.sounds, kept on the site with the voices). A double letter typed once still counts (Scarpiti).
+const soundOf = (k) => S.who.sounds?.[k] || PRESS.sounds[k] || nameOf(k);
+const aloud = (t) => MEN.reduce((s, m) => (soundOf(m.key) === m.name ? s : s.replace(new RegExp(`\\b${m.name.replace(/([a-z])\1/gi, '$1$1?')}\\b`, 'gi'), () => soundOf(m.key))), t);
 const voiced = (n) => (INVITE ? fetched(S.qs[n].say) : speak(reporter(S.qs[n].by).voice, lines(S.qs[n])));
 const looks = (n) => ({ good: REST.smile, bad: REST.frown })[S.qs[n]?.mood] || REST.straight;
 
@@ -93,11 +97,12 @@ async function loadWho() {
   const { data, error } = await sb.from('league_settings').select('value').eq('key', 'press-voices').maybeSingle();
   SAVED = error ? null : data?.value || {}; if (SAVED) Object.assign(S.who, SAVED);
 }
-async function saveWho(ids) {
-  const now = Object.fromEntries(ids.map((id) => { const { voice, name } = reporter(id); return [id, { voice, name, label: list.find((v) => v.id === voice)?.name || '' }]; }));
+async function saveWho(ids, sounds) {
+  const now = sounds ? { sounds } : Object.fromEntries(ids.map((id) => { const { voice, name } = reporter(id); return [id, { voice, name, label: list.find((v) => v.id === voice)?.name || '' }]; }));
   const { data, error } = await sb.from('league_settings').select('value').eq('key', 'press-voices').maybeSingle(); // the newest, in case another device changed one
   const val = { ...data?.value, ...now }, bad = error || (await sb.rpc('set_league_setting', { k: 'press-voices', val })).error;
   if (!bad) { SAVED = val; Object.assign(S.who, now); keep(); }
+  if (sounds) return !bad;
   drawKept(bad ? 'That didn’t save. Try again.' : 'Saved. Every new press conference starts with these.');
 }
 function drawKept(words = '') {
@@ -270,6 +275,7 @@ function drawSetup() {
     <button class="pr-btn pr-d" data-hear${list.length ? '' : ' disabled'}>Hear</button></div>`; }).join('');
   $('prHim').innerHTML = MEN.map((m) => `<option value="${m.key}"${m.key === S.him ? ' selected' : ''}${m.face || pickOf(m.key) ? '' : ' disabled'}>${esc(m.name)}${m.face ? '' : ' (no face yet)'}</option>`).join('');
   $('prDue').value = S.due; $('prTopic').value = S.topic; $('prTopicL').textContent = `What it’s about (shows as “${nameOf(S.him)} on ${S.topic}”)`;
+  $('prSoundL').textContent = `How the voices say ${nameOf(S.him)}`; $('prSound').value = soundOf(S.him); $('prSoundGo').disabled = !list.length;
   const pick = (f, label, now, opts) => `<label><span>${label}</span><span class="pr-pick"><select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></label>`;
   $('prQs').innerHTML = S.qs.map((q, n) => `<div class="pr-qrow" data-n="${n}"><textarea class="pr-q" rows="2" maxlength="320" aria-label="Question ${n + 1}" placeholder="Write a question">${esc(q.text)}</textarea>
     ${pick('by', 'Who asks', q.by, PRESS.reporters.map((p) => [p.id, reporter(p.id).name]))}${pick('intro', 'How they open', q.intro, Object.entries(PRESS.intros).map(([k, v]) => [k, v.label]))}${pick('mood', 'His face', q.mood, Object.entries(PRESS.moods))}
@@ -296,10 +302,21 @@ $('prQs').onchange = (e) => { const q = S.qs[+e.target.closest('.pr-qrow').datas
 $('prQs').onclick = (e) => { const b = e.target.closest('[data-cut]'); if (!b) return; S.qs.splice(+b.dataset.cut, 1); keep(); asked = []; drawSetup(); };
 $('prAdd').onclick = () => { S.qs.push({ by: PRESS.reporters.find((r) => r.id !== S.qs.at(-1)?.by).id, intro: 'short', mood: 'flat', text: '' }); keep(); asked = []; drawSetup(); $('prQs').querySelector('.pr-qrow:last-child .pr-q').focus(); };
 $('prTopic').onchange = (e) => { S.topic = e.target.value.replace(/\s+/g, ' ').trim() || PRESS.topic; keep(); drawSetup(); };
+$('prSound').onchange = async (e) => {
+  const v = e.target.value.replace(/\s+/g, ' ').trim(), all = { ...S.who.sounds }; if (v) all[S.him] = v; else delete all[S.him]; // empty = the usual way
+  S.who.sounds = all; keep(); asked = []; drawSetup();
+  soundNote(await saveWho([], all) ? 'Saved.' : 'That didn’t save. Try again.');
+};
+const soundNote = (t) => { $('prSNote').textContent = t; $('prSNote').hidden = !t; };
+$('prSoundGo').onclick = async (e) => {
+  const b = e.currentTarget, r = reporter(S.qs[0].by); hush(); soundNote(''); film.wake(); b.disabled = true; b.textContent = '…';
+  try { film.show([{ kind: 'q', i: 0, x: await speak(r.voice, aloud(`${nameOf(S.him)}, ${r.name} here.`)) }]); await film.play(); } catch (x) { soundNote(x.message); }
+  b.disabled = false; b.textContent = 'Hear';
+};
 $('prDue').onchange = (e) => { S.due = e.target.value; keep(); drawSend(); };
 $('prHim').onchange = (e) => (pickOf(e.target.value) ? usePick(e.target.value) : pickHim(e.target.value));
 const faced = (k) => !!MEN.find((m) => m.key === k)?.face;
-async function pickHim(k) { S.him = k; keep(); asked = []; drawSetup(); drawPlan(); if (faced(k)) await seat(k).catch(() => {}); }
+async function pickHim(k) { S.him = k; keep(); soundNote(''); asked = []; drawSetup(); drawPlan(); if (faced(k)) await seat(k).catch(() => {}); }
 $('prReset').onclick = () => { S.qs = fresh(); S.pick = ''; keep(); asked = []; drawSetup(); drawPlan(); };
 
 // ---------- Claude's picks (press_plans) ----------

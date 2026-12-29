@@ -73,6 +73,7 @@
 .pr-up .pr-wide{grid-column:1/-1}.pr-up label,.pr-up input{min-width:0}.pr-up input[type=date]{-webkit-appearance:none;appearance:none}
 .pr-x{justify-self:start}.pr-x,#prAdd,#prSend .pr-lnk{padding-left:0}
 #prSend p{font-size:15px}#prSend .pr-q{margin-top:12px;min-height:112px}
+.pr-snd{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 .pr-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:14px 0 6px;max-width:520px}
 .pr-row .pr-btn{min-width:0;padding-left:8px;padding-right:calc(8px - .04em)}
 .pr-chg{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:14px 0 6px!important}

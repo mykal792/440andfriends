@@ -56,7 +56,9 @@ const men = allMembers(season).map((m) => ({ key: m.key, name: m.name[0] + m.nam
         <section class="pr-card"><h2 class="pr-d">Who’s up</h2><div class="pr-up">
           <label><span>Who</span><span class="pr-pick"><select id="prHim"></select></span></label>
           <label><span>Due</span><input type="date" id="prDue" /></label>
-          <label class="pr-wide"><span id="prTopicL"></span><input id="prTopic" maxlength="80" /></label></div>
+          <label class="pr-wide"><span id="prTopicL"></span><input id="prTopic" maxlength="80" /></label>
+          <div class="pr-wide pr-snd"><label><span id="prSoundL"></span><input id="prSound" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false" /></label><button class="pr-btn pr-d" id="prSoundGo" disabled>Hear</button></div></div>
+          <p class="pr-note" id="prSNote" role="status" hidden></p>
           <p class="pr-note" id="prAlso" hidden></p></section>
         <section class="pr-card"><h2 class="pr-d">The reporters</h2><div id="prReps"></div><p class="pr-note" id="prKept" hidden></p><p class="pr-note" id="prVNote" role="status" hidden></p></section>
         <section class="pr-card"><h2 class="pr-d">The questions</h2><div id="prQs"></div><button class="pr-lnk" id="prAdd">Add a question</button><button class="pr-lnk" id="prReset">Start from the usual five</button></section>

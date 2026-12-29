@@ -77,6 +77,9 @@ export const PRESS = {
     again: { label: 'Back again', say: '{him}, {first} again.' },
     none: { label: 'No intro', say: '' },
   },
+  // names the voices get wrong, spelled the way they sound (member key: what the voice reads; the screen keeps the real name).
+  // The commish can change or add one in Setup ("How the voices say X").
+  sounds: { scarpitti: 'Scar-pitty' },
   moods: { good: 'Smile', flat: 'Straight face', bad: 'Frown' },
   // the usual five Setup starts from. set = their name: a new one throws out what the Setup side kept of the last set.
   // topic = what it's about, as in "Greg on the season"
