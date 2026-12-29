@@ -1341,7 +1341,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (league_settings 'press-voices', `saveWho`; owner, Dec 2026), so every device and every new press conference starts from them. Bought voices and his
   answers are kept on the device (Cache Storage 'press-lab'), so a question is paid for once and a reload picks up where he left off. Submit posts it (see The Press Room).
   Names out loud (owner, Dec 2026: the voices said "Scarpeetie"; it's scar-PIT-ie): `PRESS.sounds` in league.js, or what he types in Setup > Who's up > "How the voices say X" (Hear beside it; saved on the site in
-  'press-voices' `sounds`). Only what the voice reads changes (`aloud()` in podium.js), never the screen. A sent invite needs "Send the changes" to be recorded again.
+  'press-voices' `sounds`). Hear on every question too (owner, Dec 2026: listen before it's sent; `hearIt`, one at a time, tap again = Stop; what he heard is the recording that gets sent, not bought twice). Only what the voice reads changes (`aloud()` in podium.js), never the screen. A sent invite needs "Send the changes" to be recorded again.
   Voices: a question's words + voice go to the Edge Function `supabase/functions/press-voice` (owner pasted it, Verify JWT ON, secret ELEVENLABS_API_KEY; commish
   only; model eleven_v4; lists the voices saved in his ElevenLabs account, no voice settings sent so his own apply) and come back as an MP3. No voice = he reads the question instead.
   Agreed plan for the real one (owner, Dec 2026): Claude suggests who (top pick + two backups, a one-line reason each) and writes 4-5 questions from his matchup;

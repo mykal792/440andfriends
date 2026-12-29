@@ -134,7 +134,7 @@ const cues = {
   part: (p) => { tag(p?.kind === 'q' ? reporter(S.qs[p.i].by) : null); if (step === 'review') mark(p?.i ?? -1); },
   tick: (t, dur) => { if (step !== 'review') return; pos.value = Math.round(1000 * t / dur); pos.style.setProperty('--at', `${100 * t / dur}%`); $('prTime').textContent = `${clock(t)} / ${clock(dur)}`; },
   state: (on) => { if (step === 'took' || step === 'review') face(on ? 'pause' : 'play'); },
-  end: () => { if (step === 'ask') go('yours'); },
+  end: () => { quiet(); if (step === 'ask') go('yours'); },
 };
 // puts a member's avatar at the table
 async function seat(who) {
@@ -264,11 +264,21 @@ seg.onclick = (e) => {
   const b = e.target.closest('[data-side]'); if (!b || b.classList.contains('on')) return;
   if (rec.live) { rec.stop(); return; }
   seg.querySelectorAll('[data-side]').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }); slide();
-  const set = b.dataset.side === 'setup'; film?.stop(); $('prSetup').hidden = !set; $('prPlayer').hidden = set;
+  const set = b.dataset.side === 'setup'; quiet(); film?.stop(); $('prSetup').hidden = !set; $('prPlayer').hidden = set;
   if (!set) restore(); else drawSend();
 };
 new ResizeObserver(slide).observe(seg);
+// one Hear button at a time: tap = the reporter says it, tap again = stop
+let heard = null;
+function quiet() { if (!heard) return; const b = heard; heard = null; b.textContent = 'Hear'; film.stop(); }
+async function hearIt(b, n, sound, tell2) {
+  const same = heard === b; quiet(); tell2(''); if (same) return;
+  hush(); heard = b; b.textContent = '…'; film.wake();
+  try { const x = await sound(); if (heard !== b) return; film.show([{ kind: 'q', i: n, x }]); b.textContent = 'Stop'; await film.play(); }
+  catch (e) { if (heard === b) { quiet(); tell2(e.message); } }
+}
 function drawSetup() {
+  quiet();
   $('prReps').innerHTML = PRESS.reporters.map((p) => { const r = reporter(p.id); return `<div class="pr-rep" data-id="${p.id}">
     <label><span>${esc(p.kind)}</span><input data-f="name" value="${esc(r.name)}" maxlength="30" aria-label="${esc(p.kind)}: name" /></label>
     <span class="pr-pick"><select data-f="voice" aria-label="${esc(r.name)}: voice"${list.length ? '' : ' disabled'}>${list.length ? list.map((v) => `<option value="${esc(v.id)}"${v.id === r.voice ? ' selected' : ''}>${esc(v.about ? `${v.name} (${v.about})` : v.name)}</option>`).join('') : '<option>No voice yet</option>'}</select></span>
@@ -279,7 +289,8 @@ function drawSetup() {
   const pick = (f, label, now, opts) => `<label><span>${label}</span><span class="pr-pick"><select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></label>`;
   $('prQs').innerHTML = S.qs.map((q, n) => `<div class="pr-qrow" data-n="${n}"><textarea class="pr-q" rows="2" maxlength="320" aria-label="Question ${n + 1}" placeholder="Write a question">${esc(q.text)}</textarea>
     ${pick('by', 'Who asks', q.by, PRESS.reporters.map((p) => [p.id, reporter(p.id).name]))}${pick('intro', 'How they open', q.intro, Object.entries(PRESS.intros).map(([k, v]) => [k, v.label]))}${pick('mood', 'His face', q.mood, Object.entries(PRESS.moods))}
-    ${S.qs.length > 1 ? `<button class="pr-lnk pr-x" data-cut="${n}" aria-label="Remove question ${n + 1}">Remove</button>` : ''}</div>`).join('');
+    <button class="pr-btn pr-d" data-say aria-label="Hear question ${n + 1}"${list.length ? '' : ' disabled'}>Hear</button>
+    ${S.qs.length > 1 ? `<button class="pr-lnk pr-x" data-cut="${n}" aria-label="Remove question ${n + 1}">Remove</button>` : ''}<p class="pr-note" role="status" hidden></p></div>`).join('');
   $('prAdd').hidden = S.qs.length >= MOST; drawSend();
 }
 const MOST = 8;
@@ -290,16 +301,23 @@ $('prReps').onchange = (e) => {
   if (list.length) saveWho([id]);
 };
 $('prKept').onclick = (e) => { if (e.target.dataset?.keep === undefined) return; e.target.disabled = true; saveWho(PRESS.reporters.map((r) => r.id)); };
-$('prReps').onclick = async (e) => {
+$('prReps').onclick = (e) => {
   const b = e.target.closest('[data-hear]'); if (!b) return;
   const id = b.closest('.pr-rep').dataset.id, r = reporter(id), n = S.qs.findIndex((q) => q.by === id);
   if (n < 0) { err(`${r.name} has no question to read.`); return; }
-  hush(); err(''); film.wake(); b.disabled = true; b.textContent = '…';
-  try { film.show([{ kind: 'q', i: n, x: await voiced(n) }]); await film.play(); } catch (x) { err(x.message); }
-  b.disabled = false; b.textContent = 'Hear';
+  hearIt(b, n, () => voiced(n), err);
 };
 $('prQs').onchange = (e) => { const q = S.qs[+e.target.closest('.pr-qrow').dataset.n], f = e.target.dataset.f; if (f) q[f] = e.target.value; else { q.text = e.target.value.replace(/\s+/g, ' ').trim(); } keep(); asked = []; drawSend(); };
-$('prQs').onclick = (e) => { const b = e.target.closest('[data-cut]'); if (!b) return; S.qs.splice(+b.dataset.cut, 1); keep(); asked = []; drawSetup(); };
+$('prQs').onclick = (e) => {
+  const row = e.target.closest('.pr-qrow'), n = +row?.dataset.n, go = e.target.closest('[data-say]');
+  if (go) { // exactly what he'll hear, names and all; Send it uses this same recording
+    const box = row.querySelector('.pr-q'), p = row.querySelector('.pr-note'), no = (t) => { p.textContent = t; p.hidden = !t; };
+    if (box.value.replace(/\s+/g, ' ').trim() !== S.qs[n].text) box.dispatchEvent(new Event('change', { bubbles: true })); // a phone keeps the box open on a tap
+    if (S.qs[n].text) hearIt(go, n, () => voiced(n), no); else no('Write the question first.');
+    return;
+  }
+  if (e.target.closest('[data-cut]')) { S.qs.splice(n, 1); keep(); asked = []; drawSetup(); }
+};
 $('prAdd').onclick = () => { S.qs.push({ by: PRESS.reporters.find((r) => r.id !== S.qs.at(-1)?.by).id, intro: 'short', mood: 'flat', text: '' }); keep(); asked = []; drawSetup(); $('prQs').querySelector('.pr-qrow:last-child .pr-q').focus(); };
 $('prTopic').onchange = (e) => { S.topic = e.target.value.replace(/\s+/g, ' ').trim() || PRESS.topic; keep(); drawSetup(); };
 $('prSound').onchange = async (e) => {
@@ -308,10 +326,8 @@ $('prSound').onchange = async (e) => {
   soundNote(await saveWho([], all) ? 'Saved.' : 'That didn’t save. Try again.');
 };
 const soundNote = (t) => { $('prSNote').textContent = t; $('prSNote').hidden = !t; };
-$('prSoundGo').onclick = async (e) => {
-  const b = e.currentTarget, r = reporter(S.qs[0].by); hush(); soundNote(''); film.wake(); b.disabled = true; b.textContent = '…';
-  try { film.show([{ kind: 'q', i: 0, x: await speak(r.voice, aloud(`${nameOf(S.him)}, ${r.name} here.`)) }]); await film.play(); } catch (x) { soundNote(x.message); }
-  b.disabled = false; b.textContent = 'Hear';
+$('prSoundGo').onclick = (e) => {
+  const r = reporter(S.qs[0].by); hearIt(e.currentTarget, 0, () => speak(r.voice, aloud(`${nameOf(S.him)}, ${r.name} here.`)), soundNote);
 };
 $('prDue').onchange = (e) => { S.due = e.target.value; keep(); drawSend(); };
 $('prHim').onchange = (e) => (pickOf(e.target.value) ? usePick(e.target.value) : pickHim(e.target.value));
