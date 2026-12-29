@@ -7,6 +7,7 @@
 // Testing: ?po=16 (semifinals, live), ?po=16p (pregame), ?po=16f (final), ?po=17 (title week, live), ?po=17f, ?po=off.
 import { playoffModel, playoffHtml, agoText } from './playoffs-view.js';
 import { PLAYOFFS } from '../data/league.js';
+import { party } from './champ-party.js';
 
 const po = document.getElementById("pyo");
 const stack = po?.closest('.s4-home-stack');
@@ -29,6 +30,17 @@ if (po && stack) {
     if (phase === 'season') { if (t) { if (n) t.after(n); if (ag) t.after(ag); } }
     else { if (ag) po.before(ag); const hd = po.querySelector('.pyo-hd'); if (n) { if (hd) hd.after(n); else po.append(n); } }   // the bar stays out of the playoff board (owner)
   };
+
+  // the champion's celebration: the same hero stays through the redraws, so his confetti and song don't stop every minute
+  // (only the score line is refreshed)
+  function crown(old) {
+    const hero = po.querySelector('.ch-hero');
+    if (!hero) return;
+    if (old && old.dataset.on && old.dataset.champ === hero.dataset.champ) {
+      old.querySelector('.pyo-beat')?.replaceWith(hero.querySelector('.pyo-beat'));
+      hero.replaceWith(old);
+    } else party(hero);
+  }
 
   const ago = () => po.querySelectorAll('[data-upd]').forEach((e) => { e.textContent = agoText(e.dataset.upd); });
 
@@ -62,10 +74,12 @@ if (po && stack) {
     if (m.phase === 'season') delete stack.dataset.past;
     po.hidden = m.phase === 'season';
     if (m.phase !== 'season') {
+      const old = po.querySelector('.ch-hero');
       const keep = [document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
       keep.forEach((e) => e.remove());   // keep them out of the redraw (place() puts them back under the banner)
       po.innerHTML = playoffHtml(m, { site: po.dataset.site, data: D, cup, banner });
       po.querySelector('.pyo-hd')?.after(...keep);
+      crown(old);
       ago();
     }
     if (!stack.dataset.past) place(m.phase);
@@ -92,9 +106,9 @@ if (po && stack) {
     const g = (x, y) => ({ home: side(by[x]), away: side(by[y]) });
     const updated = new Date(Date.now() - 3 * 60000).toISOString();
     if (f.startsWith('16')) return [{ week: reg + 1, status: st, updated, matchups: [g(0, 3), g(1, 2), g(4, 7), g(5, 6)] }, {}];
-    // title week: 1 and 3 won their semis, 5 and 6 won theirs
-    const prev = {}; [0, 2, 4, 5].forEach((x) => { prev[by[x]] = 'W'; }); [3, 1, 7, 6].forEach((x) => { prev[by[x]] = 'L'; });
-    return [{ week: reg + 2, status: st, updated, matchups: [g(0, 2), g(1, 3), g(4, 5), g(6, 7)] }, prev];
+    // title week: 1 and 2 won their semis, 5 and 6 won theirs
+    const prev = {}; [0, 1, 4, 5].forEach((x) => { prev[by[x]] = 'W'; }); [3, 2, 7, 6].forEach((x) => { prev[by[x]] = 'L'; });
+    return [{ week: reg + 2, status: st, updated, matchups: [g(0, 1), g(2, 3), g(4, 5), g(6, 7)] }, prev];
   }
 
   // Earlier weeks (owner, Dec 2026): the bracket's back arrow swaps in the scoreboard widget one week back (its own week

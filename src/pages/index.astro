@@ -25,7 +25,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
   endWeek: (seasons.seasons || []).find((s) => s.season === season.league?.season)?.end_week });
 ---
 <Base home>
-  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${import.meta.env.BASE_URL.replace(/\/$/, '')}/fonts/laro-soft-bold.woff2) format('woff2');font-weight:700;font-display:swap}`}></style>
+  <style slot="head" is:global set:html={`@font-face{font-family:'Laro Soft 440';src:url(${import.meta.env.BASE_URL.replace(/\/$/, '')}/fonts/laro-soft-bold.woff2) format('woff2');font-weight:700;font-display:swap}@font-face{font-family:'Laro Soft Medium 440';src:url(${import.meta.env.BASE_URL.replace(/\/$/, '')}/fonts/laro-soft-medium.woff) format('woff');font-display:swap}`}></style>
   <script is:inline>
   {
     // Phones: like the current mobile site, every section is laid out at 290px

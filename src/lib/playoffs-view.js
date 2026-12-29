@@ -6,6 +6,8 @@
 // season.json): 1 v 4 on the left, 2 v 3 on the right, the trophy in the middle. In the last playoff week the
 // title game is the one between last week's winners (440-data weeks/w<N>.json).
 import { pFace, pName } from './profile-link.js';
+import { champHero } from './champ-hero.js';
+import { fullName } from '../data/members.js';
 import RIBBON from '../components/playoffs-art/championship.svg?raw';
 import { PLAYOFFS } from '../data/league.js';
 import { homePhase } from './home-phase.js';
@@ -133,10 +135,17 @@ export function playoffHtml(m, opts = {}) {
     const big = (t, g, side) => `<div class="pyo-big ${side} ${cls(t, g)}" data-k="${esc(t.k)}">
         <span class="pyo-bf">${bigFace(t, g)}${seedDot(t)}</span>
         <span class="pyo-bn"><b>${pName(t.k, esc(t.name))}</b></span>
-        <span class="pyo-bs">${scoreHtml(t, g)}</span><small class="pyo-bnote">${note(t, g)}</small>${tag(t, g, 'Champion')}
       </div>`;
     const f = m.final;
-    const finalBox = f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}><div class="pyo-ch">${champArt(m.year, site)}${big(f.a, f, 'l')}${big(f.b, f, 'r')}</div>${more(f, 'Full match-up')}</section>` : '';
+    // under the names: the two scores with the match-up button between them (owner)
+    const pts = (t, g) => `<span class="pyo-bs ${cls(t, g)}">${scoreHtml(t, g)}<small class="pyo-bnote">${note(t, g)}</small></span>`;
+    // the title game is over (owner, Dec 2026): the champion takes the whole spot, the Champions page's hero (champ-hero.js) with
+    // the final score and who he beat. playoffs.js wires it (party) and keeps the same one through the minute's redraws.
+    const won = f && f.st === 'final' && f.lead ? (f.lead === f.a.k ? f.a : f.b) : null, lost = won && (won === f.a ? f.b : f.a);
+    const beat = won && `<div class="pyo-beat" ${mu(f)}><p><b class="w">${f2(won.score)}</b><span>beat ${esc(lost.name)}</span><b>${f2(lost.score)}</b></p>${more(f, 'Full match-up')}</div>`;
+    const finalBox = won
+      ? `<div class="pyo-crown"><div class="pyo-champ">${champHero({ year: m.year, key: won.k, ...fullName(won.k), team: won.team, art: D + 'champions/', face: (s, k) => `${D}${s}/${k}.svg`, href: `${site}profiles/${won.k}/`, extra: beat })}</div></div>`
+      : f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}><div class="pyo-ch">${champArt(m.year, site)}${big(f.a, f, 'l')}${big(f.b, f, 'r')}</div><div class="pyo-bsr">${pts(f.a, f)}${more(f, '<span><i>Full </i>match-up</span>')}${pts(f.b, f)}</div></section>` : '';
     const t3 = m.third;
     const thirdBox = t3 ? `<section class="pyo-third" aria-label="${N.third}" ${mu(t3)}>
         <div class="pyo-3h">${opts.cup ? `<span class="pyo-3cup" aria-hidden="true">${opts.cup}</span>` : ''}<h3 class="pyo-h3">${N.third}</h3></div>

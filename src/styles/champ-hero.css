@@ -1,0 +1,60 @@
+/* The champion's hero: the Champions page and, once the title game is final, the home page. Markup src/lib/champ-hero.js,
+   confetti + song src/lib/champ-party.js. The page loads the Laro Soft 440 font itself. */
+/* ---- hero (owner, Dec 2026): no gray box, no trophy. Year + the CHAMPION ribbon, the champion's animated
+   avatar centered under it (sunglasses = avatars-dance; then won / motion / profile), name, team, and a
+   "Let's party" button: the two cannons in the bottom corners fire league-colored confetti (canvas .ch-fx)
+   and the party song starts (the commish's pick, Settings > Commissioner > Party Song; else his team song). */
+.ch-hero{--r:var(--display);color:#333333;position:relative;width:min(100%,960px);margin:0 auto;padding:8px 0 4px;text-align:center;container-type:inline-size}
+.ch-fx{position:absolute;left:-40px;right:-40px;top:-120px;bottom:-40px;width:calc(100% + 80px);height:calc(100% + 160px);pointer-events:none;z-index:3}
+.ch-hero a{color:inherit;text-decoration:none}
+.ch-yr{font:400 clamp(28px,5cqw,44px)/1 var(--r);letter-spacing:.04em}
+/* the ribbon runs past the trophy on the left and the banner on the right (owner, round 5); it sits over the
+   confetti canvas so the rain seems to fall out from inside it */
+.ch-rib{position:relative;z-index:4;display:block;width:min(100%,86cqw,840px);height:auto;margin:10px auto 0}
+/* owner, Dec 2026: trophy and banner the same height (bottoms and tops level, the banner no longer rides high),
+   a touch more room either side of a slightly bigger face, the stage a little closer to the ribbon */
+.ch-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(16px,6cqw,64px);margin-top:clamp(0px,.6cqw,6px)}
+.ch-me{display:block;width:auto;height:clamp(230px,36cqw,345px);aspect-ratio:97.89/104.56}
+.ch-cup{display:block;justify-self:end;width:auto;height:clamp(180px,28cqw,270px)}
+.ch-side{position:relative;justify-self:start;display:flex;align-items:flex-end;min-width:0}
+.ch-hban{display:block;width:auto;height:clamp(180px,28cqw,270px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;}
+.ch-side .bw-cv{filter:drop-shadow(0 6px 12px rgba(0,0,0,.12));transform-origin:50% 3%;animation:chSway 6s ease-in-out infinite alternate}
+@keyframes chSway{0%{transform:rotate(-.7deg)}100%{transform:rotate(.7deg)}}
+.ch-hteam{display:none}
+.ch-stage:has(.ch-side.none) ~ .ch-who .ch-hteam{display:block}
+.ch-who{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+/* first name: the owner's original hero art (Laro Soft, about two-thirds the last name's size, dark gray caps) */
+.ch-hfirst{color:#4d4d4d;font:500 clamp(22px,3.9cqw,35px)/1 'Laro Soft 440','Madefor 440',system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.ch-hlast{margin-top:3px;font:400 clamp(34px,6cqw,54px)/1 var(--r);letter-spacing:.03em}
+.ch-hlast a{border-radius:14px;padding:2px 10px 0;margin:-2px -10px 0;transition:background-color .2s}
+@media (hover:hover){ .ch-hlast a:hover{background:#8aebc1} }
+.ch-hteam{margin-top:8px;color:#6f6f6c;font:400 15px/1.3 'Madefor 440',system-ui,sans-serif}
+.ch-song{display:flex;align-items:center;gap:12px;margin-top:14px;padding:6px 22px 6px 6px;border:3px solid #e4e4e4;border-radius:999px;background:#fff;color:#333;cursor:pointer;text-align:left;transition:border-color .2s}
+.ch-sp{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#333;color:#8aebc1}
+.ch-sp svg{grid-area:1/1;width:16px;height:16px}
+.ch-pause,.ch-song.on .ch-play{display:none}.ch-song.on .ch-pause{display:block}
+.ch-song b{display:block;font:400 17px/1 var(--r);letter-spacing:.06em;text-transform:uppercase}
+@media (hover:hover){ .ch-song:hover{border-color:#8aebc1} }
+.ch-song:focus-visible,.ch-can:focus-visible{outline:3px solid #8aebc1;outline-offset:3px}
+/* touch-action: quick taps on the cannons / button never double-tap zoom (owner, iPad) */
+.ch-hero,.ch-can,.ch-song{touch-action:manipulation;}
+.ch-can,.ch-song{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.ch-can{position:absolute;bottom:0;width:clamp(76px,12cqw,112px);padding:0;border:0;background:none;cursor:pointer;z-index:2}
+.ch-can svg{display:block;width:100%;height:auto;overflow:visible}
+.ch-can.l{left:0}.ch-can.r{right:0;transform:scaleX(-1)}
+.ch-barrel{transform-box:view-box;transform-origin:21.4px 45.6px}
+.ch-can.boom .ch-barrel{animation:chRecoil .45s cubic-bezier(.2,.9,.3,1)}
+@keyframes chRecoil{0%{transform:none}18%{transform:translate(-5px,4px) rotate(-6deg)}100%{transform:none}}
+@media (max-width:600px){
+  .ch-me{height:min(158px,40vw)}
+  .ch-stage{gap:12px}
+  .ch-cup{height:min(136px,35vw);justify-self:center}
+  .ch-side{justify-self:center}
+  .ch-song{gap:9px;padding:5px 18px 5px 5px}
+  .ch-sp{width:34px;height:34px}
+  .ch-song b{font-size:14px}
+  .ch-hban{height:min(132px,34vw)}
+  .ch-can{width:62px}
+  .ch-rib{width:100%}
+}
+@media (prefers-reduced-motion:reduce){ .ch-fx{display:none} .ch-can.boom .ch-barrel,.ch-side .bw-cv{animation:none} }

@@ -48,7 +48,7 @@
 .pyo-sc b.pyo-pj{color:#6f6f6c;font-size:23px}
 .pyo-sc small:empty,.pyo-n2:empty{display:none}
 .pyo-n2{display:none}
-.pyo-tm.trail .pyo-sc b,.pyo-big.trail .pyo-bs b{color:#6f6f6c}
+.pyo-tm.trail .pyo-sc b{color:#6f6f6c}
 .pyo-tag{align-self:flex-start;display:inline-block;margin-top:2px;padding:5px calc(9px - .05em) 3.5px 9px;border-radius:999px;background:#333;color:#8aebc1;font:400 10px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
 .pyo-tm.r .pyo-tag{align-self:flex-end}
 
@@ -96,20 +96,35 @@
 /* title week, the owner's layout (Dec 2026; art in playoffs-view.js champArt): the ribbon + trophy, a face either side under the
    ribbon, seed on the box's top right corner, name, then the score. Everything over the art is in % of its width (412.2 units),
    so it stays put at any size; names + scores are the only sizes set here. */
-.pyo-fin{display:flex;flex-direction:column;align-items:center;padding:28px 30px 30px;border:3px solid #e4e4e4;border-radius:22px;background:#fff}
+.pyo-fin{display:flex;flex-direction:column;align-items:center;padding:8px 0 10px}   /* no box round it (owner) */
 .pyo-ch{position:relative;width:min(760px,100%);display:grid;grid-template-columns:43.72% 43.72%;justify-content:space-between;align-items:start}
 .pyo-chart{position:absolute;left:0;top:0;width:100%;height:auto;display:block;overflow:visible}
 .pyo-big{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;margin-top:48.3%;transition:opacity .3s}
 .pyo-big.out{opacity:.5}
 .pyo-bf{display:block;position:relative;width:58.6%;line-height:0}
 .pyo-bav{display:block;width:100%;height:auto;aspect-ratio:97.89/104.56}
-.pyo-bsd{position:absolute;width:21.9%;height:auto;right:-5.6%;top:8.4%;pointer-events:none}
+.pyo-bsd{overflow:visible;position:absolute;width:21.9%;height:auto;right:-5.6%;top:8.4%;pointer-events:none}
 .pyo-bn b{display:block;margin-top:2px;font:400 27px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
-.pyo-bs b{display:inline-block;margin-top:22px;font:400 52px/1 var(--display);font-variant-numeric:tabular-nums}
-.pyo-big.lead .pyo-bs b{background:#e9fbf3;box-shadow:0 0 0 8px #e9fbf3;border-radius:10px}
-.pyo-bnote{margin-top:12px;font:400 13px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
+/* the scores sit under the names, smaller than them, with the match-up button between (owner) */
+.pyo-bsr{position:relative;width:min(760px,100%);display:grid;grid-template-columns:43.72% 43.72%;justify-content:space-between;align-items:start;margin-top:12px}
+.pyo-bs{display:flex;flex-direction:column;align-items:center}
+.pyo-bs b{padding:9px 18px 8px;border-radius:14px;font:400 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.pyo-bs.lead b{background:#e9fbf3}
+.pyo-bs.trail b{color:#6f6f6c}
+.pyo-bnote{margin-top:7px;font:400 13px/1.2 'Madefor 440',system-ui,sans-serif;color:#6f6f6c}
 .pyo-bnote:empty{display:none}
-.pyo-big .pyo-tag{align-self:center;margin-top:14px;background:#f6c835;color:#333;font-size:12px;padding:6px calc(12px - .05em) 6px 12px}
+
+/* the title game is over: the Champions page's hero (champ-hero.css) in its place. It undoes the phone zoom (its sizes are cqw). */
+.pyo-crown{padding:16px 0 12px}   /* the room goes here: no margin on the zoomed box */
+.pyo-champ{zoom:var(--mzi,1);overflow-x:clip}
+.pyo-champ .ch-hfirst{font-family:'Laro Soft Medium 440','Madefor 440',system-ui,sans-serif}
+.pyo-champ .ch-stage:has(.none){grid-template-columns:auto auto;justify-content:center}   /* no banner for the year yet: trophy + champion, centered as a pair */
+.pyo-champ .ch-side.none{display:none}
+.pyo-beat{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px}
+.pyo-beat p{display:flex;align-items:center;justify-content:center;gap:12px;margin:0;font:500 17px/1.2 'Madefor 440',system-ui,sans-serif;color:#333}
+.pyo-beat p b{padding:9px 16px 8px;border-radius:14px;font:400 24px/1 var(--display);font-variant-numeric:tabular-nums;color:#6f6f6c}
+.pyo-beat p b:last-child{background:#f6f6f6}
+.pyo-beat p b.w{background:#e9fbf3;color:#333}
 
 /* 3rd place: one game, the bracket cards side by side */
 .pyo-3h{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
@@ -144,7 +159,7 @@
   .pyo-team{display:none}
   .pyo-sc b{font-size:24px}.pyo-sc b.pyo-pj{font-size:20px}
   .pyo-nm small,.pyo-sc small{font-size:11px}
-  .pyo-bn b{font-size:25px}.pyo-bs b{font-size:42px}
+  .pyo-bn b{font-size:25px}.pyo-bs b{font-size:22px}
 }
 
 /* phones (the 290px world): the bracket runs top to bottom, the trophy between the two semifinals */
@@ -200,12 +215,14 @@
   .pyo-rs{font-size:12px}
   .pyo-rs{padding:4px 7px;margin:-4px 0;border-radius:6px}
 
-  .pyo-fin{padding:12px 6px 14px;border-radius:calc(20px * var(--mzi,1));border-width:calc(3px * var(--mzi,1))}
+  .pyo-fin{padding:2px 0 4px}
+  .pyo-crown{padding:12px 0 6px}
   .pyo-bn b{font-size:12px;margin-top:1px}
-  .pyo-bs b{font-size:23px;margin-top:10px}
-  .pyo-big.lead .pyo-bs b{box-shadow:0 0 0 4px #e9fbf3;border-radius:6px}
-  .pyo-bnote{font-size:8.5px;margin-top:7px}
-  .pyo-big .pyo-tag{font-size:7.5px;margin-top:7px;padding:3px calc(7px - .05em) 3px 7px}
+  .pyo-bsr{margin-top:5px}
+  .pyo-bs b{font-size:11.5px;padding:5px 8px 4.5px;border-radius:7px}
+  .pyo-bnote{font-size:8.5px;margin-top:3px}
+  .pyo-beat p{gap:9px;font-size:15px}
+  .pyo-beat p b{font-size:19px;padding:8px 12px 7px;border-radius:12px}
   .pyo-3h{gap:6px;margin-bottom:10px}
   .pyo-3cup svg{height:20px}
   .pyo-3g{grid-template-columns:minmax(0,1fr);gap:16px;--sh:76px}

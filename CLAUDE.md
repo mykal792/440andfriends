@@ -1270,10 +1270,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the trophy big in the middle, 2 | VS | 3 across the bottom; each team = avatar, name, score with NO box round it (owner: bigger faces, smaller scores; the leader's score in a mint tint pill, no stroke; the consolation leader's tint is roomy too), a line through the VS, the 150-unit trophy rising into the gap under the top VS; the bracket's trophy has no Championship label (owner: it says CHAMPION on it); phone seeds sit over the avatar box's top corner (`.pyo-avw`). Last week: the title game big (the two semifinal winners from 440-data weeks/w<N-1>.json,
   build fallback matchups.json), 3rd place (bronze cup), consolation (seeds 5-8: "5 vs 8" / "6 vs 7", then 5th / 7th place;
   PLAYOFFS.consolation in league.js). No full-body avatars exist yet; drop them in and swap the style in playoffs-view.js `av()`.
-  Title game box = the owner's Championship layout.svg (Dec 2026; `champArt` in playoffs-view.js): year (live text, slanted), his ribbon + lettering
+  Title game = the owner's Championship layout.svg (Dec 2026; `champArt` in playoffs-view.js): year (live text, slanted), his ribbon + lettering
   (`playoffs-art/championship.svg`), his trophy + shadow (`public/playoffs/championship-trophy.svg`), all on one center line; over it, in % of the art's width: face, seed on the box's
-  top right corner, name, score, "N to play", then Full match-up. No team names, no VS. Faces = `/faces/<motion|won|lost>/<key>.svg` (`src/pages/faces/`: the moving avatars on his plain #e4e4e4 box, no
+  top right corner, name; under it one row (`.pyo-bsr`): score | match-up button | score, "N to play" below. No box round it, scores SMALLER than the names, a roomy mint tint on the leader (owner). Phones: the
+  button reads "Match-up" (Full match-up touched the scores). No team names, no VS. Faces = `/faces/<motion|won|lost>/<key>.svg` (`src/pages/faces/`: the moving avatars on his plain #e4e4e4 box, no
   black edge; avatars-won + avatars-lost are synced for it). The Week 17 update carries the same graphic: change both.
+  Once the title game is final (owner, Dec 2026) the champion takes that whole spot: the Champions page's hero (ONE component for both pages: `src/lib/champ-hero.js` markup, `champ-party.js` cannons / confetti /
+  song, `src/styles/champ-hero.css`) + the final score ("125.48 beat GARRETT 101.96") and Full match-up. No "Champion" tag. No banner for the year yet = trophy + champion as a centered pair with his team name;
+  440-data `champions/banners/<year>.svg` shows up on its own. The minute's redraw keeps the same hero (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
   Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) swaps the bracket for the scoreboard widget one week back
   (stack `data-past`; its own week archive = match-ups, bonus board, high score; place() puts the notices back under its title); the widget's ▶
   from the week before the playoff week brings the bracket back (playoffs.js).
