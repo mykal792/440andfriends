@@ -52,7 +52,7 @@ export function yardWashers({ el, me, base, name, face, here, send, say, redraw,
   });
   async function begin(id, to) {
     try { const m = await API.startMatch(to); send({ do: 'go', id, from: me, to, url: m.url }); GO = null; draw(); go(m.url); }
-    catch (e) { console.warn('washers', e); GO = null; send({ do: 'off', id, from: me, to }); draw(); say('The match didn\'t start. Try again.'); }
+    catch (e) { console.warn('washers', e); GO = null; send({ do: 'off', id, from: me, to }); draw(); say(e?.message && API ? e.message : 'The match didn\'t start. Try again.'); }
   }
   // somebody's message on the yard's channel
   function heard(p) {

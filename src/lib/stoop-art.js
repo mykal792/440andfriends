@@ -58,11 +58,11 @@ export const WASH = { W: 78, H: 46 };
 // painted like theirs (Penn State): the left box navy, the right one white. [front, top edge, inside back, inside floor, brush lines, nails]
 export const WASHC = [['#1f3a6b', '#3d62a3', '#152a50', '#1b335f', '#152a50', '#0c1a33'], ['#f4f1ea', '#ffffff', '#c4c7c9', '#dcdedd', '#cfd1d0', '#8f9396']];
 export const washersArt = (flip, [F, E, B, I, N, D] = WASHC[flip ? 1 : 0]) => svg(flip ? 'w1' : 'w0', WASH.W, WASH.H, `<g${flip ? ` transform="translate(${WASH.W} 0) scale(-1 1)"` : ''} stroke-linejoin="round" stroke-linecap="round">
-<path d="M14 9H60L69 24H5z" fill="${E}" stroke="#000" stroke-width="3"/><path d="M16 11H58L60.500 15.500H13.200z" fill="${B}"/><path d="M13.200 15.500H60.500L65.500 23H8.500z" fill="${I}"/>
+<path d="M14 9H60L69 24H5z" fill="${E}" stroke="#000" stroke-width="3"/><path d="M16 11H58L60.500 15.500H13.200z" fill="${B}"/><path d="M13.200 15.500H60.500L65.500 23H8.500z" fill="${I}"/><path d="M16 10.800L13.200 15.800M58 10.800L60.500 15.800" stroke="#000" stroke-width="1.700"/><path d="M13.500 15.500H60" stroke="${N}" stroke-width="1"/>
 ${washer(17.5, 19.5, '#8aebc1', 6.2, .5)}
 <path d="M27.500 7.500V23h19V7.500z" fill="#d9dde0" stroke="#000" stroke-width="2.600"/><path d="M31.500 10v13" stroke="#f4f6f7" stroke-width="2.600"/><path d="M41.500 10.500v12.500" stroke="#aab0b5" stroke-width="3.400"/><path d="M28 15.500q9 3.500 18 0M28 19q9 3.500 18 0" fill="none" stroke="#aab0b5" stroke-width="1"/>
 <ellipse cx="37" cy="7.500" rx="9.500" ry="3.900" fill="#4a4f54" stroke="#000" stroke-width="2.600"/><path d="M29.500 7.300q7.500-3.600 15 0" fill="none" stroke="#f4f6f7" stroke-width="1.300"/>
-<path d="M5 24H69V42H5z" fill="${F}" stroke="#000" stroke-width="3"/><path d="M8 27.200H66" stroke="${E}" stroke-width="2"/><path d="M12 33.500q12-2 22 0t26-.5M10 38q14 1.500 26 0t20 .5" fill="none" stroke="${N}" stroke-width="1.300"/><path d="M9.500 30v.1M9.500 37.500v.1M64.500 30v.1M64.500 37.500v.1" stroke="${D}" stroke-width="2.200"/>
+<path d="M5 24H69V42H5z" fill="${F}" stroke="#000" stroke-width="3"/><path d="M8 27.200H66" stroke="${E}" stroke-width="2"/><path d="M12.500 30.600h17q5 0 8 1.200t9-.4h15.500M12 34q9-.4 13-2t10 1.300q3 1.400 0 2.700t-10 .1-12.500-.7M41 34.200q8-1.200 20.500-.4M39.500 37.200q10-1 23 .2M12 39.200q14-1 25 .2t24-.2" fill="none" stroke="${N}" stroke-width="1"/><ellipse cx="29.500" cy="34.200" rx="2.800" ry="1" fill="${N}"/><path d="M9.500 30v.1M9.500 37.500v.1M64.500 30v.1M64.500 37.500v.1" stroke="${D}" stroke-width="2.200"/>
 ${washer(72, 41.500, '#f4862c', 5.6, .46, -6)}</g>`);
 
 // the black championship trophy, boiled down to the yard's thick lines (owner, Dec 2026): football, two posts, the skull plate, the base. It stands by the champ's chair

@@ -42,27 +42,32 @@ const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" st
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shingles = () => { let d = ''; for (let y = 176, r = 0; y < 400; y += 25, r++) for (let x = 230 + (r % 2) * 22; x < 1700;) { const n = 1 + Math.floor(rnd() * 3), w = 44;
   d += `M${x} ${y}h${n * w}`; for (let i = 0; i <= n; i++) if (rnd() < .62) d += `M${x + i * w} ${y}v${i % 2 ? 13 : 17}`; x += n * w + w * (1 + Math.floor(rnd() * 3)); } return d; };
-const svg = (roof) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
-<defs><clipPath id="t"><path d="M0 0h${W}v${CUT}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
-<path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
+// yard = the Stoop's picture. Without it = the washers game's (src/components/washers-art/house.webp): just the house, nothing under it, because that game draws its own lawn and walk
+const svg = (roof, yard = true) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
+<defs><clipPath id="t"><path d="M0 0h${W}v${yard ? CUT : CUT - 5}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
+${yard ? `<path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
 <g fill="#9bc139"><ellipse cx="420" cy="752" rx="330" ry="16"/><ellipse cx="1640" cy="760" rx="300" ry="16"/><ellipse cx="190" cy="808" rx="190" ry="12"/></g>
-${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map((p) => tuft(...p)).join('')}
+${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map((p) => tuft(...p)).join('')}` : ''}
 <image href="${pic}" width="${W}" height="768" clip-path="url(#t)"/>
 <image href="${roof}" width="${W}" height="768"/>
-<image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>
+${yard ? `<image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>
 <path d="M1000 ${WALK + 12}h330v28h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 2}h330v10.5h-330z" fill="#000"/>
-<path d="M1088 ${CUT - 5}Q1056 752 1048 ${WALK + 14}H1266Q1258 752 1226 ${CUT - 5}z" fill="${PATH}"/>
-<path d="M1088.500 ${CUT - 9}Q1056 752 1048 ${WALK + 7}M1225.500 ${CUT - 9}Q1258 752 1266 ${WALK + 7}" fill="none" stroke="#000" stroke-width="11"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
-<path d="M1068 752H1246" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
+<path d="M1094 664L1048 ${WALK + 14}H1268L1221 664z" fill="${PATH}"/>
+<path d="M1093 664L1049 ${WALK + 5}M1222 664L1267 ${WALK + 5}" fill="none" stroke="#000" stroke-width="12"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
+<path d="M1075 752H1239" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>` : ''}
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
-${shade}${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1076, 688)}${flag}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
+${shade}${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1076, 688)}${flag}${yard ? meter(752, 864, 1) + meter(1702, 864, 0) : ''}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   const roof = await p.evaluate(async ([pic, d, w]) => { const i = new Image(); i.src = pic; await i.decode(); const mk = () => Object.assign(document.createElement('canvas'), { width: w, height: 768 }).getContext('2d'); const a = mk(), b = mk(); a.drawImage(i, 0, 0);
     const m = a.getImageData(0, 0, w, 768); b.strokeStyle = '#454449'; b.lineWidth = 4.5; b.lineCap = b.lineJoin = 'round'; b.stroke(new Path2D(d)); const o = b.getImageData(0, 0, w, 768);
     for (let k = 0; k < m.data.length; k += 4) { const [r, g, u] = m.data.subarray(k, k + 3); if (Math.max(Math.abs(r - 95), Math.abs(g - 93), Math.abs(u - 98)) > 16) o.data[k + 3] = 0; } b.putImageData(o, 0, 0); return b.canvas.toDataURL(); }, [pic, shingles(), W]);
-  await p.setContent(`<body style="margin:0">${svg(roof)}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
-  const png = (await p.screenshot()).toString('base64');
-  const out = await p.evaluate(async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', .9).split(',')[1]; }, png);
-  fs.writeFileSync(A + 'house.webp', Buffer.from(out, 'base64')); await b.close();
+  for (const [to, yard, h] of [[A + 'house.webp', true, H], [path.join(R, 'src/components/washers-art/house.webp'), false, 706]]) {
+    if (!fs.existsSync(path.dirname(to))) continue;
+    await p.setContent(`<body style="margin:0">${svg(roof, yard)}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+    const png = (await p.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: W, height: h } })).toString('base64');
+    const out = await p.evaluate(async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', .9).split(',')[1]; }, png);
+    fs.writeFileSync(to, Buffer.from(out, 'base64'));
+  }
+  await b.close();
 })();
