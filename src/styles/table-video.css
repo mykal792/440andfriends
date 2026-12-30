@@ -25,5 +25,5 @@
 .bj.pk.cams .pk-stage{aspect-ratio:1.86/1;margin:14px 0 62px}
 .bj.pk.cams .pk-stage.couch{margin-top:124px}.bj.pk.cams .pk-stage.couch.big{margin-top:124px}
 @media (max-width:1000px){.bj.pk.cams{--face:70px}.bj.pk.cams .pk-stage{aspect-ratio:1.36/1}}
-@media (max-width:600px){.bj.pk.cams{--face:54px}.bj.pk.cams .pk-stage{aspect-ratio:3/4.5;margin:4px 0 30px}
+@media (max-width:600px){.bj.pk.cams{--face:54px}.bj.pk.cams .pk-stage{aspect-ratio:auto;height:392px;margin:4px 0 30px}.bj.pk.cams .pk-stage.full{height:508px}
   .bj.pk.cams .pk-stage.couch{margin-top:104px}.bj.pk.cams .pk-stage.couch.big{margin-top:104px}}
