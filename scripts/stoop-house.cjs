@@ -22,6 +22,10 @@ const sign = `<defs><clipPath id="w">${PANES.map(([x, w]) => `<path d="M${x} ${P
 ${PANES.map(([x, w]) => `<path d="M${x + w / 2} ${PY}v${PH}M${x} ${PY + 42}h${w}" stroke="#fff6ea" stroke-width="4"/>`).join('')}`;
 // the big cardboard box, corner at (x, y) = bottom left
 const box = (x, y) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="76" cy="0" rx="92" ry="9" fill="#8db034" stroke="none"/><path d="M0-66L30-92H150L122-66z" fill="#d3a26c"/><path d="M122-66L150-92V-24L122 0z" fill="#a87747"/><path d="M0-66H122V0H0z" fill="#c18f5a"/><path d="M61-66V-46M61-66L90-92" stroke="#e7cfa4" stroke-width="10" stroke-linecap="butt"/><path d="M0-66H122" /><text x="61" y="-17" text-anchor="middle" font-family="R" font-size="19" fill="#5b3423" stroke="none">30 DOZEN</text><path d="M12-10h34" stroke="#5b3423" stroke-width="3"/></g>`;
+// a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
+const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
+<path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
+<path d="M-7-101h14" stroke-width="4.500"/><circle cx="0" cy="-89" r="4.500" fill="#d9d9d6" stroke-width="3"/><path d="M-16-122q2-10 9-13" fill="none" stroke="#fff" stroke-width="2.500" opacity=".7"/></g>`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
 <defs><clipPath id="t"><path d="M0 0h${W}v${CUT}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
 <path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
@@ -34,7 +38,7 @@ ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map
 <path d="M1088.500 ${CUT - 9}Q1056 752 1048 ${WALK + 7}M1225.500 ${CUT - 9}Q1258 752 1266 ${WALK + 7}" fill="none" stroke="#000" stroke-width="11"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
 <path d="M1068 752H1246" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
-${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${box(1400, 832)}</svg>`;
+${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${box(1400, 832)}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   await p.setContent(`<body style="margin:0">${svg}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
