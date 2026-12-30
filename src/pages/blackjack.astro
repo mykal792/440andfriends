@@ -17,7 +17,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={`${BLACKJACK.name} · ${POKER.name}`} theme="dark">
   <div class="bj" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start}
-    data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)} data-felts={JSON.stringify(POKER.felts)}>
+    data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)} data-felts={JSON.stringify(POKER.felts.map((f) => ({ ...f, ...BLACKJACK.felts?.[f.key] })))}>
     <div class="bj-top">
       <div class="bj-tt">
         <h1 class="bj-d"><span class="bj-hart" aria-hidden="true" set:html={cardsSvg}></span>{BLACKJACK.name}</h1>

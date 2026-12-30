@@ -175,42 +175,55 @@ const myPlayer = () => { const h = hand(); return h?.players?.find((p) => p.key 
 const myTurn = () => { const h = live(), p = myPlayer(); return !!(h && p && h.to_act === p.seat); };
 const serverNow = () => Date.now() + OFF;
 
-function geometry() {
-  const narrow = stage.clientWidth < 600;
-  return narrow ? { rx: 41, ry: 44, bx: 0.58, by: 0.6 } : { rx: 45.5, ry: 41, bx: 0.62, by: 0.56 };
+// seats ride the rail itself, the same distance apart all the way round (they used to sit on an ellipse inside the rail, which bunched
+// them at the bottom of a phone's table and left the top empty). p = 0 is the bottom middle (you), then clockwise.
+function railPath() {
+  const r = stage.querySelector('.pk-rail'), W = stage.clientWidth || 1, H = stage.clientHeight || 1;
+  const cx = r.offsetLeft + r.offsetWidth / 2, cy = r.offsetTop + r.offsetHeight / 2, hw = r.offsetWidth / 2 - 6, hh = r.offsetHeight / 2 - 6, rad = Math.min(hw, hh);
+  return { W, H, cx, cy, hw, hh, rad, sx: hw - rad, sy: hh - rad };
 }
-function pos(seat, N, rot, k = 1) {
-  const g = geometry(), p = (seat - rot + N) % N, a = Math.PI / 2 + (p * 2 * Math.PI) / N;
-  return { x: 50 + g.rx * k * Math.cos(a), y: 50 + g.ry * k * Math.sin(a) };
+// a seat's spot in px + the direction in toward the felt
+function spot(seat, N, rot) {
+  const g = railPath(), p = (seat - rot + N) % N, half = p <= N / 2, q = (Math.PI * g.rad) / 2;
+  let d = ((half ? p : N - p) / N) * (4 * g.sx + 4 * g.sy + 4 * q), x, y, nx = 0, ny = 0;      // worked out down the left side, mirrored for the right
+  if (d <= g.sx) { x = -d; y = g.hh; ny = -1; }
+  else if ((d -= g.sx) <= q) { const a = d / g.rad; x = -g.sx - g.rad * Math.sin(a); y = g.sy + g.rad * Math.cos(a); nx = Math.sin(a); ny = -Math.cos(a); }
+  else if ((d -= q) <= 2 * g.sy) { x = -g.hw; y = g.sy - d; nx = 1; }
+  else if ((d -= 2 * g.sy) <= q) { const a = d / g.rad; x = -g.sx - g.rad * Math.cos(a); y = -g.sy - g.rad * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
+  else { d -= q; x = -g.sx + d; y = -g.hh; ny = 1; }
+  if (!half) { x = -x; nx = -nx; }
+  return { x: g.cx + x, y: g.cy + y, nx, ny };
 }
+const pct = (at) => { const W = stage.clientWidth || 1, H = stage.clientHeight || 1; return { x: (at.x / W) * 100, y: (at.y / H) * 100 }; };
 
 let built = 0;
 function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
     <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
-    <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span><div class="pk-mine" id="pkMine" hidden></div>
+    <div class="pk-mine" id="pkMine" hidden></div>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
 }
 
 const RING = 2 * Math.PI * 47;
-function seatHtml(s, p, h) {
+// side = where his card backs peek out: 'r' or 'l', the side with the room
+function seatHtml(s, p, h, side = 'r') {
   const mine = s.key === ME;
   const win = h?.street === 'done' ? h.result?.winners?.find((w) => w.seat === s.seat) : null;
   const showCards = p && !p.folded;
   const n = { omaha: 4, draw: 5 }[h?.game] || 2;
-  const cards = showCards ? `<span class="pk-hole n${n}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
-  const tag = win ? `<span class="pk-tag win pk-d">+${usd(win.amt)}</span>`
-    : s.leaving ? '<span class="pk-tag pk-d">Leaving</span>'
-    : p?.last ? `<span class="pk-tag pk-d ${p.last === 'fold' ? 'fold' : ''} ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';
+  const cards = showCards ? `<span class="pk-hole n${n} ${side}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
+  // what he did sits in the nameplate under his balance, just the word (the chips on the felt say how much). The next street clears it; Folded stays.
+  const say = win ? ['win', `Won ${usd(win.amt)}`] : s.leaving ? ['', 'Leaving'] : p?.folded ? ['fold', 'Folded'] : p && s.away ? ['', 'Away']
+    : p?.last && !(p.last === 'all in' && !s.stack) ? ['', lastLbl(p.last)] : null;
   const hn = h?.street === 'done' && h.result?.showdown && p && !p.folded && p.hand ? `<span class="pk-hn">${esc(p.hand)}</span>` : '';
   return `<div class="pk-who ${mine ? 'me' : ''}">
-      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? '<span class="pk-db pk-d" title="Dealer">D</span>' : ''}
+      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="47"/><circle class="r" cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? `<span class="pk-db pk-d ${side}" title="Dealer">D</span>` : ''}
       ${cards}
     </div>
-    <div class="pk-plate"><b>${esc(nm(s.key))}</b>${s.away && !p ? '<span>Away</span>' : s.stack > 0 ? `<span data-cu="${esc(s.key)}" data-cv="${s.stack}">${usd(shown(s.key, s.stack))}</span>` : `<span>${p?.all_in ? 'All in' : 'Out'}</span>`}</div>
-    ${tag}${hn}`;
+    <div class="pk-plate"><b>${esc(nm(s.key))}</b>${s.away && !p ? '<span>Away</span>' : s.stack > 0 ? `<span data-cu="${esc(s.key)}" data-cv="${s.stack}">${usd(shown(s.key, s.stack))}</span>` : `<span>${p?.all_in ? 'All in' : 'Out'}</span>`}${say ? `<i class="pk-act ${say[0]}">${esc(say[1])}</i>` : ''}</div>
+    ${hn}`;
 }
 
 function draw() {
@@ -223,15 +236,17 @@ function draw() {
   const bySeat = Object.fromEntries(S.seats.map((s) => [s.seat, s]));
   for (let i = 0; i < N; i++) {
     const el = stage.querySelector(`[data-seat="${i}"]`), betEl = stage.querySelector(`[data-bet="${i}"]`);
-    const s = bySeat[i], p = player(i), at = pos(i, N, rot);
+    const s = bySeat[i], p = player(i), sp = spot(i, N, rot), at = pct(sp);
     el.style.left = at.x + '%'; el.style.top = at.y + '%';
     if (!s) {
       const can = ME && !mine && !setupMode();
-      const html = can ? `<button class="pk-sit pk-d" data-sit="${i}" aria-label="Sit in seat ${i + 1}">Sit</button>` : '<span class="pk-open"></span>';
+      const html = can ? `<button class="pk-sit pk-d" data-sit="${i}" aria-label="Sit in seat ${i + 1}"><span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sit</span></button>` : '<span class="pk-open"></span>';
       if (el.dataset.k !== '' || el.dataset.h !== html) { el.innerHTML = html; el.dataset.k = ''; el.dataset.h = html; }
       el.className = 'pk-seat empty';
     } else {
-      const html = seatHtml(s, p, h);
+      // card backs peek out toward the middle; the guys beside you on a phone show theirs on the outside, clear of your cards
+      const near = stage.clientWidth < 600 && [1, N - 1].includes((i - rot + N) % N);
+      const html = seatHtml(s, p, h, (sp.x > stage.clientWidth / 2 + 2) !== near ? 'l' : 'r');
       if (el.dataset.h !== html) {
         // keep the face <img> when it's the same guy (no flash)
         const old = el.querySelector('.pk-face img');
@@ -240,23 +255,16 @@ function draw() {
         el.dataset.h = html; el.dataset.k = s.key;
       }
       const win = h?.street === 'done' && h.result?.winners?.some((w) => w.seat === i);
-      el.className = 'pk-seat' + (p?.folded ? ' folded' : '') + ((s.away && !p) || (!p && h && h.street !== 'done') ? ' out' : '')
+      el.className = 'pk-seat' + (p?.folded ? ' folded' : p && h ? ' in' : '') + ((s.away && !p) || (!p && h && h.street !== 'done') ? ' out' : '')
         + (h && h.to_act === i && h.street !== 'done' ? ' turn' : '') + (win ? ' won' : '') + (h?.street === 'done' && h.result?.showdown && p && !p.folded ? ' sd' : '') + (s.key === ME ? ' mine' : '') + vCls(s.key);
     }
     // the bet in front of him
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
-    const bp = pos(i, N, rot, geometry().bx);
-    betEl.style.left = bp.x + '%'; betEl.style.top = bp.y + '%';
+    betEl.classList.toggle('l', sp.x > stage.clientWidth / 2 + 2);      // chips on his side of the amount
     const bh = b ? `${chipStackN(chipFor(p.key), chipsN(b))}<span>${usd(b)}</span>` : '';
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
-  // dealer button: between the seat and its bet, a little to the side
-  const d = $('#pkDealer');   // the dealer now wears a gold D on his face (seatHtml); the loose button stays hidden
-  if (false) {
-    const c = pos((h.button + 0.32) % N, N, rot, 0.78);
-    d.style.left = c.x + '%'; d.style.top = c.y + '%'; d.hidden = false;
-  } else d.hidden = true;
   // board + pot
   const board = h?.board || [];
   const bEl = $('#pkBoard'), want = board.join(',') + '|' + (h?.id || '') + '|' + (h?.game || S.table.game) + (h?.street === 'draw' ? 'd' : '');
@@ -268,8 +276,7 @@ function draw() {
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
-  const potKeys = h && h.street !== 'done' ? (h.players || []).filter((x) => x.total - x.bet > 0).map((x) => x.key).slice(0, 5) : [];
-  const potHtml = pot ? `${potKeys.length ? `<span class="pk-potc">${potKeys.map((k) => chipStackN(chipFor(k), 2)).join('')}</span>` : ''}Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
+  const potHtml = pot ? `<small>Total pot</small><b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? '<small>Waiting for players</small>' : '') : '<small>Open table</small>');
   if ($('#pkPot').dataset.h !== potHtml) { $('#pkPot').innerHTML = potHtml; $('#pkPot').dataset.h = potHtml; }
   $('#pkPot').hidden = false;
   drawBar();
@@ -280,50 +287,39 @@ function draw() {
   clockLoop();
 }
 
-// keep the bet chips off everything else (owner Dec 2026: a BET tag sat on top of the chip): each chip starts at its usual spot and
-// slides toward the middle of the table until it touches no seat (face, cards, tag, plate), no other chip and not the pot / board.
+// each bet sits straight in from its player, just clear of him, and slides only as far as it must to touch no seat (face, cards, plate),
+// no other bet and not the pot / board (owner Dec 2026: a BET tag sat on top of the chip).
 function unclash(N, rot) {
+  if (!stage.querySelector('.pk-rail')) return;
   // worked out from where things are GOING (seats and chips slide with a transition, so the screen may still be mid-move)
-  const st = stage.getBoundingClientRect(), W = st.width, H = st.height;
-  const hit = (a, b, pad = 3) => a.l < b.r + pad && b.l < a.r + pad && a.t < b.b + pad && b.t < a.b + pad;
-  const box = (r, dx = 0, dy = 0, s = -1) => ({ l: r.left + dx, r: r.right + dx, t: r.top + dy, b: r.bottom + dy, s });
-  const blocks = [], tags = [];
-  stage.querySelectorAll('.pk-seat:not(.empty)').forEach((seat) => {
-    const id = +seat.dataset.seat, cur = seat.getBoundingClientRect();
-    const dx = st.left + (parseFloat(seat.style.left) / 100) * W - (cur.left + cur.width / 2);
-    const dy = st.top + (parseFloat(seat.style.top) / 100) * H - (cur.top + cur.height / 2);
-    seat.querySelectorAll('.pk-who, .pk-plate, .pk-hole, .pk-hn').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) blocks.push(box(r, dx, dy, id)); });
-    const t = seat.querySelector('.pk-tag'); if (t) { t.classList.remove('in'); const r = t.getBoundingClientRect(); if (r.width) tags.push({ t, b: box(r, dx, dy, id), dx, dy, id }); }
+  const st = stage.getBoundingClientRect(), g = railPath();
+  const hit = (a, b, pad = 4) => a.l < b.r + pad && b.l < a.r + pad && a.t < b.b + pad && b.t < a.b + pad;
+  const box = (r, dx = 0, dy = 0) => ({ l: r.left - st.left + dx, r: r.right - st.left + dx, t: r.top - st.top + dy, b: r.bottom - st.top + dy });
+  const blocks = [];
+  stage.querySelectorAll('.pk-seat').forEach((seat) => {
+    const at = spot(+seat.dataset.seat, N, rot), cur = seat.getBoundingClientRect();
+    const dx = at.x - (cur.left - st.left + cur.width / 2), dy = at.y - (cur.top - st.top + cur.height / 2);
+    seat.querySelectorAll('.pk-who, .pk-plate, .pk-hole .pk-c, .pk-hn, .pk-sit span, .pk-open').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) blocks.push(box(r, dx, dy)); });
   });
-  // your own cards on the felt (bigger than the others')
-  const mineR = $('#pkMine')?.getBoundingClientRect(); if (mineR?.width) blocks.push(box(mineR));
-  // a move tag sits over the face; if a neighbour's plate is in the way it drops onto the top of the face instead
-  tags.forEach((g) => {
-    if (blocks.some((b) => b.s !== g.id && hit(g.b, b))) { g.t.classList.add('in'); const r = g.t.getBoundingClientRect(); g.b = box(r, g.dx, g.dy, g.id); }
-    blocks.push(g.b);
-  });
-  ['#pkPot', '#pkBoard', '#pkRes'].forEach((q) => { const r = $(q)?.getBoundingClientRect(); if (r && r.width && r.height) blocks.push(box(r)); });
-  const placed = [], g = geometry();
+  // your own cards on the felt (bigger than the others'), the pot and the board
+  ['#pkMine', '#pkPot', '#pkBoard'].forEach((q) => { const r = $(q)?.getBoundingClientRect(); if (r?.width && r.height) blocks.push(box(r)); });
+  // on the felt, m px in from the rail's middle line
+  const onFelt = (x, y, m) => Math.hypot(Math.max(0, Math.abs(x - g.cx) - g.sx), Math.max(0, Math.abs(y - g.cy) - g.sy)) <= g.rad - m;
+  const placed = [];
   // yours first, so it keeps the spot nearest you
   [...stage.querySelectorAll('.pk-bet:not([hidden])')].sort((a, b) => (+b.dataset.bet === rot) - (+a.dataset.bet === rot)).forEach((el) => {
-    const i = +el.dataset.bet, k0 = g.bx, w = el.offsetWidth, h = el.offsetHeight;
-    const rect = (at) => { const cx = st.left + (at.x / 100) * W, cy = st.top + (at.y / 100) * H; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
-    const home = pos(i, N, rot, k0), cands = [];
-    // along the line to the middle, and a little up or down from it; nearest to the usual spot wins
-    for (let k = k0 + 0.06; k >= 0.2; k -= 0.03) for (const n of [0, 1, -1, 2, -2, 3, -3]) {
-      const c = pos(i, N, rot, k); c.y += (n * (h + 4) * 100) / H;
-      const ex = (c.x - 50) / g.rx, ey = (c.y - 50) / g.ry;
-      if (ex * ex + ey * ey > 0.8) continue;   // stay on the felt
-      if (mineR?.width && [0, 1, N - 1].includes((i - rot + N) % N)) for (const m of [1, -1]) for (let x = 2; x <= 34; x += 2) {   // yours + the guys beside you: around your cards
-        const e = { x: c.x + m * x, y: c.y }; if (((e.x - 50) / g.rx) ** 2 + ey * ey <= 0.8) cands.push({ c: e, d: Math.hypot(((e.x - home.x) * W) / 100, ((e.y - home.y) * H) / 100) });
-      }
-      cands.push({ c, d: Math.hypot(((c.x - home.x) * W) / 100, ((c.y - home.y) * H) / 100) });
+    const i = +el.dataset.bet, at = spot(i, N, rot), w = el.offsetWidth, h = el.offsetHeight, cands = [];
+    const rect = (c) => ({ l: c.x - w / 2, r: c.x + w / 2, t: c.y - h / 2, b: c.y + h / 2 });
+    const wide = i === rot ? g.hw * .7 : 90;                      // yours goes round your cards
+    for (let d = 24; d < g.rad; d += 6) for (let o = 0; o <= wide; o += 6) for (const m of o ? [1, -1] : [1]) {
+      const c = { x: at.x + at.nx * d - at.ny * o * m, y: at.y + at.ny * d + at.nx * o * m };
+      if ([w / 2, -w / 2].every((e) => onFelt(c.x + e, c.y, 22))) cands.push({ c, d: d + o * 1.4 });
     }
     cands.sort((a, b) => a.d - b.d);
-    let at = home;
-    for (const { c } of cands) { const r = rect(c); if (!blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b))) { at = c; break; } }
-    el.style.left = at.x + '%'; el.style.top = at.y + '%';
-    placed.push(rect(at));
+    const ok = cands.find(({ c }) => { const r = rect(c); return !blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b)); });
+    const c = ok?.c || { x: at.x + at.nx * 80, y: at.y + at.ny * 80 }, q = pct(c);
+    el.style.left = q.x + '%'; el.style.top = q.y + '%';
+    placed.push(rect(c));
   });
 }
 
@@ -439,7 +435,7 @@ function clockLoop() {
   const h = live(); if (!h || h.to_act == null || !h.deadline) return;
   if (noClock()) { const t = $('#pkLeft'); if (t) t.textContent = ''; return; }
   const end = Date.parse(h.deadline) - OFF, total = (S.table.turn_s || 30) * 1000;
-  const ring = stage.querySelector(`[data-seat="${h.to_act}"] .pk-clock circle`);
+  const ring = stage.querySelector(`[data-seat="${h.to_act}"] .pk-clock .r`);
   const step = () => {
     const left = Math.max(0, end - Date.now()), f = left / total;
     if (ring) { ring.style.strokeDasharray = RING; ring.style.strokeDashoffset = RING * (1 - f); ring.parentNode.classList.toggle('hot', left < 8000); }
