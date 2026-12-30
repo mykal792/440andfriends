@@ -23,8 +23,8 @@ ${PANES.map(([x, w]) => `<path d="M${x + w / 2} ${PY}v${PH}M${x} ${PY + 42}h${w}
 // the skull flag (the site's own skull, footer-skull.svg) hung out of the top window, down over its sill to just above the door
 const skull = fs.readFileSync(path.join(R, 'src/components/footer-skull.svg'), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
 const flag = `<g stroke="#000" stroke-linejoin="round" stroke-linecap="round"><path d="M1123 303H1191V331H1123z" fill="#10242e" stroke="none"/><path d="M1126 303H1188" stroke="#fff6ea" stroke-width="5"/>
-<path d="M1083 327Q1157 320 1231 327Q1227 348 1231 370T1229 414Q1206 422 1182 415T1132 417T1082 417Q1087 394 1083 372T1083 327z" fill="#1d1d1f" stroke-width="6"/>
-<path d="M1105 331q-5 20 0 40t-2 38M1210 331q5 20 0 40t2 38" fill="none" stroke="#3d3d41" stroke-width="4"/><g transform="translate(1126 339) scale(2.48)" fill="#fff" stroke="none">${skull}</g></g>`;
+<g transform="translate(1157 326) scale(.77) translate(-1157 -326)"><path d="M1083 327Q1157 320 1231 327Q1227 348 1231 370T1229 414Q1206 422 1182 415T1132 417T1082 417Q1087 394 1083 372T1083 327z" fill="#1d1d1f" stroke-width="7.8"/>
+<g transform="translate(1126 339) scale(2.48)" fill="#fff" stroke="none">${skull}</g></g></g>`;
 // a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
 const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
 <path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
