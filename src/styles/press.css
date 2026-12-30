@@ -122,10 +122,11 @@
 .pm-bar .pr-seek{flex:1;min-width:0}
 .pm-bar .pr-mic{width:46px;height:46px;margin:0}.pm-bar .pr-mic svg{width:24px;height:24px}
 @media(min-width:700px){.pm-bar{gap:18px}.pm-bar .pr-mic{width:64px;height:64px}.pm-bar .pr-mic svg{width:33px;height:33px}}@media(min-width:1000px){.pm-bar .pr-mic{width:56px;height:56px}.pm-bar .pr-mic svg{width:29px;height:29px}}
-.pm-hd{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px}.pm-hd>:not(button){grid-column:1}
-#pmShare:not([hidden]){grid-column:2;grid-row:1/3;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:0 calc(20px - .04em) 0 16px}#pmShare svg{width:21px;height:21px;margin-top:-2px}
+.pm-hd{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.pm-hd h2{flex:0 0 100%;min-width:0}
+.pm-share:not([hidden]){position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:36px;height:36px;padding:0;border:0;border-radius:18px;background:#e4e4e4;color:#333;font-family:inherit;font-weight:600;font-size:14px;line-height:1;transition:background .2s}.pm-share::after{content:'';position:absolute;inset:-4px}.pm-share svg{width:19px;height:19px;margin-top:-1px}.pm-share span:empty{display:none}.pm-share:has(span:not(:empty)){padding:0 14px 0 10px;background:#8aebc1}
+@media(hover:hover){.pm-share:hover{background:#8aebc1}}
 .pm-hd h2{margin:0;font-size:clamp(21px,3vw,28px);line-height:1.12}
-.pm-hd p{margin-top:6px;font-size:15px;color:#6f6f6c}
+.pm-hd p{margin:0;font-size:15px;color:#6f6f6c}
 .pm .pr-list li{grid-template-columns:28px 1fr;padding:0}
 .pm-j{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;gap:12px;width:100%;padding:13px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .pm-j>.pr-d{width:28px;height:28px;border-radius:50%;background:#e4e4e4;display:grid;place-items:center;font-size:13px;line-height:1;letter-spacing:0;transition:background .2s}

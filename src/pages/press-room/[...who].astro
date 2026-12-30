@@ -38,7 +38,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
           <div class="pr-seek"><span class="pr-trk"><input type="range" id="pmPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><i></i></span><span id="pmTime"></span></div>
         </div>
         <div class="pm-hd"><h2 class="pr-d" id="pmName"></h2><p id="pmDate" role="status"></p>
-          <button class="pr-btn mint pr-d" id="pmShare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V3.5M7.8 7.2 12 3l4.2 4.2M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Share</span></button></div>
+          <button class="pm-share" id="pmShare" aria-label="Share" title="Share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V3.5M7.8 7.2 12 3l4.2 4.2M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span role="status"></span></button></div>
         <ol class="pr-list" id="pmQs"></ol>
         <section class="pw" id="pmWho" aria-label="Roll call" hidden></section>
         <section class="pt" id="pmTalk" aria-label="Reactions and comments"></section>

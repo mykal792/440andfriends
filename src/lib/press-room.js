@@ -51,11 +51,18 @@ const SPOTS = [[14, 70], [84, 62], [38, 88], [92, 86], [62, 76]];
 function flash(i) { const el = document.createElement('i'), [x, y] = SPOTS[i % SPOTS.length]; el.style.cssText = `left:${x}%;top:${y}%`; el.onanimationend = () => el.remove(); $('pmFlash').append(el); }
 function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = on ? 'pause' : 'play'; $('pmPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
 
+// his headline stays on one line: a long one shrinks a bit first, and only wraps when that isn't enough
+function oneLine() {
+  const h = $('pmName'); h.style.cssText = 'white-space:nowrap'; const w = h.scrollWidth;
+  if (w > h.clientWidth) { const px = Math.floor(parseFloat(getComputedStyle(h).fontSize) * h.clientWidth / w * 10) / 10; h.style.cssText = px >= 14 ? `white-space:nowrap;font-size:${px}px` : 'text-wrap:balance'; }
+}
+document.fonts?.ready.then(oneLine); addEventListener('resize', oneLine);
+
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true; $('pmCard').classList.remove('up');
   root.classList.remove('all'); $('pmAll').hidden = true; $('pmAll').innerHTML = ''; root.querySelector('.pm-main').hidden = false; backs(false); OPENED.add(p.id);
   $('pmName').textContent = called(p); $('pmDate').textContent = `${p.event && ALL.filter((o) => o.event === p.event).length < 2 ? `${p.event} · ` : ''}Posted ${day(p.posted_at)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
-  $('pmShare').hidden = !!p.down; $('pmShare').lastElementChild.textContent = 'Share'; $('pmWho').hidden = true; if (ME) watched($('pmWho'), p, NAMES, boss);
+  $('pmShare').hidden = !!p.down; $('pmShare').lastElementChild.textContent = ''; oneLine(); $('pmWho').hidden = true; if (ME) watched($('pmWho'), p, NAMES, boss);
   opened({ press: p.id });
   // opened: it comes off the count on the menu tile, on all his devices
   if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
@@ -90,11 +97,11 @@ const tiles = (g) => `<ul class="pm-tiles">${g.map(tile).join('')}</ul>`;
 // New = he hasn't opened it yet (press_seen), for its first PRESS.newDays days
 const isNew = (p) => !!ME && ME.key !== p.member_key && !HEARD.has(p.id) && !OPENED.has(p.id) && Date.now() - Date.parse(p.posted_at) < PRESS.newDays * 864e5;
 const mark = (p) => (p.down ? '<i class="pr-d off">Taken down</i>' : isNew(p) ? '<i class="pr-d">New</i>' : '');
-const byName = (a, b) => String(NAMES[a.member_key] || a.member_key).localeCompare(NAMES[b.member_key] || b.member_key) || Date.parse(a.posted_at) - Date.parse(b.posted_at);
-const groupOf = (p) => (p?.event ? ALL.filter((o) => o.event === p.event).sort(byName) : p ? [p] : []);
+const newest = (a, b) => Date.parse(b.posted_at) - Date.parse(a.posted_at);
+const groupOf = (p) => (p?.event ? ALL.filter((o) => o.event === p.event).sort(newest) : p ? [p] : []);
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// the newest group's front page: the same size for everybody, A to Z
+// the newest group's front page: the same size for everybody, newest first
 const big = (p) => `<li><button class="pm-b" data-id="${p.id}"><span class="pm-pic"><img src="${BASE}/press/${esc(p.member_key)}.webp" alt="">${mark(p)}<span class="pm-go">${PLAY}</span></span>
   <span class="pm-w"><b class="pr-d">${esc(NAMES[p.member_key] || p.member_key)}</b><span>${esc(p.topic[0].toUpperCase() + p.topic.slice(1))}</span><small>${clock(full(p))}${HEARD.has(p.id) ? `<em>${OK}Watched</em>` : ''}</small><small class="pm-day">${posted(p)}</small></span></button></li>`;
 const backs = (off) => root.querySelectorAll('.pm-back').forEach((b) => { b.hidden = off; });
@@ -111,7 +118,7 @@ function list() {
 function older(ev, id = P?.id) {
   const groups = new Map(); ALL.forEach((p) => { if ((ev && p.event === ev) || p.id === id) return; const k = p.event || ''; groups.set(k, [...(groups.get(k) || []), p]); });
   const rest = [...groups].filter(([, g]) => g.length); $('pmOld').hidden = !rest.length;
-  $('pmList').innerHTML = rest.map(([k, g]) => `${k ? `<h3 class="pr-d">${esc(k)}</h3>` : ''}${tiles(g.sort(byName))}`).join('');
+  $('pmList').innerHTML = rest.map(([k, g]) => `${k ? `<h3 class="pr-d">${esc(k)}</h3>` : ''}${tiles(g.sort(newest))}`).join('');
 }
 $('pmSet').onclick = $('pmList').onclick = $('pmAll').onclick = (e) => {
   const b = e.target.closest('[data-id]'); if (!b || b.dataset.id === P?.id) return; const up = !!b.closest('#pmSet');
@@ -129,7 +136,7 @@ $('pmShare').onclick = async () => {
   const url = `${location.origin}${HOME}${P.member_key}/#p-${P.id}`, text = `${called(P).split(' on ')[0]} is in the Press Room: ${P.topic[0].toUpperCase()}${P.topic.slice(1)}`;
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { navigator.share({ text, url }).catch(() => {}); return; }
   const say = $('pmShare').lastElementChild; say.textContent = await navigator.clipboard.writeText(url).then(() => 'Link copied', () => 'Didn’t copy');
-  setTimeout(() => { say.textContent = 'Share'; }, 2200);
+  setTimeout(() => { say.textContent = ''; }, 2200);
 };
 
 // ---------- the commish ----------
