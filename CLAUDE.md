@@ -1112,6 +1112,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
   with a charcoal pill at the bottom ("At the Card Table" / "Voice on · Card Table" + BACK TO THE TABLE; short so it fits a phone) that closes the frame; a link
   or Back to the table's own address closes it too (`S4Shell.home/close`).
+  Who's on voice (owner, Dec 2026: the names ran out into "..." and nobody knew Coyne had muted himself; `src/lib/voice-people.js` + `src/styles/voice-people.css`): one On voice box
+  under the bar in poker and blackjack: a tile per person (face, name, Mic on / Muted / Joining, mint ring while talking), never cut off, then "Not on voice:" = the people at the table or on the couch who can't
+  hear the call. The bar's own voice buttons only show a count. Still on voice in the lobby / set-up = the strip shows there too (`data-von`).
+  The slouch couch (owner, Dec 2026; `src/lib/slouch-couch.js` + `src/styles/slouch-couch.css`, `POKER.couch` in league.js, on:false = gone): for the guys who don't want to play. Hop on (on the couch,
+  or its row in the lobby while a game is on) = on voice + watching, your moving avatar on a couch in the table's top left corner (phones: a strip over the table). Never dealt in; poker_load only gives your own cards.
+  Get up = off the couch and off voice; taking a seat = off the couch, still on voice. Past three guys the couch gets a cushion each. Who's on it = Realtime presence (channel `card-couch`), nothing saved,
+  no migration; a reload within 20 minutes puts you back (localStorage `pk-couch`). Pictures = `/couch/<key>.svg` (avatars-motion without the gray box). A spot has `data-seat` + `.bj-face` so table talk
+  pops up over it. Demos: ?demo=couch / oncouch / couchfull / lobby.
 - `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
   table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
   plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 056:

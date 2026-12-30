@@ -216,6 +216,8 @@ export const POKER = {
   ],
   // card backs: 'flag' (the skull flag) is built in; every SVG in src/components/poker-backs/ is another choice
   defaultBack: 'flag',
+  // the slouch couch: hang out on voice and watch without playing (slouch-couch.js; on:false = gone)
+  couch: { on: true },
 };
 
 // RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game play by play, call run or pass before the snap.

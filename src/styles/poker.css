@@ -867,3 +867,9 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 .pk .pk-plate span.cu-end{animation:pk-cu .4s ease-out}
 @keyframes pk-cu{40%{transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.pk .pk-plate span.cu-end{animation:none}}
+
+/* who's on voice (voice-people.css), right under the bar; still on voice in the lobby / set-up = the strip shows there */
+.pk-vps:not(:empty){margin-top:12px}
+.pk[data-von]:is([data-view=lobby],[data-view=setup]) .pk-voice:not(:empty){display:flex}
+.pk-ctl.hasv .pk-vs{max-width:150px;white-space:normal;text-align:center}
+@media (max-width:600px){.pk-ctl.hasv.nohole:has(.pk-vc.on) .pk-your{padding-left:50px}}   /* clear of the hang-up button */
