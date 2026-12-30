@@ -1051,7 +1051,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "paid you $X"). #bank opens the Bank tab + panel.
   Partial cash-out (owner, Dec 2026): the banker's "Cash out" link on any Bank board row (no ask needed) or "Send part" on an ask opens an amount box
   (`payPanel`, "Leaves $N in his bank"); "Sent $X" = poker_payout(who, cents) for that much, the rest stays in his bank.
-  The banker's row buttons (Sent all / Send part, Got it / Remove) share one width that fits the whole label (owner, Dec 2026: iPad cut them to "Send pa..."); under 900px they take their own line.
+  The banker's row buttons (Sent all / Send part, Got it / Remove) share one width that fits the whole label (owner, Dec 2026: iPad cut them to "Send pa..."); under 900px they take their own line. The cash-out box = words + amount on top, then Sent / All / Cancel in one row of equal widths (stacked on phones);
+  Send part stays on the ask row while it's open. Owner: never a button with cut-off text, and buttons in a row or column share one width.
   What just happened (owner Dec 2026: couldn't tell who did what or who won): a feed under the table (`#pkFeed`, poker.js `announce()`
   next to `sounds()`, worked out by comparing the last load with this one) says each move in words, newest on top in big type, two
   older ones under it in gray ("Henry raises to $2", "The flop", "Hand 12 · Hold'em"; the move that closes a round is read from who was

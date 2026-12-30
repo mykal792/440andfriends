@@ -818,7 +818,7 @@ function bankBoard() {
     <div class="pk-pay"><h3 class="pk-d">The banker: ${esc(nm(BANKER))}</h3>
       <p class="pk-held">Holding <b>${usd(held)}</b>${waiting ? ` · <span>${usd(waiting)} not in yet</span>` : ''}</p>
       ${asks.length ? `<div class="pk-mv pk-asks">${asks.map((r) => `<div class="pk-mr k">${face(r.key)}<span><b>${esc(nm(r.key))}</b> wants to cash out</span><b class="pk-d">${usd(r.bal)}</b><span>${when(r.ask)}</span>
-          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent all ${usd(r.bal)}</button>${PAYK === r.key ? '' : `<button class="pk-b ghost pk-d" data-pay="${r.key}">Send part</button>`}</div></div>${payPanel(r)}`).join('')}</div>` : ''}
+          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent all ${usd(r.bal)}</button><button class="pk-b ghost pk-d" data-pay="${r.key}">Send part</button></div></div>${payPanel(r)}`).join('')}</div>` : ''}
       ${pend.length ? `<div class="pk-mv">${pend.map((m) => `<div class="pk-mr k">${face(m.key)}<span><b>${esc(nm(m.key))}</b> added</span><b class="pk-d">${usd(m.amt)}</b><span>${when(m.at)}</span>
           <div class="pk-acts"><button class="pk-b pk-d" data-ok="${m.id}">Got it</button><button class="pk-b ghost pk-d" data-undo="${m.id}">Remove</button></div></div>`).join('')}</div>` : ''}
       ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}"${k === ADDWHO ? ' selected' : ''}>${esc(nm(k))}</option>`).join('')}</select>

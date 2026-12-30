@@ -912,3 +912,15 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
   .pk .pk-mr.k .pk-acts{grid-column:1/-1}
 }
 @media (max-width:600px){.pk .pk-mr.k{grid-template-columns:30px 1fr auto}}
+/* the banker's cash-out box: words + amount on top, then its three buttons in one row of equal widths, full labels (owner, Dec 2026: "Sent $1..." was cut) */
+.pk .pk-po{justify-content:flex-start}
+.pk .pk-po>span{flex:1 1 auto}
+.pk .pk-po .pk-acts{flex:1 1 100%}
+.pk .pk-po .pk-b{padding:0 10px;text-overflow:clip}
+@media (max-width:600px){.pk .pk-po .pk-acts{grid-auto-flow:row}}
+/* phones: Add for him lines up with the rows above (name full width, then amount | button in equal halves) */
+@media (max-width:600px){
+  .pk .pk-af{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pk .pk-af select{grid-column:1/-1;max-width:none;width:100%}
+  .pk .pk-af .pk-own{width:auto}
+}
