@@ -194,7 +194,6 @@ export const BLACKJACK = {
   name: 'Blackjack',
   start: 1000,                 // chips to start / per reload (the database's number; keep them in step)
   bets: [10, 25, 100, 500],    // the chip buttons
-  felts: { green: { felt: '#2eb57b', felt2: '#5cc796' } },   // same table colors as POKER.felts, but its green stays the bright one
 };
 // chip colors to pick from (both tables): a striped casino chip in the member's color. Text only ever sits on the white middle.
 export const CHIPS = [

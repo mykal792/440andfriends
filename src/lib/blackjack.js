@@ -181,18 +181,52 @@ const totalTxt = (h) => (h.soft && h.total < 21 && h.cards.length ? `${h.total -
 const RES = { win: 'Win', bj: 'Blackjack', push: 'Push', lose: 'Lose', bust: 'Bust' };
 
 // ---------------------------------------------------------------- the table
-// seat 0 is the dealer's left (your right), the way the cards go round
-const POS = [{ x: 87, y: 47 }, { x: 69, y: 66 }, { x: 50, y: 72 }, { x: 31, y: 66 }, { x: 13, y: 47 }];
+// The poker table itself (poker-table.css: rail, seats, nameplates, bets), so the two tables always look alike (owner, Dec 2026).
+// Dealer at the top, the seats along the near side; seat 0 is the dealer's left (your right), the way the cards go round.
 let built = 0;
 function build() {
   const n = S.table.seats;
-  stage.innerHTML = `<div class="bj-rail"><div class="bj-felt">
-      <div class="bj-rules"><b>BLACKJACK PAYS 3 TO 2</b><span>DEALER STANDS ON SOFT 17</span></div>
-    </div></div>
+  stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><div class="bj-rules"><b>Blackjack pays 3 to 2</b><span>Dealer stands on soft 17</span></div></div></div>
     <div class="bj-dealer" id="bjDealer"></div>
-    ${Array.from({ length: n }, (_, i) => `<div class="bj-seat" data-seat="${i}" style="left:${POS[i % 5].x}%;top:${POS[i % 5].y}%"></div>`).join('')}
+    ${Array.from({ length: n }, (_, i) => `<div class="bj-seat pk-seat" data-seat="${i}"></div><div class="bj-hands" data-hands="${i}"></div><div class="bj-spot pk-bet" data-spot="${i}" hidden></div>`).join('')}
     <div class="bj-fx" id="bjFx"></div>`;
   built = n;
+}
+// where a seat sits on the rail, in px: k = seats away from the middle one (minus = the left side), and whether his cards go up or in
+const REACH = 0.265;                       // how far round the rail the end seats are (share of the whole rail)
+function spot(i) {
+  const r = stage.querySelector('.pk-rail'), cx = r.offsetLeft + r.offsetWidth / 2, cy = r.offsetTop + r.offsetHeight / 2;
+  const hw = r.offsetWidth / 2 - 6, hh = r.offsetHeight / 2 - 6, rad = Math.min(hw, hh), sx = hw - rad, sy = hh - rad, q = (Math.PI * rad) / 2;
+  const mid = (S.table.seats - 1) / 2, k = mid - i, f = Math.abs(k) / mid;
+  let d = f ** 1.35 * REACH * (4 * sx + 4 * sy + 4 * q), x, y;
+  if (d <= sx) { x = -d; y = hh; }
+  else if ((d -= sx) <= q) { x = -sx - rad * Math.sin(d / rad); y = sy + rad * Math.cos(d / rad); }
+  else if ((d -= q) <= 2 * sy) { x = -hw; y = sy - d; }
+  else { d -= 2 * sy; x = -sx - rad * Math.cos(d / rad); y = -sy - rad * Math.sin(d / rad); }
+  if (!k && stage.clientWidth >= 600) y += 14;                                 // the middle seat a little further out, like yours in poker
+  return { x: cx + (k < 0 ? -x : x), y: cy + y, side: f > 0.75 ? (k < 0 ? -1 : 1) : 0, right: k < 0 };
+}
+// cards in front of his face, then his bet, both toward the middle of the table (the end seats' go sideways)
+function place() {
+  const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+  const narrow = W < 600, at = (el, x, y) => { el.style.left = (x / W) * 100 + '%'; el.style.top = (y / H) * 100 + '%'; };
+  for (let i = 0; i < S.table.seats; i++) {
+    const seat = stage.querySelector(`[data-seat="${i}"]`), hands = stage.querySelector(`[data-hands="${i}"]`), bet = stage.querySelector(`[data-spot="${i}"]`);
+    const p = spot(i); at(seat, p.x, p.y);
+    const face = seat.querySelector('.pk-who'), r = (face?.offsetWidth || 40) / 2, fy = p.y - seat.offsetHeight / 2 + r;
+    const gap = narrow ? 9 : 15, hw = hands.childElementCount ? hands.offsetWidth : 0, hh = hw ? hands.offsetHeight : 0, bw = bet.offsetWidth, bh = bet.offsetHeight;
+    if (p.side) {
+      let x = p.x + p.side * (r + gap);
+      if (hw) { at(hands, x + p.side * hw / 2, fy); x += p.side * (hw + (narrow ? 5 : 12)); }
+      if (W < 800 && hw) at(bet, p.x + p.side * ((seat.querySelector('.pk-plate')?.offsetWidth || 62) / 2 + 5 + bw / 2), fy + hh / 2 + 8 + bh / 2);     // phones + small iPads: under his cards, clear of his nameplate and the dealer
+      else at(bet, x + p.side * bw / 2, fy);
+    } else {
+      let y = fy - r - gap;
+      if (hw) { at(hands, p.x, y - hh / 2); y -= hh + (narrow ? 7 : 9); }
+      at(bet, p.x + (W < 800 && i !== (S.table.seats - 1) / 2 ? (p.right ? -1 : 1) * (narrow ? 26 : 46) : 0), y - bh / 2);      // phones: a little in, clear of the end seats' nameplates
+    }
+    bet.classList.toggle('l', p.right);
+  }
 }
 
 // what's been drawn already: cards that are new get the deal animation, chips that are new drop in
@@ -202,32 +236,49 @@ function handHtml(h, r, d) {
   seenCards[id] = h.cards.length;
   const cards = h.cards.map((c, i) => card(c, i >= had ? 'deal' : '', i >= had ? `animation-delay:${(i - had) * 120}ms` : '')).join('');
   const turn = r.phase === 'play' && r.to_seat === h.seat && r.to_idx === h.idx;
-  const res = r.phase === 'done' && h.result ? `<span class="bj-res ${h.result}" style="animation-delay:${d}ms">${RES[h.result]}</span>` : '';
+  const res = r.phase === 'done' && h.result ? `<span class="bj-res ${h.result}" style="animation-delay:${d}ms">${RES[h.result]}</span>` : '';   // lands on the total
   const tot = `<span class="bj-tot ${h.total > 21 ? 'bust' : ''} ${h.total === 21 ? 'b21' : ''}">${h.total > 21 ? 'Bust' : totalTxt(h)}</span>`;
-  return `<div class="bj-hand ${turn ? 'turn' : ''} ${h.doubled ? 'dbl' : ''}"><span class="bj-cards n${h.cards.length}">${cards}</span>${tot}${res}</div>`;
+  return `<div class="bj-hand ${turn ? 'turn' : ''} ${h.doubled ? 'dbl' : ''}"><span class="bj-cards n${h.cards.length}">${cards}</span><span class="bj-tw2">${tot}${res}</span></div>`;
 }
+const PLUS = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const handsOf = (r, i) => (r ? r.hands.filter((h) => h.seat === i) : []);
+// what he did, the last line of his nameplate (poker's words): his move while the hand's on, then what he won or lost once the chips have moved
+function said(hs, r) {
+  if (!hs.length) return null;
+  if (r.phase === 'done') {
+    if (flown !== r.id) return SAID[r.id]?.[hs[0].seat] || null;
+    const net = hs.reduce((a, h) => a + (h.paid || 0) - h.bet, 0);
+    return net > 0 ? ['win', `Won ${fmt(net)}`] : net < 0 ? ['fold', `Lost ${fmt(-net)}`] : ['', 'Push'];
+  }
+  const h = hs.find((x) => r.to_seat === x.seat && r.to_idx === x.idx) || hs[hs.length - 1];
+  const w = h.total > 21 ? ['fold', 'Bust'] : h.cards.length === 2 && h.total === 21 && !h.split ? ['win', 'Blackjack'] : h.doubled ? ['', 'Double'] : h.done ? ['', 'Stand'] : h.cards.length > 2 ? ['', 'Hit'] : h.split ? ['', 'Split'] : null;
+  (SAID[r.id] ||= {})[h.seat] = w;
+  return w;
+}
+const SAID = {};
 function seatHtml(i, s, r) {
   if (!s) {
     const can = (ME || LOCAL) && !mySeat();
-    return can ? `<button class="bj-sit bj-d" data-sit="${i}" aria-label="Sit in seat ${i + 1}">Sit</button>` : '<span class="bj-open"></span>';
+    return can ? `<button class="pk-sit pk-d" data-sit="${i}" aria-label="Sit in seat ${i + 1}"><span>${PLUS}Sit</span></button>` : '<span class="pk-open"></span>';
   }
-  const hands = r ? r.hands.filter((h) => h.seat === i) : [];
-  const d = revealDelay();
-  const bet = hands.length ? hands.reduce((a, h) => a + h.bet, 0) : s.bet || (s.key === ME ? PEND : 0);
-  const showStack = hands.length ? flown !== r.id : bet > 0;
-  const c = chipFor(s.key), skey = `${s.key}:${r?.id || 'b'}`;
-  const had = seenStack[skey] ?? 0, n = chipCount(bet);
-  seenStack[skey] = n;
-  const stack = showStack && bet ? chipStack(c, bet, Math.max(0, n - had)) : '';
-  const tp = TV?.state === 'running' ? tvP(s.key) : null;
-  let money = tp ? (tp.out_at != null ? 'Out' : tp.chips) : s.key === ME ? (S.chips ?? 0) : null;
-  if (money == null && s.away && !hands.length) money = 'Away';   // off the page 2+ min (migration 065; stood up after 10)
+  const hands = handsOf(r, i), tp = TV?.state === 'running' ? tvP(s.key) : null;
+  // his chips: yours from the table, the others' from the chip count
+  let money = tp ? (tp.out_at != null ? 'Out' : tp.chips) : s.key === ME ? (S.chips ?? 0) : S.board?.find((b) => b.key === s.key)?.chips ?? null;
+  if (s.away && !hands.length) money = 'Away';   // off the page 2+ min (migration 065; stood up after 10)
   // the payout is already in the count once the round settles: hold it back until the chips fly home, then count it up (slide)
   if (typeof money === 'number' && r?.phase === 'done' && flown !== r.id) money -= hands.reduce((a, h) => a + (h.paid || 0), 0);
   const cu = typeof money === 'number' && hands.length && flown === r?.id ? `data-cu="${esc(s.key)}" data-cv="${money}"` : '';
-  return `<div class="bj-hands n${hands.length}">${hands.map((h) => handHtml(h, r, d)).join('')}</div>
-    <div class="bj-spot ${s.key === ME && !s.bet && !hands.length && PEND ? 'pend' : ''}" data-spot="${i}">${stack}${showStack && bet ? `<span class="bj-amt">${fmt(bet)}</span>` : ''}</div>
-    <div class="bj-who"><span class="bj-face">${face(s.key)}</span><span class="bj-plate"><b>${esc(nm(s.key))}</b>${money != null ? `<span ${cu}>${typeof money === 'number' ? fmt(cu ? shown(s.key, money) : money) : money}</span>` : ''}</span></div>`;
+  const say = said(hands, r);
+  return `<div class="pk-who"><span class="bj-face pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="47"/><circle class="r" cx="50" cy="50" r="47"/></svg></span></div>
+    <div class="bj-plate pk-plate"><b>${esc(s.key === ME ? NAMES[ME] || (ME === 'you' ? 'You' : cap(ME)) : nm(s.key))}</b>${money != null ? `<span ${cu}>${typeof money === 'number' ? fmt(cu ? shown(s.key, money) : money) : money}</span>` : ''}${say ? `<i class="pk-act ${say[0]}">${say[1]}</i>` : ''}</div>`;
+}
+// his bet: a stack of his chips + the amount
+function betHtml(i, s, r) {
+  if (!s) return '';
+  const hands = handsOf(r, i), bet = hands.length ? hands.reduce((a, h) => a + h.bet, 0) : s.bet || (s.key === ME ? PEND : 0);
+  const skey = `${s.key}:${r?.id || 'b'}`, had = seenStack[skey] ?? 0, n = chipCount(bet);
+  seenStack[skey] = n;
+  return bet && (hands.length ? flown !== r.id : true) ? `${chipStack(chipFor(s.key), bet, Math.max(0, n - had))}<span>${fmt(bet)}</span>` : '';
 }
 // Once the hand is over the dealer plays it out slowly (owner: "more dramatic, add them up as they're turned over"):
 // a beat, the hole card lifts and turns, then each card he draws lands on its own beat, and his total counts up with
@@ -240,7 +291,7 @@ let REV = { id: null, at: 0, anim: false }, revT = [];
 function revealDelay() { const r = round(); if (!r || r.phase !== 'done') return 0; return Math.max(0, revealAt - Date.now()); }
 function hval(cs) { let t = 0, a = 0; for (const c of cs) { if (!c) continue; t += cv(c); if (c[0] === 'A') a++; } return a && t + 10 <= 21 ? t + 10 : t; }
 function dealerHtml(r) {
-  if (!r) return `<span class="bj-dl bj-d">Dealer</span><span class="bj-cards dealer"><span class="bj-c slot"></span><span class="bj-c slot"></span></span>`;
+  if (!r) return `<span class="bj-dl bj-d">Dealer</span><span class="bj-tot"></span><span class="bj-cards dealer"><span class="bj-c slot"></span><span class="bj-c slot"></span></span>`;
   const id = `${r.id}:d`, had = seenCards[id] ?? 0, done = r.phase === 'done';
   if (done && REV.id !== r.id) REV = { id: r.id, at: Date.now(), anim: false };       // opened the page on a finished hand
   const since = Date.now() - REV.at;
@@ -252,7 +303,7 @@ function dealerHtml(r) {
     return d > -400 ? card(c, 'deal slow', `animation-delay:${d}ms`) : card(c);
   }).join('');
   seenCards[id] = r.dealer.length;
-  return `<span class="bj-dl bj-d">Dealer</span><span class="bj-cards dealer n${r.dealer.length}">${cards}</span><span class="bj-tot" id="bjDtot"></span>`;
+  return `<span class="bj-dl bj-d">Dealer</span><span class="bj-tot" id="bjDtot"></span><span class="bj-cards dealer n${r.dealer.length}">${cards}</span>`;
 }
 // the dealer's total: what's face up so far, counting up as the cards turn
 function dealerTotal(r) {
@@ -290,11 +341,34 @@ function draw() {
       if (old && el.dataset.k === s?.key) el.querySelector('.bj-face img')?.replaceWith(old);
       el.dataset.k = s?.key || '';
     }
-    const tpo = TV?.state === 'running' && s && tvP(s.key)?.out_at != null;
-    el.className = 'bj-seat' + (s ? '' : ' empty') + (tpo ? ' tout' : '') + (s?.away && s.key !== ME ? ' aw' : '') + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (s?.key === ME ? ' mine' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
+    const hs = handsOf(r, i), d = revealDelay(), hEl = stage.querySelector(`[data-hands="${i}"]`), bEl = stage.querySelector(`[data-spot="${i}"]`);
+    const key = hs.length ? JSON.stringify([r.id, r.phase, r.to_seat === i && r.to_idx, hs.map((h) => [h.cards, h.result, h.doubled])]) : '';
+    if (hEl.dataset.h !== key) { hEl.dataset.h = key; hEl.className = `bj-hands n${hs.length}${s?.key === ME ? ' mine' : ''}`; hEl.innerHTML = hs.map((h) => handHtml(h, r, d)).join(''); }
+    const bet = betHtml(i, s, r), bk = bet ? `${s.key}:${chipKey(s.key)}:${bet.replace(/^[^]*<span>/, '')}` : '';
+    if (bEl.dataset.h !== bk) { bEl.dataset.h = bk; bEl.innerHTML = bet; bEl.hidden = !bet; }
+    const out = s && ((TV?.state === 'running' && tvP(s.key)?.out_at != null) || (s.away && s.key !== ME)), on = r?.phase === 'play' && hs.length > 0;
+    const bust = hs.length > 0 && hs.every((h) => h.total > 21), won = flown === r?.id && r?.phase === 'done' && hs.reduce((a, h) => a + (h.paid || 0) - h.bet, 0) > 0;
+    el.className = 'bj-seat pk-seat' + (s ? '' : ' empty') + (out ? ' out' : '') + (s?.key === ME ? ' me' : '') + (on && !bust ? ' in' : '') + (bust ? ' folded' : '') + (won ? ' won' : '')
+      + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
   }
+  place(); clockRing();
   drawBar(); drawFeed();
 }
+
+// the gold ring round whoever's turn it is runs down with the clock, like poker's
+let ringT = 0;
+function clockRing() {
+  cancelAnimationFrame(ringT);
+  const r = round(), all = (S.table.turn_s || 30) * 1000, el = r?.phase === 'play' && stage.querySelector(`[data-seat="${r.to_seat}"] .pk-clock .r`);
+  if (!el) return;
+  if (!r.deadline || all >= 999e3) { el.style.strokeDashoffset = 0; return; }
+  const end = Date.parse(r.deadline), len = 2 * Math.PI * 47;
+  el.style.strokeDasharray = len;
+  const step = () => { const left = Math.max(0, end - serverNow()); el.style.strokeDashoffset = len * (1 - Math.min(1, left / all)); el.parentNode.classList.toggle('hot', left < 8000); if (left > 0 && el.isConnected) ringT = requestAnimationFrame(step); };
+  step();
+}
+let rzT = 0;
+addEventListener('resize', () => { cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (S && VIEWNOW === 'room') place(); thumb(true); }); });
 
 // ---------------------------------------------------------------- the bar
 const TIME_SVG = (left, all) => `<svg class="bj-clk" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="f" style="stroke-dasharray:${(94.25 * Math.max(0, left) / all).toFixed(1)} 94.25"/></svg>`;
@@ -351,7 +425,7 @@ function drawBar() {
   // Start a match only between hands (owner: the match set-up kept opening on its own: a quick second tap on Hit or Stand landed
   // on it, because the bar gets shorter once your turn is over and it slides up under the finger; GUARD drops those taps too)
   const foot = me ? `<div class="lt-foot">${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button></div>` : '';
-  html = `<div class="bj-ctl">${html}${foot}</div>`;
+  html = `<div class="bj-ctl pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${html}</div>${vCtl()}</div>${foot}</div>`;
   if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
   GUARD.look();
   if (me && RUN !== runShown) { if (runShown != null) bar.querySelector('.bj-run')?.classList.add('pop'); runShown = RUN; }
@@ -531,6 +605,7 @@ root.addEventListener('click', (e) => {
     if (VIEWNOW === 'setup') { SETUP.felt = k; draw(); return; }
     call('bj_look', { felt_key: k }).then(load).catch((er) => { toast(errMsg(er)); load(); }); return;
   }
+  if (t.dataset.ms) { modeTo(t.dataset.ms, t); return; }
   const tt = t.dataset.t;
   if (tt) { tourTap(t, tt); return; }
   if (t.dataset.open) { OPENROW = OPENROW === t.dataset.open ? null : t.dataset.open; draw(); return; }
@@ -574,13 +649,23 @@ let VC = null, V = { on: false, muted: false, people: {} }, VBUSY = false;
 const MIC = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MIC_OFF = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const HANG = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
+// seated: voice is in the bar, the same buttons in the same place as poker; the strip is for people not sitting
+const voiceOk = () => !!VC && !!S && VIEWNOW === 'room' && !!mySeat();
+function vCtl() {
+  if (!voiceOk()) return '';
+  const n = Object.keys(V.people).filter((k) => k !== ME).length, ic = (x) => x.replace('bj-vi', 'pk-vi');
+  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-v="join" ${VBUSY ? 'disabled' : ''} aria-label="Join voice chat${n ? `, ${n} on now` : ''}">${ic(MIC)}<span class="pk-vl">${VBUSY ? 'Connecting…' : V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
+    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on now` : 'Tap to talk'}</span></div>`;
+  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-v="mute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Turn my mic on' : 'Mute my mic'}" title="Only your own mic. You always hear everyone.">${ic(V.muted ? MIC_OFF : MIC)}<span class="pk-vl">${V.muted ? 'Unmute me' : 'Mute me'}</span></button><button class="pk-vb2 pk-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${ic(HANG)}</button></div>
+    <span class="pk-vs">${n ? `${n + 1} on voice` : 'Just you so far'}</span></div>`;
+}
 function drawVoice() {
   const el = $('#bjVoice'); if (!el) return;
   if (!VC || (VIEWNOW !== 'room' && !V.on)) { el.hidden = true; return; }
   const n = Object.keys(V.people).filter((k) => k !== ME).length;
   // everyone on the call + who's muted (voice-people.js, the same list as poker's)
   const list = peopleHtml(V, { me: ME, room: (S?.seats || []).map((x) => x.key), name: nm, face });
-  const html = (V.on
+  const html = (voiceOk() ? '' : V.on
     ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${n ? 'Poker and blackjack share this call.' : 'Just you so far. Poker and blackjack share it.'}</span></span>
         <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute me' : MIC + 'Mute me'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
     : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${V.lost ? 'Voice dropped while you were away. Tap to get back on.' : n ? `${n} on now. One call for poker and blackjack.` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>
@@ -590,12 +675,12 @@ function drawVoice() {
   el.hidden = false;
 }
 function onVoice(v) {
-  V = v || V; drawVoice();
+  V = v || V; drawVoice(); if (S && VIEWNOW === 'room') drawBar();
   stage.querySelectorAll('.bj-seat').forEach((el) => { const k = el.dataset.k; el.classList.toggle('vt', !!k && !!V.people[k]?.talk && !V.people[k]?.muted); });
 }
 function voiceTap(k, t) {
   if (!VC) return;
-  if (k === 'join') { VBUSY = true; drawVoice(); VC.join().catch((e) => toast(e.message)).finally(() => { VBUSY = false; onVoice(VC.state()); }); return; }
+  if (k === 'join') { VBUSY = true; onVoice(V); VC.join().catch((e) => toast(e.message)).finally(() => { VBUSY = false; onVoice(VC.state()); }); return; }
   if (k === 'mute') { VC.mute(!V.muted); return; }
   if (k === 'leave') VC.leave();
 }
@@ -663,13 +748,26 @@ function go(v, kind) {
 }
 addEventListener('popstate', () => { if (DEMO) return; fromUrl(); if (S) draw(); else applyView(); });
 const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// the way back, under the subtitle: to the Card Table lobby from here, to this lobby from the set-up screen and the room
+// the button row, poker's: Lobby + For fun | Match on the left (from the lobby: back to the Card Table)
 function drawMode() {
   const el = $('#bjMode'); if (!el) return;
-  const x = S?.tourney?.state, match = VIEWNOW === 'setup' ? SETKIND === 'match' : x === 'open' || x === 'running';
-  const html = VIEWNOW === 'lobby' || !VIEWNOW ? `<a class="bj-lob bj-d" href="${BASE}/poker/">${BACK_SVG}Card Table</a>`
-    : `<button class="bj-lob bj-d" data-go="lobby">${BACK_SVG}Lobby</button><span class="bj-where bj-d">${match ? 'Match' : 'For fun'}</span>`;
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  const m = isMatch();
+  const html = VIEWNOW === 'lobby' || !VIEWNOW ? `<a class="pk-lob pk-d" href="${BASE}/poker/">${BACK_SVG}Card Table</a>`
+    : `<button class="pk-lob pk-d" data-go="lobby">${BACK_SVG}Lobby</button>
+      <div class="pk-seg pk-d pk-mode" role="tablist" aria-label="For fun or match"><span class="thumb"></span><button data-ms="fun" role="tab" aria-selected="${!m}" class="${m ? '' : 'on'}">For fun</button><button data-ms="match" role="tab" aria-selected="${m}" class="${m ? 'on' : ''}">Match</button></div>`;
+  if (el.dataset.h !== html) { const slid = el.querySelector('.thumb')?.style.width, from = el.querySelector('.thumb')?.getAttribute('style'); el.innerHTML = html; el.dataset.h = html; if (slid) { el.querySelector('.thumb')?.setAttribute('style', from); void el.offsetWidth; thumb(); } else requestAnimationFrame(() => thumb(true)); }
+}
+const isMatch = () => { const x = S?.tourney?.state; return VIEWNOW === 'setup' ? SETKIND === 'match' : x === 'open' || x === 'running'; };
+function thumb(now) {
+  const seg = $('#bjMode .pk-seg'), on = seg?.querySelector('button.on'), th = seg?.querySelector('.thumb'); if (!on) return;
+  if (now) th.style.transition = 'none';
+  th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px';
+  if (now) { void th.offsetWidth; th.style.transition = ''; }
+}
+function modeTo(k, btn) {
+  if ((k === 'match') === isMatch()) return;
+  if (k === 'fun' && VIEWNOW === 'room') { toast('A match has the table. It opens again when it ends.'); return; }
+  door(k, btn);
 }
 const FACES = (keys) => `<span class="bj-lfaces">${keys.slice(0, 6).map((k) => `<span class="bj-lf">${face(k)}</span>`).join('')}${keys.length > 6 ? `<span class="bj-lf more">+${keys.length - 6}</span>` : ''}</span>`;
 // two cards fanned (an ace and a jack) on a gray circle = the poker lobby's blackjack door; a gold cup = a match
@@ -737,22 +835,21 @@ async function door(k, btn) {
     go('room'); load();
   } catch (er) { btn.disabled = false; toast(errMsg(er)); if (mySeat()) go('room'); load(); }
 }
-// the stakes line under the title (the room only), the same spot as poker's: what's on, Table settings, your chip button
+// one line about the game under the title, two round buttons at the end of the button row (settings, your chips), and what they open
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const put = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
 function drawStakes() {
-  const el = $('#bjStakes'); if (!el) return;
-  if (!S || VIEWNOW !== 'room') { if (el.innerHTML) { el.innerHTML = ''; el.dataset.h = ''; } return; }
-  const t = S.table, x = S.tourney, st = x?.state, f = feltOf(t.felt), who = ME || LOCAL;
-  const what = st === 'open' || st === 'running'
-    ? `<b>${MODE_NAME(x)}</b> · ${st === 'open' ? 'sign-up' : `hand ${x.played + 1}${x.mode === 'tourney' ? ` of ${x.hands}` : ''}`} · bets ${fmt(x.min_bet)} to ${fmt(x.max_bet)} · ${x.fun || !x.fee ? 'for fun' : `pot ${usd(x.pot)}`}`
-    : `<b>Blackjack</b> · bets ${fmt(t.min_bet)} to ${fmt(t.max_bet)} · play chips`;
-  const html = `<span class="bj-stk">${what}</span>
-    ${who ? `<button class="bj-lk" data-x="stakes" aria-expanded="${STK}">${STK ? 'Done' : 'Table settings'}</button>` : ''}
-    ${who && CHIPS.length ? `<button class="bj-cbtn" data-x="pick" aria-expanded="${PICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}
-    ${PICK ? pickHtml() : ''}
-    ${STK ? `<div class="bj-set"><div class="bj-os">${canLook() ? feltRow(t.felt) : `<div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Table color</span><span class="bj-ov"><i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}</span></div></div>`}${chipRow()}</div>
-      <p class="bj-fine">${canLook() ? 'Everyone at the table sees the new color.' : 'Only the commish can change the color while others are sitting.'}</p>
-      ${mySeat() && (!st || st === 'done') ? '<div class="bj-acts one"><button class="bj-b bj-d" data-t="setup">Start a match</button></div>' : ''}</div>` : ''}`;
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  const room = S && VIEWNOW === 'room', who = ME || LOCAL;
+  if (!room) { ['#bjStakes', '#bjTls', '#bjSetP'].forEach((q) => put($(q), '')); return; }
+  const t = S.table, x = S.tourney, st = x?.state, f = feltOf(t.felt), match = st === 'open' || st === 'running';
+  const bits = match
+    ? [st === 'open' ? 'sign-up' : `hand ${x.played + 1}${x.mode === 'tourney' ? ` of ${x.hands}` : ''}`, `bets ${fmt(x.min_bet)} to ${fmt(x.max_bet)}`, x.fun || !x.fee ? 'for fun' : `pot ${usd(x.pot)}`]
+    : [`bets ${fmt(t.min_bet)} to ${fmt(t.max_bet)}`, LOCAL?.isLocal && !DEMO ? 'this device only' : ''];
+  put($('#bjStakes'), `<span class="pk-st"><b>${match ? MODE_NAME(x) : 'Play chips'}</b>${bits.filter(Boolean).map((b) => `<span>${b}</span>`).join('')}</span>`);
+  put($('#bjTls'), who ? `<button class="pk-tl" data-x="stakes" aria-expanded="${STK}" aria-label="Table settings" title="Table settings">${GEAR}</button>
+    ${CHIPS.length ? `<button class="pk-tl chip" data-x="pick" aria-expanded="${PICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}` : '');
+  put($('#bjSetP'), PICK ? pickHtml() : STK ? `<div class="pk-set bj-setb"><b class="pk-seth pk-d">Table settings</b><div class="bj-os">${canLook() ? feltRow(t.felt) : `<div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Table color</span><span class="bj-ov"><i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}</span></div></div>`}${chipRow()}</div>
+      <p class="bj-fine">${canLook() ? 'Everyone at the table sees the new color.' : 'Only the commish can change the color while others are sitting.'}</p></div>` : '');
 }
 
 // ---------------------------------------------------------------- start

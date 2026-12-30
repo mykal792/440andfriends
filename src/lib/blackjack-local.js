@@ -233,6 +233,15 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
         { seat: 4, idx: 0, key: seats[1]?.key || 'hayden', cards: ['As', '5h'], bet: 100, doubled: false, split: false, done: false, result: null, paid: null },
       ] };
       n = 7;
+      if (demo === 'full') {
+        // every seat taken, two hands split: the most the table ever has to hold
+        const extra = [['greg', 1, 'mint'], ['scarpitti', 3, 'gray']];
+        extra.forEach(([k, seat, chip]) => { seats.push({ seat, key: k, bet: 0, last_bet: 0, chip }); st(k, 720 + seat * 55); });
+        const H = (seat, key, cards, bet, o = {}) => ({ seat, idx: 0, key, cards, bet, doubled: false, split: false, done: true, result: null, paid: null, ...o });
+        round.hands = [H(0, seats[0].key, ['9h', '4s', '2d', '6c'], 25), H(1, 'greg', ['Jh', '6d', '9c'], 500), H(2, me, ['8d', 'Qs'], 50, { split: true }), H(2, me, ['8c', '3h', '2s'], 50, { split: true, idx: 1, done: false }),
+          H(3, 'scarpitti', ['5h', '6s', 'Kh'], 200, { doubled: true, done: false }), H(4, seats[1].key, ['As', '3c'], 100, { split: true, done: false }), H(4, seats[1].key, ['Ad', '7h'], 100, { split: true, idx: 1, done: false })];
+        round.to_idx = 1; round.deadline = new Date(Date.now() + 21000).toISOString();
+      }
       if (demo === 'reveal') {
         // the dealer's slow reveal: everyone stands, he turns 4 + 2, then draws 3, 5, 9 = bust
         round.dealer = ['4c', '2d'];

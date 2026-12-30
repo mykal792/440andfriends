@@ -1,0 +1,73 @@
+/* Blackjack's table (owner, Dec 2026: the same look as poker's). The rail, felt, seats, nameplates, empty seats, gold turn ring, bets and the
+   top row all come from poker-table.css + poker-top.css (the page is `.bj.pk`), so a change there shows on both tables. Here is only what
+   poker doesn't have: the dealer's hand at the top and the players' open cards with their totals (placed by place() in blackjack.js). */
+.bj.pk{--cw:46px;--mcw:54px;--dw:58px}
+.bj.pk h1{display:block}
+.bj .pk-stage:not(.couch){margin-top:14px}
+.bj .pk-setp{color:#fff}
+.bj .pk-tls{margin-left:auto}
+.bj .bj-setb{max-width:760px}
+.bj a.pk-lob{text-decoration:none}
+.bj.pk[data-view=lobby] .pk-tools{margin-top:14px}
+
+/* the dealer reads like poker's pot + board: a small label, the big number, the cards */
+.bj-dealer{position:absolute;left:50%;top:calc(8% + 24px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:2}
+.bj .bj-dl{font-size:11px;line-height:1;letter-spacing:.1em;color:#d5e3dc}
+.bj-dealer .bj-tot{font:400 27px/1 var(--R);letter-spacing:.02em;color:#fff;height:27px;margin:4px 0 9px;white-space:nowrap}
+.bj-dealer .bj-tot.bust{color:var(--loss)}
+.bj-dealer .bj-cards{--cw:var(--dw)}
+.bj-c.slot{background:rgba(0,0,0,.08);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.13)}
+.bj-rules{position:absolute;left:50%;top:46.5%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;white-space:nowrap;display:flex;flex-direction:column;gap:6px;text-transform:uppercase}
+.bj-rules b{font:400 14px/1 var(--R);letter-spacing:.14em;color:rgba(255,255,255,.34)}
+.bj-rules span{font:400 10px/1 var(--R);letter-spacing:.14em;color:rgba(255,255,255,.26)}
+
+/* a player's cards on the felt, his total on their bottom edge (poker's hand name); the result lands on top of it */
+.bj-hands{position:absolute;transform:translate(-50%,-50%);display:flex;justify-content:center;align-items:flex-end;gap:10px;z-index:4}
+.bj-hands:empty{display:none}
+.bj-hands.mine{--cw:var(--mcw)}
+.bj-hands:is(.n3,.n4){gap:5px}
+.bj-hands:is(.n3,.n4) .bj-c{--w:calc(var(--cw)*.72)}
+.bj-hand{position:relative;display:flex;flex-direction:column;align-items:center}
+.bj-tw2{position:relative;margin-top:-10px;z-index:1;display:grid;justify-items:center}
+.bj-tw2>*{grid-area:1/1}
+.bj-hand .bj-tot{background:#333;color:#fff;border-radius:999px;font:400 13px/1 var(--R);letter-spacing:.03em;padding:5px 10px 4px;white-space:nowrap;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.bj-hand .bj-tot.b21{background:var(--mint);color:#333}
+.bj-hand .bj-tot.bust{background:var(--loss);color:#333}
+.bj-hand.turn .bj-tot{box-shadow:0 0 0 2px var(--gold)}
+.bj-hand.dbl::after{right:-7px;bottom:12px;z-index:2}
+.bj-res{border-radius:999px;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;padding:5px 11px 4px;white-space:nowrap;color:#333;z-index:2;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);animation:bj-res .35s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes bj-res{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+.bj .pk-bet{color:#333}
+.bj-fly .cc-stack{width:24px}
+.bj .pk-act.fold{color:#8a8a87}
+.bj .pk-plate span.cu-on{color:var(--mint);font-variant-numeric:tabular-nums}
+
+/* the bar: poker's box, blackjack's buttons */
+.bj .pk-move{gap:14px}
+.bj .bj-feed{height:auto;min-height:72px;margin-bottom:12px}
+
+/* the set-up screen's little table */
+.bj-prev{width:min(100%,300px,62vw);aspect-ratio:2.05/1;margin:0 auto 4px;border-radius:999px;background:#2b2b2b;padding:9px;box-shadow:inset 0 0 0 3px #3f3f3f}
+.bj-pfelt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 72%);position:relative;overflow:hidden;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.16);transition:background .25s}
+.bj .bj-pcs{top:50%;transform:translate(-50%,-50%)}
+
+@media (max-width:1000px){.bj.pk{--cw:42px;--mcw:50px;--dw:54px}}
+@media (max-width:600px){
+  .bj.pk{--cw:31px;--mcw:36px;--dw:40px}
+  .bj .pk-stage:not(.couch){margin-top:4px}
+  .bj .pk-stage{aspect-ratio:3/4.5}
+  .bj-dealer{top:calc(7% + 18px)}
+  .bj .bj-dl{font-size:9px}
+  .bj-dealer .bj-tot{font-size:21px;height:21px;margin:3px 0 7px}
+  .bj-dealer .bj-cards.dealer{gap:4px}
+  .bj-rules{top:31%;gap:4px}.bj-rules b{font-size:9.5px}.bj-rules span{font-size:7.5px}
+  .bj-hands{gap:5px}.bj-hands:is(.n3,.n4){gap:2px}
+  .bj-tw2{margin-top:-8px}
+  .bj-hand .bj-tot,.bj-res{font-size:11px;padding:4px 7px 3px}
+  .bj-fly .cc-stack{width:17px}
+  .bj .pk-ctl.hasv .bj-row{min-height:40px;padding-right:50px}          /* clear of the round mic button */
+  .bj .pk-ctl.hasv:has(.pk-vc.on) .bj-row{padding-left:50px}
+}
+@media (max-width:380px){.bj .pk-stage{aspect-ratio:3/5}}
