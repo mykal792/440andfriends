@@ -1232,6 +1232,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
   settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
   the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (a fixed height, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
+  Alone at the table = no box (owner, Dec 2026: nobody to talk to, and it was in the way of the buttons): it shows while someone else is in a seat, on the couch, or has that table open (`table` in chat.js's online presence,
+  `S4CardLog.room()`), or wrote there in the last 10 minutes; gone 20 s after the last one leaves, never mid-sentence; the page scrolls by its height so the buttons stay under the thumb. Computer players don't count. `/blackjack/?demo=alone`.
   Phones: the messages go over the box, and the full chat's X reads "Back to table". What someone says also pops up by his face for `secs` (longer lines longer), at a seat or on the slouch couch, yours in mint,
   placed where it covers no cards or chips; someone with no face at the table only shows in the last few messages (his old corner box covered the move feed).
   Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table

@@ -242,6 +242,12 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
           H(3, 'scarpitti', ['5h', '6s', 'Kh'], 200, { doubled: true, done: false }), H(4, seats[1].key, ['As', '3c'], 100, { split: true, done: false }), H(4, seats[1].key, ['Ad', '7h'], 100, { split: true, idx: 1, done: false })];
         round.to_idx = 1; round.deadline = new Date(Date.now() + 21000).toISOString();
       }
+      if (demo === 'alone') {      // just you (no chat box); Hayden sits down after a few seconds and it comes in
+        const [hay] = seats.filter((x) => x.key !== me).slice(-1);
+        for (let i = seats.length - 1; i >= 0; i--) if (seats[i].key !== me) seats.splice(i, 1);
+        round.hands = round.hands.filter((h) => h.key === me);
+        later(9000, () => { seats.push(hay); changed(); });
+      }
       if (demo === 'reveal') {
         // the dealer's slow reveal: everyone stands, he turns 4 + 2, then draws 3, 5, 9 = bust
         round.dealer = ['4c', '2d'];

@@ -98,7 +98,12 @@ const IDLE_MS = 5 * 60e3;
 const isIdle = (k) => IDLE.has(k);
 const dot = (k) => ONLINE.includes(k) ? `<i class="lc-dot ${isIdle(k) ? 'idle' : ''}"></i>` : '';
 const onText = (k) => isIdle(k) ? 'Idle · online, not active' : 'Online now';
-const track = () => { if (presChan && !INCOG) presChan.track({ at: Date.now(), idle: myIdle }); };
+// at = the table he's in the room of (not its lobby), so that table's chat box knows someone is there (table-talk.js)
+const cardRoot = CARD_ON ? document.querySelector('#pk,#bj') : null;
+const tableAt = () => (cardRoot?.dataset.view === 'room' ? ({ '': 'practice', solo: 'solo' }[new URLSearchParams(location.search).get('practice') ?? '-'] || PLACE) : '');
+let wasAt = '', AT = {};         // AT = key -> the tables his open tabs are at
+const track = () => { wasAt = tableAt(); if (presChan && !INCOG) presChan.track({ at: Date.now(), idle: myIdle, table: wasAt }); };
+if (cardRoot) new MutationObserver(() => { if (tableAt() !== wasAt) { track(); dispatchEvent(new Event('s4-card-log')); } }).observe(cardRoot, { attributes: true, attributeFilter: ['data-view'] });
 const setIdle = (v) => { if (myIdle === v) return; myIdle = v; track(); };
 ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove', 'wheel'].forEach((ev) =>
   addEventListener(ev, () => { lastAct = Date.now(); if (myIdle) setIdle(false); }, { passive: true, capture: true }));
@@ -511,6 +516,7 @@ function listen() {
       const st = presChan.presenceState();
       ONLINE = Object.keys(st);
       IDLE = new Set(ONLINE.filter((k) => st[k].every((m) => m.idle)));   // any active tab = active
+      if (CARD_ON) { AT = Object.fromEntries(ONLINE.map((k) => [k, st[k].map((m) => m.table)])); dispatchEvent(new Event('s4-card-log')); }
       redrawBits();
     })
     .on('presence', { event: 'join' }, ({ key, currentPresences }) => {
@@ -535,7 +541,7 @@ function listen() {
 // the same as a message typed in the chat panel on that side. Both pop up (owner, Dec 2026).
 function tellTable(m) { const e = new CustomEvent('s4-card-msg', { detail: { m, shown: false } }); dispatchEvent(e); return e.detail.shown; }
 // the last few messages over the Say something box, and the way into the chat from there
-if (CARD_ON) window.S4CardLog = { list: () => (ME ? inRoom(CARD_ROOMS[PLACE]) : []), unread: () => (ME && !open ? unread() : 0), full: () => root.querySelector('.lc-fab')?.click(), open: () => openAt(CARD_ROOMS[PLACE]) };
+if (CARD_ON) window.S4CardLog = { room: () => { const t = tableAt(); return ME && t ? Object.keys(AT).filter((k) => k !== ME.key && !isIdle(k) && AT[k].includes(t)) : []; }, list: () => (ME ? inRoom(CARD_ROOMS[PLACE]) : []), unread: () => (ME && !open ? unread() : 0), full: () => root.querySelector('.lc-fab')?.click(), open: () => openAt(CARD_ROOMS[PLACE]) };
 if (CARD_ON) window.S4CardSay = async (text) => {
   const { data, error } = await sb.from('chat_messages').insert({ room: CARD_ROOMS[PLACE], body: String(text).slice(0, 1000) }).select('id, room, author, body, created_at').single();
   if (error) throw error;

@@ -6,6 +6,8 @@
 // The last few messages also stay up beside the box (phones: over it), so nobody has to open the chat to follow it; a tap opens it.
 // This box is the only chat spot at a table (owner, Dec 2026: two places to type was confusing): chat.js's corner button is hidden
 // (table-talk.css) and the box's own chat icon, with the unread count, opens the full chat.
+// Alone at the table = no box (owner, Dec 2026: nobody to talk to, and it sat between the cards and Hit / Stand): it comes in when someone else is
+// in a seat, on the couch or has the table open, or wrote something in the last few minutes (`alone()`).
 // Used by poker.js and blackjack.js; styles in table-talk.css; settings: TABLE_TALK in league.js (on:false = gone).
 import { grow } from './grow-box.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -117,7 +119,31 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     // the first one makes room for itself: keep the buttons under the thumb where they were
     if (!wide && row.offsetParent && top < innerHeight) { const d = btn.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
   }
-  addEventListener('s4-card-log', drawLog);
+  // ---- company: the box is only there with someone to talk to
+  const RECENT = 10 * 60e3, LINGER = 20e3;       // a message keeps it up this long; he has to be gone this long before it goes
+  let left = 0, heard = 0;
+  const alone = () => {
+    if ([...stage.querySelectorAll('[data-k]')].some((e) => e.dataset.k && e.dataset.k !== me && !/^(-|bot)/.test(e.dataset.k))) return false;
+    if (Date.now() - heard < RECENT) return false;
+    if (say) return true;
+    if (window.S4CardLog?.room?.().length) return false;
+    return !(window.S4CardLog?.list() || []).some((m) => m.author !== me && Date.now() - new Date(m.created_at) < RECENT);
+  };
+  function company(first) {
+    const a = alone(), is = row.classList.contains('alone');
+    if (!a) left = 0;
+    if (a === is && !first) return;
+    if (a && !first) {                            // not mid-sentence, and not for someone who only reloaded
+      left ||= Date.now();
+      if (Date.now() - left < LINGER || inp.value.trim() || document.activeElement === inp) return;
+    }
+    // his buttons are right under it: scroll by what it adds or takes, so they stay under the thumb
+    const next = row.nextElementSibling, top = next?.offsetParent ? next.getBoundingClientRect().top : null;
+    row.classList.toggle('alone', a);
+    if (!first && top !== null && top < innerHeight) { const d = next.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
+  }
+  addEventListener('s4-card-log', () => { company(); drawLog(); });
+  setInterval(() => company(), 2000);
   setInterval(drawLog, 60000);
   logEl.addEventListener('click', () => window.S4CardLog?.open());
   row.querySelector('.tt-chat').addEventListener('click', () => window.S4CardLog?.full());
@@ -127,6 +153,7 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     if (SEEN.has(id)) return;
     SEEN.add(id);
     if (m.author === me && mine !== null && m.body === mine) return;     // the echo of the one already up
+    if (m.author !== me) { heard = Date.now(); company(); }
     if (!atTable()) return;
     pop(m.author, m.body || ''); e.detail.shown = true;
   });
@@ -148,6 +175,6 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     }
     mine = null;
   });
-  paint(); row.hidden = false; drawLog();
+  paint(); company(true); row.hidden = false; drawLog();
   return { pop };
 }
