@@ -9,6 +9,7 @@
 // /poker/?practice = the league's shared practice table (migration 095: prac_* = the same calls as poker_*, its own tables, play
 // chips, NFL players run by the computer; anyone can sit in or take an NFL player's seat). SHARED is on.
 // "Just me" there (?practice=solo), or logged out = the same table run in this browser (poker-practice.js). LOCAL is on.
+import { optBtn, optTiles } from './table-options.js';
 import { madeCards } from './poker-hand.js';
 import { I_MARK } from './info-mark.js';
 import { sb, currentMember } from './supabase.js';
@@ -235,14 +236,14 @@ const COUCH = root.dataset.couch === 'on' && !PRACTICE;
 const onCouch = () => (DCOUCH ? DCOUCH.includes(ME) : !!CC?.on);
 // members on it, minus anyone who has since taken a seat
 const couchList = () => (DCOUCH || CC?.list() || []).filter((k) => (NAMES[k] || DEMO) && !GONE.includes(k) && !S?.seats.some((s) => s.key === k));
+const couchTile = () => COUCH && !!(CC || DEMO) && !!mySeat() && !mySeat().leaving && !onCouch() && !couchList().length && stage.clientWidth < 600;
 let SAT = [];                          // who was on it last time, so only a new guy plops down
 function drawCouch() {
   const el = $('#pkCouch'); if (!el) return;
   const list = couchList(), me = onCouch(), can = !!ME && !me && !mySeat()?.leaving, seated = !!mySeat();
-  const show = COUCH && !!(CC || DEMO) && (list.length > 0 || can || stage.clientWidth >= 600);
+  const show = COUCH && !!(CC || DEMO) && (list.length > 0 || (can && !seated) || stage.clientWidth >= 600);      // phones: a seated player's empty couch is in Options (couchTile)
   el.hidden = !show; stage.classList.toggle('couch', show); stage.classList.toggle('big', show && list.length > 3);
   stage.classList.toggle('can', show && can);                          // the button hangs under the couch: it needs room over the seat there
-  stage.classList.toggle('slim', show && seated && !list.length);      // phones: a seated player's empty couch is just its button
   if (!show) { el.innerHTML = ''; el.dataset.h = ''; SAT = list; return; }
   el.style.setProperty('--n', Math.max(3, list.length));
   const html = couchBox(list, { can, seated, name: nm, you: nmYou, base: BASE });
@@ -303,7 +304,7 @@ function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
     <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
-    <div class="pk-mine" id="pkMine" hidden></div><div class="pk-couch" id="pkCouch" hidden></div><div class="pk-sign" id="pkSign"></div>
+    <div class="pk-mine" id="pkMine" hidden></div><div class="pk-couch" id="pkCouch" hidden></div>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
 }
@@ -1208,47 +1209,47 @@ async function scheduleGo(btn) {
     if (RV?.data()) RV.open({ fresh: true }); else toast(`Poker night is set for ${dayTime(at)}.`);
   } catch (e) { btn.disabled = false; toast((e?.message || 'Something went wrong.').replace(/^.*?ERROR:\s*/, '')); }
 }
+// the first choice in the set-up (owner, Dec 2026: the slider at the top was easy to miss): a match with the league, or practice
+function wayHtml() {
+  const way = (k, on, name, line) => `<button class="pk-way ${on ? 'on' : ''}" data-ms="${k}" role="radio" aria-checked="${on}"><i class="pk-gr"></i><b class="pk-d">${name}</b><small>${line}</small></button>`;
+  return `<h2 class="pk-d">What are you playing?</h2><div class="pk-ways" role="radiogroup" aria-label="Match or practice">
+      ${way('live', !PRACTICE, 'Match', 'With the league, friendly or for cash.')}${way('practice', PRACTICE, 'Practice', 'Against NFL players run by the computer. Nothing counts.')}</div>`;
+}
 function setupHtml() {
   const v = setupPicks();
   if (PRACTICE) {
     v.bots ??= 3; v.solo ??= LOCAL;
     const who = SHARED ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Who can play</span><div class="pk-sg n2">${[[0, 'The league'], [1, 'Just me']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === v.solo ? 'on' : ''}" data-solo="${k}" aria-pressed="${!!k === v.solo}">${n}</button>`).join('')}</div></div>
       <p class="pk-fine">${v.solo ? 'Nobody sees this table but you.' : 'You start with the NFL players right away. The league sees you here and can pull up a chair.'}</p></div>` : '';
-    return `<div class="pk-setup">${preview(v)}
-      <i class="pk-md pk-d">Practice</i>
-      <h2 class="pk-d">Set up practice</h2>
-      <p class="pk-sup">You against NFL players run by the computer, with play chips. Nothing counts and nobody's bank is touched.</p>
+    return `<div class="pk-setup">${wayHtml()}${preview(v)}
       <div class="pk-set">
         ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, v.bots, who)}</div>
       <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="setup">Deal me in</button></div>
     </div>`;
   }
   const nx = nextAt(), later = WHEN === 'later';
-  return `<div class="pk-setup">${nx ? schedCard(nx) : ''}${preview(v)}
-      <i class="pk-md pk-d">Match</i>
-      <h2 class="pk-d">${nx ? 'The game' : 'Set up a match'}</h2>
-      <p class="pk-sup">${later ? 'Pick the game now and the night it happens. It goes on the home page for everyone.' : "A real game with the league. You're first in, and everyone who sits down after you plays this."}</p>
+  return `<div class="pk-setup">${wayHtml()}${nx ? schedCard(nx) : ''}${preview(v)}
+      ${later ? '<p class="pk-sup">Pick the game now and the night it happens. It goes on the home page for everyone.</p>' : ''}
       <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, null, whenHtml(nx))}</div>
       <div class="pk-acts one">${later ? `<button class="pk-b mint pk-d" data-x="schedGo">${nx ? 'Save the new time' : 'Schedule poker night'}</button>`
         : DEMO || v.fun || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Take your seat · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
       ${later || v.fun ? '' : `<p class="pk-fine pk-c2">From your bank (you have ${usd(myBal())}).</p>`}
     </div>`;
 }
+const canSet = () => !setupMode() && (DEMO || LOCAL || (PRACTICE ? !!mySeat() : !!ME && IS_COMMISH));
 function drawStakes() {
   const el = $('#pkStakes'); if (!el || !S) return;
-  const t = S.table, setup = setupMode(), can = !setup && (DEMO || LOCAL || (PRACTICE ? !!mySeat() : ME && IS_COMMISH));
+  const t = S.table, setup = setupMode(), can = canSet();
   const v = setup ? setupPicks() : { game: t.game || 'holdem', cents: t.buy_in, bb: t.bb, turn: t.turn_s || 30, fun: !!t.fun, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
   const g = gameOf(v.game), h = hand();
   const now = v.game === 'mixed' && h?.game && !setup ? `now ${esc(gameOf(h.game).name)}` : '';
   // under the title: the game being played, in plain words, then the next poker night (never the one that's on right now)
   const nx = !setup && !PRACTICE && !(S.seats.length && nextAt() - serverNow() < 3 * 36e5) && nextAt();
-  put(el, setup ? '' : `<span class="pk-st"><i class="pk-md pk-d">${PRACTICE ? 'Practice' : 'Match'}</i><b>${esc(g.name)}</b>${[now, `${usd(t.buy_in)} buy-in`, `<i class="w">blinds </i>${usd(t.sb)}/${usd(t.bb)}`, noClock() ? 'no clock' : `${t.turn_s || 30}s<i class="w"> clock</i>`]
+  put(el, setup ? '' : `<span class="pk-st">${t.fun && !PRACTICE ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${[now, `${usd(t.buy_in)} buy-in`, `<i class="w">blinds </i>${usd(t.sb)}/${usd(t.bb)}`, noClock() ? 'no clock' : `${t.turn_s || 30}s<i class="w"> clock</i>`]
       .filter(Boolean).map((x) => `<span>${x}</span>`).join('')}</span>
     ${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}`);
-  put($('#pkSign'), `<b>${PRACTICE ? 'Practice' : 'Match'}</b><span>${PRACTICE ? 'Nothing counts' : t.fun ? 'Friendly' : 'Cash game'}</span>`);
-  // the two round buttons at the end of the button row, and what they open
-  put($('#pkTls'), setup ? '' : `${can ? `<button class="pk-tl" data-x="stakes" aria-expanded="${STAKES_OPEN}" aria-label="Table settings" title="Table settings">${GEAR}</button>` : ''}
-    ${ME && CHIPS.length ? `<button class="pk-tl chip" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}`);
+  // the row over the table is Lobby + Options; Options opens the tiles (drawPlan), a tile opens its panel under them
+  put($('#pkTls'), setup || !(ME || DEMO) ? '' : optBtn(optOpen()));
   put($('#pkSetP'), setup ? '' : CPICK ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${LOCAL || DEMO ? '' : ', at blackjack too'}.</p>
       <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>`
     : STAKES_OPEN && can ? `<div class="pk-set"><b class="pk-seth pk-d">Table settings</b>${setRows(v)}
@@ -1257,11 +1258,13 @@ function drawStakes() {
     </div>` : '');
 }
 const put = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
-const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 
 // ---------------------------------------------------------------- invite + next game
 // Invite = a message to paste in the group text (or the phone's share sheet). The next game (poker_schedule)
 // shows here and goes in the invite; Add to calendar downloads an .ics with a 30-minute reminder. No emails.
+let OPT = false;             // the Options panel over the table (owner, Dec 2026: too many buttons up there)
+const optOpen = () => OPT || !!PLAN || CPICK || STAKES_OPEN;
+const optShut = () => { OPT = CPICK = STAKES_OPEN = false; PLAN = ''; };
 let PLAN = '';               // '' | 'invite' | 'sched': the open panel
 const link = () => location.origin + BASE + (PRACTICE ? '/poker/?practice' : '/poker/?live');
 function nextAt() {
@@ -1300,15 +1303,21 @@ function inviteText() {
 }
 function drawPlan() {
   const el = $('#pkPlan'); if (!el || !S || !(ME || DEMO)) return;
-  if (PRACTICE) {
-    const n = S.seats.filter((x) => isBot(x.key)).length;
-    const html = S.seats.length && (LOCAL || mySeat()) ? `<div class="pk-acts pk-pb pr">${LOCAL ? '' : `<button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button>`}<button class="pk-b ghost pk-d" data-x="botDrop" aria-label="Remove an NFL player" ${n ? '' : 'disabled'}>Remove one</button><button class="pk-b ghost pk-d" data-x="botAdd" aria-label="Add an NFL player" ${n >= 5 ? 'disabled' : ''}>Add one</button>${LOCAL ? '<button class="pk-b ghost pk-d" data-x="restart">Start over</button>' : ''}</div>` : '';
-    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
-    return;
+  if (!optOpen() || VIEWNOW !== 'room') { put(el, ''); return; }
+  const tile = (x, label, o = {}) => ({ x, label, ...o }), n = S.seats.filter((x) => isBot(x.key)).length, nx = nextAt();
+  const tiles = [];
+  if (!LOCAL && (!PRACTICE || mySeat())) tiles.push(tile('invite', 'Invite', { on: PLAN === 'invite' }));
+  if (!PRACTICE) {
+    tiles.push(tile('sched', nx && !(S.seats.length && nx - serverNow() < 3 * 36e5) ? 'Change time' : 'Schedule', { on: PLAN === 'sched' }));
+    tiles.push(tile('bank', `Bank ${usd(myBal())}`, { on: PLAN === 'bank' }));
+  } else if (S.seats.length && (LOCAL || mySeat())) {
+    tiles.push(tile('botAdd', 'Add one', { off: n >= 5 }), tile('botDrop', 'Remove one', { off: !n }));
+    if (LOCAL) tiles.push(tile('restart', 'Start over'));
   }
-  const nx = nextAt();
-  const html = `<div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx && !(S.seats.length && nx - serverNow() < 3 * 36e5) ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  if (ME && CHIPS.length) tiles.push(tile('chips', 'Your chips', { on: CPICK }));
+  if (canSet()) tiles.push(tile('stakes', 'Table settings', { on: STAKES_OPEN }));
+  if (couchTile()) tiles.push(tile('toCouch', 'Hop on the couch'));
+  put(el, optTiles(tiles));
 }
 // voice chat strip (members at the live table): Join voice, then Mute / Leave. Who's on shows before you join.
 // owner (Dec 2026): seated, voice lives in the charcoal bar so people see it (round mic on phones, "Voice chat" from 601px);
@@ -1390,7 +1399,7 @@ function onVoice(v) {
 // in the lobby / set-up (owner: wanted his bank without sitting down) the Bank tab carries your own panel too (Add money, Cash out)
 const lobbyBank = () => !PRACTICE && !DEMO && !!ME && VIEWNOW !== 'room';
 // one panel open at a time: settings / chips close Invite, Schedule or Bank (and those close them)
-function onePanel() { if (PLAN) { PLAN = ''; drawPlanPanel(); drawPlan(); } drawStakes(); }
+function onePanel() { if (PLAN) { PLAN = ''; drawPlanPanel(); } drawPlan(); drawStakes(); }
 function drawPlanPanel() {
   if (lobbyBank() && MV === 'bank') { lb(); return; }
   const el = $('#pkPlanP'); if (!el) return;
@@ -1508,6 +1517,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   if (t.dataset.nudge) { RAISE = (RAISE ?? 0) + +t.dataset.nudge; drawBar(); return; }   // drawBar keeps it inside min..max
   const x = t.dataset.x; if (!x) return;
+  if (x === 'options') { if (optOpen()) optShut(); else OPT = true; drawPlanPanel(); drawPlan(); drawStakes(); return; }
   if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; onePanel(); return; }
   if (x === 'skip') { rpc('poker_skip', { tid: TID }); return; }
   if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; onePanel(); return; }
@@ -1522,7 +1532,7 @@ root.addEventListener('click', (e) => {
       .then(() => { SETUP = null; INV = true; sb.rpc('poker_tick', { tid: TID }).then(load).then(() => setTimeout(drawInvite, 700)); }));
     return;
   }
-  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; CPICK = STAKES_OPEN = false; drawStakes(); drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; CPICK = STAKES_OPEN = false; drawStakes(); drawPlan(); drawPlanPanel(); $('#pkPlanP').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
@@ -1573,6 +1583,7 @@ root.addEventListener('click', (e) => {
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !LOCAL && sb.rpc(RP('poker_tick'), { tid: TID }).then(load));
   if (x === 'vJoin') { callVoice('join', t); return; }
+  if (x === 'toCouch') { optShut(); drawPlanPanel(); drawPlan(); drawStakes(); }
   if (x === 'toCouch') { askCouch(); return; }
   if (x === 'sitBack') { sitBack(); return; }
   if (x === 'couchOn') { couchOn(t); return; }
@@ -1642,7 +1653,7 @@ root.addEventListener('input', (e) => {
   bar.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', +b.dataset.pre === RAISE));
 });
 let rw = 0;
-addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); segThumb($('#pkMode .pk-mode'), true); }); });
+addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); }); });
 // "still here" for the idle sweep (migration 065: off the page 2 min = dealt out until back, 10 min away = stood up)
 const here = () => {
   if (PRACTICE) { if (!LOCAL && !document.hidden) sb.rpc('prac_here', { tid: TID }).then(() => {}, () => {}); return; }      // watchers too: it clears a table everyone walked away from
@@ -1681,7 +1692,7 @@ const pracOn = () => PRACW?.keys?.filter((k) => !GONE.includes(k)) || [];
 function pracDoor() {
   const l = pracOn(); if (!l.length) return '';
   const me = l.includes(ME), n = PRACW.bots, names = l.map(nmYou), who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
-  return `<button class="pk-pdoor" data-go="practice"><span class="pk-lfaces">${l.slice(0, 5).map((k) => `<span class="pk-lf">${face(k)}</span>`).join('')}</span><span class="pk-pdt"><b class="pk-d">The practice table</b><span>${esc(who)} ${l.length > 1 || me ? 'are' : 'is'} playing ${esc(gameOf(PRACW.game).name)}${n ? ` with ${n} NFL player${n > 1 ? 's' : ''}` : ''}. Play chips, nothing counts.</span></span><span class="pk-b prac pk-d">${me ? 'Back to my seat' : 'Pull up a chair'}</span></button>`;
+  return `<button class="pk-pdoor" data-go="practice"><span class="pk-lfaces">${l.slice(0, 5).map((k) => `<span class="pk-lf">${face(k)}</span>`).join('')}</span><span class="pk-pdt"><b class="pk-d">The practice table</b><span>${esc(who)} ${l.length > 1 || me ? 'are' : 'is'} playing ${esc(gameOf(PRACW.game).name)}${n ? ` with ${n} NFL player${n > 1 ? 's' : ''}` : ''}. Play chips, nothing counts.</span></span><span class="pk-b mint pk-d">${me ? 'Back to my seat' : 'Pull up a chair'}</span></button>`;
 }
 
 // ---------------------------------------------------------------- start
@@ -1698,7 +1709,7 @@ function applyView() {
   const v = view(), was = VIEWNOW;
   if (v !== was) {
     VIEWNOW = v; root.dataset.view = v;
-    if (v !== 'room') { const pp = $('#pkPlanP'); if (pp?.innerHTML && PLAN === 'bank') { PLAN = ''; pp.innerHTML = ''; } }   // one bank panel on screen (ids)
+    if (v !== 'room') { OPT = CPICK = STAKES_OPEN = false; const pp = $('#pkPlanP'); if (pp?.innerHTML && PLAN === 'bank') { PLAN = ''; pp.innerHTML = ''; } }   // one bank panel on screen (ids)
     if (was) lb();
     if (was && v !== 'room') scrollTo({ top: 0 });
     // entering the room: the table fills the screen right under the pinned header (owner: it left him at the bottom)
@@ -1735,19 +1746,16 @@ function go(where, sure) {
 }
 addEventListener('popstate', () => { if (PRACTICE || DEMO) return; LIVE = new URLSearchParams(location.search).has('live'); if (S) draw(); else applyView(); });
 // the way back to the lobby, top left under the subtitle (set-up screen + room)
-// Practice or a match (owner, Dec 2026: make the difference obvious): practice = blue, a match = mint, on the switch, the line under the title,
-// the table's edge and a sign in its corner (you scroll past the title when you play). The colors: [data-mode] in poker-top.css.
+// Match or Practice is picked in the lobby and first thing in the set-up (wayHtml), not over the table (owner, Dec 2026)
 function drawMode() {
   const el = $('#pkMode'); if (!el) return;
-  root.dataset.mode = PRACTICE ? 'practice' : 'match';
-  const html = VIEWNOW && VIEWNOW !== 'lobby' && !(DEMO && !DEMO_KEY) ? `<button class="pk-lob pk-d" data-go="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby</button>
-    <div class="pk-seg pk-d pk-mode" role="tablist" aria-label="Match or practice"><span class="thumb"></span><button data-ms="live" role="tab" aria-selected="${!PRACTICE}" class="${PRACTICE ? '' : 'on'}">Match</button><button data-ms="practice" role="tab" aria-selected="${PRACTICE}" class="${PRACTICE ? 'on' : ''}">Practice</button></div>` : '';
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; requestAnimationFrame(() => segThumb(el.querySelector('.pk-mode'), true)); }
+  const html = VIEWNOW && VIEWNOW !== 'lobby' && !(DEMO && !DEMO_KEY) ? `<button class="pk-lob pk-d" data-go="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby</button>` : '';
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
-// Match | Practice: the pill slides, then the other one opens (through S4Go, so a seat or a voice call stays up in the frame)
+// Match or Practice: the card lights up, then the other one opens (through S4Go, so a seat or a voice call stays up in the frame)
 function modeTo(k, btn) {
   if ((k === 'practice') === PRACTICE) return;
-  const seg = btn.closest('.pk-seg'); seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn)); segThumb(seg);
+  btn.closest('.pk-ways').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
   const url = `${BASE}/poker/?${k}`;
   setTimeout(() => (window.S4Go ? window.S4Go(url) : (location.href = url)), 300);
 }
