@@ -101,7 +101,7 @@ function bar() {
   }
   const s = now(), p = pt(), was = !s.over && shown && shown === s.start && LIE.length ? 1 : 0, at = s.starts.at(-1 - was), rd = s.round - was, now2 = up(s), sc = s.ot && !(was && s.otk === s.round) ? s.ot : s;     // a finished round stays up until the next one starts
   const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => s.has(rd, j) === k).map((j) => at + j); return `<div class="${k}${s.due === k && !over ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
-  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
+  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${s.chase ? s[other(s.due)] : O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
 }
 const say = (h, btns = '') => { $('#wsMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
 let bad = ''; const trouble = (t) => { if (t !== bad && O?.kind === 'match') { bad = t; if (t) say(esc(t)); else if (!busy) status(); } };

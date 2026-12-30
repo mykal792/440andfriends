@@ -1,4 +1,4 @@
--- 102: Washers: once a side gets to 21, the other always gets four washers to get there too and force overtime (owner, Dec 2026).
+-- 102: Washers: once a side gets to 21, the other always gets four washers to match his score, whatever it is (21, 23, ...), and force overtime (owner, Dec 2026).
 -- Before, a man who had already tossed in that round got nothing. washer_state = tally() in washers-core.js. Matches already over stay as they ended.
 -- Running it again is harmless.
 create or replace function public.washer_state(ts jsonb, target int, out sa int, out sb int, out oa int, out ob int, out side text, out man int, out winner text)
@@ -15,9 +15,9 @@ begin
       if me = 'a' then sa := sa + p; else sb := sb + p; end if;
       if first is not null and me <> first then had := had + 1; end if;
       if first is null and (case when me = 'a' then sa else sb end) >= target then first := me; end if;
-      if sa >= target and sb >= target then oa := 0; ob := 0; lead := first; k := k + 1; j := 0; continue; end if;
+      if first is not null and (case when first = 'a' then sb >= sa else sa >= sb end) then oa := 0; ob := 0; lead := first; k := k + 1; j := 0; continue; end if;
       if first is not null then
-        if (case when first = 'a' then sb else sa end) + (4 - had) * 3 < target then winner := first; return; end if;
+        if (case when first = 'a' then sb else sa end) + (4 - had) * 3 < (case when first = 'a' then sa else sb end) then winner := first; return; end if;
       end if;
     end if;
     -- the side that isn't there yet tosses next, once more; otherwise whoever went second goes first
