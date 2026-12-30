@@ -1205,6 +1205,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+  Turn clock (owner, Dec 2026: off by default, on / off in the settings; migration 098 `bj_clock`): Off | 30 sec | 90 sec in the set-up + Table settings (commish any time, anyone while nobody else sits), 86400 = off like poker's NOCLOCK.
+  Off = no ring, no countdown; a man off the page 2 minutes on his turn stands by himself (`bj_gone_stand()`, pg_cron). The betting clock (cards 12 s after the first bet) is separate and always on.
 - The poker table's look (owner's list + mock-up, Dec 2026; `src/styles/poker-table.css`, loaded after poker.css; `seatHtml` / `spot` / `unclash` in poker.js; it replaces older notes here
   about white plates, move tags over the faces, mint turn rings and the bet pill): deep green felt (POKER.felts, both tables), faint logo. Seats ride the
   rail itself, evenly spaced (`railPath` + `spot`, px). Nameplates are solid #292929: name gray, balance white + bigger, then the move under a thin rule (word only, the chips say the amount;
