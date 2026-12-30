@@ -15,11 +15,17 @@ export function toss(speed, off, x0 = 0) {
   return [r3(x0), r3((-x0 + far * Math.max(-1.2, Math.min(1.2, off)) * SIDE) / AIR), r3(far / AIR)];
 }
 
-// Flies it. there = washers already lying there (from earlier fly()s). Gives back every frame (60 a second), the sounds and where it ended up.
+// How it bounces is luck, but the same luck on every phone: the numbers of the toss itself are the seed.
+function luck(t) { let s = 1; for (const n of t) s = (s * 7919 + Math.round(n * 1000) + 100000) % 2147483647; s = s || 1; const f = () => (s = (s * 16807) % 2147483647) / 2147483647; f(); f(); return f; }
+// Flies it. A washer comes in flat with a wobble, lands on some part of its edge, and turns over (tip = how far it has rolled over, spin = which way it faces;
+// both only for the eyes) and kicks off to whichever side (owner, Dec 2026: it landed too flat). there = washers already lying there (from earlier fly()s). Gives back every frame (60 a second), the sounds and where it ended up.
 export function fly([x0, vx0, vz0], there = []) {
   const B = BOX, dt = 1 / 240, inCan = there.filter((w) => w.zone === 'can').length;
-  let x = x0, y = HAND, z = -START, vx = vx0, vy = LOFT, vz = vz0, zone = 'out', still = 0, lift = 0;
-  const path = [[x, y, z]], hits = [], hit = (k, t, v) => { if (v > 0.35 && !(hits.length && hits[hits.length - 1][0] === k && t - hits[hits.length - 1][1] < 0.05)) hits.push([k, t, Math.min(1, v / 14)]); };
+  let x = x0, y = HAND, z = -START, vx = vx0, vy = LOFT, vz = vz0, zone = 'out', still = 0, lift = 0, tip = 0, spin = 0, roll = 0, round = 9, down = false;
+  const lk = luck([x0, vx0, vz0]), side = () => lk() * 2 - 1;
+  const path = [[x, y, z, 0.2, 0]], hits = [], hit = (k, t, v) => { if (v > 0.35 && !(hits.length && hits[hits.length - 1][0] === k && t - hits[hits.length - 1][1] < 0.05)) hits.push([k, t, Math.min(1, v / 14)]); };
+  // it hit something this hard: a kick to the side and a tumble
+  const bounce = (v, kick, turns) => { const k = Math.min(1, v / 12); vx += side() * kick * k; vz += side() * kick * k; roll = (roll < 0 || (!roll && lk() < 0.5) ? -1 : 1) * (0.35 + 0.65 * lk()) * turns * k; round = side() * 7; down = true; };
   for (let i = 1; i < 240 * 5; i++) {
     const t = i * dt, py = y, px = x, pz = z;
     vy -= G * dt; x += vx * dt; y += vy * dt; z += vz * dt;
@@ -29,7 +35,7 @@ export function fly([x0, vx0, vz0], there = []) {
       if (py > B.h && y <= B.h && m < B.out + RING * 0.5) {
         if (m < B.in - 0.03) zone = 'box';
         else {                                             // the top edge of a board: in or out, whichever side more of it is on
-          const away = m > (B.out + B.in) / 2 ? 1 : -1, ax = Math.abs(x) > Math.abs(z); hit('wood', t, -vy);
+          const away = m > (B.out + B.in) / 2 ? 1 : -1, ax = Math.abs(x) > Math.abs(z); hit('wood', t, -vy); bounce(-vy, 1.6, 26);
           vy = -vy * 0.3; y = B.h + 0.002; vx *= 0.35; vz *= 0.35;
           if (ax) vx = (x > 0 ? 1 : -1) * away * 1.3; else vz = (z > 0 ? 1 : -1) * away * 1.3;
         }
@@ -44,8 +50,8 @@ export function fly([x0, vx0, vz0], there = []) {
       if (py > B.canH && y <= B.canH && d < B.can + RING * 0.75) {
         if (d < B.can - RING * 0.4) zone = 'can';
         else {                                             // the rim
-          const out = d > B.can ? 1 : -1; hit('tin', t, -vy); vy = -vy * 0.3; y = B.canH + 0.002;
-          vx = vx * 0.2 + nx * out * 0.8; vz = vz * 0.2 + nz * out * 0.8;
+          const out = d > B.can ? 1 : -1; hit('tin', t, -vy); bounce(-vy, 0, 30); vy = -vy * (0.24 + 0.14 * lk()); y = B.canH + 0.002;
+          vx = vx * 0.2 + nx * out * 0.8; vz = vz * 0.2 + nz * out * 0.8; { const q = side() * 0.9; vx -= nz * q; vz += nx * q; }
         }
       } else if (y < B.canH && d < B.can + RING) {         // the outside of the can
         const v = vx * nx + vz * nz; x = nx * (B.can + RING); z = nz * (B.can + RING);
@@ -61,19 +67,28 @@ export function fly([x0, vx0, vz0], there = []) {
       const d = Math.sqrt(x * x + z * z) || 0.001, lim = B.can - RING;
       if (d > lim) { const nx = x / d, nz = z / d, v = vx * nx + vz * nz; x = nx * lim; z = nz * lim; if (v > 0) { hit('tin', t, v * 2); vx -= 1.4 * v * nx; vz -= 1.4 * v * nz; } }
       if (y > B.canH + 0.02) zone = 'box';
-      floor = B.floor + 0.01 + inCan * THICK; soft = 0.22; drag = 0.5; name = 'tin';
+      floor = B.floor + 0.01 + inCan * THICK; soft = 0.27; drag = 0.5; name = 'tin';
     } else if (zone === 'box' || y < 0.3) {                // it lands on the ones already there
       lift = 0; for (const w of there) if (w.zone === zone && (w.x - x) * (w.x - x) + (w.z - z) * (w.z - z) < RING * RING * 2.6) lift = Math.max(lift, w.y - floor + THICK);
       floor += lift;
     }
     if (z > WALL - RING) { z = WALL - RING; if (vz > 0) { hit('bush', t, vz * 1.4); vz = -Math.min(0.6, vz * 0.1); vx *= 0.3; } }       // too long: the bushes stop it
     if (y <= floor) {
-      y = floor; if (vy < -1.2) { hit(name, t, -vy); vy *= -soft; vx *= drag; vz *= drag; } else { vy = 0; vx *= 0.965; vz *= 0.965; }
+      y = floor; if (vy < -1.2) {
+        const v = -vy; hit(name, t, v); vy = v * soft * (0.75 + 0.6 * lk()); vx *= drag; vz *= drag; bounce(v, name === 'tin' ? 0.8 : name === 'wood' ? 2.2 : 2.6, name === 'tin' ? 34 : name === 'wood' ? 24 : 17);
+        if (zone === 'can') vy = Math.min(vy, Math.sqrt(2 * G * Math.max(0.02, B.canH - 0.03 - floor)));      // what's in the can stays in the can
+      } else { vy = 0; vx *= 0.965; vz *= 0.965; }
     }
-    if (i % 4 === 0) path.push([x, y, z]);
-    still = vy === 0 && vx * vx + vz * vz < 0.004 ? still + 1 : 0; if (still > 12) break;
+    // turning over in the air; on the ground it falls flat, on whichever face is nearer
+    if (!down) { tip = 0.2 + 0.14 * Math.sin(t * 13); spin = t * 9; } else {
+      spin += round * dt; round *= 0.992;
+      if (vy === 0) { const flat = Math.round(tip / Math.PI) * Math.PI; roll += ((flat - tip) * 900 - roll * 34) * dt; if (Math.abs(flat - tip) < 0.01 && Math.abs(roll) < 0.3) { tip = flat; roll = 0; } }
+      tip += roll * dt;
+    }
+    if (i % 4 === 0) path.push([x, Math.max(y, Math.min(y + RING, floor + RING * Math.abs(Math.sin(tip)))), z, tip, spin]);
+    still = vy === 0 && roll === 0 && vx * vx + vz * vz < 0.004 ? still + 1 : 0; if (still > 12) break;
   }
-  return { path, hits, end: { x, y, z, zone }, points: zone === 'can' ? 3 : zone === 'box' ? 1 : 0 };
+  return { path, hits, end: { x, y, z, zone, spin }, points: zone === 'can' ? 3 : zone === 'box' ? 1 : 0 };
 }
 // what to say about a miss: which way it went
 export const missed = (e) => (Math.abs(e.x) > 1.05 && Math.abs(e.x) > Math.abs(e.z) ? (e.x < 0 ? 'Left' : 'Right') : e.z < 0 ? 'Short' : 'Long');

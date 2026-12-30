@@ -112,13 +112,4 @@
   .ws-bar.two .pair{gap:5px}.ws-bar.two .pair img{width:26px;height:26px}.ws-bar.two .a img+img{margin-left:-13px}.ws-bar.two .b img+img{margin-right:-13px}.ws-bar.two .pair p b,.ws-bar.two .b.pair p b{display:block;margin:0 0 4px;font-size:10.5px}.ws-bar.two .pair .p3{box-shadow:0 0 0 1.5px var(--ink)}.ws-bar.two .pair span{gap:3px}.ws-bar.two .pair i{width:13px;height:13px;font-size:9px}
 }
 @media (prefers-reduced-motion:reduce){.ws *{transition:none!important;animation-duration:.01s!important}.ws-pop.go{animation:ws-still 1.2s both!important}@keyframes ws-still{0%,90%{opacity:1}100%{opacity:0}}}
-/* two taps: the marker (left and right), then the power (up). Mint = a point, charcoal line = the can */
-.ws-met{position:absolute;inset:0;pointer-events:none;--x:0;--y:0}
-.ws-met>div{position:absolute;background:#fff;border:3px solid #0b0b0b;border-radius:99px;overflow:hidden;transition:opacity .15s}
-.ws-met .x{left:50%;bottom:10px;width:min(300px,64%);height:30px;transform:translateX(-50%)}.ws-met .y{left:14px;bottom:14px;width:34px;height:min(240px,46%);opacity:.45}
-.ws-met.two .x{opacity:.45}.ws-met.two .y{opacity:1}
-.ws-met i{position:absolute;background:var(--mint)}.ws-met .x i{left:30%;right:30%;top:0;bottom:0}.ws-met .y i{left:0;right:0;top:20%;bottom:60%}
-.ws-met b{position:absolute;background:var(--ink)}.ws-met .x b{left:calc(50% - 2px);width:4px;top:0;bottom:0}.ws-met .y b{bottom:calc(70% - 2px);height:4px;left:0;right:0}
-.ws-met u{position:absolute;background:#ff697b;border:3px solid #0b0b0b;border-radius:99px}.ws-met .x u{width:14px;top:0;bottom:0;left:calc(50% - 7px + var(--x)*45%)}.ws-met .y u{height:14px;left:0;right:0;bottom:calc(var(--y)*94%)}
-.ws-how2{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;font-size:14px;color:var(--gray)}
 @media(min-width:701px){.ws-yard{height:clamp(400px,calc(100svh - 500px),640px)}}

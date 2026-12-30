@@ -24,7 +24,7 @@ const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
 let ME = null, ROUNDS = [], MATCHES = [], tab = 'solo', size = store.get('size', 1), picks = [];
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
-const F = field($('#wsCv'), root.dataset.house);
+const F = field($('#wsCv'), root.dataset.house, root.dataset.wood);
 const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); };
 const err = (e) => String(e?.message || 'No signal. Try again.').replace(/^.*?: /, '');
 
@@ -150,20 +150,20 @@ async function next() {
 const keep = () => { if (O.kind === 'here') store.set('here', now(O.t.length).over ? null : { a: O.a, b: O.b, cpu: O.cpu, level: O.level, alt: O.alt, t: O.t }); };
 function status() {
   if (!O || over) return; bar(); const mine = myTurn(); F.set({ hand: mine && !busy ? color(shown) : null });
-  meter(); $('#wsHint').hidden = !(way === 'flick' && mine && !busy && !store.get('knows', 0) && $('#wsOver').hidden);
+  $('#wsHint').hidden = !(mine && !busy && !store.get('knows', 0) && $('#wsOver').hidden);
   if (!pal || !busy) stand(O.kind === 'match' && !mine && shown === O.t.length && !now().over ? up(now()) : heckler(shown));
   if (bad) return say(esc(bad));
-  if (solo()) { const b = best(); return say(way === 'swing' ? 'Tap to stop it in the middle, then tap to stop the power on the line.' : b ? `Your best is ${b}.` : 'Ten washers. Flick each one at the can.'); }
+  if (solo()) { const b = best(); return say(b ? `Your best is ${b}.` : 'Ten washers. Flick each one at the can.'); }
   const s = now(), k = up(s); let left = 0; if (!k) return say('');
   for (let j = shown - s.start; j < PER * 2; j++) left += sideIn(s.leads.at(-1), j, O.alt) === s.due;
   const says = `${left} washer${left === 1 ? '' : 's'} left this round`;
   if (shown < O.t.length || cpu(k)) return say(`${esc(name(k))} tosses.`, O.t.length - shown > 1 ? '<button class="ws-sm" type="button" data-skip>Skip ahead</button>' : '');
   if (mine) return say(`${O.kind === 'here' && k !== ME?.key && (O.cpu.length < O.a.length * 2 - 1 || ME) ? `${esc(name(k))} is up` : 'You’re up'}. ${says}.`);
   const you = ME && [...O.a, ...O.b].includes(ME.key);
-  say(shown ? `Waiting on ${esc(name(k))}. ${you ? 'You’ll get a notice when it’s your turn, or stay and watch.' : ''}` : 'No washers tossed yet.', you ? `<button class="ws-sm" type="button" data-nudge>Nudge</button>${shown <= PER && O.a[0] === ME.key ? '<button class="ws-sm" type="button" data-off>Call it off</button>' : ''}` : '');
+  say(you ? (shown ? `Waiting on ${esc(name(k))}. You’ll get a notice when it’s your turn, or stay and watch.` : `${esc(name(k))} tosses first.`) : `You’re watching. ${esc(name(k))} is up.`, you ? `<button class="ws-sm" type="button" data-nudge>Nudge</button>${shown <= PER && O.a[0] === ME.key ? '<button class="ws-sm" type="button" data-off>Call it off</button>' : ''}` : '');
 }
 function open(o, at = 0) {
-  run++; F.stop(); M = null; met.hidden = true; O = o; shown = at; busy = false; over = false; bad = ''; pal = null; $('#wsOver').hidden = true; $('#wsPop').className = 'ws-pop'; $('#wsBack').textContent = '‹ Back';
+  run++; F.stop(); O = o; shown = at; busy = false; over = false; bad = ''; pal = null; $('#wsOver').hidden = true; $('#wsPop').className = 'ws-pop'; $('#wsBack').textContent = '‹ Back';
   show('play'); lay(shown, shown > 0 && shown === from(shown)); bar(); if (O.kind === 'match') { const h = '#m-' + O.id; if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); dispatchEvent(new HashChangeEvent('hashchange')); }
   status(); toTop(); pump();
 }
@@ -191,23 +191,9 @@ function startHere(old) {
 }
 const startSolo = () => { const r = store.get(soloKey(), null) ?? { id: uuid(), t: [] }; open({ kind: 'solo', id: r.id, t: r.t, pal: any(GUYS.filter((g) => g.key !== ME?.key)).key, }, r.t.length); };
 
-/* ---------- two taps, like the swing in a golf game (owner's idea): stop the marker in the middle, then stop the power on the line ---------- */
-let way = store.get('way', 'flick'), M = null, mraf = 0; const met = $('#wsMet');
-const SWEET = 0.7, markAt = (t) => Math.sin(t * Math.PI / 1.05), powAt = (t) => { const u = (t / 0.95) % 2; return u < 1 ? u : 2 - u; };
-function meter() {
-  const on = way === 'swing' && canToss(); if (on === !met.hidden) return; met.hidden = !on; cancelAnimationFrame(mraf); M = null; if (!on) return;
-  M = { step: 0, t0: performance.now() }; met.className = 'ws-met';
-  const tick = (now) => { if (!M) return; const t = Math.max(0, now - M.t0) / 1000; if (!M.step) met.style.setProperty('--x', M.x = markAt(t)); else met.style.setProperty('--y', M.y = powAt(t)); if (!M.step) F.hold(M.x * 45, -34); mraf = requestAnimationFrame(tick); }; met.style.setProperty('--y', 0); mraf = requestAnimationFrame(tick);
-}
-function tapMeter() {
-  if (!M) return; sound.play('wood', 0.4);
-  if (!M.step) { M.step = 1; M.t0 = performance.now(); met.classList.add('two'); return; }
-  const { x, y } = M; M = null; cancelAnimationFrame(mraf); go(toss(Math.max(0.12, 1 + (y - SWEET) * 1.9), x * 0.5)); met.hidden = true;
-}
-
 /* ---------- the flick ---------- */
 let P = null; const yard = $('#wsYard'), cv = $('#wsCv');
-cv.addEventListener('pointerdown', (e) => { if (P || !canToss() || (e.pointerType === 'mouse' && e.button)) return; if (way === 'swing') return tapMeter(); P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#wsHint').hidden = true; });
+cv.addEventListener('pointerdown', (e) => { if (P || !canToss() || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#wsHint').hidden = true; });
 cv.addEventListener('pointermove', (e) => { if (P?.id !== e.pointerId) return; for (const q of e.getCoalescedEvents?.() ?? []) P.l.push([q.timeStamp, q.clientX, q.clientY]); P.l.push([e.timeStamp, e.clientX, e.clientY]); if (P.l.length > 60) P.l.splice(0, 20); P.at = F.hold(e.clientX - P.x, e.clientY - P.y); });
 const letGo = (e) => {
   if (P?.id !== e.pointerId) return; const p = P; P = null; const end = p.l.at(-1), t1 = end[0];
@@ -306,7 +292,6 @@ const alertIn = (t) => { if (O) say(esc(t)); else { let p = $('#wsHome .ws-err')
 if ($('#wsTabs')) {
   const SND = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>${on ? '<path d="M15.500 9q2 3 0 6M18.300 6.500q3.700 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
   const paintSnd = () => { $('#wsSnd').innerHTML = SND(sound.on); $('#wsSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen();
-  const paintWay = () => { const l = [...$('#wsWay').children]; l.forEach((b) => b.setAttribute('aria-pressed', b.dataset.way === way)); $('#wsWay').style.setProperty('--i', way === 'swing' ? 1 : 0); }; paintWay();
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.tab) home(d.tab); else if (b.id === 'wsBack' || 'home' in d) home(O?.kind === 'match' ? 'online' : O?.kind === 'here' ? 'here' : 'solo');
@@ -320,7 +305,6 @@ if ($('#wsTabs')) {
     else if ('ready' in d) { $('#wsOver').hidden = true; status(); }
     else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null); b.disabled = false; }
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
-    else if (d.way) { way = d.way; store.set('way', way); paintWay(); F.drop(); if (O && !busy) status(); }
     else if ('skip' in d) { run++; F.stop(); busy = false; shown = O.t.length; lay(shown, shown === from(shown)); status(); next(); }
     else if ('nudge' in d) { b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('washer_nudge', { mid: O.id }); b.textContent = error ? 'One a day' : 'Nudged'; }
     else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('washer_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('online'); }

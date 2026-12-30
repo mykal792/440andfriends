@@ -10,13 +10,14 @@ import { OT } from '../lib/washers-core.js';
 import { allMembers } from '../data/members.js';
 import season from '../data/live/season.json';
 import house from '../components/washers-art/house.webp?url';
+import wood from '../components/washers-art/grain.webp?url';
 import art from '../components/icons/washers.svg?raw';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="16.500 16.500 54.500 53" aria-hidden="true"');
 const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title={SET.name}>
-  <div class="ws" id="ws" data-base={base} data-house={house} data-guys={JSON.stringify(guys)} data-view="load">
+  <div class="ws" id="ws" data-base={base} data-house={house} data-wood={wood} data-guys={JSON.stringify(guys)} data-view="load">
     <div class="ws-top">
       <span class="ws-art" set:html={pic}></span>
       <div class="ws-ttl">
@@ -29,8 +30,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       </div>}
     </div>
     <div class="ws-how" id="wsHow" hidden>
-      <p><b>How to toss.</b> Put your finger on the washer and flick it at the can. The faster you flick, the farther it goes, and it goes the way you push it.
-        Or switch to Two taps under the yard: tap once to stop the marker in the middle, tap again to stop the power.</p>
+      <p><b>How to toss.</b> Put your finger on the washer and flick it at the can. The faster you flick, the farther it goes, and it goes the way you push it. It can hop any which way when it lands, same as the real thing.</p>
       <p><b>Points.</b> In the box is 1. In the can is 3. Off the rim and in counts.</p>
       <p><b>Solo.</b> {SET.solo} washers. Your best game goes on the leaderboard.</p>
       <p><b>A match.</b> Four washers each a round, and everything you get in counts. First to {SET.target}, and you can go over. Whoever tosses second goes first in the next round.
@@ -38,7 +38,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>Overtime.</b> Both sides at {SET.target} in the same round: back to 0 to 0, first to {OT} wins on the spot. Whoever got to {SET.target} first tosses first.</p>
       <p><b>2 on 2.</b> One man from each side tosses, then their partners toss back at the other box.</p>
       <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. The computer can play as anybody in the league. It doesn't count for the records.</p>
-      <p><b>Online.</b> Everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit.</p>
+      <p><b>Online.</b> Everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit. Anybody in the league can open a match and watch it.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="wsPlay" aria-label="Game">
@@ -49,11 +49,9 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         <div class="ws-hint" id="wsHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at the can</b></div>
         <div class="ws-pop" id="wsPop" role="status"></div>
         <button class="ws-snd" id="wsSnd" type="button" aria-label="Sound"></button>
-        <div class="ws-met" id="wsMet" hidden><div class="x"><i></i><b></b><u></u></div><div class="y"><i></i><b></b><u></u></div></div>
         <div class="ws-over" id="wsOver" hidden></div>
       </div>
       <div class="ws-msg" id="wsMsg"></div>
-      <div class="ws-how2" id="wsHow2"><span>How you toss</span><div class="ws-seg sm" id="wsWay" style="--n:2"><button type="button" data-way="flick">Flick</button><button type="button" data-way="swing">Two taps</button></div></div>
     </section>
     <section class="ws-home" id="wsHome"></section>
     </Fragment>}

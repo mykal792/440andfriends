@@ -1321,7 +1321,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/pages/washers.astro` + `src/lib/washers.js` (page) + `washers-core.js` (flight + rules) + `washers-field.js` (canvas) + `washers-sound.js` + `src/styles/washers.css` (prefix `ws-`) — Washers
   (/washers/; owner, Dec 2026; WASHERS in league.js, on:false = gone): the guys' yard game. Toss a washer at a wooden box with a silver Folgers can in the middle: 1 in the box, 3 in the can. iPhone first.
   The yard = the owner's house picture (cropped from the Stoop's); you stand on the front sidewalk, the boxes (one navy, one white, Penn State) sit in the grass. On wide screens only the trees repeat, never the house (its sign read backwards).
-  Two ways to toss, a switch under the yard: Flick (speed + direction of the finger's last 80 ms) | Two taps (golf-game style: stop the marker in the middle, then the power on the line). Owner still has to pick one or keep both.
+  One way to toss: the flick (speed + direction of the finger's last 80 ms; the two-tap meter was tried and taken out, owner, Dec 2026).
+  Washers tumble (owner, Dec 2026: they landed too flat): each hit kicks it to a side and rolls it over (`bounce` in `fly()`), out of a random row seeded by the toss's own numbers, so every phone sees the same bounce. It turns over a few times in the
+  can but never hops out of it. Box = his trophy shelves' wood grain (`washers-art/grain.webp`, dyed per board) + lines down the two back corners.
+  `washers-art/house.webp` = the Stoop's house with nothing under it, made by `scripts/stoop-house.cjs`; the lawn + the straight front walk are drawn by washers-field.js.
+  `src/lib/washers-live.js` = matches going on right now for other pages (`liveMatches(cb)`, `startMatch(key)`): the Stoop shows the score in the yard and challenges from there. `/washers/#m-<id>` = play it, or watch it if you aren't in it.
   The house sits right behind the box (owner: too much green space); a toss that's long lands in its bushes (`WALL`).
   Tabs: Solo (ten washers, best game on the leaderboard; logged out = on the device) | Play here (on this phone; each seat a Guy or the CPU, the computer plays as any member, Easy / Good / Tough = `levels`; one guy
   against computers = toss by toss, more guys = four each, then pass the phone; kept on the device, not in the records) | Online (members, each on his own phone, live or over days; tosses are flown again when they come in).
