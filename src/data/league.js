@@ -301,7 +301,8 @@ export const WASHERS = {
   on: true,
   name: 'Washers',
   solo: 10,                         // washers in a solo game (washer_solo() in migration 100 wants the same number)
-  targets: [11, 21],                // play a match to
+  target: 21,                       // a match; overtime = first to 7 (OT in washers-core.js, washer_state() in migration 100)
+  levels: { Easy: [0.3, 0.14], Good: [0.17, 0.08], Tough: [0.1, 0.05] },   // the computer: how far off his tosses are (speed, aim). About 5, 10 and 16 points per ten washers
   days: 7,                          // no toss for this long = forfeit
   // what the guy standing by the box says (the other man in a match, somebody from the league when you're alone)
   lines: {

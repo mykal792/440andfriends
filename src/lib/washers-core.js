@@ -2,9 +2,9 @@
 // Feet and seconds. The box sits at 0,0; x = right, y = up, z = away from you. You stand at z = -START.
 // A toss is saved as [x0, vx, vz, points] and flown again by whoever watches it: only + - * / and square roots in fly(), so every phone gets
 // the very same flight. Never change fly() or BOX for tosses already saved without keeping `points` (the page trusts the saved points).
-export const PER = 3;                                     // washers a turn
+export const PER = 4;                                     // washers a turn
 export const BOX = { out: 0.68, in: 0.61, h: 0.5, floor: 0.05, can: 0.235, canH: 0.46 }, RING = 0.1, THICK = 0.024;
-export const START = 6.3, HAND = 2.35, LOFT = 8.2, G = 24;        // a slow, low lob: higher and it leaves the top of the picture
+export const START = 6.3, HAND = 2.35, WALL = 2.1, LOFT = 8.2, G = 24;        // WALL = the bushes along the house, right behind the box. LOFT: a slow, low lob: higher and it leaves the top of the picture
 const AIR = (LOFT + Math.sqrt(LOFT * LOFT + 2 * G * (HAND - BOX.h))) / G;                // seconds until it's down at the top of the box
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
@@ -66,6 +66,7 @@ export function fly([x0, vx0, vz0], there = []) {
       lift = 0; for (const w of there) if (w.zone === zone && (w.x - x) * (w.x - x) + (w.z - z) * (w.z - z) < RING * RING * 2.6) lift = Math.max(lift, w.y - floor + THICK);
       floor += lift;
     }
+    if (z > WALL - RING) { z = WALL - RING; if (vz > 0) { hit('bush', t, vz * 1.4); vz = -Math.min(0.6, vz * 0.1); vx *= 0.3; } }       // too long: the bushes stop it
     if (y <= floor) {
       y = floor; if (vy < -1.2) { hit(name, t, -vy); vy *= -soft; vx *= drag; vz *= drag; } else { vy = 0; vx *= 0.965; vz *= 0.965; }
     }
@@ -77,12 +78,24 @@ export function fly([x0, vx0, vz0], there = []) {
 // what to say about a miss: which way it went
 export const missed = (e) => (Math.abs(e.x) > 1.05 && Math.abs(e.x) > Math.abs(e.z) ? (e.x < 0 ? 'Left' : 'Right') : e.z < 0 ? 'Short' : 'Long');
 
-// A match: three washers each a round. Whoever tosses second in a round goes first in the next one, so a visit is six washers:
-// a a a b b b | b b b a a a | ... First to the target wins once both have had the same number of turns; the second man can win it the moment he's past.
-export const side = (i) => (Math.floor((i + PER) / (PER * 2)) % 2 ? 'b' : 'a');
-export function tally(pts, target) {
-  const s = { a: 0, b: 0 }, n = pts.length, R = PER * 2; pts.forEach((p, i) => { s[side(i)] += p; });
-  const into = n % R, second = side(Math.floor((n ? n - 1 : 0) / R) * R + PER), lead = second === 'a' ? 'b' : 'a';
-  const done = n > 0 && (into === 0 || into >= PER), w = done && s[second] >= target && s[second] > s[lead] ? second : n > 0 && into === 0 && s[lead] >= target && s[lead] > s[second] ? lead : null;
-  return { ...s, n, round: Math.floor(n / R), due: w ? null : side(n), over: !!w, winner: w };
+// A match, the guys' own rules (owner, Dec 2026): four washers each a round, whatever is in the box counts for both sides, first to 21 and you can go over.
+// Whoever tosses second in a round goes first in the next one. All four in a row, or one by one (`alt`, a man against the computer: nobody has to hand over the phone).
+// Two on two: a round is one man from each side at the same box, then their partners toss back at the other one, so the man up is round % 2.
+// Done once a side is there and the other can't get there with what it has left in that round. Both there in the same round = overtime right away:
+// from 0-0, first to 7, whoever got to 21 first tosses first. washer_state() in migration 100 does the very same: change both.
+export const OT = 7, other = (k) => (k === 'a' ? 'b' : 'a');
+export const sideIn = (lead, j, alt) => ((alt ? j % 2 === 0 : j < PER) ? lead : other(lead));       // who has toss j of a round
+export function tally(pts, target = 21, alt = false) {
+  const R = PER * 2, s = { a: 0, b: 0 }, starts = [0], leads = ['a'], sides = [], rounds = []; let ot = null, first = null, w = null, k = 0, j = 0, otk = -1;
+  for (const p of pts) {
+    const me = sideIn(leads[k], j, alt), x = ot || s; sides.push(me); rounds.push(k); x[me] += p; j++;
+    if (ot) { if (x[me] >= OT) { w = me; break; } } else {
+      if (!first && s[me] >= target) first = me;
+      if (s.a >= target && s.b >= target) { ot = { a: 0, b: 0 }; otk = k + 1; starts.push(sides.length); leads.push(first); k++; j = 0; continue; }
+      if (first) { const y = other(first); let left = 0; for (let q = j; q < R; q++) left += sideIn(leads[k], q, alt) === y; if (s[y] + left * 3 < target) { w = first; break; } }
+    }
+    if (j === R) { starts.push(sides.length); leads.push(other(leads[k])); k++; j = 0; }
+  }
+  // round = the one being tossed (from 0), start = its first toss, man = which of the two is up, otk = the round overtime began
+  return { a: s.a, b: s.b, ot, otk, n: sides.length, round: k, start: starts[k], man: k % 2, starts, leads, sides, rounds, due: w ? null : sideIn(leads[k], j, alt), over: !!w, winner: w };
 }

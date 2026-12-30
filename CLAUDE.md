@@ -1322,10 +1322,14 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (/washers/; owner, Dec 2026; WASHERS in league.js, on:false = gone): the guys' yard game. Toss a washer at a wooden box with a silver Folgers can in the middle: 1 in the box, 3 in the can. iPhone first.
   The yard = the owner's house picture (cropped from the Stoop's); you stand on the front sidewalk, the boxes (one navy, one white, Penn State) sit in the grass. On wide screens only the trees repeat, never the house (its sign read backwards).
   Two ways to toss, a switch under the yard: Flick (speed + direction of the finger's last 80 ms) | Two taps (golf-game style: stop the marker in the middle, then the power on the line). Owner still has to pick one or keep both.
-  Solo = ten washers, best game on the leaderboard (logged out = on the device). Match = three each a round, first to 11 or 21, whoever tossed second goes first next, same number of turns each; live or over days, the other man's
-  tosses are flown again when they come in. One phone = pass it back and forth, nothing saved. Migration 100: `washer_rounds`, `washer_matches`, `washer_toss` and friends; a toss saves its numbers and `fly()` works out the
-  same flight on every phone, so don't change the flight without thinking of saved tosses. Points are counted in SQL and in `tally()`: keep them in step. Bell notices kind 'washers' (bell only), 5-day reminder, 7-day forfeit.
-  Sounds are made in the browser (loud metal dink off the can, a rattle when washers are already in it, wood, grass, sidewalk); clips: `node scripts/washers-sounds.mjs <folder>`. `?demo` / `?demo=match` = made-up scores.
+  The house sits right behind the box (owner: too much green space); a toss that's long lands in its bushes (`WALL`).
+  Tabs: Solo (ten washers, best game on the leaderboard; logged out = on the device) | Play here (on this phone; each seat a Guy or the CPU, the computer plays as any member, Easy / Good / Tough = `levels`; one guy
+  against computers = toss by toss, more guys = four each, then pass the phone; kept on the device, not in the records) | Online (members, each on his own phone, live or over days; tosses are flown again when they come in).
+  Rules (owner): 1 on 1 or 2 on 2, four washers each a round, everything in the box counts for both sides, first to 21 and over is fine; done once the other side can't get there with what it has left in the round.
+  Both at 21 in one round = overtime from 0-0, first to 7, whoever got to 21 first tosses first. 2 on 2 = one man from each side, then their partners toss back at the other box. Second to toss goes first next round.
+  One function for all of it: `tally()` in washers-core.js = `washer_state()` in SQL; change both. Migration 100: `washer_rounds`, `washer_matches` (a + a2 vs b + b2, `winner` = the side), `washer_toss` and friends. A toss saves
+  its numbers and `fly()` works out the same flight on every phone, so don't change the flight without thinking of saved tosses. Bell notices kind 'washers' (bell only), 5-day reminder, 7-day forfeit.
+  Sounds are made in the browser (owner: ONLY the can is high-pitched, a loud metal dink + a rattle when washers are already in it; wood = a flat low knock, grass = a soft quiet thud); clips: `node scripts/washers-sounds.mjs <folder>`. `?demo` / `?demo=match` = made-up scores.
   Next (owner): beer pong in the yard with the same toss and a light drunk sway.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS

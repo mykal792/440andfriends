@@ -66,11 +66,11 @@ async function loadRPS() {
 const WSH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.500 12h13l2.500 3.500v5.500H3v-5.500zM3 15.500h18"/><path d="M9 15V10.500M15 15V10.500"/><ellipse cx="12" cy="10.500" rx="3" ry="1.200"/><ellipse cx="16.500" cy="4.500" rx="3.600" ry="2" transform="rotate(-20 16.500 4.500)"/></svg>';
 async function loadWashers() {
   if (!ME || !WASHERS.on) return null;
-  const { data, error } = await sb.from('washer_matches').select('id, a, b, sa, sb, last_at').eq('due', ME.key).eq('status', 'live').order('last_at');
+  const { data, error } = await sb.from('washer_matches').select('id, a, a2, b, b2, sa, sb, oa, ob, last_at').eq('due', ME.key).eq('status', 'live').order('last_at');
   if (error) return null;
   const due = data.filter((m) => fresh((n) => n.kind === 'washers' && String(n.link).endsWith('#m-' + m.id))); if (!due.length) return null;
-  const m = due[0], a = m.a === ME.key;
-  return { id: due.map((x) => x.id + '@' + x.last_at).join(','), n: due.length, href: `${BASE}/washers/${due.length === 1 ? '#m-' + m.id : ''}`, line: due.length > 1 ? `${due.length} matches waiting on you` : `vs ${nice(a ? m.b : m.a)} · ${a ? m.sa : m.sb} to ${a ? m.sb : m.sa}` };
+  const m = due[0], a = [m.a, m.a2].includes(ME.key), [x, y] = m.oa == null ? [m.sa, m.sb] : [m.oa, m.ob];
+  return { id: due.map((d) => d.id + '@' + d.last_at).join(','), n: due.length, href: `${BASE}/washers/${due.length === 1 ? '#m-' + m.id : ''}`, line: due.length > 1 ? `${due.length} matches waiting on you` : `vs ${(a ? [m.b, m.b2] : [m.a, m.a2]).filter(Boolean).map(nice).join(' + ')} · ${a ? x : y} to ${a ? y : x}${m.oa == null ? '' : ' in OT'}` };
 }
 
 // The latest press conference he hasn't opened, for its first PRESS.newDays days (press_seen, migration 083; logged out: NEW until this device has

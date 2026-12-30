@@ -11,8 +11,8 @@ export const PAINT = {                                                       // 
   white: { side: '#f7f7f4', top: '#ffffff', in: '#dcdcd7', low: '#c9c9c4', line: '#d3d3ce', word: '#24427c' },
 };
 export const RINGS = { mint: ['#8aebc1', '#4fbd8f'], orange: ['#f4862c', '#b95f16'], steel: ['#c9ced2', '#868d93'] };
-// the picture: how many of its pixels make a foot, where its lawn line is, which spot sits straight ahead, and the walk's edges there
-const PIC = { ft: 62, x: 1420, w: 2046, h: 706, z: 15, walk: [1078, 1235], trees: 1712 };
+// the picture: how many of its pixels make a foot, where its lawn line is, which spot sits straight ahead, and the walk's edges there. The house is right behind the box (owner, Dec 2026)
+const PIC = { ft: 62, x: 1330, w: 2046, h: 706, z: 1.15, walk: [1078, 1235], trees: 1712 };
 const FAR = { z: -START - 1.9, h: 3.4 }, NEAR = { z: -4.65, h: 2.35 };        // where the eye is: waiting, and once it's down
 export const WALK = -1.55;                                                    // the sidewalk starts here
 const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
@@ -30,19 +30,19 @@ export function field(cv, house) {
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0); F = H * 1.13; HZ = H * 0.27; draw();
   }
   function yard() {
-    const [x, y, k] = P(0, 0, PIC.z), s = k / PIC.ft * 1.3;
+    const [x, y, k] = P(0, 0, PIC.z), s = k / PIC.ft * 0.62;
     c.fillStyle = '#7bcffc'; c.fillRect(0, 0, W, H);
     c.fillStyle = LAWN; c.fillRect(0, y - 1, W, H - y + 1);
     // the walk comes on toward you
     const L = (PIC.walk[0] - PIC.x) * s, R = (PIC.walk[1] - PIC.x) * s, on = (px, z) => { const q = P(px / k, 0, z); return q; }, z1 = cam.z + 0.8;
     c.lineJoin = 'round'; poly([on(L, PIC.z), on(R, PIC.z), on(R * 1.12, z1), on(L * 1.12, z1)]); c.fillStyle = PATH; c.fill(); c.strokeStyle = INK; for (const e of [L, R]) { const a = on(e, PIC.z), b = on(e * 1.12, z1), w = 5 * s; c.beginPath(); c.moveTo(a[0] - w, a[1] - 2); c.lineTo(a[0] + w, a[1] - 2); c.lineTo(b[0] + w * 5, b[1]); c.lineTo(b[0] - w * 5, b[1]); c.fillStyle = INK; c.fill(); }
-    c.strokeStyle = '#bba48b'; for (let z = PIC.z - 3; z > z1 + 0.5; z -= 3) { const f = 1 + 0.12 * (PIC.z - z) / (PIC.z - z1), a = on(L * f, z), b = on(R * f, z); c.lineWidth = Math.max(1.5, a[2] * 0.05); c.beginPath(); c.moveTo(a[0] + a[2] * 0.1, a[1]); c.lineTo(b[0] - a[2] * 0.1, b[1]); c.stroke(); }
-    c.fillStyle = '#9bc139'; for (const [a, b, r] of [[3, 6, 2.4], [-1.5, 2.6, 1.6], [2.6, 0.2, 1.2]]) { const q = P(a, 0, b); c.beginPath(); c.ellipse(q[0], q[1], r * q[2], r * q[2] * 0.09, 0, 0, 7); c.fill(); }
+    c.strokeStyle = '#bba48b'; for (let z = PIC.z - 1.6; z > z1 + 0.5; z -= 2.2) { const f = 1 + 0.12 * (PIC.z - z) / (PIC.z - z1), a = on(L * f, z), b = on(R * f, z); c.lineWidth = Math.max(1.5, a[2] * 0.05); c.beginPath(); c.moveTo(a[0] + a[2] * 0.1, a[1]); c.lineTo(b[0] - a[2] * 0.1, b[1]); c.stroke(); }
+    c.fillStyle = '#9bc139'; for (const [a, b, r] of [[2.6, -0.5, 1.2], [-3.4, 0.1, 1.1]]) { const q = P(a, 0, b); c.beginPath(); c.ellipse(q[0], q[1], r * q[2], r * q[2] * 0.09, 0, 0, 7); c.fill(); }
     // the sidewalk along the bottom, where you stand
     { const a = P(0, 0, WALK), e = Math.max(cam.z + 0.5, WALK - 3), k = a[2];
       if (WALK - cam.z > 0.6) { c.fillStyle = PATH; c.fillRect(0, a[1], W, H - a[1]); c.fillStyle = INK; c.fillRect(0, a[1] - k * 0.03, W, Math.max(3, k * 0.06));
         c.strokeStyle = '#bba48b'; for (let x = -7.5; x < 9; x += 2.5) { const p = P(x, 0, WALK - 0.03), q = P(x, 0, e); c.lineWidth = Math.max(1.5, k * 0.04); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); } } }
-    c.fillStyle = '#0b0d02'; for (const [a, b] of [[-1.9, 1.6], [2.3, 3.4], [1.35, -1.15], [-1.5, -0.7], [4.6, 1], [5.6, 6], [3.4, -0.9], [-3.6, 0.4]]) { const [u, v, q] = P(a, 0, b); for (const [d, g] of [[-0.09, -0.5], [0, 0], [0.09, 0.5]]) { c.beginPath(); c.ellipse(u + d * q, v - (d ? 0.045 : 0.075) * q, 0.03 * q, 0.075 * q, g, 0, 7); c.fill(); } }
+    c.fillStyle = '#0b0d02'; for (const [a, b] of [[1.35, -1.15], [-1.3, -0.5], [4.6, 0.3], [3.4, -0.9], [-4.2, -0.4], [-6, 0.2]]) { const [u, v, q] = P(a, 0, b); for (const [d, g] of [[-0.09, -0.5], [0, 0], [0.09, 0.5]]) { c.beginPath(); c.ellipse(u + d * q, v - (d ? 0.045 : 0.075) * q, 0.03 * q, 0.075 * q, g, 0, 7); c.fill(); } }
     if (pic.complete && pic.naturalWidth) {                                   // a wide screen runs past the picture: the trees right of the house repeat (never the house: its sign would read backwards)
       const l = x - PIC.x * s, w = PIC.w * s, h = PIC.h * s, put = (f, at) => { c.save(); c.translate(at, y - h + 1); c.scale(f, 1); c.drawImage(pic, 0, 0, w, h); c.restore(); };
       if (l > 0) put(-1, l + 1); for (let r = l + w - 1, f = -1, n = PIC.w - PIC.trees; r < W; r += n * s - 1, f = -f) { c.save(); c.translate(f < 0 ? r + n * s : r, y - h + 1); c.scale(f, 1); c.drawImage(pic, PIC.trees, 0, n, PIC.h, 0, 0, n * s, h); c.restore(); } put(1, l);

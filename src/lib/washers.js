@@ -5,7 +5,7 @@
 import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { WASHERS as SET } from '../data/league.js';
-import { PER, toss, fly, missed, side, tally } from './washers-core.js';
+import { PER, OT, toss, fly, missed, tally, sideIn, other } from './washers-core.js';
 import { field, WALK } from './washers-field.js';
 import * as sound from './washers-sound.js';
 
@@ -21,7 +21,9 @@ const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="th
 const who = (k) => `<span class="ws-who">${pFace(k, face(k))}${pName(k, `<b>${esc(name(k))}</b>`)}</span>`;
 const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
 
-let ME = null, ROUNDS = [], MATCHES = [], tab = 'solo', target = SET.targets[0], pick = null, two = store.get('two', ['', '']);
+let ME = null, ROUNDS = [], MATCHES = [], tab = 'solo', size = store.get('size', 1), picks = [];
+const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
+const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#wsCv'), root.dataset.house);
 const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); };
 const err = (e) => String(e?.message || 'No signal. Try again.').replace(/^.*?: /, '');
@@ -59,31 +61,35 @@ async function load() {
 function demo() {
   const keys = GUYS.map((g) => g.key).filter((k) => k !== 'schilling'), one = (s) => { const t = toss(1 + (Math.random() - 0.5) * s, (Math.random() - 0.5) * s * 0.6); return [...t, fly(t).points]; };
   keys.slice(0, 7).concat('schilling').forEach((k, i) => { for (let j = 0; j < 2 + (i % 3); j++) { const t = Array.from({ length: 10 }, () => one(0.3 + i * 0.08)); ROUNDS.push({ id: uuid(), member_key: k, tosses: t, total: t.reduce((s, x) => s + x[3], 0), cans: t.filter((x) => x[3] === 3).length }); } });
-  const mk = (id, a, b, n, tgt = 21) => { const T = []; let s = tally([], tgt); while (!s.over && T.length < n) { T.push(one(0.45)); s = tally(T.map((x) => x[3]), tgt); } const k = { a, b }; MATCHES.push({ id, a, b, target: tgt, tosses: T, sa: s.a, sb: s.b, due: k[s.due] ?? null, status: s.over ? 'done' : 'live', winner: k[s.winner] ?? null, last_at: new Date(Date.now() - id * 36e5).toISOString() }); };
-  mk(1, 'coyne', 'schilling', 15); mk(2, 'schilling', 'greg', 3, 11); mk(3, 'garrett', 'hayden', 9); mk(4, 'scarpitti', 'schilling', 99, 11); mk(5, 'schilling', 'graham', 99); mk(6, 'coyne', 'gangus', 99, 11); mk(7, 'anthony', 'garrett', 99, 11);
+  const mk = (id, A, B, n) => { const T = []; let s = tally([]); while (!s.over && T.length < n) { T.push(one(0.45)); s = tally(T.map((x) => x[3])); } const m = { id, a: A[0], a2: A[1] ?? null, b: B[0], b2: B[1] ?? null, target: 21, tosses: T, sa: s.a, sb: s.b, oa: s.ot?.a ?? null, ob: s.ot?.b ?? null, status: s.over ? 'done' : 'live', winner: s.winner, last_at: new Date(Date.now() - id * 36e5).toISOString() }; m.due = s.due ? team(m, s.due)[A[1] ? s.man : 0] : null; MATCHES.push(m); };
+  mk(1, ['coyne'], ['schilling'], 12); mk(2, ['schilling', 'greg'], ['scotty', 'cam'], 4); mk(3, ['garrett'], ['hayden'], 9); mk(4, ['scarpitti'], ['schilling'], 199); mk(5, ['schilling', 'coyne'], ['graham', 'anthony'], 199); mk(6, ['coyne'], ['gangus'], 199); mk(7, ['anthony', 'greg'], ['garrett', 'hayden'], 199);
 }
 
 /* ---------- a game ----------
-   O = the one on screen: { kind: 'solo' | 'match' | 'phone', a, b, t: tosses, target, id }. shown = how many of its tosses have been seen */
+   O = the one on screen: { kind: 'solo' | 'match' (online) | 'here' (this phone), t: tosses, id }. A match has its sides, one or two men each: O.a, O.b = [key, key].
+   'here' also has cpu = the keys the computer plays, level, alt (one man against computers: toss by toss, not four in a row).
+   shown = how many of its tosses have been seen */
 let O = null, shown = 0, busy = false, run = 0, pal = null, over = false;
 const pt = (n = shown) => O.t.slice(0, n).map((x) => x[3]);
-const now = () => tally(pt(), O.target);
-const color = (i) => (O.kind === 'solo' ? 'mint' : side(i) === 'a' ? 'mint' : 'orange');
-const from = (n) => (O.kind === 'solo' ? Math.floor(n / 5) * 5 : Math.floor(n / (PER * 2)) * PER * 2);       // where this box's washers start (solo: five at each box)
-const boxAt = (n) => (Math.floor(n / (O.kind === 'solo' ? 5 : PER * 2)) % 2 ? 'white' : 'navy');              // you go back and forth between the two
+const now = (n = shown) => tally(pt(n), O.target, O.alt);
+const up = (s) => (s.due ? O[s.due][O.a[1] ? s.man : 0] : null);                                           // the man tossing
+const solo = () => O.kind === 'solo', cpu = (k) => !!k && O.kind === 'here' && O.cpu.includes(k);
+const color = (i) => (solo() || now(i).due === 'a' ? 'mint' : 'orange');
+const from = (n) => (solo() ? Math.floor(n / 5) * 5 : now(n).start);                                       // where this box's washers start (solo: five at each box)
+const boxAt = (n) => ((solo() ? Math.floor(n / 5) : now(n).round) % 2 ? 'white' : 'navy');                   // you go back and forth between the two
 let LIE = [];
 function lay(n, keep) { const a = keep ? Math.max(0, from(n - 1)) : from(n); LIE = []; for (let i = a; i < n; i++) LIE.push({ ...fly(O.t[i], LIE).end, c: color(i) }); F.set({ lying: LIE, box: boxAt(keep && n ? n - 1 : n) }); }
-const myTurn = () => (O.kind === 'solo' ? shown < SET.solo : O.kind === 'phone' ? !now().over : O.live !== false && O[now().due] === ME?.key && shown === O.t.length);
+const myTurn = () => (solo() ? shown < SET.solo : O.kind === 'here' ? !now().over && !cpu(up(now())) : O.live !== false && !!ME && up(now()) === ME.key && shown === O.t.length);
 const canToss = () => O && !busy && !over && $('#wsOver').hidden && myTurn();
 
 function bar() {
-  if (O.kind === 'solo') {
+  if (solo()) {
     const p = pt(), n = p.length;
     $('#wsBar').className = 'ws-bar solo'; $('#wsBar').innerHTML = `<b>${Math.min(n + 1, SET.solo)} of ${SET.solo}</b><span>${Array.from({ length: SET.solo }, (_, i) => `<i class="${i < n ? 'p' + p[i] : i === n ? 'now' : ''}">${i < n && p[i] ? p[i] : ''}</i>`).join('')}</span><b>${pts(p.reduce((s, x) => s + x, 0))}</b>`; return;
   }
-  const s = now(), at = from(shown), p = pt(), last = s.over || (shown && shown === at && LIE.length) ? shown - PER * 2 : at;     // a finished round stays up until the next one starts
-  const man = (k) => { const mine = Array.from({ length: PER * 2 }, (_, j) => last + j).filter((i) => side(i) === k); return `<div class="${k}${s.due === k ? ' up' : ''}">${face(O[k])}<p><b>${esc(name(O[k]))}</b><span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${s[k]}</strong></div>`; };
-  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>To<br>${O.target}</small>${man('b')}`;
+  const s = now(), p = pt(), was = !s.over && shown && shown === s.start && LIE.length ? 1 : 0, at = s.starts.at(-1 - was), lead = s.leads.at(-1 - was), now2 = up(s), sc = s.ot && !(was && s.otk === s.round) ? s.ot : s;     // a finished round stays up until the next one starts
+  const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => sideIn(lead, j, O.alt) === k).map((j) => at + j); return `<div class="${k}${s.due === k ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
+  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
 }
 const say = (h, btns = '') => { $('#wsMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
 let bad = ''; const trouble = (t) => { if (t !== bad && O?.kind === 'match') { bad = t; if (t) say(esc(t)); else if (!busy) status(); } };
@@ -96,7 +102,8 @@ function stand(k, line = '') {
 }
 const follow = () => { if (!pal) return; const [px, y, s] = F.pos(innerWidth > 760 ? 2.0 : 1.32, 0, 1.25), w = s * 1.25, W = $('#wsYard').clientWidth; const el = $('#wsPal'), x = Math.min(px, W - w * 0.42); el.style.width = w + 'px'; el.style.transform = `translate(${x - w / 2}px, ${y}px) translateY(-100%)`; el.style.setProperty('--out', Math.max(0, x + w / 2 - W + 8) + 'px'); }
 
-const heckler = (i) => (O.kind === 'solo' ? O.pal : O[side(i) === 'a' ? 'b' : 'a']);
+// who stands by the box: one on one the other man, two on two the one of theirs waiting to toss back
+const heckler = (i) => { if (solo()) return O.pal; const s = now(i), l = O[other(s.due ?? s.winner)]; return l[1] ? l[1 - s.man] : l[0]; };
 
 async function throwOne(i, quick) {
   const me = ++run, t = O.t[i], r = fly(t, LIE), cans = LIE.filter((w) => w.zone === 'can').length, p = t[3], k = heckler(i);
@@ -113,47 +120,76 @@ async function throwOne(i, quick) {
 // shows every toss not seen yet, then says whose turn it is
 async function pump() {
   if (busy || !O) return; const o = O;
-  while (O === o && shown < O.t.length) { if (shown && shown === from(shown)) await fresh(); if (O !== o) return; status(); if (!(await throwOne(shown, O.t.length - shown > 6))) return; }
+  while (O === o && shown < O.t.length) {
+    if (shown && shown === from(shown) && LIE.length) await round(); if (O !== o) return; status();
+    const s = solo() ? null : now(), bot = s && cpu(up(s)); if (!(await throwOne(shown, O.t.length - shown > 6 || (bot && !O.alt) || (bot && cpu(O[other(s.due)][O.a[1] ? s.man : 0]))))) return;
+  }
   if (O === o) await next();
 }
 async function fresh() { if (!LIE.length) return; await wait(250); LIE = []; F.set({ lying: LIE, box: boxAt(shown) }); bar(); }
+// the round is over: pick them up, the next man (or his partner) tosses at the other box
+async function round() {
+  const o = O; if (!solo()) { const s = now(); if (s.round === s.otk) { pop(`Overtime<small>First to ${OT}</small>`, 'rd ot'); sound.cheer('wow'); await wait(1500); } else { pop(`Round ${s.round + 1}`, 'rd'); await wait(900); } if (O !== o) return; }
+  await fresh();
+}
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
 async function next() {
-  const o = O, s = O.kind === 'solo' ? null : now();
-  if (O.kind === 'solo') { if (shown >= SET.solo) return endSolo(); if (shown === from(shown)) await fresh(); }
-  else if (s.over || (O.live === false && O.winner)) return endMatch(s);
-  else if (shown && shown % (PER * 2) === 0 && LIE.length) { pop(`Round ${s.round + 1}`, 'rd'); await wait(900); if (O !== o) return; await fresh(); }
-  if (O !== o) return;
-  if (O.kind === 'phone' && shown && shown % (PER * 2) === PER) { const k = O[now().due]; $('#wsOver').innerHTML = `${face(k)}<h2>Pass it to ${esc(name(k))}</h2><button class="ws-go" type="button" data-ready>Ready</button>`; $('#wsOver').hidden = false; }
+  const o = O, s = solo() ? null : now();
+  if (solo()) { if (shown >= SET.solo) return endSolo(); } else if (s.over || (O.live === false && O.winner)) return endMatch(s);
+  if (shown && shown === from(shown) && LIE.length) await round();
+  if (O !== o) return; const k = s && up(s);
+  if (cpu(k)) {
+    status(); const me = run, [a, b] = SET.levels[O.level] ?? SET.levels.Good; await wait(O.alt ? 700 : 400); if (O !== o || me !== run || busy) return;
+    const t = toss(1 + gauss() * a, gauss() * b, gauss() * 0.12); O.t = [...O.t, [...t, fly(t, LIE).points]]; keep(); return pump();
+  }
+  if (O.kind === 'here' && shown) {                          // the phone goes to the next man
+    let i = shown - 1; while (i >= 0 && cpu(up(now(i)))) i--; if (i >= 0 && up(now(i)) !== k) { $('#wsOver').innerHTML = `${face(k)}<h2>Pass it to ${esc(name(k))}</h2><button class="ws-go" type="button" data-ready>Ready</button>`; $('#wsOver').hidden = false; }
+  }
   status();
 }
+const keep = () => { if (O.kind === 'here') store.set('here', now(O.t.length).over ? null : { a: O.a, b: O.b, cpu: O.cpu, level: O.level, alt: O.alt, t: O.t }); };
 function status() {
   if (!O || over) return; bar(); const mine = myTurn(); F.set({ hand: mine && !busy ? color(shown) : null });
   meter(); $('#wsHint').hidden = !(way === 'flick' && mine && !busy && !store.get('knows', 0) && $('#wsOver').hidden);
-  if (!pal || !busy) stand(O.kind === 'match' && !mine && shown === O.t.length ? O[now().due] : heckler(shown));
+  if (!pal || !busy) stand(O.kind === 'match' && !mine && shown === O.t.length && !now().over ? up(now()) : heckler(shown));
   if (bad) return say(esc(bad));
-  if (O.kind === 'solo') { const b = best(); return say(way === 'swing' ? 'Tap to stop it in the middle, then tap to stop the power on the line.' : b ? `Your best is ${b}.` : 'Ten washers. Flick each one at the can.'); }
-  const s = now(), left = PER - (shown % PER);
-  if (shown < O.t.length) return say(`${esc(name(O[s.due]))} tosses.`, O.t.length - shown > 1 ? '<button class="ws-sm" type="button" data-skip>Skip ahead</button>' : '');
-  if (O.kind === 'phone' || mine) return say(`${O.kind === 'phone' ? `${esc(name(O[s.due]))} is up` : 'You’re up'}. ${left} washer${left === 1 ? '' : 's'} left${shown % 6 >= PER ? ' this round' : ''}.`);
-  const you = ME && [O.a, O.b].includes(ME.key);
-  say(shown ? `Waiting on ${esc(name(O[s.due]))}. ${you ? 'You’ll get a notice when it’s your turn, or stay and watch.' : ''}` : 'No washers tossed yet.', you ? `<button class="ws-sm" type="button" data-nudge>Nudge</button>${shown <= PER && O.a === ME.key ? '<button class="ws-sm" type="button" data-off>Call it off</button>' : ''}` : '');
+  if (solo()) { const b = best(); return say(way === 'swing' ? 'Tap to stop it in the middle, then tap to stop the power on the line.' : b ? `Your best is ${b}.` : 'Ten washers. Flick each one at the can.'); }
+  const s = now(), k = up(s); let left = 0; if (!k) return say('');
+  for (let j = shown - s.start; j < PER * 2; j++) left += sideIn(s.leads.at(-1), j, O.alt) === s.due;
+  const says = `${left} washer${left === 1 ? '' : 's'} left this round`;
+  if (shown < O.t.length || cpu(k)) return say(`${esc(name(k))} tosses.`, O.t.length - shown > 1 ? '<button class="ws-sm" type="button" data-skip>Skip ahead</button>' : '');
+  if (mine) return say(`${O.kind === 'here' && k !== ME?.key && (O.cpu.length < O.a.length * 2 - 1 || ME) ? `${esc(name(k))} is up` : 'You’re up'}. ${says}.`);
+  const you = ME && [...O.a, ...O.b].includes(ME.key);
+  say(shown ? `Waiting on ${esc(name(k))}. ${you ? 'You’ll get a notice when it’s your turn, or stay and watch.' : ''}` : 'No washers tossed yet.', you ? `<button class="ws-sm" type="button" data-nudge>Nudge</button>${shown <= PER && O.a[0] === ME.key ? '<button class="ws-sm" type="button" data-off>Call it off</button>' : ''}` : '');
 }
 function open(o, at = 0) {
   run++; F.stop(); M = null; met.hidden = true; O = o; shown = at; busy = false; over = false; bad = ''; pal = null; $('#wsOver').hidden = true; $('#wsPop').className = 'ws-pop'; $('#wsBack').textContent = '‹ Back';
-  show('play'); lay(shown, shown > 0 && shown === from(shown)); if (O.kind === 'match') { const h = '#m-' + O.id; if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); dispatchEvent(new HashChangeEvent('hashchange')); }
+  show('play'); lay(shown, shown > 0 && shown === from(shown)); bar(); if (O.kind === 'match') { const h = '#m-' + O.id; if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); dispatchEvent(new HashChangeEvent('hashchange')); }
   status(); toTop(); pump();
 }
 const pinned = () => { let b = Math.max(0, document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0); const p = document.querySelector('.s4-pills-stick'); if (p?.offsetParent) b = Math.max(b, (parseFloat(getComputedStyle(p).top) || 0) + p.offsetHeight); return b; };
 const toTop = () => scrollTo({ top: Math.max(0, $(innerWidth > 760 ? '.ws-top' : '#wsPlay').getBoundingClientRect().top + scrollY - pinned() - 10), behavior: CALM ? 'auto' : 'smooth' });
 
 const openMatch = (m, again) => {
-  const mine = ME && [m.a, m.b].includes(ME.key), t = [...(store.get('m:' + m.id, null) ?? m.tosses)], key = 'seen:' + m.id;
-  // start where he left off: right after his own last toss, or whatever this device has already shown him
-  let at = 0; if (!again) { if (mine) t.forEach((_, i) => { if (m[side(i)] === ME.key) at = i + 1; }); at = Math.min(t.length, Math.max(at, store.get(key, 0))); if (m.status !== 'live') at = t.length; else if (!mine) at = Math.max(at, from2(t.length)); }
-  open({ kind: 'match', id: m.id, a: m.a, b: m.b, target: m.target, t, live: m.status === 'live', status: m.status, winner: m.winner }, at);
+  const t = [...(store.get('m:' + m.id, null) ?? m.tosses)], mine = sideOfMe(m), sides = { a: team(m, 'a'), b: team(m, 'b') }, all = tally(t.map((x) => x[3]), m.target);
+  // start where he left off: right after his own last toss, or whatever this device has already shown him; somebody else's: the round going on
+  let at = 0; if (!again) { if (mine) all.sides.forEach((k, i) => { if (sides[k][m.a2 ? all.rounds[i] % 2 : 0] === ME.key) at = i + 1; }); at = Math.min(t.length, Math.max(at, store.get('seen:' + m.id, 0))); if (m.status !== 'live') at = t.length; else if (!mine) at = Math.max(at, all.starts.filter((x) => x < t.length).at(-1) ?? 0); }
+  open({ kind: 'match', id: m.id, ...sides, target: m.target, t, live: m.status === 'live', status: m.status, winner: m.winner }, at);
 };
-const from2 = (n) => Math.max(0, Math.floor((n - 1) / PER) * PER);      // someone else's match: from the start of the last turn
-const startSolo = () => { const r = store.get(soloKey(), null) ?? { id: uuid(), t: [] }; open({ kind: 'solo', id: r.id, t: r.t, pal: any(GUYS.filter((g) => g.key !== ME?.key)).key, target: 99 }, r.t.length); };
+// this phone: him against the computer, or everybody passing it around. H = who sits where: 0 + 1 one side, 2 + 3 the other (one on one: 0 and 2)
+let H = store.get('seats', null);
+const seats = () => (size === 2 ? [0, 1, 2, 3] : [0, 2]);
+function sit() {
+  const keys = GUYS.map((g) => g.key); if (!H?.who || H.who.length !== 4) H = { who: [], cpu: [false, true, true, true], level: 'Good' };
+  if (!NAMES[H.who[0]]) H.who[0] = ME?.key ?? 'schilling'; for (const i of [0, 2, 1, 3]) if (!NAMES[H.who[i]] || H.who.some((k, j) => j !== i && k === H.who[i] && (i !== 0))) H.who[i] = any(keys.filter((k) => !H.who.includes(k)));
+  if (!SET.levels[H.level]) H.level = 'Good';
+}
+function startHere(old) {
+  if (old) return open({ kind: 'here', target: SET.target, ...old }, old.t.length);
+  store.set('seats', H); store.set('size', size); const l = seats(), men = l.filter((i) => !H.cpu[i]).length;
+  open({ kind: 'here', target: SET.target, a: l.filter((i) => i < 2).map((i) => H.who[i]), b: l.filter((i) => i > 1).map((i) => H.who[i]), cpu: l.filter((i) => H.cpu[i]).map((i) => H.who[i]), level: H.level, alt: men === 1, t: [] });
+}
+const startSolo = () => { const r = store.get(soloKey(), null) ?? { id: uuid(), t: [] }; open({ kind: 'solo', id: r.id, t: r.t, pal: any(GUYS.filter((g) => g.key !== ME?.key)).key, }, r.t.length); };
 
 /* ---------- two taps, like the swing in a golf game (owner's idea): stop the marker in the middle, then stop the power on the line ---------- */
 let way = store.get('way', 'flick'), M = null, mraf = 0; const met = $('#wsMet');
@@ -186,9 +222,9 @@ cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', le
 function go(t) {
   if (!canToss()) return; store.set('knows', 1);
   const full = [...t, fly(t, LIE.length && shown === from(shown) ? (LIE = []) : LIE).points]; O.t = [...O.t, full];
-  if (O.kind === 'solo') { store.set(soloKey(), O.t.length < SET.solo ? { id: O.id, t: O.t } : null); if (O.t.length === SET.solo) sendSolo({ id: O.id, t: O.t }); }
+  if (solo()) { store.set(soloKey(), O.t.length < SET.solo ? { id: O.id, t: O.t } : null); if (O.t.length === SET.solo) sendSolo({ id: O.id, t: O.t }); }
   else if (O.kind === 'match') { const m = MATCHES.find((x) => x.id === O.id); if (DEMO) { m.tosses = O.t; } else { store.set('m:' + O.id, O.t); push(O.id); } }
-  pump();
+  keep(); pump();
 }
 
 /* ---------- the end ---------- */
@@ -202,9 +238,10 @@ function endSolo() {
   say(ME ? '' : 'Log in and your games go on the leaderboard.');
 }
 function endMatch(s) {
-  over = true; bar(); F.set({ hand: null }); const w = O.winner ?? O[s.winner], me = ME?.key, mine = O.kind === 'match' && [O.a, O.b].includes(me), l = w === O.a ? O.b : O.a, hi = Math.max(s.a, s.b), lo = Math.min(s.a, s.b);
-  if (O.live !== false) { if (!mine || w === me) sound.cheer('td'); else sound.cheer('no'); }
-  $('#wsOver').innerHTML = `${face(w)}<h2>${mine && w === me ? 'You win' : `${esc(name(w))} wins`}</h2><p>${O.status === 'forfeit' ? `${esc(name(l))} never tossed. Forfeit.` : `${hi} to ${lo}${mine ? '' : ` over ${esc(name(l))}`}.`}</p>${O.kind === 'phone' ? '<button class="ws-go" type="button" data-two>Run it back</button>' : mine ? '<button class="ws-go" type="button" data-again>Rematch</button>' : ''}${O.kind === 'match' && O.t.length ? '<button class="ws-lnk" type="button" data-watch>Watch it back</button>' : ''}`;
+  over = true; bar(); F.set({ hand: null }); keep(); const w = O.winner ?? s.winner, l = O[other(w)], mine = O.kind === 'match' ? sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }) : null, x = s.ot ?? s, won = O[w];
+  const men = O.kind === 'here' ? [...O.a, ...O.b].filter((k) => !cpu(k)) : [], you = mine === w || (men.length === 1 && won.includes(men[0])), lost = (mine && mine !== w) || (men.length === 1 && !you);
+  if (O.live !== false) sound.cheer(lost ? 'no' : 'td');
+  $('#wsOver').innerHTML = `<div class="ws-won">${won.map(face).join('')}</div><h2>${you ? (won[1] ? `${esc(name(won.find((k) => k !== (mine ? ME.key : men[0]))))} and you win` : 'You win') : `${won.map((k) => esc(name(k))).join(' and ')} win${won[1] ? '' : 's'}`}</h2><p>${O.status === 'forfeit' ? 'No toss for 7 days. Forfeit.' : `${x[w]} to ${x[other(w)]}${s.ot ? ` in overtime.<br>It was ${s[w]} to ${s[other(w)]}` : you || lost ? '' : ` over ${and(l)}`}.`}</p>${O.kind === 'here' ? '<button class="ws-go" type="button" data-here>Run it back</button>' : mine ? '<button class="ws-go" type="button" data-again>Rematch</button>' : ''}${O.kind === 'match' && O.t.length ? '<button class="ws-lnk" type="button" data-watch>Watch it back</button>' : ''}`;
   $('#wsOver').hidden = false; say('');
 }
 
@@ -221,39 +258,48 @@ function soloBoard() {
   return box('Leaderboard', 'Best game', l.length ? table(['', '', 'Games', 'Cans', 'Avg', 'Best'], l.map((x, i) => row(x.who, [place(l, i, (y) => y.best), who(x.who), x.n, x.cans, (x.sum / x.n).toFixed(1), x.best]))) : `<p class="ws-note">${ME ? 'Nobody has tossed yet. Go set the bar.' : 'Log in to see it.'}</p>`);
 }
 function matchBoard() {
-  const by = {}, add = (k, w) => { const b = (by[k] ??= { who: k, w: 0, l: 0 }); b[w ? 'w' : 'l']++; };
-  for (const m of MATCHES) if (m.winner) { add(m.a, m.winner === m.a); add(m.b, m.winner === m.b); }
+  const by = {}; for (const m of MATCHES) if (m.winner) for (const k of ['a', 'b']) for (const x of team(m, k)) { const b = (by[x] ??= { who: x, w: 0, l: 0 }); b[m.winner === k ? 'w' : 'l']++; }
   const pc = (x) => Math.round((x.w / (x.w + x.l)) * 100), l = Object.values(by).sort((a, b) => b.w - a.w || a.l - b.l);
   return box('Records', 'Matches won', l.length ? table(['', '', 'Won', 'Lost', 'Win %'], l.map((x, i) => row(x.who, [place(l, i, (y) => y.w + '-' + y.l), who(x.who), x.w, x.l, pc(x)]))) : '<p class="ws-note">No matches finished yet.</p>');
 }
-const line = (m) => { const me = ME?.key, mine = [m.a, m.b].includes(me), [x, y] = mine ? [me, m.a === me ? m.b : m.a] : m.winner === m.b ? [m.b, m.a] : [m.a, m.b], sc = (k) => (k === m.a ? m.sa : m.sb), up = m.due === me;
-  return `<button type="button" class="ws-m${up ? ' up' : ''}" data-m="${m.id}">${face(mine ? y : x)}${mine ? '' : face(y)}<span><b>${mine ? `vs ${esc(name(y))}` : `${esc(name(x))} vs ${esc(name(y))}`}</b><small>${sc(x)} to ${sc(y)}${m.winner ? `, ${mine ? (m.winner === me ? 'you won' : 'you lost') : `${esc(name(m.winner))} won`}${m.status === 'forfeit' ? ' by forfeit' : ''}` : `, first to ${m.target}`}</small></span><em>${up ? 'Toss' : m.winner ? 'See it' : mine ? 'Waiting' : 'Watch'}</em></button>`; };
+const line = (m) => { const me = sideOfMe(m), x = me ?? m.winner ?? 'a', y = other(x), sc = (k) => (m.oa == null ? (k === 'a' ? m.sa : m.sb) : k === 'a' ? m.oa : m.ob), up = !!ME && m.due === ME.key, w = me && m.a2 ? team(m, me).find((k) => k !== ME.key) : null;
+  return `<button type="button" class="ws-m${up ? ' up' : ''}" data-m="${m.id}"><u>${(me ? team(m, y) : [team(m, x)[0], team(m, y)[0]]).map(face).join('')}</u><span><b>${me ? `vs ${and(team(m, y))}` : `${and(team(m, x))} vs ${and(team(m, y))}`}</b><small>${w ? `With ${esc(name(w))}, ` : ''}${sc(x)} to ${sc(y)}${m.oa == null ? '' : ' in overtime'}${m.winner ? `${me ? (m.winner === me ? ', you won' : ', you lost') : ''}${m.status === 'forfeit' ? ' by forfeit' : ''}` : ''}</small></span><em>${up ? 'Toss' : m.winner ? 'See it' : me ? 'Waiting' : 'Watch'}</em></button>`; };
+const sizes = () => `<div class="ws-seg sm" style="--n:2;--i:${size - 1}">${[1, 2].map((n) => `<button type="button" data-size="${n}" aria-pressed="${n === size}">${n} on ${n}</button>`).join('')}</div>`;
+function here() {
+  sit(); const opt = (v) => GUYS.map((g) => `<option value="${g.key}"${g.key === v ? ' selected' : ''}>${esc(name(g.key))}</option>`).join(''), old = store.get('here', null), l = seats(), bots = l.filter((i) => H.cpu[i]).length, men = l.length - bots;
+  const seat = (i) => `<div class="ws-seat"><label>${face(H.who[i])}<select data-seat="${i}" aria-label="Player">${opt(H.who[i])}</select></label><div class="ws-seg sm" style="--n:2;--i:${H.cpu[i] ? 1 : 0}"><button type="button" data-cpu="${i}:0" aria-pressed="${!H.cpu[i]}">Guy</button><button type="button" data-cpu="${i}:1" aria-pressed="${H.cpu[i]}">CPU</button></div></div>`;
+  const side = (a) => `<div class="ws-side">${l.filter((i) => (a ? i < 2 : i > 1)).map(seat).join('')}</div>`;
+  const s = old && tally(old.t.map((x) => x[3]), SET.target, old.alt), n = (k) => old[k].map((x) => esc(name(x))).join(' and ');
+  return `${old ? `<div class="ws-pre ws-box"><div><h2>Game going</h2><p>${n('a')} vs ${n('b')}, ${(s.ot ?? s).a} to ${(s.ot ?? s).b}${s.ot ? ' in overtime' : ''}.</p></div><button class="ws-go" type="button" data-old>Pick it back up</button></div>` : ''}
+    <div class="ws-box ws-new"><div class="ws-bh"><h2>New game</h2>${sizes()}</div>
+    <div class="ws-two">${side(1)}<i>vs</i>${side(0)}</div>
+    ${bots ? `<div class="ws-set lvl"><span>The computer is</span>${seg('sm', Object.keys(SET.levels), H.level, 'data-lvl')}</div>` : ''}
+    <div class="ws-set"><p>${!men ? 'One of you has to be a guy, not the computer.' : men === 1 ? 'You and the other side take turns, one washer at a time.' : 'Toss your four, then pass the phone.'} First to ${SET.target}.</p><button class="ws-go" type="button" data-here${men ? '' : ' disabled'}>Play</button></div></div>`;
+}
+function online() {
+  if (!ME) return `<div class="ws-pre ws-box"><div><h2>Play somebody</h2><p>Log in to take on anyone in the league, each on his own phone.</p></div>${login}</div>`;
+  const mine = MATCHES.filter(sideOfMe), live = mine.filter((m) => m.status === 'live').sort((a, b) => (b.due === ME.key) - (a.due === ME.key)), rest = MATCHES.filter((m) => m.status === 'live' && !mine.includes(m)), done = MATCHES.filter((m) => m.status !== 'live');
+  const need = size === 2 ? 3 : 1, tag = (k) => { const i = picks.indexOf(k); return i < 0 ? '' : `<small>${size === 2 && !i ? 'With you' : 'Against you'}</small>`; }, full = picks.filter(Boolean).length === need;
+  const ask = full ? (size === 1 && live.some((m) => !m.a2 && team(m, other(sideOfMe(m)))[0] === picks[0]) ? 'Open your match' : size === 1 ? `Challenge ${esc(name(picks[0]))}` : 'Start the match') : size === 1 ? 'Pick someone' : !picks[0] ? 'Pick your partner' : 'Pick who you’re against';
+  return `${live.length ? box('Your matches', '', `<div class="ws-ms">${live.map(line).join('')}</div>`) : ''}
+    <div class="ws-box ws-new"><div class="ws-bh"><h2>New match</h2>${sizes()}</div><p class="ws-sub">${size === 2 ? 'Pick your partner, then the two you’re against.' : 'Everybody on his own phone, live or whenever he gets to it.'}</p><div class="ws-guys">${GUYS.filter((g) => g.key !== ME.key).map((g) => `<button type="button" data-g="${g.key}" class="${size === 2 && picks[0] === g.key ? '' : 'vs'}" aria-pressed="${picks.includes(g.key)}">${face(g.key)}<b>${esc(name(g.key))}</b>${tag(g.key)}</button>`).join('')}</div>
+    <div class="ws-set"><p>Four washers each a round. First to ${SET.target}.</p><button class="ws-go" type="button" data-chal${full ? '' : ' disabled'}>${ask}</button></div></div>
+    <div class="ws-boards">${rest.length || done.length ? `<div class="ws-col">${rest.length ? box('Going on now', 'Tap to watch', `<div class="ws-ms">${rest.map(line).join('')}</div>`) : ''}${done.length ? box('Finished', '', `<div class="ws-ms">${done.slice(0, 8).map(line).join('')}</div>`) : ''}</div>` : ''}${matchBoard()}</div>`;
+}
+const TABS = ['solo', 'here', 'online'];
 function home(t = tab, keep) {
   tab = t; run++; F.stop(); O = null; busy = false; if (!keep) { const h = t === 'solo' ? '' : '#' + t; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h); }
-  const tabs = $('#wsTabs'), i = ['solo', 'match', 'phone'].indexOf(t); tabs.style.setProperty('--i', i); [...tabs.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  const tabs = $('#wsTabs'); tabs.style.setProperty('--i', TABS.indexOf(t)); [...tabs.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === t));
   let h = '';
   if (t === 'solo') {
     const n = store.get(soloKey(), null)?.t.length, b = best();
     h = `<div class="ws-pre ws-box"><div><h2>${SET.solo} washers</h2><p>${b ? `Your best is ${b} of ${SET.solo * 3}. ` : ''}${ME ? 'Play as many games as you want.' : 'Anyone can play. Log in and your games go on the leaderboard.'}</p></div><button class="ws-go" type="button" data-solo>${n ? `Pick up at washer ${n + 1}` : 'Start tossing'}</button></div><div class="ws-boards one">${soloBoard()}</div>`;
-  } else if (t === 'match') {
-    if (!ME) h = `<div class="ws-pre ws-box"><div><h2>Play somebody</h2><p>Log in to take on anyone in the league.</p></div>${login}</div>`;
-    else {
-      const mine = MATCHES.filter((m) => [m.a, m.b].includes(ME.key)), live = mine.filter((m) => m.status === 'live').sort((a, b) => (b.due === ME.key) - (a.due === ME.key)), rest = MATCHES.filter((m) => m.status === 'live' && !mine.includes(m)), done = MATCHES.filter((m) => m.status !== 'live'), busyWith = live.map((m) => (m.a === ME.key ? m.b : m.a));
-      h = `${live.length ? box('Your matches', '', `<div class="ws-ms">${live.map(line).join('')}</div>`) : ''}
-      <div class="ws-box ws-new"><div class="ws-bh"><h2>New match</h2></div><div class="ws-guys">${GUYS.filter((g) => g.key !== ME.key).map((g) => `<button type="button" data-g="${g.key}" aria-pressed="${pick === g.key}">${face(g.key)}<b>${esc(name(g.key))}</b>${busyWith.includes(g.key) ? '<small>Playing now</small>' : ''}</button>`).join('')}</div>
-      <div class="ws-set"><span>First to</span>${seg('sm', SET.targets, target, 'data-to')}<button class="ws-go" type="button" data-chal${pick ? '' : ' disabled'}>${pick ? (busyWith.includes(pick) ? 'Open your match' : `Challenge ${esc(name(pick))}`) : 'Pick someone'}</button></div></div>
-      <div class="ws-boards">${rest.length ? box('Going on now', 'Tap to watch', `<div class="ws-ms">${rest.map(line).join('')}</div>`) : ''}${matchBoard()}${done.length ? box('Finished', '', `<div class="ws-ms">${done.slice(0, 8).map(line).join('')}</div>`) : ''}</div>`;
-    }
-  } else {
-    const opt = (v) => GUYS.map((g) => `<option value="${g.key}"${g.key === v ? ' selected' : ''}>${esc(name(g.key))}</option>`).join(''); if (!NAMES[two[0]]) two[0] = ME?.key ?? GUYS[0].key; if (!NAMES[two[1]] || two[1] === two[0]) two[1] = GUYS.find((g) => g.key !== two[0]).key;
-    h = `<div class="ws-box ws-new"><div class="ws-bh"><h2>Pass it back and forth</h2></div><p class="ws-sub">Three washers each, then hand over the phone. Doesn’t count for the records.</p><div class="ws-two">${[0, 1].map((i) => `<label>${face(two[i])}<select data-two-at="${i}" aria-label="Player ${i + 1}">${opt(two[i])}</select></label>`).join('<i>vs</i>')}</div>
-    <div class="ws-set"><span>First to</span>${seg('sm', SET.targets, target, 'data-to')}<button class="ws-go" type="button" data-two>Play</button></div></div>`;
-  }
+  } else h = t === 'here' ? here() : online();
   $('#wsHome').innerHTML = h; show('home');
 }
-async function challenge(opp, tgt) {
-  if (DEMO) { const m = MATCHES.find((x) => x.status === 'live' && [x.a, x.b].includes(opp) && [x.a, x.b].includes(ME.key)) ?? merge({ id: 100 + MATCHES.length, a: ME.key, b: opp, target: tgt, tosses: [], sa: 0, sb: 0, due: ME.key, status: 'live', winner: null, last_at: new Date().toISOString() }); return openMatch(m); }
-  const { data, error } = await sb.rpc('washer_challenge', { opp, tgt }); if (error || !data?.id) return alertIn(err(error)); merge(data); openMatch(MATCHES.find((m) => m.id === data.id));
+async function challenge(opp, opp2 = null, mate = null) {
+  if (DEMO) return openMatch(merge({ id: 100 + MATCHES.length, a: ME.key, a2: mate, b: opp, b2: opp2, target: 21, tosses: [], sa: 0, sb: 0, oa: null, ob: null, due: ME.key, status: 'live', winner: null, last_at: new Date().toISOString() }));
+  const { data, error } = await sb.rpc('washer_challenge', { opp, opp2, mate }); if (error || !data?.id) return alertIn(err(error)); merge(data); openMatch(MATCHES.find((m) => m.id === data.id));
 }
 const alertIn = (t) => { if (O) say(esc(t)); else { let p = $('#wsHome .ws-err'); if (!p) { p = document.createElement('p'); p.className = 'ws-err'; p.setAttribute('role', 'alert'); $('#wsHome .ws-new').append(p); } p.textContent = t; } };
 
@@ -263,34 +309,36 @@ if ($('#wsTabs')) {
   const paintWay = () => { const l = [...$('#wsWay').children]; l.forEach((b) => b.setAttribute('aria-pressed', b.dataset.way === way)); $('#wsWay').style.setProperty('--i', way === 'swing' ? 1 : 0); }; paintWay();
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.tab) home(d.tab); else if (b.id === 'wsBack' || 'home' in d) home(O?.kind === 'match' ? 'match' : O?.kind === 'phone' ? 'phone' : 'solo');
+    if (d.tab) home(d.tab); else if (b.id === 'wsBack' || 'home' in d) home(O?.kind === 'match' ? 'online' : O?.kind === 'here' ? 'here' : 'solo');
     else if (b.id === 'wsSnd') { sound.setOn(!sound.on); paintSnd(); }
     else if ('solo' in d) startSolo(); else if (d.m) openMatch(MATCHES.find((m) => m.id === +d.m));
-    else if (d.g) { pick = pick === d.g ? null : d.g; home(); } else if (d.to) { target = +d.to; const s = b.parentElement; s.style.setProperty('--i', SET.targets.indexOf(target)); [...s.children].forEach((x) => x.setAttribute('aria-pressed', x === b)); }
-    else if ('chal' in d) { b.disabled = true; await challenge(pick, target); b.disabled = false; }
-    else if ('two' in d) { store.set('two', two); open({ kind: 'phone', a: O?.kind === 'phone' ? O.b : two[0], b: O?.kind === 'phone' ? O.a : two[1], t: [], target: O?.target ?? target }); }
+    else if (d.g) { const n = size === 2 ? 3 : 1, i = picks.indexOf(d.g); if (i >= 0) picks[i] = null; else if (n === 1) picks = [d.g]; else { let j = 0; while (picks[j] && j < n - 1) j++; picks[j] = d.g; } home(); }
+    else if (d.size) { size = +d.size; picks = picks.filter(Boolean).slice(0, size === 2 ? 3 : 1); store.set('size', size); home(); }
+    else if (d.cpu) { const [i, v] = d.cpu.split(':'); H.cpu[i] = v === '1'; store.set('seats', H); home(); } else if (d.lvl) { H.level = d.lvl; store.set('seats', H); home(); }
+    else if ('old' in d) startHere(store.get('here', null)); else if ('here' in d) { if (O?.kind === 'here') open({ ...O, t: [] }); else startHere(); }
+    else if ('chal' in d) { b.disabled = true; await (size === 2 ? challenge(picks[1], picks[2], picks[0]) : challenge(picks[0])); b.disabled = false; }
     else if ('ready' in d) { $('#wsOver').hidden = true; status(); }
-    else if ('again' in d) { b.disabled = true; await challenge(O.a === ME.key ? O.b : O.a, O.target); b.disabled = false; }
+    else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null); b.disabled = false; }
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
     else if (d.way) { way = d.way; store.set('way', way); paintWay(); F.drop(); if (O && !busy) status(); }
     else if ('skip' in d) { run++; F.stop(); busy = false; shown = O.t.length; lay(shown, shown === from(shown)); status(); next(); }
     else if ('nudge' in d) { b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('washer_nudge', { mid: O.id }); b.textContent = error ? 'One a day' : 'Nudged'; }
-    else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('washer_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('match'); }
+    else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('washer_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('online'); }
   });
-  root.addEventListener('change', (e) => { const i = e.target.dataset?.twoAt; if (i == null) return; const o = 1 - i; if (two[o] === e.target.value) two[o] = two[i]; two[i] = e.target.value; home('phone'); });
+  root.addEventListener('change', (e) => { const i = e.target.dataset?.seat; if (i == null) return; const o = H.who.indexOf(e.target.value); if (o >= 0) H.who[o] = H.who[i]; H.who[i] = e.target.value; store.set('seats', H); home('here'); });
   new ResizeObserver(() => { if (root.dataset.view === 'play') { F.size(); follow(); } }).observe(yard);
   document.fonts?.load('20px "Rotundo 440"').then(() => F.draw()).catch(() => {});
   const byHash = () => { const m = /^#m-(\d+)$/.exec(location.hash); if (m) { if (O?.id === +m[1]) return true; const x = MATCHES.find((y) => y.id === +m[1]); if (x) { openMatch(x); return true; } } return false; };
-  const route = () => { if (byHash()) return; const t = location.hash.slice(1); home(['match', 'phone'].includes(t) ? t : /^m-/.test(t) ? 'match' : 'solo'); };
+  const route = () => { if (byHash()) return; const t = location.hash.slice(1); home(TABS.includes(t) ? t : /^m-/.test(t) ? 'online' : 'solo'); };
   addEventListener('popstate', route); addEventListener('hashchange', (e) => { if (e.isTrusted && root.dataset.view !== 'load') byHash(); });
   // his tosses come in while you're here; coming back to the page catches up on whatever was missed
-  const took = (m) => { merge(m); if (O?.kind === 'match' && O.id === m.id) { const x = MATCHES.find((y) => y.id === m.id); if (x.tosses.length > O.t.length) O.t = [...x.tosses]; O.status = x.status; if (x.status === 'forfeit') { O.live = false; O.winner = x.winner; } if (over) return; store.set('seen:' + m.id, O.t.length); pump(); } else if (!O && tab === 'match' && root.dataset.view === 'home') home('match', true); };
+  const took = (m) => { merge(m); if (O?.kind === 'match' && O.id === m.id) { const x = MATCHES.find((y) => y.id === m.id); if (x.tosses.length > O.t.length) O.t = [...x.tosses]; O.status = x.status; if (x.status === 'forfeit') { O.live = false; O.winner = x.winner; } if (over) return; store.set('seen:' + m.id, O.t.length); pump(); } else if (!O && tab === 'online' && root.dataset.view === 'home') home('online', true); };
   let last = Date.now();
   const again = async () => { if (!ME || DEMO || Date.now() - last < 4000) return; last = Date.now(); const { data } = await sb.from('washer_matches').select('*').order('last_at', { ascending: false }).limit(50); (data || []).forEach((m) => { const x = MATCHES.find((y) => y.id === m.id); if (!x || x.tosses.length !== m.tosses.length || x.status !== m.status) took(m); }); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
   (async () => {
     ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null); await load().catch(() => {});
-    if (ME && !DEMO) sb.channel('washers').on('postgres_changes', { event: '*', schema: 'public', table: 'washer_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.id === old.id) home('match'); } else if (n?.tosses) took(n); else { last = 0; again(); } }).subscribe();
+    if (ME && !DEMO) sb.channel('washers').on('postgres_changes', { event: '*', schema: 'public', table: 'washer_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.id === old.id) home('online'); } else if (n?.tosses) took(n); else { last = 0; again(); } }).subscribe();
     if (Q.get('demo') === 'match') openMatch(MATCHES[0]); else route();
   })();
 }

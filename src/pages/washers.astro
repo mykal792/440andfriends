@@ -1,11 +1,12 @@
 ---
 // Washers (/washers/; owner, Dec 2026): the game from the guys' front yard. Flick a washer at the box: 1 in the box, 3 in the can.
-// Solo ten, a match against another member (live or over days), or two guys on one phone. src/lib/washers.js runs the page, washers-core.js the
+// Solo ten, a match (1 on 1 or 2 on 2) on this phone against each other or the computer, or online against members (live or over days). src/lib/washers.js runs the page, washers-core.js the
 // rules + flight, washers-field.js draws the yard, washers-sound.js the dink. Saved in Supabase (migration 100). Settings: WASHERS in league.js.
 import Base from '../layouts/Base.astro';
 import '../styles/washers.css';
 import { I_MARK } from '../lib/info-mark.js';
 import { WASHERS as SET } from '../data/league.js';
+import { OT } from '../lib/washers-core.js';
 import { allMembers } from '../data/members.js';
 import season from '../data/live/season.json';
 import house from '../components/washers-art/house.webp?url';
@@ -23,7 +24,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         <p>One in the box, three in the can.</p>
       </div>
       {SET.on && <div class="ws-ctl">
-        <div class="ws-seg" id="wsTabs"><button type="button" data-tab="solo">Solo</button><button type="button" data-tab="match">Match</button><button type="button" data-tab="phone">One phone</button></div>
+        <div class="ws-seg" id="wsTabs"><button type="button" data-tab="solo">Solo</button><button type="button" data-tab="here">Play here</button><button type="button" data-tab="online">Online</button></div>
         <button class="ws-lnk" id="wsBack" type="button">‹ Back</button>
       </div>}
     </div>
@@ -32,9 +33,12 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         Or switch to Two taps under the yard: tap once to stop the marker in the middle, tap again to stop the power.</p>
       <p><b>Points.</b> In the box is 1. In the can is 3. Off the rim and in counts.</p>
       <p><b>Solo.</b> {SET.solo} washers. Your best game goes on the leaderboard.</p>
-      <p><b>Match.</b> Three washers each a round, first to {SET.targets.join(' or ')}. Whoever tosses second goes first in the next round, and you both get the same number of turns.
-        If you're both here you'll see each other's washers land as they're tossed. If not, he gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit.</p>
-      <p><b>One phone.</b> Two guys, one phone, pass it back and forth. It doesn't count for the records.</p>
+      <p><b>A match.</b> Four washers each a round, and everything you get in counts. First to {SET.target}, and you can go over. Whoever tosses second goes first in the next round.
+        If the other side can still get to {SET.target} with the washers it has left in that round, it gets to toss them.</p>
+      <p><b>Overtime.</b> Both sides at {SET.target} in the same round: back to 0 to 0, first to {OT} wins on the spot. Whoever got to {SET.target} first tosses first.</p>
+      <p><b>2 on 2.</b> One man from each side tosses, then their partners toss back at the other box.</p>
+      <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. The computer can play as anybody in the league. It doesn't count for the records.</p>
+      <p><b>Online.</b> Everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="wsPlay" aria-label="Game">
