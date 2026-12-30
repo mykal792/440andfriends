@@ -6,23 +6,31 @@
 // poker_away / poker_rebuy. When a clock runs out or the next hand is due, every open page calls
 // poker_tick(tid) and the first call does the work. Realtime on poker_tables (ver) reloads.
 // /poker/?demo draws a made-up hand with no log in (screenshots, a look before the database is set up).
-// /poker/?practice = you against computer players (poker-practice.js): the same table, run in this browser, play chips, no bank.
+// /poker/?practice = the league's shared practice table (migration 095: prac_* = the same calls as poker_*, its own tables, play
+// chips, NFL players run by the computer; anyone can sit in or take an NFL player's seat). SHARED is on.
+// "Just me" there (?practice=solo), or logged out = the same table run in this browser (poker-practice.js). LOCAL is on.
+import { optBtn, optTiles } from './table-options.js';
 import { madeCards } from './poker-hand.js';
+import { I_MARK } from './info-mark.js';
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
 import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
+import { nightUp } from './poker-night.js';
 import { tableTalk } from './table-talk.js';
-import { DOOR, leaveSheet, footGuard } from './leave-table.js';
+import { DOOR, SOFA, leaveSheet, footGuard, footHtml } from './leave-table.js';
+import { createCouch, couchBox, couchDoorHtml } from './slouch-couch.js';
+import { peopleHtml, talkPeople } from './voice-people.js';
+import { callHtml, callTap, facesBtn } from './call-bar.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
 const DATA = root.dataset.data || '';   // the 440-data site (NFL player library)
 const TID = +root.dataset.table || 1;
 const $ = (s) => root.querySelector(s);
-const stage = $('#pkStage'), bar = $('#pkBar'), lbBox = $('#pkLb');
+const stage = $('#pkStage'), bar = $('#pkBar'), lbBox = $('#pkLb'), stBox = $('#pkStats');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // chips are dollars, kept in cents: 2000 = $20, 10 = $0.10
@@ -38,7 +46,15 @@ const DEMO_KEY = DEMO ? new URLSearchParams(location.search).get('demo') : null;
 // the lobby (owner Dec 2026): /poker/ asks Practice or Live first; ?live = the live game (set-up screen when the table's empty, else the room)
 let LIVE = !DEMO && !PRACTICE && (new URLSearchParams(location.search).has('live') || location.hash === '#bank');
 let PR = null;           // the practice engine
+let LOCAL = PRACTICE;    // practice in this browser only
+let SHARED = false;      // the league's practice table can be reached (logged in, migration 095 in)
+let PRACW = null;        // who's at the practice table now (prac_who), for the lobby
 let VC = null, V = { on: false, muted: false, people: {} };   // voice chat (poker-voice.js) and what it last said
+const RP = (fn) => (PRACTICE ? fn.replace(/^poker_/, 'prac_') : fn);      // which table a call goes to
+let CAMS = null;         // video faces (table-cams.js; ?demo=video = video-test.js). Never let it stop a hand: calls go through cams()
+const cams = (f, ...a) => { try { CAMS?.[f]?.(...a); } catch (e) { console.warn('video', e); } };
+const camState = () => { try { const c = CAMS?.state?.(); return c && 'seat' in c ? c : null; } catch (e) { return null; } };      // the video test page has its own buttons
+let VBUSY = false;         // joining the call
 const isBot = (k) => /^bot/.test(k || '');
 
 let S = null;            // the last poker_load()
@@ -57,7 +73,7 @@ let BOTFACE = {};        // practice: bot key -> NFL player library file (440-da
 const face = (k) => isBot(k)
   ? (BOTHEAD[k] ? `<span class="pk-nfl hd"><img src="${BOTHEAD[k]}" alt="" draggable="false"></span>`
     : BOTFACE[k] ? `<span class="pk-nfl"><img src="${DATA}nfl-players/${esc(BOTFACE[k])}" alt="" draggable="false"></span>` : ROBOT)
-  : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
+  : `<img src="${BASE}/avatars/${esc(String(k).split('~')[0])}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 // pick the practice table's NFL players once per tab (kept in sessionStorage so a reload keeps the same faces)
 async function pickBots(keys) {
   let pick = null;
@@ -69,10 +85,22 @@ async function pickBots(keys) {
       for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
       pick = {}; keys.forEach((k, i) => { if (all[i]) pick[k] = { name: all[i].name, file: all[i].file }; });
       sessionStorage.setItem('pk-bots', JSON.stringify(pick));
-    } catch (e) { return; }
+    } catch (e) { return {}; }
   }
-  keys.forEach((k) => { const x = pick[k]; if (!x) return; BOTFACE[k] = x.file; NAMES[k] = x.name.split(/\s+/).slice(1).join(' ') || x.name; });
-  await Promise.all(keys.map(async (k) => { if (BOTFACE[k]) BOTHEAD[k] = await headOf(BOTFACE[k]).catch(() => null); }));
+  return pick;
+}
+// put these players' names + faces on the bot keys. At the shared table everyone gets the same ones (prac_load's bots).
+let BOTSET = '';
+async function useBots(pick) {
+  const id = JSON.stringify(pick || {}); if (id === BOTSET) return;
+  BOTSET = id; BOTHEAD = {}; BOTFACE = {};
+  const keys = Object.keys(pick || {}).filter(isBot);
+  keys.forEach((k) => { const x = pick[k]; BOTFACE[k] = x.file; NAMES[k] = x.name.split(/\s+/).slice(1).join(' ') || x.name; });
+  const got = await Promise.all(keys.map(async (k) => [k, await headOf(BOTFACE[k]).catch(() => null)]));
+  if (id !== BOTSET) return;
+  BOTHEAD = Object.fromEntries(got);
+  stage.querySelectorAll('.pk-seat').forEach((e) => { if (isBot(e.dataset.k)) e.dataset.k = '-'; });      // the seat keeps its old <img> otherwise
+  if (S) { draw(); lb(); }
 }
 // owner (Dec 2026): just the player's head on the usual gray circle, like the members' faces. The drawing comes with a gray box and
 // his jersey (the box's clipped group); both come out, and so does anything that starts low in the box (a jersey logo). Every
@@ -130,6 +158,9 @@ const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.
 // an empty table: whoever's first in sets it up (the set-up card under the table); his picks preview on the felt
 const setupMode = () => !!(S && !S.seats.length && (ME || DEMO));
 let SETUP = null;            // { game, cents, felt, back } while the set-up card is open
+let BARH = '', BARD = '';
+const barNow = (bar) => bar.innerHTML.replace(/(id="pkLeft"[^>]*>)[^<]*/, '$1');   // all but the seconds left, which tick on their own
+
 function setupPicks() {
   if (!SETUP) { const t = S.table; SETUP = { game: t.game || 'holdem', cents: t.buy_in, bb: null, felt: t.felt, back: t.back, turn: t.turn_s || 30, fun: true }; }   // owner: For fun unless he picks Real money
   return SETUP;
@@ -160,62 +191,152 @@ const chipKeyOf = (k) => CHIPC[k] || (() => { try { if (k === ME && localStorage
 const chipFor = (k) => chipOf(CHIPS, chipKeyOf(k));
 // stack height grows with the bet in big blinds: 1 bb = 2 chips, 4 = 3, 9 = 5, 25+ = 8
 const chipsN = (amt) => { const bb = S?.table?.bb || 1; return amt > 0 ? Math.max(1, Math.min(8, Math.round(Math.sqrt(amt / bb) * 1.5))) : 0; };
-async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { data } = await sb.rpc('card_chips_all'); if (data) CHIPC = data; } catch (e) {} }
+async function loadChips() { if (DEMO || !ME || ME === 'you') return; try { const { data } = await sb.rpc('card_chips_all'); if (data) CHIPC = data; } catch (e) {} }
 // stay alive while you sit or talk (src/lib/song-player.js): other site pages open over the table, voice keeps running,
 // and a pill takes you back
 window.S4Keep = {
-  on: () => !DEMO && (!!V?.on || (!!mySeat() && VIEWNOW === 'room')),
-  label: () => mySeat()?.leaving ? 'Leaving after this hand' : V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
+  on: () => !DEMO && (!!V?.on || onCouch() || (!!mySeat() && VIEWNOW === 'room')),
+  label: () => PRACTICE && mySeat() && !V?.on ? 'At the practice table' : mySeat()?.leaving ? 'Leaving after this hand' : onCouch() ? 'On the slouch couch' : V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
   back: 'Back to the table',
   // the pill can also give up the seat from another page (null = no seat to give up)
   leave: () => (!DEMO && mySeat() && !mySeat().leaving ? leaveNow : null),
 };
-const player = (seat) => hand()?.players?.find((p) => p.seat === seat) || null;
+// (someone who just took an NFL player's seat isn't in the hand that guy was dealt)
+const player = (seat) => hand()?.players?.find((p) => p.seat === seat && (!PRACTICE || (S.seats.find((s) => s.seat === seat)?.key ?? p.key) === p.key)) || null;
 const myPlayer = () => { const h = hand(); return h?.players?.find((p) => p.key === ME) || null; };
 const myTurn = () => { const h = live(), p = myPlayer(); return !!(h && p && h.to_act === p.seat); };
 const serverNow = () => Date.now() + OFF;
 
-function geometry() {
-  const narrow = stage.clientWidth < 600;
-  return narrow ? { rx: 41, ry: 44, bx: 0.58, by: 0.6 } : { rx: 45.5, ry: 41, bx: 0.62, by: 0.56 };
+// seats ride the rail itself, the same distance apart all the way round (they used to sit on an ellipse inside the rail, which bunched
+// them at the bottom of a phone's table and left the top empty). p = 0 is the bottom middle (you), then clockwise.
+function railPath() {
+  const r = stage.querySelector('.pk-rail'), W = stage.clientWidth || 1, H = stage.clientHeight || 1;
+  const cx = r.offsetLeft + r.offsetWidth / 2, cy = r.offsetTop + r.offsetHeight / 2, hw = r.offsetWidth / 2 - 6, hh = r.offsetHeight / 2 - 6, rad = Math.min(hw, hh);
+  return { W, H, cx, cy, hw, hh, rad, sx: hw - rad, sy: hh - rad };
 }
-function pos(seat, N, rot, k = 1) {
-  const g = geometry(), p = (seat - rot + N) % N, a = Math.PI / 2 + (p * 2 * Math.PI) / N;
-  return { x: 50 + g.rx * k * Math.cos(a), y: 50 + g.ry * k * Math.sin(a) };
+// a seat's spot in px + the direction in toward the felt
+function spot(seat, N, rot) {
+  const g = railPath(), p = (seat - rot + N) % N, half = p <= N / 2, q = (Math.PI * g.rad) / 2;
+  let d = ((half ? p : N - p) / N) * (4 * g.sx + 4 * g.sy + 4 * q), x, y, nx = 0, ny = 0;      // worked out down the left side, mirrored for the right
+  if (d <= g.sx) { x = -d; y = g.hh; ny = -1; }
+  else if ((d -= g.sx) <= q) { const a = d / g.rad; x = -g.sx - g.rad * Math.sin(a); y = g.sy + g.rad * Math.cos(a); nx = Math.sin(a); ny = -Math.cos(a); }
+  else if ((d -= q) <= 2 * g.sy) { x = -g.hw; y = g.sy - d; nx = 1; }
+  else if ((d -= 2 * g.sy) <= q) { const a = d / g.rad; x = -g.sx - g.rad * Math.cos(a); y = -g.sy - g.rad * Math.sin(a); nx = Math.cos(a); ny = Math.sin(a); }
+  else { d -= q; x = -g.sx + d; y = -g.hh; ny = 1; }
+  if (!half) { x = -x; nx = -nx; }
+  if (ny > 0) y -= (stage.clientWidth < 600 ? 5 : 16) * ny;      // the far side sits a little further out: their nameplates hang over the felt, toward the pot
+  if (!p && stage.clientWidth >= 600 && mySeat()?.seat === seat) y += 18;      // you sit further out (iPad, desktop), so your cards don't crowd the board
+  return { x: g.cx + x, y: g.cy + y, nx, ny };
 }
+const pctAt = (at) => { const W = stage.clientWidth || 1, H = stage.clientHeight || 1; return { x: (at.x / W) * 100, y: (at.y / H) * 100 }; };
 
+// ---- the slouch couch (slouch-couch.js; owner, Dec 2026): hang out on voice and watch, not dealt in ----
+let CC = null, DCOUCH = null;          // the couch; DCOUCH = the demo's made-up one
+const COUCH = root.dataset.couch === 'on' && !PRACTICE;
+const onCouch = () => (DCOUCH ? DCOUCH.includes(ME) : !!CC?.on);
+// members on it, minus anyone who has since taken a seat
+const couchList = () => (DCOUCH || CC?.list() || []).filter((k) => (NAMES[k] || DEMO) && !GONE.includes(k) && !S?.seats.some((s) => s.key === k));
+const couchTile = () => COUCH && !!(CC || DEMO) && !!mySeat() && !mySeat().leaving && !onCouch() && !couchList().length && stage.clientWidth < 600;
+let SAT = [];                          // who was on it last time, so only a new guy plops down
+function drawCouch() {
+  const el = $('#pkCouch'); if (!el) return;
+  const list = couchList(), me = onCouch(), can = !!ME && !me && !mySeat()?.leaving, seated = !!mySeat();
+  const show = COUCH && !!(CC || DEMO) && (list.length > 0 || (can && !seated) || stage.clientWidth >= 600);      // phones: a seated player's empty couch is in Options (couchTile)
+  el.hidden = !show; stage.classList.toggle('couch', show); stage.classList.toggle('big', show && list.length > 3);
+  stage.classList.toggle('can', show && can);                          // the button hangs under the couch: it needs room over the seat there
+  if (!show) { el.innerHTML = ''; el.dataset.h = ''; SAT = list; return; }
+  el.style.setProperty('--n', Math.max(3, list.length));
+  const html = couchBox(list, { can, seated, name: nm, you: nmYou, base: BASE });
+  if (el.dataset.h !== html) {
+    el.innerHTML = html; el.dataset.h = html;
+    el.querySelectorAll('.sc-g').forEach((g) => g.classList.toggle('new', !SAT.includes(g.dataset.k)));
+  }
+  SAT = list; couchTalk();
+}
+const couchTalk = () => stage.querySelectorAll('.sc-g').forEach((g) => g.classList.toggle('vt', !!vCls(g.dataset.k)));
+// on: the couch first, then voice inside the same tap (iPhone needs that for the mic). No mic = still on the couch, just not on voice.
+function couchOn(btn) {
+  if (mySeat()) return;
+  if (DEMO) { DCOUCH = [...(DCOUCH || []), ME]; V = { ...V, on: true, people: { ...V.people, [ME]: { talk: false, muted: false } } }; draw(); return; }
+  if (!CC) return;
+  CC.join();
+  if (VC && !V.on) voiceJoin(btn);
+  if (VIEWNOW === 'lobby') go('live');
+  draw();
+}
+function couchOff() {
+  if (DEMO) { DCOUCH = (DCOUCH || []).filter((k) => k !== ME); V = { ...V, on: false }; delete V.people[ME]; draw(); return; }
+  const empty = !S?.seats.length;
+  CC?.leave(); if (!empty) VC?.leave();        // an empty table: he's getting up to set up a game, so voice stays on
+  draw(); toast(empty ? 'You\'re off the couch.' : 'You\'re off the couch and off voice.');
+}
+// From a seat to the couch and back (owner, Dec 2026: leave the table without leaving the room). It's a real Leave table: the stack goes to
+// his bank and the seat opens up; sitting back down brings the same chips back (owner; migration 099, `sitCost`). Still in a hand = he moves when it ends (TOC waits for the seat to go).
+let TOC = false, LASTSEAT = null, DSEAT = null;
+function askCouch() {
+  const m = mySeat(), p = myPlayer(); if (!m) return;
+  if (!(live() && p && !p.folded)) { toCouch(); return; }        // nothing to lose: straight over
+  const bank = S.table.fun ? '' : ' What you have left is yours when you sit back down.';
+  leaveSheet({ title: 'Hop on the couch?', yes: 'Hop on', icon: SOFA, onYes: toCouch,
+    line: p.all_in ? 'You\'re all in, so you\'ll move to the couch when this hand ends.' : `You're still in this hand, so your cards will be folded.${bank}` });
+}
+async function toCouch() {                         // voice + camera carry on as they are: on stays on, off stays off
+  const m = mySeat(); if (!m) return;
+  LASTSEAT = m.seat; RAISE = null;
+  if (DEMO) { DSEAT = m; S.seats = S.seats.filter((s) => s !== m); DCOUCH = [...(DCOUCH || []), ME]; draw(); return; }
+  if (!CC || busy) return;
+  const back = m.stack;
+  TOC = true;
+  await rpc('poker_leave', {});
+  const still = mySeat();
+  if (still && !still.leaving) { TOC = false; return; }              // it didn't go through (rpc said why)
+  toast(still ? 'You\'ll move to the couch when this hand ends.' : `You're on the couch.${back >= S.table.bb ? ` Your ${usd(back)} is here when you sit back down.` : ''}`);
+}
+const openSeat = () => { const free = [...Array(S.table.seats).keys()].filter((i) => !S.seats.some((s) => s.seat === i)); return free.includes(LASTSEAT) ? LASTSEAT : free[0]; };
+function sitBack() {
+  const i = openSeat();
+  if (i == null) { toast('Every seat is taken.'); return; }
+  if (DEMO) { if (DSEAT) S.seats.push(DSEAT); DCOUCH = (DCOUCH || []).filter((k) => k !== ME); draw(); return; }
+  sitAt(i);                                        // seated = off the couch, voice and camera carry on
+}
 let built = 0;
 function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
     <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
-    <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span><div class="pk-mine" id="pkMine" hidden></div>
+    <div class="pk-mine" id="pkMine" hidden></div><div class="pk-couch" id="pkCouch" hidden></div>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
 }
 
 const RING = 2 * Math.PI * 47;
-function seatHtml(s, p, h) {
+// side = where his card backs peek out: 'r' or 'l', the side with the room
+function seatHtml(s, p, h, side = 'r') {
   const mine = s.key === ME;
   const win = h?.street === 'done' ? h.result?.winners?.find((w) => w.seat === s.seat) : null;
   const showCards = p && !p.folded;
   const n = { omaha: 4, draw: 5 }[h?.game] || 2;
-  const cards = showCards ? `<span class="pk-hole n${n}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
-  const tag = win ? `<span class="pk-tag win pk-d">+${usd(win.amt)}</span>`
-    : s.leaving ? '<span class="pk-tag pk-d">Leaving</span>'
-    : p?.last ? `<span class="pk-tag pk-d ${p.last === 'fold' ? 'fold' : ''} ${p.last === 'all in' ? 'allin' : ''}">${esc(lastLbl(p.last))}</span>` : '';
+  const cards = showCards ? `<span class="pk-hole n${n} ${side}">${Array.from({ length: n }, (_, i) => card(p.cards?.[i], 'sm')).join('')}</span>` : '';
+  // what he did sits in the nameplate under his balance, just the word (the chips on the felt say how much). The next street clears it; Folded stays.
+  const say = win ? ['win', `Won ${usd(win.amt)}`] : s.leaving ? ['', 'Leaving'] : p?.folded ? ['fold', 'Folded'] : p && s.away ? ['', 'Away']
+    : p?.last && !(p.last === 'all in' && !s.stack) ? ['', /^drew/.test(p.last) ? p.last : lastLbl(p.last)] : null;
   const hn = h?.street === 'done' && h.result?.showdown && p && !p.folded && p.hand ? `<span class="pk-hn">${esc(p.hand)}</span>` : '';
+  const take = isBot(s.key) && canTake();
   return `<div class="pk-who ${mine ? 'me' : ''}">
-      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? '<span class="pk-db pk-d" title="Dealer">D</span>' : ''}
+      <span class="pk-face">${face(s.key)}<svg class="pk-clock" viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="47"/><circle class="r" cx="50" cy="50" r="47"/></svg></span>${h && h.street !== 'done' && h.button === s.seat ? `<span class="pk-db pk-d ${side}" title="Dealer">D</span>` : ''}
       ${cards}
     </div>
-    <div class="pk-plate"><b>${esc(nm(s.key))}</b>${s.away && !p ? '<span>Away</span>' : s.stack > 0 ? `<span data-cu="${esc(s.key)}" data-cv="${s.stack}">${usd(shown(s.key, s.stack))}</span>` : `<span>${p?.all_in ? 'All in' : 'Out'}</span>`}</div>
-    ${tag}${hn}`;
+    ${take ? `<button class="pk-take" data-sit="${s.seat}" aria-label="Take ${esc(nm(s.key))}'s seat"></button><div class="pk-plate tk"><b>${esc(nm(s.key))}</b><i class="pk-tk">Take seat</i></div>` : `<div class="pk-plate"><b>${esc(nm(s.key))}</b>${s.away && !p ? '<span>Away</span>' : s.stack > 0 ? `<span data-cu="${esc(s.key)}" data-cv="${s.stack}">${usd(shown(s.key, s.stack))}</span>` : `<span>${p?.all_in ? 'All in' : 'Out'}</span>`}${say ? `<i class="pk-act ${say[0]}">${esc(say[1])}</i>` : ''}</div>`}
+    ${hn}`;
 }
+// practice, not sitting: an NFL player's seat is yours for the taking (owner, Dec 2026)
+const canTake = () => PRACTICE && !LOCAL && !!ME && !mySeat() && !setupMode();
 
 function draw() {
   if (!S) return;
-  if (applyView() !== 'room') { drawPlan(); drawVoice(); drawInvite(); return; }
+  if (TOC && !mySeat()) { TOC = false; CC.join(); return; }          // his seat is gone: onto the couch before anything draws (joining redraws)
+  if (CC?.on && mySeat()) { CC.leave(); return; }          // took a seat: off the couch, still on voice (leaving it redraws)
+  if (applyView() !== 'room') { cams('tick', false, false); drawPlan(); drawVoice(); drawInvite(); return; }
   const N = S.table.seats;
   if (built !== N) buildStage();
   paintFelt();
@@ -223,15 +344,17 @@ function draw() {
   const bySeat = Object.fromEntries(S.seats.map((s) => [s.seat, s]));
   for (let i = 0; i < N; i++) {
     const el = stage.querySelector(`[data-seat="${i}"]`), betEl = stage.querySelector(`[data-bet="${i}"]`);
-    const s = bySeat[i], p = player(i), at = pos(i, N, rot);
+    const s = bySeat[i], p = player(i), sp = spot(i, N, rot), at = pctAt(sp);
     el.style.left = at.x + '%'; el.style.top = at.y + '%';
     if (!s) {
       const can = ME && !mine && !setupMode();
-      const html = can ? `<button class="pk-sit pk-d" data-sit="${i}" aria-label="Sit in seat ${i + 1}">Sit</button>` : '<span class="pk-open"></span>';
+      const html = can ? `<button class="pk-sit pk-d" data-sit="${i}" aria-label="Sit in seat ${i + 1}"><span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Sit</span></button>` : '<span class="pk-open"></span>';
       if (el.dataset.k !== '' || el.dataset.h !== html) { el.innerHTML = html; el.dataset.k = ''; el.dataset.h = html; }
       el.className = 'pk-seat empty';
     } else {
-      const html = seatHtml(s, p, h);
+      // card backs peek out toward the middle; the guys beside you on a phone show theirs on the outside, clear of your cards
+      const near = stage.clientWidth < 600 && [1, N - 1].includes((i - rot + N) % N);
+      const html = seatHtml(s, p, h, (sp.x > stage.clientWidth / 2 + 2) !== near ? 'l' : 'r');
       if (el.dataset.h !== html) {
         // keep the face <img> when it's the same guy (no flash)
         const old = el.querySelector('.pk-face img');
@@ -240,23 +363,17 @@ function draw() {
         el.dataset.h = html; el.dataset.k = s.key;
       }
       const win = h?.street === 'done' && h.result?.winners?.some((w) => w.seat === i);
-      el.className = 'pk-seat' + (p?.folded ? ' folded' : '') + ((s.away && !p) || (!p && h && h.street !== 'done') ? ' out' : '')
+      el.className = 'pk-seat' + (p?.folded ? ' folded' : p && h ? ' in' : '') + ((s.away && !p) || (!p && h && h.street !== 'done') ? ' out' : '')
         + (h && h.to_act === i && h.street !== 'done' ? ' turn' : '') + (win ? ' won' : '') + (h?.street === 'done' && h.result?.showdown && p && !p.folded ? ' sd' : '') + (s.key === ME ? ' mine' : '') + vCls(s.key);
     }
     // the bet in front of him
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
-    const bp = pos(i, N, rot, geometry().bx);
-    betEl.style.left = bp.x + '%'; betEl.style.top = bp.y + '%';
+    betEl.classList.toggle('l', sp.x > stage.clientWidth / 2 + 2);      // chips on his side of the amount
     const bh = b ? `${chipStackN(chipFor(p.key), chipsN(b))}<span>${usd(b)}</span>` : '';
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
-  // dealer button: between the seat and its bet, a little to the side
-  const d = $('#pkDealer');   // the dealer now wears a gold D on his face (seatHtml); the loose button stays hidden
-  if (false) {
-    const c = pos((h.button + 0.32) % N, N, rot, 0.78);
-    d.style.left = c.x + '%'; d.style.top = c.y + '%'; d.hidden = false;
-  } else d.hidden = true;
+  cams('tick', true, !!mine || onCouch()); cams('paint', stage);
   // board + pot
   const board = h?.board || [];
   const bEl = $('#pkBoard'), want = board.join(',') + '|' + (h?.id || '') + '|' + (h?.game || S.table.game) + (h?.street === 'draw' ? 'd' : '');
@@ -268,10 +385,10 @@ function draw() {
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
-  const potKeys = h && h.street !== 'done' ? (h.players || []).filter((x) => x.total - x.bet > 0).map((x) => x.key).slice(0, 5) : [];
-  const potHtml = pot ? `${potKeys.length ? `<span class="pk-potc">${potKeys.map((k) => chipStackN(chipFor(k), 2)).join('')}</span>` : ''}Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
+  const potHtml = pot ? `<small>Total pot</small><b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? '<small>Waiting for players</small>' : '') : '<small>Open table</small>');
   if ($('#pkPot').dataset.h !== potHtml) { $('#pkPot').innerHTML = potHtml; $('#pkPot').dataset.h = potHtml; }
   $('#pkPot').hidden = false;
+  drawCouch(); cams('paint', stage);      // again: a guy on the couch has his face there
   drawBar();
   drawStakes();
   drawPlan(); drawInvite();
@@ -280,50 +397,42 @@ function draw() {
   clockLoop();
 }
 
-// keep the bet chips off everything else (owner Dec 2026: a BET tag sat on top of the chip): each chip starts at its usual spot and
-// slides toward the middle of the table until it touches no seat (face, cards, tag, plate), no other chip and not the pot / board.
+// each bet sits straight in from its player, just clear of him, and slides only as far as it must to touch no seat (face, cards, plate),
+// no other bet and not the pot / board (owner Dec 2026: a BET tag sat on top of the chip).
 function unclash(N, rot) {
+  if (!stage.querySelector('.pk-rail')) return;
   // worked out from where things are GOING (seats and chips slide with a transition, so the screen may still be mid-move)
-  const st = stage.getBoundingClientRect(), W = st.width, H = st.height;
-  const hit = (a, b, pad = 3) => a.l < b.r + pad && b.l < a.r + pad && a.t < b.b + pad && b.t < a.b + pad;
-  const box = (r, dx = 0, dy = 0, s = -1) => ({ l: r.left + dx, r: r.right + dx, t: r.top + dy, b: r.bottom + dy, s });
-  const blocks = [], tags = [];
-  stage.querySelectorAll('.pk-seat:not(.empty)').forEach((seat) => {
-    const id = +seat.dataset.seat, cur = seat.getBoundingClientRect();
-    const dx = st.left + (parseFloat(seat.style.left) / 100) * W - (cur.left + cur.width / 2);
-    const dy = st.top + (parseFloat(seat.style.top) / 100) * H - (cur.top + cur.height / 2);
-    seat.querySelectorAll('.pk-who, .pk-plate, .pk-hole, .pk-hn').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) blocks.push(box(r, dx, dy, id)); });
-    const t = seat.querySelector('.pk-tag'); if (t) { t.classList.remove('in'); const r = t.getBoundingClientRect(); if (r.width) tags.push({ t, b: box(r, dx, dy, id), dx, dy, id }); }
+  const st = stage.getBoundingClientRect(), g = railPath();
+  const hit = (a, b, pad = 4) => a.l < b.r + pad && b.l < a.r + pad && a.t < b.b + pad && b.t < a.b + pad;
+  const box = (r, dx = 0, dy = 0) => ({ l: r.left - st.left + dx, r: r.right - st.left + dx, t: r.top - st.top + dy, b: r.bottom - st.top + dy });
+  const blocks = [];
+  stage.querySelectorAll('.pk-seat').forEach((seat) => {
+    const at = spot(+seat.dataset.seat, N, rot), cur = seat.getBoundingClientRect();
+    const dx = at.x - (cur.left - st.left + cur.width / 2), dy = at.y - (cur.top - st.top + cur.height / 2);
+    seat.querySelectorAll('.pk-who, .pk-plate, .pk-hole .pk-c, .pk-hn, .pk-sit span, .pk-open').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) blocks.push(box(r, dx, dy)); });
   });
-  // your own cards on the felt (bigger than the others')
-  const mineR = $('#pkMine')?.getBoundingClientRect(); if (mineR?.width) blocks.push(box(mineR));
-  // a move tag sits over the face; if a neighbour's plate is in the way it drops onto the top of the face instead
-  tags.forEach((g) => {
-    if (blocks.some((b) => b.s !== g.id && hit(g.b, b))) { g.t.classList.add('in'); const r = g.t.getBoundingClientRect(); g.b = box(r, g.dx, g.dy, g.id); }
-    blocks.push(g.b);
-  });
-  ['#pkPot', '#pkBoard', '#pkRes'].forEach((q) => { const r = $(q)?.getBoundingClientRect(); if (r && r.width && r.height) blocks.push(box(r)); });
-  const placed = [], g = geometry();
+  // your own cards on the felt (bigger than the others'), the pot and the board
+  ['#pkMine .pk-mc', '#pkMine .pk-mh', '#pkPot', '#pkBoard'].forEach((q) => { const r = $(q)?.getBoundingClientRect(); if (r?.width && r.height) blocks.push(box(r)); });
+  // on the felt, m px in from the rail's middle line
+  const onFelt = (x, y, m) => Math.hypot(Math.max(0, Math.abs(x - g.cx) - g.sx), Math.max(0, Math.abs(y - g.cy) - g.sy)) <= g.rad - m;
+  const placed = [], narrow = stage.clientWidth < 600;
   // yours first, so it keeps the spot nearest you
   [...stage.querySelectorAll('.pk-bet:not([hidden])')].sort((a, b) => (+b.dataset.bet === rot) - (+a.dataset.bet === rot)).forEach((el) => {
-    const i = +el.dataset.bet, k0 = g.bx, w = el.offsetWidth, h = el.offsetHeight;
-    const rect = (at) => { const cx = st.left + (at.x / 100) * W, cy = st.top + (at.y / 100) * H; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
-    const home = pos(i, N, rot, k0), cands = [];
-    // along the line to the middle, and a little up or down from it; nearest to the usual spot wins
-    for (let k = k0 + 0.06; k >= 0.2; k -= 0.03) for (const n of [0, 1, -1, 2, -2, 3, -3]) {
-      const c = pos(i, N, rot, k); c.y += (n * (h + 4) * 100) / H;
-      const ex = (c.x - 50) / g.rx, ey = (c.y - 50) / g.ry;
-      if (ex * ex + ey * ey > 0.8) continue;   // stay on the felt
-      if (mineR?.width && [0, 1, N - 1].includes((i - rot + N) % N)) for (const m of [1, -1]) for (let x = 2; x <= 34; x += 2) {   // yours + the guys beside you: around your cards
-        const e = { x: c.x + m * x, y: c.y }; if (((e.x - 50) / g.rx) ** 2 + ey * ey <= 0.8) cands.push({ c: e, d: Math.hypot(((e.x - home.x) * W) / 100, ((e.y - home.y) * H) / 100) });
-      }
-      cands.push({ c, d: Math.hypot(((c.x - home.x) * W) / 100, ((c.y - home.y) * H) / 100) });
+    const i = +el.dataset.bet, at = spot(i, N, rot), w = el.offsetWidth, h = el.offsetHeight, cands = [];
+    const rect = (c) => ({ l: c.x - w / 2, r: c.x + w / 2, t: c.y - h / 2, b: c.y + h / 2 });
+    const wide = i === rot ? g.hw : 150;                     // yours goes round your cards
+    for (let d = 24; d < g.rad; d += 5) for (let o = 0; o <= wide; o += 5) for (const m of o ? [1, -1] : [1]) {
+      const c = { x: at.x + at.nx * d - at.ny * o * m, y: at.y + at.ny * d + at.nx * o * m };
+      if ([w / 2, -w / 2].every((e) => onFelt(c.x + e, c.y, narrow ? 10 : 22))) cands.push({ c, d: d + o * 1.4 });
     }
     cands.sort((a, b) => a.d - b.d);
-    let at = home;
-    for (const { c } of cands) { const r = rect(c); if (!blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b))) { at = c; break; } }
-    el.style.left = at.x + '%'; el.style.top = at.y + '%';
-    placed.push(rect(at));
+    const over = (r) => [...blocks, ...placed].reduce((n, b) => n + Math.max(0, Math.min(r.r, b.r) - Math.max(r.l, b.l)) * Math.max(0, Math.min(r.b, b.b) - Math.max(r.t, b.t)), 0);
+    // your own bet goes beside your cards, never into the space between them and the board
+    const mc = i === rot && $('#pkMine .pk-mc')?.getBoundingClientRect(), keep = mc?.width ? { ...box(mc), t: 0 } : null;
+    const ok = cands.find(({ c }) => { const r = rect(c); return !(keep && hit(r, keep)) && !blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b)); });
+    const c = (ok || cands.map((x) => ({ ...x, n: over(rect(x.c)) })).sort((a, b) => a.n - b.n)[0])?.c || at, q = pctAt(c);   // no free spot: where it covers the least
+    el.style.left = q.x + '%'; el.style.top = q.y + '%';
+    placed.push(rect(c));
   });
 }
 
@@ -342,7 +451,7 @@ async function leaveNow() {
   const m = mySeat(); if (!m) return;
   const back = !PRACTICE && !S.table.fun ? m.stack : 0;
   await rpc('poker_leave', {});
-  if (DEMO || PRACTICE) return;
+  if (DEMO || LOCAL) return;
   const still = mySeat();
   if (still && !still.leaving) return;                                    // it didn't go through (rpc said why)
   toast(still ? 'You\'ll leave when this hand ends.' : `You left the table.${back ? ` ${usd(back)} is back in your bank.` : ''}`);
@@ -368,11 +477,29 @@ function drawBar() {
   if (view() !== 'room') { bar.innerHTML = ''; return; }
   const h = live(), m = mySeat(), p = myPlayer();
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
+  if (onCouch() && !m) {
+    drawMine(null);
+    const full = openSeat() == null, c = sitCost(), buy = canBuy(c), cost = backSame() ? `Your ${usd(c)} is waiting for you.` : S.table.fun ? `Sitting down gets you ${usd(c)} in play chips.` : buy ? `Sitting down is ${usd(c)} from your bank.` : `Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.`;
+    const sit = full ? '' : buy ? `<button class="mint" data-x="sitBack">${LASTSEAT == null ? 'Sit down' : 'Sit back down'}</button>` : '<button class="mint" data-x="bank">Add money</button>';
+    const html = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move"><div class="pk-your pk-d"><span class="pk-dot"></span>You're on the couch</div><div class="pk-wait">${S.seats.length ? 'Hang out and watch.' : 'The table\'s empty. Get up to set up a new game.'} ${full ? 'Every seat is taken right now.' : cost}</div></div></div>
+      ${footHtml(`${sit}<button data-x="couchOff">${DOOR}Get up</button>`, vCtl())}</div>`;
+    if (html !== BARH || barNow(bar) !== BARD) { bar.innerHTML = html; BARH = html; BARD = barNow(bar); }
+    GUARD.look(); return;
+  }
   if (setupMode()) { bar.innerHTML = setupHtml(); return; }
+  if (!m && PRACTICE && !LOCAL) {
+    drawMine(null);
+    const who = S.seats.filter((s) => !isBot(s.key)).map((s) => esc(nm(s.key)));
+    bar.innerHTML = `<div class="pk-ctl nohole"><div class="pk-move"><div class="pk-your pk-d" style="justify-content:center;text-align:center">${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)} are` : `${who[0] || 'Someone'} is`} practicing</div>
+      <div class="pk-wait">Take an open seat, or tap an NFL player to kick him out and take his. Play chips, nothing counts.</div>
+      <div class="pk-acts"><button class="pk-b mint pk-d" data-x="sitAny">Sit down</button><button class="pk-b ghost pk-d" data-x="solo">Play alone</button></div></div></div>`;
+    return;
+  }
   if (!m) {
     drawMine(null);
-    bar.innerHTML = canBuy(S.table.buy_in)
-      ? `<div class="pk-note">${S.table.fun ? `For fun tonight. Tap an empty seat to sit down with ${usd(S.table.buy_in)} in play chips.` : `Tap an empty seat to sit down with ${usd(S.table.buy_in)} from your bank (you have ${usd(myBal())}).`}</div>`
+    const c = sitCost();
+    bar.innerHTML = canBuy(c)
+      ? `<div class="pk-note">${backSame() ? `Tap an empty seat to sit back down with the ${usd(c)} you left with.` : S.table.fun ? `For fun tonight. Tap an empty seat to sit down with ${usd(S.table.buy_in)} in play chips.` : `Tap an empty seat to sit down with ${usd(S.table.buy_in)} from your bank (you have ${usd(myBal())}).`}</div>`
       : `<div class="pk-ctl nohole"><div class="pk-move"><div class="pk-wait">Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.</div><div class="pk-acts one"><button class="pk-b mint pk-d" data-x="bank">Add money</button></div></div></div>`;
     return;
   }
@@ -413,7 +540,7 @@ function drawBar() {
     main = `<div class="pk-your pk-d"><span class="pk-dot"></span>Your turn <span class="pk-left" id="pkLeft"></span></div>${main}`;
   } else {
     let line = '';
-    if (m.leaving) line = 'You\'ll leave the table when this hand ends.';
+    if (m.leaving) line = TOC ? 'You\'ll move to the couch when this hand ends.' : 'You\'ll leave the table when this hand ends.';
     else if (m.away) line = 'You\'re sitting out.';
     else if (m.stack < S.table.bb && (!p || p.folded || !h)) line = 'You\'re out of chips.';
     else if (h && h.to_act != null) { const w = S.seats.find((s) => s.seat === h.to_act); line = w ? `Waiting on ${esc(nm(w.key))}` : ''; }
@@ -427,8 +554,11 @@ function drawBar() {
     main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div>${btns.length ? `<div class="pk-acts sm">${btns.join('')}</div>` : ''}`;
   }
   // the way out, in the same spot the whole time you sit, your turn or not (owner: the guys missed "Stand up" and closed the page)
-  const foot = m.leaving ? '' : `<div class="lt-foot">${m.away ? '<button class="mint" data-x="back">I\'m back</button>' : '<button data-x="away">Sit out</button>'}<button data-x="leave">${DOOR}Leave table</button></div>`;
-  bar.innerHTML = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${main}</div>${vCtl()}</div>${foot}</div>`;
+  const foot = footHtml(m.leaving ? '' : `${m.away ? '<button class="mint" data-x="back">I\'m back</button>' : '<button data-x="away">Sit out</button>'}<button data-x="leave">${DOOR}Leave table</button>`, vCtl());
+  const html = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${main}</div></div>${foot}</div>`;
+  // nothing changed = leave the buttons alone, or a tap that lands while the table refreshes is lost
+  if (!RAISE && html === BARH && barNow(bar) === BARD) { GUARD.look(); return; }
+  bar.innerHTML = html; BARH = html; BARD = barNow(bar);
   GUARD.look();
 }
 
@@ -439,7 +569,7 @@ function clockLoop() {
   const h = live(); if (!h || h.to_act == null || !h.deadline) return;
   if (noClock()) { const t = $('#pkLeft'); if (t) t.textContent = ''; return; }
   const end = Date.parse(h.deadline) - OFF, total = (S.table.turn_s || 30) * 1000;
-  const ring = stage.querySelector(`[data-seat="${h.to_act}"] .pk-clock circle`);
+  const ring = stage.querySelector(`[data-seat="${h.to_act}"] .pk-clock .r`);
   const step = () => {
     const left = Math.max(0, end - Date.now()), f = left / total;
     if (ring) { ring.style.strokeDasharray = RING; ring.style.strokeDashoffset = RING * (1 - f); ring.parentNode.classList.toggle('hot', left < 8000); }
@@ -449,25 +579,34 @@ function clockLoop() {
   step();
 }
 
-let tickT = 0;
+let tickT = 0, tickFor = '';
 function schedule() {
-  clearTimeout(tickT);
-  if (DEMO || !S || !ME) return;
-  if (PRACTICE) { const at = PR.nextAt(); if (at != null) tickT = setTimeout(() => { PR.tick(); load(); }, Math.max(0, at - Date.now()) + 30); return; }
+  const was = tickFor;
+  tickFor = '';
+  if (!was) clearTimeout(tickT);
+  const off = () => { if (was) clearTimeout(tickT); };
+  if (DEMO || !S || !ME) return off();
+  if (LOCAL) { off(); const at = PR.nextAt(); if (at != null) tickT = setTimeout(() => { PR.tick(); load(); }, Math.max(0, at - Date.now()) + 30); return; }
   const h = hand();
   let at = null;
   if (h && h.deadline) at = Date.parse(h.deadline) - OFF;
   else if ((!h || h.street === 'done') && S.seats.filter((s) => !s.away && !s.leaving && s.stack > 0).length >= 2) at = Date.now();
-  if (at == null) return;
+  if (at == null) return off();
+  // the same wait as last time = leave its timer alone (redraws coming in close together kept starting it over, and the table froze)
+  const key = [TID, h?.id, h?.street, h?.to_act, h?.deadline].join('|');
+  if (key === was) { tickFor = key; return; }
+  off();
+  tickFor = key;
   // a little spread so a full table doesn't all call at the same moment (the first one does the work)
-  tickT = setTimeout(async () => { try { await sb.rpc('poker_tick', { tid: TID }); } catch (e) {} load(); }, Math.max(0, at - Date.now()) + 300 + Math.random() * 600);
+  tickT = setTimeout(async () => { tickFor = ''; try { await sb.rpc(RP('poker_tick'), { tid: TID }); } catch (e) {} load(); }, Math.max(0, at - Date.now()) + 300 + Math.random() * 600);
 }
 
 // ---------------------------------------------------------------- data
 let loading = null, again = false;
 async function load() {
   if (DEMO) return;
-  if (PRACTICE) {
+  if (LOCAL) {
+    if (!PR) return;
     const prevHand = S?.hand?.id, prevTurn = myTurn(), prev = S;
     S = PR.state(); OFF = 0;
     if (S.seats.length) SETUP = null;
@@ -480,20 +619,24 @@ async function load() {
   if (loading) { again = true; return loading; }
   loading = (async () => {
     try {
-      const { data, error } = await sb.rpc('poker_load', { tid: TID });
+      const { data, error } = await sb.rpc(RP('poker_load'), { tid: TID });
       if (error) throw error;
+      if (LOCAL) return;                    // he picked Just me while this was on its way
       if (data) {
+        if (PRACTICE) useBots(data.bots);
+        else if (VIEWNOW === 'lobby' || !VIEWNOW) loadPrac();
         OFF = Date.parse(data.now) - Date.now();
         const prevHand = S?.hand?.id, prevTurn = myTurn();
         const prev = S;
         S = data;
         if (S.seats.length) SETUP = null;
         if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
-        draw(); lb(); schedule();
+        draw(); lb(); schedule(); loadBack();
         if (PLAN === 'bank' && !root.querySelector('#pkPlanP :focus')) drawPlanPanel();
         sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
         loadHist(!prev);
+        loadStats();
         loadRsvps();
       }
     } catch (e) { console.warn('poker load', e); }
@@ -748,9 +891,9 @@ function ping() {
 
 async function rpc(fn, args, noTable) {
   if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
-  if (PRACTICE) { try { PR.call(fn, args); } catch (e) { toast(e.message); } PR.tick(); await load(); return; }
+  if (LOCAL) { try { PR.call(fn, args); } catch (e) { toast(e.message); } PR.tick(); await load(); return; }
   if (busy) return; busy = true;
-  try { const { error } = await sb.rpc(fn, noTable ? args : { tid: TID, ...args }); if (error) throw error; }
+  try { const { error } = await sb.rpc(RP(fn), noTable ? args : { tid: TID, ...args }); if (error) throw error; }
   catch (e) { toast(errMsg(e)); }
   finally { busy = false; }
   await load();
@@ -772,6 +915,18 @@ function nightName(d) {
 const BANKER = root.dataset.banker || '';
 const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal: 0, table: 0, added: 0, waiting: 0, paid: 0 };
 const myBal = () => PRACTICE ? 1e9 : bankRow(ME).bal;
+// what sitting down gives him: the chips he left this game with, else the buy-in (the database decides: poker_back, migration 099)
+let BACK = null, BACKID = '';
+const sitCost = () => (DEMO ? DSEAT?.stack : BACK) ?? S.table.buy_in;
+const backSame = () => DEMO ? !!DSEAT : BACK != null && BACK !== S.table.buy_in;
+async function loadBack() {
+  if (DEMO || PRACTICE || !ME || !S) return;
+  const t = S.table, id = mySeat() ? '' : `${myBal()}|${t.buy_in}|${t.bb}|${t.fun}|${S.seats.length > 0}`;
+  if (id === BACKID) return;
+  BACKID = id; if (!id) { BACK = null; return; }
+  const { data } = await sb.rpc('poker_back', { tid: TID });          // no such function yet = the buy-in, like before
+  if (id === BACKID) { BACK = data ?? null; draw(); }
+}
 const canBuy = (c) => DEMO || PRACTICE || !!S?.table?.fun || myBal() >= c;   // a for-fun table never asks the bank
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 let ADD = 2000, ADDWHO = null, ADDAMT = '20', PAYAMT = null, PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
@@ -818,7 +973,7 @@ function bankBoard() {
     <div class="pk-pay"><h3 class="pk-d">The banker: ${esc(nm(BANKER))}</h3>
       <p class="pk-held">Holding <b>${usd(held)}</b>${waiting ? ` · <span>${usd(waiting)} not in yet</span>` : ''}</p>
       ${asks.length ? `<div class="pk-mv pk-asks">${asks.map((r) => `<div class="pk-mr k">${face(r.key)}<span><b>${esc(nm(r.key))}</b> wants to cash out</span><b class="pk-d">${usd(r.bal)}</b><span>${when(r.ask)}</span>
-          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent all ${usd(r.bal)}</button>${PAYK === r.key ? '' : `<button class="pk-b ghost pk-d" data-pay="${r.key}">Send part</button>`}</div></div>${payPanel(r)}`).join('')}</div>` : ''}
+          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent all ${usd(r.bal)}</button><button class="pk-b ghost pk-d" data-pay="${r.key}">Send part</button></div></div>${payPanel(r)}`).join('')}</div>` : ''}
       ${pend.length ? `<div class="pk-mv">${pend.map((m) => `<div class="pk-mr k">${face(m.key)}<span><b>${esc(nm(m.key))}</b> added</span><b class="pk-d">${usd(m.amt)}</b><span>${when(m.at)}</span>
           <div class="pk-acts"><button class="pk-b pk-d" data-ok="${m.id}">Got it</button><button class="pk-b ghost pk-d" data-undo="${m.id}">Remove</button></div></div>`).join('')}</div>` : ''}
       ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}"${k === ADDWHO ? ' selected' : ''}>${esc(nm(k))}</option>`).join('')}</select>
@@ -847,12 +1002,13 @@ lbBox.addEventListener('focusout', () => { if (LB_LATER) setTimeout(() => { if (
 const busyBox = () => { const a = document.activeElement; return !!a && lbBox.contains(a) && /^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName); };
 function lb() {
   if (busyBox()) { LB_LATER = true; return; }
+  drawStats();
   if (PRACTICE) {
     const st = S?.stats || [];
     lbBox.innerHTML = st.length ? `<div class="pk-lh"><h2 class="pk-d">This session</h2></div>
       <div class="pk-lt" role="table"><div class="pk-lr a hd" role="row"><span></span><span>Player</span><span class="w"></span><span>Net</span><span class="w">Hands</span><span>Won</span><span class="w">Biggest pot</span></div>
       ${st.map((r, i) => `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b></span><span class="w"></span>${netCell(r.net)}<span class="w">${fmt(r.hands)}</span><span>${fmt(r.won)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>`).join('')}</div>
-      <p class="pk-fine">Play chips. Nothing here counts or touches your bank, and it starts over when you leave the page.</p>` : '';
+      <p class="pk-fine">Play chips. Nothing here counts or touches your bank, and it starts over when ${LOCAL ? 'you leave the page' : 'the last guy leaves the table'}.</p>` : '';
     return;
   }
   const money = S?.money || [];
@@ -876,6 +1032,48 @@ function lb() {
       <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
     ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
   segThumb($('#pkMv'), true);
+}
+// Stats (owner, Dec 2026: "what the pros track"; migration 093 poker_stat_board): a card per man. Plays / Raises count from
+// when 093 went in (tracked), the rest of what's on the old board (hands, won, biggest pot) goes back further.
+let STATB = null, STAT_AT = 0, STAT_I = false;
+async function loadStats() {
+  if (DEMO) { STATB = (S?.stats || []).map((r, i) => ({ ...r, tracked: r.hands, vpip: Math.round(r.hands * (.22 + i * .05)), pfr: Math.round(r.hands * (.09 + i * .02)),
+    sd: Math.round(r.won * 1.4), sd_won: Math.round(r.won * .8), folded_win: 2 + i * 3,
+    best_hand: ['Full house, kings full of 4s', 'Flush, ace high', 'Four 9s', 'Straight, ten high', 'Three jacks', 'Two pair, aces and 8s'][i % 6] })); drawStats(); return; }
+  if (PRACTICE || !ME || Date.now() - STAT_AT < 30000) return;
+  STAT_AT = Date.now();
+  try { const { data, error } = await sb.rpc('poker_stat_board'); if (!error && Array.isArray(data)) { STATB = data; drawStats(); } } catch (e) {}
+}
+const pct = (a, b) => b > 0 ? Math.round(100 * a / b) + '%' : '—';
+const STAT_HELP = [
+  ['Hands', 'Hands he was dealt in on.'],
+  ['Won', 'How often he took the pot (or a share of it).'],
+  ['Plays', 'How often he put money in before the flop by choice: a call, bet or raise. Posting a blind doesn\'t count. Pros sit around 20-30%.'],
+  ['Raises', 'How often he raised before the flop.'],
+  ['Showdowns', 'Hands that got to the cards being turned over, and how many of those he won.'],
+  ['Biggest pot', 'The most he won in one hand.'],
+  ['Best hand', 'The best hand he turned over at a showdown.'],
+  ['Folded the winner', 'Hands he folded that would have won. Only counted once the hand is over, so it never gives away a fold.'],
+];
+// Stats sit in their own box right under The money (owner, Dec 2026: the switch hid them), always open.
+function drawStats() {
+  if (!stBox) return;
+  if (STATB == null && !PRACTICE) loadStats();
+  const rows = PRACTICE ? [] : (STATB || []).filter((r) => r.hands > 0 || r.tracked > 0);
+  stBox.innerHTML = rows.length ? `<div class="pk-lh"><h2 class="pk-d">Stats</h2></div>${statBoard()}` : '';
+}
+function statBoard() {
+  if (STATB == null) { loadStats(); return '<div class="pk-none">Loading…</div>'; }
+  const rows = STATB.filter((r) => r.hands > 0 || r.tracked > 0);
+  if (!rows.length) return '<div class="pk-none">No hands played yet.</div>';
+  const item = (l, v, sub) => `<div class="pk-sti"><span class="pk-stl">${l}</span><b class="pk-stv">${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;
+  return `<div class="pk-sth"><span>Cash games only. Friendly and Practice don\u2019t count.</span><button class="pk-i" data-x="statInfo" aria-expanded="${STAT_I}" aria-label="What the stats mean">${I_MARK}</button></div>
+    ${STAT_I ? `<dl class="pk-sthelp">${STAT_HELP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dd class="pk-fine">Plays and Raises count from Dec 30, 2026 on.</dd></dl>` : ''}
+    <div class="pk-stg">${rows.map((r) => `<div class="pk-stc ${r.key === ME ? 'me' : ''}"><div class="pk-stn">${face(r.key)}<b class="pk-d">${esc(nm(r.key))}</b></div>
+      <div class="pk-sts">${item('Hands', fmt(r.hands))}${item('Won', pct(r.won, r.hands), fmt(r.won))}
+        ${item('Plays', pct(r.vpip, r.tracked))}${item('Raises', pct(r.pfr, r.tracked))}
+        ${item('Showdowns', r.sd ? `${fmt(r.sd_won)} of ${fmt(r.sd)}` : '—', r.sd ? pct(r.sd_won, r.sd) : '')}${item('Folded the winner', fmt(r.folded_win || 0))}
+        ${item('Biggest pot', r.best ? usd(r.best) : '—')}${item('Best hand', r.best_hand ? esc(r.best_hand) : '—')}</div></div>`).join('')}</div>`;
 }
 // the night's winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern) wins it.
 // Leaving early is fine: what he cashed out counts. Worked out from the money rows (cash games only; Friendly tables never count).
@@ -935,7 +1133,7 @@ function gameList(v) {
       <button class="pk-gb" data-game="${x.key}" role="radio" aria-checked="${x.key === v.game}"><i class="pk-gr"></i><span><b class="pk-d">${esc(x.name)}</b><small>${esc(x.blurb || '').replace(' | ', ' <br class="pk-gbr">')}</small></span></button>
       <button class="pk-gi pk-d" data-rules="${x.key}" aria-label="How to play ${esc(x.name)}">Rules</button></div>`).join('')}</div>`;
 }
-function setRows(v, bots) {
+function setRows(v, bots, who = '') {
   if (v.bb == null) v.bb = bbFor(v.cents, 100);
   const own = !BUYINS.includes(v.cents), dep = DEPTHS.find((d) => bbFor(v.cents, d.n) === v.bb), felt = FELTS.find((f) => f.key === v.felt) || FELTS[0] || {};
   const clock = CLOCKS.find((c) => c.s === (v.turn || 30)) || CLOCKS[0];
@@ -944,7 +1142,8 @@ function setRows(v, bots) {
     // Money stays open, never folded (owner, Dec 2026: a real-money table was too easy to make by accident)
     bots == null && !PRACTICE ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Money</span>${seg('n2', [[1, 'Friendly'], [0, 'Cash game']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === !!v.fun ? 'on' : ''}" data-fun="${k}" aria-pressed="${!!k === !!v.fun}">${n}</button>`).join(''))}</div>`
       + `<p class="pk-fine">${v.fun ? 'Play chips. Nobody\'s bank is touched.' : 'Buy-ins come out of each player\'s bank.'}</p></div>` : '',
-    bots != null ? optRow('bots', 'Computer players', String(bots), seg('n5', [1, 2, 3, 4, 5].map((k) => `<button class="pk-sgb pk-d ${k === bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join(''))) : '',
+    who,
+    bots != null ? optRow('bots', 'NFL players', String(bots), seg('n5', [1, 2, 3, 4, 5].map((k) => `<button class="pk-sgb pk-d ${k === bots ? 'on' : ''}" data-bots="${k}">${k}</button>`).join(''))) : '',
     optRow('buyin', 'Buy-in', usd(v.cents), seg('n6', BUYINS.map((c) => `<button class="pk-sgb pk-d ${c === v.cents ? 'on' : ''}" data-stake="${c}">${usd(c)}</button>`).join('')
       + `<label class="pk-sgb pk-sgi ${own ? 'on' : ''}">$<input id="pkOwn" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="Other" value="${own ? v.cents / 100 : ''}" aria-label="Other buy-in, dollars"></label>`)),
     optRow('blinds', 'Blinds', `${dep ? dep.name + ' · ' : ''}${pair(v.bb)}`, seg('n4', DEPTHS.map((d) => { const b = bbFor(v.cents, d.n); return `<button class="pk-sgb pk-d ${dep && b === v.bb ? 'on' : ''}" data-bb="${b}">${d.name}</button>`; }).join('')
@@ -962,17 +1161,22 @@ function preview(v) {
   const f = FELTS.find((x) => x.key === v.felt) || FELTS[0] || {};
   return `<div class="pk-prev" aria-hidden="true" style="--felt:${f.felt};--felt2:${f.felt2 || f.felt}"><div class="pk-pfelt"><span class="pk-logo">${FELT_LOGO}</span><span class="pk-pc">${backHtml()}${backHtml()}</span></div></div>`;
 }
-// Play now or schedule it (owner, Dec 2026: "fill out all the details and then pick a date and a time and schedule the match").
+// Now or later (owner, Dec 2026: "fill out all the details and then pick a date and a time and schedule the match").
 // Scheduling saves the picks on the table (poker_game / _stakes / _blinds / _look / _clock / _fun, anyone while it's empty) and the
 // time (poker_schedule = next_at): the home banner shows it, with Add to calendar and a reminder the day before.
 let WHEN = 'now';
 const CAL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function defaultAt() { const x = new Date(); x.setHours(21, 0, 0, 0); if (x < new Date()) x.setDate(x.getDate() + 1); return x; }
+// A row with the other settings, Now | Later (owner, Dec 2026: at the bottom, "Play now" looked like the button that starts the game).
+// What he picked for the day and time is kept in WHENAT: changing another setting redraws the card.
+let WHENAT = {};
 function whenHtml(nx) {
-  const d = nx || defaultAt(), ymd = d.toLocaleDateString('en-CA'), hm = d.toTimeString().slice(0, 5);
-  return `<div class="pk-when"><div class="pk-sg n2"><button class="pk-sgb pk-d ${WHEN === 'now' ? 'on' : ''}" data-when="now">Play now</button><button class="pk-sgb pk-d ${WHEN === 'later' ? 'on' : ''}" data-when="later">${nx ? 'Change the time' : 'Schedule it'}</button></div>
-    ${WHEN === 'later' ? `<div class="pk-whenp"><label class="pk-sr"><span class="pk-sl2 pk-d">Day</span><input class="pk-in" id="pkDay" type="date" value="${ymd}" min="${new Date().toLocaleDateString('en-CA')}"></label>
-      <label class="pk-sr"><span class="pk-sl2 pk-d">Time</span><input class="pk-in" id="pkTime" type="time" value="${hm}" step="900"></label></div>` : ''}</div>`;
+  const d = nx || defaultAt(), ymd = WHENAT.day || d.toLocaleDateString('en-CA'), hm = WHENAT.time || d.toTimeString().slice(0, 5);
+  const later = WHEN === 'later';
+  return `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">When</span><div class="pk-sg n2">${[['now', 'Now'], ['later', 'Later']].map(([k, n]) => `<button class="pk-sgb pk-d ${WHEN === k ? 'on' : ''}" data-when="${k}" aria-pressed="${WHEN === k}">${n}</button>`).join('')}</div></div>
+    ${later ? `<div class="pk-whenp"><label><span class="pk-ol pk-d">Day</span><input class="pk-in" id="pkDay" type="date" value="${ymd}" min="${new Date().toLocaleDateString('en-CA')}"></label>
+      <label><span class="pk-ol pk-d">Time</span><input class="pk-in" id="pkTime" type="time" value="${hm}" step="900"></label></div>` : ''}
+    <p class="pk-fine">${later ? 'Everyone sees it on the home page, and again the day before.' : 'The table opens when you sit down.'}</p></div>`;
 }
 // in the lobby (lob) it's just the night + RSVP; the set-up screen adds Invite and Call it off
 function schedCard(nx, lob) {
@@ -988,7 +1192,7 @@ async function scheduleGo(btn) {
   const at = new Date(`${day}T${tm}:00`);
   if (isNaN(at) || at.getTime() < Date.now()) { toast('Pick a time that hasn\'t passed.'); return; }
   const v = setupPicks(), t = S.table, turn = v.turn || 30;
-  if (DEMO) { Object.assign(t, { next_at: at.toISOString(), game: v.game, buy_in: v.cents }); SETUP = null; WHEN = 'now'; startRsvp(); draw(); RV.open({ fresh: true }); return; }
+  if (DEMO) { Object.assign(t, { next_at: at.toISOString(), game: v.game, buy_in: v.cents }); SETUP = null; WHEN = 'now'; WHENAT = {}; startRsvp(); draw(); RV.open({ fresh: true }); return; }
   btn.disabled = true;
   const call = async (fn, args) => { const { error } = await sb.rpc(fn, { tid: TID, ...args }); if (error) throw error; };
   try {
@@ -999,61 +1203,73 @@ async function scheduleGo(btn) {
     if (v.felt !== t.felt || v.back !== t.back) await call('poker_look', { felt_key: v.felt, back_key: v.back });
     if (turn !== (t.turn_s || 30)) await call('poker_clock', { secs: turn });
     await call('poker_schedule', { at: at.toISOString() });
-    SETUP = null; WHEN = 'now'; await load();
+    SETUP = null; WHEN = 'now'; WHENAT = {}; await load();
     scrollTo({ top: 0, behavior: 'smooth' });
     RVV = null; await loadRsvps();
     if (RV?.data()) RV.open({ fresh: true }); else toast(`Poker night is set for ${dayTime(at)}.`);
   } catch (e) { btn.disabled = false; toast((e?.message || 'Something went wrong.').replace(/^.*?ERROR:\s*/, '')); }
 }
+// the first choice in the set-up (owner, Dec 2026: the slider at the top was easy to miss): a match with the league, or practice
+function wayHtml() {
+  const way = (k, on, name, line) => `<button class="pk-way ${on ? 'on' : ''}" data-ms="${k}" role="radio" aria-checked="${on}"><i class="pk-gr"></i><b class="pk-d">${name}</b><small>${line}</small></button>`;
+  return `<h2 class="pk-d">What are you playing?</h2><div class="pk-ways" role="radiogroup" aria-label="Match or practice">
+      ${way('live', !PRACTICE, 'Match', 'With the league, friendly or for cash.')}${way('practice', PRACTICE, 'Practice', 'Against NFL players run by the computer. Nothing counts.')}</div>`;
+}
 function setupHtml() {
   const v = setupPicks();
   if (PRACTICE) {
-    v.bots ??= 3;
-    return `<div class="pk-setup">${preview(v)}
-      <h2 class="pk-d">Set up practice</h2>
-      <p class="pk-sup">You against the computer, with play chips. Nothing counts and your bank isn't touched.</p>
+    v.bots ??= 3; v.solo ??= LOCAL;
+    const who = SHARED ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Who can play</span><div class="pk-sg n2">${[[0, 'The league'], [1, 'Just me']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === v.solo ? 'on' : ''}" data-solo="${k}" aria-pressed="${!!k === v.solo}">${n}</button>`).join('')}</div></div>
+      <p class="pk-fine">${v.solo ? 'Nobody sees this table but you.' : 'You start with the NFL players right away. The league sees you here and can pull up a chair.'}</p></div>` : '';
+    return `<div class="pk-setup">${wayHtml()}${preview(v)}
       <div class="pk-set">
-        ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, v.bots)}</div>
+        ${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, v.bots, who)}</div>
       <div class="pk-acts one"><button class="pk-b mint pk-d" data-x="setup">Deal me in</button></div>
     </div>`;
   }
   const nx = nextAt(), later = WHEN === 'later';
-  return `<div class="pk-setup">${nx ? schedCard(nx) : ''}${preview(v)}
-      <h2 class="pk-d">${nx ? 'The game' : 'Set up the game'}</h2>
-      <p class="pk-sup">${later ? 'Pick the game now and the night it happens. It goes on the home page for everyone.' : "You're first in. Everyone who sits down after you plays this."}</p>
-      <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}</div>
-      ${whenHtml(nx)}
+  return `<div class="pk-setup">${wayHtml()}${nx ? schedCard(nx) : ''}${preview(v)}
+      ${later ? '<p class="pk-sup">Pick the game now and the night it happens. It goes on the home page for everyone.</p>' : ''}
+      <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, null, whenHtml(nx))}</div>
       <div class="pk-acts one">${later ? `<button class="pk-b mint pk-d" data-x="schedGo">${nx ? 'Save the new time' : 'Schedule poker night'}</button>`
         : DEMO || v.fun || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Take your seat · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
-      <p class="pk-fine pk-c2">${later ? 'Everyone sees it on the home page, and again the day before.' : v.fun ? 'Play chips: nobody\'s bank is touched.' : `From your bank (you have ${usd(myBal())}).`}</p>
+      ${later || v.fun ? '' : `<p class="pk-fine pk-c2">From your bank (you have ${usd(myBal())}).</p>`}
     </div>`;
 }
+const canSet = () => !setupMode() && (DEMO || LOCAL || (PRACTICE ? !!mySeat() : !!ME && IS_COMMISH));
 function drawStakes() {
   const el = $('#pkStakes'); if (!el || !S) return;
-  const t = S.table, setup = setupMode(), can = !setup && (DEMO || PRACTICE || (ME && IS_COMMISH));
+  const t = S.table, setup = setupMode(), can = canSet();
   const v = setup ? setupPicks() : { game: t.game || 'holdem', cents: t.buy_in, bb: t.bb, turn: t.turn_s || 30, fun: !!t.fun, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
   const g = gameOf(v.game), h = hand();
-  const now = v.game === 'mixed' && h?.game && !setup ? ` (now ${esc(gameOf(h.game).name)})` : '';
-  el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
-    : `<span class="pk-st">${t.fun ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
-    ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
-    ${!setup && ME && CHIPS.length ? `<button class="pk-cbtn" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}
-    ${CPICK && !setup ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${PRACTICE || DEMO ? '' : ', at blackjack too'}.</p>
-      <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>` : ''}
-    ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
+  const now = v.game === 'mixed' && h?.game && !setup ? `now ${esc(gameOf(h.game).name)}` : '';
+  // under the title: the game being played, in plain words, then the next poker night (never the one that's on right now)
+  const nx = !setup && !PRACTICE && !(S.seats.length && nextAt() - serverNow() < 3 * 36e5) && nextAt();
+  put(el, setup ? '' : `<span class="pk-st">${t.fun && !PRACTICE ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${[now, `${usd(t.buy_in)} buy-in`, `<i class="w">blinds </i>${usd(t.sb)}/${usd(t.bb)}`, noClock() ? 'no clock' : `${t.turn_s || 30}s<i class="w"> clock</i>`]
+      .filter(Boolean).map((x) => `<span>${x}</span>`).join('')}</span>
+    ${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}`);
+  // the row over the table is Lobby + Options; Options opens the tiles (drawPlan), a tile opens its panel under them
+  put($('#pkTls'), setup || !(ME || DEMO) ? '' : optBtn(optOpen()));
+  put($('#pkSetP'), setup ? '' : CPICK ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${LOCAL || DEMO ? '' : ', at blackjack too'}.</p>
+      <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>`
+    : STAKES_OPEN && can ? `<div class="pk-set"><b class="pk-seth pk-d">Table settings</b>${setRows(v)}
       <p class="pk-fine">Changes start with the next hand.</p>
       ${closeHtml()}
-    </div>` : ''}`;
+    </div>` : '');
 }
+const put = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
 
 // ---------------------------------------------------------------- invite + next game
 // Invite = a message to paste in the group text (or the phone's share sheet). The next game (poker_schedule)
 // shows here and goes in the invite; Add to calendar downloads an .ics with a 30-minute reminder. No emails.
+let OPT = false;             // the Options panel over the table (owner, Dec 2026: too many buttons up there)
+const optOpen = () => OPT || !!PLAN || CPICK || STAKES_OPEN;
+const optShut = () => { OPT = CPICK = STAKES_OPEN = false; PLAN = ''; };
 let PLAN = '';               // '' | 'invite' | 'sched': the open panel
-const link = () => location.origin + BASE + '/poker/?live';
+const link = () => location.origin + BASE + (PRACTICE ? '/poker/?practice' : '/poker/?live');
 function nextAt() {
   const v = S?.table?.next_at; if (!v) return null;
-  const d = new Date(v); return d.getTime() < serverNow() - 3 * 36e5 ? null : d;
+  return nightUp(v, S.seats.length, serverNow()) ? new Date(v) : null;
 }
 // RSVPs (poker-rsvp.js, migration 076): who's coming to the scheduled night
 let RV = null, RVV = null, RVT = 0;
@@ -1078,6 +1294,7 @@ function until(d) {
 function inviteText() {
   const t = S.table, v = setupMode() ? setupPicks() : { game: t.game, cents: t.buy_in };
   const what = `${gameOf(v.game).name}, ${usd(v.cents)} buy-in`;
+  if (PRACTICE) return `I'm at the practice poker table with a few NFL players (${what.replace(/,.*/, '')}, play chips). Pull up a chair: ${link()}`;
   const n = S.seats.length, nx = nextAt();
   if (n === 1 && mySeat()) return `Poker's on now: ${what}. I'm at the table. Who's in? ${link()}`;
   if (n) return `Poker's on in ${t.name || 'the Card Table'}: ${what}. ${n} ${n === 1 ? 'guy is' : 'guys are'} at the table. Who's in? ${link()}`;
@@ -1086,43 +1303,69 @@ function inviteText() {
 }
 function drawPlan() {
   const el = $('#pkPlan'); if (!el || !S || !(ME || DEMO)) return;
-  if (PRACTICE) {
-    const n = PR.bots(), html = S.seats.length ? `<span class="pk-next"><b class="pk-d">Computer players</b><span>${n}</span></span>
-      <div class="pk-acts pk-pb pr"><button class="pk-b ghost pk-d" data-x="botDrop" ${n ? '' : 'disabled'}>Remove</button><button class="pk-b ghost pk-d" data-x="botAdd" ${n >= 5 ? 'disabled' : ''}>Add one</button><button class="pk-b ghost pk-d" data-x="restart">Start over</button></div>` : '';
-    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
-    return;
+  if (!optOpen() || VIEWNOW !== 'room') { put(el, ''); return; }
+  const tile = (x, label, o = {}) => ({ x, label, ...o }), n = S.seats.filter((x) => isBot(x.key)).length, nx = nextAt();
+  const tiles = [];
+  if (!LOCAL && (!PRACTICE || mySeat())) tiles.push(tile('invite', 'Invite', { on: PLAN === 'invite' }));
+  if (!PRACTICE) {
+    tiles.push(tile('sched', nx && !(S.seats.length && nx - serverNow() < 3 * 36e5) ? 'Change time' : 'Schedule', { on: PLAN === 'sched' }));
+    tiles.push(tile('bank', `Bank ${usd(myBal())}`, { on: PLAN === 'bank' }));
+  } else if (S.seats.length && (LOCAL || mySeat())) {
+    tiles.push(tile('botAdd', 'Add one', { off: n >= 5 }), tile('botDrop', 'Remove one', { off: !n }));
+    if (LOCAL) tiles.push(tile('restart', 'Start over'));
   }
-  const nx = nextAt();
-  const html = `${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}
-    <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  if (ME && CHIPS.length) tiles.push(tile('chips', 'Your chips', { on: CPICK }));
+  if (canSet()) tiles.push(tile('stakes', 'Table settings', { on: STAKES_OPEN }));
+  if (couchTile()) tiles.push(tile('toCouch', 'Hop on the couch'));
+  put(el, optTiles(tiles));
 }
 // voice chat strip (members at the live table): Join voice, then Mute / Leave. Who's on shows before you join.
 // owner (Dec 2026): seated, voice lives in the charcoal bar so people see it (round mic on phones, "Voice chat" from 601px);
 // once on, the same button mutes. The white strip above the table is only for people not sitting (and the mic-blocked steps).
-const voiceOk = () => !PRACTICE && S && (ME || DEMO) && (VC || DEMO) && !!mySeat();
-const MIC_OFF = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const HANGUP = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
-function vCtl() {
-  if (!voiceOk()) return '';
-  const others = Object.keys(V.people).filter((k) => k !== ME), n = others.length;
-  const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
-  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">${V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
-    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on: ${esc(who)}` : 'Tap to talk'}</span></div>`;
-  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Unmute' : 'Mute'}">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute' : 'Mute'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
-    <span class="pk-vs">${n ? `You + ${esc(who)}` : 'Just you so far'}</span></div>`;
+const voiceOk = () => !LOCAL && S && (ME || DEMO) && (VC || DEMO) && VIEWNOW === 'room' && (!!mySeat() || onCouch());
+// the call's buttons, voice + video together (call-bar.js, the same on both tables)
+function vCtl() { return voiceOk() ? callHtml({ v: V, busy: VBUSY, cam: camState() }) : ''; }
+// everyone on the call, who's muted, and who in the room can't hear it (voice-people.js; owner, Dec 2026)
+function drawPeople() {
+  const el = $('#pkVp'); if (!el) return;
+  const html = LOCAL || !S || VIEWNOW !== 'room' || !(ME || DEMO) || !(VC || DEMO) ? ''
+    : peopleHtml(V, { me: ME, room: [...S.seats.map((s) => s.key).filter((k) => !isBot(k)), ...couchList()], name: nm, face, extra: facesBtn(camState()) });
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  talkPeople(el, V);
+}
+function voiceJoin(t) {
+  if (t && t.dataset.x === 'vJoin') { t.disabled = true; t.textContent = 'Connecting…'; }
+  MICHELP = false; VBUSY = true; drawVoice();
+  // the button was changed by hand above, so clear the caches or the redraw keeps "Connecting…" (it stuck there)
+  return VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); }).finally(() => {
+    VBUSY = false; $('#pkVoice').dataset.h = ''; drawVoice();
+    if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+// join / mute / leave, from the bar or the strip (a demo's made-up call has no VC)
+function callVoice(k, t) {
+  if (DEMO && !VC) {
+    if (k === 'join') V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } };
+    if (k === 'mute') { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; }
+    if (k === 'leave') V.on = false;
+    onVoice(V); return;
+  }
+  if (k === 'join') return voiceJoin(t);
+  if (k === 'mute') VC.mute(!V.muted); else VC.leave();
 }
 function drawVoice() {
   const el = $('#pkVoice'); if (!el) return;
+  root.toggleAttribute('data-von', !!V.on);      // still on voice in the lobby / set-up: the strip shows there too
+  drawPeople();
   const vb = bar.querySelector('.pk-vc');
   if (vb) { const t = document.createElement('div'); t.innerHTML = vCtl(); const nw = t.firstElementChild; if (nw && nw.outerHTML !== vb.outerHTML) vb.replaceWith(nw); }
   if (voiceOk()) { const html = MICHELP && !V.on ? micHelp() : ''; if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } return; }
-  if (PRACTICE || !S || !(ME || DEMO) || (!VC && !DEMO)) { el.innerHTML = ''; el.dataset.h = ''; return; }
+  if (LOCAL || !S || !(ME || DEMO) || (!VC && !DEMO)) { el.innerHTML = ''; el.dataset.h = ''; return; }
   const others = Object.keys(V.people).filter((k) => k !== ME);
   const who = others.length ? others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ') : '';
   const html = V.on
     ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
-      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
+      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute me' : 'Mute me'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
     : `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet'}</span></span>
       <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">${MICHELP ? 'Try again' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></div>${MICHELP && !V.on ? micHelp() : ''}`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
@@ -1150,10 +1393,13 @@ function onVoice(v) {
     const k = el.dataset.k; if (!k) return;
     el.classList.toggle('vt', !!V.people[k]?.talk && !V.people[k]?.muted);
   });
+  couchTalk();
   drawVoice();
 }
 // in the lobby / set-up (owner: wanted his bank without sitting down) the Bank tab carries your own panel too (Add money, Cash out)
 const lobbyBank = () => !PRACTICE && !DEMO && !!ME && VIEWNOW !== 'room';
+// one panel open at a time: settings / chips close Invite, Schedule or Bank (and those close them)
+function onePanel() { if (PLAN) { PLAN = ''; drawPlanPanel(); } drawPlan(); drawStakes(); }
 function drawPlanPanel() {
   if (lobbyBank() && MV === 'bank') { lb(); return; }
   const el = $('#pkPlanP'); if (!el) return;
@@ -1218,6 +1464,10 @@ function ics(d) { const t = S.table; pokerIcs({ at: d, game: gameOf(t.game).name
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'pkSound') { setSound(!SOUND); return; }
+  if (t.dataset.call) {
+    if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger: never a camera by accident
+    callTap(t.dataset.call, { voice: callVoice, cam: CAMS }); return;
+  }
   if (t.id === 'pkInfo') {
     const o = $('#pkHow').hidden; $('#pkHow').hidden = !o; t.setAttribute('aria-expanded', String(o));
     // the game being played opens first
@@ -1228,11 +1478,12 @@ root.addEventListener('click', (e) => {
   if (t.dataset.rules) { RULES = t.dataset.rules; drawRules(); return; }
   if (t.dataset.chip) {   // your chip color (card_chip, shared with blackjack; this device remembers it too)
     const c = t.dataset.chip; CHIPC[ME] = c; CPICK = false; try { localStorage.setItem('bj-chip', c); } catch (er) {}
-    if (!DEMO && !PRACTICE) sb.rpc('card_chip', { c }).then(() => {}, () => {});
+    if (!DEMO && ME !== 'you') sb.rpc('card_chip', { c }).then(() => {}, () => {});
     $('#pkPot').dataset.h = ''; draw(); return;
   }
   if (t.dataset.bots || t.dataset.stake || t.dataset.clock || t.dataset.bb || t.dataset.fun) OPENROW = null;
-  if (t.dataset.sit != null) { rpc('poker_sit', { s: +t.dataset.sit }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load)); return; }
+  if (t.dataset.sit != null) { sitAt(+t.dataset.sit); return; }
+  if (t.dataset.solo) { setupPicks().solo = t.dataset.solo === '1'; draw(); return; }
   if (t.dataset.bots) { setupPicks().bots = +t.dataset.bots; draw(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }
   if (t.dataset.ms) { modeTo(t.dataset.ms, t); return; }
@@ -1266,25 +1517,27 @@ root.addEventListener('click', (e) => {
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   if (t.dataset.nudge) { RAISE = (RAISE ?? 0) + +t.dataset.nudge; drawBar(); return; }   // drawBar keeps it inside min..max
   const x = t.dataset.x; if (!x) return;
-  if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; drawStakes(); return; }
+  if (x === 'options') { if (optOpen()) optShut(); else OPT = true; drawPlanPanel(); drawPlan(); drawStakes(); return; }
+  if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; onePanel(); return; }
   if (x === 'skip') { rpc('poker_skip', { tid: TID }); return; }
-  if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; drawStakes(); return; }
+  if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; onePanel(); return; }
   if (x === 'schedGo') { scheduleGo(t); return; }
   if (x === 'setup') {
     const v = setupPicks();
     if (DEMO) { toast('This is the demo table. Log in and open /poker/ to play.'); return; }
-    if (PRACTICE) { rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, bb_cents: v.bb, bots: v.bots, turn: v.turn }).then(() => { SETUP = null; }); return; }
+    if (PRACTICE) { dealPractice(v, t); return; }
     const turn = v.turn || 30;
     (!!v.fun !== !!S.table.fun ? sb.rpc('poker_fun', { tid: TID, on_off: !!v.fun }) : Promise.resolve()).then(() => rpc('poker_open', { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, s: 0, bb_cents: v.bb })
       .then(() => (turn !== (S.table.turn_s || 30) ? sb.rpc('poker_clock', { tid: TID, secs: turn }) : null))
       .then(() => { SETUP = null; INV = true; sb.rpc('poker_tick', { tid: TID }).then(load).then(() => setTimeout(drawInvite, 700)); }));
     return;
   }
-  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; CPICK = STAKES_OPEN = false; drawStakes(); drawPlan(); drawPlanPanel(); $('#pkPlanP').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
   if (x === 'nightsAll') { NIGHTS_ALL = !NIGHTS_ALL; lb(); return; }
+  if (x === 'statInfo') { STAT_I = !STAT_I; drawStats(); return; }
   if (x === 'payAll') { const r = bankRow(PAYK); if (r) { PAYAMT = (r.bal / 100).toFixed(r.bal % 100 ? 2 : 0); lb(); } return; }
   if (x === 'payX') { PAYK = null; PAYAMT = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }
@@ -1294,7 +1547,7 @@ root.addEventListener('click', (e) => {
   if (x === 'wipeAsk' || x === 'wipeX') { WIPING = x === 'wipeAsk'; lb(); return; }
   if (x === 'wipe') { WIPING = false; rpc('poker_wipe', {}, true).then(() => { toast('Every bank and stat is back to zero.'); load(); }); return; }
   if (x === 'ask' || x === 'askX') { rpc('poker_ask', { on_off: x === 'ask' }, true).then(() => { drawPlanPanel(); if (x === 'ask') toast(`Sent. ${nm(BANKER)} will Venmo you.`); }); return; }
-  if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; drawPlan(); drawPlanPanel(); return; }
+  if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; CPICK = STAKES_OPEN = false; drawStakes(); drawPlan(); drawPlanPanel(); return; }
   if (x === 'copy') {
     const txt = inviteText();
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Copied. Paste it in the group text.'), () => {
@@ -1328,24 +1581,28 @@ root.addEventListener('click', (e) => {
   if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
-  if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
-  if (x === 'vJoin') {
-    if (DEMO) { V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } }; onVoice(V); return; }
-    t.disabled = true; const vl = t.querySelector('.pk-vl'); if (vl) vl.textContent = 'Connecting…'; else t.textContent = 'Connecting…';
-    MICHELP = false;
-    // the button was changed by hand above, so clear the caches or the redraw keeps "Connecting…" (it stuck there)
-    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; const vb = bar.querySelector('.pk-vc'); if (vb) vb.replaceWith(document.createElement('div')); drawBar(); drawVoice(); if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
-    return;
-  }
+  if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !LOCAL && sb.rpc(RP('poker_tick'), { tid: TID }).then(load));
+  if (x === 'vJoin') { callVoice('join', t); return; }
+  if (x === 'toCouch') { optShut(); drawPlanPanel(); drawPlan(); drawStakes(); }
+  if (x === 'toCouch') { askCouch(); return; }
+  if (x === 'sitBack') { sitBack(); return; }
+  if (x === 'couchOn') { couchOn(t); return; }
+  if (x === 'couchOff') { couchOff(); return; }
   if (x === 'inv') { INV = true; drawInvite(); return; }
   if (x === 'invX') { INV = false; drawInvite(); return; }
   if (x === 'rulesX') { RULES = null; drawRules(); return; }
   if (x === 'copyLink') { (navigator.clipboard?.writeText(link()) || Promise.reject()).then(() => toast('Link copied.'), () => toast(link())); return; }
   if (x === 'micX') { MICHELP = false; drawVoice(); return; }
-  if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
-  if (x === 'vLeave') { if (DEMO) { V.on = false; onVoice(V); return; } VC.leave(); return; }
-  if (x === 'botAdd') rpc('bot_add', {});
-  if (x === 'botDrop') rpc('bot_drop', {});
+  if (x === 'vMute') { callVoice('mute'); return; }
+  if (x === 'vLeave') { callVoice('leave'); return; }
+  if (x === 'botAdd') rpc(LOCAL ? 'bot_add' : 'prac_bot_add', {});
+  if (x === 'botDrop') rpc(LOCAL ? 'bot_drop' : 'prac_bot_drop', {});
+  if (x === 'sitAny') {      // the open seat nearest the front, else an NFL player's
+    const at = (i) => S.seats.find((s) => s.seat === i), all = [...Array(S.table.seats).keys()], i = all.find((n) => !at(n)) ?? all.find((n) => isBot(at(n).key));
+    if (i == null) toast('Every seat is taken.'); else sitAt(i);
+    return;
+  }
+  if (x === 'solo') { goSolo(); return; }
   if (x === 'restart') rpc('practice_reset', {});
   if (x === 'leave') askLeave();
 });
@@ -1376,6 +1633,7 @@ root.addEventListener('change', (e) => {
 });
 function setBB(b) { S.table.bb = b; S.table.sb = Math.max(1, Math.floor(b / 2)); draw(); }
 // keep the banker's add-for-someone picks: the money board redraws (focusout, reloads) and used to snap back to the first name
+for (const ev of ['input', 'change']) root.addEventListener(ev, (e) => { const k = { pkDay: 'day', pkTime: 'time' }[e.target.id]; if (k && setupMode()) WHENAT[k] = e.target.value; });
 root.addEventListener('change', (e) => { if (e.target.id === 'pkAddWho') ADDWHO = e.target.value; });
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'pkPayAmt') return;
@@ -1395,10 +1653,47 @@ root.addEventListener('input', (e) => {
   bar.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', +b.dataset.pre === RAISE));
 });
 let rw = 0;
-addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); segThumb($('#pkMode .pk-mode'), true); }); });
+addEventListener('resize', () => { cancelAnimationFrame(rw); rw = requestAnimationFrame(() => { draw(); segThumb($('#pkMv'), true); }); });
 // "still here" for the idle sweep (migration 065: off the page 2 min = dealt out until back, 10 min away = stood up)
-const here = () => { if (DEMO || PRACTICE || !ME || document.hidden || !S?.seats?.some((x) => x.key === ME)) return; sb.rpc('card_here', { game: 'poker', tid: TID }).then(() => {}, () => {}); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { here(); load(); } });
+const here = () => {
+  if (PRACTICE) { if (!LOCAL && !document.hidden) sb.rpc('prac_here', { tid: TID }).then(() => {}, () => {}); return; }      // watchers too: it clears a table everyone walked away from
+  if (DEMO || !ME || document.hidden || !S?.seats?.some((x) => x.key === ME)) return; sb.rpc('card_here', { game: 'poker', tid: TID }).then(() => {}, () => {});
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !(PRACTICE && LOCAL)) { here(); load(); } });
+
+// ---------------------------------------------------------------- the practice table (owner, Dec 2026)
+const sitAt = (s) => rpc('poker_sit', { s }).then(() => !DEMO && !LOCAL && sb.rpc(RP('poker_tick'), { tid: TID }).then(load));
+// Just me: from here on the hands are dealt in this browser
+async function startLocal() {
+  const { createPractice, BOT_NAMES } = await import('./poker-practice.js');
+  NAMES = { you: 'You', ...BOT_NAMES, ...NAMES };
+  const pick = await pickBots(Object.keys(BOT_NAMES)); await useBots(pick);
+  PR ||= createPractice(ME); LOCAL = true;
+}
+async function goSolo() {
+  await startLocal(); SETUP = null; RAISE = null; PLAN = ''; drawPlanPanel();
+  history.replaceState(null, '', `${BASE}/poker/?practice=solo`); await load();
+}
+async function dealPractice(v, btn) {
+  const args = { g: v.game, cents: v.cents, felt_key: v.felt, back_key: v.back, bb_cents: v.bb, bots: v.bots, turn: v.turn || 30 };
+  btn.disabled = true;
+  if (v.solo || !SHARED) { if (!LOCAL) { const keep = SETUP; await goSolo(); SETUP = keep; } await rpc('poker_open', args); if (S.seats.length) SETUP = null; else btn.disabled = false; return; }
+  const faces = await pickBots(['bot1', 'bot2', 'bot3', 'bot4', 'bot5']);
+  if (LOCAL) { LOCAL = false; clearTimeout(tickT); history.replaceState(null, '', `${BASE}/poker/?practice`); }
+  await rpc('poker_open', { ...args, faces });
+  if (S.seats.length) SETUP = null; else btn.disabled = false;
+  sb.rpc('prac_tick', { tid: TID }).then(load);
+}
+// the lobby's practice row: who's sitting there (null until 095 has run)
+async function loadPrac() {
+  try { const { data, error } = await sb.rpc('prac_who'); if (error) return; const was = JSON.stringify(PRACW); PRACW = data; if (JSON.stringify(data) !== was) applyView(); } catch (e) {}
+}
+const pracOn = () => PRACW?.keys?.filter((k) => !GONE.includes(k)) || [];
+function pracDoor() {
+  const l = pracOn(); if (!l.length) return '';
+  const me = l.includes(ME), n = PRACW.bots, names = l.map(nmYou), who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return `<button class="pk-pdoor" data-go="practice"><span class="pk-lfaces">${l.slice(0, 5).map((k) => `<span class="pk-lf">${face(k)}</span>`).join('')}</span><span class="pk-pdt"><b class="pk-d">The practice table</b><span>${esc(who)} ${l.length > 1 || me ? 'are' : 'is'} playing ${esc(gameOf(PRACW.game).name)}${n ? ` with ${n} NFL player${n > 1 ? 's' : ''}` : ''}. Play chips, nothing counts.</span></span><span class="pk-b mint pk-d">${me ? 'Back to my seat' : 'Pull up a chair'}</span></button>`;
+}
 
 // ---------------------------------------------------------------- start
 // ---------------------------------------------------------------- lobby > set-up > the room
@@ -1407,14 +1702,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { he
 const view = () => {
   if (DEMO) return DEMO_KEY === 'lobby' ? 'lobby' : (S && setupMode() ? 'setup' : 'room');
   if (!PRACTICE && !LIVE) return 'lobby';
-  return S && setupMode() ? 'setup' : 'room';
+  return S && setupMode() && !onCouch() ? 'setup' : 'room';
 };
 let VIEWNOW = '';
 function applyView() {
   const v = view(), was = VIEWNOW;
   if (v !== was) {
     VIEWNOW = v; root.dataset.view = v;
-    if (v !== 'room') { const pp = $('#pkPlanP'); if (pp?.innerHTML && PLAN === 'bank') { PLAN = ''; pp.innerHTML = ''; } }   // one bank panel on screen (ids)
+    if (v !== 'room') { OPT = CPICK = STAKES_OPEN = false; const pp = $('#pkPlanP'); if (pp?.innerHTML && PLAN === 'bank') { PLAN = ''; pp.innerHTML = ''; } }   // one bank panel on screen (ids)
     if (was) lb();
     if (was && v !== 'room') scrollTo({ top: 0 });
     // entering the room: the table fills the screen right under the pinned header (owner: it left him at the bottom)
@@ -1434,11 +1729,11 @@ function pinnedTop() {
   return b;
 }
 function seatView() {
-  const top = stage.getBoundingClientRect().top + scrollY - pinnedTop() - 44 + 6;   // 44 = the stage's top margin (the top seat rides over it)
+  const top = stage.getBoundingClientRect().top + scrollY - pinnedTop() - 58;   // room for the top seats: their faces ride above the stage
   scrollTo({ top: Math.max(0, top) });
 }
 function go(where, sure) {
-  if (where === 'lobby' && !sure && !PRACTICE && !DEMO && VIEWNOW === 'room' && mySeat() && !mySeat().leaving) { askLeave(true); return; }
+  if (where === 'lobby' && !sure && !LOCAL && !DEMO && VIEWNOW === 'room' && mySeat() && !mySeat().leaving) { askLeave(true); return; }
   if (where === 'practice') { location.href = `${BASE}/poker/?practice`; return; }
   if (where === 'lobby') {
     if (PRACTICE || DEMO) { location.href = `${BASE}/poker/`; return; }
@@ -1451,16 +1746,16 @@ function go(where, sure) {
 }
 addEventListener('popstate', () => { if (PRACTICE || DEMO) return; LIVE = new URLSearchParams(location.search).has('live'); if (S) draw(); else applyView(); });
 // the way back to the lobby, top left under the subtitle (set-up screen + room)
+// Match or Practice is picked in the lobby and first thing in the set-up (wayHtml), not over the table (owner, Dec 2026)
 function drawMode() {
   const el = $('#pkMode'); if (!el) return;
-  const html = VIEWNOW && VIEWNOW !== 'lobby' && !(DEMO && !DEMO_KEY) ? `<button class="pk-lob pk-d" data-go="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby</button>
-    <div class="pk-seg pk-d pk-mode" role="tablist" aria-label="Match or practice"><span class="thumb"></span><button data-ms="live" role="tab" aria-selected="${!PRACTICE}" class="${PRACTICE ? '' : 'on'}">Match</button><button data-ms="practice" role="tab" aria-selected="${PRACTICE}" class="${PRACTICE ? 'on' : ''}">Practice</button></div>` : '';
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; requestAnimationFrame(() => segThumb(el.querySelector('.pk-mode'), true)); }
+  const html = VIEWNOW && VIEWNOW !== 'lobby' && !(DEMO && !DEMO_KEY) ? `<button class="pk-lob pk-d" data-go="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby</button>` : '';
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
-// Match | Practice: the pill slides, then the other one opens (through S4Go, so a seat or a voice call stays up in the frame)
+// Match or Practice: the card lights up, then the other one opens (through S4Go, so a seat or a voice call stays up in the frame)
 function modeTo(k, btn) {
   if ((k === 'practice') === PRACTICE) return;
-  const seg = btn.closest('.pk-seg'); seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn)); segThumb(seg);
+  btn.closest('.pk-ways').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
   const url = `${BASE}/poker/?${k}`;
   setTimeout(() => (window.S4Go ? window.S4Go(url) : (location.href = url)), 300);
 }
@@ -1469,26 +1764,32 @@ const FACE_ROW = (keys) => `<span class="pk-lfaces">${keys.slice(0, 6).map((k) =
 // with the switch at the top.
 function lobbyHtml() {
   const n = S?.seats?.length || 0, nx = S ? nextAt() : null;
-  let line, btn, go = 'live', faces = null;
-  if (!ME && !DEMO) { line = 'Live games are for members. Practice against the computer anytime.'; btn = 'Practice'; go = 'practice'; }
+  let line, btn, faces = null;
+  if (!ME && !DEMO) { line = 'Live games are for members. Practice against the computer anytime.'; btn = ''; }
   else if (!S) { line = 'Checking the table…'; btn = 'Play poker'; }
-  else if (n) { line = `<b>${n} at the table</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; faces = S.seats.map((x) => x.key); btn = mySeat() ? 'Back to my seat' : 'Join the game'; }
-  else if (nx) { line = `<b>Poker night ${esc(dayTime(nx))}</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; btn = 'Play poker'; }
-  else { line = "Hold'em, Omaha, 5-Card Draw or a mix. Start a game with the league, schedule one, or practice against the computer."; btn = 'Play poker'; }
+  else if (n) { line = `<b>${n} at the table</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; faces = S.seats.map((x) => x.key); btn = mySeat() ? 'Back to my seat' : 'Join the match'; }
+  else if (nx) { line = `<b>Poker night ${esc(dayTime(nx))}</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; btn = 'Play a match'; }
+  else { line = "Hold'em, Omaha, 5-Card Draw or a mix. Play a match with the league, or practice against the computer."; btn = 'Play a match'; }
   return `${nx && !n && (ME || DEMO) && RV?.data() ? schedCard(nx, true) : ''}<div class="pk-lobby">
-    <button class="pk-door live" data-go="${go}">
+    <div class="pk-door live two">
       <span class="pk-dic">${CHIP_ICON}</span>
       <span class="pk-dt pk-d">Poker</span>
       <span class="pk-dl">${line}</span>${faces ? FACE_ROW(faces) : ''}
-      <span class="pk-b mint pk-d">${btn}</span>
-    </button>${BJ_URL ? `
+      <span class="pk-dbs">${btn ? `<button class="pk-b mint pk-d" data-go="live">${btn}</button>` : ''}<button class="pk-b prac pk-d" data-go="practice">Practice</button></span>
+    </div>${BJ_URL ? `
     <a class="pk-door" href="${BJ_URL}">
       <span class="pk-dic">${BJ_ICON}</span>
       <span class="pk-dt pk-d">Blackjack</span>
       <span class="pk-dl">You and whoever pulls up a chair, all against the dealer. Play for fun, or set up a match.</span>
       <span class="pk-b pk-d">Play blackjack</span>
     </a>` : ''}
-  </div>${closeHtml()}`;
+  </div>${pracDoor()}${couchDoor(n)}${closeHtml()}`;
+}
+// while a game is on: straight to the couch, for whoever isn't playing
+function couchDoor(n) {
+  if (!n || !ME || mySeat() || !COUCH || !(CC || DEMO)) return '';
+  const l = couchList(), me = onCouch();
+  return couchDoorHtml(l, { on: me, name: nm, you: nmYou, base: BASE, btn: 'pk-b pk-d' });
 }
 const BJ_URL = root.dataset.bj || '';
 // two cards fanned (an ace and a jack) on a gray circle
@@ -1500,28 +1801,59 @@ function startTalk(demo) {
   const t = tableTalk({ stage, row, me: ME, name: nm, face, say: DEMO ? async () => null : null });
   if (demo) demo.forEach(([k, x], i) => setTimeout(() => t.pop(k, x), 700 + i * 500));
 }
+// ?demo=video: the video faces trial. A made-up hand, real people in the seats, nothing of the live table touched.
+async function bootVideo() {
+  const m = await currentMember().catch(() => null);
+  if (!m?.key) { stage.innerHTML = `<div class="pk-empty">Members only. <a href="${BASE}/login/?next=${encodeURIComponent(`${BASE}/poker/?demo=video`)}">Log in</a> to try the video test.</div>`; return; }
+  const [d, { startVideoTest }, { data: mem }] = await Promise.all([import('./poker-demo.js'), import('./video-test.js'), sb.from('members').select('key, display_name')]);
+  NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
+  const t = startVideoTest({ sb, root, stage, base: BASE, state: () => d.state('raise'), name: nm, named: (k, n) => { NAMES[k] = n; }, show: (st) => { S = st; draw(); }, voice: onVoice }, m.key);
+  ME = t.me; CAMS = t.video; VC = t.voice; OFF = 0; onVoice(VC.state());
+  t.begin();
+}
+async function bootPractice() {
+  const m = await currentMember().catch(() => null);
+  ME = m?.key || 'you'; IS_COMMISH = !!m?.is_commish; NAMES = { you: 'You' };
+  if (m?.key) {
+    const [mem, who] = await Promise.all([sb.from('members').select('key, display_name, active').then((r) => r.data, () => null), sb.rpc('prac_who').then((r) => (r.error ? null : r.data), () => null)]);
+    Object.assign(NAMES, Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)])));
+    GONE = (mem || []).filter((r) => r.active === false).map((r) => r.key);
+    SHARED = !!who;
+    await loadChips();
+  }
+  if (!SHARED) { await startLocal(); load(); return; }
+  if (new URLSearchParams(location.search).get('practice') === 'solo') { await startLocal(); await load(); }
+  else {
+    LOCAL = false;
+    await sb.rpc('prac_here', { tid: TID }).then(() => {}, () => {});      // clears a table everyone left, before we look
+    await load();
+  }
+  startTalk();
+  try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
+  sb.channel('prac-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'prac_tables', filter: `id=eq.${TID}` }, () => { if (!LOCAL) load(); }).subscribe();
+  setInterval(() => { if (!LOCAL && !document.hidden) { here(); load(); } }, 15000);
+}
 async function boot() {
   setSound(SOUND);
   if (location.hash === '#bank') { MV = 'bank'; PLAN = 'bank'; }
   applyView();
-  if (PRACTICE) {
-    const [{ createPractice, BOT_NAMES }, m] = await Promise.all([import('./poker-practice.js'), currentMember().catch(() => null)]);
-    ME = m?.key || 'you';
-    NAMES = { you: 'You', ...BOT_NAMES };
-    await pickBots(Object.keys(BOT_NAMES));
-    if (m?.key) { try { const { data: mem } = await sb.from('members').select('key, display_name').eq('key', m.key); (mem || []).forEach((r) => { NAMES[r.key] = cap(r.display_name || r.key); }); } catch (e) {} }
-    PR = createPractice(ME);
-    load(); return;
-  }
-  if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
+  if (PRACTICE) { await bootPractice(); return; }
+  if (DEMO_KEY === 'video') { await bootVideo(); return; }
+  if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; if (k === 'oncouch') S = d.state('watch'); OFF = 0;
     if (S.raise) RAISE = 300;
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
     // the moves so far, so the lines under the table show here too
     if (S.hand && S.hand.street !== 'done') { feedAdd(null, `<b>Hand ${S.hand.n}</b> · ${esc(gameOf(S.hand.game || S.table.game).name)}`, 'deal'); [...S.hand.players].sort((x, y) => (y.last === 'fold') - (x.last === 'fold')).forEach((p) => { const t = p.last && said(p.key, p.last, p.bet); if (t) feedAdd(p.key, `<b>${esc(nmYou(p.key))}</b> ${t}`, p.last === 'fold' ? 'fold' : ''); }); }
+    if (['couch', 'oncouch', 'couchfull', 'voice', 'lobby'].includes(k)) {      // the slouch couch: people on it / you on it / a full one
+      DCOUCH = k === 'couchfull' ? ['graham', 'anthony', 'cam', 'chipper'] : k === 'oncouch' ? ['graham', 'schilling', 'anthony'] : ['graham', 'anthony'];
+      if (k === 'oncouch' || k === 'lobby') S.seats = S.seats.filter((x) => x.key !== ME);
+      const on = (o = {}) => ({ talk: false, muted: false, ...o });
+      if (k !== 'lobby') V = { on: true, muted: false, deaf: k === 'voice', people: { schilling: on(k === 'voice' ? { deaf: true } : {}), hayden: on({ talk: true }), coyne: on({ deaf: true }), greg: on(), scotty: on(), gangus: on({ muted: true }), graham: on(), anthony: on({ talk: true }), ...(k === 'couchfull' ? { cam: on(), chipper: on({ ok: false }) } : {}) } };
+    }
     startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
-    startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
+    startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing. I have been watching him play the same two cards all night and nobody ever makes him show them'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {
     const m = await currentMember();
     ME = m?.key || null; IS_COMMISH = !!m?.is_commish;
@@ -1537,7 +1869,9 @@ async function boot() {
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
     startTalk();
+    if (COUCH) { CC = createCouch({ sb, me: ME, onChange: () => { if (S) draw(); } }); if (CC.wanted() && !mySeat() && LIVE) CC.join(); draw(); }
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
+    if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage, redraw: () => draw(), changed: () => { if (S) drawVoice(); } }); draw(); }).catch((e) => console.warn('video', e));
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops
     here();

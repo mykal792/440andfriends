@@ -20,6 +20,8 @@ export function cardVoice({ sb, me, onChange }) {
   // the frame's copy of the page goes away when you go back: stop telling it things
   const tell = (v) => onChange(JSON.parse(JSON.stringify(v)));
   host.subs.add(tell);
+  // the browser stopped the others' voices: the next tap anywhere starts them again (it only listens to a tap)
+  document.addEventListener('click', () => { if (host.vc.state().deaf) host.vc.hear(); }, true);
   addEventListener('pagehide', () => host.subs.delete(tell));
   addEventListener('pageshow', (e) => { if (e.persisted) { host.subs.add(tell); tell(host.vc.state()); } });
   return {

@@ -38,7 +38,7 @@ export function basic(h, up, canDouble, canSplit) {
 }
 
 export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', onChange = () => {} } = {}) {
-  const T = { id: 1, name: 'Blackjack', seats: 5, min_bet: 10, max_bet: 500, turn_s: 9999, bet_s: 6, bet_until: null, ver: 0, felt: 'green' };
+  const T = { id: 1, name: 'Blackjack', seats: 5, min_bet: 10, max_bet: 500, turn_s: 86400, bet_s: 6, bet_until: null, ver: 0, felt: 'green' };
   let shoe = [], pos = 0, round = null, n = 0, timers = [];
   const seats = [];                   // { seat, key, bet, last_bet, chip }
   const chips = {};                   // key -> stats
@@ -125,10 +125,11 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
     rows.forEach(([, p], i) => { const prev = rows[i - 1]?.[1]; p.place = prev && (prev.out_at ?? -1) === (p.out_at ?? -1) && prev.chips === p.chips ? prev.place : i + 1; });
     Object.assign(x, { state: 'done', ended_at: new Date().toISOString() }); T.bet_until = null;
   }
+  const clock = () => (T.turn_s < 999 ? new Date(Date.now() + T.turn_s * 1000).toISOString() : null);
   function next() {
     const h = hands().find((x) => !x.done);
     if (!h) { finish(); return; }
-    Object.assign(round, { to_seat: h.seat, to_idx: h.idx, deadline: null });
+    Object.assign(round, { to_seat: h.seat, to_idx: h.idx, deadline: h.key === me ? clock() : null });
     if (h.key !== me) later(900 + Math.random() * 700, () => guestMove(h));
   }
   function deal() {
@@ -233,6 +234,21 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
         { seat: 4, idx: 0, key: seats[1]?.key || 'hayden', cards: ['As', '5h'], bet: 100, doubled: false, split: false, done: false, result: null, paid: null },
       ] };
       n = 7;
+      if (demo === 'full') {
+        // every seat taken, two hands split: the most the table ever has to hold
+        const extra = [['greg', 1, 'mint'], ['scarpitti', 3, 'gray']];
+        extra.forEach(([k, seat, chip]) => { seats.push({ seat, key: k, bet: 0, last_bet: 0, chip }); st(k, 720 + seat * 55); });
+        const H = (seat, key, cards, bet, o = {}) => ({ seat, idx: 0, key, cards, bet, doubled: false, split: false, done: true, result: null, paid: null, ...o });
+        round.hands = [H(0, seats[0].key, ['9h', '4s', '2d', '6c'], 25), H(1, 'greg', ['Jh', '6d', '9c'], 500), H(2, me, ['8d', 'Qs'], 50, { split: true }), H(2, me, ['8c', '3h', '2s'], 50, { split: true, idx: 1, done: false }),
+          H(3, 'scarpitti', ['5h', '6s', 'Kh'], 200, { doubled: true, done: false }), H(4, seats[1].key, ['As', '3c'], 100, { split: true, done: false }), H(4, seats[1].key, ['Ad', '7h'], 100, { split: true, idx: 1, done: false })];
+        round.to_idx = 1; round.deadline = new Date(Date.now() + 21000).toISOString();
+      }
+      if (demo === 'alone') {      // just you (no chat box); Hayden sits down after a few seconds and it comes in
+        const [hay] = seats.filter((x) => x.key !== me).slice(-1);
+        for (let i = seats.length - 1; i >= 0; i--) if (seats[i].key !== me) seats.splice(i, 1);
+        round.hands = round.hands.filter((h) => h.key === me);
+        later(9000, () => { seats.push(hay); changed(); });
+      }
       if (demo === 'reveal') {
         // the dealer's slow reveal: everyone stands, he turns 4 + 2, then draws 3, 5, 9 = bust
         round.dealer = ['4c', '2d'];
@@ -274,9 +290,9 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
       if (!take(me, amt - s.bet)) throw new Error('Not enough chips.');
       s.bet = amt; if (amt && !T.bet_until) armBet(); tryDeal();
     },
-    bj_act({ act: m }) { const h = cur(); if (!h || h.key !== me) throw new Error("It's not your turn."); act(h, m); },
+    bj_act({ act: m }) { const h = cur(); if (!h || h.key !== me) throw new Error("It's not your turn."); act(h, m); if (cur() === h) round.deadline = clock(); },
     bj_reload() { if (live()) throw new Error('No reloads during a tournament.'); const c = stat(me); if (c.chips >= T.min_bet) throw new Error('You still have chips.'); c.chips += start; c.reloads++; },
-    bj_tick() { tryDeal(); },
+    bj_tick() { const h = cur(); if (h?.key === me && round.deadline && new Date(round.deadline) <= Date.now()) { act(h, 'stand'); return; } tryDeal(); },
     bj_tourney_open({ mode, start_chips, n: hn, min_bet, max_bet }) {
       if (!seats.some((x) => x.key === me)) throw new Error('Sit down first.');
       if (X && ['open', 'running'].includes(X.state)) throw new Error("There's already a tournament at this table.");
@@ -304,6 +320,7 @@ export function createLocal({ me = 'you', guests = [], start = 1000, demo = '', 
       armBet(); guestBets();
     },
     bj_tourney_cancel() { if (!X || !['open', 'running'].includes(X.state)) return; if (X.state === 'running') seats.forEach((s) => { s.bet = 0; }); X.state = 'off'; T.bet_until = null; guestBets(); },
+    bj_clock({ secs }) { T.turn_s = secs; },
     bj_look({ felt_key }) { T.felt = felt_key || T.felt; },
     card_chip({ c }) { const s = seats.find((x) => x.key === me); if (s) s.chip = c; try { localStorage.setItem('bj-chip', c); } catch (e) {} },
   };

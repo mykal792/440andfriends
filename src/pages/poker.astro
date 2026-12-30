@@ -11,7 +11,12 @@ import tableIcon from '../components/icons/dark/card-table.svg?raw';
 import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/poker.css';
+import '../styles/poker-table.css';
+import '../styles/poker-top.css';
 import '../styles/leave-table.css';
+import '../styles/voice-people.css';
+import '../styles/call-bar.css';
+import '../styles/slouch-couch.css';
 // the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
@@ -28,7 +33,7 @@ const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace(
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name} theme="dark">
-  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-nudges={JSON.stringify(POKER.nudges || [])} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)}>
+  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-nudges={JSON.stringify(POKER.nudges || [])} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)} data-couch={POKER.couch?.on ? 'on' : ''} data-video={POKER.video?.on ? 'on' : ''}>
     <div class="pk-top">
       <div class="pk-tt">
         <h1 class="pk-d"><span class="pk-beat" aria-hidden="true" set:html={beat}></span><span>{POKER.name}</span></h1>
@@ -36,9 +41,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
       <p class="pk-sub">The league's card table: Hold'em, Omaha, 5-Card Draw or a mix.</p>
-      <div class="pk-modew" id="pkMode"></div>
       <div class="pk-stakes" id="pkStakes"></div>
+      <div class="pk-tools"><div class="pk-modew" id="pkMode"></div><div class="pk-tls" id="pkTls"></div></div>
       <div class="pk-plan" id="pkPlan"></div>
+      <div class="pk-setp" id="pkSetP"></div>
       <div class="pk-planp" id="pkPlanP"></div>
       <div class="pk-voice" id="pkVoice"></div>
       <div class="pk-how" id="pkHow" hidden>
@@ -79,7 +85,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <details class="pk-rule" open>
           <summary class="pk-d">The table</summary>
           <ul>
-            <li>The first guy in sets up the game before he sits down: the game, the buy-in, the table color and the card backs. Everyone after him taps an empty seat to sit down with that buy-in. Hands start on their own when two or more guys are sitting in.</li>
+            <li>The first guy in sets up the game before he sits down: the game, the buy-in, the table color and the card backs. Everyone after him taps an empty seat to sit down with that buy-in. Get up and come back in the same game, and you sit down with the chips you left with. Hands start on their own when two or more guys are sitting in.</li>
             <li>Invite copies a message to paste in the group text, with the link. Schedule a game puts the next poker night on this page and in the invite; Add to calendar sets a reminder on your phone. No emails.</li>
             <li>Chips are dollars, and everybody has a bank. Venmo the banker (the commish), then tap Bank &gt; Add. Sitting down and rebuys come out of your bank; leaving the table puts what's in front of you back in.</li>
             <li>Winnings stay in your bank for the next game. Down to nothing? Add more. The banker pays you out whenever you ask: after a night or at the end of the season.</li>
@@ -87,8 +93,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <li>Blinds: two forced bets before the cards, so every hand has money in it. The small blind (half) and the big blind (full) move one seat left each hand. Before the flop you call the big blind, raise or fold; if everyone just calls, the big blind can check. After the flop betting starts at $0 again.</li>
             <li>Standard blinds are 1/100 of the buy-in ($20 plays $0.10/$0.20, 100 big blinds deep). Bigger blinds = a faster, swingier game; Smaller = slower. The first guy in picks, or types any big blind up to a tenth of the buy-in.</li>
             <li>Once guys are sitting, only the commish can change those (Table settings). A change starts with the next hand.</li>
-            <li>Voice chat: tap Join voice and allow the microphone. Everyone on voice hears each other; a soft mint ring around a face = that guy is talking; who is muted shows in the voice box. It's live only, nothing is recorded. Headphones stop the echo.</li>
-            <li>Practice (pick it in the lobby) = you against 1 to 5 computer players with play chips. It runs on your phone or computer only: nothing counts, nothing touches your bank, and it starts over when you leave.</li>
+            <li>Voice chat: tap Join voice and allow the microphone. Everyone on voice hears each other; a soft mint ring around a face = that guy is talking. The On voice box under the table lists everyone on the call, who is muted, and who at the table isn't on it. It's live only, nothing is recorded. Headphones stop the echo.</li>
+            <li>The slouch couch is for anyone who doesn't want to play: hop on and you're on voice and watching, with your avatar in the corner of the room. You're not dealt in, and you can't see anyone's cards until a showdown. Tap an empty seat to join the game, or Get up to go.</li>
+            <li>Practice = play chips against 1 to 5 NFL players run by the computer. The league sees you there (home page and lobby) and anyone can sit down with you: take an open seat, or tap an NFL player to kick him out and take his. Nothing counts and nothing touches anyone's bank. Pick Just me in the set-up to play alone on your own phone or computer.</li>
             <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
             <li>Your cards are dealt by the site's server: nobody else can see them until a showdown.</li>
             <li>The money board shows each night (8 AM to 8 AM Eastern), all time, and every bank.</li>
@@ -101,9 +108,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-feed" id="pkFeed" aria-live="polite"></div>
     <TableTalk />
     <div class="pk-bar" id="pkBar"></div>
+    <div class="pk-vps" id="pkVp"></div>
     <div class="pk-log" id="pkLog" hidden></div>
     <section class="pk-hist" id="pkHist" hidden></section>
     <section class="pk-lb" id="pkLb"></section>
+    <section class="pk-lb pk-stbox" id="pkStats"></section>
     <template id="pkArt"><div class="pk-flogo" set:html={feltLogo}></div><div class="pk-flag" set:html={flag}></div>{backs.map((b) => <div class="pk-back" data-key={b.key} data-name={b.name} set:html={b.svg}></div>)}</template>
     <div class="pk-toast" id="pkToast" role="status"></div>
   </div>

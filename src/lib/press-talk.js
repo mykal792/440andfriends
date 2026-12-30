@@ -1,5 +1,6 @@
 // Reactions + comments under a press conference (migration 084), like Updates: a heart, the smile that opens the site's one
 // reaction set, who reacted, and the same small bar on every comment. Members only. Used by press-room.js: talk(box, conference).
+import './grow-box.js';
 import { sb } from './supabase.js';
 import { RX, RX_KEYS } from './updates/reactions.js';
 import { I } from './updates/icons.js';
@@ -38,7 +39,7 @@ export async function talk(el, c, me, names) {
   if (conf !== c.id || cs.error || rs.error) return;
   notes = cs.data; rx = {}; rs.data.forEach((r) => { if (RX[r.reaction]) (rx[r.comment_id || ''] ||= {})[r.member_key] = r.reaction; });
   box.innerHTML = `<div class="pt-top">${bar('')}</div><h2 class="pr-d">Comments<span></span></h2><p class="pt-none">No comments yet. Get it started.</p><ul class="pt-list">${notes.map(row).join('')}</ul>
-    <form class="pt-form">${face(ME.key)}<textarea rows="1" maxlength="2000" placeholder="Add a comment…" aria-label="Your comment"></textarea><button class="pr-btn pr-d">Post</button></form><p class="pt-msg" role="alert" hidden></p>`;
+    <form class="pt-form">${face(ME.key)}<textarea rows="1" data-grow="200" maxlength="2000" placeholder="Add a comment…" aria-label="Your comment"></textarea><button class="pr-btn pr-d">Post</button></form><p class="pt-msg" role="alert" hidden></p>`;
   count();
 }
 

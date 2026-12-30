@@ -112,7 +112,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
 .s4n:not(:has(.pkbn-in,.wn-item)){display:none}
 .s4n .pkbn,.s4n .wn{margin:0}
 .pkbn-s{display:none}
-.s4n .pkbn:not(:empty)+.wn:not(:empty){margin-top:14px}
+.s4n .pkbn:not(:empty)+.wn:not(:empty),.s4n .pkbn-in+.pkbn-in{margin-top:14px}
 /* poker / blackjack notice = What's new's bar exactly: same height, icon, text sizes, line gap, x in the corner (keep in step with WhatsNew.astro) */
 .s4n .pkbn-in{min-height:70px;padding:12px 14px 12px 13px;gap:12px}
 .s4n .pkbn-ic{display:grid;place-items:center;border-radius:50%;background:#333333;color:#8aebc1}
@@ -149,7 +149,7 @@ const phase = homePhase({ week: scoreboard.week, regularWeeks: season.league?.re
 @media (max-width:600px){
   /* phones: the 290px world (zoomed up), notices as small rows like What's new's */
   .s4n{margin:2px auto 16px}
-  .s4n .pkbn:not(:empty)+.wn:not(:empty){margin-top:8px}
+  .s4n .pkbn:not(:empty)+.wn:not(:empty),.s4n .pkbn-in+.pkbn-in{margin-top:8px}
   .s4n .pkbn-in{flex-wrap:nowrap;min-height:40px;gap:7px;padding:4px 6px 4px 4px;border-radius:999px}
   .s4n .pkbn-ic{width:26px;height:26px}
   .s4n .pkbn-ic svg{width:13px;height:13px}

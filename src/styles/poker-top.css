@@ -1,0 +1,83 @@
+/* The top of the poker room (owner, Dec 2026: five uneven lines of buttons and settings): title, one line about the game, one row of controls.
+   That row is only Lobby (left) and Options (right); the rest is tiles inside Options (table-options.js, owner: "a lot going on at the top").
+   Whatever a tile opens drops under the tiles, one at a time. */
+.pk[data-view=room] .pk-sub{display:none}
+.pk-stakes{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;font-size:15px}
+.pk-stakes:empty{display:none}
+.pk-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;line-height:1.3;color:var(--mute)}
+.pk-st b{font:400 15px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:#fff;padding-top:1px}
+.pk-st>span{white-space:nowrap}
+.pk-st>span::before{content:'·';margin:0 .42em}
+.pk-st .pk-fun{margin-right:9px}
+.pk-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px}
+.pk-next b{font-weight:400;font-size:12px;color:var(--mute)}
+.pk-next span{font-weight:700}
+.pk-next i{font-style:normal;color:var(--mute)}
+.pk .pk-next .pk-lk{font-size:15px}
+.pk-tools{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;--th:42px}
+.pk-modew,.pk-tls{display:flex;flex:none}
+.pk-tls:empty,.pk-plan:empty{display:none}
+.pk .pk-tools .pk-lob{height:var(--th);padding:0 16px 0 9px}
+.pk .pk-tools .pk-opt{gap:8px;padding:0 17px 0 13px}
+html[data-theme=dark] .pk .pk-tools .pk-opt[aria-expanded=true]{background:#fff;color:#333;box-shadow:none}
+.pk .pk-tools .pk-lob:focus-visible{outline:none;box-shadow:0 0 0 3px var(--mint)}
+/* what's inside Options: tiles, all one size, then the open one's panel under them */
+.pk-plan{margin-top:12px}
+.pk-opts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;max-width:760px;margin-left:auto}
+.pk-opts:not(:has(>:nth-child(4))){max-width:520px}
+.pk .pk-opts .pk-b{height:46px;padding:1px 8px 0;font-size:12px;text-overflow:clip;border-radius:14px}
+.pk .pk-opts .pk-b:disabled{opacity:.4;cursor:default}
+html[data-theme=dark] .pk .pk-opts .pk-b.ghost{background:#262626;box-shadow:inset 0 0 0 2px #4a4a4a}
+html[data-theme=dark] .pk .pk-opts .pk-b.ghost.on{background:#fff;color:#333;box-shadow:none}
+@media (hover:hover){html[data-theme=dark] .pk .pk-opts .pk-b.ghost:not(:disabled):hover{background:var(--mint);color:#333;box-shadow:none}}
+.pk-setp:not(:empty){margin-top:12px}
+.pk-setp>div{max-width:760px;margin-left:auto}
+.pk-seth{font-size:15px;font-weight:400}
+.pk:is([data-view=lobby],[data-view=setup]) :is(.pk-tls,.pk-setp,.pk-plan){display:none}
+.pk[data-view=lobby] .pk-tools{margin-top:0}
+@media (max-width:600px){
+  .pk-stakes{font-size:13.5px;gap:6px 24px}.pk-st b{font-size:13.5px}.pk .pk-next .pk-lk{font-size:13.5px}
+  .pk-tools{margin-top:12px;--th:40px}
+  .pk-plan{margin-top:10px}.pk-opts{grid-auto-flow:row;grid-template-columns:1fr 1fr}.pk-opts>:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media (max-width:380px){.pk-stakes,.pk-st b,.pk .pk-next .pk-lk{font-size:12.3px}.pk-next{gap:4px 6px}.pk-next b{font-size:10.5px}}
+
+/* ---- the practice table (owner, Dec 2026): take an NFL player's seat, and the lobby's row when someone is there ---- */
+.pk .pk-take{position:absolute;inset:-4px -8px -6px;border:0;background:none;padding:0;cursor:pointer;z-index:4;border-radius:18px}
+.pk .pk-tk{display:grid;place-items:center;height:21px;padding:1px 9px 0;border-radius:999px;background:var(--mint);color:#333;font:400 10px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.pk .pk-take:focus-visible{outline:none}.pk .pk-take:focus-visible~.pk-plate{box-shadow:0 0 0 2px var(--mint)}
+@media (hover:hover){.pk .pk-take:hover~.pk-plate .pk-tk{background:#fff}}
+@media (max-width:600px){.pk .pk-tk{height:18px;padding:1px 6px 0;font-size:8px;letter-spacing:.02em}}
+.pk .pk-pdoor{display:flex;align-items:center;gap:18px;width:100%;max-width:860px;margin:16px auto 0;border:0;border-radius:22px;padding:18px 24px;background:#262626;color:#fff;text-align:left;cursor:pointer}
+.pk-pdoor .pk-lf{width:52px;height:52px}
+.pk-pdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.pk-pdt b{font-size:18px;line-height:1.1;font-weight:400;letter-spacing:.03em;text-transform:uppercase}
+.pk-pdt>span{font-size:14px;line-height:1.4;color:#bababa}
+.pk-pdoor .pk-b{flex:none;display:grid;place-items:center;padding:0 24px}
+@media (hover:hover){.pk .pk-pdoor:hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+@media (max-width:600px){.pk .pk-pdoor{flex-wrap:wrap;gap:12px 14px;padding:16px;margin-top:12px}.pk-pdoor .pk-b{width:100%}.pk-pdoor .pk-lf{width:44px;height:44px}}
+
+/* ---- match or practice (owner, Dec 2026: easier to find): two buttons on the lobby's poker door, and the first choice in the set-up
+   (blackjack too: for fun or a match) ---- */
+.pk-door.two{cursor:default}
+.pk-dbs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;width:100%;max-width:360px;margin-top:6px}
+.pk .pk-door.two .pk-dbs .pk-b{margin:0;max-width:none;width:100%;padding-left:8px;padding-right:8px}
+.pk-dbs .pk-b:only-child{justify-self:center;max-width:280px!important}
+@media (hover:hover){.pk .pk-door.live.two:hover{box-shadow:none}.pk .pk-door.live.two:hover .pk-dic{transform:none}
+  .pk .pk-door.live.two:hover .pk-b.mint{background:var(--mint)}.pk .pk-door.live.two:hover .pk-b.prac{background:#fff}
+  .pk .pk-door.live.two .pk-dbs .pk-b.mint:hover{background:#fff!important}.pk .pk-door.live.two .pk-dbs .pk-b.prac:hover{background:var(--mint)!important}}
+.pk-st i.w{font-style:normal}
+.pk-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 26px;width:100%}
+.pk .pk-way{box-sizing:border-box;border:0;border-radius:18px;background:none;box-shadow:inset 0 0 0 2px #3a3a3a;color:#fff;cursor:pointer;padding:20px 22px;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px 14px;align-content:start;align-items:center;text-align:left;transition:box-shadow .15s,background .15s}
+.pk .pk-way .pk-gr{margin:0}
+.pk-way b{font-weight:400;font-size:20px;line-height:1;letter-spacing:.03em;padding-top:2px}
+.pk-way small{grid-column:2;font:400 14px/1.4 var(--M);color:#bababa}
+.pk .pk-way.on{background:rgba(138,235,193,.1);box-shadow:inset 0 0 0 3px var(--mint)}
+.pk .pk-way.on .pk-gr{background:var(--mint);box-shadow:none}
+.pk-way.on .pk-gr::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#333}
+@media (hover:hover){.pk .pk-way:not(.on):hover{box-shadow:inset 0 0 0 3px var(--mint)}}
+@media (max-width:600px){.pk-ways{gap:10px;margin-bottom:20px}.pk .pk-way{padding:16px 14px;gap:9px 10px}.pk-way b{font-size:16px}.pk-way small{grid-column:1/-1;font-size:13px}
+  .pk-st i.w{display:none}}
+@media (max-width:380px){.pk .pk-ctl .pk-acts .pk-b{padding:0 5px;font-size:11.5px;letter-spacing:0}.pk .pk-way{padding:14px 12px}.pk-way b{font-size:14px}}
+/* phones, at the table: the title on one line, so the table starts higher */
+@media (max-width:600px){.pk:not(.bj)[data-view=room] .pk-tt h1{font-size:min(5.7vw,25px);white-space:nowrap}.pk:not(.bj)[data-view=room] .pk-beat{height:1.05em;width:.96em}}

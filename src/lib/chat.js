@@ -89,7 +89,7 @@ const dmRooms = () => [...new Set([...ALL.filter((m) => m.room.startsWith('dm:')
 const dmUnread = () => dmRooms().reduce((n, r) => n + unreadIn(r), 0);
 const cardUnread = () => (CARD_ON ? unreadIn(CARD_ROOMS.poker) + unreadIn(CARD_ROOMS.blackjack) : 0);
 const unread = () => unreadIn(LEAGUE_ROOM) + cardUnread() + dmUnread();
-const syncView = () => { MSGS = isRoom(VIEW) ? inRoom(VIEW) : []; };
+const syncView = () => { MSGS = isRoom(VIEW) ? inRoom(VIEW) : []; if (CARD_ON) dispatchEvent(new Event('s4-card-log')); };
 const others = () => ONLINE.filter((k) => k !== ME.key);
 // Idle: online, but nothing done on the site for 5 minutes (or the tab put away that long).
 // Shown as a gold dot + "Idle"; they still count as online in the header.
@@ -98,7 +98,12 @@ const IDLE_MS = 5 * 60e3;
 const isIdle = (k) => IDLE.has(k);
 const dot = (k) => ONLINE.includes(k) ? `<i class="lc-dot ${isIdle(k) ? 'idle' : ''}"></i>` : '';
 const onText = (k) => isIdle(k) ? 'Idle · online, not active' : 'Online now';
-const track = () => { if (presChan && !INCOG) presChan.track({ at: Date.now(), idle: myIdle }); };
+// at = the table he's in the room of (not its lobby), so that table's chat box knows someone is there (table-talk.js)
+const cardRoot = CARD_ON ? document.querySelector('#pk,#bj') : null;
+const tableAt = () => (cardRoot?.dataset.view === 'room' ? ({ '': 'practice', solo: 'solo' }[new URLSearchParams(location.search).get('practice') ?? '-'] || PLACE) : '');
+let wasAt = '', AT = {};         // AT = key -> the tables his open tabs are at
+const track = () => { wasAt = tableAt(); if (presChan && !INCOG) presChan.track({ at: Date.now(), idle: myIdle, table: wasAt }); };
+if (cardRoot) new MutationObserver(() => { if (tableAt() !== wasAt) { track(); dispatchEvent(new Event('s4-card-log')); } }).observe(cardRoot, { attributes: true, attributeFilter: ['data-view'] });
 const setIdle = (v) => { if (myIdle === v) return; myIdle = v; track(); };
 ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove', 'wheel'].forEach((ev) =>
   addEventListener(ev, () => { lastAct = Date.now(); if (myIdle) setIdle(false); }, { passive: true, capture: true }));
@@ -213,7 +218,7 @@ function menuHtml() {
 function headHtml() {
   const on = [...(INCOG ? [] : [ME.key]), ...others()];
   return `<span class="lc-t">Live chat</span><button class="lc-onl" data-lc="who" aria-expanded="${whoOpen}">${on.slice(0, 4).map((k) => `<span class="lc-f">${face(k)}</span>`).join('')}<em>${on.length} online</em></button>
-    ${INCOG ? `<span class="lc-ghost" title="You're incognito">${I.ghost}</span>` : ''}<button class="lc-dots ${menuOpen ? 'on' : ''}" data-lc="menu" aria-label="Chat options" aria-expanded="${menuOpen}">${I.dots}</button><button class="lc-x" data-lc="toggle" aria-label="Close live chat">${I.x}</button>${menuHtml()}`;
+    ${INCOG ? `<span class="lc-ghost" title="You're incognito">${I.ghost}</span>` : ''}<button class="lc-dots ${menuOpen ? 'on' : ''}" data-lc="menu" aria-label="Chat options" aria-expanded="${menuOpen}">${I.dots}</button><button class="lc-x" data-lc="toggle" aria-label="Close live chat">${CARD_ON ? '<span>Back to table</span>' : ''}${I.x}</button>${menuHtml()}`;
 }
 const when = (ts) => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? tm(ts) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 function tabsHtml() {
@@ -368,6 +373,7 @@ function lockPage() {
 function render() {
   if (!ME) { root.innerHTML = ''; root.hidden = true; lockPage(); return; }
   root.hidden = false;
+  if (CARD_ON) dispatchEvent(new Event('s4-card-log'));
   lockPage();
   if (!open) { root.innerHTML = fab(); return; }
   const keep = document.getElementById('lcIn')?.value || '';
@@ -382,6 +388,7 @@ function render() {
 // small redraws that don't touch the message box (so typing isn't interrupted)
 function redrawBits() {
   if (!ME) return;
+  if (CARD_ON) dispatchEvent(new Event('s4-card-log'));
   if (!open) { root.innerHTML = fab(); return; }
   const set = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
   set('lcH', headHtml()); set('lcWho', whoHtml()); set('lcTabs', tabsHtml()); set('lcHere', hereHtml()); set('lcTyping', typingHtml());
@@ -479,7 +486,7 @@ function setRx(mid, who, r) { if (r) (RXS[mid] ??= {})[who] = r; else if (RXS[mi
 function listen() {
   msgChan = sb.channel('lc-msgs')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: m }) => {
-      const popped = CARD_ON && m.room === CARD_ROOMS[PLACE] && m.at_table && tellTable(m);
+      const popped = CARD_ON && m.room === CARD_ROOMS[PLACE] && tellTable(m);
       if (byId(m.id) || !isRoom(m.room)) return;
       if (isGroup(m.room) && !GROUPS[m.room]) reloadGroups();  // a group you were just added to
       ALL.push(m); if (TYPING[m.author]) { clearTimeout(TYPING[m.author].timer); delete TYPING[m.author]; } syncView();
@@ -509,6 +516,7 @@ function listen() {
       const st = presChan.presenceState();
       ONLINE = Object.keys(st);
       IDLE = new Set(ONLINE.filter((k) => st[k].every((m) => m.idle)));   // any active tab = active
+      if (CARD_ON) { AT = Object.fromEntries(ONLINE.map((k) => [k, st[k].map((m) => m.table)])); dispatchEvent(new Event('s4-card-log')); }
       redrawBits();
     })
     .on('presence', { event: 'join' }, ({ key, currentPresences }) => {
@@ -530,10 +538,12 @@ function listen() {
 }
 // Table talk (table-talk.js): the poker + blackjack pages hear every new comment made at their own table and say if
 // they showed it, and send what's typed there through S4CardSay: it goes in that table's side of the Card Table chat,
-// marked `at_table` (migration 073). A message typed in the chat panel has no mark and doesn't pop up.
+// the same as a message typed in the chat panel on that side. Both pop up (owner, Dec 2026).
 function tellTable(m) { const e = new CustomEvent('s4-card-msg', { detail: { m, shown: false } }); dispatchEvent(e); return e.detail.shown; }
+// the last few messages over the Say something box, and the way into the chat from there
+if (CARD_ON) window.S4CardLog = { room: () => { const t = tableAt(); return ME && t ? Object.keys(AT).filter((k) => k !== ME.key && !isIdle(k) && AT[k].includes(t)) : []; }, list: () => (ME ? inRoom(CARD_ROOMS[PLACE]) : []), unread: () => (ME && !open ? unread() : 0), full: () => root.querySelector('.lc-fab')?.click(), open: () => openAt(CARD_ROOMS[PLACE]) };
 if (CARD_ON) window.S4CardSay = async (text) => {
-  const { data, error } = await sb.from('chat_messages').insert({ room: CARD_ROOMS[PLACE], at_table: true, body: String(text).slice(0, 1000) }).select('id, room, author, body, created_at').single();
+  const { data, error } = await sb.from('chat_messages').insert({ room: CARD_ROOMS[PLACE], body: String(text).slice(0, 1000) }).select('id, room, author, body, created_at').single();
   if (error) throw error;
   if (!byId(data.id)) { ALL.push(data); syncView(); if (open && VIEW === data.room) redrawLog(); }
   return data;
@@ -578,6 +588,7 @@ async function send() {
   const { data, error } = await sb.from('chat_messages').insert(row).select(EXTRAS ? COLS + ', room' : 'id, room, author, body, created_at').single();
   if (error) { setIn(v); alert("That message didn't send. Check your connection and try again."); return; }
   if (!byId(data.id)) { ALL.push({ room: row.room, ...data }); syncView(); }
+  if (CARD_ON && row.room === CARD_ROOMS[PLACE]) tellTable(data);   // over my own head right away
   markSeen(); redrawLog(); scrollDown(true);
   if (matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();   // phones: focus never left, so no refocus
 }

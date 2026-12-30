@@ -1,0 +1,130 @@
+/* The poker table itself: rail + felt, seats, nameplates, bets, pot (owner's list, Dec 2026). Loaded after poker.css; the moves bar, set-up,
+   bank and the rest stay there. What should stand out, in order: the cards, whose turn it is, the pot + bets, who's in, who's out, empty seats.
+   Gold (#f6c835) = whose turn it is, nothing else on a face (the dealer's D is the one other gold thing). Nothing on a seat is see-through: a
+   guy who's out gets duller colors, never opacity, so the rail doesn't show through him. */
+.pk{--face:58px;--card-w:28px;--plate:42px;--gap:9px;--gold:#f6c835;--pl:#292929}
+.pk-stage{position:relative;width:100%;aspect-ratio:2.2/1;margin:44px 0 62px;user-select:none;-webkit-user-select:none}
+.pk-rail{position:absolute;inset:8% 6%;border-radius:999px;background:#2b2b2b;padding:14px;box-shadow:inset 0 0 0 3px #3f3f3f,0 18px 40px rgba(0,0,0,.45)}
+.pk-felt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 72%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),inset 0 0 0 10px var(--felt),inset 0 0 0 11px rgba(255,255,255,.1);position:relative;overflow:hidden}
+.pk-logo{position:absolute;left:50%;top:73%;transform:translate(-50%,-50%);width:23%;opacity:.09;pointer-events:none;transition:opacity .3s}
+.pk-logo svg{display:block;width:100%;height:auto}
+.pk-stage.hasmine .pk-logo{opacity:0}
+
+/* the pot over the board */
+.pk-mid{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;width:56%}
+.pk-stage.hasmine .pk-mid{top:43%}
+.pk-pot{color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1;white-space:nowrap}
+.pk-pot:empty{display:none}
+.pk-pot small{font-size:11px;letter-spacing:.1em;color:#d5e3dc}
+.pk-pot b{font-weight:400;font-size:27px;letter-spacing:.02em}
+.pk-board{display:flex;gap:7px}
+.pk-board .pk-c{--w:52px}
+.pk-c.slot{background:rgba(0,0,0,.08);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.13)}
+
+/* seats. The box is as tall as the face + a plain nameplate, so a move showing up under the balance never shifts the face */
+.pk-seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;z-index:3;width:110px;height:calc(var(--face) + var(--gap) + var(--plate));transition:left .5s,top .5s}
+.pk-who{position:relative;z-index:0;flex:none;width:var(--face);height:var(--face)}
+.pk-face{display:block;width:100%;height:100%;border-radius:50%;background:#e4e4e4;position:relative;box-shadow:0 0 0 3px #1f1f1f;transition:background .25s,box-shadow .25s}
+.pk-face>img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.pk-face>:is(img,.pk-nfl,.pk-bot){transition:filter .25s}
+.pk-seat.in .pk-face{box-shadow:0 0 0 2px #1f1f1f,0 0 0 4px var(--mint)}
+.pk-seat.won .pk-face{box-shadow:0 0 0 2px #1f1f1f,0 0 0 7px var(--mint)}
+.pk-seat:is(.folded,.out) .pk-face{background:#7d7d7b}
+.pk-seat:is(.folded,.out) .pk-face>:is(img,.pk-nfl,.pk-bot){filter:grayscale(.8) brightness(.62)}
+/* whose turn: a thick gold ring that runs down with the clock (the track behind it stays) */
+.pk-clock{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);transform:rotate(-90deg);pointer-events:none;opacity:0;overflow:visible}
+.pk-clock circle{fill:none;stroke:var(--gold);stroke-width:6.5;stroke-linecap:round}
+.pk-clock .t{stroke:#6b5a22}
+.pk-clock.hot .r{stroke:#ff697b}
+.pk-seat.turn .pk-clock{opacity:1}
+.pk-seat.turn .pk-face{box-shadow:0 0 0 10px #1f1f1f}
+/* talking on voice: a soft mint pulse outside whatever ring he wears */
+.pk-face::after{content:'';position:absolute;inset:-6px;border-radius:50%;box-shadow:0 0 0 3px rgba(138,235,193,.45);opacity:0;transition:opacity .15s;pointer-events:none}
+.pk-seat.turn .pk-face::after{inset:-12px}
+.pk-seat.vt .pk-face::after{opacity:1;animation:pk-talk .8s ease-in-out infinite alternate}
+@keyframes pk-talk{to{box-shadow:0 0 0 8px rgba(138,235,193,.45)}}
+@media (prefers-reduced-motion:reduce){.pk-seat.vt .pk-face::after{animation:none}}
+/* his cards, face down: beside his face and behind it, never over it (.r / .l = the side with the room) */
+.pk-hole{position:absolute;top:-8%;display:flex;z-index:-1}
+.pk-hole.r{left:76%;transform:rotate(8deg)}
+.pk-hole.l{right:76%;transform:rotate(-8deg)}
+.pk-hole .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.45);transform:rotate(7deg) translateY(1px)}
+.pk-hole.l .pk-c+.pk-c{transform:none}.pk-hole.l .pk-c:first-child{transform:rotate(-7deg) translateY(1px)}
+.pk-hole:is(.n4,.n5) .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.72);transform:rotate(4deg)}
+.pk-seat.mine :is(.pk-hole,.pk-hn),.pk-seat.sd :is(.pk-hole,.pk-hn){display:none}   /* yours are big, on the felt (#pkMine); at a showdown the result box shows every hand */
+/* the dealer: a gold D low on his face, on the side away from his cards */
+.pk-db{position:absolute;bottom:-3px;width:21px;height:21px;border-radius:50%;background:var(--gold);color:#333;display:grid;place-items:center;font:400 11px/1 var(--R);padding-top:1px;box-shadow:0 0 0 2px #1f1f1f;z-index:3}
+.pk-db.r{left:-9px}.pk-db.l{right:-9px}
+
+/* nameplate: name, balance, then what he did */
+.pk-plate{flex:none;margin-top:var(--gap);min-height:var(--plate);min-width:84px;max-width:112px;background:var(--pl);border-radius:11px;padding:6px 10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1;position:relative;z-index:1}
+.pk-plate b{font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#bababa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pk-plate span{font:400 15px/1 var(--R);letter-spacing:.02em;color:#fff;text-transform:uppercase}
+.pk-act{align-self:stretch;margin-top:2px;border-top:1px solid #454545;padding-top:5px;text-align:center;font:400 10px/1 var(--R);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#cfcfcd;white-space:nowrap;animation:pk-act .25s ease-out}
+@keyframes pk-act{from{opacity:0}}
+.pk-act.win{color:var(--mint);font-size:11px;letter-spacing:.03em}
+.pk-seat:is(.folded,.out) .pk-plate{background:#242424}
+.pk-seat:is(.folded,.out) .pk-plate b{color:#8a8a87}
+.pk-seat:is(.folded,.out) .pk-plate span{color:#a8a8a5}
+.pk-seat.folded .pk-act{color:#8a8a87;border-top-color:#383838}
+@media (prefers-reduced-motion:reduce){.pk-act{animation:none}}
+
+/* an empty seat: small and quiet, but the whole box around it takes the tap */
+.pk-seat.empty{width:auto;justify-content:center}
+.pk .pk-sit{width:calc(var(--face) + 14px);height:calc(var(--face) + 14px);border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;color:#a3a3a0}
+.pk-sit span{width:calc(var(--face)*.78);aspect-ratio:1;border-radius:50%;border:1.5px dashed #7a7a78;background:#242424;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9.5px;line-height:1;letter-spacing:.08em;transition:background .15s,color .15s,border-color .15s}
+.pk-sit svg{width:11px;height:11px;display:block}
+.pk-sit:focus-visible{outline:none}.pk-sit:focus-visible span{border:2px solid var(--mint);color:#fff}
+@media (hover:hover){.pk .pk-sit:hover span{background:var(--mint);border-color:var(--mint);color:#333}}
+.pk-open{display:block;width:calc(var(--face)*.5);aspect-ratio:1;border-radius:50%;border:1.5px dashed #80807d;background:#242424}
+
+/* a bet = a stack of the bettor's striped chips (card-chips.js, taller for bigger bets) + the amount; the chips on his side */
+.pk-bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:flex-end;gap:5px;z-index:2;font:400 13px/1 var(--R);letter-spacing:.02em;transition:left .5s,top .5s}
+.pk-bet.l{flex-direction:row-reverse}
+.pk-bet[hidden]{display:none}
+.pk-bet .cc-stack,.pk-fly .cc-stack{display:block;height:auto;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.pk-bet .cc-stack{width:24px}
+.pk-bet span{background:#fff;border-radius:999px;padding:5px 9px 4px;margin-bottom:1px}
+
+/* ---- iPad ---- */
+@media (max-width:1100px) and (orientation:portrait){.pk-stage{aspect-ratio:1.8/1}}   /* the big iPad upright: room to spare below, so a deeper table */
+@media (max-width:1000px){
+  .pk{--face:50px;--card-w:25px;--plate:39px}
+  .pk-stage{aspect-ratio:1.53/1}
+  .pk-stage.hasmine .pk-mid{top:42%}
+  .pk-seat{width:100px}
+  .pk-board .pk-c{--w:48px}
+  .pk-pot b{font-size:25px}
+  .pk-plate{min-width:78px;max-width:102px}
+  .pk-plate span{font-size:14px}
+}
+/* ---- phones: a tall table ---- */
+@media (max-width:600px){
+  .pk{--face:38px;--card-w:19px;--plate:32px;--gap:7px}
+  .pk-stage{aspect-ratio:3/4.15;margin:40px 0 24px}
+  .pk-rail{inset:7% 9%;padding:9px}
+  .pk-felt{box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),inset 0 0 0 7px var(--felt),inset 0 0 0 8px rgba(255,255,255,.1)}
+  .pk-logo{top:70%;width:48%}
+  .pk-mid{width:74%;gap:8px;top:44%}
+  .pk-stage.hasmine .pk-mid{top:42%}
+  .pk-pot{gap:3px}.pk-pot small{font-size:9px}.pk-pot b{font-size:21px}
+  .pk-board{gap:4px}.pk-board .pk-c{--w:36px}
+  .pk-seat{width:78px}
+  .pk-plate{min-width:62px;max-width:78px;padding:5px 6px 4px;border-radius:9px;gap:3px}
+  .pk-plate b{font-size:9px;letter-spacing:.03em}.pk-plate span{font-size:12px}
+  .pk-act{font-size:8.5px;margin-top:1px;padding-top:4px}.pk-act.win{font-size:9px;letter-spacing:0}
+  .pk-clock{inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px)}.pk-clock circle{stroke-width:7.5}
+  .pk-seat.turn .pk-face{box-shadow:0 0 0 8px #1f1f1f}.pk-seat.turn .pk-face::after{inset:-9px}
+  .pk-db{width:17px;height:17px;font-size:9px}.pk-db.r{left:-8px}.pk-db.l{right:-8px}
+  .pk-bet{font-size:11px;gap:2px}.pk-bet .cc-stack{width:17px}.pk-bet span{padding:4px 6px 3px}
+  .pk-mh{white-space:normal;max-width:130px;text-align:center;text-wrap:balance;border-radius:13px;line-height:1.15}   /* a long hand name takes two lines, never a neighbour's face */
+  .pk-sit span{font-size:8px;gap:2px}.pk-sit svg{width:9px;height:9px}
+  .pk-mine{bottom:calc(7% + var(--face)/2 + 30px);--mw:46px;--ov:4px}
+  .pk-mine:is(.n4,.n5){--mw:44px;--ov:-6px;bottom:calc(7% + var(--face)/2 + 74px)}   /* clear of the guys either side */
+}
+@media (max-width:380px){
+  .pk-stage{aspect-ratio:3/4.6}
+  .pk-board .pk-c{--w:34px}
+  .pk-mh{max-width:116px}
+}

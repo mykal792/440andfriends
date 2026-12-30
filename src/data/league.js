@@ -180,7 +180,7 @@ export const TRIP = {
 
 // Table talk (owner, Dec 2026): what you type at the poker / blackjack table pops up by your face for `secs` (a longer line a
 // bit longer) and lands in the Card Table chat. on:false = the box and the bubbles are gone.
-export const TABLE_TALK = { on: true, secs: 5, max: 140 };
+export const TABLE_TALK = { on: true, secs: 8, max: 500, hours: 6 };
 
 // Hold'em (/poker/): a live no-limit table, PLAY CHIPS ONLY (owner: no real money, ever).
 // Blinds, buy-in, seats and the turn clock live on the table row in Supabase (migration 048);
@@ -194,6 +194,8 @@ export const BLACKJACK = {
   name: 'Blackjack',
   start: 1000,                 // chips to start / per reload (the database's number; keep them in step)
   bets: [10, 25, 100, 500],    // the chip buttons
+  couch: { on: true },         // the slouch couch at this table (slouch-couch.js; on:false = gone)
+  video: { on: true },         // video faces, the same as poker's (table-cams.js); on:false = avatars only
 };
 // chip colors to pick from (both tables): a striped casino chip in the member's color. Text only ever sits on the white middle.
 export const CHIPS = [
@@ -221,12 +223,16 @@ export const POKER = {
   ],
   // table colors to pick from (Table settings on the page); the first is the default. felt2 = the lighter middle.
   felts: [
-    { key: 'green', name: 'Green', felt: '#2eb57b', felt2: '#5cc796' },
+    { key: 'green', name: 'Green', felt: '#205b46', felt2: '#2b7a5c' },   // owner, Dec 2026: deep and muted, so the cards stand out
     { key: 'gray', name: 'Gray', felt: '#4b4b4b', felt2: '#5d5d5d' },
     { key: 'blue', name: 'Blue', felt: '#0c9bd7', felt2: '#4fb7e3' },
   ],
   // card backs: 'flag' (the skull flag) is built in; every SVG in src/components/poker-backs/ is another choice
   defaultBack: 'flag',
+  // the slouch couch: hang out on voice and watch without playing (slouch-couch.js; on:false = gone)
+  couch: { on: true },
+  // video faces: a guy's camera in his circle at the table (table-cams.js, through Cloudflare; on:false = gone, voice is separate)
+  video: { on: true },
 };
 
 // RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game play by play, call run or pass before the snap.

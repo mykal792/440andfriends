@@ -991,8 +991,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
   Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
   Lobby (owner, Dec 2026): /poker/ = a lobby with two tiles, Poker (who's at the table + faces or the next poker night; logged out = Practice)
-  and Blackjack. Inside poker a sliding Match | Practice switch under the subtitle swaps ?live / ?practice (`modeTo`). The live set-up ends with
-  Play now | Schedule it (`WHEN`, `whenHtml`): Schedule = day + time, "Schedule poker night" saves the picks (same RPCs as sitting down) then
+  and Blackjack. Inside poker a sliding Match | Practice switch under the subtitle swaps ?live / ?practice (`modeTo`). The live set-up has a When row under
+  Money, Now | Later (`WHEN`, `whenHtml`; owner, Dec 2026: at the bottom "Play now" looked like the start button; the mint button is the only action down there): Later = day + time (kept in `WHENAT`), "Schedule poker night" saves the picks (same RPCs as sitting down) then
   poker_schedule (`scheduleGo`); a set night shows a card on top (`schedCard`: Add to calendar, Invite, Call it off = tap twice). Older note: Live = /poker/?live (also #bank; invite links use it). An empty table (or Practice) opens a SET-UP
   SCREEN first, no table showing (a little felt preview with the picked color + card backs, the set-up rows, "Take your seat · $X" /
   "Deal me in"); once you're sat, you "enter the room": the table fades in and the page scrolls so it sits right under the pinned
@@ -1025,6 +1025,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Rebuy / Sit out / Stand up never took a tap.
   Robots think 1.5-3 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
   Start over in the plan row; "This session" board replaces The money. Keep it in step when the SQL engine's rules change.
+  That browser-only table is now only for "Who can play: Just me" (`/poker/?practice=solo`), logged out visitors, and while 095 hasn't run (`LOCAL` in poker.js).
+  The shared practice table (owner, Dec 2026: sit down with whoever is practicing, no match to set up; migration 095 `prac_*`, `SHARED` in poker.js, `RP()` turns poker_* calls into prac_*):
+  one table for the league, run in the database, its own tables, never the bank, The money or Stats (it only shares the card-ranking functions). The computer plays bot1-5 in `prac_bot_move`; everyone sees the
+  same NFL players. Joining: an open seat, or "Take seat" on an NFL player's plate, which kicks him out (his cards fold, you're in the next hand). Off the page 2 min = away, 10 = stood up; the last member out clears it.
+  Anyone seated may change its settings. The league sees it: a home bar (`/?pkbn=prac`; the x = closed for the night) and a row under the lobby doors. No bell notice. Voice + table talk work there. A rules change = three engines: the live SQL, 095, poker-practice.js.
+  Refreshes (owner's phones, Dec 2026): `schedule()` keeps the timer it has when the wait is the same, and the bar isn't redrawn when nothing in it changed (`BARH`), or close-together refreshes stall the table and eat taps.
   Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
   before you join. Phone-to-phone WebRTC (one link per pair; the key that sorts first sends the offer), introductions over Supabase
   Realtime channel `poker-voice-<table>` (presence = who's on + muted, broadcast 'sig' = offer/answer/ice). No mic badge on the faces
@@ -1051,6 +1057,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   "paid you $X"). #bank opens the Bank tab + panel.
   Partial cash-out (owner, Dec 2026): the banker's "Cash out" link on any Bank board row (no ask needed) or "Send part" on an ask opens an amount box
   (`payPanel`, "Leaves $N in his bank"); "Sent $X" = poker_payout(who, cents) for that much, the rest stays in his bank.
+  The banker's row buttons (Sent all / Send part, Got it / Remove) share one width that fits the whole label (owner, Dec 2026: iPad cut them to "Send pa..."); under 900px they take their own line. The cash-out box = words + amount on top, then Sent / All / Cancel in one row of equal widths (stacked on phones);
+  Send part stays on the ask row while it's open. Owner: never a button with cut-off text, and buttons in a row or column share one width.
   What just happened (owner Dec 2026: couldn't tell who did what or who won): a feed under the table (`#pkFeed`, poker.js `announce()`
   next to `sounds()`, worked out by comparing the last load with this one) says each move in words, newest on top in big type, two
   older ones under it in gray ("Henry raises to $2", "The flop", "Hand 12 · Hold'em"; the move that closes a round is read from who was
@@ -1061,6 +1069,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   line to the middle, or a chip's height up/down, staying on the felt). iPads either way up (<=1200px) get a deeper oval (1.5/1).
   Practice robots think 1.5-3 s. A hand's end holds 10 s after a showdown / 5 s after a fold before the next deal (owner, Dec 2026: it flashed by; migration 092 poker_finish, poker-practice.js, the box's showRes timer). The winner's row in the result box is shaded mint with a bigger hand name.
   Raise nudges (owner, Dec 2026: the slider was fiddly): +25¢ / +50¢ / +75¢ / +$1 chips under Min / ½ Pot / Pot / All in, each tap adds to the raise (`POKER.nudges` in league.js, `data-nudges` on #pk).
+  Stats (owner, Dec 2026: "what the pros track"; migration 093): its own always-open Stats box right under The money (`#pkStats`, `drawStats`; owner, Dec 2026: a tab in the switch hid it), a card per man: Hands, Won %,
+  Plays (VPIP: put money in before the flop by choice), Raises (PFR), Showdowns won of played, Folded the winner, Biggest pot, Best hand shown; (i) says what each means.
+  Two triggers, no change to poker_act / poker_finish: `poker_mark_move` marks poker_players.vpip / pfr on a preflop call / bet / raise, `poker_count_hand` adds a
+  finished hand into poker_stats (tracked = the % base, from 093 on; called-off hands skip). Migration 094 filled Showdowns, Best hand and Folded the winner in from the hands before 093 (only the hands his row still counts, so a Reset stays reset); Plays / Raises can't be, old hands kept only the last move. Folded the winner = a fold that beats the showdown's best on the whole
+  board, counted only after the hand. Read through `poker_stat_board()` (statBoard / loadStats in poker.js, every 30 s while the tab is open). Not in Practice.
+  Cash games only (owner, Dec 2026: stats only for a match played for money; migration 096): Friendly tables and Practice never add to Stats; 097 took the old Friendly hands out (the numbers before: `poker_stats_before_097`).
   Night winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern, cash tables only) wins it; leaving early is fine, what he cashed out counts. The money > Tonight shows a gold box ("Leading tonight" / "Won the night"), then "Poker night winners" (count per man + every finished night's winner) - worked out in the browser from poker_load `money` (`nightWinner`, `pastNights` in poker.js), nothing stored.
   Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
   15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
@@ -1107,8 +1121,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   settings (`poker_fun`, only while nobody sits; owner Dec 2026: the Money row is never folded, Friendly | Cash game always showing (`.pk-om`; owner's names for For fun / Real money, the stakes tag reads FRIENDLY too), and a new set-up starts on Friendly); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
   poker_buyins.fun, bank = false) and stay off The money board; a mint FOR FUN tag on the stakes line. Reset (commish, Bank board row
   > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
-  Chips at the poker table (owner, Dec 2026): each bet is a stack of the bettor's striped chip (card-chips.js `chipStackN`, height
-  from the bet in big blinds, `chipsN`) beside a white amount pill; the pot pill shows a small stack per player in the pot; at a hand's
+  Chips at the poker table (owner, Dec 2026: "a lot going on"): each bet = one white pill, a small chip in the bettor's color (`chipFace`) + the amount; the pot = just POT $X, no chips. Card
+  backs peek out from behind a face, never over it, and at a showdown the hands only show in the result box, not on the seats too. At a hand's
   end the pot's chips slide to each winner's face (`potSlide`, WAAPI). As they land, the winner's plate stack counts up a penny at a time (`src/lib/count-up.js`: countUp(key, delta) +
   shown(key, real); plates carry data-cu/data-cv so a redraw mid-count keeps counting; green on white plates, mint on yours; your own count ticks). The chip button on the stakes line opens "Your chips" (same
   `card_chip` / `card_chips_all` as blackjack, localStorage `bj-chip`; no pick = a color from the key).
@@ -1116,6 +1130,26 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
   with a charcoal pill at the bottom ("At the Card Table" / "Voice on · Card Table" + BACK TO THE TABLE; short so it fits a phone) that closes the frame; a link
   or Back to the table's own address closes it too (`S4Shell.home/close`).
+  Who's on voice (owner, Dec 2026: the names ran out into "..." and nobody knew Coyne had muted himself; `src/lib/voice-people.js` + `src/styles/voice-people.css`): one On voice box
+  under the bar in poker and blackjack: a tile per person (face, name, Mic on / Muted / No sound / Joining, mint ring while talking), never cut off, then "Not on voice:" = the people at the table or on the couch who can't
+  hear the call. The bar's own voice buttons only show a count. Still on voice in the lobby / set-up = the strip shows there too (`data-von`).
+  Mute me = only your own mic (owner, Dec 2026: Coyne thought he had muted the table: we heard him, he heard nobody). That was the browser refusing to play the others or stopping them, silently:
+  poker-voice.js `hear()` now starts the voices again by itself; if the browser says no (`deaf`), he gets a mint "You can't hear anyone" button, any tap fixes it, and his tile reads No sound for everyone.
+  Video faces (owner, Dec 2026: "a little mini feed of the person's face"; on both live tables through `src/lib/table-cams.js`, POKER.video + BLACKJACK.video in league.js, on:false = gone; each table shows only its own cameras, rooms `card` + `blackjack`, the same Cloudflare set-up): the camera needs a seat, starts only from his own tap, stops when he leaves the table or opens another page over it.
+  The call's buttons = `src/lib/call-bar.js` + `src/styles/call-bar.css`, ONE bar for voice + video on both tables (owner, Dec 2026: he wants them found together; it was a Video box of its own): not on the call = Join with video (mic, then camera) | Just voice; on it = Mute me | Stop video | Hang up, each on its own,
+  mint = on, Hang up = both off (iPads + phones: shorter words). A blocked mic still leaves him his camera. The couch gets both too (camera = a circle over his head on the couch). Hide faces (kept per device) sits on the On voice box. Bigger circles (`.pk.cams`) only while a face is showing. It loads last and nothing waits on it, voice is separate: if video fails, the game and the call carry on. Not in Practice. Test page: `/poker/?demo=video` (members, not linked anywhere) = a made-up hand with whoever has the page open in the seats,
+  its own voice room, camera off until tapped, Hide faces, Copy link and how much data this device uses; the same person on two devices = two seats (keys `<member>~<random>`). `src/lib/table-video.js` = the video (each device sends its
+  camera ONCE to Cloudflare's Realtime SFU, which passes it on; who has a camera on = Realtime presence `table-video-<room>`; 240px, 20 a second, 0.2 Mbps, `VID`), `src/lib/video-test.js` = the test page, `src/styles/table-video.css` (bigger
+  circles, only under `.pk.cams`). The picture is 40% bigger than its circle on purpose (iPads opened upright showed bars on both sides). poker.js only paints them (`CAMS?.paint` right after the seats, same step, so a redraw never stops a video). Edge Function `supabase/functions/table-video` (owner pastes it, Verify JWT ON; secrets CF_SFU_APP_ID +
+  CF_SFU_APP_SECRET from Cloudflare > Realtime > Serverless SFU) carries only the set-up notes. Free up to 1,000 GB a month out of Cloudflare, shared with the voice relay, then 5 cents a GB; ten cameras for four hours = about 40 GB.
+  The slouch couch (owner, Dec 2026; `src/lib/slouch-couch.js` + `src/styles/slouch-couch.css`, `POKER.couch` in league.js, on:false = gone): for the guys who don't want to play. Hop on (on the couch,
+  or its row in the lobby while a game is on) = on voice + watching, your moving avatar on the guys' old apartment couch (denim blue, white dots, torn, a sticker; a cushion dips only slightly under a guy, owner: no deep U) in the table's top left corner (phones: a strip over the table). Never dealt in; poker_load only gives your own cards.
+  From a seat (owner, Dec 2026: "leave the table without leaving the room"; both tables, not in Practice): the couch's own Hop on shows for seated players too (phones: while the couch is empty it is a tile in Options, `couchTile`), and the bar's foot
+  then has Sit back down | Get up (`toCouch` / `sitBack` in poker.js + blackjack.js). It's a real Leave table: poker's stack goes to his bank, and sitting back down in the same game (couch, Leave table or stood up for being away) brings the same chips back, not a new buy-in (owner; migration 099 `poker_back`: same night, no new game set up since; a new game = the buy-in), same seat if it's free; mid-hand it asks, folds him and
+  moves him when the hand ends (`TOC`); at blackjack his bet comes back, a dealt hand still counts, and in a match he's out. Voice + camera stay as they were (off stays off): table-cams `tick` gets seat OR couch, never a false in between.
+  Get up = off the couch and off voice; taking a seat = off the couch, still on voice. Past three guys the couch gets a cushion each. Who's on it = Realtime presence (channel `card-couch`), nothing saved,
+  no migration; a reload within 20 minutes puts you back (localStorage `pk-couch`). Pictures = `/couch/<key>.svg` (avatars-motion without the gray box). A spot has `data-seat` + `.bj-face` so table talk
+  pops up over it. Demos: ?demo=couch / oncouch / couchfull / lobby.
 - `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
   table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
   plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 056:
@@ -1130,8 +1164,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   side, counted in 25/10/5/1 chips so bigger bets stand taller, new chips drop in). Bets stack in front of the seat; at the end lost
   stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). The plate's chip count holds
   the payout back until then and counts it up a chip at a time (count-up.js, same as poker). The bet bar shows the bet being built big
-  on the right (`.bj-betv`, "YOUR BET" + a Rotundo number that bumps on each chip tap; owner: the small line was easy to miss); the spot's amount pill is 15px. Feed under
-  the table (3 lines), "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
+  on the right (`.bj-betv`, "YOUR BET" + a Rotundo number that bumps on each chip tap; owner: the small line was easy to miss); the spot's amount pill is 15px. "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
   on (`?pkbn=bj` to test).
   Tournaments (migration 062, owner Dec 2026): anyone sitting taps "Start a tournament" (bar foot) > set-up panel in the bar, laid out like
   the poker set-up (owner liked it): game list with radios, then tap-to-open rows (optRow, OPENROW, .bj-or/.bj-sg) (Tournament =
@@ -1168,27 +1201,65 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the whole time you sit, W5 (mint) / L3 (loss red); owner: small, not a big "4 wins in a row" pill; `S.streak` = signed run from bj_load; a push doesn't break it, a split = two hands, in a match only
   that match's hands (`bj_match_run`). The chip count has Streak now (W4 / L2) | Best streak | Worst streak (`bj_chips.loss_streak`, `worst_streak`, filled
   from every old hand); phones: a line under each name. Pill + board wait for the dealer's reveal (`revealDelay`). `?demo=cold` = a losing run.
+  The slouch couch is here too (owner, Dec 2026; `BLACKJACK.couch` in league.js, on:false = gone): the same `slouch-couch.js` as poker, each table its own couch and watching its own game. One presence channel for both
+  (`card-couch`, each man's `tbl` says which; none = poker), so you're on one couch at a time, the last one you hopped on; the voice call is the shared one. It stands on the half table's straight edge, over the left end, names beside it (phones: a strip), and the bar has the voice buttons for the couch too.
+  Get up hangs up only if the couch put you on voice. Demos ?demo=couch / oncouch / couchfull / lobby.
   Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
   Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+  `card_chip(c)` takes no table id: blackjack.js `call()` adds one, so the color never saved from there (Dec 2026); it goes straight through sb.rpc.
+  Phones (owner, Dec 2026, iPhone Pro Max: the table was too long to see with the betting box): the table is 372px tall, 452px (`.full`, set in `place()`) only when two guys sit on the same side,
+  so table + chat + the whole box fit one 430x840 screen; the end seats sit lower on the short one so the dealer's cards stay clear. Check with ?demo=bet / done / reveal / full.
+  Turn clock (owner, Dec 2026: off by default, on / off in the settings; migration 098 `bj_clock`): Off | 30 sec | 90 sec in the set-up + Table settings (commish any time, anyone while nobody else sits), 86400 = off like poker's NOCLOCK.
+  Off = no ring, no countdown; a man off the page 2 minutes on his turn stands by himself (`bj_gone_stand()`, pg_cron). The betting clock (cards 12 s after the first bet) is separate and always on.
+- The poker table's look (owner's list + mock-up, Dec 2026; `src/styles/poker-table.css`, loaded after poker.css; `seatHtml` / `spot` / `unclash` in poker.js; it replaces older notes here
+  about white plates, move tags over the faces, mint turn rings and the bet pill): deep green felt (POKER.felts, both tables), faint logo. Seats ride the
+  rail itself, evenly spaced (`railPath` + `spot`, px). Nameplates are solid #292929: name gray, balance white + bigger, then the move under a thin rule (word only, the chips say the amount;
+  FOLDED stays, the rest clear with the next street). Gold ring = whose turn it is and nothing else on a face; thin mint ring = in the hand; out / folded / away = duller colors, NEVER opacity (the rail showed
+  through). Empty seats: small gray dashed circles, + and SIT only when you can sit, big tap area. Pot = TOTAL POT + the number, no box, no chips. Card backs sit behind the face on the side toward the middle;
+  the dealer's gold D is on the other side. Bets = chip stack + white amount, straight in from the player, moved only as far as needed to touch nothing. `?demo=full` = all ten seats.
+  Your cards never crowd the board (owner, Dec 2026): from 600px your own seat sits 18px further out over the rail (`spot`) and the table is deeper on an upright iPad (1.8/1 up to 1100px wide = the 13-inch iPad, 1.53/1 up to 1000px);
+  the gap under the community cards is 29px or more on every screen, and your own bet sits beside your cards, never in that gap (`keep` in `unclash`). The 13-inch iPad upright is 1032px wide, so check that size too.
+- Blackjack wears the poker table's look (owner, Dec 2026: "consistency between those two sections"): the page is `.bj.pk` and loads poker.css + poker-table.css + poker-top.css, so rail, felt, seats, nameplates,
+  gold turn ring, bets, the button row and voice in the bar are poker's own (a change there shows on both; it replaces older blackjack notes about white plates and the voice strip for seated players).
+  `src/styles/blackjack-table.css` = only what poker lacks: the dealer's hand at the top (DEALER + his number big, like TOTAL POT) and open cards with totals. blackjack.js `spot()` = 5 seats along the near side, `place()` = cards then the bet
+  toward the middle (end seats sideways; stage under 800px = the bet under the cards), `said()` = the plate's last line (Hit / Stand / Double / Bust, then Won N / Lost N). Every plate shows his chips (from the chip count). For fun | Match switch at the top. `?demo=full` = every seat, splits.
+  The shape stays his own half table (owner, Dec 2026: he liked it; match the style and where things are, not the shape): straight on the dealer's side, round on the players'. `.bj .pk-rail` in blackjack-table.css has the
+  radius and `spot()` walks along that edge: change both together. Under the table everything sits where poker has it: the newest move on one line (`.pk-feed`), the chat box, your moves + voice, who's on voice, the older moves (`#bjLog`, `.pk-log`).
+- The top of both card tables (owner, Dec 2026: too many buttons up there, above all on phones; `src/lib/table-options.js`, `src/styles/poker-top.css`, `drawStakes` / `drawPlan` in poker.js, `drawStakes` in blackjack.js): title (one line on phones
+  in poker's room), one line about the game (a coming "Next game" sits at its right end), then only two buttons: Lobby left, Options right. Options opens a few equal tiles under the row: Invite, Schedule, Bank, Your chips, Table settings
+  (Practice: Add one / Remove one / Start over; phones + seated: Hop on the couch while the couch is empty). A tile opens its panel under the tiles, one at a time (`onePanel`). Something new for the table goes in there, never a third button in the row. Match | Practice and For fun | Match aren't at the table (lobby + set-up). Notes above about round buttons / links in the stakes line = these tiles.
+  A poker night stops showing (table + home bar) once someone sits down after its start, or 15 minutes past it with nobody there (`src/lib/poker-night.js`); in the room it never shows for the night being played.
 - Your cards on the poker table (owner, Dec 2026: in the box they felt cut off from the game; `drawMine` in poker.js, `#pkMine` in the stage): they lie on
   the felt in front of your face, bigger than everyone's but clear of the guys either side (owner: the first size crowded them), with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
   table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the
   result box is up. Demos ?demo=mybet / folded / omahabet (fullest table).
+- Match or practice (owner, Dec 2026: the slider at the top was easy to miss while setting up): the lobby's poker door has two buttons, Play / Join the match and Practice, and the set-up screen opens with it as the first choice, two big cards
+  (`wayHtml` in poker.js, the same `.pk-way` cards in blackjack's `setupScreen`: For fun | Match; end of `poker-top.css`). There is no switch at the table anymore. He did NOT want signs or colors on the table telling them apart.
 - Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):
   the bar's foot (`.lt-foot`; its CSS says `div.lt-foot button` so `.bj button{font:inherit}` can't take its Rotundo away) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
   bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
   (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
-- Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
-  league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
-  (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
-  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment also goes in
-  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
-  it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
-  in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
+- The box under the table (blackjack redraws it with patchHtml, so the clock never swaps a button out from under a tap; owner, Dec 2026: buttons sat right on the lines and voice floated off to the side; `footHtml` in leave-table.js, both games): the moves alone, centered; a line; then ONE bottom row:
+  Sit out / Start a match / Leave table at the left, voice (+ video) at the right (`.pk-vc`). Phones: voice on its own full-width row, the ways out under it. The same room above and below the line and at the
+  box's edge: 20px, phones 16. All 44px tall, 8px apart. No round mic in the corner anymore, no "Tap to talk" line; who's on = the On voice box. (Replaces older notes here about the right column / the corner mic.)
+- Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
+  settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
+  the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (3, phones 2; the page scrolls along when the box grows, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
+  Alone at the table = no box (owner, Dec 2026: nobody to talk to, and it was in the way of the buttons): it shows while someone else is in a seat, on the couch, or has that table open (`table` in chat.js's online presence,
+  `S4CardLog.room()`), or wrote there in the last 10 minutes; gone 20 s after the last one leaves, never mid-sentence; the page scrolls by its height so the buttons stay under the thumb. Computer players don't count. `/blackjack/?demo=alone`.
+  Every message shows in full (owner, Dec 2026: Graham's was cut off with "..."): lines wrap, the box grows with them, then scrolls inside from the newest; the pop-ups are never cut either, a long one is wider and stays up longer
+  (phones: your own long one doesn't pop up on your own screen, it covered your cards).
+  Phones: the messages go over the box, and the full chat's X reads "Back to table". What someone says also pops up by his face for `secs` (longer lines longer), at a seat or on the slouch couch, yours in mint,
+  placed where it covers no cards or chips; someone with no face at the table only shows in the last few messages (his old corner box covered the move feed).
+  Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table
+  (`chat_messages.at_table`, migration 073, is no longer used). One that popped up in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`), fires 's4-card-msg' + 's4-card-log',
+  and hands over the messages, the unread count and the way in (`window.S4CardLog`). `?demo=talk` on both pages.
+- Message boxes grow as you type (owner, Dec 2026: on one line you lose what you wrote; `src/lib/grow-box.js`): `<textarea rows="1" data-grow>` + import it, `grow(el)` after changing the text from code. Used by the table chat,
+  Rock Paper Scissors match chat, Draft Weekend house comments, Press Room comments; the live chat (`growIn`), podcast and Updates comments grow their own way. Never a one-line <input> for a message.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
   with how many plays + how long it takes under each name (`RUN_OR_PASS.long`): Full Game (`f`, `#full`, ~130 calls) | 5 Drives (`d`, the tab it opens on, ~33 calls) | Perfect 10 (`p`, `#drive`). 5 Drives has the Game of the Week on top
@@ -1224,7 +1295,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the player ids + answers ('T:' typed / 'C:' choice), the score is worked out in core, so a fix re-scores old rounds.
   Players: `python3 scripts/alma-mater.py` (nflverse, needs pandas; who gets in = fame against ERAS, the further back the bigger the name) writes `src/data/alma-mater.json`; run it once a season
   for rookies + new teams. It keeps the weekly lists already in the file (26 to start; after them the week's ten is drawn from everybody). Card picture = the 440-data NFL player drawing when
-  there is one in that team's uniform, else the back of a drawn jersey (team color, last name straight across the shoulders over the number, all one height; `fitBack` narrows the letters of a long one; owner, Dec 2026: no arch, long names came out tiny). `?demo` = made-up scores, nothing saved.
+  there is one in that team's uniform, else the back of a drawn jersey (team color, last name straight across the shoulders over the number, all one height; `fitBack` narrows the letters of a long one; owner, Dec 2026: no arch, long names came out tiny). Icon = the TD Syndicate icon's football lying flat, wearing the graduation cap (pulled well down over the ball, owner), centered in the tile; ball lines as thick as the cap's gray ones (owner, Dec 2026: no question mark).
+  `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
