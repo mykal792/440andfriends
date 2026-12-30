@@ -7,7 +7,7 @@
 .sc-g{position:absolute;display:block;transition:transform .15s}
 .sc-g img{display:block;width:100%;height:auto}
 .sc-g.vt{transform:translateY(-5%)}
-.sc-g::before{content:'';position:absolute;left:50%;top:-4px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#8aebc1;box-shadow:0 0 0 3px rgba(138,235,193,.35);opacity:0;transition:opacity .15s}
+.sc-g::before{content:'';position:absolute;left:50%;top:-9px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#8aebc1;box-shadow:0 0 0 3px rgba(138,235,193,.35);opacity:0;transition:opacity .15s}
 .sc-g.vt::before{opacity:1}
 .sc-g.new{animation:sc-plop .5s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes sc-plop{from{transform:translateY(-34%);opacity:0}}

@@ -9,7 +9,7 @@
 .vp-f img{display:block;width:100%;height:100%}
 .vp-n{display:flex;flex-direction:column;gap:3px;min-width:0}
 .vp-n b{font:700 14px/1.15 'Madefor 440','Madefor',system-ui,sans-serif;overflow-wrap:anywhere}
-.vp-n i{display:flex;align-items:center;gap:3px;font:400 12px/1.15 'Madefor 440','Madefor',system-ui,sans-serif;color:#bababa}
+.vp-n i{display:flex;white-space:nowrap;align-items:center;gap:3px;font:400 12px/1.15 'Madefor 440','Madefor',system-ui,sans-serif;color:#bababa}
 .vp-n svg{flex:none;width:14px;height:14px;margin-left:-2px;color:#8aebc1}
 .vp-p.mute .vp-f{opacity:.5}
 .vp-p.mute .vp-n i,.vp-p.mute .vp-n svg{color:#ff697b}
@@ -22,3 +22,8 @@
 @media (max-width:359px){.vp ul.vp-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* the blackjack strip is a narrow box on every screen */
 .bj-voice .vp ul.vp-l{grid-template-columns:repeat(var(--cs),minmax(0,1fr))}
+/* the browser stopped the others' voices: tap to hear them again */
+.vp-hush{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:0 0 12px;padding:14px 18px;border:0;border-radius:18px;background:#8aebc1;color:#333!important;text-align:center;cursor:pointer}
+.vp-hush b{font:400 14px/1.2 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.vp-hush span{font:400 14px/1.35 'Madefor 440','Madefor',system-ui,sans-serif}
+.vp-p.deaf .vp-n i,.vp-p.deaf .vp-n svg{color:#f6c835}

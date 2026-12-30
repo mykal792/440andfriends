@@ -582,7 +582,7 @@ function drawVoice() {
   const list = peopleHtml(V, { me: ME, room: (S?.seats || []).map((x) => x.key), name: nm, face });
   const html = (V.on
     ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${n ? 'Poker and blackjack share this call.' : 'Just you so far. Poker and blackjack share it.'}</span></span>
-        <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute' : MIC + 'Mute'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
+        <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute me' : MIC + 'Mute me'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
     : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${V.lost ? 'Voice dropped while you were away. Tap to get back on.' : n ? `${n} on now. One call for poker and blackjack.` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>
         <span class="bj-vbs"><button class="bj-b bj-d" data-v="join" ${VBUSY ? 'disabled' : ''}>${VBUSY ? 'Joining…' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></span></div>`) + list;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }

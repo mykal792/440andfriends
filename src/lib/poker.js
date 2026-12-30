@@ -287,7 +287,7 @@ function draw() {
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
     const bp = pos(i, N, rot, geometry().bx);
     betEl.style.left = bp.x + '%'; betEl.style.top = bp.y + '%';
-    const bh = b ? `${chipStackN(chipFor(p.key), chipsN(b))}<span>${usd(b)}</span>` : '';
+    const bh = b ? `<span>${chipFace(chipFor(p.key))}${usd(b)}</span>` : '';
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
@@ -308,8 +308,7 @@ function draw() {
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
-  const potKeys = h && h.street !== 'done' ? (h.players || []).filter((x) => x.total - x.bet > 0).map((x) => x.key).slice(0, 5) : [];
-  const potHtml = pot ? `${potKeys.length ? `<span class="pk-potc">${potKeys.map((k) => chipStackN(chipFor(k), 2)).join('')}</span>` : ''}Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
+  const potHtml = pot ? `Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
   if ($('#pkPot').dataset.h !== potHtml) { $('#pkPot').innerHTML = potHtml; $('#pkPot').dataset.h = potHtml; }
   $('#pkPot').hidden = false;
   drawCouch();
@@ -1121,7 +1120,7 @@ function vCtl() {
   const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');   // every name is in the list under the bar (drawPeople)
   if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">${V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
     <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on now` : 'Tap to talk'}</span></div>`;
-  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Unmute' : 'Mute'}">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute' : 'Mute'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
+  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Turn my mic on' : 'Mute my mic'}" title="Only your own mic. You always hear everyone.">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute me' : 'Mute me'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
     <span class="pk-vs">${n ? `${n + 1} on voice` : 'Just you so far'}</span></div>`;
 }
 // everyone on the call, who's muted, and who in the room can't hear it (voice-people.js; owner, Dec 2026)
@@ -1150,7 +1149,7 @@ function drawVoice() {
   const who = others.length ? others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ') : '';
   const html = V.on
     ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
-      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
+      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute me' : 'Mute me'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
     : `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet'}</span></span>
       <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">${MICHELP ? 'Try again' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></div>${MICHELP && !V.on ? micHelp() : ''}`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
@@ -1512,7 +1511,7 @@ function lobbyHtml() {
 function couchDoor(n) {
   if (!n || !ME || mySeat() || !COUCH || !(CC || DEMO)) return '';
   const l = couchList(), me = onCouch();
-  return `<button class="sc-door" data-x="couchOn" style="--n:${Math.max(3, l.length)}">${couchHtml(l, { name: nm, base: BASE })}<span class="sc-dt"><b>The slouch couch</b><span>${l.length ? `${esc(l.map(nmYou).join(', '))} on it. ` : ''}Not playing? Hang out on voice and watch the game.</span></span><span class="pk-b pk-d">${me ? 'Back to it' : 'Hop on'}</span></button>`;
+  return `<button class="sc-door" data-x="couchOn" style="--n:${Math.max(3, l.length)}">${couchHtml(l, { name: nm, base: BASE, id: 'scl' })}<span class="sc-dt"><b>The slouch couch</b><span>${l.length ? `${esc(l.map(nmYou).join(', '))} on it. ` : ''}Not playing? Hang out on voice and watch the game.</span></span><span class="pk-b pk-d">${me ? 'Back to it' : 'Hop on'}</span></button>`;
 }
 const BJ_URL = root.dataset.bj || '';
 // two cards fanned (an ace and a jack) on a gray circle
@@ -1548,7 +1547,7 @@ async function boot() {
       DCOUCH = k === 'couchfull' ? ['graham', 'anthony', 'cam', 'chipper'] : k === 'oncouch' ? ['graham', 'schilling', 'anthony'] : ['graham', 'anthony'];
       if (k === 'oncouch' || k === 'lobby') S.seats = S.seats.filter((x) => x.key !== ME);
       const on = (o = {}) => ({ talk: false, muted: false, ...o });
-      if (k !== 'lobby') V = { on: true, muted: false, people: { schilling: on(), hayden: on({ talk: true }), coyne: on({ muted: true }), greg: on(), scotty: on(), gangus: on({ muted: true }), graham: on(), anthony: on({ talk: true }), ...(k === 'couchfull' ? { cam: on(), chipper: on({ ok: false }) } : {}) } };
+      if (k !== 'lobby') V = { on: true, muted: false, deaf: k === 'voice', people: { schilling: on(k === 'voice' ? { deaf: true } : {}), hayden: on({ talk: true }), coyne: on({ deaf: true }), greg: on(), scotty: on(), gangus: on({ muted: true }), graham: on(), anthony: on({ talk: true }), ...(k === 'couchfull' ? { cam: on(), chipper: on({ ok: false }) } : {}) } };
     }
     startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
     startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }

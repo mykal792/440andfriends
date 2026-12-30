@@ -34,32 +34,39 @@ export function createCouch({ sb, me, onChange }) {
 }
 
 // ---------------------------------------------------------------- the drawing: grows a cushion for every guy past three
-const U = 58, ARM = 27, H = 112;
+// The guys' old apartment couch (owner, Dec 2026): denim blue (light enough to stand out on the dark page) with little white dots, beat
+// up, a tear with the stuffing coming out, a sticker on the arm. A cushion with a guy on it sinks: its top edge follows the curve of his
+// shoulders and laps over the bottom of his drawing, so there's never a straight cut or a gap under him.
+const U = 58, ARM = 27, H = 112, G = 70;     // a spot, an arm, the height, how wide a guy is drawn
 const LINE = 'stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
-function art(n) {
+const DENIM = '#5f8dc0', SEAT = '#74a1d2', BASE = '#4a74a5';
+// a rip: the stuffing, its ragged edge, two loose threads
+const tear = (x, y, r = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-15 0l4-4 3.4 1.8 4-5 4.2 2.6 4-3.4 3.4 4 7 1-5 3.8-2.4 3.6-4.4-1.8-4.2 3.6-4-3.2-4.4 1.2z" fill="#f7ecd0" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/><path d="M-6 .4q2.4-2.2 4.6 0t5-.6" fill="none" stroke="#c9ab6c" stroke-width="1.8" stroke-linecap="round"/></g>`;
+function art(n, id, on) {
   const W = ARM * 2 + U * n, x0 = ARM, x1 = W - ARM, I = [...Array(n).keys()];
-  // back cushions, each slumped its own way
-  const back = I.map((i) => { const a = x0 + i * U, b = a + U, s = [3, -2, 4, 0][i % 4];
-    return `<path d="M${a} 86V${40 + s}q1-11 13-11q16 ${5 + (i % 2) * 3} 32 0q12 0 13 11V86z" fill="#f4862c" ${LINE}/><path d="M${a + 15} ${46 + s}q14 6 27 1" fill="none" stroke="#333" stroke-opacity=".28" stroke-width="2.4" stroke-linecap="round"/>`; }).join('');
-  const seat = I.map((i) => { const a = x0 + i * U, b = a + U;
-    return `<path d="M${a} 79q${U / 2} ${9 + (i % 2) * 3} ${U} 0V92q-${U / 2} ${6 + (i % 2) * 2}-${U} 0z" fill="#f79a4d" ${LINE}/>`; }).join('');
-  const arm = (x, d) => `<path d="M${x} 104V64q0-13 ${d * 13}-13t${d * 13} 13V104z" fill="#f4862c" ${LINE}/><path d="M${x + d * 7} 66q${d * 1} -7 ${d * 7}-7" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.6" stroke-linecap="round"/>`;
+  const dots = (k) => `<defs><pattern id="${id}${k}" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><circle cx="3" cy="3" r="1.3" fill="#fff"/><circle cx="9.5" cy="9.5" r="1.3" fill="#fff"/></pattern></defs>`;
+  const svg = (k, body) => `<svg class="sc-${k}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${dots(k)}${body((d, fill) => `<path d="${d}" fill="${fill}"/><path d="${d}" fill="url(#${id}${k})" ${LINE}/>`)}</svg>`;
   return {
     W,
-    back: `<svg class="sc-b" viewBox="0 0 ${W} ${H}" aria-hidden="true">${back}</svg>`,
-    front: `<svg class="sc-f" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M12 104h9l-2 7h-6zM${W - 21} 104h9l-1 7h-6z" fill="#333" ${LINE}/>
-      <path d="M${x0 - 4} 88H${x1 + 4}V105H${x0 - 4}z" fill="#d06f1f" ${LINE}/>${seat}${arm(1.5, 1)}${arm(W - 1.5, -1)}
-      <path d="m${W - 21} 78 11-2 2 11-11 2z" fill="#8aebc1" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="m${W - 19} 82 7-1.4M${W - 18.3} 86l7-1.4" stroke="#333" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    back: svg('b', (part) => I.map((i) => { const a = x0 + i * U, b = a + U, s = [3, -2, 4, 0][i % 4];      // each one slumped its own way
+      return part(`M${a} 90V${40 + s}q1-11 13-11q16 ${5 + (i % 2) * 3} 32 0q12 0 13 11V90z`, DENIM); }).join('')),
+    front: svg('f', (part) => {
+      const seat = I.map((i) => { const a = x0 + i * U, b = a + U, m = a + U / 2;
+        return on.includes(i)
+          ? `${part(`M${a} 72C${a + 7} 72 ${a + 8} 88 ${m} 88S${b - 7} 72 ${b} 72V93q-${U / 2} 9-${U} 0z`, SEAT)}`
+          : part(`M${a} 72q${U / 2} 5 ${U} 0V93q-${U / 2} 6-${U} 0z`, SEAT); }).join('');
+      const arm = (x, d) => part(`M${x} 105V63q0-13 ${d * 13}-13t${d * 13} 13V105z`, DENIM);
+      return `<path d="M12 104h9l-2 7h-6zM${W - 21} 104h9l-1 7h-6z" fill="#333" ${LINE}/>${part(`M${x0 - 4} 90H${x1 + 4}V105H${x0 - 4}z`, BASE)}${seat}${arm(1.5, 1)}${arm(W - 1.5, -1)}
+      ${tear(14.6, 68, -56, .82)}${tear(x1 - U + 3, 95, 12, .85)}
+      <path d="m${W - 21} 78 11-2 2 11-11 2z" fill="#8aebc1" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="m${W - 19} 82 7-1.4M${W - 18.3} 86l7-1.4" stroke="#333" stroke-width="1.6" stroke-linecap="round"/>`; }),
   };
 }
-// people = keys in order; name(k); base = the site's address. `data-seat` + `.bj-face` = how table-talk.js finds a guy, so what he says
-// pops up over his spot on the couch.
-export function couchHtml(people, { name, base }) {
-  const n = Math.max(3, people.length), d = art(n), pc = (v, of) => `${((v / of) * 100).toFixed(2)}%`;
-  const guys = people.map((k, i) => {
-    // one or two guys leave the middle for last (nobody sits right next to a guy on an empty couch)
-    const s = people.length <= 2 && n === 3 ? [0, 2][i] : i;
-    return `<span class="sc-g" data-seat="c${i}" data-k="${esc(k)}" title="${esc(name(k))}" style="left:${pc(ARM + U * s - 5, d.W)};width:${pc(U + 10, d.W)};top:${pc([8, 12, 6, 10][i % 4], H)}"><img class="bj-face" src="${base}/couch/${esc(k)}.svg" alt="${esc(name(k))}" draggable="false"></span>`;
-  }).join('');
+// people = keys in order; name(k); base = the site's address; id = one per spot on the page (the dots' pattern). `data-seat` + `.bj-face` =
+// how table-talk.js finds a guy, so what he says pops up over his spot on the couch.
+export function couchHtml(people, { name, base, id = 'scd' }) {
+  const n = Math.max(3, people.length), pc = (v, of) => `${((v / of) * 100).toFixed(2)}%`;
+  // one or two guys leave the middle for last (nobody sits right next to a guy on an empty couch)
+  const spot = (i) => (people.length <= 2 && n === 3 ? [0, 2][i] : i), d = art(n, id, people.map((_, i) => spot(i)));
+  const guys = people.map((k, i) => `<span class="sc-g" data-seat="c${i}" data-k="${esc(k)}" title="${esc(name(k))}" style="left:${pc(ARM + U * spot(i) + (U - G) / 2, d.W)};width:${pc(G, d.W)};top:${pc(19, H)}"><img class="bj-face" src="${base}/couch/${esc(k)}.svg" alt="${esc(name(k))}" draggable="false"></span>`).join('');
   return `<span class="sc-art" style="aspect-ratio:${d.W}/${H}">${d.back}${guys}${d.front}</span>`;
 }

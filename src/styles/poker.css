@@ -136,7 +136,9 @@
 .pk-seat.turn .pk-clock{opacity:1}
 .pk-seat.turn .pk-face{box-shadow:0 0 0 3px var(--ink)}
 .pk-seat.won .pk-face{box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--mint)}
-.pk-hole{position:absolute;left:62%;top:-10%;display:flex;transform:rotate(6deg)}
+/* card backs peek out from behind the face, never over it (owner, Dec 2026) */
+.pk-who{z-index:0}
+.pk-hole{position:absolute;left:66%;top:-12%;display:flex;transform:rotate(10deg);z-index:-1}
 .pk-hole .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.45);transform:rotate(8deg) translateY(2px)}
 .pk-hole.n4 .pk-c+.pk-c,.pk-hole.n5 .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.76);transform:rotate(5deg) translateY(1px)}
 .pk-hole.n4,.pk-hole.n5{left:50%}
@@ -173,15 +175,13 @@
 .pk-sit{width:calc(var(--face) * .86);aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.9);background:rgba(51,51,51,.35);color:#fff;font-size:12px;cursor:pointer;padding:0;transition:background .15s,color .15s,border-color .15s}
 @media (hover:hover){.pk-sit:hover{background:var(--mint);border-color:var(--mint)}}
 .pk-open{display:block;width:calc(var(--face) * .6);aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.45)}
-/* a bet = a stack of the bettor's striped chips (card-chips.js, taller for bigger bets) + the amount in a white pill */
+/* a bet = one white pill: a small chip in the bettor's color + the amount (owner, Dec 2026: simplify the table; it was a stack beside a pill) */
 .pk-bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:flex-end;gap:4px;z-index:2;
   font:400 12px/1 var(--R);letter-spacing:.02em;transition:left .5s,top .5s}
 .pk-bet[hidden]{display:none}
-.pk-bet .cc-stack,.pk-fly .cc-stack,.pk-potc .cc-stack{display:block;height:auto;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.pk-bet .cc-stack{width:24px}
-.pk-bet span{background:rgba(255,255,255,.92);border-radius:999px;padding:3.5px 8px 3.5px 8px;margin-bottom:1px}
-.pk-potc{display:inline-flex;align-items:flex-end;gap:2px;margin-right:7px;vertical-align:-2px}
-.pk-potc .cc-stack{width:14px}
+.pk-fly .cc-stack{display:block;height:auto;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.pk-bet span{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:3px 10px 3px 3px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pk-bet .cc-face{display:block;width:19px;height:19px;flex:none}
 .pk-fly{position:absolute;z-index:6;pointer-events:none}
 .pk-fly .cc-stack{width:26px}
 .cc.drop{animation:cc-drop .38s cubic-bezier(.3,1.25,.5,1) both;animation-delay:var(--d)}
@@ -359,7 +359,7 @@
   .pk-plate b{font-size:10px}.pk-plate span{font-size:11px}
   .pk-tag{font-size:9px;top:-19px;padding:1px 6px 2px}
   .pk-hn{font-size:9.5px}
-  .pk-bet{font-size:10.5px;gap:2px}.pk-bet .cc-stack{width:17px}.pk-bet span{padding:3.5px 6px 1.5px}.pk-potc .cc-stack{width:11px}
+  .pk-bet{font-size:10.5px}.pk-bet .cc-face{width:15px;height:15px}.pk-bet span{gap:4px;padding:2.5px 7px 2.5px 2.5px}
   .pk-dealer{width:19px;height:19px;font-size:10px}
   .pk-res{font-size:11.5px}
   .pk-pot{font-size:11.5px;padding:5px 11px 4px}
@@ -742,10 +742,8 @@ html[data-theme=dark] .pk .pk-dd{color:#6f6f6c}
 .pk-sdr:not(.w){opacity:.82}
 .pk-sdc{display:flex;gap:4px;margin-left:6px}
 .pk-c.sd{--w:40px}
-.pk-seat.sd .pk-hole{transform:none;top:-18%}
-.pk-seat.sd .pk-hole .pk-c{--w:calc(var(--card-w)*1.25)}
-.pk-seat.sd .pk-hole .pk-c+.pk-c{margin-left:2px;transform:none}
-.pk-seat.sd .pk-hole.n4 .pk-c+.pk-c,.pk-seat.sd .pk-hole.n5 .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.4)}
+/* a showdown: the result box in the middle shows every hand, so nothing lands on the faces (owner, Dec 2026) */
+.pk-seat.sd :is(.pk-hole,.pk-hn){display:none}
 .pk-seat.sd .pk-hn{font:400 11px/1.3 var(--R);letter-spacing:.04em;text-transform:uppercase;background:#333;color:#fff;padding:2px 9px 1px}
 .pk-seat.won.sd .pk-hn{background:var(--mint);color:#333}
 @media (max-width:600px){
