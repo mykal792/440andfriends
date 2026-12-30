@@ -93,6 +93,15 @@ export const PRESS = {
     { by: 'dottie', intro: 'again', mood: 'good', text: 'Last one. Anything you want to say to the league while the mics are on?' },
   ],
   newDays: 10, // how long the latest one stays in the home page's What's new
+  // round every posted one: the theme over a title card, then a reporter wraps it up, the cameras go off and the theme takes it
+  // out (public/press/open.mp3 + close.mp3, made by scripts/press-theme.py, which prints these numbers). on:false = straight in and out.
+  // hit = the theme's last chord, clicks = when a camera goes off (seconds). wrap = his sign-off, recorded once per member (press-closer.js)
+  frame: {
+    on: true,
+    open: { dur: 8.05, hit: 5.45, clicks: [6.07, 6.29, 6.69, 6.95, 7.39] },
+    close: { dur: 7.49, card: 1.35, clicks: [.05, .3, .46, .8, 1.05] },
+    wrap: { by: 'dottie', say: 'All right, that’s all the time we have for {him}. Thank you, everybody!' },
+  },
 };
 
 // The Podcast (/podcast/): episodes in Supabase (migration 031), audio in the league's Cloudflare R2
