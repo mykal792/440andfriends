@@ -34,7 +34,7 @@ export function yardWashers({ el, me, base, name, face, here, send, say, redraw,
     rows.push(...LIVE.map(matchRow));
     if (OPEN && !OUT && !IN && !GO) {
       const guys = here().filter((k) => k !== me);
-      rows.push(`<div class="yd-wait yw-ask" data-row="ask"><p><b>Play washers</b><span>${guys.length ? 'Challenge somebody out here, or play by yourself.' : 'Nobody else is out here to challenge yet.'}</span></p><div class="yw-guys">${guys.map((k) => `<button class="yw-g" data-wa="ask" data-v="${esc(k)}"${inMatch(k) ? ' disabled' : ''}>${face(k)}<b>${esc(name(k))}</b>${inMatch(k) ? '<em>Playing</em>' : ''}</button>`).join('')}</div><div class="yw-acts">${btn('close', 'Close')}${btn('solo', 'Play by yourself')}</div></div>`);
+      rows.push(`<div class="yd-wait yw-ask" data-row="ask"><p><b>Play washers</b><span>${guys.length ? 'Challenge somebody out here, or play by yourself.' : 'Nobody else is out here to challenge yet.'}</span></p><div class="yw-guys">${guys.map((k) => `<button class="yw-g" data-wa="ask" data-v="${esc(k)}"${inMatch(k) ? ' disabled' : ''}>${face(k)}<b>${esc(name(k))}</b>${inMatch(k) ? '<em>Playing</em>' : ''}</button>`).join('')}</div><div class="yw-acts">${btn('close', 'Close')}${btn('solo', 'Play solo')}</div></div>`);
     }
     el.hidden = !rows.length; patchHtml(el, rows.join(''));
   }

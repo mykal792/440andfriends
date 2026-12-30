@@ -128,7 +128,7 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
   .yd-wait{margin-top:10px;padding:12px;border-radius:18px;gap:10px}.yw-ic{width:28px;height:28px}.yd-wait b{font-size:15px}.yd-wait p span{font-size:13px}.yd .yd-wait .yd-b{padding:0 14px;font-size:12px}
   .yd-bar{padding:14px 12px;margin-top:10px;border-radius:18px;gap:12px}.yd p.yd-who{font-size:14px}
   .yd-bar.in .yd-row{flex-direction:column;align-items:stretch;gap:8px}.yd-bar .pk-vc{order:-1}
-  .yd .yd-b{min-width:0}.yd-row>.yd-b{flex:1}.yd .yd-b.mint{min-width:0}
+  .yd .yd-b{min-width:0}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 10px}.yd-row{flex-wrap:wrap}.yd-row>.yd-b{flex:1 1 calc(50% - 8px)}.yd-row>.pk-vc{flex:1 1 100%}.yd .yd-b.mint{min-width:0}
   .yd-game{border-radius:18px;margin-top:10px}.yd .yd-strip{padding:0 14px}.yd-panel{padding:14px 12px 16px}
   .yd-gs{font-size:15px}.yd-gs u{margin-right:8px}
   .yd-t{padding:12px 12px 12px 10px;gap:8px}.yd-t>i{height:34px;width:6px}.yd-tn b{font-size:14px}.yd-t u{font-size:26px}.yd-ball{width:18px}
@@ -157,3 +157,4 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
   #ydWash .yw-guys,#ydWash .yw-sc{display:grid;grid-template-columns:1fr 1fr}.yw-s u{margin-left:auto}#ydWash .yw-m>.yd-b{flex-basis:100%}
   .yd-ws{height:20px;font-size:12px;line-height:20px;padding:0 9px}
 }
+@media (max-width:340px){.yd .yd-b,.yd .yd-wait .yd-b{font-size:11px}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 8px}}

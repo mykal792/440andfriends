@@ -113,3 +113,4 @@
 }
 @media (prefers-reduced-motion:reduce){.ws *{transition:none!important;animation-duration:.01s!important}.ws-pop.go{animation:ws-still 1.2s both!important}@keyframes ws-still{0%,90%{opacity:1}100%{opacity:0}}}
 @media(min-width:701px){.ws-yard{height:clamp(400px,calc(100svh - 500px),640px)}}
+@media (max-width:340px){.ws .ws-t :is(th,td){padding-left:4px;padding-right:0}.ws .ws-t th{font-size:11px}.ws .ws-t :is(td,th):nth-child(2){font-size:13px}.ws .ws-t :is(td,th):first-child{padding-left:0;width:14px;font-size:12px}}
