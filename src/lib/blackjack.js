@@ -11,6 +11,8 @@ import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
 import { DOOR, leaveSheet, footGuard, footHtml } from './leave-table.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
+import { callHtml, callTap, facesBtn } from './call-bar.js';
+import { patchHtml } from './patch.js';
 import { createCouch, couchBox, couchDoorHtml } from './slouch-couch.js';
 
 const root = document.getElementById('bj');
@@ -228,6 +230,10 @@ const RES = { win: 'Win', bj: 'Blackjack', push: 'Push', lose: 'Lose', bust: 'Bu
 // ---------------------------------------------------------------- the table
 // The poker table itself (poker-table.css: rail, seats, nameplates, bets), so the two tables always look alike (owner, Dec 2026).
 // Dealer at the top, the seats along the near side; seat 0 is the dealer's left (your right), the way the cards go round.
+// video faces (table-cams.js, the same as poker's). Never let it stop a hand: calls go through cams()
+let CAMS = null;
+const cams = (f, ...a) => { try { CAMS?.[f]?.(...a); } catch (e) { console.warn('video', e); } };
+const camState = () => { try { return CAMS?.state() || null; } catch (e) { return null; } };
 let built = 0;
 function build() {
   const n = S.table.seats;
@@ -398,6 +404,7 @@ function draw() {
     el.className = 'bj-seat pk-seat' + (s ? '' : ' empty') + (out ? ' out' : '') + (s?.key === ME ? ' me' : '') + (on && !bust ? ' in' : '') + (bust ? ' folded' : '') + (won ? ' won' : '')
       + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
   }
+  cams('tick', VIEWNOW === 'room', !!mySeat()); cams('paint', stage);
   drawCouch(); place(); clockRing();
   drawBar(); drawFeed();
 }
@@ -474,7 +481,8 @@ function drawBar() {
   // on it, because the bar gets shorter once your turn is over and it slides up under the finger; GUARD drops those taps too)
   const foot = footHtml(me ? `${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button>` : onCouch() ? `<button data-x="couchOff">${DOOR}Get up</button>` : '', vCtl());
   html = `<div class="bj-ctl pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${html}</div></div>${foot}</div>`;
-  if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
+  // only what changed: the clock redraws this twice a second, and a tap on a button that was just replaced is lost
+  if (bar.dataset.h !== html) { patchHtml(bar, html); bar.dataset.h = html; }
   GUARD.look();
   if (me && RUN !== runShown) { if (runShown != null) bar.querySelector('.bj-run')?.classList.add('pop'); runShown = RUN; }
 }
@@ -650,6 +658,7 @@ root.addEventListener('click', (e) => {
     return;
   }
   if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger
+  if (t.dataset.call) { callTap(t.dataset.call, { voice: (k) => voiceTap(k), cam: CAMS }); return; }
   if (t.dataset.v && !t.dataset.o) { voiceTap(t.dataset.v, t); return; }
   if (t.dataset.go) { if (t.dataset.go === 'lobby') { PICK = false; if (VIEWNOW === 'room' && mySeat()) askLeave(true); else go('lobby'); } else door(t.dataset.go, t); return; }
   if (t.dataset.felt) {
@@ -705,20 +714,14 @@ const MIC_OFF = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><rect
 const HANG = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
 // seated: voice is in the bar, the same buttons in the same place as poker; the strip is for people not sitting
 const voiceOk = () => !!VC && !!S && VIEWNOW === 'room' && (!!mySeat() || onCouch());
-function vCtl() {
-  if (!voiceOk()) return '';
-  const n = Object.keys(V.people).filter((k) => k !== ME).length, ic = (x) => x.replace('bj-vi', 'pk-vi');
-  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-v="join" ${VBUSY ? 'disabled' : ''} aria-label="Join voice chat${n ? `, ${n} on now` : ''}">${ic(MIC)}<span class="pk-vl">${VBUSY ? 'Connecting…' : V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
-    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on now` : 'Tap to talk'}</span></div>`;
-  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-v="mute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Turn my mic on' : 'Mute my mic'}" title="Only your own mic. You always hear everyone.">${ic(V.muted ? MIC_OFF : MIC)}<span class="pk-vl">${V.muted ? 'Unmute me' : 'Mute me'}</span></button><button class="pk-vb2 pk-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${ic(HANG)}</button></div>
-    <span class="pk-vs">${n ? `${n + 1} on voice` : 'Just you so far'}</span></div>`;
-}
+// the call's buttons, voice + video together (call-bar.js, the same on both tables)
+function vCtl() { return voiceOk() ? callHtml({ v: V, busy: VBUSY, cam: camState() }) : ''; }
 function drawVoice() {
   const el = $('#bjVoice'); if (!el) return;
   if (!VC || (VIEWNOW !== 'room' && !V.on)) { el.hidden = true; return; }
   const n = Object.keys(V.people).filter((k) => k !== ME).length;
   // everyone on the call + who's muted (voice-people.js, the same list as poker's)
-  const list = peopleHtml(V, { me: ME, room: [...(S?.seats || []).map((x) => x.key), ...couchList()], name: nm, face });
+  const list = peopleHtml(V, { me: ME, room: [...(S?.seats || []).map((x) => x.key), ...couchList()], name: nm, face, extra: facesBtn(camState()) });
   const html = (voiceOk() ? '' : V.on
     ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${n ? 'Poker and blackjack share this call.' : 'Just you so far. Poker and blackjack share it.'}</span></span>
         <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute me' : MIC + 'Mute me'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
@@ -734,7 +737,7 @@ function onVoice(v) {
 }
 function voiceTap(k, t) {
   if (!VC) return;
-  if (k === 'join') { VBUSY = true; onVoice(V); VC.join().catch((e) => toast(e.message)).finally(() => { VBUSY = false; onVoice(VC.state()); }); return; }
+  if (k === 'join') { VBUSY = true; onVoice(V); return VC.join().catch((e) => toast(e.message)).finally(() => { VBUSY = false; onVoice(VC.state()); }); }
   if (k === 'mute') { VC.mute(!V.muted); return; }
   if (k === 'leave') VC.leave();
 }
@@ -951,6 +954,7 @@ async function boot() {
     draw(); lb(); schedule(); syncTour();
     startTalk(); couchBoot();
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
+    if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage, room: 'blackjack', redraw: () => draw(), changed: () => { if (S && VIEWNOW === 'room') { drawBar(); drawVoice(); } } }); draw(); }).catch((e) => console.warn('video', e));
     sb.channel('bj-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bj_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops
     here();

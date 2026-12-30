@@ -195,6 +195,7 @@ export const BLACKJACK = {
   start: 1000,                 // chips to start / per reload (the database's number; keep them in step)
   bets: [10, 25, 100, 500],    // the chip buttons
   couch: { on: true },         // the slouch couch at this table (slouch-couch.js; on:false = gone)
+  video: { on: true },         // video faces, the same as poker's (table-cams.js); on:false = avatars only
 };
 // chip colors to pick from (both tables): a striped casino chip in the member's color. Text only ever sits on the white middle.
 export const CHIPS = [

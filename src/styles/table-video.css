@@ -1,6 +1,6 @@
 /* Video faces (table-video.js), the real poker table + the test page. .cams is on only while a face is showing: the circles get bigger so it reads. */
 .pk.cams{--face:88px;--gap:10px}
-.pk.cams .pk-stage{aspect-ratio:1.95/1;margin:64px 0 62px}
+.pk.cams .pk-stage{aspect-ratio:1.95/1;margin:64px 0 76px}
 .pk-face>.pk-cam{position:absolute;inset:0;border-radius:50%;overflow:hidden;isolation:isolate;display:block;opacity:0;transition:opacity .25s,filter .25s;background:#2b2b2b}
 /* 40% bigger than the circle: an iPad opened upright fits the whole 3:4 picture in instead of filling (bars on both sides until you turn it; owner,
    Dec 2026). At this size even that covers the circle, and a face reads better closer up. */
@@ -18,9 +18,12 @@
 /* the slouch couch sits over the table's corner and needs its own room up there */
 .pk.cams .pk-stage.couch{margin-top:112px}.pk.cams .pk-stage.couch.big{margin-top:188px}
 @media (max-width:600px){.pk.cams .pk-stage.couch{margin-top:148px}.pk.cams .pk-stage.couch.big{margin-top:172px}}
-/* on the real table it sits right under the bar */
-.tv-strip[hidden]{display:none}
-.tv-strip.live{margin-top:12px}
-.tv-strip.live .pk-b{min-width:150px}
 /* the test has no lobby, bank or couch: just the table */
 .pk.camtest :is(.pk-tools,.pk-setp,.pk-planp,.pk-voice,.pk-couch){display:none}
+/* blackjack's half table: five seats round the bottom, so it gets deeper and needs no more room on top (the couch keeps its own spot) */
+.bj.pk.cams{--face:82px}
+.bj.pk.cams .pk-stage{aspect-ratio:1.86/1;margin:14px 0 62px}
+.bj.pk.cams .pk-stage.couch{margin-top:124px}.bj.pk.cams .pk-stage.couch.big{margin-top:124px}
+@media (max-width:1000px){.bj.pk.cams{--face:70px}.bj.pk.cams .pk-stage{aspect-ratio:1.36/1}}
+@media (max-width:600px){.bj.pk.cams{--face:54px}.bj.pk.cams .pk-stage{aspect-ratio:3/4.5;margin:4px 0 30px}
+  .bj.pk.cams .pk-stage.couch{margin-top:104px}.bj.pk.cams .pk-stage.couch.big{margin-top:104px}}

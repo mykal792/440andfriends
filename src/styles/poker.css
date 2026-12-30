@@ -456,33 +456,9 @@
 .pk-mich li b{display:inline;font-weight:700;font-size:inherit;letter-spacing:0;text-transform:none;margin:0}
 .pk-mich .pk-cx{top:8px;right:8px;background:#fff}
 
-/* voice in the charcoal bar's bottom row (seated; footHtml in leave-table.js): "Voice chat" button with a count of who's on, then Mute / Unmute + hang up.
-   iPad + desktop: at the right, across from Leave table. Phones: its own full-width row over it. */
-.pk-ctl{position:relative}
-.pk-vc{flex:none;display:flex;gap:8px}
-.pk-vrow{display:flex;gap:8px}
-.pk .pk-vb2{min-width:168px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px 0 16px;border:0;border-radius:999px;background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c;font-size:13px;cursor:pointer;white-space:nowrap}
-.pk-vb2 .pk-vi{width:18px;height:18px;flex:none;color:var(--mint)}
-.pk .pk-vb2.live{background:var(--mint);color:var(--ink);box-shadow:none}
-.pk-vb2.live .pk-vi{color:var(--ink)}
-.pk .pk-vb2.mut .pk-vi{color:#bababa}
-.pk .pk-vx{width:44px;min-width:0;flex:none;padding:0}
-.pk-vx .pk-vi{color:#fff;width:20px;height:20px}
-.pk-vn{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--mint);color:var(--ink);font:400 11px/20px var(--R);text-align:center}   /* inside the button, so it never hangs over the line */
-.pk-vs{display:none}   /* who's on = the count on the button + the list under the bar */
-.pk .pk-vb2:disabled{opacity:.7;cursor:default}
-.pk-vb2:focus-visible{outline:none;box-shadow:0 0 0 3px var(--mint)}
-@media (hover:hover){.pk .pk-vb2:not(.live):hover{background:var(--mint);color:var(--ink);box-shadow:none}.pk .pk-vb2:not(.live):hover .pk-vi{color:var(--ink)}.pk .pk-vb2:not(.live):hover .pk-vn{background:#fff}
-  .pk .pk-vb2.live:hover{background:#fff}
-  .pk .pk-vx:hover{background:#ff697b !important}.pk .pk-vx:hover .pk-vi{color:#fff !important}}
-@media (max-width:600px){
-  .pk-vrow{flex:1}
-  .pk .pk-vb2:not(.pk-vx){flex:1 1 0;min-width:0;padding:0 8px}
-}
 /* owner: button text sat high. One line box, centered (pill-check at DPR 2-3) */
 @media (max-width:600px){.pk .pk-ctl .pk-b{padding-top:2px}}
 .pk .pk-acts.sm .pk-b{padding-top:2px}
-.pk-vn{line-height:19px;padding-top:1px}
 
 /* ---------------- dark room (owner, Dec 2026: cards are played in the dark). Base theme="dark" + src/styles/dark.css.
    Surfaces step up: #191919 page, #262626 panel, #333333 card / the charcoal bar; rules #3a3a3a; quiet text #a3a3a0. */
@@ -614,7 +590,7 @@ html[data-theme=dark] .pk .pk-dd{color:#6f6f6c}
   .pk-sdc{gap:2px;margin-left:2px}
 }
 /* dark mode: anything mint carries charcoal text (owner: white on mint can't be read) */
-html[data-theme=dark] .pk :is(.pk-b.mint,.pk-vn,.pk-vb2.live,.pk-ctl .pk-x){color:#333}
+html[data-theme=dark] .pk :is(.pk-b.mint,.pk-ctl .pk-x){color:#333}
 html[data-theme=dark] .pk .pk-fl.new.win b{color:#333}
 /* the one result box (owner, Dec 2026): in the middle of the felt, over the board, gone before the next deal */
 #pkSd.pk-pop{top:47%;margin-top:0;z-index:30;cursor:pointer;width:max-content;max-width:min(520px,62%);transform:translate(-50%,-50%) scale(.85);transform-origin:50% 50%}

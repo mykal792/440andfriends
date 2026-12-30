@@ -22,6 +22,7 @@ import { tableTalk } from './table-talk.js';
 import { DOOR, leaveSheet, footGuard, footHtml } from './leave-table.js';
 import { createCouch, couchBox, couchDoorHtml } from './slouch-couch.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
+import { callHtml, callTap, facesBtn } from './call-bar.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -51,6 +52,8 @@ let VC = null, V = { on: false, muted: false, people: {} };   // voice chat (pok
 const RP = (fn) => (PRACTICE ? fn.replace(/^poker_/, 'prac_') : fn);      // which table a call goes to
 let CAMS = null;         // video faces (table-cams.js; ?demo=video = video-test.js). Never let it stop a hand: calls go through cams()
 const cams = (f, ...a) => { try { CAMS?.[f]?.(...a); } catch (e) { console.warn('video', e); } };
+const camState = () => { try { const c = CAMS?.state?.(); return c && 'seat' in c ? c : null; } catch (e) { return null; } };      // the video test page has its own buttons
+let VBUSY = false;         // joining the call
 const isBot = (k) => /^bot/.test(k || '');
 
 let S = null;            // the last poker_load()
@@ -1256,30 +1259,35 @@ function drawPlan() {
 // owner (Dec 2026): seated, voice lives in the charcoal bar so people see it (round mic on phones, "Voice chat" from 601px);
 // once on, the same button mutes. The white strip above the table is only for people not sitting (and the mic-blocked steps).
 const voiceOk = () => !LOCAL && S && (ME || DEMO) && (VC || DEMO) && VIEWNOW === 'room' && (!!mySeat() || onCouch());
-const MIC_OFF = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const HANGUP = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
-function vCtl() {
-  if (!voiceOk()) return '';
-  const others = Object.keys(V.people).filter((k) => k !== ME), n = others.length;
-  const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');   // every name is in the list under the bar (drawPeople)
-  if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">${V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
-    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on now` : 'Tap to talk'}</span></div>`;
-  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Turn my mic on' : 'Mute my mic'}" title="Only your own mic. You always hear everyone.">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute me' : 'Mute me'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
-    <span class="pk-vs">${n ? `${n + 1} on voice` : 'Just you so far'}</span></div>`;
-}
+// the call's buttons, voice + video together (call-bar.js, the same on both tables)
+function vCtl() { return voiceOk() ? callHtml({ v: V, busy: VBUSY, cam: camState() }) : ''; }
 // everyone on the call, who's muted, and who in the room can't hear it (voice-people.js; owner, Dec 2026)
 function drawPeople() {
   const el = $('#pkVp'); if (!el) return;
   const html = LOCAL || !S || VIEWNOW !== 'room' || !(ME || DEMO) || !(VC || DEMO) ? ''
-    : peopleHtml(V, { me: ME, room: [...S.seats.map((s) => s.key).filter((k) => !isBot(k)), ...couchList()], name: nm, face });
+    : peopleHtml(V, { me: ME, room: [...S.seats.map((s) => s.key).filter((k) => !isBot(k)), ...couchList()], name: nm, face, extra: facesBtn(camState()) });
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   talkPeople(el, V);
 }
 function voiceJoin(t) {
-  if (t) { t.disabled = true; const vl = t.querySelector('.pk-vl'); if (vl) vl.textContent = 'Connecting…'; else if (t.dataset.x === 'vJoin') t.textContent = 'Connecting…'; }
-  MICHELP = false;
+  if (t && t.dataset.x === 'vJoin') { t.disabled = true; t.textContent = 'Connecting…'; }
+  MICHELP = false; VBUSY = true; drawVoice();
   // the button was changed by hand above, so clear the caches or the redraw keeps "Connecting…" (it stuck there)
-  VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; const vb = bar.querySelector('.pk-vc'); if (vb) vb.replaceWith(document.createElement('div')); drawBar(); drawVoice(); if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+  return VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); }).finally(() => {
+    VBUSY = false; $('#pkVoice').dataset.h = ''; drawVoice();
+    if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+// join / mute / leave, from the bar or the strip (a demo's made-up call has no VC)
+function callVoice(k, t) {
+  if (DEMO && !VC) {
+    if (k === 'join') V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } };
+    if (k === 'mute') { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; }
+    if (k === 'leave') V.on = false;
+    onVoice(V); return;
+  }
+  if (k === 'join') return voiceJoin(t);
+  if (k === 'mute') VC.mute(!V.muted); else VC.leave();
 }
 function drawVoice() {
   const el = $('#pkVoice'); if (!el) return;
@@ -1392,6 +1400,10 @@ function ics(d) { const t = S.table; pokerIcs({ at: d, game: gameOf(t.game).name
 root.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'pkSound') { setSound(!SOUND); return; }
+  if (t.dataset.call) {
+    if (t.closest('.lt-foot') && !GUARD.settled()) return;     // it just slid under his finger: never a camera by accident
+    callTap(t.dataset.call, { voice: callVoice, cam: CAMS }); return;
+  }
   if (t.id === 'pkInfo') {
     const o = $('#pkHow').hidden; $('#pkHow').hidden = !o; t.setAttribute('aria-expanded', String(o));
     // the game being played opens first
@@ -1505,11 +1517,7 @@ root.addEventListener('click', (e) => {
   if (x === 'rebuy') rpc('poker_rebuy', {});
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !LOCAL && sb.rpc(RP('poker_tick'), { tid: TID }).then(load));
-  if (x === 'vJoin') {
-    if (DEMO && !VC) { V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } }; onVoice(V); return; }
-    voiceJoin(t);
-    return;
-  }
+  if (x === 'vJoin') { callVoice('join', t); return; }
   if (x === 'couchOn') { couchOn(t); return; }
   if (x === 'couchOff') { couchOff(); return; }
   if (x === 'inv') { INV = true; drawInvite(); return; }
@@ -1517,8 +1525,8 @@ root.addEventListener('click', (e) => {
   if (x === 'rulesX') { RULES = null; drawRules(); return; }
   if (x === 'copyLink') { (navigator.clipboard?.writeText(link()) || Promise.reject()).then(() => toast('Link copied.'), () => toast(link())); return; }
   if (x === 'micX') { MICHELP = false; drawVoice(); return; }
-  if (x === 'vMute') { if (DEMO && !VC) { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
-  if (x === 'vLeave') { if (DEMO && !VC) { V.on = false; onVoice(V); return; } VC.leave(); return; }
+  if (x === 'vMute') { callVoice('mute'); return; }
+  if (x === 'vLeave') { callVoice('leave'); return; }
   if (x === 'botAdd') rpc(LOCAL ? 'bot_add' : 'prac_bot_add', {});
   if (x === 'botDrop') rpc(LOCAL ? 'bot_drop' : 'prac_bot_drop', {});
   if (x === 'sitAny') {      // the open seat nearest the front, else an NFL player's
@@ -1794,7 +1802,7 @@ async function boot() {
     startTalk();
     if (COUCH) { CC = createCouch({ sb, me: ME, onChange: () => { if (S) draw(); } }); if (CC.wanted() && !mySeat() && LIVE) CC.join(); draw(); }
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
-    if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage, bar, redraw: () => draw() }); draw(); }).catch((e) => console.warn('video', e));
+    if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage, redraw: () => draw(), changed: () => { if (S) drawVoice(); } }); draw(); }).catch((e) => console.warn('video', e));
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops
     here();

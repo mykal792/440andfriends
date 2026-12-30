@@ -33,5 +33,6 @@ export function footGuard(root, sel, ms = 1200) {
     if (k !== n || (t !== y && (t == null || y == null || Math.abs(t - y) > 6))) { y = t; n = k; at = performance.now(); }
   };
   new ResizeObserver(look).observe(root);
+  setInterval(() => { if (!document.hidden) look(); }, 400);      // moved without a redraw (something above it changed): notice it then, not at his tap, or a good tap is lost
   return { look, settled: () => { look(); return performance.now() - at > ms; } };
 }

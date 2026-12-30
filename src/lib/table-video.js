@@ -116,9 +116,11 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
     if (n !== starting) { got.getTracks().forEach((t) => t.stop()); return; }        // he left the table while the browser was asking
     cam = got; on = true; show(id, cam); change();
     cam.getVideoTracks()[0].addEventListener('ended', () => { if (on) stop(); });
-    try { await send(); } catch (e) { note = e.setup ? 'setup' : e.message; }       // my own picture still shows
+    let again = false;
+    try { await send(); } catch (e) { note = e.setup ? 'setup' : e.message; again = !e.setup; }       // my own picture still shows
     if (n !== starting) return;
     busy = false; change();
+    if (again) resend();
   }
   function stop() {
     starting++; busy = false; on = false; resending++; stopSend(); hide(id);

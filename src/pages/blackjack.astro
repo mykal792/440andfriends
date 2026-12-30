@@ -16,6 +16,7 @@ import '../styles/blackjack.css';
 import '../styles/blackjack-table.css';
 import '../styles/leave-table.css';
 import '../styles/voice-people.css';
+import '../styles/call-bar.css';
 import '../styles/slouch-couch.css';
 
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
@@ -23,7 +24,7 @@ const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace(
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={`${BLACKJACK.name} · ${POKER.name}`} theme="dark">
-  <div class="bj pk" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start} data-couch={BLACKJACK.couch?.on ? 'on' : ''}
+  <div class="bj pk" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start} data-couch={BLACKJACK.couch?.on ? 'on' : ''} data-video={BLACKJACK.video?.on ? 'on' : null}
     data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)} data-felts={JSON.stringify(POKER.felts)}>
     <div class="bj-top">
       <div class="bj-tt">
