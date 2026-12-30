@@ -1109,8 +1109,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   settings (`poker_fun`, only while nobody sits; owner Dec 2026: the Money row is never folded, Friendly | Cash game always showing (`.pk-om`; owner's names for For fun / Real money, the stakes tag reads FRIENDLY too), and a new set-up starts on Friendly); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
   poker_buyins.fun, bank = false) and stay off The money board; a mint FOR FUN tag on the stakes line. Reset (commish, Bank board row
   > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
-  Chips at the poker table (owner, Dec 2026): each bet is a stack of the bettor's striped chip (card-chips.js `chipStackN`, height
-  from the bet in big blinds, `chipsN`) beside a white amount pill; the pot pill shows a small stack per player in the pot; at a hand's
+  Chips at the poker table (owner, Dec 2026: "a lot going on"): each bet = one white pill, a small chip in the bettor's color (`chipFace`) + the amount; the pot = just POT $X, no chips. Card
+  backs peek out from behind a face, never over it, and at a showdown the hands only show in the result box, not on the seats too. At a hand's
   end the pot's chips slide to each winner's face (`potSlide`, WAAPI). As they land, the winner's plate stack counts up a penny at a time (`src/lib/count-up.js`: countUp(key, delta) +
   shown(key, real); plates carry data-cu/data-cv so a redraw mid-count keeps counting; green on white plates, mint on yours; your own count ticks). The chip button on the stakes line opens "Your chips" (same
   `card_chip` / `card_chips_all` as blackjack, localStorage `bj-chip`; no pick = a color from the key).
@@ -1118,6 +1118,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
   with a charcoal pill at the bottom ("At the Card Table" / "Voice on · Card Table" + BACK TO THE TABLE; short so it fits a phone) that closes the frame; a link
   or Back to the table's own address closes it too (`S4Shell.home/close`).
+  Who's on voice (owner, Dec 2026: the names ran out into "..." and nobody knew Coyne had muted himself; `src/lib/voice-people.js` + `src/styles/voice-people.css`): one On voice box
+  under the bar in poker and blackjack: a tile per person (face, name, Mic on / Muted / No sound / Joining, mint ring while talking), never cut off, then "Not on voice:" = the people at the table or on the couch who can't
+  hear the call. The bar's own voice buttons only show a count. Still on voice in the lobby / set-up = the strip shows there too (`data-von`).
+  Mute me = only your own mic (owner, Dec 2026: Coyne thought he had muted the table: we heard him, he heard nobody). That was the browser refusing to play the others or stopping them, silently:
+  poker-voice.js `hear()` now starts the voices again by itself; if the browser says no (`deaf`), he gets a mint "You can't hear anyone" button, any tap fixes it, and his tile reads No sound for everyone.
+  The slouch couch (owner, Dec 2026; `src/lib/slouch-couch.js` + `src/styles/slouch-couch.css`, `POKER.couch` in league.js, on:false = gone): for the guys who don't want to play. Hop on (on the couch,
+  or its row in the lobby while a game is on) = on voice + watching, your moving avatar on the guys' old apartment couch (denim blue, white dots, torn, a sticker; a cushion dips only slightly under a guy, owner: no deep U) in the table's top left corner (phones: a strip over the table). Never dealt in; poker_load only gives your own cards.
+  Get up = off the couch and off voice; taking a seat = off the couch, still on voice. Past three guys the couch gets a cushion each. Who's on it = Realtime presence (channel `card-couch`), nothing saved,
+  no migration; a reload within 20 minutes puts you back (localStorage `pk-couch`). Pictures = `/couch/<key>.svg` (avatars-motion without the gray box). A spot has `data-seat` + `.bj-face` so table talk
+  pops up over it. Demos: ?demo=couch / oncouch / couchfull / lobby.
 - `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
   table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
   plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 056:
@@ -1175,6 +1185,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+- The poker table's look (owner's list + mock-up, Dec 2026; `src/styles/poker-table.css`, loaded after poker.css; `seatHtml` / `spot` / `unclash` in poker.js; it replaces older notes here
+  about white plates, move tags over the faces, mint turn rings and the bet pill): deep green felt (POKER.felts; blackjack keeps its bright green through `BLACKJACK.felts`), faint logo. Seats ride the
+  rail itself, evenly spaced (`railPath` + `spot`, px). Nameplates are solid #292929: name gray, balance white + bigger, then the move under a thin rule (word only, the chips say the amount;
+  FOLDED stays, the rest clear with the next street). Gold ring = whose turn it is and nothing else on a face; thin mint ring = in the hand; out / folded / away = duller colors, NEVER opacity (the rail showed
+  through). Empty seats: small gray dashed circles, + and SIT only when you can sit, big tap area. Pot = TOTAL POT + the number, no box, no chips. Card backs sit behind the face on the side toward the middle;
+  the dealer's gold D is on the other side. Bets = chip stack + white amount, straight in from the player, moved only as far as needed to touch nothing. `?demo=full` = all ten seats.
 - Your cards on the poker table (owner, Dec 2026: in the box they felt cut off from the game; `drawMine` in poker.js, `#pkMine` in the stage): they lie on
   the felt in front of your face, bigger than everyone's but clear of the guys either side (owner: the first size crowded them), with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
   table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the

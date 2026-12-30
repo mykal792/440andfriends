@@ -11,6 +11,9 @@
 // when you come back (page shown again, a new page of the site, Realtime reconnecting) within 20 minutes. Coming back
 // also checks the call: a dead mic or a failed link starts it again. If the browser won't give the mic back without a tap,
 // the state says `lost` and the pages show "Rejoin voice".
+// Mute = my own mic only, never what I hear. But a browser can refuse to play the others (or stop them: a phone call, another app)
+// while my mic keeps going: they hear me, I hear nobody (Coyne, Dec 2026). hear() starts every voice again; when the browser says no,
+// `deaf` is on: I'm told to tap, everyone else sees "No sound" on my tile, and any tap tries again (card-voice.js).
 
 import { micOn, micOff } from './audio-mix.js';
 
@@ -20,7 +23,7 @@ export function createVoice({ sb, me, tid, onChange }) {
   let ch = null, mic = null, ice = STUN, on = false, muted = false, ctx = null, loop = 0;
   const peers = new Map();       // key -> { pc, audio, an, buf, talk, muted, pend: [] }
   let meAn = null, meBuf = null, meTalk = false, meLast = 0;
-  let lost = false, resuming = false, beat = 0;
+  let lost = false, resuming = false, beat = 0, deaf = false;
   const WANT = 'cv-want', FRESH = 20 * 60e3;
   const wanted = () => { try { const w = JSON.parse(localStorage.getItem(WANT) || 'null'); return w && w.me === me && w.tid === String(tid) && Date.now() - w.at < FRESH ? w : null; } catch (e) { return null; } };
   const keepWant = () => { try { localStorage.setItem(WANT, JSON.stringify({ me, tid: String(tid), at: Date.now(), muted })); } catch (e) {} };
@@ -31,11 +34,23 @@ export function createVoice({ sb, me, tid, onChange }) {
 
   function state() {
     const list = {};
-    for (const [k, m] of here) { const p = peers.get(k); list[k] = { talk: !!p?.talk, muted: !!m.muted, ok: !on || ['connected', 'completed'].includes(p?.pc?.iceConnectionState) }; }
-    if (on) list[me] = { talk: meTalk, muted, ok: true };
-    return { on, muted, lost: !on && lost, people: list };
+    for (const [k, m] of here) { const p = peers.get(k); list[k] = { talk: !!p?.talk, muted: !!m.muted, deaf: !!m.deaf, ok: !on || ['connected', 'completed'].includes(p?.pc?.iceConnectionState) }; }
+    if (on) list[me] = { talk: meTalk, muted, deaf, ok: true };
+    return { on, muted, deaf: on && deaf, lost: !on && lost, people: list };
   }
   const send = (to, kind, data) => ch?.send({ type: 'broadcast', event: 'sig', payload: { to, from: me, kind, data } });
+
+  const track = () => ch?.track({ muted, deaf, at: Date.now() });
+  // play everyone (again); true = all of them are really coming out of the speaker
+  async function hear() {
+    try { ctx?.resume()?.catch(() => {}); } catch (e) {}
+    const all = [...peers.values()].filter((p) => p.audio.srcObject);
+    const ok = (await Promise.all(all.map((p) => p.audio.play().then(() => true, (e) => e?.name !== 'NotAllowedError' && !p.audio.paused)))).every(Boolean);
+    // someone who left meanwhile doesn't count
+    const now = on && !ok && [...peers.values()].some((p) => p.audio.srcObject && p.audio.paused);
+    if (now !== deaf) { deaf = now; if (on) track()?.catch?.(() => {}); change(); }
+    return !deaf;
+  }
 
   function analyser(stream) {
     if (!ctx) return [null, null];
@@ -68,11 +83,12 @@ export function createVoice({ sb, me, tid, onChange }) {
     const audio = document.createElement('audio'); audio.autoplay = true; audio.playsInline = true; box.appendChild(audio);
     p = { pc, audio, an: null, buf: null, talk: false, muted: false, pend: [] };
     peers.set(k, p);
+    audio.onpause = () => setTimeout(() => { if (on && peers.get(k) === p && audio.paused && !document.hidden) hear(); }, 300);
     mic.getTracks().forEach((t) => pc.addTrack(t, mic));
     pc.onicecandidate = (e) => { if (e.candidate) send(k, 'ice', e.candidate.toJSON()); };
     pc.ontrack = (e) => {
       const st = e.streams[0] || new MediaStream([e.track]);
-      audio.srcObject = st; audio.play().catch(() => {});
+      audio.srcObject = st; hear();
       [p.an, p.buf] = analyser(st);
       change();
     };
@@ -128,7 +144,7 @@ export function createVoice({ sb, me, tid, onChange }) {
   function open() {
     ch = sb.channel('poker-voice-' + tid, { config: { broadcast: { self: false }, presence: { key: me } } });
     ch.on('broadcast', { event: 'sig' }, ({ payload }) => onSig(payload)).on('presence', { event: 'sync' }, sync)
-      .subscribe((status) => { if (status !== 'SUBSCRIBED') return; if (on) ch.track({ muted, at: Date.now() }).catch(() => {}); else resume(); });
+      .subscribe((status) => { if (status !== 'SUBSCRIBED') return; if (on) track().catch(() => {}); else resume(); });
   }
   open();
 
@@ -154,7 +170,7 @@ export function createVoice({ sb, me, tid, onChange }) {
       const { data } = await slow(sb.functions.invoke('voice-turn', { body: {} }), 6000);
       if (data?.iceServers?.length) ice = data.iceServers;
     } catch (e) { ice = STUN; }
-    on = true; muted = false;
+    on = true; muted = false; deaf = false;
     try { await slow(ch.track({ muted: false, at: Date.now() }), 8000); }      // presence sync then starts the links
     catch (e) { on = false; mic.getTracks().forEach((t) => t.stop()); mic = null; micOff(); throw new Error('Couldn\'t reach voice chat. Check your connection and try again.'); }
     sync();
@@ -188,9 +204,8 @@ export function createVoice({ sb, me, tid, onChange }) {
   async function check() {
     if (document.hidden) return;
     if (!on) { resume(); return; }
-    try { await ctx?.resume(); } catch (e) {}
-    for (const p of peers.values()) p.audio.play().catch(() => {});
-    ch?.track({ muted, at: Date.now() }).catch(() => {});
+    hear();
+    track()?.catch(() => {});
     const dead = !mic || mic.getAudioTracks().some((t) => t.readyState === 'ended')
       || [...peers.values()].some((p) => ['failed', 'closed'].includes(p.pc.iceConnectionState) || p.pc.connectionState === 'failed');
     if (dead) { const m = muted; await stop(false); try { await join(); if (m) mute(true); } catch (e) { lost = true; change(); } }
@@ -202,11 +217,11 @@ export function createVoice({ sb, me, tid, onChange }) {
     muted = !!v;
     if (on) keepWant();
     mic?.getAudioTracks().forEach((t) => { t.enabled = !muted; });
-    ch?.track({ muted, at: Date.now() });
+    track();
     change();
   }
   // leaving the page takes the call with it, but not the wish: the next page of the site (or this one, back) picks it up
   addEventListener('pagehide', () => { if (on) keepWant(); stop(false); });
   const leave = () => stop(true);
-  return { join, leave, mute, state, resume };
+  return { join, leave, mute, state, resume, hear };
 }

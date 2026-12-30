@@ -13,6 +13,8 @@ import '../styles/dark.css';
 import '../styles/poker.css';
 import '../styles/poker-table.css';
 import '../styles/leave-table.css';
+import '../styles/voice-people.css';
+import '../styles/slouch-couch.css';
 // the header logo (flag + banner), ids dropped: laid faintly on the felt, and the flag alone on the card backs
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const feltLogo = plain.replace('<svg', '<svg aria-hidden="true" focusable="false"');
@@ -29,7 +31,7 @@ const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace(
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name} theme="dark">
-  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-nudges={JSON.stringify(POKER.nudges || [])} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)}>
+  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-nudges={JSON.stringify(POKER.nudges || [])} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)} data-couch={POKER.couch?.on ? 'on' : ''}>
     <div class="pk-top">
       <div class="pk-tt">
         <h1 class="pk-d"><span class="pk-beat" aria-hidden="true" set:html={beat}></span><span>{POKER.name}</span></h1>
@@ -88,7 +90,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <li>Blinds: two forced bets before the cards, so every hand has money in it. The small blind (half) and the big blind (full) move one seat left each hand. Before the flop you call the big blind, raise or fold; if everyone just calls, the big blind can check. After the flop betting starts at $0 again.</li>
             <li>Standard blinds are 1/100 of the buy-in ($20 plays $0.10/$0.20, 100 big blinds deep). Bigger blinds = a faster, swingier game; Smaller = slower. The first guy in picks, or types any big blind up to a tenth of the buy-in.</li>
             <li>Once guys are sitting, only the commish can change those (Table settings). A change starts with the next hand.</li>
-            <li>Voice chat: tap Join voice and allow the microphone. Everyone on voice hears each other; a soft mint ring around a face = that guy is talking; who is muted shows in the voice box. It's live only, nothing is recorded. Headphones stop the echo.</li>
+            <li>Voice chat: tap Join voice and allow the microphone. Everyone on voice hears each other; a soft mint ring around a face = that guy is talking. The On voice box under the table lists everyone on the call, who is muted, and who at the table isn't on it. It's live only, nothing is recorded. Headphones stop the echo.</li>
+            <li>The slouch couch is for anyone who doesn't want to play: hop on and you're on voice and watching, with your avatar in the corner of the room. You're not dealt in, and you can't see anyone's cards until a showdown. Tap an empty seat to join the game, or Get up to go.</li>
             <li>Practice (pick it in the lobby) = you against 1 to 5 computer players with play chips. It runs on your phone or computer only: nothing counts, nothing touches your bank, and it starts over when you leave.</li>
             <li>Each turn has a clock. If it runs out you check (or fold if there's a bet) and you're set to away until you tap I'm back.</li>
             <li>Your cards are dealt by the site's server: nobody else can see them until a showdown.</li>
@@ -102,6 +105,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="pk-feed" id="pkFeed" aria-live="polite"></div>
     <TableTalk />
     <div class="pk-bar" id="pkBar"></div>
+    <div class="pk-vps" id="pkVp"></div>
     <div class="pk-log" id="pkLog" hidden></div>
     <section class="pk-hist" id="pkHist" hidden></section>
     <section class="pk-lb" id="pkLb"></section>

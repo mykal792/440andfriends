@@ -3,7 +3,7 @@
    Gold (#f6c835) = whose turn it is, nothing else on a face (the dealer's D is the one other gold thing). Nothing on a seat is see-through: a
    guy who's out gets duller colors, never opacity, so the rail doesn't show through him. */
 .pk{--face:58px;--card-w:28px;--plate:42px;--gap:9px;--gold:#f6c835;--pl:#292929}
-.pk-stage{position:relative;width:100%;aspect-ratio:2.28/1;margin:44px 0 26px;user-select:none;-webkit-user-select:none}
+.pk-stage{position:relative;width:100%;aspect-ratio:2.2/1;margin:44px 0 26px;user-select:none;-webkit-user-select:none}
 .pk-rail{position:absolute;inset:8% 6%;border-radius:999px;background:#2b2b2b;padding:14px;box-shadow:inset 0 0 0 3px #3f3f3f,0 18px 40px rgba(0,0,0,.45)}
 .pk-felt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 72%);
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),inset 0 0 0 10px var(--felt),inset 0 0 0 11px rgba(255,255,255,.1);position:relative;overflow:hidden}
@@ -12,8 +12,8 @@
 .pk-stage.hasmine .pk-logo{opacity:0}
 
 /* the pot over the board */
-.pk-mid{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;width:56%}
-.pk-stage.hasmine .pk-mid{top:41%}
+.pk-mid{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;width:56%}
+.pk-stage.hasmine .pk-mid{top:43%}
 .pk-pot{color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1;white-space:nowrap}
 .pk-pot:empty{display:none}
 .pk-pot small{font-size:11px;letter-spacing:.1em;color:#d5e3dc}
@@ -77,7 +77,7 @@
 .pk-sit svg{width:11px;height:11px;display:block}
 .pk-sit:focus-visible{outline:none}.pk-sit:focus-visible span{border:2px solid var(--mint);color:#fff}
 @media (hover:hover){.pk .pk-sit:hover span{background:var(--mint);border-color:var(--mint);color:#333}}
-.pk-open{display:block;width:calc(var(--face)*.5);aspect-ratio:1;border-radius:50%;border:1.5px dashed #5a5a58;background:#242424}
+.pk-open{display:block;width:calc(var(--face)*.5);aspect-ratio:1;border-radius:50%;border:1.5px dashed #80807d;background:#242424}
 
 /* a bet = a stack of the bettor's striped chips (card-chips.js, taller for bigger bets) + the amount; the chips on his side */
 .pk-bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:flex-end;gap:5px;z-index:2;font:400 13px/1 var(--R);letter-spacing:.02em;transition:left .5s,top .5s}
@@ -90,7 +90,8 @@
 /* ---- iPad ---- */
 @media (max-width:1000px){
   .pk{--face:50px;--card-w:25px;--plate:39px}
-  .pk-stage{aspect-ratio:1.68/1}
+  .pk-stage{aspect-ratio:1.59/1}
+  .pk-stage.hasmine .pk-mid{top:42%}
   .pk-seat{width:100px}
   .pk-board .pk-c{--w:48px}
   .pk-pot b{font-size:25px}
@@ -100,7 +101,7 @@
 /* ---- phones: a tall table ---- */
 @media (max-width:600px){
   .pk{--face:38px;--card-w:19px;--plate:32px;--gap:7px}
-  .pk-stage{aspect-ratio:3/3.95;margin:40px 0 24px}
+  .pk-stage{aspect-ratio:3/4.15;margin:40px 0 24px}
   .pk-rail{inset:7% 9%;padding:9px}
   .pk-felt{box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),inset 0 0 0 7px var(--felt),inset 0 0 0 8px rgba(255,255,255,.1)}
   .pk-logo{top:70%;width:48%}
@@ -115,8 +116,14 @@
   .pk-clock{inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px)}.pk-clock circle{stroke-width:7.5}
   .pk-seat.turn .pk-face{box-shadow:0 0 0 8px #1f1f1f}.pk-seat.turn .pk-face::after{inset:-9px}
   .pk-db{width:17px;height:17px;font-size:9px}.pk-db.r{left:-8px}.pk-db.l{right:-8px}
-  .pk-bet{font-size:11px;gap:3px}.pk-bet .cc-stack{width:17px}.pk-bet span{padding:4px 7px 3px}
+  .pk-bet{font-size:11px;gap:2px}.pk-bet .cc-stack{width:17px}.pk-bet span{padding:4px 6px 3px}
+  .pk-mh{white-space:normal;max-width:130px;text-align:center;text-wrap:balance;border-radius:13px;line-height:1.15}   /* a long hand name takes two lines, never a neighbour's face */
   .pk-sit span{font-size:8px;gap:2px}.pk-sit svg{width:9px;height:9px}
   .pk-mine{bottom:calc(7% + var(--face)/2 + 30px);--mw:46px;--ov:4px}
-  .pk-mine:is(.n4,.n5){--mw:44px;--ov:-6px;bottom:calc(7% + var(--face)/2 + 66px)}   /* clear of the guys either side */
+  .pk-mine:is(.n4,.n5){--mw:44px;--ov:-6px;bottom:calc(7% + var(--face)/2 + 74px)}   /* clear of the guys either side */
+}
+@media (max-width:380px){
+  .pk-stage{aspect-ratio:3/4.6}
+  .pk-board .pk-c{--w:34px}
+  .pk-mh{max-width:116px}
 }
