@@ -1025,6 +1025,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Rebuy / Sit out / Stand up never took a tap.
   Robots think 1.5-3 s, play by Monte Carlo hand strength vs pot odds with a little bluffing, always rebuy. Remove / Add one /
   Start over in the plan row; "This session" board replaces The money. Keep it in step when the SQL engine's rules change.
+  That browser-only table is now only for "Who can play: Just me" (`/poker/?practice=solo`), logged out visitors, and while 095 hasn't run (`LOCAL` in poker.js).
+  The shared practice table (owner, Dec 2026: sit down with whoever is practicing, no match to set up; migration 095 `prac_*`, `SHARED` in poker.js, `RP()` turns poker_* calls into prac_*):
+  one table for the league, run in the database, its own tables, never the bank, The money or Stats (it only shares the card-ranking functions). The computer plays bot1-5 in `prac_bot_move`; everyone sees the
+  same NFL players. Joining: an open seat, or "Take seat" on an NFL player's plate, which kicks him out (his cards fold, you're in the next hand). Off the page 2 min = away, 10 = stood up; the last member out clears it.
+  Anyone seated may change its settings. The league sees it: a home bar (`/?pkbn=prac`; the x = closed for the night) and a row under the lobby doors. No bell notice. Voice + table talk work there. A rules change = three engines: the live SQL, 095, poker-practice.js.
+  Refreshes (owner's phones, Dec 2026): `schedule()` keeps the timer it has when the wait is the same, and the bar isn't redrawn when nothing in it changed (`BARH`), or close-together refreshes stall the table and eat taps.
   Voice chat (owner, Dec 2026; `src/lib/poker-voice.js`): a strip under the plan row, Join voice > Mute / Leave voice; who's on shows
   before you join. Phone-to-phone WebRTC (one link per pair; the key that sorts first sends the offer), introductions over Supabase
   Realtime channel `poker-voice-<table>` (presence = who's on + muted, broadcast 'sig' = offer/answer/ice). No mic badge on the faces
