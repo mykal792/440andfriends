@@ -16,7 +16,7 @@ import { lipSync } from './lipsync.js';
 import { brows, hear as listen } from './press-mood.js';
 import { REST } from './press-mouths.js';
 import { RATE, decode, level, peakOf } from './press-sound.js';
-import { player } from './press-player.js';
+import { player, rail } from './press-player.js';
 import { recorder } from './press-recorder.js';
 import { currentMember, sb } from './supabase.js';
 import { dueWords, late, nextThursday } from './press-due.js';
@@ -134,7 +134,7 @@ const tag = (r) => { $('prTag').hidden = !r; if (r) { $('prTag').firstElementChi
 let film = null, onStage = '';
 const cues = {
   part: (p) => { tag(p?.kind === 'q' ? reporter(S.qs[p.i].by) : null); if (step === 'review') mark(p?.i ?? -1); },
-  tick: (t, dur) => { if (step !== 'review') return; pos.value = Math.round(1000 * t / dur); pos.style.setProperty('--at', `${100 * t / dur}%`); $('prTime').textContent = `${clock(t)} / ${clock(dur)}`; },
+  tick: (t, dur) => { if (step !== 'review') return; pos.value = Math.round(1000 * t / dur); rail(pos, t / dur); $('prTime').textContent = `${clock(t)} / ${clock(dur)}`; },
   state: (on) => { if (step === 'took' || step === 'review') face(on ? 'pause' : 'play'); },
   end: () => { quiet(); if (step === 'ask') go('yours'); },
 };

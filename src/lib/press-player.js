@@ -64,4 +64,6 @@ export function player(man, on = {}) {
     get paused() { return aud.paused; },
   };
 }
+// the football + the dark part of the line under a seek bar, k = 0 to 1
+export const rail = (input, k) => { const st = input.parentElement.style; st.setProperty('--at', `${100 * k}%`); st.setProperty('--k', k); };
 const WAKE = typeof window === 'undefined' ? '' : URL.createObjectURL(wav(new Float32Array(2205))); // a blink of silence

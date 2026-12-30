@@ -3,7 +3,7 @@
 // one, the page opens on equal big tiles (all4) and nothing plays or counts as opened until one is tapped. The commish can take one down, put it back or delete it.
 import { opened } from './notices.js';
 import { stage } from './press-stage.js';
-import { player } from './press-player.js';
+import { player, rail } from './press-player.js';
 import { unpack } from './press-tape.js';
 import { currentMember, sb } from './supabase.js';
 import { PRESS } from '../data/league.js';
@@ -26,7 +26,7 @@ function part(p) {
   if (by) { $('pmTag').firstElementChild.textContent = by.name; $('pmTag').lastElementChild.textContent = by.from; }
 }
 function tick(t, dur) {
-  $('pmPos').value = Math.round(1000 * t / dur); $('pmPos').style.setProperty('--at', `${100 * t / dur}%`); $('pmTime').textContent = `${clock(t)} / ${clock(dur)}`;
+  $('pmPos').value = Math.round(1000 * t / dur); rail($('pmPos'), t / dur); $('pmTime').textContent = `${clock(t)} / ${clock(dur)}`;
   const at = t > lead && t < lead + P.dur ? starts.findLastIndex((s) => t - lead >= s - .05) : -1; $('pmQs').querySelectorAll('li').forEach((li, i) => li.classList.toggle('now', i === at));
 }
 // what goes round the recording: the theme, then his sign-off (once it's recorded), the cameras and the theme again
