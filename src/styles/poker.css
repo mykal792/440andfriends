@@ -819,3 +819,24 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
   .pk .pk-af select{grid-column:1/-1;max-width:none;width:100%}
   .pk .pk-af .pk-own{width:auto}
 }
+/* Stats tab (owner, Dec 2026; migration 093): a card per man */
+.pk .pk-sth{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px;color:#bababa;font-size:14px}
+.pk .pk-sthelp{margin:0 0 14px;padding:14px 18px;border-radius:18px;background:#262626;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}
+.pk .pk-sthelp dt{font:400 12px/1.5 var(--R);letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.pk .pk-sthelp dd{margin:0;color:#bababa;line-height:1.45}
+.pk .pk-sthelp dd.pk-fine{grid-column:1/-1;font-size:12px}
+.pk .pk-stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pk .pk-stc{background:#262626;border-radius:18px;padding:14px 16px 16px}
+.pk .pk-stc.me{box-shadow:inset 0 0 0 3px var(--mint)}
+.pk .pk-stn{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:4px;border-bottom:2px solid #333}
+.pk .pk-stn img,.pk .pk-stn svg{width:36px;height:36px;flex:none}
+.pk .pk-stn b{font:400 17px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:#fff;min-width:0;overflow-wrap:anywhere}
+.pk .pk-sts{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.pk .pk-sti{display:flex;flex-direction:column;gap:4px;padding:9px 0;border-bottom:1px solid #333}
+.pk .pk-sti:nth-last-child(-n+2){border-bottom:0}
+.pk .pk-stl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#bababa}
+.pk .pk-stv{font:400 18px/1.15 var(--R);letter-spacing:.02em;color:#fff;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pk .pk-stv small{font:400 12px/1 var(--M);letter-spacing:0;color:#bababa}
+.pk .pk-sti:last-child .pk-stv{font:500 14px/1.3 var(--M);letter-spacing:0}
+@media (max-width:1100px){.pk .pk-stg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.pk .pk-stg{grid-template-columns:1fr;gap:10px}.pk .pk-sthelp{grid-template-columns:1fr;gap:2px}.pk .pk-sthelp dd{margin-bottom:8px}}
