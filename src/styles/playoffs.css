@@ -303,3 +303,45 @@
   .pyo>.ag+.pyo-br,.pyo>.s4n+.pyo-br{margin-top:calc(var(--pg) - 3px)}
   .pyo-br+.pyo-cons{margin-top:var(--pg)}
 }
+
+/* 3rd place stays second to the title game (owner, Dec 2026: its scores read bigger than the championship's): low cards, small faces,
+   scores a step under the title game's, no team names, no mint edge (a tint on the leader's score, like the title game), gray button */
+.pyo .pyo-third{padding-top:16px;padding-bottom:16px}
+.pyo-third .pyo-3g{--sh:66px}
+.pyo-third .pyo-3h{margin-bottom:12px}
+.pyo-third .pyo-3cup svg{height:26px}
+.pyo-third .pyo-h3{font-size:14px}
+.pyo-third .pyo-team{display:none}
+.pyo-third .pyo-tm,.pyo-third .pyo-tm.lead{background:#f4f4f3;box-shadow:none;border-radius:14px}
+.pyo-third .pyo-av{height:calc(var(--sh) - 16px)}
+.pyo-third .pyo-sd{width:20px;height:20px;font-size:10px;top:-6px;left:-6px}
+.pyo-third .pyo-tm.r .pyo-sd{right:-6px}
+.pyo-third .pyo-nm b{font-size:14px}
+.pyo-third .pyo-sc{gap:2px}
+.pyo-third .pyo-sc b{font-size:17px;padding:5px 9px 4px;border-radius:8px}
+.pyo-third .pyo-sc small{font-size:11px;padding:0 9px}
+.pyo-third .pyo-tm.lead .pyo-sc b{background:#d5f7e8}
+.pyo-third .pyo-vs{font-size:12px}
+.pyo .pyo-third>.pyo-more{height:26px;margin-top:12px;padding:1.5px 10px 0 11px;background:#e4e4e4;color:#333;font-size:10.5px;gap:5px}
+@media (hover:hover){.pyo .pyo-third>.pyo-more:hover{background:#333;color:#fff}}
+@media (min-width:601px) and (max-width:900px){   /* iPad: one row, like desktop */
+  .pyo-third .pyo-tm,.pyo-third .pyo-tm.r{display:flex}
+  .pyo-third .pyo-sc{align-items:flex-end}.pyo-third .pyo-tm.r .pyo-sc{align-items:flex-start}
+  .pyo-third .pyo-sc b{font-size:16px}
+}
+@media (max-width:600px){
+  .pyo .pyo-third{padding-top:calc(13px * var(--mzi,1));padding-bottom:calc(12px * var(--mzi,1))}
+  .pyo-third .pyo-3g{--sh:46px;gap:9px}
+  .pyo-third .pyo-3h{margin-bottom:8px}
+  .pyo-third .pyo-3cup svg{height:15px}
+  .pyo-third .pyo-h3{font-size:9.5px}
+  .pyo-third .pyo-tm,.pyo-third .pyo-tm.lead{border-radius:10px;padding:0 5px 0 7px}
+  .pyo-third .pyo-av{height:calc(var(--sh) - 10px)}
+  .pyo-third .pyo-sd,.pyo-third .pyo-tm.r .pyo-sd{width:13px;height:13px;font-size:7px;top:-4px;left:-4px;right:auto}
+  .pyo-third .pyo-nm b{font-size:10px}
+  .pyo-third .pyo-sc{gap:1px}
+  .pyo-third .pyo-sc b{font-size:10px;padding:4px 6px 3.5px;border-radius:6px}
+  .pyo-third .pyo-sc small{font-size:7px;padding:0 6px}
+  .pyo .pyo-third>.pyo-more{height:17px;margin-top:8px;padding:1px 7px 0 8px;font-size:7.5px;gap:4px}
+  .pyo-rs{font-size:10px}   /* consolation scores were bigger than the title game's here too */
+}

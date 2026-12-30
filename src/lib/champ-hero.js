@@ -47,18 +47,19 @@ export const champHero = ({ year, key, first, last, team, art, face, href }) => 
   ${cannon('l')}${cannon('r')}
 </section>`;
 
-// The home page's version (owner, Dec 2026): the avatar dead center under the ribbon, no trophy and no panel, his record + average in
-// thin boxes either side of it (phones: under his name), then the final score and one small button. Sizes follow his 2025 card files.
-//   champHome({ year, key, first, last, art, faces: [urls, best first], record, avg, href, beat (the final score row), more (the button) })
-export const champHome = ({ year, key, first, last, art, faces, record, avg, href, beat, more }) => `<section class="ch-hero ch-home" data-champ="${esc(year)}-${esc(key)}" aria-label="${esc(year)} champion: ${esc(first)} ${esc(last)}">
+// The home page's version (owner, Dec 2026, his 2025 card): the avatar dead center close under the ribbon with his name, the trophy in a
+// thin box on his left, record over average points on his right, both sides the same height (phones: no trophy, the stats under his
+// name), then the final score, one small button and Confetti drop between two big cannons. The first confetti falls by itself.
+//   champHome({ site (base path, for the phone ribbon: white edge, public/playoffs/), year, key, first, last, art, faces: [urls, best first], record, avg, href, beat (the final score row), more (the button) })
+export const champHome = ({ site, year, key, first, last, art, faces, record, avg, href, beat, more }) => `<section class="ch-hero ch-home" data-champ="${esc(year)}-${esc(key)}" aria-label="${esc(year)} champion: ${esc(first)} ${esc(last)}">
   <canvas class="ch-fx" aria-hidden="true"></canvas>
   <div class="chm-in">
     <div class="chm-yr">${esc(year)}</div>
-    <picture><source media="(max-width:600px)" srcset="${art}ribbon-phone.svg"><img class="ch-rib" src="${art}ribbon.svg" alt="Champion" width="389" height="79"></picture>
+    <picture><source media="(max-width:600px)" srcset="${site}playoffs/champion-ribbon-phone.svg"><img class="ch-rib" src="${art}ribbon.svg" alt="Champion" width="389" height="79"></picture>
     <div class="chm-row">
       <img class="ch-me" src="${faces[0]}" data-alt="${faces.slice(1).join(' ')}" alt="" width="98" height="105">
-      ${record ? `<div class="chm-st l"><small>Record</small><b>${esc(record)}</b></div>` : ''}
-      ${avg ? `<div class="chm-st r"><small>Avg points</small><b>${esc(avg)}</b></div>` : ''}
+      <div class="chm-cup"><img src="${art}hero-trophy.svg" alt="" width="82" height="148"></div>
+      <div class="chm-stats">${record ? `<div class="chm-st"><small>Record</small><b>${esc(record)}</b></div>` : ''}${avg ? `<div class="chm-st"><small>Avg points</small><b>${esc(avg)}</b></div>` : ''}</div>
       <div class="chm-who">${first ? `<span class="chm-first">${esc(first)}</span>` : ''}<span class="chm-last"><a href="${href}">${esc(last)}</a></span></div>
     </div>
     ${beat}

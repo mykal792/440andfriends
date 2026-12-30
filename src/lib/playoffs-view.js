@@ -147,7 +147,7 @@ export function playoffHtml(m, opts = {}) {
     // the button goes to the Champions page once that page has this year (opts.crowned, the history pull); until then it opens the match-up
     const story = won && (opts.crowned ? `<a class="pyo-more" href="${site}champions/">See the championship${TRI}</a>` : `<span ${mu(f)}>${more(f, 'Full match-up')}</span>`);
     const finalBox = won
-      ? `<div class="pyo-crown"><div class="pyo-champ">${champHome({ year: m.year, key: won.k, ...fullName(won.k), art: D + 'champions/', record: won.rec?.wl, avg: won.rec?.avg,
+      ? `<div class="pyo-crown"><div class="pyo-champ">${champHome({ site, year: m.year, key: won.k, ...fullName(won.k), art: D + 'champions/', record: won.rec?.wl, avg: won.rec?.avg,
         faces: ['dance', 'won', 'motion'].map((s) => `${site}faces/${s}/${won.k}.svg`), href: `${site}profiles/${won.k}/`, beat, more: `<div class="chm-more">${story}</div>` })}</div></div>`
       : f ? `<section class="pyo-fin" aria-label="${N.final}" ${mu(f)}><div class="pyo-ch">${champArt(m.year, site)}${big(f.a, f, 'l')}${big(f.b, f, 'r')}</div><div class="pyo-bsr">${pts(f.a, f)}${more(f, '<span><i>Full </i>match-up</span>')}${pts(f.b, f)}</div></section>` : '';
     const t3 = m.third;
