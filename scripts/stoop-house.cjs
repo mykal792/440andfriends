@@ -23,8 +23,17 @@ ${PANES.map(([x, w]) => `<path d="M${x + w / 2} ${PY}v${PH}M${x} ${PY + 42}h${w}
 // the skull flag (the site's own skull, footer-skull.svg) hung out of the top window, down over its sill to just above the door
 const skull = fs.readFileSync(path.join(R, 'src/components/footer-skull.svg'), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
 const flag = `<g stroke="#000" stroke-linejoin="round" stroke-linecap="round"><path d="M1123 303H1191V331H1123z" fill="#10242e" stroke="none"/><path d="M1126 303H1188" stroke="#fff6ea" stroke-width="5"/>
-<g transform="translate(1157 326) scale(.77) translate(-1157 -326)"><path d="M1083 327Q1157 320 1231 327Q1227 348 1231 370T1229 414Q1206 422 1182 415T1132 417T1082 417Q1087 394 1083 372T1083 327z" fill="#1d1d1f" stroke-width="7.8"/>
+<g transform="translate(1157 326) scale(.77) translate(-1157 -326)"><path d="M1083 327Q1157 320 1231 327Q1227 348 1231 370T1229 414Q1206 422 1182 415T1132 417T1082 417Q1087 394 1083 372T1083 327z" transform="translate(8 8.5)" fill="#1a0f08" stroke="#1a0f08" stroke-width="7.8" opacity=".4"/><path d="M1083 327Q1157 320 1231 327Q1227 348 1231 370T1229 414Q1206 422 1182 415T1132 417T1082 417Q1087 394 1083 372T1083 327z" fill="#1d1d1f" stroke-width="7.8"/>
 <g transform="translate(1126 339) scale(2.48)" fill="#fff" stroke="none">${skull}</g></g></g>`;
+// thin see-through shadows for a little depth (owner, Dec 2026: really subtle): light from the upper left, so they fall right + down. SOLID = the outside edge of each window, sill, vent and the door
+// (x, y, right, bottom); FALL = the strips under the eaves and the two gables' left edges
+const SOLID = [[530, 316, 590, 393], [473, 476, 647, 590], [466, 581, 654, 607], [755, 336, 908, 440], [1002, 448, 1071, 515], [995, 508, 1078, 535], [1241, 448, 1309, 515], [1234, 508, 1316, 535], [1372, 448, 1583, 565], [1365, 560, 1591, 587], [1386, 257, 1476, 373], [1113, 230, 1200, 323], [1105, 452, 1214, 598]];
+const FALL = 'M257 341H470L464 351H257zM645 335H755V345H651zM1327 256H1386V265H1327zM1476 256H1543V265H1476zM1376 423H1633V433H1374zM558 267L432 466H444L564 277zM915 335H996L990 344H915zM1144 160L1030 330H1043L1157 160z';
+// the door sits back in its arch: shade along the arch's left edge and top, inside the red
+const DOOR = 'M1119 602V479a37.500 37.500 0 0 1 75 0V602z', DOOR_IN = 'M1128 602V487a37.500 37.500 0 0 1 75 0V602z';
+const boxes = (d, c) => SOLID.map(([x, y, r, b]) => `<rect x="${x + d}" y="${y + d}" width="${r - x}" height="${b - y}" rx="8" fill="${c}"/>`).join('');
+const shade = `<mask id="sh" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${CUT}">${boxes(7, '#fff')}<path d="${FALL}" fill="#fff"/>${boxes(0, '#000')}<path d="M866 372h60v90h-60z" fill="#000"/></mask><path d="M0 0h${W}v${CUT}H0z" fill="#1a0f08" opacity=".2" mask="url(#sh)"/>
+<path d="${DOOR}${DOOR_IN}" fill="#1a0f08" fill-rule="evenodd" opacity=".34" clip-path="url(#dr)"/><clipPath id="dr"><path d="${DOOR}"/></clipPath>`;
 // a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
 const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
 <path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
@@ -46,7 +55,7 @@ ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map
 <path d="M1088.500 ${CUT - 9}Q1056 752 1048 ${WALK + 7}M1225.500 ${CUT - 9}Q1258 752 1266 ${WALK + 7}" fill="none" stroke="#000" stroke-width="11"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
 <path d="M1068 752H1246" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
-${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${flag}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
+${shade}${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${flag}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   const roof = await p.evaluate(async ([pic, d, w]) => { const i = new Image(); i.src = pic; await i.decode(); const mk = () => Object.assign(document.createElement('canvas'), { width: w, height: 768 }).getContext('2d'); const a = mk(), b = mk(); a.drawImage(i, 0, 0);
