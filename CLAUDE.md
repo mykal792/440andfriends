@@ -1397,6 +1397,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `press_watches`, `press_watch()` / `press_watched()`): every member sees who pressed play + the day, like Updates; the commish also sees how much each one heard (twentieths really listened to, skipping doesn't count) and who only opened it.
   "Make it only for me" under it = the whole list is the commish's (league_settings 'press-rollcall' = "private", kept by the database). Logged-out plays and the speaker's own aren't counted. Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
   so a device drops the old ones. First one: the owner's own, on launching the site.
+  Opening + close (owner, Dec 2026: it ended abruptly): PRESS.frame in league.js (on:false = gone). Every posted one plays theme over a title card (his name + topic) > cameras > the recording > a reporter's
+  sign-off ("that's all the time we have for Garrett", `wrap`) > cameras > the theme again, card back up. Laid round the recording at play time (`frame()` in press-room.js, `segs` in press-player.js: one <audio>, the
+  next sound fetched while this one plays), so old ones have it too; clip times, questions and the roll call still count from the recording itself. Theme = our own notes, `python3 scripts/press-theme.py`
+  -> `public/press/open.mp3` + `close.mp3` (it prints the numbers PRESS.frame needs). Sign-offs = one recording per member in league_settings 'press-wraps' (`src/lib/press-closer.js`), made by themselves on the
+  commish's device when he opens the Press Room or the podium (voices are commish only); made again if the voice, the words or how a name sounds changes; none yet = cameras + theme only. Not in the podium's own playback.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

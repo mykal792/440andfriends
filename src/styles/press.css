@@ -256,3 +256,17 @@
   .pm-all ul[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;margin-inline:auto}
   .pm-all ul:is([data-n="4"]) .pm-pic{aspect-ratio:1}
 }
+/* the opening and the close (PRESS.frame): the title card over the scene, camera flashes under it */
+.pm-card{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:clamp(8px,2.2%,16px);padding:6%;text-align:center;background:#333;color:#fff;transform:translateY(101%);transition:transform .5s cubic-bezier(.6,0,.2,1);container-type:inline-size;pointer-events:none}
+.pm-card.up{transform:none}
+.pm-card svg{width:clamp(84px,21cqw,170px);height:auto}
+.pm-card .pr-d:not(b){font-size:clamp(15px,3.2cqw,24px);line-height:1;color:#8aebc1}
+.pm-card b{font-size:clamp(34px,9.5cqw,84px);line-height:1;letter-spacing:.02em}
+.pm-card small{font-size:clamp(15px,3cqw,23px);line-height:1.3;text-wrap:balance}
+.pm-card>*{opacity:0;translate:0 14px;transition:opacity .3s,translate .3s}
+.pm-card.up>*{opacity:1;translate:0 0;transition:opacity .5s,translate .5s cubic-bezier(.2,.8,.3,1)}
+.pm-card.up .pr-d{transition-delay:.3s}.pm-card.up b{transition-delay:.45s}.pm-card.up small{transition-delay:.7s}
+.pm-flash{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pm-flash i{position:absolute;width:90%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fff 0,#fff 9%,#ffffffb0 22%,#fff0 68%);opacity:0;animation:pm-flash .38s ease-out}
+@keyframes pm-flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pm-card,.pm-card>*{transition:none!important}}

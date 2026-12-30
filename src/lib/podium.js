@@ -9,6 +9,7 @@
 // Press Room (press-room.js) plays it. The questions' words go to ElevenLabs through the Edge Function press-voice (commish only).
 // Voices already bought and answers already given are kept on this device (Cache Storage), so a reload picks up where he left off.
 // The commish opens /podium/?up to answer his own.
+import { recordWraps } from './press-closer.js';
 import { pressEvent } from './press-event.js';
 import { stage } from './press-stage.js';
 import { lipSync } from './lipsync.js';
@@ -474,5 +475,5 @@ function gate(words, label, to) { $('prGate').hidden = false; $('prGateT').textC
   if (mine) return;
   slide(); drawSetup(); drawPlan();
   if (new URLSearchParams(location.search).has('setup')) seg.querySelector('[data-side=setup]').click();
-  ready.voices = getVoices(); ready.voices.then(() => { drawSetup(); drawKept(); }, (e) => err(e.message));
+  ready.voices = getVoices(); ready.voices.then(() => { drawSetup(); drawKept(); if (PRESS.frame.on) recordWraps(ME.key, MEN.filter((m) => m.face)).catch(() => {}); }, (e) => err(e.message));
 })();
