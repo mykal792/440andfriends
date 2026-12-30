@@ -717,7 +717,10 @@ root.addEventListener('click', (e) => {
   if (t.dataset.add) { PEND += +t.dataset.add; snd.play.chips(1); draw(); const v = root.querySelector('.bj-betv b'); if (v) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); } return; }
   if (t.dataset.chip) {
     const c = t.dataset.chip; try { localStorage.setItem('bj-chip', c); } catch (er) {}
-    PICK = false; OPENROW = null; call('card_chip', { c }).then(load).catch(() => draw()); draw(); return;
+    const mine = mySeat(); if (mine) mine.chip = c;          // shows at once
+    PICK = false; OPENROW = null; draw();
+    // his color is his, not the table's: card_chip takes no table id (call() adds one, so the database never found it and nothing saved)
+    (LOCAL ? LOCAL.call('card_chip', { c }) : sb.rpc('card_chip', { c }).then(({ error }) => { if (error) throw error; })).then(load).catch((er) => { toast(errMsg(er)); load(); }); return;
   }
   if (t.dataset.act) { t.disabled = true; call('bj_act', { act: t.dataset.act }).then(load).catch((er) => { toast(errMsg(er)); load(); }); return; }
   const x = t.dataset.x; if (!x) return;
