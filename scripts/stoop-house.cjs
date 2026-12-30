@@ -1,24 +1,40 @@
 // The house behind The Stoop (/stoop/): the owner's drawing (src/components/stoop-art/house-original.png, 2046 x 768) with the lawn made deeper so
-// there's room for the furniture (the walk, sidewalk and road moved down) and 440 on the red door. Writes src/components/stoop-art/house.webp
-// (2046 x 1088). A new drawing: put it in, check CUT (where the empty lawn starts) and the walk's edges, run it: node scripts/stoop-house.cjs
+// there's room for the furniture (the walk, sidewalk and road moved down) and 440 on the red door. From the guys' own photo of the yard (owner, Dec 2026):
+// the guitar on its stand + the empties by the steps, the bedsheet sign in the front window, the cardboard box. Writes src/components/stoop-art/house.webp
+// (2046 x 918; the owner, Dec 2026: a short front yard, the furniture close to the house). A new drawing: put it in, check CUT (where the empty lawn starts) and the walk's edges, run it: node scripts/stoop-house.cjs
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), A = path.join(R, 'src/components/stoop-art/');
 const pic = 'data:image/png;base64,' + fs.readFileSync(A + 'house-original.png').toString('base64');
 const font = 'data:font/otf;base64,' + fs.readFileSync(path.join(R, 'public/fonts/rotundo.otf')).toString('base64');
-const W = 2046, CUT = 688, ADD = 320, WALK = 690 + ADD, H = 768 + ADD, LAWN = '#a7cb3e', PATH = '#f8e8d3';
+const W = 2046, CUT = 688, ADD = 150, WALK = 690 + ADD, H = 768 + ADD, LAWN = '#a7cb3e', PATH = '#f8e8d3';
 const tuft = (x, y) => `<g transform="translate(${x} ${y})" fill="#0b0d02"><ellipse cx="0" cy="-3" rx="4.6" ry="9"/><ellipse cx="-12" cy="0" rx="4" ry="8" transform="rotate(-32 -12 0)"/><ellipse cx="12" cy="0" rx="4" ry="8" transform="rotate(32 12 0)"/></g>`;
+// the acoustic guitar, foot of the stand at (x, y)
+const guitar = (x, y) => `<g transform="translate(${x} ${y}) rotate(5)" stroke-linejoin="round" stroke-linecap="round"><path d="M-6-34L-27 0M6-34L27 0M0-40V-4" stroke="#000" stroke-width="7"/>
+<path d="M-6-190h12v90H-6z" fill="#5b3423" stroke="#000" stroke-width="5"/><path d="M-9-216h18l-3 28h-12z" fill="#8a5a35" stroke="#000" stroke-width="5"/><path d="M-11-210h-3M-11-200h-3M11-210h3M11-200h3" stroke="#000" stroke-width="5"/>
+<path d="M0-122c15 0 25 7 25 20 0 11-6 13-6 20s15 13 15 34c0 23-15 32-34 32s-34-9-34-32c0-21 15-27 15-34s-6-9-6-20c0-13 10-20 25-20z" fill="#e3b069" stroke="#000" stroke-width="6"/>
+<path d="M8-74q18 2 16 22-12 2-20-8z" fill="#5b3423"/><circle cx="0" cy="-76" r="11" fill="#2b1a12" stroke="#8a5a35" stroke-width="3"/><path d="M-15-42h30" stroke="#5b3423" stroke-width="7"/><path d="M-2.500-186V-42M2.500-186V-42" stroke="#f8e8d3" stroke-width="1.400"/>
+<path d="M-20-20q20 9 40 0" fill="none" stroke="#000" stroke-width="6"/></g>`;
+const bottle = (x, y, c, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="#000" stroke-width="3.500" stroke-linejoin="round"><path d="M-3-34h6v9q5 3 5 9V-1H-8v-15q0-6 5-9z" fill="${c}"/><path d="M-8-13H8v7H-8z" fill="#fff" stroke-width="2"/></g>`;
+// WE ARE PENN ST in marker on a bedsheet, hung inside the three front windows (their panes, in the picture's pixels), the window bars back over it
+const PANES = [[1388, 50], [1452, 51], [1517, 50]], PY = 463, PH = 90;
+const sign = `<defs><clipPath id="w">${PANES.map(([x, w]) => `<path d="M${x} ${PY}h${w}v${PH}h-${w}z"/>`).join('')}</clipPath></defs><g clip-path="url(#w)"><path d="M1380 456H1575V541q-30 9-60 2t-70 4-65-3z" fill="#d5dbe0"/><path d="M1382 470q40 8 60-3M1500 540q30-14 66-8" fill="none" stroke="#bcc4cc" stroke-width="4"/>
+<g fill="none" stroke="#2f55a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M1396 474l5 24 7-17 7 17 6-25M1448 472h-16l1 25h16M1433 484h12M1467 498l9-26 10 25M1471 489h11M1497 498v-26q14-2 14 6t-13 8l14 11M1545 471h-17l1 26h17M1529 484h13"/><path d="M1393 540l-1-27q15-3 15 6t-14 8M1434 511h-15l1 27h15M1420 524h12M1446 539v-27l16 26v-27M1474 538v-27l16 27-1-28M1524 513q-13-5-14 3t8 8 5 12-15 1M1534 511h22M1545 511v27"/></g></g>
+${PANES.map(([x, w]) => `<path d="M${x + w / 2} ${PY}v${PH}M${x} ${PY + 42}h${w}" stroke="#fff6ea" stroke-width="4"/>`).join('')}`;
+// the big cardboard box, corner at (x, y) = bottom left
+const box = (x, y) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="76" cy="0" rx="92" ry="9" fill="#8db034" stroke="none"/><path d="M0-66L30-92H150L122-66z" fill="#d3a26c"/><path d="M122-66L150-92V-24L122 0z" fill="#a87747"/><path d="M0-66H122V0H0z" fill="#c18f5a"/><path d="M61-66V-46M61-66L90-92" stroke="#e7cfa4" stroke-width="10" stroke-linecap="butt"/><path d="M0-66H122" /><text x="61" y="-17" text-anchor="middle" font-family="R" font-size="19" fill="#5b3423" stroke="none">30 DOZEN</text><path d="M12-10h34" stroke="#5b3423" stroke-width="3"/></g>`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
 <defs><clipPath id="t"><path d="M0 0h${W}v${CUT}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
 <path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
-<g fill="#9bc139"><ellipse cx="420" cy="800" rx="330" ry="20"/><ellipse cx="700" cy="950" rx="240" ry="17"/><ellipse cx="1620" cy="800" rx="300" ry="19"/><ellipse cx="1480" cy="950" rx="200" ry="16"/><ellipse cx="1930" cy="690" rx="190" ry="16"/><ellipse cx="190" cy="965" rx="190" ry="15"/></g>
-${[[120, 760], [540, 770], [905, 760], [1400, 750], [1730, 768], [1960, 880], [60, 930], [420, 985], [1560, 985], [960, 985], [1880, 985]].map((p) => tuft(...p)).join('')}
+<g fill="#9bc139"><ellipse cx="420" cy="752" rx="330" ry="16"/><ellipse cx="1640" cy="760" rx="300" ry="16"/><ellipse cx="190" cy="808" rx="190" ry="12"/></g>
+${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map((p) => tuft(...p)).join('')}
 <image href="${pic}" width="${W}" height="768" clip-path="url(#t)"/>
 <image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>
 <path d="M1000 ${WALK + 12}h330v28h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 2}h330v10.5h-330z" fill="#000"/>
-<path d="M1088 ${CUT - 5}Q1046 790 1030 ${WALK + 14}H1284Q1268 790 1226 ${CUT - 5}z" fill="${PATH}"/>
-<path d="M1088.500 ${CUT - 9}Q1046 790 1030 ${WALK + 7}M1225.500 ${CUT - 9}Q1268 790 1284 ${WALK + 7}" fill="none" stroke="#000" stroke-width="11"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
-<path d="M1056 772H1258M1040 868H1274" stroke="#bba48b" stroke-width="6"/><path d="M1034 ${WALK + 6}H1280" stroke="#bba48b" stroke-width="6"/>
-<text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text></svg>`;
+<path d="M1088 ${CUT - 5}Q1056 752 1048 ${WALK + 14}H1266Q1258 752 1226 ${CUT - 5}z" fill="${PATH}"/>
+<path d="M1088.500 ${CUT - 9}Q1056 752 1048 ${WALK + 7}M1225.500 ${CUT - 9}Q1258 752 1266 ${WALK + 7}" fill="none" stroke="#000" stroke-width="11"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
+<path d="M1068 752H1246" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
+<text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
+${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${box(1400, 832)}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   await p.setContent(`<body style="margin:0">${svg}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);

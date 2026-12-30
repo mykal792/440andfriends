@@ -24,19 +24,19 @@ const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="">`;
 let tt = 0; const toast = (m) => { const t = $('ydToast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4200); };
 
 // ---------------------------------------------------------------- the seats
-// Where things stand, in the house picture's own pixels (2046 x 1088): x = left, y = the ground under it. K = a drawing unit in those pixels.
+// Where things stand, in the house picture's own pixels (2046 x 918): x = left, y = the ground under it. K = a drawing unit in those pixels.
 const K = 1.75;
 const FURN = [
   // more lawn chairs, once the rest are taken: out from the middle, first one side then the other. The page slides over to them.
-  { kind: 'chair', id: 'x0', seats: [6], extra: true, at: [1614, 880] }, { kind: 'chair', id: 'x1', seats: [7], extra: true, at: [452, 880] },
-  { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1760, 902] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [300, 902] },
-  { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1900, 868] }, { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [150, 876] },
-  { kind: 'chair', id: 'c0', seats: [4], at: [606, 900] },
-  { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [752, 884] },
-  { kind: 'pink', id: 'pink', seats: [3], at: [1238, 884] },
-  { kind: 'chair', id: 'c1', seats: [5], at: [1464, 900] },
+  { kind: 'chair', id: 'x0', seats: [6], extra: true, at: [1650, 716] }, { kind: 'chair', id: 'x1', seats: [7], extra: true, at: [420, 716] },
+  { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1779, 736] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [276, 736] },
+  { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1906, 712] }, { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [130, 712] },
+  { kind: 'chair', id: 'c0', seats: [4], at: [566, 732] },
+  { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [712, 716] },
+  { kind: 'pink', id: 'pink', seats: [3], at: [1296, 716] },
+  { kind: 'chair', id: 'c1', seats: [5], at: [1516, 732] },
 ];
-const TVAT = [1072, 1036, .86], CANS = [880, 966];
+const TVAT = [988, 872, .86], CANS = [838, 800];
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
 const inSeat = (s) => who.find(([, x]) => x === s)?.[0];
