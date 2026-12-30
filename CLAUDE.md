@@ -1128,6 +1128,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   hear the call. The bar's own voice buttons only show a count. Still on voice in the lobby / set-up = the strip shows there too (`data-von`).
   Mute me = only your own mic (owner, Dec 2026: Coyne thought he had muted the table: we heard him, he heard nobody). That was the browser refusing to play the others or stopping them, silently:
   poker-voice.js `hear()` now starts the voices again by itself; if the browser says no (`deaf`), he gets a mint "You can't hear anyone" button, any tap fixes it, and his tile reads No sound for everyone.
+  Video faces (owner, Dec 2026: "a little mini feed of the person's face"; a TRIAL, not on the live table): `/poker/?demo=video` (members, not linked anywhere) = a made-up hand with whoever has the page open in the seats,
+  its own voice room, camera off until tapped, Hide faces, Copy link and how much data this device uses; the same person on two devices = two seats (keys `<member>~<random>`). `src/lib/table-video.js` = the video (each device sends its
+  camera ONCE to Cloudflare's Realtime SFU, which passes it on; who has a camera on = Realtime presence `table-video-<room>`; 240px, 20 a second, 0.2 Mbps, `VID`), `src/lib/video-test.js` = the test page, `src/styles/table-video.css` (bigger
+  circles, only under `.pk.cams`). poker.js only paints them (`CAMS?.paint` right after the seats, same step, so a redraw never stops a video). Edge Function `supabase/functions/table-video` (owner pastes it, Verify JWT ON; secrets CF_SFU_APP_ID +
+  CF_SFU_APP_SECRET from Cloudflare > Realtime > Serverless SFU) carries only the set-up notes. Free up to 1,000 GB a month out of Cloudflare, shared with the voice relay, then 5 cents a GB; ten cameras for four hours = about 40 GB.
   The slouch couch (owner, Dec 2026; `src/lib/slouch-couch.js` + `src/styles/slouch-couch.css`, `POKER.couch` in league.js, on:false = gone): for the guys who don't want to play. Hop on (on the couch,
   or its row in the lobby while a game is on) = on voice + watching, your moving avatar on the guys' old apartment couch (denim blue, white dots, torn, a sticker; a cushion dips only slightly under a guy, owner: no deep U) in the table's top left corner (phones: a strip over the table). Never dealt in; poker_load only gives your own cards.
   Get up = off the couch and off voice; taking a seat = off the couch, still on voice. Past three guys the couch gets a cushion each. Who's on it = Realtime presence (channel `card-couch`), nothing saved,
@@ -1254,7 +1259,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the player ids + answers ('T:' typed / 'C:' choice), the score is worked out in core, so a fix re-scores old rounds.
   Players: `python3 scripts/alma-mater.py` (nflverse, needs pandas; who gets in = fame against ERAS, the further back the bigger the name) writes `src/data/alma-mater.json`; run it once a season
   for rookies + new teams. It keeps the weekly lists already in the file (26 to start; after them the week's ten is drawn from everybody). Card picture = the 440-data NFL player drawing when
-  there is one in that team's uniform, else the back of a drawn jersey (team color, last name straight across the shoulders over the number, all one height; `fitBack` narrows the letters of a long one; owner, Dec 2026: no arch, long names came out tiny). `?demo` = made-up scores, nothing saved.
+  there is one in that team's uniform, else the back of a drawn jersey (team color, last name straight across the shoulders over the number, all one height; `fitBack` narrows the letters of a long one; owner, Dec 2026: no arch, long names came out tiny). Icon = the TD Syndicate icon's football lying flat, wearing the graduation cap (pulled well down over the ball, owner), centered in the tile; ball lines as thick as the cap's gray ones (owner, Dec 2026: no question mark).
+  `?demo` = made-up scores, nothing saved.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
