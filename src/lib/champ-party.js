@@ -16,7 +16,7 @@ export function party(hero) {
   }
   // confetti cannons: tap one to fire it
   const fx = hero.querySelector('.ch-fx');
-  let fireBoth = () => {}, rain = null;
+  let fireBoth = () => {}, rain = null, auto = 0;
   if (fx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const boom = confetti(fx);
     const fire = (side) => {
@@ -28,6 +28,15 @@ export function party(hero) {
     hero.querySelectorAll('.ch-can').forEach((c) => c.addEventListener('click', () => fire(c.classList.contains('l') ? 'l' : 'r')));
     fireBoth = () => { fire('l'); setTimeout(() => fire('r'), 160); };
     rain = boom.rain;
+    // home: the first confetti falls by itself once he's on screen (owner, Dec 2026), a few seconds of it and never the song
+    const row = hero.classList.contains('ch-home') && hero.querySelector('.chm-row');
+    if (row) new IntersectionObserver((seen, io) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      if (hero.querySelector('.ch-song.on')) return;
+      fireBoth(); rain(hero.querySelector('.ch-rib'));
+      auto = setTimeout(() => rain(null), 6000);
+    }, { threshold: .5 }).observe(row);
   } else hero.querySelectorAll('.ch-can').forEach((c) => c.remove());
   // Confetti drop: the cannons fire, a light confetti rain starts falling from inside the ribbon and keeps going,
   // and the song plays. The same button (now a pause) stops the rain and the song (owner, round 5).
@@ -41,6 +50,7 @@ export function party(hero) {
     loadPartySong().then((p) => { pick = p; });
     const set = (v) => { on = v; song.classList.toggle('on', v); song.setAttribute('aria-label', v ? 'Stop the confetti and the music' : 'Confetti drop: fire the cannons and start the music'); };
     song.addEventListener('click', () => {
+      clearTimeout(auto);
       if (on) {                                   // pause: rain off, song off
         set(false); rain?.(null);
         if (playing()) { if (pick) S?.play?.({ id: 'party:' + pick.url, who: k, url: pick.url }); else S?.toggle?.(k); }
