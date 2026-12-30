@@ -1,5 +1,5 @@
-// Video faces at the card table (owner, Dec 2026: "change the avatar faces to a little mini feed of the person's face"). A TRIAL for now:
-// only /poker/?demo=video uses it (video-test.js), never the live table.
+// Video faces at the card table (owner, Dec 2026: "change the avatar faces to a little mini feed of the person's face"). Used by the real
+// poker table (table-cams.js) and the test page /poker/?demo=video (video-test.js).
 // Voice goes phone to phone (poker-voice.js); video must not, or ten guys would each send nine copies. Here each device sends its camera
 // ONCE to Cloudflare's Realtime SFU, which passes it to the others. The Edge Function `table-video` carries the set-up notes (it holds the
 // app's secret). Who has a camera on = Supabase Realtime presence on `table-video-<room>`: { cam: { s: session, t: track } }.
@@ -11,15 +11,15 @@ const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // id = this device in the room (one person may be there on two devices)
-export function createVideo({ sb, id, room, onChange }) {
-  let ch = null, cam = null, sending = null, mine = null, on = false, hidden = false, note = '', busy = false, ice = null, closed = false;
+export function createVideo({ sb, id, room, onChange, hidden = false }) {
+  let ch = null, cam = null, sending = null, mine = null, on = false, note = '', busy = false, ice = null, closed = false;
   let here = new Map();             // device id -> { s, t } or null (there, camera off)
   let recv = null;                  // { pc, session }
   const have = new Map();           // device id -> { s, t, mid }
-  const vids = new Map();           // device id -> its <video>, kept for good so a redraw never restarts it
+  const vids = new Map();           // device id -> its circle (.pk-cam with the <video> in it), kept for good so a redraw never restarts it
   let line = Promise.resolve(), again = 0, tries = 0, awayAt = 0;
   const change = () => onChange?.(state());
-  const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...vids.keys()] });
+  const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...vids.keys()], cams: [...here.values()].filter(Boolean).length });
 
   async function call(action, body = {}) {
     const { data, error } = await sb.functions.invoke('table-video', { body: { action, ...body } });
@@ -43,25 +43,25 @@ export function createVideo({ sb, id, room, onChange }) {
 
   // ---- the little pictures ----
   function show(k, stream) {
-    let v = vids.get(k);
-    if (!v) {
-      v = document.createElement('video');
-      v.className = 'pk-cam' + (k === id ? ' me' : ''); v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    let box = vids.get(k), v = box?.firstChild;
+    if (!box) {
+      box = document.createElement('span'); box.className = 'pk-cam' + (k === id ? ' me' : '');
+      v = box.appendChild(document.createElement('video')); v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
       v.disablePictureInPicture = true;
-      v.addEventListener('playing', () => v.classList.add('ok'));       // the avatar stays up until there's a picture
-      vids.set(k, v);
+      v.addEventListener('playing', () => box.classList.add('ok'));       // the avatar stays up until there's a picture
+      vids.set(k, box);
     }
-    if (v.srcObject !== stream) { v.classList.remove('ok'); v.srcObject = stream; }
+    if (v.srcObject !== stream) { box.classList.remove('ok'); v.srcObject = stream; }
     v.play().catch(() => {});
   }
-  function hide(k) { const v = vids.get(k); if (!v) return; v.srcObject = null; v.remove(); vids.delete(k); }
+  function hide(k) { const box = vids.get(k); if (!box) return; box.firstChild.srcObject = null; box.remove(); vids.delete(k); }
   // put each picture in its seat's circle. Called right after every redraw: back in the page within the same step, a video never stops.
   function paint(stage) {
     stage.querySelectorAll('.pk-seat[data-k]').forEach((el) => {
-      const f = el.querySelector('.pk-face'), v = vids.get(el.dataset.k), old = f?.querySelector('.pk-cam');
+      const f = el.querySelector('.pk-face'), box = vids.get(el.dataset.k), old = f?.querySelector('.pk-cam');
       if (!f) return;
-      if (old && old !== v) old.remove();
-      if (v && v.parentNode !== f) { f.insertBefore(v, f.querySelector('.pk-clock')); if (v.paused) v.play().catch(() => {}); }
+      if (old && old !== box) old.remove();
+      if (box && box.parentNode !== f) { f.insertBefore(box, f.querySelector('.pk-clock')); const v = box.firstChild; if (v.paused) v.play().catch(() => {}); }
     });
   }
 
@@ -107,17 +107,21 @@ export function createVideo({ sb, id, room, onChange }) {
       try { await send(); note = ''; change(); return; } catch (e) { note = e.message; change(); if (e.setup) return; }
     }
   }
+  let starting = 0;
   async function start() {
     if (on || busy) return;
     busy = true; note = ''; change();
-    try { cam = await openCam(); } catch (e) { busy = false; note = e.message; change(); return; }
-    on = true; show(id, cam); change();
+    const n = ++starting;
+    let got; try { got = await openCam(); } catch (e) { if (n !== starting) return; busy = false; note = e.message; change(); return; }
+    if (n !== starting) { got.getTracks().forEach((t) => t.stop()); return; }        // he left the table while the browser was asking
+    cam = got; on = true; show(id, cam); change();
     cam.getVideoTracks()[0].addEventListener('ended', () => { if (on) stop(); });
     try { await send(); } catch (e) { note = e.setup ? 'setup' : e.message; }       // my own picture still shows
+    if (n !== starting) return;
     busy = false; change();
   }
   function stop() {
-    on = false; resending++; stopSend(); hide(id);
+    starting++; busy = false; on = false; resending++; stopSend(); hide(id);
     cam?.getTracks().forEach((t) => t.stop()); cam = null; note = '';
     tell(); change();
   }
@@ -182,7 +186,7 @@ export function createVideo({ sb, id, room, onChange }) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { awayAt = Date.now(); return; }
     const long = Date.now() - awayAt > 15000;
-    vids.forEach((v) => v.play().catch(() => {}));
+    vids.forEach((box) => box.firstChild.play().catch(() => {}));
     tell();
     if (on && cam?.getVideoTracks()[0]?.readyState === 'ended') { stop(); start(); } else if (on && long) resend();
     if (long) queue(dropRecv).then(sync);

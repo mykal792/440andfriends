@@ -229,6 +229,8 @@ export const POKER = {
   defaultBack: 'flag',
   // the slouch couch: hang out on voice and watch without playing (slouch-couch.js; on:false = gone)
   couch: { on: true },
+  // video faces: a guy's camera in his circle at the table (table-cams.js, through Cloudflare; on:false = gone, voice is separate)
+  video: { on: true },
 };
 
 // RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game play by play, call run or pass before the snap.

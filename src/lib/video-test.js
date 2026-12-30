@@ -12,7 +12,7 @@ const CARDS = [['Ks', 'Qs'], ['Ad', 'Jd'], ['9h', '9s'], ['Ah', '4h'], ['Tc', 'J
 export function startVideoTest(ctx, member) {
   const me = `${member}~${Math.random().toString(36).slice(2, 7)}`;
   const strip = document.createElement('div'); strip.className = 'tv-strip'; ctx.stage.before(strip);
-  ctx.root.classList.add('cams');
+  ctx.root.classList.add('cams', 'camtest');
   let v = null, rate = null, drawn = '';
 
   // everyone with the page open, in the same order on every screen, spread around the table

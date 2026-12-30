@@ -1,4 +1,5 @@
 // Home poker banner (src/components/PokerBanner.astro): live game on / poker night scheduled, each with an x to close it.
+// Under it, its own bar when someone is at the practice table (owner, Dec 2026: so anyone can casually sit down with him).
 import { sb, currentMember } from './supabase.js';
 import { pokerIcs } from './poker-ics.js';
 import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
@@ -43,12 +44,25 @@ async function start() {
   const games = Object.fromEntries(JSON.parse(el.dataset.games || '[]'));
   const link = `${base}/poker/?live`;
   const bjLink = el.dataset.bj || '';
-  let S = null, B = null, me = null, RV = null, UN = null;
+  let S = null, B = null, W = null, NM = {}, me = null, RV = null, UN = null;
   // the poker night was opened already (its bell notice, this banner, the poker page): gone until the day-before reminder (owner, Dec 2026).
   // Whoever set the night has no notice, so his stays until the x.
   const seenIt = () => { const d = RV?.data(); return !!(UN && d?.by && d.by !== me && !soon(S.table.next_at) && !UN.some((n) => n.kind === 'poker' && /rsvp/.test(n.link || ''))); };
   const sched = () => { const t = S?.table; return t && nightUp(t.next_at, S.seats.length) ? { at: t.next_at, game: games[t.game] || "Hold'em", buyIn: usd(t.buy_in), place: t.name, link: location.origin + link } : null; };
-  const draw = () => {
+  // someone's at the practice table (prac_who, migration 095)
+  const andList = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]);
+  const drawPrac = () => {
+    const l = W?.keys || [];
+    if (!l.length || shut().prac === night()) return;
+    const mine = l.includes(me), n = W.bots, names = l.map((k) => (k === me ? 'You' : NM[k] || k[0].toUpperCase() + k.slice(1)));
+    const who = names.length > 2 ? `${names.length} guys` : andList(names);
+    el.insertAdjacentHTML('beforeend', `<div class="pkbn-in live" data-k="prac"><span class="pkbn-ic">${CHIP}</span>
+        <a class="pkbn-t" href="${base}/poker/?practice"><b><span class="pkbn-l">${esc(who)} ${mine || l.length > 1 ? 'are' : 'is'} at the practice table</span><span class="pkbn-s">Practice poker</span></b><small><span class="pkbn-s">${esc(who)}${n ? ' + ' : ''}</span><span class="pkbn-l">${esc(games[W.game] || "Hold'em")} · play chips${n ? ' · ' : ''}</span>${n ? `${n} NFL player${n > 1 ? 's' : ''}` : ''}</small></a>
+        <div class="pkbn-acts"><a class="pkbn-b mint" href="${base}/poker/?practice">${chair(mine)}</a></div>
+        <button class="pkbn-x" data-x="prac" aria-label="Close">${X}</button></div>`);
+  };
+  const draw = () => { drawMain(); drawPrac(); };
+  const drawMain = () => {
     if (!S && !B) { el.innerHTML = ''; return; }
     const x = shut(), bn = B?.seats?.length || 0;
     if ((!S || !S.seats.length) && bn && x.bj !== night()) {        // blackjack's on and poker isn't
@@ -79,24 +93,27 @@ async function start() {
     } else el.innerHTML = '';
   };
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b || (!S && !B)) return;
+    const b = e.target.closest('button'); if (!b || (!S && !B && !W)) return;
     if (b.dataset.cal != null) { const n = sched(); if (n) pokerIcs(n); return; }
     if (b.dataset.rsvp != null) { RV.open(); opened({ poker: true }); return; }
     if (b.dataset.x) {
       shutSet(b.dataset.x, b.dataset.x === 'sched' ? schedKey(S.table.next_at) : night());
-      const box = el.firstElementChild; box?.classList.add('bye'); setTimeout(draw, 200);
+      const box = b.closest('.pkbn-in'); box?.classList.add('bye'); setTimeout(draw, 200);
     }
   });
   const load = async () => {
     try { const { data, error } = await sb.rpc('poker_load', { tid }); if (error) throw error; S = data; } catch (e) { S = null; }
     if (bjLink) { try { const { data, error } = await sb.rpc('bj_load', { tid: +el.dataset.bjTable || 1 }); if (error) throw error; B = data; } catch (e) { B = null; } }
+    try { const { data, error } = await sb.rpc('prac_who'); W = error ? null : data; } catch (e) { W = null; }
+    if (W?.keys?.some((k) => k !== me && !NM[k])) { try { const { data } = await sb.from('members').select('key, display_name'); (data || []).forEach((m) => { NM[m.key] = m.display_name || m.key; }); } catch (e) {} }
     await RV?.load();
     if (me) UN = await unread(me);
     draw();
   };
-  if (new URLSearchParams(location.search).has('pkbn')) {        // test: ?pkbn=live | ?pkbn=sched | ?pkbn=soon (day-before reminder) (made-up table, no log in)
+  if (new URLSearchParams(location.search).has('pkbn')) {        // test: ?pkbn=live | ?pkbn=prac | ?pkbn=sched | ?pkbn=soon (day-before reminder) (made-up table, no log in)
     const k = new URLSearchParams(location.search).get('pkbn');
     S = { table: { game: 'holdem', buy_in: 2000, name: '440 Room', next_at: new Date(Date.now() + (k === 'soon' ? 20 : 96) * 36e5).toISOString() }, seats: k === 'live' ? [{ key: 'coyne' }, { key: 'hayden' }, { key: 'greg' }] : [] };
+    if (k === 'prac') { S = null; W = { game: 'holdem', keys: ['garrett'], bots: 3 }; NM = { garrett: 'Garrett' }; }
     if (k === 'bj') { S = null; B = { seats: [{ key: 'coyne' }, { key: 'hayden' }] }; }
     if (S) { me = 'garrett'; RV = pokerRsvp({ me, base, night: sched, onChange: draw, demo: demoRsvps(S.table.next_at, me) }); }
     draw(); return;
