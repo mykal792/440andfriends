@@ -10,6 +10,7 @@ import { OT } from '../lib/washers-core.js';
 import { allMembers } from '../data/members.js';
 import season from '../data/live/season.json';
 import house from '../components/washers-art/house.webp?url';
+import props from '../components/washers-art/props.webp?url';
 import wood from '../components/washers-art/grain.webp?url';
 import art from '../components/icons/washers.svg?raw';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -17,7 +18,7 @@ const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="16.500 16.500 54.500 53" ar
 const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title={SET.name}>
-  <div class="ws" id="ws" data-base={base} data-house={house} data-wood={wood} data-guys={JSON.stringify(guys)} data-view="load">
+  <div class="ws" id="ws" data-base={base} data-house={house} data-wood={wood} data-props={props} data-guys={JSON.stringify(guys)} data-view="load">
     <div class="ws-top">
       <span class="ws-art" set:html={pic}></span>
       <div class="ws-ttl">

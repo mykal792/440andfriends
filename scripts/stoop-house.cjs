@@ -10,12 +10,12 @@ const side = 'data:image/png;base64,' + fs.readFileSync(A + 'street.png').toStri
 const font = 'data:font/otf;base64,' + fs.readFileSync(path.join(R, 'public/fonts/rotundo.otf')).toString('base64');
 const W = 2046, CUT = 688, ADD = 150, WALK = 690 + ADD, H = 768 + ADD, LAWN = '#a7cb3e', PATH = '#f8e8d3';
 const tuft = (x, y) => `<g transform="translate(${x} ${y})" fill="#0b0d02"><ellipse cx="0" cy="-3" rx="4.6" ry="9"/><ellipse cx="-12" cy="0" rx="4" ry="8" transform="rotate(-32 -12 0)"/><ellipse cx="12" cy="0" rx="4" ry="8" transform="rotate(32 12 0)"/></g>`;
-// the acoustic guitar, foot of the stand at (x, y)
-const guitar = (x, y) => `<g transform="translate(${x} ${y}) rotate(5)" stroke-linejoin="round" stroke-linecap="round"><path d="M-6-34L-27 0M6-34L27 0M0-40V-4" stroke="#000" stroke-width="7"/>
+// the acoustic guitar on its stand, the stand's feet at y (owner, Dec 2026: a real stand, two legs + the arms the body rests on)
+const guitar = (x, y) => { const legs = 'M0-46L-27-2M0-46L27-2M-34-1h13M21-1h13', arms = 'M-20-34v10q0 6 6 6h28q6 0 6-6v-10'; return `<g transform="translate(${x} ${y})" stroke-linejoin="round" stroke-linecap="round"><path d="${legs}" fill="none" stroke="#000" stroke-width="11"/><path d="${legs}" fill="none" stroke="#8f9396" stroke-width="4"/><g transform="translate(0 -9) rotate(5)">
 <path d="M-6-190h12v90H-6z" fill="#5b3423" stroke="#000" stroke-width="5"/><path d="M-9-216h18l-3 28h-12z" fill="#8a5a35" stroke="#000" stroke-width="5"/><path d="M-11-210h-3M-11-200h-3M11-210h3M11-200h3" stroke="#000" stroke-width="5"/>
 <path d="M0-122c15 0 25 7 25 20 0 11-6 13-6 20s15 13 15 34c0 23-15 32-34 32s-34-9-34-32c0-21 15-27 15-34s-6-9-6-20c0-13 10-20 25-20z" fill="#e3b069" stroke="#000" stroke-width="6"/>
-<path d="M8-74q18 2 16 22-12 2-20-8z" fill="#5b3423"/><circle cx="0" cy="-76" r="11" fill="#2b1a12" stroke="#8a5a35" stroke-width="3"/><path d="M-15-42h30" stroke="#5b3423" stroke-width="7"/><path d="M-2.500-186V-42M2.500-186V-42" stroke="#f8e8d3" stroke-width="1.400"/>
-<path d="M-20-20q20 9 40 0" fill="none" stroke="#000" stroke-width="6"/></g>`;
+<path d="M8-74q18 2 16 22-12 2-20-8z" fill="#5b3423"/><circle cx="0" cy="-76" r="11" fill="#2b1a12" stroke="#8a5a35" stroke-width="3"/><path d="M-15-42h30" stroke="#5b3423" stroke-width="7"/><path d="M-2.500-186V-42M2.500-186V-42" stroke="#f8e8d3" stroke-width="1.400"/></g>
+<path d="${arms}" fill="none" stroke="#000" stroke-width="11"/><path d="${arms}" fill="none" stroke="#8f9396" stroke-width="4"/></g>`; };
 const bottle = (x, y, c, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="#000" stroke-width="3.500" stroke-linejoin="round"><path d="M-3-34h6v9q5 3 5 9V-1H-8v-15q0-6 5-9z" fill="${c}"/><path d="M-8-13H8v7H-8z" fill="#fff" stroke-width="2"/></g>`;
 // WE ARE PENN ST in marker on a bedsheet, hung inside the three front windows (their panes, in the picture's pixels), the window bars back over it
 const PANES = [[1388, 50], [1452, 51], [1517, 50]], PY = 463, PH = 90;
@@ -47,6 +47,12 @@ const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" st
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shingles = () => { let d = ''; for (let y = 176, r = 0; y < 400; y += 25, r++) for (let x = 230 + (r % 2) * 22; x < 1700;) { const n = 1 + Math.floor(rnd() * 3), w = 44;
   d += `M${x} ${y}h${n * w}`; for (let i = 0; i <= n; i++) if (rnd() < .62) d += `M${x + i * w} ${y}v${i % 2 ? 13 : 17}`; x += n * w + w * (1 + Math.floor(rnd() * 3)); } return d; };
+// what stands by the steps. The washers game lays it over its own walk (washers-art/props.webp, PROPS = its corner + size in the picture)
+const props = `${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1072, 690)}`, PROPS = { x: 1020, y: 440, width: 220, height: 260 };
+// the drawing's own bit of walk under the steps painted out (mulch, its edge, lawn), so the new walk's edges run straight up to the bottom step with nothing sticking out beside them
+const patch = `<path d="M1060 661H1212L1240 664V669H1060z" fill="#6b381c"/><path d="M1060 668h182v10.750h-182z"/><path d="M1060 678.750h182V689h-182z" fill="${LAWN}"/>`;
+// the walk: from the bottom step (y 661) to the sidewalk, one straight edge each side
+const edge = (a, b) => `<path d="M${a - 6} 654H${a + 6}L${b + 6} ${WALK + 12.5}H${b - 6}z"/>`;
 // yard = the Stoop's picture. Without it = the washers game's (src/components/washers-art/house.webp): just the house, nothing under it, because that game draws its own lawn and walk
 const svg = (roof, yard = true) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
 <defs><clipPath id="t"><path d="M0 0h${W}v${yard ? CUT : CUT - 5}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
@@ -55,23 +61,23 @@ ${yard ? `<path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
 ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1840, 796]].map((p) => tuft(...p)).join('')}` : ''}
 <image href="${pic}" width="${W}" height="768" clip-path="url(#t)"/>
 ${yard ? `<image href="${side}" x="1300" width="746" height="688" clip-path="url(#t)"/>` : ''}
-<image href="${roof}" width="${W}" height="768"/>
+<image href="${roof}" width="${W}" height="768"/><g clip-path="url(#t)">${patch}</g>
 ${yard ? `<image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>${street}
 <path d="M1000 ${WALK + 12}h330v28h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 2}h330v10.5h-330z" fill="#000"/>
-<path d="M1094 664L1048 ${WALK + 14}H1268L1221 664z" fill="${PATH}"/>
-<path d="M1093 664L1049 ${WALK + 5}M1222 664L1267 ${WALK + 5}" fill="none" stroke="#000" stroke-width="12"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
-<path d="M1075 752H1239" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>` : ''}
+<path d="M1097 661L1048 ${WALK + 14}H1268L1216 661z" fill="${PATH}"/><path d="M1075 752H1239M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
+${edge(1097, 1048)}${edge(1216, 1268)}<path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>` : ''}
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
-${shade}${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1076, 688)}${flag}${yard ? meter(752, 864, 1) + meter(1702, 864, 0) : ''}</svg>`;
+${shade}${sign}${yard ? props : ''}${flag}${yard ? meter(752, 864, 1) + meter(1702, 864, 0) : ''}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   const roof = await p.evaluate(async ([pic, d, w]) => { const i = new Image(); i.src = pic; await i.decode(); const mk = () => Object.assign(document.createElement('canvas'), { width: w, height: 768 }).getContext('2d'); const a = mk(), b = mk(); a.drawImage(i, 0, 0);
     const m = a.getImageData(0, 0, w, 768); b.strokeStyle = '#454449'; b.lineWidth = 4.5; b.lineCap = b.lineJoin = 'round'; b.stroke(new Path2D(d)); const o = b.getImageData(0, 0, w, 768);
     for (let k = 0; k < m.data.length; k += 4) { const [r, g, u] = m.data.subarray(k, k + 3); if (Math.max(Math.abs(r - 95), Math.abs(g - 93), Math.abs(u - 98)) > 16) o.data[k + 3] = 0; } b.putImageData(o, 0, 0); return b.canvas.toDataURL(); }, [pic, shingles(), W]);
-  for (const [to, yard, h] of [[A + 'house.webp', true, H], [path.join(R, 'src/components/washers-art/house.webp'), false, 706]]) {
+  const WS = path.join(R, 'src/components/washers-art/');
+  for (const [to, art, clip] of [[A + 'house.webp', svg(roof)], [WS + 'house.webp', svg(roof, false), { x: 0, y: 0, width: W, height: 706 }], [WS + 'props.webp', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${props}</svg>`, PROPS]]) {
     if (!fs.existsSync(path.dirname(to))) continue;
-    await p.setContent(`<body style="margin:0">${svg(roof, yard)}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
-    const png = (await p.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: W, height: h } })).toString('base64');
+    await p.setContent(`<body style="margin:0">${art}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+    const png = (await p.screenshot({ omitBackground: true, clip: clip ?? { x: 0, y: 0, width: W, height: H } })).toString('base64');
     const out = await p.evaluate(async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', .9).split(',')[1]; }, png);
     fs.writeFileSync(to, Buffer.from(out, 'base64'));
   }

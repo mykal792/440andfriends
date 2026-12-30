@@ -24,7 +24,7 @@ const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
 let ME = null, ROUNDS = [], MATCHES = [], tab = 'solo', size = store.get('size', 1), picks = [];
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
-const F = field($('#wsCv'), root.dataset.house, root.dataset.wood);
+const F = field($('#wsCv'), root.dataset.house, root.dataset.wood, root.dataset.props);
 const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); };
 const err = (e) => String(e?.message || 'No signal. Try again.').replace(/^.*?: /, '');
 

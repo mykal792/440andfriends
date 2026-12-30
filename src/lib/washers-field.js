@@ -12,16 +12,17 @@ export const PAINT = {                                                       // 
 };
 export const RINGS = { mint: ['#8aebc1', '#4fbd8f'], orange: ['#f4862c', '#b95f16'], steel: ['#c9ced2', '#868d93'] };
 // the picture: how many of its pixels make a foot, where its lawn line is, which spot sits straight ahead, and the walk's edges there. The house is right behind the box (owner, Dec 2026)
-const PIC = { ft: 62, x: 1330, w: 2046, h: 706, z: 1.15, walk: [1093, 1222], top: 664, trees: 1712 };
+const PIC = { ft: 62, x: 1330, w: 2046, h: 706, z: 1.15, walk: [1097, 1216], top: 661, props: [1020, 440, 220, 260], trees: 1712 };
 const FAR = { z: -START - 1.9, h: 3.4 }, NEAR = { z: -4.65, h: 2.35 };        // where the eye is: waiting, and once it's down
 export const WALK = -1.55;                                                    // the sidewalk starts here
 const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 
 // the walk comes straight down from the steps to the sidewalk (owner, Dec 2026: no bend in it): its left + right edge where it gets there, in feet
 const FOOT = [-3, -1.2];
-export function field(cv, house, wood) {
+export function field(cv, house, wood, props) {
   const c = cv.getContext('2d'); let W = 0, H = 0, F = 0, HZ = 0, S = { lying: [], box: 'navy', hand: null }, cam = { ...FAR }, held = null, air = null, raf = 0, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const pic = new Image(); pic.onload = () => draw(); pic.src = house;
+  const set = new Image(); if (props) { set.onload = () => draw(); set.src = props; }                         // the guitar + the empties by the steps, laid over the walk
   const grain = new Image(), dyed = {}; if (wood) { grain.onload = () => draw(); grain.src = wood; }          // the grain off the owner's trophy shelves, dyed to go with the board
   const P = (x, y, z) => { const k = F / Math.max(0.2, z - cam.z); return [W / 2 + x * k, HZ + (cam.h - y) * k, k]; };
   const poly = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
@@ -42,19 +43,19 @@ export function field(cv, house, wood) {
       const l = x - PIC.x * s, w = PIC.w * s, h = PIC.h * s, put = (f, at) => { c.save(); c.translate(at, y - h + 1); c.scale(f, 1); c.drawImage(pic, 0, 0, w, h); c.restore(); };
       if (l > 0) put(-1, l + 1); for (let r = l + w - 1, f = -1, n = PIC.w - PIC.trees; r < W; r += n * s - 1, f = -f) { c.save(); c.translate(f < 0 ? r + n * s : r, y - h + 1); c.scale(f, 1); c.drawImage(pic, PIC.trees, 0, n, PIC.h, 0, 0, n * s, h); c.restore(); } put(1, l);
     }
-    // the front walk: two straight lines from the bottom step to the sidewalk; the guitar's foot stands on it
+    // the front walk: two straight lines from the bottom step to the sidewalk; the guitar + the bottles go over it
     {
       const at = (px, py) => [x + (px - PIC.x) * s, y + 1 + (py - PIC.h) * s], z1 = Math.max(cam.z + 0.8, WALK), end = P(0, 0, z1), w0 = 6 * s, w1 = w0 * 1.3;
       const T = PIC.walk.map((e) => at(e, PIC.top)), E = FOOT.map((e) => [W / 2 + e * end[2], end[1] + 1]), mix = (i, t) => [T[i][0] + (E[i][0] - T[i][0]) * t, T[i][1] + (E[i][1] - T[i][1]) * t];
       poly([T[0], T[1], E[1], E[0]]); c.fillStyle = PATH; c.fill();
       c.strokeStyle = '#bba48b'; for (const t of [0.26, 0.6]) { const a = mix(0, t), b = mix(1, t); c.lineWidth = Math.max(1.5, w0 * (0.5 + t * 0.4)); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
-      c.fillStyle = INK; for (const i of [0, 1]) { poly([[T[i][0] - w0, T[i][1]], [T[i][0] + w0, T[i][1]], [E[i][0] + w1, E[i][1]], [E[i][0] - w1, E[i][1]]]); c.fill(); }
-      const f = at(1084, 664), g = at(1099, 689); c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 7 * s; c.beginPath(); c.moveTo(f[0], f[1]); c.lineTo(g[0], g[1]); c.stroke();
+      c.fillStyle = INK; for (const i of [0, 1]) { const up = mix(i, -7 * s / (E[i][1] - T[i][1])); poly([[up[0] - w0, up[1]], [up[0] + w0, up[1]], [E[i][0] + w1, E[i][1]], [E[i][0] - w1, E[i][1]]]); c.fill(); }
+      if (set.complete && set.naturalWidth) { const [a, b, u, v] = PIC.props, q = at(a, b); c.drawImage(set, q[0], q[1], u * s, v * s); }
     }
     // the sidewalk along the bottom, where you stand
     { const a = P(0, 0, WALK), e = Math.max(cam.z + 0.5, WALK - 3), k = a[2];
       if (WALK - cam.z > 0.6) { c.fillStyle = PATH; c.fillRect(0, a[1], W, H - a[1]); c.fillStyle = INK; c.fillRect(0, a[1] - k * 0.03, W, Math.max(3, k * 0.06));
-        c.strokeStyle = '#bba48b'; for (let x = -7.5; x < 9; x += 2.5) { const p = P(x, 0, WALK - 0.03), q = P(x, 0, e); c.lineWidth = Math.max(1.5, k * 0.04); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); } } }
+        c.lineCap = 'butt'; c.strokeStyle = '#bba48b'; for (let x = -7.5; x < 9; x += 2.5) { const p = P(x, 0, WALK), q = P(x, 0, e); c.lineWidth = Math.max(1.5, k * 0.04); c.beginPath(); c.moveTo(p[0], p[1] + k * 0.03); c.lineTo(q[0], q[1]); c.stroke(); } } }
     const over = y - PIC.h * s; if (over > 0) { c.fillStyle = '#7bcffc'; c.fillRect(0, 0, W, over + 1); }
   }
   // a washer, turned any way: tip = how far it has rolled over (0 and PI = flat), turn = which way it faces. (x, y, z) = the middle of its top
