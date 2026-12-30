@@ -1367,7 +1367,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   leader's score only, the small gray Match-up button (`.pyo-third` rules at the end of playoffs.css).
   Once the title game is final (owner, Dec 2026) the champion takes that whole spot (`champHome` in `src/lib/champ-hero.js`, look `src/styles/champ-card.css`): year, CHAMPION ribbon, his avatar dead center
   close under it (owner: no banner, no gray panel), the trophy in a thin box on his left and record over avg points on his right, both sides the same height (owner, Dec 2026, his 2025 card; phones: no trophy,
-  the stats under his name), the final score ("125.48 beat GARRETT 101.96"), one button, Confetti drop, two big cannons either side of them. The first confetti falls by itself once he's on screen
+  the stats under his name; phone ribbon = `public/playoffs/champion-ribbon-phone.svg`, its edge white like the page), the final score ("125.48 beat GARRETT 101.96"), one button, Confetti drop, two big cannons either side of them. The first confetti falls by itself once he's on screen
   (6 s, never the song; home only, `auto` in champ-party.js); the button = confetti + song. The button = "See the championship" (Champions page) once that page has the year (seasons.json `finished`), "Full match-up" until then.
   The Champions page keeps its own hero (`champHero`, `src/styles/champ-hero.css`); cannons / confetti / song = `src/lib/champ-party.js` for both. The minute's redraw keeps the same hero
   (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
