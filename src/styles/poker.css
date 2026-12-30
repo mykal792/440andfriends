@@ -286,6 +286,7 @@
 .pk-bb .pk-lk{font-size:12px}
 .pk-po{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding:10px 0 12px;font-size:14px}
 .pk-po .pk-own{width:120px;height:40px}
+.pk-pol{display:block;font-style:normal;font-size:12px;color:#8a8a87;margin-top:2px}
 .pk-po .pk-acts{flex:0 1 360px}.pk-po .pk-b{height:40px;font-size:12px}
 .pk-held{margin:2px 0 10px;font-size:15px}.pk-held b{font:400 18px/1 var(--R)}.pk-held span{color:var(--mute)}
 .pk-mv{display:flex;flex-direction:column}
