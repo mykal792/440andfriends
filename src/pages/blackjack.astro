@@ -16,13 +16,14 @@ import '../styles/blackjack.css';
 import '../styles/blackjack-table.css';
 import '../styles/leave-table.css';
 import '../styles/voice-people.css';
+import '../styles/slouch-couch.css';
 
 const plain = logoSvg.replace(/ id="lg-[a-z]"/g, '').replace(/<\?xml[^>]*>/, '');
 const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace('<svg', '<svg aria-hidden="true" focusable="false"');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={`${BLACKJACK.name} · ${POKER.name}`} theme="dark">
-  <div class="bj pk" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start}
+  <div class="bj pk" id="bj" data-base={base} data-table={BLACKJACK.tableId} data-start={BLACKJACK.start} data-couch={BLACKJACK.couch?.on ? 'on' : ''}
     data-bets={JSON.stringify(BLACKJACK.bets)} data-chips={JSON.stringify(CHIPS)} data-felts={JSON.stringify(POKER.felts)}>
     <div class="bj-top">
       <div class="bj-tt">
@@ -47,6 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <li><b>Matches</b> (Match at the top, or Start a match under your bet): everyone who joins starts with the same chips and its own min and max bet. <b>Tournament</b> = a set number of hands, the biggest stack wins. <b>Elimination</b> = the lowest stack goes out every few hands (a tie at the bottom waits one more hand), the last one left wins. Everyone still in plays every hand: no bet when the clock runs out = the minimum bet. Can't make the minimum = out. Leaving the table = out.</li>
           <li><b>Entry fee</b>: comes out of your poker bank when you join (it goes back if you leave before it starts or it's called off). The winner gets the whole pot in his poker bank; a tie splits it. Or play it for fun, no fee.</li>
           <li><b>Streaks</b>: the small pill beside "Your turn" is your run right now: W5 = won 5 in a row, L3 = lost 3 in a row. A push doesn't break it, and a split counts as two hands. In a match it counts that match only.</li>
+          <li>The slouch couch is for anyone who doesn't want to play: hop on and you're on voice and watching, with your avatar in the corner of the room. Tap an empty seat to join the game, or Get up to go.</li>
           <li>Everyone starts with 1,000 chips. Broke? Reload for another 1,000; reloads count against you on the chip count board. Nothing here is real money and it has nothing to do with the poker bank.</li>
         </ul>
       </div>

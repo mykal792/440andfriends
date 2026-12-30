@@ -1,21 +1,27 @@
 // The slouch couch (owner, Dec 2026): for the guys who don't want to play but want to hang out, watch and talk. Their avatars sit on
-// a couch in the corner of the poker room. Hopping on puts you on the voice call too; you're never dealt in, and poker_load only
+// a couch in the corner of the room, one at the poker table and one at the blackjack table. Hopping on puts you on the voice call too; you're never dealt in, and poker_load only
 // ever hands out your own cards, so the couch can't see anyone's hand before a showdown.
 // Who's on it = Supabase Realtime presence (channel `card-couch`), nothing saved: close the page and you're off. Like voice, the page
 // remembers you were on it (localStorage `pk-couch`, fresh 20 minutes), so a reload or a locked phone puts you back.
-// Settings: POKER.couch in league.js (on:false = gone). Styles: slouch-couch.css. Pictures: /couch/<key>.svg.
+// One presence channel for both couches, each guy marked with the table he's at (`tbl`; none = poker, from pages opened before
+// blackjack had one). He can only be on one: hop on the other table's and this one lets go of him, voice stays on (it's one call).
+// Settings: POKER.couch + BLACKJACK.couch in league.js (on:false = gone). Styles: slouch-couch.css. Pictures: /couch/<key>.svg.
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WANT = 'pk-couch', FRESH = 20 * 60e3;
 
-export function createCouch({ sb, me, onChange }) {
+export function createCouch({ sb, me, table = 'poker', onChange }) {
+  const tbl = (m) => m.tbl || 'poker';
   let on = false, at = 0, up = false, beat = 0, who = [];
-  const keep = () => { try { localStorage.setItem(WANT, JSON.stringify({ me, at: Date.now() })); } catch (e) {} };
-  const wanted = () => { try { const w = JSON.parse(localStorage.getItem(WANT) || 'null'); return !!w && w.me === me && Date.now() - w.at < FRESH; } catch (e) { return false; } };
-  const track = () => { if (on && up) ch.track({ at }).catch(() => {}); };
+  const keep = () => { try { localStorage.setItem(WANT, JSON.stringify({ me, at: Date.now(), tbl: table })); } catch (e) {} };
+  const wanted = () => { try { const w = JSON.parse(localStorage.getItem(WANT) || 'null'); return !!w && w.me === me && tbl(w) === table && Date.now() - w.at < FRESH; } catch (e) { return false; } };
+  const track = () => { if (on && up) ch.track({ at, tbl: table }).catch(() => {}); };
   const ch = sb.channel('card-couch', { config: { presence: { key: me } } });
   ch.on('presence', { event: 'sync' }, () => {
-    // first on, first cushion
-    who = Object.entries(ch.presenceState()).filter(([, m]) => m.length).map(([k, m]) => [k, Math.min(...m.map((x) => +x.at || 0))]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
+    // he's on the couch he hopped on last; there, first on, first cushion
+    const all = Object.entries(ch.presenceState()).filter(([, m]) => m.length).map(([k, m]) => [k, m, m.reduce((a, b) => ((+b.at || 0) > (+a.at || 0) ? b : a))]);
+    const mine = all.find(([k]) => k === me)?.[2];
+    if (on && mine && tbl(mine) !== table && +mine.at > at) { on = false; clearInterval(beat); ch.untrack().catch(() => {}); }      // hopped on the other table's
+    who = all.filter(([, , last]) => tbl(last) === table).map(([k, m]) => [k, Math.min(...m.filter((x) => tbl(x) === table).map((x) => +x.at || 0))]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
     onChange();
   }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
   function join() {
@@ -70,3 +76,9 @@ export function couchHtml(people, { name, base, id = 'scd' }) {
   const guys = people.map((k, i) => `<span class="sc-g" data-seat="c${i}" data-k="${esc(k)}" title="${esc(name(k))}" style="left:${pc(ARM + U * spot(i) + (U - G) / 2, d.W)};width:${pc(G, d.W)};top:${pc(15.5, H)}"><img class="bj-face" src="${base}/couch/${esc(k)}.svg" alt="${esc(name(k))}" draggable="false"></span>`).join('');
   return `<span class="sc-art" style="aspect-ratio:${d.W}/${H}">${d.back}${guys}${d.front}</span>`;
 }
+
+// what's in the couch's box at a table: the couch, who's on it, Hop on. you(k) = a name with "You" for yourself
+export const couchBox = (list, { can, name, you, base }) => `${couchHtml(list, { name, base })}<span class="sc-t"><b>Slouch couch</b>${list.length ? `<span>${list.map((k) => esc(you(k))).join(', ')}</span>` : can ? '' : '<span>Nobody on it yet</span>'}
+    ${can ? '<button class="sc-btn" data-x="couchOn">Hop on</button>' : ''}</span>`;
+// its row in a lobby, while a game is on; btn = that page's button classes
+export const couchDoorHtml = (list, { on, name, you, base, btn }) => `<button class="sc-door" data-x="couchOn" style="--n:${Math.max(3, list.length)}">${couchHtml(list, { name, base, id: 'scl' })}<span class="sc-dt"><b>The slouch couch</b><span>${list.length ? `${esc(list.map(you).join(', '))} on it. ` : ''}Not playing? Hang out on voice and watch the game.</span></span><span class="${btn} sc-go">${on ? 'Back to it' : 'Hop on'}</span></button>`;

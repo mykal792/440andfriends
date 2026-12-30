@@ -1197,6 +1197,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the whole time you sit, W5 (mint) / L3 (loss red); owner: small, not a big "4 wins in a row" pill; `S.streak` = signed run from bj_load; a push doesn't break it, a split = two hands, in a match only
   that match's hands (`bj_match_run`). The chip count has Streak now (W4 / L2) | Best streak | Worst streak (`bj_chips.loss_streak`, `worst_streak`, filled
   from every old hand); phones: a line under each name. Pill + board wait for the dealer's reveal (`revealDelay`). `?demo=cold` = a losing run.
+  The slouch couch is here too (owner, Dec 2026; `BLACKJACK.couch` in league.js, on:false = gone): the same `slouch-couch.js` as poker, each table its own couch and watching its own game. One presence channel for both
+  (`card-couch`, each man's `tbl` says which; none = poker), so you're on one couch at a time, the last one you hopped on; the voice call is the shared one. It stands on the half table's straight edge, over the left end, names beside it (phones: a strip), and the bar has the voice buttons for the couch too.
+  Get up hangs up only if the couch put you on voice. Demos ?demo=couch / oncouch / couchfull / lobby.
   Quick taps (owner, Dec 2026: a double tap on the 100 chip zoomed the page): `touch-action:manipulation` on .bj and .pk, so every tap counts as a bet; pinching still zooms.
   Set-up opens only when tapped (owner, Dec 2026: it kept popping up on its own): a quick second tap on Hit / Stand landed on Start a match, which slid up
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move

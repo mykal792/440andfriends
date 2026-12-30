@@ -20,7 +20,7 @@ import { countUp, shown } from './count-up.js';
 import { nightUp } from './poker-night.js';
 import { tableTalk } from './table-talk.js';
 import { DOOR, leaveSheet, footGuard } from './leave-table.js';
-import { createCouch, couchHtml } from './slouch-couch.js';
+import { createCouch, couchBox, couchDoorHtml } from './slouch-couch.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
 
 const root = document.getElementById('pk');
@@ -240,8 +240,7 @@ function drawCouch() {
   el.hidden = !show; stage.classList.toggle('couch', show); stage.classList.toggle('big', show && list.length > 3);
   if (!show) { el.innerHTML = ''; el.dataset.h = ''; SAT = list; return; }
   el.style.setProperty('--n', Math.max(3, list.length));
-  const html = `${couchHtml(list, { name: nm, base: BASE })}<span class="sc-t"><b>Slouch couch</b>${list.length ? `<span>${list.map((k) => esc(nmYou(k))).join(', ')}</span>` : can ? '' : '<span>Nobody on it yet</span>'}
-    ${can ? '<button class="sc-btn" data-x="couchOn">Hop on</button>' : ''}</span>`;
+  const html = couchBox(list, { can, name: nm, you: nmYou, base: BASE });
   if (el.dataset.h !== html) {
     el.innerHTML = html; el.dataset.h = html;
     el.querySelectorAll('.sc-g').forEach((g) => g.classList.toggle('new', !SAT.includes(g.dataset.k)));
@@ -1713,7 +1712,7 @@ function lobbyHtml() {
 function couchDoor(n) {
   if (!n || !ME || mySeat() || !COUCH || !(CC || DEMO)) return '';
   const l = couchList(), me = onCouch();
-  return `<button class="sc-door" data-x="couchOn" style="--n:${Math.max(3, l.length)}">${couchHtml(l, { name: nm, base: BASE, id: 'scl' })}<span class="sc-dt"><b>The slouch couch</b><span>${l.length ? `${esc(l.map(nmYou).join(', '))} on it. ` : ''}Not playing? Hang out on voice and watch the game.</span></span><span class="pk-b pk-d">${me ? 'Back to it' : 'Hop on'}</span></button>`;
+  return couchDoorHtml(l, { on: me, name: nm, you: nmYou, base: BASE, btn: 'pk-b pk-d' });
 }
 const BJ_URL = root.dataset.bj || '';
 // two cards fanned (an ace and a jack) on a gray circle
