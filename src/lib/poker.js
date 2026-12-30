@@ -43,7 +43,8 @@ const DEMO_KEY = DEMO ? new URLSearchParams(location.search).get('demo') : null;
 let LIVE = !DEMO && !PRACTICE && (new URLSearchParams(location.search).has('live') || location.hash === '#bank');
 let PR = null;           // the practice engine
 let VC = null, V = { on: false, muted: false, people: {} };   // voice chat (poker-voice.js) and what it last said
-let CAMS = null;         // video faces: the trial at ?demo=video only (video-test.js)
+let CAMS = null;         // video faces (table-cams.js; ?demo=video = video-test.js). Never let it stop a hand: calls go through cams()
+const cams = (f, ...a) => { try { CAMS?.[f]?.(...a); } catch (e) { console.warn('video', e); } };
 const isBot = (k) => /^bot/.test(k || '');
 
 let S = null;            // the last poker_load()
@@ -274,7 +275,7 @@ function seatHtml(s, p, h, side = 'r') {
 function draw() {
   if (!S) return;
   if (CC?.on && mySeat()) { CC.leave(); return; }          // took a seat: off the couch, still on voice (leaving it redraws)
-  if (applyView() !== 'room') { drawPlan(); drawVoice(); drawInvite(); return; }
+  if (applyView() !== 'room') { cams('tick', false, false); drawPlan(); drawVoice(); drawInvite(); return; }
   const N = S.table.seats;
   if (built !== N) buildStage();
   paintFelt();
@@ -311,7 +312,7 @@ function draw() {
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
-  CAMS?.paint(stage);
+  cams('tick', true, !!mine); cams('paint', stage);
   // board + pot
   const board = h?.board || [];
   const bEl = $('#pkBoard'), want = board.join(',') + '|' + (h?.id || '') + '|' + (h?.game || S.table.game) + (h?.street === 'draw' ? 'd' : '');
@@ -1680,6 +1681,7 @@ async function boot() {
     startTalk();
     if (COUCH) { CC = createCouch({ sb, me: ME, onChange: () => { if (S) draw(); } }); if (CC.wanted() && !mySeat() && LIVE) CC.join(); draw(); }
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
+    if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage, bar, redraw: () => draw() }); draw(); }).catch((e) => console.warn('video', e));
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops
     here();

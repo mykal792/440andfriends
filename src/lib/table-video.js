@@ -1,5 +1,5 @@
-// Video faces at the card table (owner, Dec 2026: "change the avatar faces to a little mini feed of the person's face"). A TRIAL for now:
-// only /poker/?demo=video uses it (video-test.js), never the live table.
+// Video faces at the card table (owner, Dec 2026: "change the avatar faces to a little mini feed of the person's face"). Used by the real
+// poker table (table-cams.js) and the test page /poker/?demo=video (video-test.js).
 // Voice goes phone to phone (poker-voice.js); video must not, or ten guys would each send nine copies. Here each device sends its camera
 // ONCE to Cloudflare's Realtime SFU, which passes it to the others. The Edge Function `table-video` carries the set-up notes (it holds the
 // app's secret). Who has a camera on = Supabase Realtime presence on `table-video-<room>`: { cam: { s: session, t: track } }.
@@ -11,15 +11,15 @@ const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // id = this device in the room (one person may be there on two devices)
-export function createVideo({ sb, id, room, onChange }) {
-  let ch = null, cam = null, sending = null, mine = null, on = false, hidden = false, note = '', busy = false, ice = null, closed = false;
+export function createVideo({ sb, id, room, onChange, hidden = false }) {
+  let ch = null, cam = null, sending = null, mine = null, on = false, note = '', busy = false, ice = null, closed = false;
   let here = new Map();             // device id -> { s, t } or null (there, camera off)
   let recv = null;                  // { pc, session }
   const have = new Map();           // device id -> { s, t, mid }
   const vids = new Map();           // device id -> its circle (.pk-cam with the <video> in it), kept for good so a redraw never restarts it
   let line = Promise.resolve(), again = 0, tries = 0, awayAt = 0;
   const change = () => onChange?.(state());
-  const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...vids.keys()] });
+  const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...vids.keys()], cams: [...here.values()].filter(Boolean).length });
 
   async function call(action, body = {}) {
     const { data, error } = await sb.functions.invoke('table-video', { body: { action, ...body } });
@@ -107,17 +107,21 @@ export function createVideo({ sb, id, room, onChange }) {
       try { await send(); note = ''; change(); return; } catch (e) { note = e.message; change(); if (e.setup) return; }
     }
   }
+  let starting = 0;
   async function start() {
     if (on || busy) return;
     busy = true; note = ''; change();
-    try { cam = await openCam(); } catch (e) { busy = false; note = e.message; change(); return; }
-    on = true; show(id, cam); change();
+    const n = ++starting;
+    let got; try { got = await openCam(); } catch (e) { if (n !== starting) return; busy = false; note = e.message; change(); return; }
+    if (n !== starting) { got.getTracks().forEach((t) => t.stop()); return; }        // he left the table while the browser was asking
+    cam = got; on = true; show(id, cam); change();
     cam.getVideoTracks()[0].addEventListener('ended', () => { if (on) stop(); });
     try { await send(); } catch (e) { note = e.setup ? 'setup' : e.message; }       // my own picture still shows
+    if (n !== starting) return;
     busy = false; change();
   }
   function stop() {
-    on = false; resending++; stopSend(); hide(id);
+    starting++; busy = false; on = false; resending++; stopSend(); hide(id);
     cam?.getTracks().forEach((t) => t.stop()); cam = null; note = '';
     tell(); change();
   }
