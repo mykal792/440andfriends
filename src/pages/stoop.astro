@@ -1,0 +1,41 @@
+---
+// The Stoop (/stoop/; owner, Dec 2026): the college house with the old furniture dragged out on the lawn. Members sit down, hang out on
+// voice / video, and put a game on the TV. src/lib/stoop.js. No database: who's sitting = Supabase Realtime presence.
+// The house = components/stoop-art/house.webp, made from the owner's drawing by scripts/stoop-house.cjs. Name + settings: STOOP in league.js.
+import Base from '../layouts/Base.astro';
+import { STOOP } from '../data/league.js';
+import { I_MARK } from '../lib/info-mark.js';
+import '../styles/dark.css';
+import '../styles/voice-people.css';
+import '../styles/call-bar.css';
+import '../styles/slouch-couch.css';
+import '../styles/stoop.css';
+import house from '../components/stoop-art/house.webp?url';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title={STOOP.name} theme="dark">
+  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
+    <div class="yd-top">
+      <h1 class="yd-d">{STOOP.name}</h1>
+      <button class="yd-i" id="ydInfo" aria-label="How it works" aria-expanded="false" aria-controls="ydHow" set:html={I_MARK}></button>
+    </div>
+    <ul class="yd-how" id="ydHow" hidden>
+      <li>Tap an empty seat to sit down. Tap another one to move. Swipe the picture (or use the arrows) to look around the lawn.</li>
+      <li>Voice and video are up to you: sit there quietly, just talk, or put your face on too. It's a call of its own, separate from the Card Table's.</li>
+      <li>There's one TV. Whoever is sitting can change the game and it changes for everyone out there.</li>
+      <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
+    </ul>
+    <div class="yd-scene" id="ydScene">
+      <div class="yd-pan" id="ydPan"><div class="yd-world"><img class="yd-bg" src={house} alt="" draggable="false" /><div class="yd-set" id="ydSet"></div></div></div>
+      {[['L', 'left', 'M15 5 8 12l7 7'], ['R', 'right', 'm9 5 7 7-7 7']].map(([k, w, d]) => <button class={`yd-ar ${w}`} id={`yd${k}`} aria-label={`Look ${w}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b></b></button>)}
+    </div>
+    <div class="yd-bar" id="ydBar"></div>
+    <section class="yd-game" id="ydGame" aria-label="The game"></section>
+    <section class="yd-voice" id="ydVoice" hidden></section>
+    <div class="yd-toast" id="ydToast" role="status"></div>
+  </div>
+</Base>
+
+<script>
+import '../lib/stoop.js';
+</script>

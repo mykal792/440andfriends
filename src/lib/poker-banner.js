@@ -1,5 +1,6 @@
 // Home poker banner (src/components/PokerBanner.astro): live game on / poker night scheduled, each with an x to close it.
 // Under it, its own bar when someone is at the practice table (owner, Dec 2026: so anyone can casually sit down with him).
+// And one for The Stoop (stoop.js): who's sitting out there right now, straight from its Realtime presence (this page only listens).
 import { sb, currentMember } from './supabase.js';
 import { pokerIcs } from './poker-ics.js';
 import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
@@ -15,6 +16,8 @@ const X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8
 const CHIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>';
 // two cards fanned, for the blackjack banner
 const BJ = '<svg viewBox="-.9 .3 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="10" height="14" rx="2" transform="rotate(-10 8 13)"/><path d="M12.2 3.9l6.6 1.2a2 2 0 0 1 1.6 2.3l-1.7 9.8a2 2 0 0 1-2.3 1.6"/></svg>';
+// the couch, for The Stoop
+const SOFA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10V7.500A2.500 2.500 0 0 1 7.500 5h9A2.500 2.500 0 0 1 19 7.500V10"/><path d="M7 14v-1.800a2 2 0 0 0-4 0V16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3.800a2 2 0 0 0-4 0V14z"/><path d="M6 18v1.500M18 18v1.500"/></svg>';
 // phones have room for a short button
 const chair = (mine) => `<span class="pkbn-l">${mine ? 'Back to my seat' : 'Pull up a chair'}</span><span class="pkbn-s">${mine ? 'My seat' : 'Join'}</span>`;
 // a poker night runs 8 AM to 8 AM Eastern (the database's poker_night)
@@ -61,7 +64,35 @@ async function start() {
         <div class="pkbn-acts"><a class="pkbn-b mint" href="${base}/poker/?practice">${chair(mine)}</a></div>
         <button class="pkbn-x" data-x="prac" aria-label="Close">${X}</button></div>`);
   };
-  const draw = () => { drawMain(); drawPrac(); };
+  // who's sitting on The Stoop: { keys, tv } from its presence channel
+  let ST = null;
+  const stoop = el.dataset.stoop || '', nameOf = (k) => (k === me ? 'You' : NM[k] || k[0].toUpperCase() + k.slice(1));
+  const drawStoop = () => {
+    const l = [...(ST?.keys || [])].sort((a, b) => (b === me) - (a === me)); if (!stoop || !l.length || shut().stoop === night()) return;
+    const mine = l.includes(me), names = l.map(nameOf), many = mine || l.length > 1;
+    const long = names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : andList(names);
+    const short = `${names[0]}${l.length > 1 ? ` +${l.length - 1}` : mine ? '’re' : '’s'}`;
+    el.insertAdjacentHTML('beforeend', `<div class="pkbn-in live" data-k="stoop"><span class="pkbn-ic">${SOFA}</span>
+        <a class="pkbn-t" href="${base}/stoop/"><b><span class="pkbn-l">${esc(long)} ${many ? 'are' : 'is'}</span><span class="pkbn-s">${esc(short)}</span> on ${esc(stoop)}</b><small>${ST.tv ? `${esc(ST.tv)} on the TV` : `${mine ? 'Your seat is still yours' : 'Take a seat and hang out'}`}</small></a>
+        <div class="pkbn-acts"><a class="pkbn-b mint" href="${base}/stoop/"><span class="pkbn-l">${mine ? 'Back to my seat' : 'Take a seat'}</span><span class="pkbn-s">${mine ? 'My seat' : 'Join'}</span></a></div>
+        <button class="pkbn-x" data-x="stoop" aria-label="Close">${X}</button></div>`);
+  };
+  const watchStoop = () => {
+    const ch = sb.channel('stoop', { config: { presence: { key: me } } });
+    let was = '';
+    ch.on('presence', { event: 'sync' }, async () => {
+      const all = Object.entries(ch.presenceState()).filter(([, m]) => m.length);
+      const tv = all.flatMap(([, m]) => m.map((x) => x.tv)).filter((x) => x?.at).sort((a, b) => b.at - a.at)[0]?.t || '';
+      const now = { keys: all.sort((a, b) => a[1][0].at - b[1][0].at).map(([k]) => k), tv }, k = JSON.stringify(now);
+      if (k === was) return;
+      was = k; await names(now.keys); ST = now; draw();
+    }).subscribe();
+  };
+  const names = async (keys) => {
+    if (!keys?.some((k) => k !== me && !NM[k])) return;
+    try { const { data } = await sb.from('members').select('key, display_name'); (data || []).forEach((m) => { const t = String(m.display_name || m.key); NM[m.key] = t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t; }); } catch (e) {}
+  };
+  const draw = () => { drawMain(); drawPrac(); drawStoop(); };
   const drawMain = () => {
     if (!S && !B) { el.innerHTML = ''; return; }
     const x = shut(), bn = B?.seats?.length || 0;
@@ -93,7 +124,7 @@ async function start() {
     } else el.innerHTML = '';
   };
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b || (!S && !B && !W)) return;
+    const b = e.target.closest('button'); if (!b || (!S && !B && !W && !ST)) return;
     if (b.dataset.cal != null) { const n = sched(); if (n) pokerIcs(n); return; }
     if (b.dataset.rsvp != null) { RV.open(); opened({ poker: true }); return; }
     if (b.dataset.x) {
@@ -105,7 +136,7 @@ async function start() {
     try { const { data, error } = await sb.rpc('poker_load', { tid }); if (error) throw error; S = data; } catch (e) { S = null; }
     if (bjLink) { try { const { data, error } = await sb.rpc('bj_load', { tid: +el.dataset.bjTable || 1 }); if (error) throw error; B = data; } catch (e) { B = null; } }
     try { const { data, error } = await sb.rpc('prac_who'); W = error ? null : data; } catch (e) { W = null; }
-    if (W?.keys?.some((k) => k !== me && !NM[k])) { try { const { data } = await sb.from('members').select('key, display_name'); (data || []).forEach((m) => { NM[m.key] = m.display_name || m.key; }); } catch (e) {} }
+    await names(W?.keys);
     await RV?.load();
     if (me) UN = await unread(me);
     draw();
@@ -114,6 +145,7 @@ async function start() {
     const k = new URLSearchParams(location.search).get('pkbn');
     S = { table: { game: 'holdem', buy_in: 2000, name: '440 Room', next_at: new Date(Date.now() + (k === 'soon' ? 20 : 96) * 36e5).toISOString() }, seats: k === 'live' ? [{ key: 'coyne' }, { key: 'hayden' }, { key: 'greg' }] : [] };
     if (k === 'prac') { S = null; W = { game: 'holdem', keys: ['garrett'], bots: 3 }; NM = { garrett: 'Garrett' }; }
+    if (k.startsWith('stoop')) { S = null; ST = { keys: k === 'stoop1' ? ['garrett'] : ['garrett', 'coyne', 'graham', 'hayden'], tv: k === 'stoop1' ? '' : 'Penn State and Kentucky' }; }      // ?pkbn=stoop1 = one guy, ?pkbn=stoop = four and a game on
     if (k === 'bj') { S = null; B = { seats: [{ key: 'coyne' }, { key: 'hayden' }] }; }
     if (S) { me = 'garrett'; RV = pokerRsvp({ me, base, night: sched, onChange: draw, demo: demoRsvps(S.table.next_at, me) }); }
     draw(); return;
@@ -121,6 +153,7 @@ async function start() {
   try { const m = await currentMember(); me = m?.key || null; } catch (e) {}
   if (!me) return;
   RV = pokerRsvp({ sb, tid, me, base, night: sched, onChange: draw, reload: load });
+  if (stoop) watchStoop();
   await load();
   // ask by itself, once per night: not over a game going on, and not over a first visit's welcome card (tour.js)
   let toured = false; try { toured = localStorage.getItem('s4-tour') === 'done'; } catch (e) {}

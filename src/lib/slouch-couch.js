@@ -46,9 +46,10 @@ export function createCouch({ sb, me, table = 'poker', onChange }) {
 const U = 58, ARM = 27, H = 112, G = 70;     // a spot, an arm, the height, how wide a guy is drawn
 const LINE = 'stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const DENIM = '#5f8dc0', SEAT = '#74a1d2', BASE = '#4a74a5';
+export const COUCH = { U, ARM, H, G };
 // a rip: the stuffing, its ragged edge, two loose threads
-const tear = (x, y, r = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-15 0l4-4 3.4 1.8 4-5 4.2 2.6 4-3.4 3.4 4 7 1-5 3.8-2.4 3.6-4.4-1.8-4.2 3.6-4-3.2-4.4 1.2z" fill="#f7ecd0" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/><path d="M-6 .4q2.4-2.2 4.6 0t5-.6" fill="none" stroke="#c9ab6c" stroke-width="1.8" stroke-linecap="round"/></g>`;
-function art(n, id, on) {
+export const tear = (x, y, r = 0, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-15 0l4-4 3.4 1.8 4-5 4.2 2.6 4-3.4 3.4 4 7 1-5 3.8-2.4 3.6-4.4-1.8-4.2 3.6-4-3.2-4.4 1.2z" fill="#f7ecd0" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/><path d="M-6 .4q2.4-2.2 4.6 0t5-.6" fill="none" stroke="#c9ab6c" stroke-width="1.8" stroke-linecap="round"/></g>`;
+export function art(n, id, on) {
   const W = ARM * 2 + U * n, x0 = ARM, x1 = W - ARM, I = [...Array(n).keys()];
   const dots = (k) => `<defs><pattern id="${id}${k}" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><circle cx="3" cy="3" r="1.3" fill="#fff"/><circle cx="9.5" cy="9.5" r="1.3" fill="#fff"/></pattern></defs>`;
   const svg = (k, body) => `<svg class="sc-${k}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${dots(k)}${body((d, fill) => `<path d="${d}" fill="${fill}"/><path d="${d}" fill="url(#${id}${k})" ${LINE}/>`)}</svg>`;

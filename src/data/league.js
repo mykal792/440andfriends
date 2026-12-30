@@ -235,6 +235,23 @@ export const POKER = {
   video: { on: true },
 };
 
+// The Stoop (/stoop/; owner, Dec 2026; working name): the college house with the old furniture dragged out on the lawn. Sit down, hang out on voice / video, put a game on.
+export const STOOP = {
+  on: true,
+  name: 'The Stoop',
+  video: true,                      // cameras over the faces, the same as the card tables' (table-cams.js); false = voice only
+  // the games the TV gets (ESPN's public scoreboard, read by each guy's own browser: src/lib/game-tracker.js). `all` = how to ask for every team.
+  leagues: [
+    { key: 'cfb', name: 'College football', short: 'College FB', path: 'football/college-football', all: 'groups=80&limit=300' },
+    { key: 'nfl', name: 'NFL', path: 'football/nfl' },
+    { key: 'cbb', name: 'College hoops', path: 'basketball/mens-college-basketball', all: 'groups=50&limit=400' },
+    { key: 'nba', name: 'NBA', path: 'basketball/nba' },
+    { key: 'nhl', name: 'NHL', path: 'hockey/nhl' },
+    { key: 'mlb', name: 'MLB', path: 'baseball/mlb' },
+  ],
+  liveS: 20,                        // seconds between looks at the score while the game is on
+};
+
 // RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game play by play, call run or pass before the snap.
 // The games are in scripts/run-or-pass-games.json (weekly = the Games of the Week in order, one each Tuesday from `first`).
 export const RUN_OR_PASS = {
