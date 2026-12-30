@@ -295,3 +295,21 @@ export const YARD_RADIO = {
     { key: 'rap', name: 'Rap + R&B', about: 'Late 90s, early 2000s', url: 'https://og90s.stream.laut.fm/og90s', now: 'https://api.laut.fm/station/og90s/current_song', next: 'https://listen.181fm.com/181-oldschool_128k.mp3', by: 'laut.fm', site: 'https://laut.fm/og90s' },
   ],
 };
+
+// Washers (/washers/; owner, Dec 2026): flick washers at the box in the front yard. Boxes + can as the guys had them: one navy, one white, a silver Folgers can.
+export const WASHERS = {
+  on: true,
+  name: 'Washers',
+  solo: 10,                         // washers in a solo game (washer_solo() in migration 100 wants the same number)
+  targets: [11, 21],                // play a match to
+  days: 7,                          // no toss for this long = forfeit
+  // what the guy standing by the box says (the other man in a match, somebody from the league when you're alone)
+  lines: {
+    3: ['No way.', 'Lucky.', 'Oh, come on.', 'Do that again.', 'Dink. Unreal.', 'I hate this game.'],
+    1: ['One point. Big deal.', 'That\'s it?', 'The can is the thing in the middle.', 'I\'ll allow it.'],
+    Short: ['Short.', 'Did you even try?', 'It\'s farther than that.', 'Eat something.'],
+    Long: ['Easy, Hulk.', 'Check the bushes.', 'That\'s the neighbor\'s now.', 'Settle down.'],
+    Left: ['Wrong way.', 'The box is over here.', 'Who are you aiming at?'],
+    Right: ['Wrong way.', 'The box is over here.', 'Who are you aiming at?'],
+  },
+};

@@ -2,9 +2,9 @@
    The dark pill is 38px tall on a page's own switch, 34px on a small one that shares a line with a title or sits inside a box; the track is
    4px more all round. Padding still sets where the letters sit, so a taller pill keeps them centered. A new switch = add its class here.
    Check them all with scripts/switch-check.cjs. DESIGN.md > Switches and toggles. */
-html :is(.seg, .st-seg, .st-tabs, .dp-seg, .bn-seg, .dr-seg, .md-seg, .bdr-seg, .dpl-seg, .ch-seg, .rc-seg, .rp-seg, .am-seg, .pr-seg, .an-seg, .dw-seg, .ib-seg, .sk-seg, .lc-seg, .s4-pop-tabs, .dp-pos) button,
+html :is(.seg, .ws-seg:not(.sm), .st-seg, .st-tabs, .dp-seg, .bn-seg, .dr-seg, .md-seg, .bdr-seg, .dpl-seg, .ch-seg, .rc-seg, .rp-seg, .am-seg, .pr-seg, .an-seg, .dw-seg, .ib-seg, .sk-seg, .lc-seg, .s4-pop-tabs, .dp-pos) button,
 html .dsw a { min-height: 38px; box-sizing: border-box }
-html :is(.pl-seg, .pk-seg, .dr-tsw, .dp-tsw, .pe-seg) button,
+html :is(.pl-seg, .ws-seg.sm, .pk-seg, .dr-tsw, .dp-tsw, .pe-seg) button,
 html :is(.lc-seg.side, .an-seg.sm, .seg.mini, .seg.sm) button,
 html .mu-seg span { min-height: 34px; box-sizing: border-box }
 html .dsw a { display: grid; place-items: center }

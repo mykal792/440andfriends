@@ -1,0 +1,61 @@
+---
+// Washers (/washers/; owner, Dec 2026): the game from the guys' front yard. Flick a washer at the box: 1 in the box, 3 in the can.
+// Solo ten, a match against another member (live or over days), or two guys on one phone. src/lib/washers.js runs the page, washers-core.js the
+// rules + flight, washers-field.js draws the yard, washers-sound.js the dink. Saved in Supabase (migration 100). Settings: WASHERS in league.js.
+import Base from '../layouts/Base.astro';
+import '../styles/washers.css';
+import { I_MARK } from '../lib/info-mark.js';
+import { WASHERS as SET } from '../data/league.js';
+import { allMembers } from '../data/members.js';
+import season from '../data/live/season.json';
+import house from '../components/washers-art/house.webp?url';
+import art from '../components/icons/washers.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="16.500 16.500 54.500 53" aria-hidden="true"');
+const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title={SET.name}>
+  <div class="ws" id="ws" data-base={base} data-house={house} data-guys={JSON.stringify(guys)} data-view="load">
+    <div class="ws-top">
+      <span class="ws-art" set:html={pic}></span>
+      <div class="ws-ttl">
+        <h1>{SET.name}<button class="ws-ib" type="button" aria-expanded="false" aria-controls="wsHow" aria-label="How it works" set:html={I_MARK}></button></h1>
+        <p>One in the box, three in the can.</p>
+      </div>
+      {SET.on && <div class="ws-ctl">
+        <div class="ws-seg" id="wsTabs"><button type="button" data-tab="solo">Solo</button><button type="button" data-tab="match">Match</button><button type="button" data-tab="phone">One phone</button></div>
+        <button class="ws-lnk" id="wsBack" type="button">‹ Back</button>
+      </div>}
+    </div>
+    <div class="ws-how" id="wsHow" hidden>
+      <p><b>How to toss.</b> Put your finger on the washer and flick it at the can. The faster you flick, the farther it goes, and it goes the way you push it.
+        Or switch to Two taps under the yard: tap once to stop the marker in the middle, tap again to stop the power.</p>
+      <p><b>Points.</b> In the box is 1. In the can is 3. Off the rim and in counts.</p>
+      <p><b>Solo.</b> {SET.solo} washers. Your best game goes on the leaderboard.</p>
+      <p><b>Match.</b> Three washers each a round, first to {SET.targets.join(' or ')}. Whoever tosses second goes first in the next round, and you both get the same number of turns.
+        If you're both here you'll see each other's washers land as they're tossed. If not, he gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit.</p>
+      <p><b>One phone.</b> Two guys, one phone, pass it back and forth. It doesn't count for the records.</p>
+    </div>
+    {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
+    <section class="ws-play" id="wsPlay" aria-label="Game">
+      <div class="ws-bar" id="wsBar"></div>
+      <div class="ws-yard" id="wsYard">
+        <canvas id="wsCv" aria-label="The front yard. Flick the washer at the box."></canvas>
+        <div class="ws-pal" id="wsPal" hidden><p></p><img alt="" /></div>
+        <div class="ws-hint" id="wsHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at the can</b></div>
+        <div class="ws-pop" id="wsPop" role="status"></div>
+        <button class="ws-snd" id="wsSnd" type="button" aria-label="Sound"></button>
+        <div class="ws-met" id="wsMet" hidden><div class="x"><i></i><b></b><u></u></div><div class="y"><i></i><b></b><u></u></div></div>
+        <div class="ws-over" id="wsOver" hidden></div>
+      </div>
+      <div class="ws-msg" id="wsMsg"></div>
+      <div class="ws-how2" id="wsHow2"><span>How you toss</span><div class="ws-seg sm" id="wsWay" style="--n:2"><button type="button" data-way="flick">Flick</button><button type="button" data-way="swing">Two taps</button></div></div>
+    </section>
+    <section class="ws-home" id="wsHome"></section>
+    </Fragment>}
+  </div>
+</Base>
+
+<script>
+import '../lib/washers.js';
+</script>

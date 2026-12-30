@@ -26,6 +26,7 @@ const ROWS = [
   ['mention', 'When someone @mentions you'],
   ['rps', 'RPS (Rock Paper Scissors)'],
   ['poker', 'Poker nights and payouts'],
+  ['washers', 'Washers matches'],
 ];
 ---
 <Base title="Settings">
@@ -76,7 +77,7 @@ const ROWS = [
             <div class="st-row" role="row">
               <span role="cell">{label}</span>
               <span role="cell"><button class="st-sw" type="button" role="switch" aria-checked="true" data-k={k} data-ch="site" aria-label={`${label}: bell`}><i></i></button></span>
-              <span role="cell"><button class="st-sw" type="button" role="switch" aria-checked="true" data-k={k} data-ch="email" aria-label={`${label}: email`}><i></i></button></span>
+              <span role="cell">{k !== 'washers' && <button class="st-sw" type="button" role="switch" aria-checked="true" data-k={k} data-ch="email" aria-label={`${label}: email`}><i></i></button>}</span>
             </div>
           ))}
         </div>
@@ -228,7 +229,7 @@ import { startCommish } from '../lib/commish.js';
 import { startTeamSongs } from '../lib/team-songs.js';
 let songsOn = false;
 const $ = (s) => document.querySelector(s);
-const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true }, mention: { site: true, email: false }, rps: { site: true, email: true }, poker: { site: true, email: true } };
+const DEF = { posts: { site: true, email: true }, polls: { site: true, email: true }, mycm: { site: true, email: true }, reply: { site: true, email: true }, mention: { site: true, email: false }, rps: { site: true, email: true }, poker: { site: true, email: true }, washers: { site: true, email: false } };
 let ME = null, S = null, timer = 0;
 
 const paint = () => {

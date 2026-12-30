@@ -650,7 +650,7 @@ html.s4-mdk .s4-hchip i::before,html.s4-mdk .s4-hchip i::after{background:var(--
 <script>
 // Signed-in header. Reads the saved session (no network if signed out).
 import { sb, currentMember, signOut } from '../lib/supabase.js';
-import { PODCAST, PRESS } from '../data/league.js';
+import { PODCAST, PRESS, WASHERS } from '../data/league.js';
 import { unread, tell } from '../lib/notices.js';
 import '../lib/menu-edit.js';
 const hdr = document.getElementById('s4-hdr');
@@ -746,6 +746,7 @@ const text = (n) => {
   if (n.kind === 'shelf') return `<span class="s4-rpst">SHELF</span>${esc(n.body)}`;   // "Your shelf request is in: ..." (migration 069)
   if (n.kind === 'dues') return `<span class="s4-rpst">DUES</span>${who} ${esc(n.body)}`;   // "paid 2027 dues. Check PayPal and confirm."
   if (n.kind === 'poker') return `<span class="s4-rpst">POKER</span>${who} ${esc(n.body)}`;   // "wants to cash out of poker. Venmo him $24.32." (migration 051)
+  if (n.kind === 'washers') return `<span class="s4-rpst">WASHERS</span>${who} ${esc(n.body)}`;   // "tossed. You're up, 7 to 4." (migration 100)
   if (n.kind === 'squid') return `<span class="s4-rpst">SQUID</span>${who} ${esc(n.body)}`;   // "selected GARRETT for a Redemption Duel in Week 7"
   if (n.kind === 'comment') return `${who} commented on your ${n.poll_id ? 'poll' : 'post'}: “${esc(n.body)}”`;
   if (n.kind === 'mention') return `${who} mentioned you${mentionPlace(n)}: “${esc(n.body)}”`;   // @name in a comment (migration 046)
@@ -826,7 +827,7 @@ const openedAt = (n) => location.hash.length > 1 && !chatAt(n) && at(n).pathname
 function openedBy(n) {
   if (openedAt(n)) return true;
   if (chatAt(n) || at(n).pathname !== location.pathname) return n.kind === 'press-up' && here() === '/press-room/';   // "You're up" shows there too
-  if (n.kind === 'rps' || n.kind === 'podcast') return true;
+  if (n.kind === 'rps' || n.kind === 'podcast' || n.kind === 'washers') return true;
   if (here() === '/updates/') return ['post', 'poll'].includes(n.kind) && !/^#(post|poll)-/.test(location.hash);     // comments and replies wait for their own post
   if (n.kind === 'press') return !location.hash.startsWith('#p-');
   if (here() === '/podium/') return at(n).search === location.search;
@@ -940,6 +941,12 @@ async function countRPS(me, un) {
   const { data, error } = await sb.rpc('rps_load');
   return error || !data ? 0 : data.filter((m) => m.status === 'live' && m.due === me.key && waiting(un, (n) => n.kind === 'rps' && n.rps_match === m.id)).length;
 }
+// Washers: matches waiting on his toss
+async function countWashers(me, un) {
+  if (!WASHERS.on || !waiting(un, (n) => n.kind === 'washers')) return 0;
+  const { data, error } = await sb.from('washer_matches').select('id').eq('due', me.key).eq('status', 'live');
+  return error ? 0 : data.filter((m) => waiting(un, (n) => n.kind === 'washers' && String(n.link).endsWith('#m-' + m.id))).length;
+}
 // Press Room: his own questions waiting + press conferences from the last PRESS.newDays days he hasn't opened (press_seen, migration 083)
 async function countPress(me, un) {
   const since = new Date(Date.now() - PRESS.newDays * 864e5).toISOString();
@@ -957,10 +964,10 @@ let badgeBusy = null;
 async function loadBadges() {
   const { data } = await sb.auth.getSession();
   const me = data.session ? await currentMember() : null;
-  if (!me) { setBadge('updates', 0); setBadge('rps', 0); setBadge('podcast', 0); setBadge('press-room', 0); return; }
+  if (!me) { setBadge('updates', 0); setBadge('rps', 0); setBadge('podcast', 0); setBadge('press-room', 0); setBadge('washers', 0); return; }
   const un = await unread(me.key);
-  const [u, r, p, c] = await Promise.all([countUpdates, countRPS, countPodcast, countPress].map((f) => f(me, un).catch(() => 0)));
-  setBadge('updates', u); setBadge('rps', r); setBadge('podcast', p); setBadge('press-room', c);
+  const [u, r, p, c, w] = await Promise.all([countUpdates, countRPS, countPodcast, countPress, countWashers].map((f) => f(me, un).catch(() => 0)));
+  setBadge('updates', u); setBadge('rps', r); setBadge('podcast', p); setBadge('press-room', c); setBadge('washers', w);
 }
 const refreshBadges = () => { if (window.__S4_FAKE_BADGES) return; if (!badgeBusy) badgeBusy = loadBadges().catch(() => {}).finally(() => { badgeBusy = null; }); };
 document.getElementById('menuBtn').addEventListener('click', refreshBadges);

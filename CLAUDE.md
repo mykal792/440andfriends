@@ -1318,6 +1318,15 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   for rookies + new teams. It keeps the weekly lists already in the file (26 to start; after them the week's ten is drawn from everybody). Card picture = the 440-data NFL player drawing when
   there is one in that team's uniform, else the back of a drawn jersey (team color, last name straight across the shoulders over the number, all one height; `fitBack` narrows the letters of a long one; owner, Dec 2026: no arch, long names came out tiny). Icon = the TD Syndicate icon's football lying flat, wearing the graduation cap (pulled well down over the ball, owner), centered in the tile; ball lines as thick as the cap's gray ones (owner, Dec 2026: no question mark).
   `?demo` = made-up scores, nothing saved.
+- `src/pages/washers.astro` + `src/lib/washers.js` (page) + `washers-core.js` (flight + rules) + `washers-field.js` (canvas) + `washers-sound.js` + `src/styles/washers.css` (prefix `ws-`) — Washers
+  (/washers/; owner, Dec 2026; WASHERS in league.js, on:false = gone): the guys' yard game. Toss a washer at a wooden box with a silver Folgers can in the middle: 1 in the box, 3 in the can. iPhone first.
+  The yard = the owner's house picture (cropped from the Stoop's); you stand on the front sidewalk, the boxes (one navy, one white, Penn State) sit in the grass. On wide screens only the trees repeat, never the house (its sign read backwards).
+  Two ways to toss, a switch under the yard: Flick (speed + direction of the finger's last 80 ms) | Two taps (golf-game style: stop the marker in the middle, then the power on the line). Owner still has to pick one or keep both.
+  Solo = ten washers, best game on the leaderboard (logged out = on the device). Match = three each a round, first to 11 or 21, whoever tossed second goes first next, same number of turns each; live or over days, the other man's
+  tosses are flown again when they come in. One phone = pass it back and forth, nothing saved. Migration 100: `washer_rounds`, `washer_matches`, `washer_toss` and friends; a toss saves its numbers and `fly()` works out the
+  same flight on every phone, so don't change the flight without thinking of saved tosses. Points are counted in SQL and in `tally()`: keep them in step. Bell notices kind 'washers' (bell only), 5-day reminder, 7-day forfeit.
+  Sounds are made in the browser (loud metal dink off the can, a rattle when washers are already in it, wood, grass, sidewalk); clips: `node scripts/washers-sounds.mjs <folder>`. `?demo` / `?demo=match` = made-up scores.
+  Next (owner): beer pong in the yard with the same toss and a light drunk sway.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
