@@ -131,7 +131,7 @@
 .pk-ctl:has(.pk-crow){display:block}
 .pk-crow{display:flex;align-items:center;justify-content:center;gap:inherit;flex-direction:inherit}   /* the cards, moves + voice; .lt-foot (leave-table.css) sits under it */
 /* my cards on the felt, right in front of my face; four or five of them overlap like a held hand, the middle of each still showing */
-.pk-mine{position:absolute;left:50%;bottom:calc(9% + var(--face)/2 + 32px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;--mw:56px;--ov:5px}
+.pk-mine{position:absolute;left:50%;bottom:calc(9% + var(--face)/2 + 14px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;--mw:56px;--ov:5px}
 .pk-mine[hidden]{display:none}
 .pk-mine.n4,.pk-mine.n5{--mw:52px;--ov:-8px}
 .pk-mine .pk-c.lg{--w:var(--mw);box-shadow:0 0 0 1px rgba(51,51,51,.22),0 3px 8px rgba(0,0,0,.35)}

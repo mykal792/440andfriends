@@ -198,6 +198,7 @@ function spot(seat, N, rot) {
   else { d -= q; x = -g.sx + d; y = -g.hh; ny = 1; }
   if (!half) { x = -x; nx = -nx; }
   if (ny > 0) y -= (stage.clientWidth < 600 ? 5 : 16) * ny;      // the far side sits a little further out: their nameplates hang over the felt, toward the pot
+  if (!p && stage.clientWidth >= 600 && mySeat()?.seat === seat) y += 18;      // you sit further out (iPad, desktop), so your cards don't crowd the board
   return { x: g.cx + x, y: g.cy + y, nx, ny };
 }
 const pctAt = (at) => { const W = stage.clientWidth || 1, H = stage.clientHeight || 1; return { x: (at.x / W) * 100, y: (at.y / H) * 100 }; };

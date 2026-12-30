@@ -3,7 +3,7 @@
    Gold (#f6c835) = whose turn it is, nothing else on a face (the dealer's D is the one other gold thing). Nothing on a seat is see-through: a
    guy who's out gets duller colors, never opacity, so the rail doesn't show through him. */
 .pk{--face:58px;--card-w:28px;--plate:42px;--gap:9px;--gold:#f6c835;--pl:#292929}
-.pk-stage{position:relative;width:100%;aspect-ratio:2.2/1;margin:44px 0 26px;user-select:none;-webkit-user-select:none}
+.pk-stage{position:relative;width:100%;aspect-ratio:2.2/1;margin:44px 0 62px;user-select:none;-webkit-user-select:none}
 .pk-rail{position:absolute;inset:8% 6%;border-radius:999px;background:#2b2b2b;padding:14px;box-shadow:inset 0 0 0 3px #3f3f3f,0 18px 40px rgba(0,0,0,.45)}
 .pk-felt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 72%);
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),inset 0 0 0 10px var(--felt),inset 0 0 0 11px rgba(255,255,255,.1);position:relative;overflow:hidden}
@@ -88,9 +88,10 @@
 .pk-bet span{background:#fff;border-radius:999px;padding:5px 9px 4px;margin-bottom:1px}
 
 /* ---- iPad ---- */
+@media (max-width:1100px) and (orientation:portrait){.pk-stage{aspect-ratio:1.8/1}}   /* the big iPad upright: room to spare below, so a deeper table */
 @media (max-width:1000px){
   .pk{--face:50px;--card-w:25px;--plate:39px}
-  .pk-stage{aspect-ratio:1.59/1}
+  .pk-stage{aspect-ratio:1.53/1}
   .pk-stage.hasmine .pk-mid{top:42%}
   .pk-seat{width:100px}
   .pk-board .pk-c{--w:48px}
