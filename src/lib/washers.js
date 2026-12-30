@@ -6,7 +6,7 @@ import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
 import { WASHERS as SET } from '../data/league.js';
-import { PER, OT, toss, fly, missed, tally, sideIn, other } from './washers-core.js';
+import { PER, OT, toss, fly, missed, tally, other } from './washers-core.js';
 import { field, WALK } from './washers-field.js';
 import * as sound from './washers-sound.js';
 import { games, sum, wl, run as streak } from './washers-records.js';
@@ -99,8 +99,8 @@ function bar() {
     const p = pt(), n = p.length;
     $('#wsBar').className = 'ws-bar solo'; $('#wsBar').innerHTML = `<b>${Math.min(n + 1, SET.solo)} of ${SET.solo}</b><span>${Array.from({ length: SET.solo }, (_, i) => `<i class="${i < n ? 'p' + p[i] : i === n ? 'now' : ''}">${i < n && p[i] ? p[i] : ''}</i>`).join('')}</span><b>${pts(p.reduce((s, x) => s + x, 0))}</b>`; return;
   }
-  const s = now(), p = pt(), was = !s.over && shown && shown === s.start && LIE.length ? 1 : 0, at = s.starts.at(-1 - was), lead = s.leads.at(-1 - was), now2 = up(s), sc = s.ot && !(was && s.otk === s.round) ? s.ot : s;     // a finished round stays up until the next one starts
-  const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => sideIn(lead, j, O.alt) === k).map((j) => at + j); return `<div class="${k}${s.due === k ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
+  const s = now(), p = pt(), was = !s.over && shown && shown === s.start && LIE.length ? 1 : 0, at = s.starts.at(-1 - was), rd = s.round - was, now2 = up(s), sc = s.ot && !(was && s.otk === s.round) ? s.ot : s;     // a finished round stays up until the next one starts
+  const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => s.has(rd, j) === k).map((j) => at + j); return `<div class="${k}${s.due === k && !over ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
   $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
 }
 const say = (h, btns = '') => { $('#wsMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
@@ -141,7 +141,7 @@ async function pump() {
 async function fresh() { if (!LIE.length) return; await wait(250); LIE = []; F.set({ lying: LIE, box: boxAt(shown) }); bar(); }
 // the round is over: pick them up, the next man (or his partner) tosses at the other box
 async function round() {
-  const o = O; if (!solo()) { const s = now(); if (s.round === s.otk) { pop(`Overtime<small>First to ${OT}</small>`, 'rd ot'); sound.cheer('wow'); await wait(1500); } else { pop(`Round ${s.round + 1}`, 'rd'); await wait(900); } if (O !== o) return; }
+  const o = O; if (!solo()) { const s = now(); if (s.round === s.otk) { pop(`Overtime<small>First to ${OT}</small>`, 'rd ot'); sound.cheer('wow'); await wait(1500); } else if (s.round === s.last) { pop(`Last chance<small>${esc(name(up(s)))} needs ${s.chase}</small>`, 'rd ot'); await wait(1500); } else { pop(`Round ${s.round + 1}`, 'rd'); await wait(900); } if (O !== o) return; }
   await fresh();
 }
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
@@ -167,8 +167,8 @@ function status() {
   if (bad) return say(esc(bad));
   if (solo()) { const b = best(); return say(b ? `Your best is ${b}.` : 'Ten washers. Flick each one at the can.'); }
   const s = now(), k = up(s); let left = 0; if (!k) return say('');
-  for (let j = shown - s.start; j < PER * 2; j++) left += sideIn(s.leads.at(-1), j, O.alt) === s.due;
-  const says = `${left} washer${left === 1 ? '' : 's'} left this round`;
+  for (let j = shown - s.start; j < PER * 2; j++) left += s.has(s.round, j) === s.due;
+  const says = s.chase ? `Last chance: ${pts(s.chase)} for overtime, ${left} washer${left === 1 ? '' : 's'} left${s.round === s.last ? '' : ' this round'}` : `${left} washer${left === 1 ? '' : 's'} left this round`;
   if (shown < O.t.length || cpu(k)) return say(`${esc(name(k))} tosses.`, O.t.length - shown > 1 ? '<button class="ws-sm" type="button" data-skip>Skip ahead</button>' : '');
   if (mine) return say(`${O.kind === 'here' && k !== ME?.key && (O.cpu.length < O.a.length * 2 - 1 || ME) ? `${esc(name(k))} is up` : 'You’re up'}. ${says}.`);
   const you = ME && [...O.a, ...O.b].includes(ME.key);
@@ -244,7 +244,7 @@ function endMatch(s) {
     rec = `You’re ${wl(sum(games(MATCHES, CPU, ME.key, 'cpu').filter((g) => g.level === O.level)))} against the CPU on ${O.level}.`;
   } else if (mine && !O.a[1]) { const he = O[other(mine)][0], l = games(MATCHES, CPU, ME.key, '1').filter((g) => g.id !== O.id && g.vs[0] === he); rec = `You’re ${wl(sum([...l, { won: you }]))} against ${esc(name(he))}.`; }
   if (O.live !== false) sound.cheer(lost ? 'no' : 'td');
-  $('#wsOver').innerHTML = `<div class="ws-won">${won.map(face).join('')}</div><h2>${you ? (won[1] ? `${esc(name(won.find((k) => k !== (mine ? ME.key : men[0]))))} and you win` : 'You win') : `${won.map((k) => esc(name(k))).join(' and ')} win${won[1] ? '' : 's'}`}</h2><p>${O.status === 'forfeit' ? 'No toss for 7 days. Forfeit.' : `${x[w]} to ${x[other(w)]}${s.ot ? ` in overtime.<br>It was ${s[w]} to ${s[other(w)]}` : you || lost ? '' : ` over ${and(l)}`}.`}${rec ? `<br><b>${rec}</b>` : ''}</p>${O.kind === 'here' ? '<button class="ws-go" type="button" data-here>Run it back</button>' : mine ? '<button class="ws-go" type="button" data-again>Rematch</button>' : ''}${O.kind === 'match' && O.t.length ? '<button class="ws-lnk" type="button" data-watch>Watch it back</button>' : ''}`;
+  $('#wsOver').innerHTML = `<div class="ws-won">${won.map(face).join('')}</div><h2>${you ? (won[1] ? `${esc(name(won.find((k) => k !== (mine ? ME.key : men[0]))))} and you win` : 'You win') : `${won.map((k) => esc(name(k))).join(' and ')} win${won[1] ? '' : 's'}`}</h2><p>${O.status === 'forfeit' ? 'No toss for 7 days. Forfeit.' : `${x[w]} to ${x[other(w)]}${s.ot ? ` in overtime.<br>It was ${s[w]} to ${s[other(w)]}` : you || lost ? '' : ` over ${and(l).replace('You', 'you')}`}.`}${rec ? `<br><b>${rec}</b>` : ''}</p>${O.kind === 'here' ? '<button class="ws-go" type="button" data-here>Run it back</button>' : mine ? '<button class="ws-go" type="button" data-again>Rematch</button>' : ''}${O.kind === 'match' && O.t.length ? '<button class="ws-lnk" type="button" data-watch>Watch it back</button>' : ''}`;
   $('#wsOver').hidden = false; say('');
 }
 

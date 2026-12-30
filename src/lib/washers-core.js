@@ -96,21 +96,26 @@ export const missed = (e) => (Math.abs(e.x) > 1.05 && Math.abs(e.x) > Math.abs(e
 // A match, the guys' own rules (owner, Dec 2026): four washers each a round, whatever is in the box counts for both sides, first to 21 and you can go over.
 // Whoever tosses second in a round goes first in the next one. All four in a row, or one by one (`alt`, a man against the computer: nobody has to hand over the phone).
 // Two on two: a round is one man from each side at the same box, then their partners toss back at the other one, so the man up is round % 2.
-// Done once a side is there and the other can't get there with what it has left in that round. Both there in the same round = overtime right away:
-// from 0-0, first to 7, whoever got to 21 first tosses first. washer_state() in migration 100 does the very same: change both.
+// Once a side is there, the other always gets four washers to get there too (owner, Dec 2026): what it has left in that round, and if that isn't four, a last turn
+// by itself for the rest. Done as soon as it can't. Both there = overtime right away: from 0-0, first to 7, whoever got to 21 first tosses first.
+// washer_state() in migration 102 does the very same: change both.
 export const OT = 7, other = (k) => (k === 'a' ? 'b' : 'a');
 export const sideIn = (lead, j, alt) => ((alt ? j % 2 === 0 : j < PER) ? lead : other(lead));       // who has toss j of a round
 export function tally(pts, target = 21, alt = false) {
-  const R = PER * 2, s = { a: 0, b: 0 }, starts = [0], leads = ['a'], sides = [], rounds = []; let ot = null, first = null, w = null, k = 0, j = 0, otk = -1;
+  const R = PER * 2, s = { a: 0, b: 0 }, starts = [0], leads = ['a'], sides = [], rounds = []; let ot = null, first = null, had = 0, w = null, k = 0, j = 0, otk = -1, last = -1, need = 0;
+  const has = (r, q) => (r === last ? (q < need ? leads[r] : null) : q < R ? sideIn(leads[r], q, alt) : null);      // who tosses number q of round r (null = nobody)
   for (const p of pts) {
-    const me = sideIn(leads[k], j, alt), x = ot || s; sides.push(me); rounds.push(k); x[me] += p; j++;
+    const me = has(k, j), x = ot || s; sides.push(me); rounds.push(k); x[me] += p; j++;
     if (ot) { if (x[me] >= OT) { w = me; break; } } else {
+      if (first && me !== first) had++;
       if (!first && s[me] >= target) first = me;
       if (s.a >= target && s.b >= target) { ot = { a: 0, b: 0 }; otk = k + 1; starts.push(sides.length); leads.push(first); k++; j = 0; continue; }
-      if (first) { const y = other(first); let left = 0; for (let q = j; q < R; q++) left += sideIn(leads[k], q, alt) === y; if (s[y] + left * 3 < target) { w = first; break; } }
+      if (first && s[other(first)] + (PER - had) * 3 < target) { w = first; break; }
     }
-    if (j === R) { starts.push(sides.length); leads.push(other(leads[k])); k++; j = 0; }
+    if (j === R) { starts.push(sides.length); if (first && !ot) { last = k + 1; need = PER - had; leads.push(other(first)); } else leads.push(other(leads[k])); k++; j = 0; }
   }
-  // round = the one being tossed (from 0), start = its first toss, man = which of the two is up, otk = the round overtime began
-  return { a: s.a, b: s.b, ot, otk, n: sides.length, round: k, start: starts[k], man: k % 2, starts, leads, sides, rounds, due: w ? null : sideIn(leads[k], j, alt), over: !!w, winner: w };
+  // round = the one being tossed (from 0), start = its first toss, man = which of the two is up, otk = the round overtime began, last = the last turn's round
+  // chase = the points the side up still needs to force overtime, once the other one is there
+  const due = w ? null : has(k, j);
+  return { a: s.a, b: s.b, ot, otk, last, has, n: sides.length, round: k, start: starts[k], man: k % 2, starts, leads, sides, rounds, due, chase: due && first && !ot && due !== first ? target - s[due] : 0, over: !!w, winner: w };
 }
