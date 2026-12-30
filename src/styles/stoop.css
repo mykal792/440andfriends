@@ -127,7 +127,7 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
   .yd-sit i{width:32px;height:32px}
   .yd-n{font-size:10.5px;height:17px;padding:0 6px}
   [data-p=couch] .yd-n:nth-last-child(2){bottom:calc(7% - 19px)}
-  :is([data-p=c0],[data-p=c1],[data-p=x2],[data-p=x3]) .yd-n{bottom:calc(7% - 13px)}        /* the chairs that sit lower: their tags clear the neighbor's */
+  :is([data-p=c0],[data-p=c1],[data-p=x3]) .yd-n{bottom:calc(7% - 13px)}        /* the chairs that sit lower: their tags clear the neighbor's */
   .yd-wait{margin-top:10px;padding:12px;border-radius:18px;gap:10px}.yw-ic{width:28px;height:28px}.yd-wait b{font-size:15px}.yd-wait p span{font-size:13px}.yd .yd-wait .yd-b{padding:0 14px;font-size:12px}
   .yd-bar{padding:14px 12px;margin-top:10px;border-radius:18px;gap:12px}.yd p.yd-who{font-size:14px}
   .yd-bar.in .yd-row{flex-direction:column;align-items:stretch;gap:8px}.yd-bar .pk-vc{order:-1}

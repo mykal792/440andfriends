@@ -1269,6 +1269,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Home page bar (owner: like the Card Table's): "Garrett's on The Stoop · Take a seat", drawn by poker-banner.js `drawStoop()`, which only listens to the presence. `/?pkbn=stoop` / `stoop1`. Demos: `/stoop/?demo` (=full / game / empty / out).
   Right side (owner, Dec 2026, from his second drawing): the navy car, the hoop, the side street + its sidewalk = `stoop-art/street.png`, see-through where the house is, colors matched to ours; `street` in stoop-house.cjs carries the lines on down our deeper lawn.
   Only in the Stoop's picture; the washers game keeps the old right side (it repeats that part on wide screens).
+  The far-right lawn chair (x4) sits out front on the grass by the sidewalk, not in the street (owner); its neighbor's tag stays clear of his face.
   The league's skull flag hangs out of the top window, down to just over the door (owner, Dec 2026: "our signature look"; in the picture, stoop-house.cjs), and so are the few
   shingle lines on the roof (`shingles`, only where the drawing is roof gray). Thin see-through shadows give it depth (owner, Dec 2026: really subtle, light from the upper left, so they fall right + down; `shade`): flag, windows, under the gutters, the door set back in its arch.
   The champ's chair (owner, Dec 2026): the pink recliner by the trophy (`cupArt`, his black trophy simplified) is only for the reigning champion = the newest finished season in seasons.json, so it changes hands by itself. Anybody else who taps it gets

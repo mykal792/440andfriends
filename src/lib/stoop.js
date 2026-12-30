@@ -36,12 +36,13 @@ const K = 1.75;
 const FURN = [
   // more lawn chairs, once the rest are taken: out from the middle, first one side then the other. The page slides over to them.
   { kind: 'chair', id: 'x0', seats: [6], extra: true, at: [1671, 716] }, { kind: 'chair', id: 'x1', seats: [7], extra: true, at: [406, 716] },
-  { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1790, 736] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [268, 736] },
-  { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1909, 712] }, { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [130, 712] },
+  { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1812, 706] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [268, 736] },
+  { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [130, 712] },
   { kind: 'chair', id: 'c0', seats: [4], at: [542, 732] },
   { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [670, 716] },
   { kind: 'pink', id: 'pink', seats: [3], at: [1354, 716] },
   { kind: 'chair', id: 'c1', seats: [5], at: [1566, 732] },
+  { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1796, 840] },      // out front on the grass by the sidewalk, not in the side street (owner, Dec 2026); last = drawn in front
 ];
 const TVAT = [982, 872, .86], CANS = [776, 762], BOOMAT = [1462, 786, .76], CUPAT = [1267, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
