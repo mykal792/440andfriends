@@ -1,7 +1,7 @@
 // The call's buttons in the charcoal bar, poker + blackjack: voice and video together (owner, Dec 2026: "I just think those should be easily
 // found together"; the camera used to sit in a box of its own under the bar). Not on the call = Join with video | Just voice. On it = mic,
 // camera, hang up, each on its own: the mic can be on with the camera off, or the other way round. Join with video turns the mic on too;
-// Hang up turns both off. The camera needs a seat (the couch gets voice only). Under them, only when something went wrong: what.
+// Hang up turns both off. The camera needs a seat or a spot on the couch. Under them, only when something went wrong: what.
 // Voice = poker-voice.js / card-voice.js, video = table-video.js / table-cams.js: two separate connections, so one can fail without the other.
 const I = (d) => `<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const SLASH = '<path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';

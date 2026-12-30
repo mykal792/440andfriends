@@ -78,7 +78,7 @@ export function couchHtml(people, { name, base, id = 'scd' }) {
 }
 
 // what's in the couch's box at a table: the couch, who's on it, Hop on. you(k) = a name with "You" for yourself
-export const couchBox = (list, { can, name, you, base }) => `${couchHtml(list, { name, base })}<span class="sc-t"><b>Slouch couch</b>${list.length ? `<span>${list.map((k) => esc(you(k))).join(', ')}</span>` : can ? '' : '<span>Nobody on it yet</span>'}
-    ${can ? '<button class="sc-btn" data-x="couchOn">Hop on</button>' : ''}</span>`;
+export const couchBox = (list, { can, seated, name, you, base }) => `${couchHtml(list, { name, base })}<span class="sc-t"><b>Slouch couch</b>${list.length ? `<span>${list.map((k) => esc(you(k))).join(', ')}</span>` : can ? '' : '<span>Nobody on it yet</span>'}
+    ${can ? `<button class="sc-btn" data-x="${seated ? 'toCouch' : 'couchOn'}">Hop on${seated ? '<i>&nbsp;the couch</i>' : ''}</button>` : ''}</span>`;
 // its row in a lobby, while a game is on; btn = that page's button classes
 export const couchDoorHtml = (list, { on, name, you, base, btn }) => `<button class="sc-door" data-x="couchOn" style="--n:${Math.max(3, list.length)}">${couchHtml(list, { name, base, id: 'scl' })}<span class="sc-dt"><b>The slouch couch</b><span>${list.length ? `${esc(list.map(you).join(', '))} on it. ` : ''}Not playing? Hang out on voice and watch the game.</span></span><span class="${btn} sc-go">${on ? 'Back to it' : 'Hop on'}</span></button>`;

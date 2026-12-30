@@ -1,7 +1,7 @@
 // Video faces on the real card tables, poker + blackjack (owner, Dec 2026: "get this live on the site", then "that same code" for blackjack). The extra layer on top of table-video.js:
 // when to look at all, and what the call's buttons (call-bar.js, voice + video together) show. Nothing in the game or the voice call waits on it: poker.js / blackjack.js load it last and a failure
 // here only means avatars, like before. Off switches: POKER.video and BLACKJACK.video in src/data/league.js.
-// Your camera only ever starts from your own tap, only while you have a seat, and stops when you leave the table or open another page over it.
+// Your camera only ever starts from your own tap, only while you have a seat or a spot on the slouch couch, and stops when you leave the table or open another page over it.
 import { createVideo } from './table-video.js';
 import '../styles/table-video.css';
 
@@ -22,7 +22,7 @@ export function startCams({ sb, me, root, stage, redraw, changed, room: place = 
     if (now !== told) { told = now; changed(); }
   }
   const under = () => document.documentElement.classList.contains('s4-shell');       // another page is open over the table
-  // called on every redraw: am I looking at the table, do I have a seat
+  // called on every redraw: am I looking at the table, do I have a seat (or a spot on the couch: moving between them never stops the camera)
   function tick(room, seat) {
     const on = room && !under();
     seated = !!seat;

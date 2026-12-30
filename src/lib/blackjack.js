@@ -9,7 +9,7 @@ import * as snd from './poker-sound.js';
 import { chipOf, chipFace, chipStack, chipCount } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
-import { DOOR, leaveSheet, footGuard, footHtml } from './leave-table.js';
+import { DOOR, SOFA, leaveSheet, footGuard, footHtml } from './leave-table.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
 import { callHtml, callTap, facesBtn } from './call-bar.js';
 import { patchHtml } from './patch.js';
@@ -181,10 +181,11 @@ let SAT = [];                          // who was on it last time, so only a new
 let CALLED = false;                    // the couch put me on voice (so Get up takes me off; someone already talking stays on)
 function drawCouch() {
   const el = $('#bjCouch'); if (!el) return;
-  const list = couchList(), can = !!ME && !mySeat() && !onCouch();
-  const show = root.dataset.couch === 'on' && !!(CC || DCOUCH) && (list.length > 0 || can || stage.clientWidth >= 600);   // phones: a seated player's empty couch isn't worth the room
+  const list = couchList(), can = !!ME && !onCouch(), seated = !!mySeat();
+  const show = root.dataset.couch === 'on' && !!(CC || DCOUCH || DEMO) && (list.length > 0 || can || stage.clientWidth >= 600);
   el.hidden = !show; stage.classList.toggle('couch', show); stage.classList.toggle('big', show && list.length > 3);
-  const html = show ? couchBox(list, { can, name: nm, you: nm, base: BASE }) : '';
+  stage.classList.toggle('slim', show && seated && !list.length);      // phones: a seated player's empty couch is just its button
+  const html = show ? couchBox(list, { can, seated, name: nm, you: nm, base: BASE }) : '';
   el.style.setProperty('--n', Math.max(3, list.length));
   if (el.dataset.h !== html) {
     el.innerHTML = html; el.dataset.h = html;
@@ -207,9 +208,32 @@ function couchOff() {
   CALLED = false; CC?.leave(); if (off) VC?.leave();
   draw(); toast(off ? "You're off the couch and off voice." : "You're off the couch.");
 }
+// From a seat to the couch and back (owner, Dec 2026: leave the table without leaving the room). His chips are always saved, a bet that's
+// out comes back, and a hand already dealt plays out as it stands.
+let TOC = false, LASTSEAT = null;
+function askCouch() {
+  const me = mySeat(), r = round(); if (!me) return;
+  const line = tLive()?.players.some((p) => p.key === ME && p.out_at == null) ? 'You\'ll be out of the match, and you can\'t get back in.'
+    : S.tourney?.state === 'open' && S.tourney.players.some((p) => p.key === ME) ? 'This takes you out of the match sign-up too.'
+    : playing() && r.hands.some((h) => h.key === ME) ? 'Your hand stands as it is, and it still counts.' : '';
+  if (line) leaveSheet({ title: 'Hop on the couch?', yes: 'Hop on', icon: SOFA, line, onYes: toCouch }); else toCouch();
+}
+async function toCouch() {                         // voice + camera carry on as they are: on stays on, off stays off
+  const me = mySeat(); if (!me || TOC) return;
+  LASTSEAT = me.seat; PEND = 0;
+  if (DCOUCH || DEMO) { DCOUCH = [...(DCOUCH || []).filter((k) => k !== ME), ME]; await call('bj_leave'); load(); return; }
+  if (!CC) return;
+  TOC = true;
+  try { await call('bj_leave'); await load(); toast('You\'re on the couch.'); } catch (er) { TOC = false; toast(errMsg(er)); }
+}
+const openSeat = () => (S.seats.some((s) => s.seat === LASTSEAT) || LASTSEAT == null ? seatFree() : LASTSEAT);
+async function sitBack() {
+  const i = openSeat(); if (i == null) { toast('The table is full.'); return; }
+  try { await call('bj_sit', { s: i }); if (DCOUCH) DCOUCH = DCOUCH.filter((k) => k !== ME); await load(); } catch (er) { toast(errMsg(er)); load(); }
+}
 // the lobby's way straight to it while a game is on, for whoever isn't playing
 const couchDoor = () => (S?.seats.length && ME && !mySeat() && root.dataset.couch === 'on' && (CC || DCOUCH) ? couchDoorHtml(couchList(), { on: onCouch(), name: nm, you: nm, base: BASE, btn: 'bj-b bj-d' }) : '');
-const couchBar = () => `<div class="bj-row"><span class="bj-st"><b class="bj-d">You're on the couch</b><span>${S.seats.length ? 'Hang out and watch. Tap an open seat to play.' : 'The table\'s empty. Get up to set up a game.'}</span></span></div>`;
+const couchBar = () => `<div class="bj-row"><span class="bj-st"><b class="bj-d">You're on the couch</b><span>${tLive() ? 'A match is on. The table opens again when it ends.' : openSeat() == null ? 'Hang out and watch. Every seat is taken right now.' : S.seats.length ? 'Hang out and watch. Your chips are saved.' : 'The table\'s empty. Your chips are saved.'}</span></span></div>`;
 function couchBoot() {
   if (root.dataset.couch !== 'on') return;
   CC = createCouch({ sb, me: ME, table: 'blackjack', onChange: () => { if (S) draw(); } });
@@ -382,6 +406,7 @@ function dealerTotal(r) {
 }
 
 function draw() {
+  if (TOC && S && !mySeat()) { TOC = false; CC.join(); return; }        // his seat is gone: onto the couch before anything draws (joining redraws)
   if (CC?.on && mySeat()) { CC.leave(); CALLED = false; return; }       // took a seat: off the couch, still on voice (leaving it redraws)
   applyView();
   if (!S) return;
@@ -411,8 +436,8 @@ function draw() {
     el.className = 'bj-seat pk-seat' + (s ? '' : ' empty') + (out ? ' out' : '') + (s?.key === ME ? ' me' : '') + (on && !bust ? ' in' : '') + (bust ? ' folded' : '') + (won ? ' won' : '')
       + (s && V.people[s.key]?.talk && !V.people[s.key]?.muted ? ' vt' : '') + (r?.phase === 'play' && r.to_seat === i ? ' turn' : '');
   }
-  cams('tick', VIEWNOW === 'room', !!mySeat()); cams('paint', stage);
-  drawCouch(); place(); clockRing();
+  cams('tick', VIEWNOW === 'room', !!mySeat() || onCouch()); cams('paint', stage);
+  drawCouch(); cams('paint', stage); place(); clockRing();
   drawBar(); drawFeed();
 }
 
@@ -486,7 +511,7 @@ function drawBar() {
   // the way out, in the same spot the whole time you sit (owner: the guys missed "Stand up" and closed the page)
   // Start a match only between hands (owner: the match set-up kept opening on its own: a quick second tap on Hit or Stand landed
   // on it, because the bar gets shorter once your turn is over and it slides up under the finger; GUARD drops those taps too)
-  const foot = footHtml(me ? `${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button>` : onCouch() ? `<button data-x="couchOff">${DOOR}Get up</button>` : '', vCtl());
+  const foot = footHtml(me ? `${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button>` : onCouch() ? `${tLive() || openSeat() == null ? '' : `<button class="mint" data-x="sitBack">${LASTSEAT == null ? 'Sit down' : 'Sit back down'}</button>`}<button data-x="couchOff">${DOOR}Get up</button>` : '', vCtl());
   html = `<div class="bj-ctl pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${html}</div></div>${foot}</div>`;
   // only what changed: the clock redraws this twice a second, and a tap on a button that was just replaced is lost
   if (bar.dataset.h !== html) { patchHtml(bar, html); bar.dataset.h = html; }
@@ -702,6 +727,8 @@ root.addEventListener('click', (e) => {
   if (x === 'unbet') { call('bj_bet', { amt: 0 }).then(load).catch((er) => toast(errMsg(er))); return; }
   if (x === 'reload') { call('bj_reload').then(load).catch((er) => toast(errMsg(er))); return; }
   if (x === 'leave') { askLeave(); return; }
+  if (x === 'toCouch') { askCouch(); return; }
+  if (x === 'sitBack') { sitBack(); return; }
   if (x === 'couchOn') { couchOn(); return; }
   if (x === 'couchOff') { couchOff(); return; }
   if (x === 'pick') { PICK = !PICK; STK = false; draw(); return; }

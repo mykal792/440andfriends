@@ -63,6 +63,15 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
       if (old && old !== box) old.remove();
       if (box && box.parentNode !== f) { f.insertBefore(box, f.querySelector('.pk-clock')); const v = box.firstChild; if (v.paused) v.play().catch(() => {}); }
     });
+    // the slouch couch: a guy who hopped on with his camera going has it over his head (his box moves there from the seat, still playing)
+    stage.querySelectorAll('.sc-g[data-k]').forEach((g) => {
+      const box = vids.get(g.dataset.k), old = g.querySelector('.sc-cam');
+      if (old && (!box || old.firstChild !== box)) old.remove();
+      g.classList.toggle('cam', !!box);
+      if (!box || g.contains(box)) return;
+      const f = document.createElement('span'); f.className = 'sc-cam'; f.append(box); g.append(f);
+      const v = box.firstChild; if (v.paused) v.play().catch(() => {});
+    });
   }
 
   // ---- my camera ----
