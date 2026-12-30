@@ -80,3 +80,12 @@ export const PIECES = {
   chair: { W: 78, spots: 1, x: () => (78 - G) / 2, art: (on, i) => chair(on.length, i) },
 };
 export const SIZE = { H, G };
+
+// the boombox (yard-radio.js): silver, one dent, a strip of tape on the antenna. The notes only show while somebody's listening (`.go`)
+export const BOOM = { W: 84, H: 58 };
+const note = (c, x, y) => `<g class="nt ${c}"><path d="M${x} ${y}v-11l8-2v11" fill="none" stroke="#000" stroke-width="2.600" stroke-linejoin="round"/><ellipse cx="${x - 2.200}" cy="${y}" rx="3" ry="2.400"/><ellipse cx="${x + 5.800}" cy="${y - 2}" rx="3" ry="2.400"/></g>`;
+const cone = (x) => `<circle cx="${x}" cy="40" r="12.500" fill="#333" stroke="#000" stroke-width="2.600"/><g class="cone"><circle cx="${x}" cy="40" r="8" fill="#6f6f6c" stroke="#000" stroke-width="1.600"/><circle cx="${x}" cy="40" r="3.200" fill="#333"/></g>`;
+export const boomArt = () => svg('r', BOOM.W, BOOM.H, `${note('a', 22, 4)}${note('b', 58, 2)}${note('c', 40, -2)}<path d="M70 20L80 1" stroke="#000" stroke-width="4.600" stroke-linecap="round"/><path d="M70 20L80 1" stroke="#d9d9d6" stroke-width="1.800" stroke-linecap="round"/>
+<path d="M19 20V11q0-3 3-3H62q3 0 3 3v9" fill="none" stroke="#000" stroke-width="7.500"/><path d="M19 20V11q0-3 3-3H62q3 0 3 3v9" fill="none" stroke="#6f6f6c" stroke-width="2.600"/>
+<rect x="3" y="18" width="78" height="38" rx="6" fill="#d9d9d6" ${L}/><path d="M7 23.500H77" stroke="#f4f6f7" stroke-width="2"/>${cone(18.500)}${cone(65.500)}
+<rect x="32.500" y="25" width="19" height="6.500" rx="1.500" fill="#8aebc1" stroke="#000" stroke-width="1.800"/><path d="M44 25.500v5.500" stroke="#ed402e" stroke-width="1.600"/><rect x="33" y="35" width="18" height="12" rx="1.500" fill="#333" stroke="#000" stroke-width="1.800"/><circle cx="38" cy="41" r="2.100" fill="#fff"/><circle cx="46" cy="41" r="2.100" fill="#fff"/><path d="M34 51.500h4M40 51.500h4M46 51.500h4" stroke="#000" stroke-width="2.600" stroke-linecap="round"/>`);

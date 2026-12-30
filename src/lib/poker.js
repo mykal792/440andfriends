@@ -27,6 +27,7 @@ import { callHtml, callTap, facesBtn } from './call-bar.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
+const STOOP = (root.dataset.stoop || '').replace(/^The /, 'the ');      // The Stoop = the waiting room (stoop-wait.js); '' = off
 const DATA = root.dataset.data || '';   // the 440-data site (NFL player library)
 const TID = +root.dataset.table || 1;
 const $ = (s) => root.querySelector(s);
@@ -547,7 +548,7 @@ function drawBar() {
     else if (!h && S.seats.filter((s) => !s.away && s.stack > 0).length < 2) line = 'Waiting for one more player.';
     else line = 'Next hand coming up.';
     const btns = [];
-    if (!PRACTICE && !h && S.seats.length < 2) btns.push('<button class="pk-b mint pk-d" data-x="inv">Invite</button>');
+    if (!PRACTICE && !h && S.seats.length < 2) btns.push('<button class="pk-b mint pk-d" data-x="inv">Invite</button>', ...(STOOP ? [`<a class="pk-b ghost pk-d" href="${BASE}/stoop/">Wait on ${STOOP}</a>`] : []));
     if (m.stack < S.table.bb && (!p || p.folded || !h)) btns.push(canBuy(S.table.buy_in) ? '<button class="pk-b mint pk-d" data-x="rebuy">Rebuy</button>' : '<button class="pk-b mint pk-d" data-x="bank">Add money</button>');
     // a no-clock table waits forever on a guy who walked away: the commish can run his clock out (poker_skip, migration 057)
     const stuck = IS_COMMISH && !PRACTICE && !DEMO && noClock() && h && h.to_act != null && h.to_act !== m.seat;
@@ -1184,6 +1185,7 @@ function schedCard(nx, lob) {
   return `<div class="pk-schd"><span class="pk-schi">${CAL_ICON}</span><span class="pk-scht"><b class="pk-d">Poker night is set</b><span>${esc(dayTime(nx))} · ${until(nx)}</span></span>
     ${rv ? `<button class="pk-schw" data-x="rsvp" aria-label="See who's coming">${ins.length ? FACE_ROW(ins) : ''}<span>${esc(RV.counts())}</span></button>` : ''}
     <div class="pk-acts">${rv ? `<button class="pk-b ${RV.mine() ? 'ghost' : 'mint'} pk-d" data-x="rsvp">${rsvpBtn()}</button>` : '<button class="pk-b ghost pk-d" data-x="ics">Add to calendar</button>'}${lob ? '' : `<button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite">Invite</button>`}</div>
+    ${STOOP && nx - serverNow() < 60 * 6e4 ? `<div class="pk-acts one"><a class="pk-b ghost pk-d" href="${BASE}/stoop/">Wait on ${STOOP}</a></div>` : ''}
     ${lob ? '' : '<button class="pk-lk q" data-x="schedClear">Call it off</button>'}</div>`;
 }
 async function scheduleGo(btn) {

@@ -1273,6 +1273,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   a bubble ("You're not the champ. That's Greg's chair.", `NOS`) and stays where he is; the champ's Grab a seat goes there first. `STOOP.champChair` false = anybody's chair, no trophy. A washers box on each side of the TV, the same distance from the door,
   one navy, one white with a silver Folgers can in the middle, like theirs (owner)
   (`washersArt`, `WASHAT`): a tap opens the washers game (/washers/) once `WASHERS.on` is in league.js; without it they just sit there.
+  The yard's radio (owner, Dec 2026: late 90s / early 2000s, more alt + pop rock than rap, some country, no YouTube video, nothing to upload; `src/lib/yard-radio.js` + `src/styles/yard-radio.css`, stations =
+  YARD_RADIO in league.js, on:false = gone): real internet radio played in one <audio>. Whoever is sitting picks the station for the whole yard (presence `fm`, the newest pick wins); each guy turns it on, off and up for himself
+  (no volume slider on iPhone / iPad, they don't allow it). A station that doesn't answer plays its `next` address. Team songs, 440 Radio and the podcast stop it, and it stops them. The washers game can use the same file (how: its top lines).
+  The waiting room for poker (owner, Dec 2026; `src/lib/stoop-wait.js`, the strip under the yard): "Poker at 8:00, starts in 12 min" + who's in (only from 12 hours before), Open the table in the last 10 minutes, then Head to the table for everybody once
+  somebody sits. `toTable()` gets him up, stops the radio and carries his voice over to the card table's call. "Wait on the Stoop" buttons: poker's bar while you're alone at the table (your seat stays), the Poker night card and the home bar in the last hour.
+  Demos: `/stoop/?demo=radio` / `wait` / `table`.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
   with how many plays + how long it takes under each name (`RUN_OR_PASS.long`): Full Game (`f`, `#full`, ~130 calls) | 5 Drives (`d`, the tab it opens on, ~33 calls) | Perfect 10 (`p`, `#drive`). 5 Drives has the Game of the Week on top

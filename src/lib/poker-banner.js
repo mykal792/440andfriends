@@ -118,7 +118,7 @@ async function start() {
       const rv = RV?.data(), n2 = rv ? RV.list('in').length : 0;      // RSVPs (migration 076); without them, just the calendar button
       el.innerHTML = `<div class="pkbn-in" data-k="sched"><span class="pkbn-ic">${CHIP}</span>
         <a class="pkbn-t" href="${link}"><b><span class="pkbn-l">${esc(schedTitle(nx))}</span><span class="pkbn-s">${esc(soon(nx) ? schedTitle(nx).replace(' night is ', ' ') : 'Poker night')}</span></b><small>${esc(dayTime(nx))}${n2 ? ` · ${n2}\u00a0in` : ''}<span class="pkbn-l"> · ${esc(game)}, ${usd(t.buy_in)}\u00a0buy-in</span></small></a>
-        <div class="pkbn-acts">${rv ? `<button class="pkbn-b ${RV.mine() ? '' : 'mint'}" data-rsvp>${RV.mine() === 'in' ? "You're in" : RV.mine() === 'out' ? "You're out" : 'RSVP'}</button>`
+        <div class="pkbn-acts">${stoop && rv && RV.mine() === 'in' && nx - Date.now() < 60 * 6e4 ? `<a class="pkbn-b mint" href="${base}/stoop/"><span class="pkbn-l">Wait on ${esc(stoop.replace(/^The /, 'the '))}</span><span class="pkbn-s">${esc(stoop)}</span></a>` : rv ? `<button class="pkbn-b ${RV.mine() ? '' : 'mint'}" data-rsvp>${RV.mine() === 'in' ? "You're in" : RV.mine() === 'out' ? "You're out" : 'RSVP'}</button>`
           : '<button class="pkbn-b" data-cal><span class="pkbn-l">Add to calendar</span><span class="pkbn-s">Calendar</span></button>'}</div>
         <button class="pkbn-x" data-x="sched" aria-label="Close">${X}</button></div>`;
     } else el.innerHTML = '';

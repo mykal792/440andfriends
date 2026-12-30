@@ -81,3 +81,5 @@ html[data-theme=dark] .pk .pk-opts .pk-b.ghost.on{background:#fff;color:#333;box
 @media (max-width:380px){.pk .pk-ctl .pk-acts .pk-b{padding:0 5px;font-size:11.5px;letter-spacing:0}.pk .pk-way{padding:14px 12px}.pk-way b{font-size:14px}}
 /* phones, at the table: the title on one line, so the table starts higher */
 @media (max-width:600px){.pk:not(.bj)[data-view=room] .pk-tt h1{font-size:min(5.7vw,25px);white-space:nowrap}.pk:not(.bj)[data-view=room] .pk-beat{height:1.05em;width:.96em}}
+/* "Wait on the Stoop" is a link that looks like the buttons beside it */
+.pk a.pk-b[href$="/stoop/"]{display:grid;place-items:center;padding:0 6px;text-decoration:none;white-space:nowrap;letter-spacing:.02em}

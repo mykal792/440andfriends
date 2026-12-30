@@ -280,3 +280,18 @@ export const ALMA_MATER = {
   choice: 1,                        // points for getting it from four choices
   freeMin: 3,                       // random rounds before you're ranked
 };
+
+// The boombox in the yard (src/lib/yard-radio.js): free internet radio, sound only (owner, Dec 2026: late 90s / early 2000s, no video, nothing to upload).
+// url = the station's sound, next = where to go if it's off the air, now = its "what's playing" page (none = read from the sound itself), by + site = who runs it.
+// 181.FM offers these addresses for putting a station on your own page (its Embed page). A new station: it has to be https and play in a browser.
+export const YARD_RADIO = {
+  on: true,
+  stations: [
+    { key: 'alt', name: 'Alt rock', about: '90s and 2000s', url: 'https://r.bgp.rodeo/listen/static/radio.mp3', now: 'https://r.bgp.rodeo/api/nowplaying/static', next: 'https://listen.181fm.com/181-90salt_128k.mp3', by: 'Static', site: 'https://r.bgp.rodeo/public/static' },
+    { key: 'punk', name: 'Pop punk', about: 'Early 2000s and on', url: 'https://sum-41-radio.stream.laut.fm/sum-41-radio', now: 'https://api.laut.fm/station/sum-41-radio/current_song', next: 'https://listen.181fm.com/181-90salt_128k.mp3', by: 'laut.fm', site: 'https://laut.fm/sum-41-radio' },
+    { key: 'alt90', name: '90s alt', about: 'Grunge and one-hit wonders', url: 'https://listen.181fm.com/181-90salt_128k.mp3', by: '181.FM', site: 'https://www.181.fm/' },
+    { key: 'hits', name: '90s hits', about: 'Pop and pop rock', url: 'https://listen.181fm.com/181-star90s_128k.mp3', by: '181.FM', site: 'https://www.181.fm/' },
+    { key: 'country', name: 'Country', about: '90s and 2000s', url: 'https://countrymusic.stream.laut.fm/countrymusic', now: 'https://api.laut.fm/station/countrymusic/current_song', next: 'https://listen.181fm.com/181-90scountry_128k.mp3', by: 'laut.fm', site: 'https://laut.fm/countrymusic' },
+    { key: 'rap', name: 'Rap + R&B', about: 'Late 90s, early 2000s', url: 'https://og90s.stream.laut.fm/og90s', now: 'https://api.laut.fm/station/og90s/current_song', next: 'https://listen.181fm.com/181-oldschool_128k.mp3', by: 'laut.fm', site: 'https://laut.fm/og90s' },
+  ],
+};

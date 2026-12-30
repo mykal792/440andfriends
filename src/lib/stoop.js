@@ -2,14 +2,17 @@
 //   who sits where + what's on the TV = Supabase Realtime presence (channel `stoop`), each guy carries { seat, at, tv }.
 //   voice = a call of its own (stoopVoice in card-voice.js), video = table-cams.js, the call's buttons = call-bar.js: the card tables' own parts.
 //   the game = game-tracker.js (each browser asks for the score itself).
+//   the radio = yard-radio.js: one station for the yard (presence `fm` { k, at }, the newest pick wins, like the TV); listening is up to each guy (`hear`).
 // The TV: the newest pick among the guys sitting wins, and everyone sitting carries it on, so it stays when the one who picked it leaves.
 // A reload or a locked phone puts you back in your seat for 20 minutes (localStorage `st-seat`). ?demo = made-up guys and a made-up game.
 import { sb, currentMember } from './supabase.js';
 import { callHtml, callTap, facesBtn } from './call-bar.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
-import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt, CUP, cupArt } from './stoop-art.js';
+import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt, CUP, cupArt, BOOM, boomArt } from './stoop-art.js';
 import { listGames, oneGame, when, finds } from './game-tracker.js';
 import { patchHtml } from './patch.js';
+import { yardRadio } from './yard-radio.js';
+import { pokerWait } from './stoop-wait.js';
 
 const root = document.getElementById('yd'), $ = (id) => document.getElementById(id);
 const BASE = root.dataset.base, NAME = root.dataset.name.replace(/^The /, 'the '), LG = JSON.parse(root.dataset.leagues), LIVE = +root.dataset.live * 1000;
@@ -38,7 +41,7 @@ const FURN = [
   { kind: 'pink', id: 'pink', seats: [3], at: [1332, 716] },
   { kind: 'chair', id: 'c1', seats: [5], at: [1552, 732] },
 ];
-const TVAT = [988, 872, .86], CANS = [776, 762], CUPAT = [1238, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
+const TVAT = [988, 872, .86], CANS = [776, 762], BOOMAT = [1442, 786, .76], CUPAT = [1238, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
 const inSeat = (s) => who.find(([, x]) => x === s)?.[0];
@@ -55,20 +58,48 @@ function place(all) {
   }
   return [...taken].map(([s, k]) => [k, s]);
 }
-const track = () => { if (sitting && up) ch.track({ seat, at, tv: SHOW }).catch(() => {}); };
+const track = () => { if (sitting && up) ch.track({ seat, at, tv: SHOW, fm: FM, hear: RAD?.on() ? 1 : 0 }).catch(() => {}); };
 function sync() {
   const newest = (m) => m.reduce((a, b) => ((+b.at || 0) >= (+a.at || 0) ? b : a));
   const all = Object.entries(ch.presenceState()).filter(([k, m]) => m.length && k !== ME).map(([k, m]) => [k, newest(m)]);
   let best = null; for (const [, m] of all) if (m.tv?.at && (!best || m.tv.at > best.at)) best = m.tv;
-  others = all.length;
+  others = all.length; hears = all.filter(([, m]) => m.hear).length;
+  let fm = null; for (const [, m] of all) if (m.fm?.at && (!fm || m.fm.at > fm.at)) fm = m.fm;
   if (sitting) all.push([ME, { seat, at }]);
   who = place(all);
   const mine = who.find(([k]) => k === ME)?.[1];
   if (sitting && mine != null && mine !== seat) { seat = mine; keep(); track(); }
   if (best && (best.at > (SHOW?.at || 0) || !sitting) && best.at !== SHOW?.at) { SHOW = best; tune(); track(); }
-  draw();
+  if (fm && fm.at !== FM?.at && (fm.at > (FM?.at || 0) || !sitting)) { FM = fm; RAD?.tune(fm.k); track(); }
+  draw(); RAD?.draw();
 }
-let others = 0;
+// ---- the radio (yard-radio.js): FM = the yard's station, hears = how many of the others are listening
+// ---- the waiting room for poker (stoop-wait.js)
+let WAIT = null;
+function startWait(demo) {
+  const el = $('ydWait'); if (!el || !ME) return;
+  WAIT = pokerWait({ el, sb, me: ME, tid: +el.dataset.table, base: BASE, name: nm, going: toTable, demo });
+}
+// over to the poker table: up from the seat, and if you were on voice you're on voice there too
+async function toTable(url) {
+  if (DEMO) return toast('This is only a demo.');
+  const talk = V.on, muted = V.muted;
+  try { ch?.send({ type: 'broadcast', event: 'table', payload: { who: ME } }); } catch (e) {}
+  if (sitting) getUp();
+  if (talk) { try { await VC?.leave(); } catch (e) {} try { localStorage.setItem('cv-want', JSON.stringify({ me: ME, tid: 'card', at: Date.now(), muted })); } catch (e) {} }
+  RAD?.off();
+  // The Stoop was opened over the poker page (you kept your seat there): just take it off
+  let up = null; try { if (window.parent !== window && window.parent.S4Shell?.home?.(new URL(url, location.href))) up = window.parent; } catch (e) {}
+  if (!up) { location.href = url; return; }
+  if (talk) { try { up.S4CardVoice?.vc.join().then(() => { if (muted) up.S4CardVoice.vc.mute(true); }, () => {}); } catch (e) {} }
+  up.S4Shell.close();
+}
+let others = 0, hears = 0, FM = null, RAD = null;
+function startRadio() {
+  const el = $('ydRadio'), sts = JSON.parse($('ydStations')?.textContent || 'null'); if (!el || !sts?.length) return;
+  RAD = yardRadio({ el, stations: sts, still: DEMO === 'radio' ? { alt: ['Jimmy Eat World', 'The Middle'] } : null, canPick, why: () => (ME ? 'Grab a seat to change the station.' : 'Log in and grab a seat to change the station.'),
+    onPick: (k) => { FM = { k, at: Date.now() }; track(); }, onChange: () => { track(); draw(); } });
+}
 const keep = () => ls.set('st-seat', { me: ME, seat, at: Date.now() });
 function sit(s) {
   if (!ME) { location.href = `${BASE}/login/?next=${encodeURIComponent(location.pathname)}`; return; }
@@ -114,6 +145,7 @@ function draw() {
   patchHtml(set, FURN.map((f) => pieceHtml(f, more)).join('')
     + `<button class="yd-p yd-tv" data-x="open" style="${pos(TVAT, TV.W, TV.H)}" aria-label="The TV: ${esc(G ? label(G) : 'pick a game')}">${tvArt()}<span class="yd-scr" style="left:${pc(TV.S[0], TV.W)};top:${pc(TV.S[1], TV.H)};width:${pc(TV.S[2], TV.W)};height:${pc(TV.S[3], TV.H)}">${screenHtml()}</span></button>`
     + (CHAMP ? `<div class="yd-p yd-cup" style="${pos(CUPAT, CUP.W, CUP.H)}" role="img" aria-label="The championship trophy">${cupArt()}</div>` : '')
+    + (RAD ? `<button class="yd-p yd-boom${RAD.on() || hears ? ' go' : ''}" data-x="radio" style="${pos(BOOMAT, BOOM.W, BOOM.H)}" aria-label="The radio">${boomArt()}</button>` : '')
     + `<div class="yd-p yd-cans" style="${pos(CANS, 74, 26)}">${cansArt()}</div>`
     + WASHAT.map((at, i) => (WASHERS ? `<a class="yd-p yd-wash" href="${BASE}/washers/" style="${pos(at, WASH.W, WASH.H)}" aria-label="Play washers">${washersArt(i)}</a>` : `<div class="yd-p yd-wash" style="${pos(at, WASH.W, WASH.H)}">${washersArt(i)}</div>`)).join(''));
   sides();
@@ -268,7 +300,7 @@ root.addEventListener('click', (e) => {
   if (d.sit) return sit(+d.sit);
   if (d.g) return pick(d.l, d.g);
   if (b.id === 'ydInfo') { const h = $('ydHow'); h.hidden = !h.hidden; b.setAttribute('aria-expanded', String(!h.hidden)); return; }
-  if (d.x === 'sit') sit(); else if (d.x === 'up') getUp(); else if (d.x === 'invite') invite();
+  if (d.x === 'sit') sit(); else if (d.x === 'up') getUp(); else if (d.x === 'invite') invite(); else if (d.x === 'radio') RAD?.open();
   else if (d.x === 'open') { const tv = b.classList.contains('yd-tv'); OPEN = tv ? true : !OPEN; PICK = false; MORE = false; if (OPEN && !SHOW?.id) fillAll(); drawGame(); if (tv) gameEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (d.x === 'change') { PICK = true; MORE = false; fillAll(); drawGame(); } else if (d.x === 'keep') { PICK = false; drawGame(); }
   else if (d.x === 'off') pick(); else if (d.x === 'more') { MORE = true; drawGame(); }
@@ -292,9 +324,11 @@ function demo() {
   const PSU = g('1', t('PSU', 'Penn State', '#061440', 21, [7, 7, 7], 8, '10-2'), t('OSU', 'Ohio State', '#ba0c2f', 17, [3, 14, 0], 4, '11-1'), 'in', '4:12 - 3rd', { ball: 'away', sit: '3rd & 4 at OSU 31', last: 'Pass complete over the middle for 9 yards to the OSU 31.', where: 'Beaver Stadium' });
   LISTS.cfb = { at: Date.now() + 1e9, list: [PSU, g('2', t('MICH', 'Michigan', '#00274c', 10), t('IOWA', 'Iowa', '#ffcd00', 13), 'in', '8:40 - 2nd'), g('3', t('TEM', 'Temple', '#9d2235', 0), t('PITT', 'Pitt', '#003594', 0), 'pre', ''), g('4', t('UGA', 'Georgia', '#ba0c2f', 34), t('BAMA', 'Alabama', '#9e1b32', 27), 'post', 'Final/OT')] };
   if (DEMO !== 'empty') { SHOW = { l: 'cfb', id: '1', at: 1 }; G = PSU; }
-  OPEN = DEMO === 'game'; READY = true; who.forEach(([k]) => seen.add(k)); draw(); drawGame();
+  OPEN = DEMO === 'game'; READY = true; who.forEach(([k]) => seen.add(k)); draw(); drawGame(); RAD?.draw();
+  if (DEMO === 'wait' || DEMO === 'table') startWait({ S: { table: { next_at: new Date(Date.now() + 12 * 6e4).toISOString() }, seats: DEMO === 'table' ? [{ key: 'hayden' }, { key: 'greg' }] : [] }, in: ['graham', 'schilling', 'coyne', 'hayden', 'greg'] });
 }
 async function boot() {
+  startRadio();
   if (DEMO) return demo();
   const old = ls.get('st-tv'); if (old?.at > Date.now() - 6 * 3600e3) SHOW = old;
   READY = true; draw(); drawGame(); tune();
@@ -302,8 +336,10 @@ async function boot() {
   ME = m?.key || null; draw(); drawGame();
   try { const { data } = await sb.from('members').select('key, display_name'); NAMES = Object.fromEntries((data || []).map((r) => [r.key, cap(r.display_name || r.key)])); } catch (e) {}
   if (!ME) return;       // who's out here is for members
+  startWait();
   ch = sb.channel('stoop', { config: { presence: { key: ME } } });
   let back = ls.get('st-seat'); if (!(back?.me === ME && Date.now() - back.at < 20 * 60e3)) back = null;
+  ch.on('broadcast', { event: 'table' }, ({ payload }) => { if (payload?.who && payload.who !== ME) toast(`${nm(payload.who)} is heading to the poker table.`); setTimeout(() => WAIT?.load(), 5000); });
   ch.on('presence', { event: 'sync' }, () => { if (back) { const s = allowed(back.seat, ME) ? back.seat : null; back = null; sync(); sit(s); } else sync(); }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
   try { const { stoopVoice } = await import('./card-voice.js'); VC = stoopVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); draw(); } catch (e) { console.warn('voice', e); }
   if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage: set, room: 'stoop', redraw: () => draw(), changed: () => { drawBar(); drawVoice(); } }); draw(); }).catch((e) => console.warn('video', e));
