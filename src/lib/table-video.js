@@ -16,7 +16,7 @@ export function createVideo({ sb, id, room, onChange }) {
   let here = new Map();             // device id -> { s, t } or null (there, camera off)
   let recv = null;                  // { pc, session }
   const have = new Map();           // device id -> { s, t, mid }
-  const vids = new Map();           // device id -> its <video>, kept for good so a redraw never restarts it
+  const vids = new Map();           // device id -> its circle (.pk-cam with the <video> in it), kept for good so a redraw never restarts it
   let line = Promise.resolve(), again = 0, tries = 0, awayAt = 0;
   const change = () => onChange?.(state());
   const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...vids.keys()] });
@@ -43,25 +43,25 @@ export function createVideo({ sb, id, room, onChange }) {
 
   // ---- the little pictures ----
   function show(k, stream) {
-    let v = vids.get(k);
-    if (!v) {
-      v = document.createElement('video');
-      v.className = 'pk-cam' + (k === id ? ' me' : ''); v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    let box = vids.get(k), v = box?.firstChild;
+    if (!box) {
+      box = document.createElement('span'); box.className = 'pk-cam' + (k === id ? ' me' : '');
+      v = box.appendChild(document.createElement('video')); v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
       v.disablePictureInPicture = true;
-      v.addEventListener('playing', () => v.classList.add('ok'));       // the avatar stays up until there's a picture
-      vids.set(k, v);
+      v.addEventListener('playing', () => box.classList.add('ok'));       // the avatar stays up until there's a picture
+      vids.set(k, box);
     }
-    if (v.srcObject !== stream) { v.classList.remove('ok'); v.srcObject = stream; }
+    if (v.srcObject !== stream) { box.classList.remove('ok'); v.srcObject = stream; }
     v.play().catch(() => {});
   }
-  function hide(k) { const v = vids.get(k); if (!v) return; v.srcObject = null; v.remove(); vids.delete(k); }
+  function hide(k) { const box = vids.get(k); if (!box) return; box.firstChild.srcObject = null; box.remove(); vids.delete(k); }
   // put each picture in its seat's circle. Called right after every redraw: back in the page within the same step, a video never stops.
   function paint(stage) {
     stage.querySelectorAll('.pk-seat[data-k]').forEach((el) => {
-      const f = el.querySelector('.pk-face'), v = vids.get(el.dataset.k), old = f?.querySelector('.pk-cam');
+      const f = el.querySelector('.pk-face'), box = vids.get(el.dataset.k), old = f?.querySelector('.pk-cam');
       if (!f) return;
-      if (old && old !== v) old.remove();
-      if (v && v.parentNode !== f) { f.insertBefore(v, f.querySelector('.pk-clock')); if (v.paused) v.play().catch(() => {}); }
+      if (old && old !== box) old.remove();
+      if (box && box.parentNode !== f) { f.insertBefore(box, f.querySelector('.pk-clock')); const v = box.firstChild; if (v.paused) v.play().catch(() => {}); }
     });
   }
 
@@ -182,7 +182,7 @@ export function createVideo({ sb, id, room, onChange }) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { awayAt = Date.now(); return; }
     const long = Date.now() - awayAt > 15000;
-    vids.forEach((v) => v.play().catch(() => {}));
+    vids.forEach((box) => box.firstChild.play().catch(() => {}));
     tell();
     if (on && cam?.getVideoTracks()[0]?.readyState === 'ended') { stop(); start(); } else if (on && long) resend();
     if (long) queue(dropRecv).then(sync);

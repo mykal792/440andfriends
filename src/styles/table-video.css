@@ -1,7 +1,10 @@
 /* Video faces (table-video.js), the trial at /poker/?demo=video. Loaded only there. The circles get bigger so a face reads. */
 .pk.cams{--face:88px;--gap:10px}
 .pk.cams .pk-stage{aspect-ratio:1.95/1;margin-top:64px}
-.pk-face>.pk-cam{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;opacity:0;transition:opacity .25s,filter .25s;background:#2b2b2b}
+.pk-face>.pk-cam{position:absolute;inset:0;border-radius:50%;overflow:hidden;isolation:isolate;display:block;opacity:0;transition:opacity .25s,filter .25s;background:#2b2b2b}
+/* 40% bigger than the circle: an iPad opened upright fits the whole 3:4 picture in instead of filling (bars on both sides until you turn it; owner,
+   Dec 2026). At this size even that covers the circle, and a face reads better closer up. */
+.pk-cam>video{position:absolute;left:-20%;top:-20%;width:140%;height:140%;max-width:none;object-fit:cover;display:block}
 .pk-face>.pk-cam.ok{opacity:1}
 .pk-face>.pk-cam.me{transform:scaleX(-1)}      /* yours reads like a mirror */
 .pk-seat:is(.folded,.out) .pk-face>.pk-cam{filter:grayscale(.8) brightness(.62)}
