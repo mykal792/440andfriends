@@ -1,0 +1,49 @@
+/* The top of the poker room (owner, Dec 2026: five uneven lines of buttons and settings): title, one line about the game, one row of controls.
+   Left pair = where you are (Lobby, Match | Practice); right = Invite, Schedule, Bank, then two round ones (settings, your chips).
+   Whatever a button opens drops under the row, one at a time. */
+.pk[data-view=room] .pk-sub{display:none}
+.pk-stakes{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;font-size:15px}
+.pk-stakes:empty{display:none}
+.pk-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;line-height:1.3;color:var(--mute)}
+.pk-st b{font:400 15px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:#fff;padding-top:1px}
+.pk-st>span{white-space:nowrap}
+.pk-st>span::before{content:'·';margin:0 .42em}
+.pk-st .pk-fun{margin-right:9px}
+.pk-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px}
+.pk-next b{font-weight:400;font-size:12px;color:var(--mute)}
+.pk-next span{font-weight:700}
+.pk-next i{font-style:normal;color:var(--mute)}
+.pk .pk-next .pk-lk{font-size:15px}
+.pk-tools{margin-top:16px;display:flex;align-items:center;gap:10px;--th:42px}
+.pk-modew{display:flex;align-items:center;gap:10px;flex:none}
+.pk .pk-tools .pk-lob{height:var(--th);padding:0 16px 0 9px}
+.pk-plan{margin-left:auto;min-width:0}
+.pk-plan:empty,.pk-tls:empty{display:none}
+.pk .pk-pb .pk-b{height:var(--th);padding:1px 16px 0;font-size:12px;text-overflow:clip}
+.pk-plan .pk-acts{gap:8px}
+html[data-theme=dark] .pk .pk-tools .pk-b.ghost{box-shadow:inset 0 0 0 2px #4a4a4a}
+html[data-theme=dark] .pk .pk-tools .pk-b.ghost.on{background:#fff;color:#333;box-shadow:none}
+.pk-tls{display:flex;gap:8px;flex:none}
+.pk .pk-tl{width:var(--th);height:var(--th);border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:none;color:#fff;box-shadow:inset 0 0 0 2px #4a4a4a;transition:background .15s,color .15s}
+.pk-tl svg{width:20px;height:20px;display:block}
+.pk .pk-tl.chip svg{width:26px;height:26px}
+.pk .pk-tl[aria-expanded=true]{background:#fff;color:#333;box-shadow:none}
+.pk .pk-tl:focus-visible{outline:none;box-shadow:0 0 0 3px var(--mint)}
+@media (hover:hover){html[data-theme=dark] .pk .pk-tools .pk-b.ghost:not(:disabled):hover,.pk .pk-tl:hover{background:var(--mint);color:#333;box-shadow:none}}
+.pk-setp:not(:empty){margin-top:12px}
+.pk-setp>div{max-width:760px;margin-left:auto}
+.pk-seth{font-size:15px;font-weight:400}
+.pk[data-view=lobby] :is(.pk-tls,.pk-setp),.pk[data-view=setup] :is(.pk-tls,.pk-setp){display:none}
+.pk[data-view=lobby] .pk-tools{margin-top:0}
+/* iPad upright: everything still on one row */
+@media (max-width:1000px){.pk-tools{gap:8px;--th:40px}.pk-modew{gap:8px}.pk .pk-pb .pk-b{padding:1px 12px 0;letter-spacing:.02em}.pk .pk-tools .pk-seg button{padding-left:13px;padding-right:12px}.pk .pk-tools .pk-lob{padding:0 13px 0 7px}}
+@media (min-width:601px) and (max-width:780px){.pk-bv{display:none}.pk .pk-pb .pk-b{padding:1px 8px 0;font-size:11px;letter-spacing:.01em}.pk .pk-tools .pk-seg button{padding-left:11px;padding-right:10px}}
+/* phones: where you are + the round buttons, then the three words across */
+@media (max-width:600px){
+  .pk-stakes{font-size:13.5px;gap:6px 24px}.pk-st b{font-size:13.5px}.pk .pk-next .pk-lk{font-size:13.5px}
+  .pk-tools{flex-wrap:wrap;justify-content:space-between;margin-top:12px;gap:8px}
+  .pk-plan{order:3;flex:1 0 100%;margin:0}
+  .pk .pk-pb .pk-b{padding:1px 6px 0}
+  .pk .pk-tools .pk-seg button{padding-left:11px;padding-right:10px}.pk .pk-tools .pk-lob{padding:0 11px 0 4px;gap:2px}.pk-modew,.pk-tls{gap:6px}
+}
+@media (max-width:380px){.pk-stakes,.pk-st b,.pk .pk-next .pk-lk{font-size:12.3px}.pk-next{gap:4px 6px}.pk-next b{font-size:10.5px}.pk .pk-tools .pk-seg button{padding-left:9px;padding-right:8px;font-size:11px}.pk .pk-tools .pk-lob{padding:0 9px 0 3px;font-size:11px}.pk .pk-pb .pk-b{padding:1px 4px 0;font-size:11px}.pk-tools{--th:38px;gap:8px 6px}.pk-modew,.pk-tls{gap:6px}}
