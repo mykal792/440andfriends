@@ -30,7 +30,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
           <button class="pr-mic" data-play id="pmPlay" data-k="play" aria-label="Play">
             <svg data-i="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
             <svg data-i="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
-          <div class="pr-seek"><input type="range" id="pmPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><span id="pmTime"></span></div>
+          <div class="pr-seek"><span class="pr-trk"><input type="range" id="pmPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><i></i></span><span id="pmTime"></span></div>
         </div>
         <div class="pm-hd"><h2 class="pr-d" id="pmName"></h2><p id="pmDate" role="status"></p></div>
         <ol class="pr-list" id="pmQs"></ol>
