@@ -19,8 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
     <div class="pr-gate" id="pmGate" hidden><p>This page isn’t open yet.</p></div>
     <div id="pmMain" hidden>
       <div class="pm-hero">
-        <div class="pr-top"><h1 class="pr-d">Press room<PageArt icon="press-room" /></h1><a class="pr-btn mint pr-d" id="pmUp" hidden></a></div>
-        <button class="pr-btn pr-d pm-back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>All press conferences</button>
+        <div class="pr-top"><h1 class="pr-d">Press room<PageArt icon="press-room" /></h1><a class="pr-btn mint pr-d" id="pmUp" hidden></a><button class="pr-d pm-back" aria-label="All press conferences" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="w">All press conferences</span><span class="n">See all</span></button></div>
         <section class="pm-all" id="pmAll" hidden></section>
         <section class="pm-set" id="pmSet" hidden></section>
         <div class="pm-main">
@@ -45,7 +44,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
         <div class="pm-tools" id="pmTools" hidden></div>
         </div>
         <section class="pm-old" id="pmOld" hidden><h2 class="pr-d">More press conferences</h2><div id="pmList"></div></section>
-        <button class="pr-btn pr-d pm-back end" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>All press conferences</button>
+        <button class="pr-d pm-back end" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>All press conferences</button>
       </div>
     </div>
   </div>
