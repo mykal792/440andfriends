@@ -596,7 +596,7 @@ function finish(h, st, pop = true) {
   RES.splice(0, RES.length, ...[e, ...RES.filter((r) => r.id !== h.id)].sort((x, y) => y.id - x.id).slice(0, 60));
   ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win', h.id));
   drawLastBtn();
-  if (pop) showRes(RES.indexOf(e), e.sd ? 11500 : 4500);
+  if (pop) showRes(RES.indexOf(e), e.sd ? 9500 : 4500);
 }
 // one finished hand as a result box (also used for tonight's history from the database)
 function resEntry(h, game) {

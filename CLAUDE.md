@@ -1049,6 +1049,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   banker gets a bell notice kind 'poker' (bell only, link /poker/#bank) "wants to cash out of poker. Venmo him $X." and a
   "wants to cash out" row with a Sent $X button (= poker_payout of the whole bank, which closes the ask and bells the guy
   "paid you $X"). #bank opens the Bank tab + panel.
+  Partial cash-out (owner, Dec 2026): the banker's "Cash out" link on any Bank board row (no ask needed) or "Send part" on an ask opens an amount box
+  (`payPanel`, "Leaves $N in his bank"); "Sent $X" = poker_payout(who, cents) for that much, the rest stays in his bank.
   What just happened (owner Dec 2026: couldn't tell who did what or who won): a feed under the table (`#pkFeed`, poker.js `announce()`
   next to `sounds()`, worked out by comparing the last load with this one) says each move in words, newest on top in big type, two
   older ones under it in gray ("Henry raises to $2", "The flop", "Hand 12 · Hold'em"; the move that closes a round is read from who was
@@ -1057,7 +1059,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No overlaps (owner): `unclash()` after each draw (and again 560 ms later) works from the seats' TARGET spots: a move tag that would hit a
   neighbour's plate drops onto the top of its face (`.pk-tag.in`), each bet chip takes the free spot nearest its usual one (along the
   line to the middle, or a chip's height up/down, staying on the felt). iPads either way up (<=1200px) get a deeper oval (1.5/1).
-  Practice robots think 1.5-3 s; a hand's end holds 4.5 s (fold) / 8 s (showdown).
+  Practice robots think 1.5-3 s. A hand's end holds 10 s after a showdown / 5 s after a fold before the next deal (owner, Dec 2026: it flashed by; migration 092 poker_finish, poker-practice.js, the box's showRes timer). The winner's row in the result box is shaded mint with a bigger hand name.
+  Raise nudges (owner, Dec 2026: the slider was fiddly): +25¢ / +50¢ / +75¢ / +$1 chips under Min / ½ Pot / Pot / All in, each tap adds to the raise (`POKER.nudges` in league.js, `data-nudges` on #pk).
+  Night winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern, cash tables only) wins it; leaving early is fine, what he cashed out counts. The money > Tonight shows a gold box ("Leading tonight" / "Won the night"), then "Poker night winners" (count per man + every finished night's winner) - worked out in the browser from poker_load `money` (`nightWinner`, `pastNights` in poker.js), nothing stored.
   Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
   15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
   Phone sound (owner couldn't hear any): poker-sound.js wakes the audio on EVERY tap until it runs (iPhone stops it on lock / leaving the

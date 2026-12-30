@@ -1,5 +1,5 @@
 -- Poker: hold a finished hand longer before the next deal (owner, Dec 2026: the winning hand flashed by).
--- Showdown 7 s -> 12 s, everyone-folded 3 s -> 5 s. Same function as 049, only the hold changed.
+-- Showdown 7 s -> 10 s, everyone-folded 3 s -> 5 s. Same function as 049, only the hold changed.
 
 create or replace function public.poker_finish(hid bigint) returns void
 language plpgsql security definer set search_path = public as $$
@@ -51,7 +51,7 @@ begin
     net = poker_stats.net + excluded.net, best_pot = greatest(poker_stats.best_pot, excluded.best_pot), updated_at = now();
 
   update public.poker_hands set street = 'done', to_act = null, ended_at = now(),
-    deadline = now() + case when showdown then interval '12 seconds' else interval '5 seconds' end,
+    deadline = now() + case when showdown then interval '10 seconds' else interval '5 seconds' end,
     shown = case when showdown and h.game <> 'draw' then 5 else shown end,
     result = jsonb_build_object('pot', pot, 'showdown', showdown, 'winners', (
       select coalesce(jsonb_agg(jsonb_build_object('seat', seat, 'key', member_key, 'amt', won,
