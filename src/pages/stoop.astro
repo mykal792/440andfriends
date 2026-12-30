@@ -3,7 +3,7 @@
 // voice / video, and put a game on the TV. src/lib/stoop.js. No database: who's sitting = Supabase Realtime presence.
 // The house = components/stoop-art/house.webp, made from the owner's drawing by scripts/stoop-house.cjs. Name + settings: STOOP in league.js.
 import Base from '../layouts/Base.astro';
-import { STOOP } from '../data/league.js';
+import * as league from '../data/league.js';
 import { I_MARK } from '../lib/info-mark.js';
 import '../styles/dark.css';
 import '../styles/voice-people.css';
@@ -11,10 +11,11 @@ import '../styles/call-bar.css';
 import '../styles/slouch-couch.css';
 import '../styles/stoop.css';
 import house from '../components/stoop-art/house.webp?url';
+const { STOOP } = league, washers = league.WASHERS?.on ? 'on' : null;   // the washers game (/washers/): on = the boxes in the yard open it
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={STOOP.name} theme="dark">
-  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
+  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
     <div class="yd-top">
       <h1 class="yd-d">{STOOP.name}</h1>
       <button class="yd-i" id="ydInfo" aria-label="How it works" aria-expanded="false" aria-controls="ydHow" set:html={I_MARK}></button>

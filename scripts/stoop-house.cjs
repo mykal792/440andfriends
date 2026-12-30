@@ -1,6 +1,6 @@
 // The house behind The Stoop (/stoop/): the owner's drawing (src/components/stoop-art/house-original.png, 2046 x 768) with the lawn made deeper so
 // there's room for the furniture (the walk, sidewalk and road moved down) and 440 on the red door. From the guys' own photo of the yard (owner, Dec 2026):
-// the guitar on its stand + the empties by the steps, the bedsheet sign in the front window, the cardboard box. Writes src/components/stoop-art/house.webp
+// the guitar on its stand + the empties by the steps, the bedsheet sign in the front window, the skull flag out of the top window. Writes src/components/stoop-art/house.webp
 // (2046 x 918; the owner, Dec 2026: a short front yard, the furniture close to the house). A new drawing: put it in, check CUT (where the empty lawn starts) and the walk's edges, run it: node scripts/stoop-house.cjs
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), A = path.join(R, 'src/components/stoop-art/');
@@ -20,8 +20,11 @@ const PANES = [[1388, 50], [1452, 51], [1517, 50]], PY = 463, PH = 90;
 const sign = `<defs><clipPath id="w">${PANES.map(([x, w]) => `<path d="M${x} ${PY}h${w}v${PH}h-${w}z"/>`).join('')}</clipPath></defs><g clip-path="url(#w)"><path d="M1380 456H1575V541q-30 9-60 2t-70 4-65-3z" fill="#d5dbe0"/><path d="M1382 470q40 8 60-3M1500 540q30-14 66-8" fill="none" stroke="#bcc4cc" stroke-width="4"/>
 <g fill="none" stroke="#2f55a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M1396 474l5 24 7-17 7 17 6-25M1448 472h-16l1 25h16M1433 484h12M1467 498l9-26 10 25M1471 489h11M1497 498v-26q14-2 14 6t-13 8l14 11M1545 471h-17l1 26h17M1529 484h13"/><path d="M1393 540l-1-27q15-3 15 6t-14 8M1434 511h-15l1 27h15M1420 524h12M1446 539v-27l16 26v-27M1474 538v-27l16 27-1-28M1524 513q-13-5-14 3t8 8 5 12-15 1M1534 511h22M1545 511v27"/></g></g>
 ${PANES.map(([x, w]) => `<path d="M${x + w / 2} ${PY}v${PH}M${x} ${PY + 42}h${w}" stroke="#fff6ea" stroke-width="4"/>`).join('')}`;
-// the big cardboard box, corner at (x, y) = bottom left
-const box = (x, y) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="76" cy="0" rx="92" ry="9" fill="#8db034" stroke="none"/><path d="M0-66L30-92H150L122-66z" fill="#d3a26c"/><path d="M122-66L150-92V-24L122 0z" fill="#a87747"/><path d="M0-66H122V0H0z" fill="#c18f5a"/><path d="M61-66V-46M61-66L90-92" stroke="#e7cfa4" stroke-width="10" stroke-linecap="butt"/><path d="M0-66H122" /><text x="61" y="-17" text-anchor="middle" font-family="R" font-size="19" fill="#5b3423" stroke="none">30 DOZEN</text><path d="M12-10h34" stroke="#5b3423" stroke-width="3"/></g>`;
+// the skull flag (the site's own skull, footer-skull.svg) hung out of the top window, down over its sill to just above the door
+const skull = fs.readFileSync(path.join(R, 'src/components/footer-skull.svg'), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
+const flag = `<g stroke="#000" stroke-linejoin="round" stroke-linecap="round"><path d="M1123 303H1191V331H1123z" fill="#10242e" stroke="none"/><path d="M1126 303H1188" stroke="#fff6ea" stroke-width="5"/>
+<path d="M1104 327Q1157 321 1211 327Q1207 352 1211 378T1209 424Q1194 432 1180 425T1150 427T1122 425T1103 427Q1108 402 1104 378T1104 327z" fill="#1d1d1f" stroke-width="6"/>
+<path d="M1122 331q-5 24 0 46t-2 42M1194 331q5 24 0 46t2 42" fill="none" stroke="#3d3d41" stroke-width="4"/><g transform="translate(1117.5 342) scale(3.15)" fill="#fff" stroke="none">${skull}</g></g>`;
 // a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
 const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
 <path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
@@ -38,7 +41,7 @@ ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map
 <path d="M1088.500 ${CUT - 9}Q1056 752 1048 ${WALK + 7}M1225.500 ${CUT - 9}Q1258 752 1266 ${WALK + 7}" fill="none" stroke="#000" stroke-width="11"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
 <path d="M1068 752H1246" stroke="#bba48b" stroke-width="6"/><path d="M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
-${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${box(1400, 832)}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
+${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${flag}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   await p.setContent(`<body style="margin:0">${svg}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);

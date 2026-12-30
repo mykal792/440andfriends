@@ -7,12 +7,13 @@
 import { sb, currentMember } from './supabase.js';
 import { callHtml, callTap, facesBtn } from './call-bar.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
-import { PIECES, SIZE, TV, tvArt, cansArt } from './stoop-art.js';
+import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt } from './stoop-art.js';
 import { listGames, oneGame, when, finds } from './game-tracker.js';
 import { patchHtml } from './patch.js';
 
 const root = document.getElementById('yd'), $ = (id) => document.getElementById(id);
 const BASE = root.dataset.base, NAME = root.dataset.name.replace(/^The /, 'the '), LG = JSON.parse(root.dataset.leagues), LIVE = +root.dataset.live * 1000;
+const WASHERS = root.dataset.washers;
 const set = $('ydSet'), bar = $('ydBar'), gameEl = $('ydGame'), voiceEl = $('ydVoice');
 const DEMO = ((q) => (q.has('demo') ? q.get('demo') || 'on' : null))(new URLSearchParams(location.search));
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +37,7 @@ const FURN = [
   { kind: 'pink', id: 'pink', seats: [3], at: [1296, 716] },
   { kind: 'chair', id: 'c1', seats: [5], at: [1516, 732] },
 ];
-const TVAT = [988, 872, .86], CANS = [838, 800];
+const TVAT = [988, 872, .86], CANS = [790, 766], WASHAT = [[898, 838], [1366, 838]];
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
 const inSeat = (s) => who.find(([, x]) => x === s)?.[0];
@@ -104,7 +105,8 @@ function draw() {
   const base = who.filter(([, s]) => s < FIRST).length, more = base >= FIRST ? [6, 7, 8, 9, 10, 11].find((s) => !inSeat(s)) : null;
   patchHtml(set, FURN.map((f) => pieceHtml(f, more)).join('')
     + `<button class="yd-p yd-tv" data-x="open" style="${pos(TVAT, TV.W, TV.H)}" aria-label="The TV: ${esc(G ? label(G) : 'pick a game')}">${tvArt()}<span class="yd-scr" style="left:${pc(TV.S[0], TV.W)};top:${pc(TV.S[1], TV.H)};width:${pc(TV.S[2], TV.W)};height:${pc(TV.S[3], TV.H)}">${screenHtml()}</span></button>`
-    + `<div class="yd-p yd-cans" style="${pos(CANS, 74, 26)}">${cansArt()}</div>`);
+    + `<div class="yd-p yd-cans" style="${pos(CANS, 74, 26)}">${cansArt()}</div>`
+    + WASHAT.map((at, i) => (WASHERS ? `<a class="yd-p yd-wash" href="${BASE}/washers/" style="${pos(at, WASH.W, WASH.H)}" aria-label="Play washers">${washersArt(i)}</a>` : `<div class="yd-p yd-wash" style="${pos(at, WASH.W, WASH.H)}">${washersArt(i)}</div>`)).join(''));
   sides();
   who.forEach(([k]) => seen.add(k)); for (const k of [...seen]) if (!who.some(([x]) => x === k)) seen.delete(k);
   cams('tick', true, sitting); cams('paint', set);
