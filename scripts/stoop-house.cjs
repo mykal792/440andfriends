@@ -29,12 +29,17 @@ const flag = `<g stroke="#000" stroke-linejoin="round" stroke-linecap="round"><p
 const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
 <path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
 <path d="M-7-101h14" stroke-width="4.500"/><circle cx="0" cy="-89" r="4.500" fill="#d9d9d6" stroke-width="3"/><path d="M-16-122q2-10 9-13" fill="none" stroke="#fff" stroke-width="2.500" opacity=".7"/></g>`;
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
+// shingles on the gray roof (owner, Dec 2026: a few lines, like the stone's, not all over): short courses with a tab or two hanging off, laid only where the drawing is roof gray (roofMask)
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const shingles = () => { let d = ''; for (let y = 176, r = 0; y < 400; y += 25, r++) for (let x = 230 + (r % 2) * 22; x < 1700;) { const n = 1 + Math.floor(rnd() * 3), w = 44;
+  d += `M${x} ${y}h${n * w}`; for (let i = 0; i <= n; i++) if (rnd() < .62) d += `M${x + i * w} ${y}v${i % 2 ? 13 : 17}`; x += n * w + w * (1 + Math.floor(rnd() * 3)); } return d; };
+const svg = (roof) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
 <defs><clipPath id="t"><path d="M0 0h${W}v${CUT}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
 <path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
 <g fill="#9bc139"><ellipse cx="420" cy="752" rx="330" ry="16"/><ellipse cx="1640" cy="760" rx="300" ry="16"/><ellipse cx="190" cy="808" rx="190" ry="12"/></g>
 ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map((p) => tuft(...p)).join('')}
 <image href="${pic}" width="${W}" height="768" clip-path="url(#t)"/>
+<image href="${roof}" width="${W}" height="768"/>
 <image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>
 <path d="M1000 ${WALK + 12}h330v28h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 2}h330v10.5h-330z" fill="#000"/>
 <path d="M1088 ${CUT - 5}Q1056 752 1048 ${WALK + 14}H1266Q1258 752 1226 ${CUT - 5}z" fill="${PATH}"/>
@@ -44,7 +49,10 @@ ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map
 ${sign}${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1262, 696)}${flag}${meter(752, 864, 1)}${meter(1702, 864, 0)}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
-  await p.setContent(`<body style="margin:0">${svg}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+  const roof = await p.evaluate(async ([pic, d, w]) => { const i = new Image(); i.src = pic; await i.decode(); const mk = () => Object.assign(document.createElement('canvas'), { width: w, height: 768 }).getContext('2d'); const a = mk(), b = mk(); a.drawImage(i, 0, 0);
+    const m = a.getImageData(0, 0, w, 768); b.strokeStyle = '#454449'; b.lineWidth = 4.5; b.lineCap = b.lineJoin = 'round'; b.stroke(new Path2D(d)); const o = b.getImageData(0, 0, w, 768);
+    for (let k = 0; k < m.data.length; k += 4) { const [r, g, u] = m.data.subarray(k, k + 3); if (Math.max(Math.abs(r - 95), Math.abs(g - 93), Math.abs(u - 98)) > 16) o.data[k + 3] = 0; } b.putImageData(o, 0, 0); return b.canvas.toDataURL(); }, [pic, shingles(), W]);
+  await p.setContent(`<body style="margin:0">${svg(roof)}</body>`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
   const png = (await p.screenshot()).toString('base64');
   const out = await p.evaluate(async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', .9).split(',')[1]; }, png);
   fs.writeFileSync(A + 'house.webp', Buffer.from(out, 'base64')); await b.close();

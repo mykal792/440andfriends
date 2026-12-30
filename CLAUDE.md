@@ -1267,7 +1267,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Who's sitting = Realtime presence (channel `stoop`), nothing saved, no migration; a reload puts you back. Voice + video are the card tables' own parts (`stoopVoice` in card-voice.js, room `stoop`); joining one call leaves the other.
   The TV shows ONE game for everybody (anyone changes it): `game-tracker.js` reads ESPN's public scoreboard straight from each browser (college football, NFL, college basketball, NBA, NHL, MLB; every STOOP.liveS); the box under the yard opens the tracker. Not in the sandbox's allowed hosts by default.
   Home page bar (owner: like the Card Table's): "Garrett's on The Stoop · Take a seat", drawn by poker-banner.js `drawStoop()`, which only listens to the presence. `/?pkbn=stoop` / `stoop1`. Demos: `/stoop/?demo` (=full / game / empty / out).
-  The league's skull flag hangs out of the top window, down to just over the door (owner, Dec 2026: "our signature look"; in the picture, stoop-house.cjs). A washers box on each side of the TV,
+  The league's skull flag hangs out of the top window, down to just over the door (owner, Dec 2026: "our signature look"; in the picture, stoop-house.cjs), and so are the few
+  shingle lines on the roof (`shingles`, only where the drawing is roof gray). A washers box on each side of the TV, the same distance from the door,
   one navy, one white with a silver Folgers can in the middle, like theirs (owner)
   (`washersArt`, `WASHAT`): a tap opens the washers game (/washers/) once `WASHERS.on` is in league.js; without it they just sit there.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
