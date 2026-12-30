@@ -64,10 +64,13 @@
 @media (max-width:600px){
   .bj.pk{--cw:31px;--mcw:36px;--dw:40px}
   .bj .pk-stage:not(.couch){margin-top:4px}
-  .bj .pk-stage{aspect-ratio:3/4}
+  /* short enough that the table AND the whole betting box are on screen together (owner, Dec 2026, iPhone Pro Max); .full (place() in
+     blackjack.js) = two guys on the same side, whose cards need the extra room */
+  .bj .pk-stage{aspect-ratio:auto;height:372px}
+  .bj .pk-stage.full{height:452px}
   .bj .pk-rail{inset:0 7% 9%;border-radius:22px 22px 50% 50% / 22px 22px 44% 44%}
   .bj .pk-felt{border-radius:14px 14px 50% 50% / 14px 14px 43.5% 43.5%}
-  .bj-dealer{top:22px}
+  .bj-dealer{top:18px}
   .bj .bj-dl{font-size:9px}
   .bj-dealer .bj-tot{font-size:21px;height:21px;margin:3px 0 7px}
   .bj-dealer .bj-cards.dealer{gap:4px}
@@ -77,4 +80,4 @@
   .bj-hand .bj-tot,.bj-res{font-size:11px;padding:4px 7px 3px}
   .bj-fly .cc-stack{width:17px}
 }
-@media (max-width:380px){.bj .pk-stage{aspect-ratio:3/4.35}}
+@media (max-width:380px){.bj .pk-stage.full{height:466px}}

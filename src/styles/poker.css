@@ -334,6 +334,7 @@
 .pk-fl.new.fold{color:var(--mute)}
 .pk-fl.win{color:var(--ink)}
 .pk-fl.new.win b{background:var(--mint);border-radius:999px;padding:3px 10px 2px}
+.pk-fl.new.win>span:last-child{padding:4px 0}          /* room for the pill: the overflow above cut it flat top and bottom */
 .pk-fl.deal{color:#bababa}.pk-fl.new.deal{color:var(--mute);font-size:13px}
 .pk-log{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
 .pk-log[hidden],.pk[data-view=lobby] .pk-log,.pk[data-view=setup] .pk-log{display:none}

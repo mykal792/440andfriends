@@ -257,12 +257,14 @@ function spot(i) {
   const a = r.offsetWidth / 2 - inset, h = r.offsetHeight, b = (narrow ? h * 0.44 : h - 28) - inset, top = r.offsetTop + h - inset - b;
   const mid = (S.table.seats - 1) / 2, k = mid - i, f = Math.abs(k) / mid, pts = [[0, b, 0]];
   for (let n = 1; n <= 90; n++) { const t = (n * Math.PI) / 180, x = a * Math.sin(t), y = b * Math.cos(t), l = pts[n - 1]; pts.push([x, y, l[2] + Math.hypot(x - l[0], y - l[1])]); }
-  const d = f * (narrow ? REACH.narrow : REACH.wide) * (pts[90][2] + top - r.offsetTop), q = pts.find((v) => v[2] >= d);
+  const d = f * (narrow ? REACH.narrow - (stage.classList.contains('full') ? 0 : 0.085) : REACH.wide) * (pts[90][2] + top - r.offsetTop), q = pts.find((v) => v[2] >= d);
   const x = q ? q[0] : a, y = q ? q[1] : pts[90][2] - d;
   return { x: cx + (k < 0 ? x : -x), y: top + y + (!k && W >= 600 ? 14 : 0), side: f > 0.75 ? (k < 0 ? -1 : 1) : 0, right: k < 0 };      // the middle seat a little further out, like yours in poker
 }
 // cards in front of his face, then his bet, both toward the middle of the table (the end seats' go sideways)
 function place() {
+  const has = (n) => S.seats.some((x) => x.seat === n), last = S.table.seats - 1;
+  stage.classList.toggle('full', (has(0) && has(1)) || (has(last) && has(last - 1)));      // phones: a little taller
   const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
   const narrow = W < 600, at = (el, x, y) => { el.style.left = (x / W) * 100 + '%'; el.style.top = (y / H) * 100 + '%'; };
   for (let i = 0; i < S.table.seats; i++) {
