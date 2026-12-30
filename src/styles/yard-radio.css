@@ -31,3 +31,5 @@
 @keyframes yr-n{0%{opacity:0;transform:translate(0,8px)}20%{opacity:1}100%{opacity:0;transform:translate(6px,-26px)}}
 @media (max-width:600px){.yr{border-radius:18px;margin-top:10px}.yr-body{padding:14px 12px 16px}.yr-l{font-size:15px;gap:10px}.yr-sts{grid-template-columns:1fr 1fr}.yr-vol span{display:none}}
 @media (prefers-reduced-motion:reduce){.yd-boom.go .cone,.yd-boom.go .nt{animation:none}.yd-boom.go .nt{opacity:1}}
+/* on for everybody, but this browser wants a tap first */
+.yr.ask{background:var(--mint)}.yr.ask .yr-l,.yr.ask .yr-l em,.yr.ask .yd-tri{color:#333}

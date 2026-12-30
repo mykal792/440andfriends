@@ -36,17 +36,17 @@ const soda = (x, y, c) => `<g transform="translate(${x} ${y})"><path d="M-3.5-39
 const shot = (x, y, f = '') => `<path d="M${x - 4.6} ${y - 11}h9.2l-1.5 11h-6.2z" fill="#e8f4f6" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/>${f ? `<path d="M${x - 3.2} ${y - 5}h6.4l-.6 4h-5.2z" fill="${f}"/>` : ''}`;
 const jar = (x, y) => `<path d="M${x - 7} ${y - 18}q-2 2-2 4v11q0 3 3 3h12q3 0 3-3v-11q0-2-2-4z" fill="#e8f4f6" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M${x - 7.6} ${y - 7}h15.2v4q0 1.6-1.6 1.6h-12q-1.6 0-1.6-1.6z" fill="#c9822f"/><path d="M${x - 7} ${y - 22}h14v4h-14z" fill="#d9d9d6" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/>`;
 // the dark oval coffee table, the old TV with its rabbit ears, the bottles + glasses, a spilled can. The screen itself is HTML, laid over `S`.
-export const TV = { W: 224, H: 134, S: [73, 28, 78, 55] };
-export const tvArt = () => svg('t', TV.W, TV.H, `
+export const TV = { W: 224, H: 164, S: [36, 35, 130, 83] };
+export const tvArt = () => svg('t', TV.W, TV.H, `<g transform="translate(0 30)">
   <path d="M52 108l-8 22M172 108l8 22" stroke="#000" stroke-width="13" stroke-linecap="round"/><path d="M52 108l-8 22M172 108l8 22" stroke="#5b3423" stroke-width="7.5" stroke-linecap="round"/><path d="M34 131h22M168 131h22" stroke="#000" stroke-width="6" stroke-linecap="round"/><path d="M50 121H174" stroke="#000" stroke-width="8"/><path d="M50 121H174" stroke="#4a2a1c" stroke-width="3"/>
-  <path d="M2 101v7q0 11 110 11t110-11v-7z" fill="#4a2a1c" ${L}/><ellipse cx="112" cy="101" rx="110" ry="12" fill="#6d4130" ${L}/><path d="M22 103q22 5 48 6M150 108q30-1 50-6" stroke="#4a2a1c" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-  <path d="M176 107q-3-4 6-4.5t13 1.5 4 3.5-10 2.4-13-1.5z" fill="#f6dc8c" stroke="#c9a43c" stroke-width="1.3"/>
-  <g transform="translate(37 -4)"><path d="M78 24L52 5M84 24L112 6" stroke="#000" stroke-width="5" stroke-linecap="round"/><path d="M78 24L52 5M84 24L112 6" stroke="#d9d9d6" stroke-width="2" stroke-linecap="round"/><circle cx="52" cy="6.5" r="2.6" fill="#d9d9d6" stroke="#000" stroke-width="1.6"/>
-  <path d="M36 97h12v5H36zM112 97h12v5h-12z" fill="#333" stroke="#000" stroke-width="2"/>
-  <rect x="28" y="24" width="112" height="73" rx="7" fill="#9a6238" ${L}/><path d="M32 30h104M32 91h104" stroke="#b98250" stroke-width="2"/>
-  <rect x="33" y="29" width="84" height="61" rx="9" fill="#2b2b2b" stroke="#000" stroke-width="2"/>
-  <circle cx="128" cy="41" r="6" fill="#d9d9d6" stroke="#000" stroke-width="2"/><path d="M128 41l3-3.6" stroke="#000" stroke-width="2"/><circle cx="128" cy="57" r="4.4" fill="#d9d9d6" stroke="#000" stroke-width="2"/><path d="M123 69h10M123 74h10M123 79h10M123 84h10" stroke="#000" stroke-width="2" stroke-linecap="round"/></g>
-  ${soda(51, 101, '#ed402e')}${soda(190, 100, '#f6c835')}${jar(30, 104)}${shot(15, 105)}${shot(47, 111, '#c9822f')}${shot(208, 103)}${can(188, 107, -82, '#0c9bd7', .74)}`);
+  <path d="M2 101v7q0 11 110 11t110-11v-7z" fill="#4a2a1c" ${L}/><ellipse cx="112" cy="101" rx="110" ry="12" fill="#6d4130" ${L}/><path d="M22 106q22 4 48 5M150 111q30-1 50-5" stroke="#4a2a1c" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  <path d="M176 109q-3-4 6-4.5t13 1.5 4 3.5-10 2.4-13-1.5z" fill="#f6dc8c" stroke="#c9a43c" stroke-width="1.3"/>
+  <path d="M106 -4L78 -25M116 -4L146 -24" stroke="#000" stroke-width="5" stroke-linecap="round"/><path d="M106 -4L78 -25M116 -4L146 -24" stroke="#d9d9d6" stroke-width="2" stroke-linecap="round"/><circle cx="78" cy="-24.500" r="2.6" fill="#d9d9d6" stroke="#000" stroke-width="1.6"/><circle cx="146" cy="-23.500" r="2.6" fill="#d9d9d6" stroke="#000" stroke-width="1.6"/>
+  <path d="M42 95h13v6H42zM169 95h13v6h-13z" fill="#333" stroke="#000" stroke-width="2"/>
+  <rect x="27" y="-4" width="170" height="100" rx="8" fill="#9a6238" ${L}/><path d="M32 2h160M32 91.500h160" stroke="#b98250" stroke-width="2"/>
+  <rect x="33" y="2" width="136" height="89" rx="10" fill="#2b2b2b" stroke="#000" stroke-width="2"/>
+  <circle cx="183" cy="17" r="7" fill="#d9d9d6" stroke="#000" stroke-width="2"/><path d="M183 17l3.500-4.200" stroke="#000" stroke-width="2"/><circle cx="183" cy="36" r="5.200" fill="#d9d9d6" stroke="#000" stroke-width="2"/><path d="M177.500 52h11M177.500 58h11M177.500 64h11M177.500 70h11M177.500 76h11" stroke="#000" stroke-width="2" stroke-linecap="round"/>
+  ${soda(14, 103, '#ed402e')}${soda(210, 103, '#f6c835')}${jar(33, 109)}${shot(50, 112, '#c9822f')}${shot(195, 110)}${can(170, 111, -82, '#0c9bd7', .74)}</g>`);
 // cans in the grass, one tipped over
 export const cansArt = () => svg('c', 74, 26, `<path d="M20 20q8-3 14 0t9 1-6 3.6-17-.6z" fill="#f6dc8c" opacity=".7"/>${can(11, 17, 78, '#ed402e', .8)}${can(48, 13, 6, '#0c9bd7', .8)}${can(65, 18, -100, '#8aebc1', .72)}`);
 

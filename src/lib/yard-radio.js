@@ -5,6 +5,8 @@
 // Used by The Stoop; the washers game can put one up the same way:
 //   const r = yardRadio({ el, stations, canPick: () => true, onPick: (key) => {}, onChange: () => {} });
 //   r.tune(key) = somebody else changed the station, r.on() = am I listening, r.key() = the station, r.open() = open the box, r.off() = stop
+//   one radio for everybody (The Stoop): r.join() = somebody else has it on, start mine (r.asking() = the browser wants a tap first, the box shows it),
+//   r.ready() inside a tap = lets a later join() start by itself on an iPhone, onUser(on) = he turned it on / off himself, again() = true when a pause came from the call starting or ending (carry on), r.duck(true) = somebody's talking, turn it down
 import { patchHtml } from './patch.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,22 +40,22 @@ async function playing(s, alt) {
     return songOf(g?.text) || (g?.title ? [g.artist, g.title] : null); } catch (e) { return null; }
 }
 
-export function yardRadio({ el, stations, canPick = () => true, why = () => '', onPick, onChange, still = null }) {
+export function yardRadio({ el, stations, canPick = () => true, why = () => '', onPick, onChange, onUser, again = () => false, still = null }) {
   const mem = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-  let KEY = stations[0].key, ALT = false, ON = false, OPEN = false, A = null, SAY = '', BAD = false, NOW = {}, n = 0, waitT = 0, nowT = 0;
-  let VOL = Math.min(100, Math.max(0, +(mem.get('yr-vol') ?? 45)));
+  let LOW = 1, lowT = 0, ASK = false, KEY = stations[0].key, ALT = false, ON = false, OPEN = false, A = null, SAY = '', BAD = false, NOW = {}, n = 0, waitT = 0, nowT = 0;
+  let VOL = Math.min(100, Math.max(0, +(mem.get('yr-vol') ?? 40)));
   const st = () => stations.find((s) => s.key === KEY) || stations[0];
   el.classList.add('yr');
 
   function draw() {
     const s = st(), g = NOW[s.key];
-    el.classList.toggle('on', ON);
-    patchHtml(el, `<button class="yd-strip" data-r="open" aria-expanded="${OPEN}"><span class="yr-l"><b>${ON || OPEN ? 'Radio' : 'Turn on the radio'}</b><em>${esc(ON && g ? `${g[0]}, ${g[1]}` : s.name)}</em></span>${TRI}</button>
+    el.classList.toggle('on', ON); el.classList.toggle('ask', ASK);
+    patchHtml(el, `<button class="yd-strip" data-r="open" aria-expanded="${OPEN}"><span class="yr-l"><b>${ASK ? 'Tap to hear the radio' : ON || OPEN ? 'Radio' : 'Turn on the radio'}</b><em>${esc(ON && g ? `${g[0]}, ${g[1]}` : s.name)}</em></span>${TRI}</button>
       ${OPEN ? `<div class="yr-body">
         <div class="yr-sts" role="group" aria-label="Stations">${stations.map((x) => `<button data-r="st" data-k="${x.key}" class="${x.key === KEY ? 'on' : ''}" aria-pressed="${x.key === KEY}"${canPick() ? '' : ' disabled'}><b>${esc(x.name)}</b><span>${esc(x.about)}</span></button>`).join('')}</div>
         ${canPick() ? '' : `<p class="yr-why">${esc(why())}</p>`}
         <p class="yr-now">${SAY ? `<b>${esc(SAY)}</b>` : g ? `<b>${esc(g[1])}</b><span>${esc(g[0])}</span>` : `<b>${esc(s.name)}</b><span>${esc(s.about)}</span>`}</p>
-        <div class="yr-ctl">${ON && !IOS ? `<label class="yr-vol"><span>Volume</span><input type="range" min="0" max="100" value="${VOL}" style="--v:${VOL}%" aria-label="Radio volume"></label>` : ''}<button class="yd-b${ON ? '' : ' mint'}" data-r="${ON ? 'off' : 'on'}">${ON ? 'Turn it off' : 'Listen'}</button></div>
+        <div class="yr-ctl">${ON && !IOS ? `<label class="yr-vol"><span>Volume</span><input type="range" min="0" max="100" value="${VOL}" style="--v:${VOL}%" aria-label="Radio volume"></label>` : ''}<button class="yd-b${ON ? '' : ' mint'}" data-r="${ON ? 'off' : 'on'}">${ON ? 'Turn mine off' : 'Turn it on'}</button></div>
         <p class="yr-why">${ON && ALT ? `${esc(s.name)} is off the air, so this is the closest thing on.` : `Free internet radio from <a href="${esc(s.site)}" target="_blank" rel="noopener">${esc(s.by)}</a>. It's their show, so an ad can sneak in.`}</p>
       </div>` : ''}`);
   }
@@ -65,37 +67,47 @@ export function yardRadio({ el, stations, canPick = () => true, why = () => '', 
   // live sound: always from now, never from where it stopped
   function play(alt) {
     ALT = !!alt; const me = ++n, s = st(), url = alt ? s.next : s.url; BAD = false; SAY = 'Tuning in…'; clearTimeout(waitT);
-    A ||= new Audio(); A.preload = 'none'; A.src = url; A.volume = VOL / 100;
+    A ||= new Audio(); A.preload = 'none'; A.src = url; A.volume = VOL / 100 * LOW;
     const lost = () => { if (me !== n) return; if (!alt && s.next) return play(true); n++; BAD = true; SAY = 'Can\'t get a signal. Try another station.'; clearTimeout(waitT); try { A.pause(); A.removeAttribute('src'); } catch (e) {} draw(); };
     A.onplaying = () => { if (me === n) { clearTimeout(waitT); SAY = ''; draw(); } };
     A.onerror = A.onended = lost; A.onwaiting = () => { if (me === n) { clearTimeout(waitT); waitT = setTimeout(lost, 15000); } };
     // the phone's own pause (a call, the lock screen): that's off
-    A.onpause = () => { if (me === n && ON && !A.ended && !A.error) setTimeout(() => { if (me === n && ON && A.paused) off(); }, 400); };
+    A.onpause = () => { if (me === n && ON && !A.ended && !A.error) setTimeout(() => { if (me === n && ON && A.paused) { if (again()) A.play().catch(() => off()); else { onUser?.(false); off(); } } }, 400); };
     waitT = setTimeout(lost, 15000);
-    A.play().catch((e) => { if (me !== n || e?.name === 'AbortError') return; if (e?.name === 'NotAllowedError') off(); else lost(); });
+    A.play().catch((e) => { if (me !== n || e?.name === 'AbortError') return; if (e?.name === 'NotAllowedError') { off(true); ASK = true; draw(); } else lost(); });
     draw(); what();
   }
-  function on() {
+  function on(mine = true) {
+    ASK = false; if (mine) onUser?.(true); else if (window.S4Song?.state?.()?.playing) { ASK = true; draw(); return; }      // his song goes on: his call
     if (window.S4Song?.state?.()?.playing) window.S4Song.close();       // one thing playing at a time
-    ON = true; OPEN = true; play(); onChange?.();
+    ON = true; if (mine) OPEN = true; play(); onChange?.();
   }
-  function off() {
+  function off(still) {
+    if (ASK) { ASK = false; draw(); }
     if (!ON) return; ON = false; SAY = ''; n++; clearTimeout(waitT);
     try { A.pause(); A.removeAttribute('src'); A.load(); } catch (e) {}
-    draw(); onChange?.();
+    draw(); if (!still) onChange?.(); else setTimeout(() => onChange?.());
+  }
+  // turned down while somebody talks, back up a moment after (not on an iPhone: a page can't set the volume there)
+  let duckT = 0;
+  function duck(v) {
+    if (IOS || !A) return; const to = v ? .35 : 1; if (to === duckT) return; duckT = to; clearInterval(lowT);
+    const go = () => { clearInterval(lowT); lowT = setInterval(() => { LOW += Math.sign(to - LOW) * Math.min(.08, Math.abs(to - LOW)); A.volume = VOL / 100 * LOW; if (LOW === to) clearInterval(lowT); }, 40); };
+    if (v) go(); else lowT = setInterval(go, 900);
   }
   function tune(k) { if (k === KEY || !stations.some((s) => s.key === k)) return; KEY = k; SAY = ''; if (ON) play(); else { draw(); what(); } }
 
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-r]'); if (!b) return; e.stopPropagation(); const r = b.dataset.r;
-    if (r === 'open') { OPEN = !OPEN; draw(); what(); } else if (r === 'on') on(); else if (r === 'off') off();
+    if (r === 'open' && ASK) on(); else if (r === 'open') { OPEN = !OPEN; draw(); what(); } else if (r === 'on') on(); else if (r === 'off') { onUser?.(false); off(); }
     else if (r === 'st' && canPick()) { const same = b.dataset.k === KEY; if (same && ON && !BAD) return; if (!same) { KEY = b.dataset.k; onPick?.(KEY); } if (ON) play(); else on(); }
   });
-  el.addEventListener('input', (e) => { if (e.target.type !== 'range') return; VOL = +e.target.value; e.target.style.setProperty('--v', `${VOL}%`); mem.set('yr-vol', VOL); if (A) A.volume = VOL / 100; });
+  el.addEventListener('input', (e) => { if (e.target.type !== 'range') return; VOL = +e.target.value; e.target.style.setProperty('--v', `${VOL}%`); mem.set('yr-vol', VOL); if (A) A.volume = VOL / 100 * LOW; });
   // a team song, the 440 radio or the podcast takes over
-  const song = window.S4Song?.on?.((s) => { if (s?.playing && ON) off(); });
+  const song = window.S4Song?.on?.((s) => { if (s?.playing && ON) { onUser?.(false); off(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (ON || OPEN)) what(); });
   if (still) { ON = OPEN = true; NOW = still; }        // the demo: how it looks while it plays
   draw();
-  return { tune, on: () => ON && !BAD, key: () => KEY, draw, off, open: () => { OPEN = true; draw(); what(); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, end: () => { off(); clearTimeout(nowT); if (typeof song === 'function') song(); } };
+  return { tune, duck, join: () => on(false), busy: () => ON || ASK, asking: () => ASK, flip: () => { if (ON) { onUser?.(false); off(); } else on(); }, ready: () => { try { if (!A) { A = new Audio(); A.preload = 'none'; A.load(); } } catch (e) {} },
+    on: () => ON && !BAD, key: () => KEY, draw, off, open: () => { OPEN = true; draw(); what(); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, end: () => { off(); clearTimeout(nowT); if (typeof song === 'function') song(); } };
 }

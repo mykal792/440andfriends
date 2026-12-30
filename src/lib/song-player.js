@@ -196,6 +196,7 @@ html.s4-shell .s4-mp{z-index:2147483001}
 .s4-keep span{overflow:hidden;text-overflow:ellipsis}
 .s4-keep button{border:0;cursor:pointer;flex:none;font:400 12px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#8aebc1;color:#333;border-radius:999px;padding:9px 14px 8px}
 .s4-keep button.g{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c}
+.s4-keep button.snd{width:34px;height:34px;padding:0;display:grid;place-items:center}.s4-keep button.snd[aria-pressed=true]{color:#8aebc1}.s4-keep button.snd svg{width:18px;height:18px}
 .s4-keep button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:600px){.s4-keep.seat{--up:66px}   /* wide with its two buttons: rides over the chat button */
  .s4-keep.two{padding:6px;gap:6px}.s4-keep.two i,.s4-keep.two span{display:none}}
@@ -326,6 +327,7 @@ html.s4-shell .s4-mp{z-index:2147483001}
       pill.addEventListener('click', (e) => {
         const k = e.target.closest('button')?.dataset.k;
         if (k === 'ask') pillAsk = Date.now() + 6000; else if (k === 'stay') pillAsk = 0;
+        else if (k === 'snd') { window.S4Keep.sound?.()?.tap(); }
         else if (k === 'yes') { pillAsk = 0; window.S4Keep.leave?.()?.(); }
         else if (pillAsk <= Date.now()) { close(); return; }
         drawPill();
@@ -333,8 +335,10 @@ html.s4-shell .s4-mp{z-index:2147483001}
       document.body.append(pill);
     }
     const t = window.S4Keep.label?.() || 'Back', out = !!window.S4Keep.leave?.(), ask = out && pillAsk > Date.now();
+    // sound of its own on that page (the Stoop's radio while you toss washers): S4Keep.sound() = { on, name, tap } or nothing
+    const sd = window.S4Keep.sound?.(), snd = sd ? `<button type="button" class="g snd" data-k="snd" aria-pressed="${sd.on}" aria-label="${sd.on ? 'Turn off' : 'Turn on'} ${esc(sd.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>${sd.on ? '' : '<path d="M3 3l18 18"/>'}</svg></button>` : '';
     const html = ask ? '<span>Leave the table?</span><button type="button" class="g" data-k="stay">Stay</button><button type="button" data-k="yes">Yes, leave</button>'
-      : `<i></i><span>${esc(t)}</span>${out ? '<button type="button" class="g" data-k="ask">Leave table</button>' : ''}<button type="button" data-k="back">${esc(window.S4Keep.back || 'Back')}</button>`;
+      : `<i></i><span>${esc(t)}</span>${out ? '<button type="button" class="g" data-k="ask">Leave table</button>' : ''}${snd}<button type="button" data-k="back">${esc(window.S4Keep.back || 'Back')}</button>`;
     if (pill.dataset.t !== html) { pill.dataset.t = html; pill.innerHTML = html; pill.classList.toggle('two', out && !ask); pill.classList.toggle('seat', out); }
     pill.classList.toggle('up', !el.hidden);
   };

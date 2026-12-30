@@ -2,7 +2,8 @@
 //   who sits where + what's on the TV = Supabase Realtime presence (channel `stoop`), each guy carries { seat, at, tv }.
 //   voice = a call of its own (stoopVoice in card-voice.js), video = table-cams.js, the call's buttons = call-bar.js: the card tables' own parts.
 //   the game = game-tracker.js (each browser asks for the score itself).
-//   the radio = yard-radio.js: one station for the yard (presence `fm` { k, at }, the newest pick wins, like the TV); listening is up to each guy (`hear`).
+//   the radio = yard-radio.js: one radio for the yard (owner, Dec 2026: "everyone hears the same music"): one guy turns it on = it comes on for everybody sitting.
+//   presence `fm` { k, at, by } = the station (the newest pick wins, like the TV), `hear` = it's playing on that guy's phone. Turning it off is only for yourself (QUIET, till you turn it on again).
 // The TV: the newest pick among the guys sitting wins, and everyone sitting carries it on, so it stays when the one who picked it leaves.
 // A reload or a locked phone puts you back in your seat for 20 minutes (localStorage `st-seat`). ?demo = made-up guys and a made-up game.
 import { sb, currentMember } from './supabase.js';
@@ -38,11 +39,11 @@ const FURN = [
   { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1790, 736] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [268, 736] },
   { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1909, 712] }, { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [130, 712] },
   { kind: 'chair', id: 'c0', seats: [4], at: [542, 732] },
-  { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [682, 716] },
-  { kind: 'pink', id: 'pink', seats: [3], at: [1332, 716] },
-  { kind: 'chair', id: 'c1', seats: [5], at: [1552, 732] },
+  { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [670, 716] },
+  { kind: 'pink', id: 'pink', seats: [3], at: [1354, 716] },
+  { kind: 'chair', id: 'c1', seats: [5], at: [1566, 732] },
 ];
-const TVAT = [988, 872, .86], CANS = [776, 762], BOOMAT = [1442, 786, .76], CUPAT = [1238, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
+const TVAT = [982, 872, .86], CANS = [776, 762], BOOMAT = [1462, 786, .76], CUPAT = [1267, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
 const inSeat = (s) => who.find(([, x]) => x === s)?.[0];
@@ -72,7 +73,7 @@ function sync() {
   if (sitting && mine != null && mine !== seat) { seat = mine; keep(); track(); }
   if (best && (best.at > (SHOW?.at || 0) || !sitting) && best.at !== SHOW?.at) { SHOW = best; tune(); track(); }
   if (fm && fm.at !== FM?.at && (fm.at > (FM?.at || 0) || !sitting)) { FM = fm; RAD?.tune(fm.k); track(); }
-  draw(); RAD?.draw();
+  if (!hears && RAD?.asking()) RAD.off(); together(); draw(); RAD?.draw();
 }
 // ---- the radio (yard-radio.js): FM = the yard's station, hears = how many of the others are listening
 // ---- the waiting room for poker (stoop-wait.js)
@@ -106,15 +107,22 @@ let others = 0, hears = 0, FM = null, RAD = null;
 function startRadio() {
   const el = $('ydRadio'), sts = JSON.parse($('ydStations')?.textContent || 'null'); if (!el || !sts?.length) return;
   RAD = yardRadio({ el, stations: sts, still: DEMO === 'radio' ? { alt: ['Jimmy Eat World', 'The Middle'] } : null, canPick, why: () => (ME ? 'Grab a seat to change the station.' : 'Log in and grab a seat to change the station.'),
-    onPick: (k) => { FM = { k, at: Date.now() }; track(); }, onChange: () => { track(); draw(); } });
+    onPick: (k) => { FM = { k, at: Date.now(), by: ME }; track(); },
+    again: () => VBUSY || Date.now() - callAt < 8000, onUser: (on) => { QUIET = !on; if (on && !hears) FM = { k: RAD.key(), at: Date.now(), by: ME }; if (sitting) keep(); }, onChange: () => { track(); draw(); } });
 }
-const keep = () => ls.set('st-seat', { me: ME, seat, at: Date.now() });
+// somebody out here has it on = it's on for me too, unless I turned mine off
+let QUIET = false;
+function together() {
+  if (!RAD || !sitting || !hears || QUIET || RAD.busy()) return;
+  RAD.join(); if (FM?.by && FM.by !== ME && Date.now() - FM.at < 20000 && !RAD.asking()) toast(`${nm(FM.by)} turned on the radio.`);
+}
+const keep = () => ls.set('st-seat', { me: ME, seat, at: Date.now(), quiet: QUIET });
 function sit(s) {
   if (!ME) { location.href = `${BASE}/login/?next=${encodeURIComponent(location.pathname)}`; return; }
   if (s === THRONE && !allowed(s, ME)) return nope();
   if (s == null || (inSeat(s) && inSeat(s) !== ME)) s = free();
   if (s == null) return toast('Every chair is taken.');
-  seat = s; at = Date.now(); sitting = true;
+  seat = s; at = Date.now(); sitting = true; RAD?.ready();
   if (DEMO) { who = [...who.filter(([k]) => k !== ME), [ME, s]]; draw(); toSeat(); return; }
   keep(); clearInterval(beat); beat = setInterval(keep, 20000);
   track(); sync(); toSeat();
@@ -125,7 +133,7 @@ const NOS = [(c) => `You're not the champ. That's ${c}'s chair.`, (c) => `Still 
 function nope() { NOW = NOS[NO++ % NOS.length](nm(CHAMP)); draw(); const el = set.querySelector('[data-p=pink]'); el?.animate?.([0, -5, 5, -4, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 380 }); clearTimeout(noT); noT = setTimeout(() => { NOW = ''; draw(); }, 4200); }
 function getUp() {
   callTap('bye', { voice: voiceTap, cam: CAMS });
-  sitting = false; seat = -1; clearInterval(beat); ls.set('st-seat', null);
+  sitting = false; seat = -1; clearInterval(beat); ls.set('st-seat', null); RAD?.off(); QUIET = false;
   if (DEMO) { who = who.filter(([k]) => k !== ME); draw(); return; }
   ch.untrack().catch(() => {}); sync();
 }
@@ -203,9 +211,9 @@ function drawVoice() {
 function talk() {
   set.querySelectorAll('[data-k],[data-n]').forEach((el) => { const p = V.people[el.dataset.k || el.dataset.n]; el.classList.toggle('vt', !!p?.talk && !p.muted); });
 }
-let vkey = '';
+let vkey = '', callAt = 0, wasOn = false;     // callAt = when the call last started or ended (an iPhone can pause the radio right then)
 function onVoice(v) {
-  V = v || V;
+  V = v || V; if (wasOn !== !!V.on) { wasOn = !!V.on; callAt = Date.now(); } RAD?.duck(!!V.on && Object.values(V.people).some((p) => p.talk && !p.muted));
   // talking comes ten times a second: only the rings move then
   const k = JSON.stringify([V.on, V.muted, V.deaf, V.lost, VBUSY, Object.entries(V.people).map(([n, p]) => [n, p.muted, p.deaf, p.ok])]);
   if (k !== vkey) { vkey = k; draw(); } else { talk(); talkPeople(voiceEl, V); }
@@ -228,11 +236,22 @@ let SHOW = null, G = null, BAD = false, OPEN = false, PICK = false, L = LG[0].ke
 const lg = (k) => LG.find((x) => x.key === k);
 const label = (g) => `${g.away.name} ${g.state === 'pre' ? 'at' : g.away.score + ','} ${g.home.name}${g.state === 'pre' ? '' : ' ' + g.home.score}, ${when(g)}`;
 const short = (g) => (g.state === 'pre' ? when(g).replace(/^Today, /, '').replace(/^\w+, /, '') : g.detail.replace(/ - /, ' ').replace('Final/', 'F/'));
+// The words are measured so they always fit the glass (owner, Dec 2026: they ran into each other). Sizes in the picture's own pixels, like the TV:
+// the teams' names when there's room for them, else ESPN's short ones; both teams the same size, smaller if it has to be.
+const SCR = TV.S[2] * K * TVAT[2] - 18, pen = document.createElement('canvas').getContext('2d');
+const wide = (t, f) => { pen.font = f; return pen.measureText(String(t)).width / 100; };
+const fits = (t, f, w, max) => Math.min(max, w / Math.max(.1, wide(t, f)));
+const ROT = `400 100px ${getComputedStyle(root).getPropertyValue('--R')}`, MAD = `700 100px ${getComputedStyle(root).getPropertyValue('--M')}`;
+document.fonts?.ready.then(() => draw());
 function screenHtml() {
   if (!SHOW?.id) return '<span class="yd-pick">Pick<br>a&nbsp;game</span>';
   if (!G) return `<span class="yd-pick sm">${BAD ? 'No signal' : 'Warming up…'}</span>`;
-  const row = (s, o) => `<span class="yd-sr${G.state === 'post' && s.score < o.score ? ' l' : ''}"><i style="background:${s.color}"></i><b>${esc(s.abbr)}</b><u>${G.state === 'pre' ? '' : s.score}</u></span>`;
-  return `${row(G.away, G.home)}${row(G.home, G.away)}<span class="yd-ss${G.state === 'in' ? ' live' : ''}">${esc(short(G))}</span>`;
+  const two = [G.away, G.home], pre = G.state === 'pre', num = pre ? 0 : Math.max(...two.map((s) => wide(s.score, ROT)));
+  // name + score side by side: the color bar + the gaps take 24
+  const size = (n) => Math.min(...two.map((s) => Math.min(34, (SCR - 24) / (wide(n(s).toUpperCase(), ROT) * 1.03 + num))));
+  const long = (s) => s.name, abbr = (s) => s.abbr, n = size(long) >= 25 ? long : abbr, z = size(n), t = short(G);
+  const row = (s, o) => `<span class="yd-sr${G.state === 'post' && s.score < o.score ? ' l' : ''}"><i style="background:${s.color}"></i><b>${esc(n(s))}</b><u>${pre ? '' : s.score}</u></span>`;
+  return `<span class="yd-sg" style="--z:${z.toFixed(1)}">${row(G.away, G.home)}${row(G.home, G.away)}</span><span class="yd-ss${G.state === 'in' ? ' live' : ''}" style="--z:${fits(t, MAD, SCR, 25).toFixed(1)}">${esc(t)}</span>`;
 }
 const canPick = () => sitting || (!others && !DEMO);
 function pick(l, id) {
@@ -318,7 +337,8 @@ let qt = 0;
 root.addEventListener('input', (e) => { if (e.target.id !== 'ydQ') return; clearTimeout(qt); qt = setTimeout(() => { Q = e.target.value.trim(); MORE = false; fillAll(); drawGame(); }, 200); });
 root.addEventListener('change', (e) => { if (e.target.id !== 'ydLg') return; L = e.target.value; Q = ''; $('ydQ').value = ''; MORE = false; fillAll(); drawGame(); });
 // other pages open over this one while you sit here, so the call keeps going (song-player.js)
-window.S4Keep = { on: () => !DEMO && (sitting || !!V.on), label: () => (V.on ? `Voice on · ${NAME}` : `On ${NAME}`), back: `Back to ${NAME}` };
+window.S4Keep = { on: () => !DEMO && (sitting || !!V.on || !!RAD?.on()), label: () => (V.on ? `Voice on · ${NAME}` : sitting || !RAD?.on() ? `On ${NAME}` : `Radio on · ${NAME}`), back: `Back to ${NAME}`,
+  sound: () => (RAD && sitting && (RAD.on() || hears) ? { on: RAD.on(), name: 'the radio', tap: () => RAD.flip() } : null) };       // the radio's own on / off on that page (washers)
 
 // ---------------------------------------------------------------- start
 function demo() {
@@ -352,7 +372,7 @@ async function boot() {
   let back = ls.get('st-seat'); if (!(back?.me === ME && Date.now() - back.at < 20 * 60e3)) back = null;
   ch.on('broadcast', { event: 'table' }, ({ payload }) => { if (payload?.who && payload.who !== ME) toast(`${nm(payload.who)} is heading to the poker table.`); setTimeout(() => WAIT?.load(), 5000); });
   ch.on('broadcast', { event: 'washers' }, ({ payload }) => WA?.heard(payload));
-  ch.on('presence', { event: 'sync' }, () => { if (back) { const s = allowed(back.seat, ME) ? back.seat : null; back = null; sync(); sit(s); } else sync(); }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
+  ch.on('presence', { event: 'sync' }, () => { if (back) { const s = allowed(back.seat, ME) ? back.seat : null; QUIET = !!back.quiet; back = null; sync(); sit(s); } else sync(); }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
   try { const { stoopVoice } = await import('./card-voice.js'); VC = stoopVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); draw(); } catch (e) { console.warn('voice', e); }
   if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage: set, room: 'stoop', redraw: () => draw(), changed: () => { drawBar(); drawVoice(); } }); draw(); }).catch((e) => console.warn('video', e));
 }
