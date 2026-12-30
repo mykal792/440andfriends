@@ -31,6 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {POKER.on && <li>Waiting on a poker night? It counts down right here, and one button takes you to the table when it opens. If you're on voice, you stay on voice.</li>}
       {YARD_RADIO.on && <li>The boombox plays free internet radio, late 90s and early 2000s. Whoever is sitting can change the station for everyone; whether you listen, and how loud, is up to you.</li>}
       {champ && <li>The pink chair next to the trophy is the champion's. Nobody else gets to sit in it.</li>}
+      {washers && <li>Tap the washers box to challenge somebody out here. The score of the match shows up for everyone, and anyone can watch it.</li>}
       <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
     </ul>
     <div class="yd-scene" id="ydScene">
@@ -38,6 +39,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {[['L', 'left', 'M15 5 8 12l7 7'], ['R', 'right', 'm9 5 7 7-7 7']].map(([k, w, d]) => <button class={`yd-ar ${w}`} id={`yd${k}`} aria-label={`Look ${w}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b></b></button>)}
     </div>
     {POKER.on && <section class="yd-wait" id="ydWait" data-table={POKER.tableId} aria-label="Poker" hidden></section>}
+    {washers && <section id="ydWash" aria-label="Washers" hidden></section>}
     <div class="yd-bar" id="ydBar"></div>
     <section class="yd-game" id="ydGame" aria-label="The game"></section>
     {YARD_RADIO.on && <section id="ydRadio" aria-label="The radio"></section>}

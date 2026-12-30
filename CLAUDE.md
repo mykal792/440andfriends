@@ -1278,7 +1278,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (no volume slider on iPhone / iPad, they don't allow it). A station that doesn't answer plays its `next` address. Team songs, 440 Radio and the podcast stop it, and it stops them. The washers game can use the same file (how: its top lines).
   The waiting room for poker (owner, Dec 2026; `src/lib/stoop-wait.js`, the strip under the yard): "Poker at 8:00, starts in 12 min" + who's in (only from 12 hours before), Open the table in the last 10 minutes, then Head to the table for everybody once
   somebody sits. `toTable()` gets him up, stops the radio and carries his voice over to the card table's call. "Wait on the Stoop" buttons: poker's bar while you're alone at the table (your seat stays), the Poker night card and the home bar in the last hour.
-  Demos: `/stoop/?demo=radio` / `wait` / `table`.
+  Washers from the yard (owner, Dec 2026: a way in, not just decoration; `src/lib/stoop-washers.js`, only with `WASHERS.on`): a tap on a washers box or the "Play washers" button = the guys out there to challenge, or play by yourself. A challenge goes over the
+  `stoop` channel (60 seconds, Not now | Play), then both open the match in the frame, so seat + voice stay. Everyone in the yard sees the score (strip + on the box) and Watch the match. The match itself = `washers-live.js` (the washers game's file).
+  Demos: `/stoop/?demo=radio` / `wait` / `table` / `challenge` / `asked` / `washers` / `washed`.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
   with how many plays + how long it takes under each name (`RUN_OR_PASS.long`): Full Game (`f`, `#full`, ~130 calls) | 5 Drives (`d`, the tab it opens on, ~33 calls) | Perfect 10 (`p`, `#drive`). 5 Drives has the Game of the Week on top
