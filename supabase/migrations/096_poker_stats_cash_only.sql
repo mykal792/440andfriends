@@ -1,6 +1,6 @@
 -- 096: poker stats count cash games only (owner, Dec 2026: "only when it's an actual match for money").
 -- A Friendly table's hands no longer add to poker_stats. Practice never did (its own tables, 095).
--- Same poker_finish as 092 and poker_count_hand as 093, plus one check each. The stats already there stay as they are.
+-- Same poker_finish as 092 and poker_count_hand as 093, plus one check each. 097 takes the old Friendly hands out.
 
 create or replace function public.poker_finish(hid bigint) returns void
 language plpgsql security definer set search_path = public as $$
