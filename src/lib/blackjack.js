@@ -139,7 +139,12 @@ const feltRow = (cur) => { const f = feltOf(cur); return optRow('felt', 'Table c
   `<div class="bj-look">${FELTS.map((x) => `<button class="bj-sw ${x.key === f.key ? 'on' : ''}" data-felt="${x.key}" aria-label="${esc(x.name)} table" title="${esc(x.name)}"><i style="background:${x.felt}"></i></button>`).join('')}</div>`); };
 const chipRow = () => { const c = chipOf(CHIPS, myChip() || DEFAULT_CHIP(ME || 'you')); return optRow('chip', 'Your chips', `<i class="bj-ovc">${chipFace(c)}</i>${esc(c?.name || '')}`,
   `<p class="bj-fine">Everyone at the table sees your color, at poker too.</p><div class="bj-pk">${CHIPS.map((x) => `<button class="bj-pc ${x.key === c?.key ? 'on' : ''}" data-chip="${x.key}" aria-label="${esc(x.name)} chips" title="${esc(x.name)}">${chipFace(x)}<i>${esc(x.name)}</i></button>`).join('')}</div>`); };
-// who may change the table color: the commish any time, anyone while nobody else is sitting (bj_look, migration 063)
+// the turn clock (bj_clock, migration 098): off unless someone turns it on; NOCLOCK = a day, the same number poker uses
+const NOCLOCK = 86400, CLOCKS = [[NOCLOCK, 'Off'], [30, '30 sec'], [90, '90 sec']];
+const clockName = (s) => (CLOCKS.find((c) => c[0] === s) || (s >= 999 ? CLOCKS[0] : [s, `${s} sec`]))[1];
+const clockRow = (cur) => optRow('clock', 'Turn clock', clockName(cur), `<div class="bj-sg n3">${CLOCKS.map(([s, n]) => `<button class="bj-sgb bj-d ${n === clockName(cur) ? 'on' : ''}" data-clock="${s}">${n}</button>`).join('')}</div>
+  <p class="bj-fine">On: run out of time and you stand.</p>`);
+// who may change the table color + the clock: the commish any time, anyone while nobody else is sitting (bj_look, migration 063)
 const canLook = () => !!LOCAL || !!S?.commish || !(S?.seats || []).some((x) => x.key !== ME);
 // knock-outs and the winner, said in the feed once the reveal is done
 function tourAnnounce(a, b) {
@@ -413,7 +418,7 @@ function draw() {
 let ringT = 0;
 function clockRing() {
   cancelAnimationFrame(ringT);
-  const r = round(), all = (S.table.turn_s || 30) * 1000, el = r?.phase === 'play' && stage.querySelector(`[data-seat="${r.to_seat}"] .pk-clock .r`);
+  const r = round(), all = (S.table.turn_s || NOCLOCK) * 1000, el = r?.phase === 'play' && stage.querySelector(`[data-seat="${r.to_seat}"] .pk-clock .r`);
   if (!el) return;
   if (!r.deadline || all >= 999e3) { el.style.strokeDashoffset = 0; return; }
   const end = Date.parse(r.deadline), len = 2 * Math.PI * 47;
@@ -450,7 +455,7 @@ function drawBar() {
     const h = curHand(), two = h.cards.length === 2;
     const canD = two && !(h.split && h.cards[0][0] === 'A') && chips >= h.bet;
     const canS = two && cv(h.cards[0]) === cv(h.cards[1]) && chips >= h.bet && r.hands.filter((x) => x.seat === h.seat).length < 4;
-    const left = secsLeft(r.deadline), all = S.table.turn_s || 30;
+    const left = secsLeft(r.deadline), all = S.table.turn_s || NOCLOCK;
     html = `<div class="bj-row"><span class="bj-st"><i class="dot"></i><b class="bj-d">Your turn</b>${run}<span>${h.split ? `Hand ${h.idx + 1} · ` : ''}${h.total > 21 ? 'Bust' : totalTxt(h)}</span></span>${r.deadline && all < 999 ? `<span class="bj-left">${TIME_SVG(left, all)}<i>${left}s</i></span>` : ''}</div>
       <div class="bj-acts four"><button class="bj-b bj-d" data-act="hit">Hit</button><button class="bj-b solid bj-d" data-act="stand">Stand</button>
         <button class="bj-b bj-d" data-act="double" ${canD ? '' : 'disabled'}>Double</button><button class="bj-b bj-d" data-act="split" ${canS ? '' : 'disabled'}>Split</button></div>`;
@@ -640,7 +645,7 @@ async function load() {
 function schedule() {
   clearTimeout(tickT);
   const r = round(), ats = [];
-  if (r?.deadline && (r.phase === 'play' ? (S.table.turn_s || 30) < 999 : true)) ats.push(new Date(r.deadline).getTime());
+  if (r?.deadline && (r.phase === 'play' ? (S.table.turn_s || NOCLOCK) < 999 : true)) ats.push(new Date(r.deadline).getTime());
   if (S.table.bet_until) ats.push(new Date(S.table.bet_until).getTime());
   const next = Math.min(...ats.filter((t) => t > 0));
   if (Number.isFinite(next)) tickT = setTimeout(() => { (LOCAL ? LOCAL.call('bj_tick') : sb.rpc('bj_tick', { tid: TID })).then(load, load); }, Math.max(250, next - serverNow() + 300));
@@ -665,6 +670,11 @@ root.addEventListener('click', (e) => {
     const k = t.dataset.felt; OPENROW = null;
     if (VIEWNOW === 'setup') { SETUP.felt = k; draw(); return; }
     call('bj_look', { felt_key: k }).then(load).catch((er) => { toast(errMsg(er)); load(); }); return;
+  }
+  if (t.dataset.clock) {
+    const s = +t.dataset.clock; OPENROW = null;
+    if (VIEWNOW === 'setup') { SETUP.clock = s; draw(); return; }
+    call('bj_clock', { secs: s }).then(load).catch((er) => { toast(errMsg(er)); load(); }); return;
   }
   if (t.dataset.ms) { modeTo(t.dataset.ms, t); return; }
   const tt = t.dataset.t;
@@ -778,7 +788,7 @@ function view() {
 let VIEWNOW = '';
 function applyView() {
   const v = view(), was = VIEWNOW;
-  if (v === 'setup' && !SETUP) SETUP = { ...setupDefaults(), felt: S?.table?.felt || FELTS[0]?.key };
+  if (v === 'setup' && !SETUP) SETUP = { ...setupDefaults(), felt: S?.table?.felt || FELTS[0]?.key, clock: S?.table?.turn_s || NOCLOCK };
   if (v !== was) {
     VIEWNOW = v; root.dataset.view = v; STK = false;
     if (was && v !== 'room') scrollTo({ top: 0 });
@@ -798,7 +808,7 @@ function pinnedTop() {
 }
 function seatView() { scrollTo({ top: Math.max(0, stage.getBoundingClientRect().top + scrollY - pinnedTop() - 12) }); }
 function go(v, kind) {
-  if (v === 'setup') { SETKIND = kind || 'fun'; SETUP = { ...setupDefaults(), felt: S?.table?.felt || FELTS[0]?.key }; OPENROW = null; }
+  if (v === 'setup') { SETKIND = kind || 'fun'; SETUP = { ...setupDefaults(), felt: S?.table?.felt || FELTS[0]?.key, clock: S?.table?.turn_s || NOCLOCK }; OPENROW = null; }
   WANT = v;
   if (!DEMO) history.pushState(null, '', `${BASE}/blackjack/${v === 'room' ? '?play' : v === 'setup' ? `?setup=${SETKIND}` : ''}`);
   if (S) draw(); else applyView();
@@ -855,7 +865,7 @@ function preview(fk) {
 function setupScreen() {
   const o = SETUP, match = SETKIND === 'match';
   const short = match && !LOCAL && o.fee && S?.bank != null && S.bank < o.fee;
-  const rows = [...(match ? matchRows(o) : []), canLook() ? feltRow(o.felt) : '', chipRow()].join('');
+  const rows = [...(match ? matchRows(o) : []), canLook() ? clockRow(o.clock) + feltRow(o.felt) : '', chipRow()].join('');
   return `<div class="bj-setup">${preview(canLook() ? o.felt : S?.table?.felt)}
     <h2 class="bj-d">${match ? 'Set up a match' : 'Set up the table'}</h2>
     <p class="bj-sup">${match ? 'Everyone who joins starts even. Open the sign-up, then start it once someone joins.' : "You against the dealer, with play chips. Anyone who sits down after you joins in."}</p>
@@ -869,6 +879,7 @@ async function setupGo(btn) {
   btn.disabled = true;
   try {
     if (canLook() && o.felt && o.felt !== S.table.felt) await call('bj_look', { felt_key: o.felt });
+    if (canLook() && o.clock && o.clock !== S.table.turn_s) await call('bj_clock', { secs: o.clock });
     if (!mySeat()) { const i = seatFree(); if (i == null) throw new Error('The table is full.'); await call('bj_sit', { s: i }); }
     if (match) {
       const [lo, hi] = T_BETS[o.bets];
@@ -901,12 +912,12 @@ function drawStakes() {
   const t = S.table, x = S.tourney, st = x?.state, f = feltOf(t.felt), match = st === 'open' || st === 'running';
   const bits = match
     ? [st === 'open' ? 'sign-up' : `hand ${x.played + 1}${x.mode === 'tourney' ? ` of ${x.hands}` : ''}`, `bets ${fmt(x.min_bet)} to ${fmt(x.max_bet)}`, x.fun || !x.fee ? 'for fun' : `pot ${usd(x.pot)}`]
-    : [`bets ${fmt(t.min_bet)} to ${fmt(t.max_bet)}`, LOCAL?.isLocal && !DEMO ? 'this device only' : ''];
+    : [`bets ${fmt(t.min_bet)} to ${fmt(t.max_bet)}`, t.turn_s < 999 ? `${t.turn_s}s clock` : '', LOCAL?.isLocal && !DEMO ? 'this device only' : ''];
   put($('#bjStakes'), `<span class="pk-st"><b>${match ? MODE_NAME(x) : 'Play chips'}</b>${bits.filter(Boolean).map((b) => `<span>${b}</span>`).join('')}</span>`);
   put($('#bjTls'), who ? `<button class="pk-tl" data-x="stakes" aria-expanded="${STK}" aria-label="Table settings" title="Table settings">${GEAR}</button>
     ${CHIPS.length ? `<button class="pk-tl chip" data-x="pick" aria-expanded="${PICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}` : '');
-  put($('#bjSetP'), PICK ? pickHtml() : STK ? `<div class="pk-set bj-setb"><b class="pk-seth pk-d">Table settings</b><div class="bj-os">${canLook() ? feltRow(t.felt) : `<div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Table color</span><span class="bj-ov"><i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}</span></div></div>`}${chipRow()}</div>
-      <p class="bj-fine">${canLook() ? 'Everyone at the table sees the new color.' : 'Only the commish can change the color while others are sitting.'}</p></div>` : '');
+  put($('#bjSetP'), PICK ? pickHtml() : STK ? `<div class="pk-set bj-setb"><b class="pk-seth pk-d">Table settings</b><div class="bj-os">${canLook() ? clockRow(t.turn_s) + feltRow(t.felt) : `<div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Turn clock</span><span class="bj-ov">${clockName(t.turn_s)}</span></div></div><div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Table color</span><span class="bj-ov"><i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}</span></div></div>`}${chipRow()}</div>
+      <p class="bj-fine">${canLook() ? 'The clock and the color are for everyone at the table.' : 'Only the commish can change the clock or the color while others are sitting.'}</p></div>` : '');
 }
 
 // ---------------------------------------------------------------- start
