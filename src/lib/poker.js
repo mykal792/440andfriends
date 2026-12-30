@@ -1013,7 +1013,7 @@ function statBoard() {
   const rows = STATB.filter((r) => r.hands > 0 || r.tracked > 0);
   if (!rows.length) return '<div class="pk-none">No hands played yet.</div>';
   const item = (l, v, sub) => `<div class="pk-sti"><span class="pk-stl">${l}</span><b class="pk-stv">${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;
-  return `<div class="pk-sth"><span>Every hand at the live table, Friendly or cash.</span><button class="pk-i" data-x="statInfo" aria-expanded="${STAT_I}" aria-label="What the stats mean">${I_MARK}</button></div>
+  return `<div class="pk-sth"><span>Cash games only. Friendly and Practice don\u2019t count.</span><button class="pk-i" data-x="statInfo" aria-expanded="${STAT_I}" aria-label="What the stats mean">${I_MARK}</button></div>
     ${STAT_I ? `<dl class="pk-sthelp">${STAT_HELP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dd class="pk-fine">Plays and Raises count from Dec 30, 2026 on.</dd></dl>` : ''}
     <div class="pk-stg">${rows.map((r) => `<div class="pk-stc ${r.key === ME ? 'me' : ''}"><div class="pk-stn">${face(r.key)}<b class="pk-d">${esc(nm(r.key))}</b></div>
       <div class="pk-sts">${item('Hands', fmt(r.hands))}${item('Won', pct(r.won, r.hands), fmt(r.won))}
