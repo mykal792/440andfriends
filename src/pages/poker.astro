@@ -12,6 +12,7 @@ import TableTalk from '../components/TableTalk.astro';
 import '../styles/dark.css';
 import '../styles/poker.css';
 import '../styles/poker-table.css';
+import '../styles/poker-top.css';
 import '../styles/leave-table.css';
 import '../styles/voice-people.css';
 import '../styles/slouch-couch.css';
@@ -39,9 +40,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <button class="pk-i" id="pkInfo" aria-label="How it works" aria-expanded="false" set:html={I_MARK}></button>
       </div>
       <p class="pk-sub">The league's card table: Hold'em, Omaha, 5-Card Draw or a mix.</p>
-      <div class="pk-modew" id="pkMode"></div>
       <div class="pk-stakes" id="pkStakes"></div>
-      <div class="pk-plan" id="pkPlan"></div>
+      <div class="pk-tools"><div class="pk-modew" id="pkMode"></div><div class="pk-plan" id="pkPlan"></div><div class="pk-tls" id="pkTls"></div></div>
+      <div class="pk-setp" id="pkSetP"></div>
       <div class="pk-planp" id="pkPlanP"></div>
       <div class="pk-voice" id="pkVoice"></div>
       <div class="pk-how" id="pkHow" hidden>

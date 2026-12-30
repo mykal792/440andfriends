@@ -3,6 +3,7 @@ import { sb, currentMember } from './supabase.js';
 import { pokerIcs } from './poker-ics.js';
 import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
 import { unread, opened } from './notices.js';
+import { nightUp } from './poker-night.js';
 
 const el = document.getElementById('pkbn');
 
@@ -46,7 +47,7 @@ async function start() {
   // the poker night was opened already (its bell notice, this banner, the poker page): gone until the day-before reminder (owner, Dec 2026).
   // Whoever set the night has no notice, so his stays until the x.
   const seenIt = () => { const d = RV?.data(); return !!(UN && d?.by && d.by !== me && !soon(S.table.next_at) && !UN.some((n) => n.kind === 'poker' && /rsvp/.test(n.link || ''))); };
-  const sched = () => { const t = S?.table; return t?.next_at && Date.parse(t.next_at) > Date.now() - 3 * 36e5 ? { at: t.next_at, game: games[t.game] || "Hold'em", buyIn: usd(t.buy_in), place: t.name, link: location.origin + link } : null; };
+  const sched = () => { const t = S?.table; return t && nightUp(t.next_at, S.seats.length) ? { at: t.next_at, game: games[t.game] || "Hold'em", buyIn: usd(t.buy_in), place: t.name, link: location.origin + link } : null; };
   const draw = () => {
     if (!S && !B) { el.innerHTML = ''; return; }
     const x = shut(), bn = B?.seats?.length || 0;
@@ -61,7 +62,7 @@ async function start() {
     if (!S) { el.innerHTML = ''; return; }
     const t = S.table, n = S.seats.length;
     const game = games[t.game] || "Hold'em";
-    const nx = t.next_at ? new Date(t.next_at) : null, nxOk = nx && nx.getTime() > Date.now() - 3 * 36e5;
+    const nx = t.next_at ? new Date(t.next_at) : null, nxOk = nx && nightUp(t.next_at, n);
     if (n && x.live !== night()) {
       const mine = S.seats.some((s) => s.key === me);
       el.innerHTML = `<div class="pkbn-in live" data-k="live"><span class="pkbn-ic">${CHIP}</span>

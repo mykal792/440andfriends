@@ -15,6 +15,7 @@ import { pokerIcs } from './poker-ics.js';
 import { pokerRsvp, demoRsvps } from './poker-rsvp.js';
 import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
+import { nightUp } from './poker-night.js';
 import { tableTalk } from './table-talk.js';
 import { DOOR, leaveSheet, footGuard } from './leave-table.js';
 import { createCouch, couchHtml } from './slouch-couch.js';
@@ -198,7 +199,7 @@ function spot(seat, N, rot) {
   if (ny > 0) y -= (stage.clientWidth < 600 ? 5 : 16) * ny;      // the far side sits a little further out: their nameplates hang over the felt, toward the pot
   return { x: g.cx + x, y: g.cy + y, nx, ny };
 }
-const pct = (at) => { const W = stage.clientWidth || 1, H = stage.clientHeight || 1; return { x: (at.x / W) * 100, y: (at.y / H) * 100 }; };
+const pctAt = (at) => { const W = stage.clientWidth || 1, H = stage.clientHeight || 1; return { x: (at.x / W) * 100, y: (at.y / H) * 100 }; };
 
 // ---- the slouch couch (slouch-couch.js; owner, Dec 2026): hang out on voice and watch, not dealt in ----
 let CC = null, DCOUCH = null;          // the couch; DCOUCH = the demo's made-up one
@@ -280,7 +281,7 @@ function draw() {
   const bySeat = Object.fromEntries(S.seats.map((s) => [s.seat, s]));
   for (let i = 0; i < N; i++) {
     const el = stage.querySelector(`[data-seat="${i}"]`), betEl = stage.querySelector(`[data-bet="${i}"]`);
-    const s = bySeat[i], p = player(i), sp = spot(i, N, rot), at = pct(sp);
+    const s = bySeat[i], p = player(i), sp = spot(i, N, rot), at = pctAt(sp);
     el.style.left = at.x + '%'; el.style.top = at.y + '%';
     if (!s) {
       const can = ME && !mine && !setupMode();
@@ -363,7 +364,7 @@ function unclash(N, rot) {
     cands.sort((a, b) => a.d - b.d);
     const over = (r) => [...blocks, ...placed].reduce((n, b) => n + Math.max(0, Math.min(r.r, b.r) - Math.max(r.l, b.l)) * Math.max(0, Math.min(r.b, b.b) - Math.max(r.t, b.t)), 0);
     const ok = cands.find(({ c }) => { const r = rect(c); return !blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b)); });
-    const c = (ok || cands.map((x) => ({ ...x, n: over(rect(x.c)) })).sort((a, b) => a.n - b.n)[0])?.c || at, q = pct(c);   // no free spot: where it covers the least
+    const c = (ok || cands.map((x) => ({ ...x, n: over(rect(x.c)) })).sort((a, b) => a.n - b.n)[0])?.c || at, q = pctAt(c);   // no free spot: where it covers the least
     el.style.left = q.x + '%'; el.style.top = q.y + '%';
     placed.push(rect(c));
   });
@@ -1117,18 +1118,24 @@ function drawStakes() {
   const t = S.table, setup = setupMode(), can = !setup && (DEMO || PRACTICE || (ME && IS_COMMISH));
   const v = setup ? setupPicks() : { game: t.game || 'holdem', cents: t.buy_in, bb: t.bb, turn: t.turn_s || 30, fun: !!t.fun, felt: (FELTS.find((x) => x.key === t.felt) || FELTS[0])?.key, back: backOf().key };
   const g = gameOf(v.game), h = hand();
-  const now = v.game === 'mixed' && h?.game && !setup ? ` (now ${esc(gameOf(h.game).name)})` : '';
-  el.innerHTML = setup ? `<span class="pk-st">${PRACTICE ? 'Practice: play chips' : "The table's open"}</span>`
-    : `<span class="pk-st">${t.fun ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${now} · ${usd(t.buy_in)} buy-in · blinds ${usd(t.sb)}/${usd(t.bb)} · ${noClock() ? 'no clock' : `${t.turn_s || 30}s clock`}</span>
-    ${can ? `<button class="pk-lk" data-x="stakes">${STAKES_OPEN ? 'Done' : 'Table settings'}</button>` : ''}
-    ${!setup && ME && CHIPS.length ? `<button class="pk-cbtn" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}
-    ${CPICK && !setup ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${PRACTICE || DEMO ? '' : ', at blackjack too'}.</p>
-      <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>` : ''}
-    ${STAKES_OPEN && can ? `<div class="pk-set">${setRows(v)}
+  const now = v.game === 'mixed' && h?.game && !setup ? `now ${esc(gameOf(h.game).name)}` : '';
+  // under the title: the game being played, in plain words, then the next poker night (never the one that's on right now)
+  const nx = !setup && !PRACTICE && !(S.seats.length && nextAt() - serverNow() < 3 * 36e5) && nextAt();
+  put(el, setup ? '' : `<span class="pk-st">${t.fun ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${[now, `${usd(t.buy_in)} buy-in`, `blinds ${usd(t.sb)}/${usd(t.bb)}`, noClock() ? 'no clock' : `${t.turn_s || 30}s clock`]
+      .filter(Boolean).map((x) => `<span>${x}</span>`).join('')}</span>
+    ${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}`);
+  // the two round buttons at the end of the button row, and what they open
+  put($('#pkTls'), setup ? '' : `${can ? `<button class="pk-tl" data-x="stakes" aria-expanded="${STAKES_OPEN}" aria-label="Table settings" title="Table settings">${GEAR}</button>` : ''}
+    ${ME && CHIPS.length ? `<button class="pk-tl chip" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}`);
+  put($('#pkSetP'), setup ? '' : CPICK ? `<div class="pk-cpk"><b class="pk-d">Your chips</b><p>Everyone at the table sees your color${PRACTICE || DEMO ? '' : ', at blackjack too'}.</p>
+      <div class="pk-cgr">${CHIPS.map((c) => `<button class="pk-cc ${c.key === chipKeyOf(ME) ? 'on' : ''}" data-chip="${c.key}" aria-label="${esc(c.name)} chips" title="${esc(c.name)}">${chipFace(c)}<i>${esc(c.name)}</i></button>`).join('')}</div></div>`
+    : STAKES_OPEN && can ? `<div class="pk-set"><b class="pk-seth pk-d">Table settings</b>${setRows(v)}
       <p class="pk-fine">Changes start with the next hand.</p>
       ${closeHtml()}
-    </div>` : ''}`;
+    </div>` : '');
 }
+const put = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 
 // ---------------------------------------------------------------- invite + next game
 // Invite = a message to paste in the group text (or the phone's share sheet). The next game (poker_schedule)
@@ -1137,7 +1144,7 @@ let PLAN = '';               // '' | 'invite' | 'sched': the open panel
 const link = () => location.origin + BASE + '/poker/?live';
 function nextAt() {
   const v = S?.table?.next_at; if (!v) return null;
-  const d = new Date(v); return d.getTime() < serverNow() - 3 * 36e5 ? null : d;
+  return nightUp(v, S.seats.length, serverNow()) ? new Date(v) : null;
 }
 // RSVPs (poker-rsvp.js, migration 076): who's coming to the scheduled night
 let RV = null, RVV = null, RVT = 0;
@@ -1171,14 +1178,12 @@ function inviteText() {
 function drawPlan() {
   const el = $('#pkPlan'); if (!el || !S || !(ME || DEMO)) return;
   if (PRACTICE) {
-    const n = PR.bots(), html = S.seats.length ? `<span class="pk-next"><b class="pk-d">Computer players</b><span>${n}</span></span>
-      <div class="pk-acts pk-pb pr"><button class="pk-b ghost pk-d" data-x="botDrop" ${n ? '' : 'disabled'}>Remove</button><button class="pk-b ghost pk-d" data-x="botAdd" ${n >= 5 ? 'disabled' : ''}>Add one</button><button class="pk-b ghost pk-d" data-x="restart">Start over</button></div>` : '';
+    const n = PR.bots(), html = S.seats.length ? `<div class="pk-acts pk-pb pr"><button class="pk-b ghost pk-d" data-x="botDrop" aria-label="Remove a computer player" ${n ? '' : 'disabled'}>Remove one</button><button class="pk-b ghost pk-d" data-x="botAdd" aria-label="Add a computer player" ${n >= 5 ? 'disabled' : ''}>Add one</button><button class="pk-b ghost pk-d" data-x="restart">Start over</button></div>` : '';
     if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
     return;
   }
   const nx = nextAt();
-  const html = `${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}
-    <div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
+  const html = `<div class="pk-acts pk-pb"><button class="pk-b ghost pk-d ${PLAN === 'invite' ? 'on' : ''}" data-x="invite" aria-expanded="${PLAN === 'invite'}">Invite</button><button class="pk-b ghost pk-d ${PLAN === 'sched' ? 'on' : ''}" data-x="sched" aria-expanded="${PLAN === 'sched'}">${nx && !(S.seats.length && nx - serverNow() < 3 * 36e5) ? 'Change time' : 'Schedule'}</button><button class="pk-b ghost pk-d ${PLAN === 'bank' ? 'on' : ''}" data-x="bank" aria-expanded="${PLAN === 'bank'}">Bank<span class="pk-bv"> ${usd(myBal())}</span></button></div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
 // voice chat strip (members at the live table): Join voice, then Mute / Leave. Who's on shows before you join.
@@ -1255,6 +1260,8 @@ function onVoice(v) {
 }
 // in the lobby / set-up (owner: wanted his bank without sitting down) the Bank tab carries your own panel too (Add money, Cash out)
 const lobbyBank = () => !PRACTICE && !DEMO && !!ME && VIEWNOW !== 'room';
+// one panel open at a time: settings / chips close Invite, Schedule or Bank (and those close them)
+function onePanel() { if (PLAN) { PLAN = ''; drawPlanPanel(); drawPlan(); } drawStakes(); }
 function drawPlanPanel() {
   if (lobbyBank() && MV === 'bank') { lb(); return; }
   const el = $('#pkPlanP'); if (!el) return;
@@ -1367,9 +1374,9 @@ root.addEventListener('click', (e) => {
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
   if (t.dataset.nudge) { RAISE = (RAISE ?? 0) + +t.dataset.nudge; drawBar(); return; }   // drawBar keeps it inside min..max
   const x = t.dataset.x; if (!x) return;
-  if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; drawStakes(); return; }
+  if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; onePanel(); return; }
   if (x === 'skip') { rpc('poker_skip', { tid: TID }); return; }
-  if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; drawStakes(); return; }
+  if (x === 'chips') { CPICK = !CPICK; STAKES_OPEN = false; onePanel(); return; }
   if (x === 'schedGo') { scheduleGo(t); return; }
   if (x === 'setup') {
     const v = setupPicks();
@@ -1381,7 +1388,7 @@ root.addEventListener('click', (e) => {
       .then(() => { SETUP = null; INV = true; sb.rpc('poker_tick', { tid: TID }).then(load).then(() => setTimeout(drawInvite, 700)); }));
     return;
   }
-  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; CPICK = STAKES_OPEN = false; drawStakes(); drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
@@ -1396,7 +1403,7 @@ root.addEventListener('click', (e) => {
   if (x === 'wipeAsk' || x === 'wipeX') { WIPING = x === 'wipeAsk'; lb(); return; }
   if (x === 'wipe') { WIPING = false; rpc('poker_wipe', {}, true).then(() => { toast('Every bank and stat is back to zero.'); load(); }); return; }
   if (x === 'ask' || x === 'askX') { rpc('poker_ask', { on_off: x === 'ask' }, true).then(() => { drawPlanPanel(); if (x === 'ask') toast(`Sent. ${nm(BANKER)} will Venmo you.`); }); return; }
-  if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; drawPlan(); drawPlanPanel(); return; }
+  if (x === 'invite' || x === 'sched' || x === 'schedX' || x === 'bank') { PLAN = PLAN === x || x === 'schedX' ? '' : x; CPICK = STAKES_OPEN = false; drawStakes(); drawPlan(); drawPlanPanel(); return; }
   if (x === 'copy') {
     const txt = inviteText();
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Copied. Paste it in the group text.'), () => {

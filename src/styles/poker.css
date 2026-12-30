@@ -16,9 +16,6 @@
 .pk-snd{order:3;flex:none;width:26px;height:26px;border-radius:50%;border:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
 .pk-snd svg{width:15px;height:15px}.pk-snd .x{display:none}.pk-snd.off .x{display:inline}.pk-snd.off .w{display:none}
 @media (hover:hover){.pk-snd:hover{background:var(--mint);color:var(--ink)}}
-.pk-stakes{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
-.pk-st{background:#f4f4f3;border-radius:999px;padding:5px 14px 4px}
-.pk-st b{font:400 15px/1 var(--R);letter-spacing:.02em}
 .pk .pk-lk{border:0;background:none;padding:2px 0;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pk-sto{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pk-sto .pk-chip{flex:0 0 auto;min-width:64px;height:36px;font-size:13px}
@@ -32,14 +29,7 @@
 .pk-sto.eq .pk-chip{min-width:0;width:100%}
 
 /* invite + next game */
-.pk-plan{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
 .pk-plan:empty{display:none}
-.pk-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px}
-.pk-next b{font-size:12px;color:var(--mute)}
-.pk-next span{font-weight:700}
-.pk-next i{font-style:normal;color:var(--mute);font-size:14px}
-.pk-pb{flex:0 1 560px;margin-left:auto}
-.pk-pb .pk-b{height:40px;font-size:12px}
 .pk-planp:not(:empty){margin-top:10px}
 .pk-inv,.pk-sch{gap:10px}
 .pk-itx{margin:0;background:#fff;border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.4;user-select:text;-webkit-user-select:text;word-break:break-word}
@@ -126,9 +116,6 @@
 .cc.drop{animation:cc-drop .38s cubic-bezier(.3,1.25,.5,1) both;animation-delay:var(--d)}
 @keyframes cc-drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 /* your chip color: a chip button on the stakes line opens the picker (shared with blackjack) */
-.pk .pk-cbtn{width:30px;height:30px;border:0;background:none;padding:0;border-radius:50%;cursor:pointer;flex:none}
-.pk .pk-cbtn .cc-face{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
-@media (hover:hover){.pk .pk-cbtn:hover{box-shadow:0 0 0 2px var(--mint)}}
 .pk-cpk{flex-basis:100%;background:#f4f4f3;border-radius:22px;padding:14px 18px;text-align:center}
 .pk-cpk b{font-size:15px;font-weight:400}
 .pk-cpk p{margin:4px 0 10px;color:var(--mute);font-size:14px}
@@ -281,7 +268,6 @@
   .pk-move{flex:none;width:100%}
   .pk .pk-b{height:46px;padding:0 12px;font-size:12px;letter-spacing:.02em}
   .pk-acts{gap:8px}
-  .pk-pb{flex:1 1 100%}
   .pk-setup{padding:16px}
   .pk-sto.eq.g{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pk-sto.eq.b{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -309,7 +295,6 @@
 .pk-sto.eq.bl .pk-own{height:44px}
 @media (max-width:600px){.pk-sto.eq.bl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Live table | Practice switch (practice = ?practice, computer players, play chips) */
-.pk-modew{margin-top:12px}
 .pk-modew:empty{display:none}
 .pk-mode{display:inline-flex}
 .pk-sto.eq.r{grid-template-columns:repeat(5,minmax(0,1fr));max-width:420px}
@@ -392,7 +377,6 @@
 .pk-stage.enter{animation:pk-enter .55s cubic-bezier(.2,.8,.25,1) both}
 @keyframes pk-enter{from{opacity:0;transform:scale(.94) translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pk-stage.enter{animation:none}}
-.pk-modew{display:flex;align-items:center;gap:12px}
 .pk .pk-lob{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 14px 0 8px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4;font-size:12px;cursor:pointer;transition:background .15s,box-shadow .15s}
 .pk .pk-lob svg{width:18px;height:18px}
 @media (hover:hover){.pk .pk-lob:hover{background:var(--ink);color:#fff;box-shadow:none}}
@@ -525,7 +509,7 @@
 html[data-theme=dark] .pk{color:#fff;--mute:#a3a3a0;--line:#3a3a3a;--tint:#2a3a33}
 html[data-theme=dark] .pk h1{color:#fff}
 html[data-theme=dark] .pk :is(.pk-snd,.pk-i){background:#333;color:#bababa}
-html[data-theme=dark] .pk :is(.pk-st,.pk-setup,.pk-set,.pk-how,.pk-pay,.pk-door,.pk-mich,.pk-cpk){background:#262626;color:#fff}
+html[data-theme=dark] .pk :is(.pk-setup,.pk-set,.pk-how,.pk-pay,.pk-door,.pk-mich,.pk-cpk){background:#262626;color:#fff}
 html[data-theme=dark] .pk .pk-door.live{background:#262626}
 html[data-theme=dark] .pk :is(.pk-own,.pk-in,.pk-itx){background:#191919;color:#fff;box-shadow:inset 0 0 0 2px #3a3a3a}
 html[data-theme=dark] .pk .pk-own.on{box-shadow:inset 0 0 0 3px var(--mint)}
