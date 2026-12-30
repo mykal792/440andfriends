@@ -1,0 +1,16 @@
+/* Video faces (table-video.js), the trial at /poker/?demo=video. Loaded only there. The circles get bigger so a face reads. */
+.pk.cams{--face:88px;--gap:10px}
+.pk.cams .pk-stage{aspect-ratio:1.95/1;margin-top:64px}
+.pk-face>.pk-cam{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;opacity:0;transition:opacity .25s,filter .25s;background:#2b2b2b}
+.pk-face>.pk-cam.ok{opacity:1}
+.pk-face>.pk-cam.me{transform:scaleX(-1)}      /* yours reads like a mirror */
+.pk-seat:is(.folded,.out) .pk-face>.pk-cam{filter:grayscale(.8) brightness(.62)}
+.tv-strip{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;background:#262626;border-radius:22px;padding:16px 18px;color:#fff;margin-top:14px}
+.tv-t{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px;line-height:1.35;color:#bababa}
+.tv-t b{font-weight:400;font-size:14px;color:#fff;letter-spacing:.03em}
+.tv-b{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:1000px){.pk.cams{--face:70px}.pk.cams .pk-stage{aspect-ratio:1.4/1}.tv-strip{flex-direction:column;align-items:stretch}}
+@media (max-width:600px){.pk.cams{--face:54px;--gap:8px}.pk.cams .pk-stage{aspect-ratio:3/4.7;margin-top:52px}
+  .tv-strip{padding:14px 12px;border-radius:18px}.pk .tv-b .pk-b{padding-left:6px;padding-right:6px;font-size:11px}}
+/* the test has no lobby, bank or couch: just the table */
+.pk.cams :is(.pk-tools,.pk-setp,.pk-planp,.pk-voice,.pk-couch){display:none}

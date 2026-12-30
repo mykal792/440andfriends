@@ -43,6 +43,7 @@ const DEMO_KEY = DEMO ? new URLSearchParams(location.search).get('demo') : null;
 let LIVE = !DEMO && !PRACTICE && (new URLSearchParams(location.search).has('live') || location.hash === '#bank');
 let PR = null;           // the practice engine
 let VC = null, V = { on: false, muted: false, people: {} };   // voice chat (poker-voice.js) and what it last said
+let CAMS = null;         // video faces: the trial at ?demo=video only (video-test.js)
 const isBot = (k) => /^bot/.test(k || '');
 
 let S = null;            // the last poker_load()
@@ -61,7 +62,7 @@ let BOTFACE = {};        // practice: bot key -> NFL player library file (440-da
 const face = (k) => isBot(k)
   ? (BOTHEAD[k] ? `<span class="pk-nfl hd"><img src="${BOTHEAD[k]}" alt="" draggable="false"></span>`
     : BOTFACE[k] ? `<span class="pk-nfl"><img src="${DATA}nfl-players/${esc(BOTFACE[k])}" alt="" draggable="false"></span>` : ROBOT)
-  : `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
+  : `<img src="${BASE}/avatars/${esc(String(k).split('~')[0])}.svg" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 // pick the practice table's NFL players once per tab (kept in sessionStorage so a reload keeps the same faces)
 async function pickBots(keys) {
   let pick = null;
@@ -310,6 +311,7 @@ function draw() {
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
+  CAMS?.paint(stage);
   // board + pot
   const board = h?.board || [];
   const bEl = $('#pkBoard'), want = board.join(',') + '|' + (h?.id || '') + '|' + (h?.game || S.table.game) + (h?.street === 'draw' ? 'd' : '');
@@ -1439,7 +1441,7 @@ root.addEventListener('click', (e) => {
   if (x === 'away') rpc('poker_away', { on_off: true });
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
   if (x === 'vJoin') {
-    if (DEMO) { V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } }; onVoice(V); return; }
+    if (DEMO && !VC) { V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } }; onVoice(V); return; }
     voiceJoin(t);
     return;
   }
@@ -1450,8 +1452,8 @@ root.addEventListener('click', (e) => {
   if (x === 'rulesX') { RULES = null; drawRules(); return; }
   if (x === 'copyLink') { (navigator.clipboard?.writeText(link()) || Promise.reject()).then(() => toast('Link copied.'), () => toast(link())); return; }
   if (x === 'micX') { MICHELP = false; drawVoice(); return; }
-  if (x === 'vMute') { if (DEMO) { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
-  if (x === 'vLeave') { if (DEMO) { V.on = false; onVoice(V); return; } VC.leave(); return; }
+  if (x === 'vMute') { if (DEMO && !VC) { V.muted = !V.muted; if (V.people[ME]) V.people[ME].muted = V.muted; onVoice(V); return; } VC.mute(!V.muted); return; }
+  if (x === 'vLeave') { if (DEMO && !VC) { V.on = false; onVoice(V); return; } VC.leave(); return; }
   if (x === 'botAdd') rpc('bot_add', {});
   if (x === 'botDrop') rpc('bot_drop', {});
   if (x === 'restart') rpc('practice_reset', {});
@@ -1614,6 +1616,16 @@ function startTalk(demo) {
   const t = tableTalk({ stage, row, me: ME, name: nm, face, say: DEMO ? async () => null : null });
   if (demo) demo.forEach(([k, x], i) => setTimeout(() => t.pop(k, x), 700 + i * 500));
 }
+// ?demo=video: the video faces trial. A made-up hand, real people in the seats, nothing of the live table touched.
+async function bootVideo() {
+  const m = await currentMember().catch(() => null);
+  if (!m?.key) { stage.innerHTML = `<div class="pk-empty">Members only. <a href="${BASE}/login/?next=${encodeURIComponent(`${BASE}/poker/?demo=video`)}">Log in</a> to try the video test.</div>`; return; }
+  const [d, { startVideoTest }, { data: mem }] = await Promise.all([import('./poker-demo.js'), import('./video-test.js'), sb.from('members').select('key, display_name')]);
+  NAMES = Object.fromEntries((mem || []).map((r) => [r.key, cap(r.display_name || r.key)]));
+  const t = startVideoTest({ sb, root, stage, base: BASE, state: () => d.state('raise'), name: nm, named: (k, n) => { NAMES[k] = n; }, show: (st) => { S = st; draw(); }, voice: onVoice }, m.key);
+  ME = t.me; CAMS = t.video; VC = t.voice; OFF = 0; onVoice(VC.state());
+  t.begin();
+}
 async function boot() {
   setSound(SOUND);
   if (location.hash === '#bank') { MV = 'bank'; PLAN = 'bank'; }
@@ -1627,6 +1639,7 @@ async function boot() {
     PR = createPractice(ME);
     load(); return;
   }
+  if (DEMO_KEY === 'video') { await bootVideo(); return; }
   if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; if (k === 'oncouch') S = d.state('watch'); OFF = 0;
     if (S.raise) RAISE = 300;
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
