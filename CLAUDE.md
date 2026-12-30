@@ -1152,8 +1152,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   side, counted in 25/10/5/1 chips so bigger bets stand taller, new chips drop in). Bets stack in front of the seat; at the end lost
   stacks slide to the dealer, a win gets the dealer's chips then slides home to the face (blackjack.js `slide()`, WAAPI). The plate's chip count holds
   the payout back until then and counts it up a chip at a time (count-up.js, same as poker). The bet bar shows the bet being built big
-  on the right (`.bj-betv`, "YOUR BET" + a Rotundo number that bumps on each chip tap; owner: the small line was easy to miss); the spot's amount pill is 15px. Feed under
-  the table (3 lines), "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
+  on the right (`.bj-betv`, "YOUR BET" + a Rotundo number that bumps on each chip tap; owner: the small line was easy to miss); the spot's amount pill is 15px. "The chip count" board. Home banner (PokerBanner) shows "Blackjack's open" when someone sits and poker isn't
   on (`?pkbn=bj` to test).
   Tournaments (migration 062, owner Dec 2026): anyone sitting taps "Start a tournament" (bar foot) > set-up panel in the bar, laid out like
   the poker set-up (owner liked it): game list with radios, then tap-to-open rows (optRow, OPENROW, .bj-or/.bj-sg) (Tournament =
@@ -1204,9 +1203,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Your cards never crowd the board (owner, Dec 2026): from 600px your own seat sits 18px further out over the rail (`spot`) and the table is deeper on an upright iPad (1.8/1 up to 1100px wide = the 13-inch iPad, 1.53/1 up to 1000px);
   the gap under the community cards is 29px or more on every screen, and your own bet sits beside your cards, never in that gap (`keep` in `unclash`). The 13-inch iPad upright is 1032px wide, so check that size too.
 - Blackjack wears the poker table's look (owner, Dec 2026: "consistency between those two sections"): the page is `.bj.pk` and loads poker.css + poker-table.css + poker-top.css, so rail, felt, seats, nameplates,
-  gold turn ring, bets, the button row and voice in the bar are poker's own (a change there shows on both; it replaces older blackjack notes about the half-moon, white plates and the voice strip for seated players).
+  gold turn ring, bets, the button row and voice in the bar are poker's own (a change there shows on both; it replaces older blackjack notes about white plates and the voice strip for seated players).
   `src/styles/blackjack-table.css` = only what poker lacks: the dealer's hand at the top (DEALER + his number big, like TOTAL POT) and open cards with totals. blackjack.js `spot()` = 5 seats along the near side, `place()` = cards then the bet
   toward the middle (end seats sideways; stage under 800px = the bet under the cards), `said()` = the plate's last line (Hit / Stand / Double / Bust, then Won N / Lost N). Every plate shows his chips (from the chip count). For fun | Match switch at the top. `?demo=full` = every seat, splits.
+  The shape stays his own half table (owner, Dec 2026: he liked it; match the style and where things are, not the shape): straight on the dealer's side, round on the players'. `.bj .pk-rail` in blackjack-table.css has the
+  radius and `spot()` walks along that edge: change both together. Under the table everything sits where poker has it: the newest move on one line (`.pk-feed`), the chat box, your moves + voice, who's on voice, the older moves (`#bjLog`, `.pk-log`).
 - The top of the poker room (owner, Dec 2026: five uneven lines of buttons; `src/styles/poker-top.css`, `drawStakes` / `drawPlan` in poker.js): title, one line about the game (it takes the subtitle's place in the room; a coming
   "Next game" sits at its right end), one row of controls, all one height: Lobby + Match | Practice left, Invite / Schedule / Bank (one width; Practice: Remove one / Add one / Start over) + two round buttons right (Table settings, your chip color).
   Phones: the three words get their own row. Whatever a button opens drops under the row, one at a time (`onePanel`). Notes above about the stakes line's Table settings link / chip button = these round buttons.

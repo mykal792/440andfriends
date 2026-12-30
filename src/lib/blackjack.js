@@ -18,7 +18,7 @@ const BETS = JSON.parse(root.dataset.bets || '[10,25,100,500]');
 const CHIPS = JSON.parse(root.dataset.chips || '[]');
 const FELTS = JSON.parse(root.dataset.felts || '[]');          // the poker room's table colors (league.js POKER.felts)
 const $ = (s) => root.querySelector(s);
-const stage = $('#bjStage'), bar = $('#bjBar'), lbBox = $('#bjLb'), feedEl = $('#bjFeed');
+const stage = $('#bjStage'), bar = $('#bjBar'), lbBox = $('#bjLb'), feedEl = $('#bjFeed'), logEl = $('#bjLog');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
@@ -192,19 +192,17 @@ function build() {
     <div class="bj-fx" id="bjFx"></div>`;
   built = n;
 }
-// where a seat sits on the rail, in px: k = seats away from the middle one (minus = the left side), and whether his cards go up or in
-const REACH = 0.265;                       // how far round the rail the end seats are (share of the whole rail)
+// where a seat sits on the half-moon's rail, in px: the same walk along the edge between any two seats, out from the middle one. The rail is half an
+// oval under a straight side (its CSS border radius: all but the top 28px on big screens, 44% of the height on phones)
+const REACH = { wide: 0.8, narrow: 0.67 };       // how far up the edge the end seats are (share of the way from the bottom to the top corner)
 function spot(i) {
-  const r = stage.querySelector('.pk-rail'), cx = r.offsetLeft + r.offsetWidth / 2, cy = r.offsetTop + r.offsetHeight / 2;
-  const hw = r.offsetWidth / 2 - 6, hh = r.offsetHeight / 2 - 6, rad = Math.min(hw, hh), sx = hw - rad, sy = hh - rad, q = (Math.PI * rad) / 2;
-  const mid = (S.table.seats - 1) / 2, k = mid - i, f = Math.abs(k) / mid;
-  let d = f ** 1.35 * REACH * (4 * sx + 4 * sy + 4 * q), x, y;
-  if (d <= sx) { x = -d; y = hh; }
-  else if ((d -= sx) <= q) { x = -sx - rad * Math.sin(d / rad); y = sy + rad * Math.cos(d / rad); }
-  else if ((d -= q) <= 2 * sy) { x = -hw; y = sy - d; }
-  else { d -= 2 * sy; x = -sx - rad * Math.cos(d / rad); y = -sy - rad * Math.sin(d / rad); }
-  if (!k && stage.clientWidth >= 600) y += 14;                                 // the middle seat a little further out, like yours in poker
-  return { x: cx + (k < 0 ? -x : x), y: cy + y, side: f > 0.75 ? (k < 0 ? -1 : 1) : 0, right: k < 0 };
+  const r = stage.querySelector('.pk-rail'), W = stage.clientWidth, narrow = W <= 600, cx = r.offsetLeft + r.offsetWidth / 2, inset = narrow ? 4 : 6;
+  const a = r.offsetWidth / 2 - inset, h = r.offsetHeight, b = (narrow ? h * 0.44 : h - 28) - inset, top = r.offsetTop + h - inset - b;
+  const mid = (S.table.seats - 1) / 2, k = mid - i, f = Math.abs(k) / mid, pts = [[0, b, 0]];
+  for (let n = 1; n <= 90; n++) { const t = (n * Math.PI) / 180, x = a * Math.sin(t), y = b * Math.cos(t), l = pts[n - 1]; pts.push([x, y, l[2] + Math.hypot(x - l[0], y - l[1])]); }
+  const d = f * (narrow ? REACH.narrow : REACH.wide) * (pts[90][2] + top - r.offsetTop), q = pts.find((v) => v[2] >= d);
+  const x = q ? q[0] : a, y = q ? q[1] : pts[90][2] - d;
+  return { x: cx + (k < 0 ? x : -x), y: top + y + (!k && W >= 600 ? 14 : 0), side: f > 0.75 ? (k < 0 ? -1 : 1) : 0, right: k < 0 };      // the middle seat a little further out, like yours in poker
 }
 // cards in front of his face, then his bet, both toward the middle of the table (the end seats' go sideways)
 function place() {
@@ -223,7 +221,9 @@ function place() {
     } else {
       let y = fy - r - gap;
       if (hw) { at(hands, p.x, y - hh / 2); y -= hh + (narrow ? 7 : 9); }
-      at(bet, p.x + (W < 800 && i !== (S.table.seats - 1) / 2 ? (p.right ? -1 : 1) * (narrow ? 26 : 46) : 0), y - bh / 2);      // phones: a little in, clear of the end seats' nameplates
+const m = p.right ? -1 : 1, mid = i === (S.table.seats - 1) / 2;
+      if (narrow && !mid && hw) at(bet, p.x + m * (hw / 2 + 6 + bw / 2), y + 7 + hh / 2);        // phones: beside his cards, toward the middle
+      else at(bet, p.x + (W < 800 && !mid ? m * 62 : 0), y - bh / 2);                            // small iPads: a little in, clear of the end seats' bets
     }
     bet.classList.toggle('l', p.right);
   }
@@ -457,10 +457,14 @@ function pickHtml() {
 
 // ---------------------------------------------------------------- what just happened
 let FEED = [];
-function feedAdd(k, html, cls = '') { FEED.unshift({ k, html, cls, at: Date.now() }); FEED.length = Math.min(FEED.length, 3); drawFeed(true); }
+function feedAdd(k, html, cls = '') { FEED.unshift({ k, html, cls, at: Date.now() }); FEED.length = Math.min(FEED.length, 5); drawFeed(true); }
+// like poker: the newest move is one line under the table, the ones before it sit under the box
 function drawFeed(fresh) {
-  const html = FEED.map((f, i) => `<div class="bj-fl ${i === 0 && fresh ? 'new' : ''} ${i === 0 ? 'top' : ''} ${f.cls}">${f.k ? `<span class="bj-ff">${face(f.k)}</span>` : ''}<span>${f.html}</span></div>`).join('');
+  const row = (f, i) => `<div class="pk-fl ${i ? 'old' : 'new'} ${f.cls}"${i || fresh ? '' : ' style="animation:none"'}>${f.k ? `<span class="pk-ff">${face(f.k)}</span>` : ''}<span>${f.html}</span></div>`;
+  const html = FEED.slice(0, 1).map(row).join(''), old = FEED.slice(1).map((f) => row(f, 1)).join('');
   if (feedEl.dataset.h !== html) { feedEl.innerHTML = html; feedEl.dataset.h = html; }
+  if (logEl.dataset.h !== old) { logEl.innerHTML = old; logEl.dataset.h = old; }
+  logEl.hidden = FEED.length < 2;
 }
 function announce(a, b) {
   const r = b?.round, ar = a?.round; if (!r) return;

@@ -91,20 +91,8 @@
 .cc-face{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 
 /* ---- what just happened ---- */
-.bj-feed{height:84px;margin:0 0 12px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;pointer-events:none}
-.bj-fl{display:flex;align-items:center;gap:8px;font:400 12px/1.2 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#8a8a87;white-space:nowrap;max-width:100%}
-.bj-fl b{font-weight:400;color:inherit}
-.bj-fl>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bj-ff{display:block;flex:none;width:18px;height:18px;border-radius:50%;overflow:hidden;background:#e4e4e4}
 .bj-ff>img{width:100%;height:100%;display:block;object-fit:cover}
-.bj-fl.top{color:#fff;font-size:16px}
-.bj-fl.top .bj-ff{width:30px;height:30px}
-.bj-fl.new{animation:bj-fl .35s cubic-bezier(.3,1.3,.5,1) both}
-.bj-fl.top.win b{background:var(--mint);color:#333;border-radius:999px;padding:3px 10px 2px}
-.bj-fl.top.lose b{color:var(--loss)}
-.bj-fl.top.bust{color:var(--loss)}
-.bj-fl.top.deal{color:var(--mute);font-size:13px}
-@keyframes bj-fl{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
 
 /* ---- the bar under the table ---- */
 .bj-bar{position:relative;min-height:96px}
@@ -180,8 +168,6 @@
   .bj-acts.four{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
   .bj-chips{gap:10px}.bj .bj-chip{width:54px;height:54px}
   .bj-pk{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .bj-feed{height:72px}
-  .bj-fl.top{font-size:14px}
   .bj-lt{padding:4px 12px}
   .bj-lr{grid-template-columns:20px minmax(0,1fr) auto auto;gap:12px}
   .bj-lr .w,.bj-lr .m{display:none}
@@ -294,8 +280,8 @@
 .bj-vx .bj-vi{width:22px;height:22px}
 
 /* ---- lobby > set-up > the room, like the poker room (owner, Dec 2026: "reach in the same places for the same buttons") ---- */
-.bj[data-view=lobby] :is(.bj-stage,.bj-feed,.bj-bar,.bj-tour),
-.bj[data-view=setup] :is(.bj-stage,.bj-feed,.bj-bar,.bj-tour),
+.bj[data-view=lobby] :is(.bj-stage,.bj-bar,.bj-tour),
+.bj[data-view=setup] :is(.bj-stage,.bj-bar,.bj-tour),
 .bj[data-view=room] .bj-screen{display:none!important}
 .bj-screen:empty{display:none}
 .bj-screen{margin-top:22px}
