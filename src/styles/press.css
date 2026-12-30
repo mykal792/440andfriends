@@ -82,10 +82,13 @@
 .pr-qrow+.pr-qrow{border-top:1px solid #e4e4e4}
 .pr-seek{display:flex;align-items:center;gap:14px;font-size:14px;color:#6f6f6c;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* the site's media bar: a thin gray line, charcoal behind, the football as the handle (same as the song bar + Power Lines) */
-.pr-seek input{--ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 204.91 125.54'%3E%3Cpath d='M204.91,62.75c0-.09,0-.17,0-.26C204.91,39.92,158.07-.01,100.63,0,43.18.01,0,45.15,0,62.53c0,.09,0,.17,0,.26h0c0,.09,0,.17,0,.26,0,22.57,46.84,62.5,104.28,62.49,57.44-.01,100.63-45.15,100.63-62.53,0-.09,0-.17,0-.26h0Z' fill='%23754c29'/%3E%3Cg stroke='%23fff' stroke-width='9.03'%3E%3Cline x1='47.19' y1='62.38' x2='157.73' y2='62.38'/%3E%3Cline x1='66.1' y1='49.49' x2='66.1' y2='76.05'/%3E%3Cline x1='90.34' y1='49.49' x2='90.34' y2='76.05'/%3E%3Cline x1='114.57' y1='49.49' x2='114.57' y2='76.05'/%3E%3Cline x1='138.81' y1='49.49' x2='138.81' y2='76.05'/%3E%3C/g%3E%3C/svg%3E");flex:1;min-width:0;height:40px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#333,#333) left/var(--at,0%) var(--ln) no-repeat,linear-gradient(#bababa,#bababa) center/100% calc(var(--ln) - 1px) no-repeat;cursor:grab}
+/* the football is its own piece over the line; the browser's own handle is there to grab but never seen (an iPhone drew a white box round it) */
+.pr-trk{position:relative;flex:1;min-width:0;display:block}
+.pr-trk i{position:absolute;top:0;left:var(--at,0%);translate:calc(var(--bw)*var(--k,0)*-1);width:var(--bw);height:40px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 204.91 125.54'%3E%3Cpath d='M204.91,62.75c0-.09,0-.17,0-.26C204.91,39.92,158.07-.01,100.63,0,43.18.01,0,45.15,0,62.53c0,.09,0,.17,0,.26h0c0,.09,0,.17,0,.26,0,22.57,46.84,62.5,104.28,62.49,57.44-.01,100.63-45.15,100.63-62.53,0-.09,0-.17,0-.26h0Z' fill='%23754c29'/%3E%3Cg stroke='%23fff' stroke-width='9.03'%3E%3Cline x1='47.19' y1='62.38' x2='157.73' y2='62.38'/%3E%3Cline x1='66.1' y1='49.49' x2='66.1' y2='76.05'/%3E%3Cline x1='90.34' y1='49.49' x2='90.34' y2='76.05'/%3E%3Cline x1='114.57' y1='49.49' x2='114.57' y2='76.05'/%3E%3Cline x1='138.81' y1='49.49' x2='138.81' y2='76.05'/%3E%3C/g%3E%3C/svg%3E") center/100% auto no-repeat}
+.pr-seek input{display:block;width:100%;height:40px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#333,#333) left/var(--at,0%) var(--ln) no-repeat,linear-gradient(#bababa,#bababa) center/100% calc(var(--ln) - 1px) no-repeat;cursor:grab}
 .pr-seek input:active{cursor:grabbing}
-.pr-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--bw);height:40px;border:0;border-radius:0;background:var(--ball) center/100% auto no-repeat}
-.pr-seek input::-moz-range-thumb{width:var(--bw);height:40px;border:0;border-radius:0;background:var(--ball) center/100% auto no-repeat}
+.pr-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--bw);height:40px;border:0;background:none;box-shadow:none;opacity:0}
+.pr-seek input::-moz-range-thumb{width:var(--bw);height:40px;border:0;background:none;box-shadow:none;opacity:0}
 /* ball, line, play button and time keep the same share of the picture over them on phone, iPad and desktop (owner, Dec 2026) */
 .pr-seek{--bw:32px;--ln:4px}@media(min-width:700px){.pr-seek{--bw:56px;--ln:8px;font-size:18px}}@media(min-width:1000px){.pr-seek{--bw:48px;--ln:6px;font-size:16px}}
 .pr-two{display:grid;gap:20px}
@@ -256,3 +259,17 @@
   .pm-all ul[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;margin-inline:auto}
   .pm-all ul:is([data-n="4"]) .pm-pic{aspect-ratio:1}
 }
+/* the opening and the close (PRESS.frame): the title card over the scene, camera flashes under it */
+.pm-card{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:clamp(8px,2.2%,16px);padding:6%;text-align:center;background:#333;color:#fff;transform:translateY(101%);transition:transform .5s cubic-bezier(.6,0,.2,1);container-type:inline-size;pointer-events:none}
+.pm-card.up{transform:none}
+.pm-card svg{width:clamp(84px,21cqw,170px);height:auto}
+.pm-card .pr-d:not(b){font-size:clamp(15px,3.2cqw,24px);line-height:1;color:#8aebc1}
+.pm-card b{font-size:clamp(34px,9.5cqw,84px);line-height:1;letter-spacing:.02em}
+.pm-card small{font-size:clamp(15px,3cqw,23px);line-height:1.3;text-wrap:balance}
+.pm-card>*{opacity:0;translate:0 14px;transition:opacity .3s,translate .3s}
+.pm-card.up>*{opacity:1;translate:0 0;transition:opacity .5s,translate .5s cubic-bezier(.2,.8,.3,1)}
+.pm-card.up .pr-d{transition-delay:.3s}.pm-card.up b{transition-delay:.45s}.pm-card.up small{transition-delay:.7s}
+.pm-flash{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pm-flash i{position:absolute;width:90%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#fff 0,#fff 9%,#ffffffb0 22%,#fff0 68%);opacity:0;animation:pm-flash .38s ease-out}
+@keyframes pm-flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pm-card,.pm-card>*{transition:none!important}}

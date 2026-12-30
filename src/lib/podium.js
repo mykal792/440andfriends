@@ -9,13 +9,14 @@
 // Press Room (press-room.js) plays it. The questions' words go to ElevenLabs through the Edge Function press-voice (commish only).
 // Voices already bought and answers already given are kept on this device (Cache Storage), so a reload picks up where he left off.
 // The commish opens /podium/?up to answer his own.
+import { recordWraps } from './press-closer.js';
 import { pressEvent } from './press-event.js';
 import { stage } from './press-stage.js';
 import { lipSync } from './lipsync.js';
 import { brows, hear as listen } from './press-mood.js';
 import { REST } from './press-mouths.js';
 import { RATE, decode, level, peakOf } from './press-sound.js';
-import { player } from './press-player.js';
+import { player, rail } from './press-player.js';
 import { recorder } from './press-recorder.js';
 import { currentMember, sb } from './supabase.js';
 import { dueWords, late, nextThursday } from './press-due.js';
@@ -133,7 +134,7 @@ const tag = (r) => { $('prTag').hidden = !r; if (r) { $('prTag').firstElementChi
 let film = null, onStage = '';
 const cues = {
   part: (p) => { tag(p?.kind === 'q' ? reporter(S.qs[p.i].by) : null); if (step === 'review') mark(p?.i ?? -1); },
-  tick: (t, dur) => { if (step !== 'review') return; pos.value = Math.round(1000 * t / dur); pos.style.setProperty('--at', `${100 * t / dur}%`); $('prTime').textContent = `${clock(t)} / ${clock(dur)}`; },
+  tick: (t, dur) => { if (step !== 'review') return; pos.value = Math.round(1000 * t / dur); rail(pos, t / dur); $('prTime').textContent = `${clock(t)} / ${clock(dur)}`; },
   state: (on) => { if (step === 'took' || step === 'review') face(on ? 'pause' : 'play'); },
   end: () => { quiet(); if (step === 'ask') go('yours'); },
 };
@@ -474,5 +475,5 @@ function gate(words, label, to) { $('prGate').hidden = false; $('prGateT').textC
   if (mine) return;
   slide(); drawSetup(); drawPlan();
   if (new URLSearchParams(location.search).has('setup')) seg.querySelector('[data-side=setup]').click();
-  ready.voices = getVoices(); ready.voices.then(() => { drawSetup(); drawKept(); }, (e) => err(e.message));
+  ready.voices = getVoices(); ready.voices.then(() => { drawSetup(); drawKept(); if (PRESS.frame.on) recordWraps(ME.key, MEN.filter((m) => m.face)).catch(() => {}); }, (e) => err(e.message));
 })();

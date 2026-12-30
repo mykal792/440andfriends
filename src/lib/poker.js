@@ -125,6 +125,8 @@ const FELT_LOGO = ART?.querySelector('.pk-flogo')?.innerHTML || '';
 const GAMES = (() => { try { return JSON.parse(root.dataset.games || '[]'); } catch (e) { return []; } })();
 const gameOf = (k) => GAMES.find((g) => g.key === k) || GAMES[0] || { key: 'holdem', name: "Hold'em" };
 let DISCARD = new Set();     // draw: the cards I've picked to throw away (positions 0-4)
+const NUDGES = (() => { try { return JSON.parse(root.dataset.nudges || '[]'); } catch (e) { return []; } })();   // league.js POKER.nudges: +25¢, +50¢ ...
+const nudgeLabel = (c) => '+' + (c < 100 ? `${c}¢` : usd(c).replace('.00', ''));
 const FELTS = (() => { try { return JSON.parse(root.dataset.felts || '[]'); } catch (e) { return []; } })();
 const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.querySelectorAll('.pk-back') || [])].map((e) => ({ key: e.dataset.key, name: e.dataset.name, svg: e.innerHTML })));
 // an empty table: whoever's first in sets it up (the set-up card under the table); his picks preview on the felt
@@ -444,6 +446,7 @@ function drawBar() {
         .map(([l, v]) => [l, Math.max(minTo, Math.min(maxTo, v))]);
       main = `<div class="pk-raise">
           <div class="pk-pre">${pre.map(([l, v]) => `<button class="pk-chip pk-d ${v === RAISE ? 'on' : ''}" data-pre="${v}">${l}</button>`).join('')}</div>
+          ${NUDGES.length ? `<div class="pk-pre pk-nudge">${NUDGES.map((c) => `<button class="pk-chip pk-d" data-nudge="${c}" ${RAISE + c > maxTo ? 'disabled' : ''}>${nudgeLabel(c)}</button>`).join('')}</div>` : ''}
           <div class="pk-sl"><input type="range" id="pkRange" min="${minTo}" max="${maxTo}" step="${S.table.sb}" value="${RAISE}" aria-label="${word} amount">
             <label class="pk-amt pk-d">$<input id="pkAmt" type="number" inputmode="decimal" min="${(minTo / 100).toFixed(2)}" max="${(maxTo / 100).toFixed(2)}" step="0.01" value="${(RAISE / 100).toFixed(2)}" aria-label="${word} amount, dollars"></label></div>
           <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="cancel">Back</button><button class="pk-b pk-d" data-x="raise">${RAISE === allIn ? 'All in' : `${word} ${h.cur_bet ? 'to ' : ''}${usd(RAISE)}`}</button></div>
@@ -641,7 +644,7 @@ function finish(h, st, pop = true) {
   RES.splice(0, RES.length, ...[e, ...RES.filter((r) => r.id !== h.id)].sort((x, y) => y.id - x.id).slice(0, 60));
   ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win', h.id));
   drawLastBtn();
-  if (pop) showRes(RES.indexOf(e), e.sd ? 6600 : 3600);
+  if (pop) showRes(RES.indexOf(e), e.sd ? 9500 : 4500);
 }
 // one finished hand as a result box (also used for tonight's history from the database)
 function resEntry(h, game) {
@@ -819,7 +822,7 @@ const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal
 const myBal = () => PRACTICE ? 1e9 : bankRow(ME).bal;
 const canBuy = (c) => DEMO || PRACTICE || !!S?.table?.fun || myBal() >= c;   // a for-fun table never asks the bank
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-let ADD = 2000, ADDWHO = null, ADDAMT = '20', PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
+let ADD = 2000, ADDWHO = null, ADDAMT = '20', PAYAMT = null, PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
 function bankPanel() {
   const r = bankRow(ME), mine = (S.moves || []).filter((m) => m.key === ME);
   const opts = [2000, 5000, 10000], own = !opts.includes(ADD);
@@ -836,15 +839,23 @@ function bankPanel() {
         <b class="pk-d">${m.kind === 'add' ? '+' : m.kind === 'ask' ? '' : '−'}${usd(m.amt)}</b>${m.kind === 'add' && !m.ok ? `<span class="pk-wt">Not in yet</span><button class="pk-lk" data-undo="${m.id}">Undo</button>` : '<span></span><span></span>'}</div>`).join('')}</div>` : ''}
   </div>`;
 }
+// banker: cash someone out for all of his bank or part of it; the rest stays in his bank (owner, Dec 2026: Graham wanted $100 of $140)
+const payLeft = (r, c) => c > 0 && c < r.bal ? `Leaves ${usd(r.bal - c)} in his bank` : c >= r.bal ? 'Empties his bank' : '';
+function payPanel(r) {
+  if (!IS_COMMISH || PAYK !== r.key) return '';
+  const amt = PAYAMT ?? (r.bal / 100).toFixed(r.bal % 100 ? 2 : 0), c = Math.round(+amt * 100) || 0;
+  return `<div class="pk-po" data-bal="${r.bal}"><span>Cash out ${esc(nm(r.key))} <em class="pk-pol">${payLeft(r, c)}</em></span>
+    <label class="pk-own on">$<input id="pkPayAmt" type="number" min="0.01" step="0.01" max="${(r.bal / 100).toFixed(2)}" inputmode="decimal" value="${esc(amt)}" aria-label="Send him, dollars"></label>
+    <div class="pk-acts"><button class="pk-b pk-d" data-x="paid" ${c > 0 && c <= r.bal ? '' : 'disabled'}>Sent ${usd(Math.min(c, r.bal))}</button><button class="pk-b ghost pk-d" data-x="payAll">All</button><button class="pk-b ghost pk-d" data-x="payX">Cancel</button></div></div>`;
+}
 function bankBoard() {
   const rows = (S.bank || []).slice().sort((a, b) => (b.bal + b.table) - (a.bal + a.table));
   const head = `<div class="pk-lr b hd" role="row"><span></span><span>Player</span><span>Bank</span><span class="w">At table</span><span class="w">Put in</span><span class="w">Paid out</span><span>Up / down</span></div>`;
   const body = rows.map((r, i) => {
     const net = r.bal + r.table + r.paid - r.added;
-    const pay = IS_COMMISH && PAYK === r.key ? `<div class="pk-po"><span>Pay ${esc(nm(r.key))}</span><label class="pk-own on">$<input id="pkPayAmt" type="number" min="0.01" step="0.01" inputmode="decimal" value="${(r.bal / 100).toFixed(r.bal % 100 ? 2 : 0)}" aria-label="Pay out, dollars"></label>
-        <div class="pk-acts"><button class="pk-b pk-d" data-x="paid">Paid it</button><button class="pk-b ghost pk-d" data-x="payX">Cancel</button></div></div>` : '';
+    const pay = r.ask && r.bal > 0 ? '' : payPanel(r);
     return `<div class="pk-lr b ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b></span>
-      <span class="pk-bb">${usd(r.bal)}${IS_COMMISH && r.bal > 0 && PAYK !== r.key ? `<button class="pk-lk" data-pay="${r.key}">Pay out</button>` : ''}${IS_COMMISH && PAYK !== r.key && RESETK !== r.key ? `<button class="pk-lk" data-reset="${r.key}">Reset</button>` : ''}</span>
+      <span class="pk-bb">${usd(r.bal)}${IS_COMMISH && r.bal > 0 && PAYK !== r.key ? `<button class="pk-lk" data-pay="${r.key}">Cash out</button>` : ''}${IS_COMMISH && PAYK !== r.key && RESETK !== r.key ? `<button class="pk-lk" data-reset="${r.key}">Reset</button>` : ''}</span>
       <span class="w">${r.table ? usd(r.table) : '—'}</span><span class="w">${usd(r.added)}</span><span class="w">${r.paid ? usd(r.paid) : '—'}</span>${netCell(net)}</div>${pay}${resetConf(r.key)}`;
   }).join('');
   const held = rows.reduce((t, r) => t + r.added - r.waiting - r.paid, 0), waiting = rows.reduce((t, r) => t + r.waiting, 0);
@@ -855,7 +866,7 @@ function bankBoard() {
     <div class="pk-pay"><h3 class="pk-d">The banker: ${esc(nm(BANKER))}</h3>
       <p class="pk-held">Holding <b>${usd(held)}</b>${waiting ? ` · <span>${usd(waiting)} not in yet</span>` : ''}</p>
       ${asks.length ? `<div class="pk-mv pk-asks">${asks.map((r) => `<div class="pk-mr k">${face(r.key)}<span><b>${esc(nm(r.key))}</b> wants to cash out</span><b class="pk-d">${usd(r.bal)}</b><span>${when(r.ask)}</span>
-          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent ${usd(r.bal)}</button></div></div>`).join('')}</div>` : ''}
+          <div class="pk-acts"><button class="pk-b mint pk-d" data-payall="${r.key}">Sent all ${usd(r.bal)}</button><button class="pk-b ghost pk-d" data-pay="${r.key}">Send part</button></div></div>${payPanel(r)}`).join('')}</div>` : ''}
       ${pend.length ? `<div class="pk-mv">${pend.map((m) => `<div class="pk-mr k">${face(m.key)}<span><b>${esc(nm(m.key))}</b> added</span><b class="pk-d">${usd(m.amt)}</b><span>${when(m.at)}</span>
           <div class="pk-acts"><button class="pk-b pk-d" data-ok="${m.id}">Got it</button><button class="pk-b ghost pk-d" data-undo="${m.id}">Remove</button></div></div>`).join('')}</div>` : ''}
       ${IS_COMMISH && keys.length ? `<div class="pk-af"><select class="pk-in" id="pkAddWho" aria-label="Who">${keys.map((k) => `<option value="${k}"${k === ADDWHO ? ' selected' : ''}>${esc(nm(k))}</option>`).join('')}</select>
@@ -901,6 +912,7 @@ function lb() {
   const stats = Object.fromEntries((S.stats || []).map((r) => [r.key, r]));
   const allRows = sum(money).map((r) => ({ ...r, ...(stats[r.key] ? { hands: stats[r.key].hands, won: stats[r.key].won, best: stats[r.key].best } : {}) }));
   const v = MV, rows = v === 'night' ? nightRows : allRows;
+  const champ = v === 'night' ? nightWinner(night, nightRows, money, sum) : '';
   const face2 = (k) => `<span class="pk-lp">${face(k)}<b>${esc(nm(k))}</b></span>`;
   const head = v === 'night'
     ? '<div class="pk-lr n hd" role="row"><span></span><span>Player</span><span>Bought in</span><span class="w">Cashed out</span><span>Net</span></div>'
@@ -910,8 +922,33 @@ function lb() {
     : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b>${IS_COMMISH && RESETK !== r.key ? `<button class="pk-lk pk-rs" data-reset="${r.key}">Reset</button>` : ''}</span><span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>${resetConf(r.key)}`).join('');
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
       <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
-    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>`}`;
+    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
   segThumb($('#pkMv'), true);
+}
+// the night's winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern) wins it.
+// Leaving early is fine: what he cashed out counts. Worked out from the money rows (cash games only; Friendly tables never count).
+const CUP = '<svg class="pk-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0V3Z" fill="#f6c835"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5a3.5 3.5 0 0 1-3.5 3.5" fill="none" stroke="#f6c835" stroke-width="1.8"/><path d="M10.5 13h3v4h-3z" fill="#f6c835"/><path d="M7.5 18h9a1 1 0 0 1 1 1v2h-11v-2a1 1 0 0 1 1-1Z" fill="#f6c835"/></svg>';
+const nightNow = () => new Date(Date.now() + OFF - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const topOf = (rows) => { const t = rows[0]; return t && t.net > 0 ? rows.filter((r) => r.net === t.net) : []; };
+function nightWinner(night, rows, money, sum) {
+  const top = topOf(rows); if (!top.length) return '';
+  const live = night === nightNow(), who = top.map((r) => esc(nm(r.key))).join(' & ');
+  return `<div class="pk-win ${live ? 'live' : ''}">${CUP}<span class="pk-winf">${top.map((r) => face(r.key)).join('')}</span>
+    <span class="pk-wint"><span class="pk-winl pk-d">${live ? (top.length > 1 ? 'Tied for the lead' : 'Leading tonight') : top.length > 1 ? 'Shared the night' : 'Won the night'}</span><b class="pk-d">${who}</b></span>
+    <b class="pk-winn pk-d">+${usd(top[0].net)}</b></div>`;
+}
+// every finished night's winner, newest first, with how many nights each man has won
+let NIGHTS_ALL = false;
+function pastNights(money, sum) {
+  const today = nightNow(), nights = [...new Set(money.map((r) => r.night))].filter((d) => d && d < today).sort().reverse();
+  const won = nights.map((d) => ({ d, top: topOf(sum(money.filter((r) => r.night === d))) })).filter((n) => n.top.length);
+  if (!won.length) return '';
+  const tally = {}; won.forEach((n) => n.top.forEach((r) => { tally[r.key] = (tally[r.key] || 0) + 1; }));
+  const list = NIGHTS_ALL ? won : won.slice(0, 5);
+  return `<div class="pk-nts"><h3 class="pk-d">Poker night winners</h3>
+    <div class="pk-ntt">${Object.entries(tally).sort((a, b) => b[1] - a[1] || nm(a[0]).localeCompare(nm(b[0]))).map(([k, n]) => `<span class="pk-ntc">${face(k)}<span class="pk-d">${esc(nm(k))}</span><b class="pk-d">${n}</b></span>`).join('')}</div>
+    <div class="pk-lt pk-ntl">${list.map((n) => `<div class="pk-ntr">${CUP}<span>${esc(nightName(n.d))}</span><span class="pk-lp">${n.top.map((r) => face(r.key)).join('')}<b>${n.top.map((r) => esc(nm(r.key))).join(' & ')}</b></span><span class="pk-net up">+${usd(n.top[0].net)}</span></div>`).join('')}</div>
+    ${won.length > 5 ? `<button class="pk-lk" data-x="nightsAll">${NIGHTS_ALL ? 'Show less' : `All ${won.length} nights`}</button>` : ''}</div>`;
 }
 function segThumb(seg, now) {
   if (!seg) return;
@@ -1267,7 +1304,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.when) { WHEN = t.dataset.when; applyView(); return; }
   if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
   if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
-  if (t.dataset.pay) { PAYK = t.dataset.pay; lb(); return; }
+  if (t.dataset.pay) { PAYK = t.dataset.pay; PAYAMT = null; lb(); return; }
   if (t.dataset.payall) { rpc('poker_payout', { who: t.dataset.payall, cents: bankRow(t.dataset.payall).bal }, true); return; }
   if (t.dataset.ok) { rpc('poker_add_ok', { mid: +t.dataset.ok, on_off: true }, true); return; }
   if (t.dataset.undo) { rpc('poker_undo', { mid: +t.dataset.undo }, true); return; }
@@ -1292,6 +1329,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.dc != null) { const i = +t.dataset.dc; if (DISCARD.has(i)) DISCARD.delete(i); else if (DISCARD.size < 3) DISCARD.add(i); else toast('Up to 3 cards.'); drawBar(); return; }
   if (t.dataset.game) { if (DEMO) { S.table.game = t.dataset.game; draw(); return; } rpc('poker_game', { g: t.dataset.game }); return; }
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
+  if (t.dataset.nudge) { RAISE = (RAISE ?? 0) + +t.dataset.nudge; drawBar(); return; }   // drawBar keeps it inside min..max
   const x = t.dataset.x; if (!x) return;
   if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; drawStakes(); return; }
   if (x === 'skip') { rpc('poker_skip', { tid: TID }); return; }
@@ -1310,8 +1348,10 @@ root.addEventListener('click', (e) => {
   if (x === 'bank' && PLAN !== 'bank') { PLAN = 'bank'; drawPlan(); drawPlanPanel(); $(view() === 'setup' ? '#pkPlanP' : '#pkPlan').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
-  if (x === 'paid') { const c = Math.round(+($('#pkPayAmt')?.value || 0) * 100), k = PAYK; PAYK = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
-  if (x === 'payX') { PAYK = null; lb(); return; }
+  if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
+  if (x === 'nightsAll') { NIGHTS_ALL = !NIGHTS_ALL; lb(); return; }
+  if (x === 'payAll') { const r = bankRow(PAYK); if (r) { PAYAMT = (r.bal / 100).toFixed(r.bal % 100 ? 2 : 0); lb(); } return; }
+  if (x === 'payX') { PAYK = null; PAYAMT = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }
   if (x === 'resetX') { RESETK = null; lb(); return; }
   if (x === 'closeAsk' || x === 'closeX') { CLOSING = x === 'closeAsk'; drawStakes(); applyView(); return; }
@@ -1401,6 +1441,13 @@ root.addEventListener('change', (e) => {
 function setBB(b) { S.table.bb = b; S.table.sb = Math.max(1, Math.floor(b / 2)); draw(); }
 // keep the banker's add-for-someone picks: the money board redraws (focusout, reloads) and used to snap back to the first name
 root.addEventListener('change', (e) => { if (e.target.id === 'pkAddWho') ADDWHO = e.target.value; });
+root.addEventListener('input', (e) => {
+  if (e.target.id !== 'pkPayAmt') return;
+  PAYAMT = e.target.value;
+  const box = e.target.closest('.pk-po'), bal = +box.dataset.bal, c = Math.round(+PAYAMT * 100) || 0, b = box.querySelector('[data-x=paid]');
+  box.querySelector('.pk-pol').textContent = payLeft({ bal }, c);
+  b.textContent = `Sent ${usd(Math.min(c, bal))}`; b.disabled = !(c > 0 && c <= bal);
+});
 root.addEventListener('input', (e) => { if (e.target.id === 'pkAddFor') ADDAMT = e.target.value; else if (e.target.id === 'pkAddWho') ADDWHO = e.target.value; });
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'pkRange' && e.target.id !== 'pkAmt') return;

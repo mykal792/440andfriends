@@ -30,7 +30,7 @@ const flag = plain.replace(/viewBox="[^"]*"/, 'viewBox="159 -2 86 74"').replace(
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={POKER.name} theme="dark">
-  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)} data-couch={POKER.couch?.on ? 'on' : ''}>
+  <div class="pk" id="pk" data-base={base} data-data={DATA_URL} data-table={POKER.tableId} data-felts={JSON.stringify(POKER.felts)} data-games={JSON.stringify(POKER.games)} data-nudges={JSON.stringify(POKER.nudges || [])} data-back={POKER.defaultBack} data-banker={COMMISH} data-bj={BLACKJACK?.on ? `${base}/blackjack/` : ''} data-chips={JSON.stringify(CHIPS)} data-couch={POKER.couch?.on ? 'on' : ''}>
     <div class="pk-top">
       <div class="pk-tt">
         <h1 class="pk-d"><span class="pk-beat" aria-hidden="true" set:html={beat}></span><span>{POKER.name}</span></h1>

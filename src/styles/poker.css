@@ -286,6 +286,7 @@
 .pk-bb .pk-lk{font-size:12px}
 .pk-po{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding:10px 0 12px;font-size:14px}
 .pk-po .pk-own{width:120px;height:40px}
+.pk-pol{display:block;font-style:normal;font-size:12px;color:#8a8a87;margin-top:2px}
 .pk-po .pk-acts{flex:0 1 360px}.pk-po .pk-b{height:40px;font-size:12px}
 .pk-held{margin:2px 0 10px;font-size:15px}.pk-held b{font:400 18px/1 var(--R)}.pk-held span{color:var(--mute)}
 .pk-mv{display:flex;flex-direction:column}
@@ -871,3 +872,59 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 .pk[data-von]:is([data-view=lobby],[data-view=setup]) .pk-voice:not(:empty){display:flex}
 .pk-ctl.hasv .pk-vs{max-width:150px;white-space:normal;text-align:center}
 @media (max-width:600px){.pk-ctl.hasv.nohole:has(.pk-vc.on) .pk-your{padding-left:50px}}   /* clear of the hang-up button */
+/* raise nudges (+25¢ ... +$1, league.js POKER.nudges), a second chip row under Min / ½ Pot / Pot */
+.pk .pk-nudge .pk-chip:disabled{opacity:.35;pointer-events:none}
+/* the winning hand reads first (owner, Dec 2026: make it obvious what won): its row gets a soft mint wash, the hand name is bigger */
+#pkSd .pk-sdr.w{background:rgba(138,235,193,.13);border-radius:12px}
+#pkSd .pk-sdr.w .pk-sdn i{font:700 14px/1.25 var(--M);font-style:normal;color:#fff}
+@media (max-width:600px){#pkSd .pk-sdr.w .pk-sdn i{font-size:11px}}
+/* the bank's buttons sat ~.8px high on phones (pill-check) */
+@media (max-width:600px){.pk .pk-pay .pk-b,.pk .pk-bnk .pk-b{padding-top:1.6px}}
+/* the night's winner (owner, Dec 2026): biggest net for the poker night wins it */
+.pk .pk-win{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:18px;background:#262626;box-shadow:inset 0 0 0 3px #f6c835}
+.pk .pk-win .pk-cup{width:30px;height:30px;flex:none}
+.pk .pk-winf{display:flex;flex:none}.pk .pk-winf img{width:44px;height:44px;border-radius:50%;background:#e4e4e4;box-shadow:0 0 0 2px #f6c835}.pk .pk-winf img+img{margin-left:-10px}
+.pk .pk-wint{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.pk .pk-winl{font:600 11px/1.1 var(--M);letter-spacing:.08em;text-transform:uppercase;color:#bababa}
+.pk .pk-wint b{font:400 20px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .pk-winn{font:400 20px/1 var(--R);letter-spacing:.04em;color:var(--mint);flex:none}
+.pk .pk-win.live{box-shadow:inset 0 0 0 3px #4a4a4a}
+.pk .pk-nts{margin-top:22px}
+.pk .pk-nts h3{font:400 16px/1.1 var(--R);letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px}
+.pk .pk-ntt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pk .pk-ntc{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:#262626}
+.pk .pk-ntc img{width:26px;height:26px;border-radius:50%;background:#e4e4e4}
+.pk .pk-ntc b{font:400 14px/1 var(--R);color:#f6c835;padding-top:1px}
+.pk .pk-ntr{display:grid;grid-template-columns:22px 108px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;border-top:1px solid #333}
+.pk .pk-ntr .pk-cup{width:20px;height:20px}
+.pk .pk-ntr>span:nth-child(2){font:600 13px/1.2 var(--M);color:#bababa}
+.pk .pk-ntr .pk-lp img+img{margin-left:-16px}
+.pk .pk-nts .pk-lk{margin-top:8px}
+@media (max-width:600px){
+  .pk .pk-win{gap:10px;padding:10px 12px}.pk .pk-win .pk-cup{width:24px;height:24px}.pk .pk-winf img{width:36px;height:36px}
+  .pk .pk-wint b,.pk .pk-winn{font-size:16px}
+  .pk .pk-ntr{grid-template-columns:18px 84px minmax(0,1fr) auto;gap:8px}.pk .pk-ntr>span:nth-child(2){font-size:12px}
+}
+.pk .pk-ntl .pk-ntr:first-child{border-top:0}
+.pk .pk-ntc>span{font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;padding-top:1px}
+.pk .pk-ntc b{margin-left:2px}
+/* the banker's rows (owner, Dec 2026: "Sent al..." / "Send pa..." were cut on iPad): every button one width that fits its whole label */
+.pk .pk-mr.k{grid-template-columns:30px 1fr auto auto 336px}
+.pk .pk-mr.k .pk-b{padding:0 10px;text-overflow:clip}
+@media (max-width:900px){
+  .pk .pk-mr.k{grid-template-columns:30px 1fr auto auto;row-gap:8px}
+  .pk .pk-mr.k .pk-acts{grid-column:1/-1}
+}
+@media (max-width:600px){.pk .pk-mr.k{grid-template-columns:30px 1fr auto}}
+/* the banker's cash-out box: words + amount on top, then its three buttons in one row of equal widths, full labels (owner, Dec 2026: "Sent $1..." was cut) */
+.pk .pk-po{justify-content:flex-start}
+.pk .pk-po>span{flex:1 1 auto}
+.pk .pk-po .pk-acts{flex:1 1 100%}
+.pk .pk-po .pk-b{padding:0 10px;text-overflow:clip}
+@media (max-width:600px){.pk .pk-po .pk-acts{grid-auto-flow:row}}
+/* phones: Add for him lines up with the rows above (name full width, then amount | button in equal halves) */
+@media (max-width:600px){
+  .pk .pk-af{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pk .pk-af select{grid-column:1/-1;max-width:none;width:100%}
+  .pk .pk-af .pk-own{width:auto}
+}

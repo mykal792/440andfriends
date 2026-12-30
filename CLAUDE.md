@@ -1049,6 +1049,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   banker gets a bell notice kind 'poker' (bell only, link /poker/#bank) "wants to cash out of poker. Venmo him $X." and a
   "wants to cash out" row with a Sent $X button (= poker_payout of the whole bank, which closes the ask and bells the guy
   "paid you $X"). #bank opens the Bank tab + panel.
+  Partial cash-out (owner, Dec 2026): the banker's "Cash out" link on any Bank board row (no ask needed) or "Send part" on an ask opens an amount box
+  (`payPanel`, "Leaves $N in his bank"); "Sent $X" = poker_payout(who, cents) for that much, the rest stays in his bank.
+  The banker's row buttons (Sent all / Send part, Got it / Remove) share one width that fits the whole label (owner, Dec 2026: iPad cut them to "Send pa..."); under 900px they take their own line. The cash-out box = words + amount on top, then Sent / All / Cancel in one row of equal widths (stacked on phones);
+  Send part stays on the ask row while it's open. Owner: never a button with cut-off text, and buttons in a row or column share one width.
   What just happened (owner Dec 2026: couldn't tell who did what or who won): a feed under the table (`#pkFeed`, poker.js `announce()`
   next to `sounds()`, worked out by comparing the last load with this one) says each move in words, newest on top in big type, two
   older ones under it in gray ("Henry raises to $2", "The flop", "Hand 12 · Hold'em"; the move that closes a round is read from who was
@@ -1057,7 +1061,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   No overlaps (owner): `unclash()` after each draw (and again 560 ms later) works from the seats' TARGET spots: a move tag that would hit a
   neighbour's plate drops onto the top of its face (`.pk-tag.in`), each bet chip takes the free spot nearest its usual one (along the
   line to the middle, or a chip's height up/down, staying on the felt). iPads either way up (<=1200px) get a deeper oval (1.5/1).
-  Practice robots think 1.5-3 s; a hand's end holds 4.5 s (fold) / 8 s (showdown).
+  Practice robots think 1.5-3 s. A hand's end holds 10 s after a showdown / 5 s after a fold before the next deal (owner, Dec 2026: it flashed by; migration 092 poker_finish, poker-practice.js, the box's showRes timer). The winner's row in the result box is shaded mint with a bigger hand name.
+  Raise nudges (owner, Dec 2026: the slider was fiddly): +25¢ / +50¢ / +75¢ / +$1 chips under Min / ½ Pot / Pot / All in, each tap adds to the raise (`POKER.nudges` in league.js, `data-nudges` on #pk).
+  Night winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern, cash tables only) wins it; leaving early is fine, what he cashed out counts. The money > Tonight shows a gold box ("Leading tonight" / "Won the night"), then "Poker night winners" (count per man + every finished night's winner) - worked out in the browser from poker_load `money` (`nightWinner`, `pastNights` in poker.js), nothing stored.
   Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
   15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
   Phone sound (owner couldn't hear any): poker-sound.js wakes the audio on EVERY tap until it runs (iPhone stops it on lock / leaving the
@@ -1188,13 +1194,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
   bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
   (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
-- Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
-  league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
-  (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
-  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment also goes in
-  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
-  it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
-  in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
+- Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
+  settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
+  the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (a fixed height, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
+  Phones: the messages go over the box, and the full chat's X reads "Back to table". What someone says also pops up by his face for `secs` (longer lines longer), at a seat or on the slouch couch, yours in mint,
+  placed where it covers no cards or chips; someone with no face at the table only shows in the last few messages (his old corner box covered the move feed).
+  Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table
+  (`chat_messages.at_table`, migration 073, is no longer used). One that popped up in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`), fires 's4-card-msg' + 's4-card-log',
+  and hands over the messages, the unread count and the way in (`window.S4CardLog`). `?demo=talk` on both pages.
+- Message boxes grow as you type (owner, Dec 2026: on one line you lose what you wrote; `src/lib/grow-box.js`): `<textarea rows="1" data-grow>` + import it, `grow(el)` after changing the text from code. Used by the table chat,
+  Rock Paper Scissors match chat, Draft Weekend house comments, Press Room comments; the live chat (`growIn`), podcast and Updates comments grow their own way. Never a one-line <input> for a message.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
   with how many plays + how long it takes under each name (`RUN_OR_PASS.long`): Full Game (`f`, `#full`, ~130 calls) | 5 Drives (`d`, the tab it opens on, ~33 calls) | Perfect 10 (`p`, `#drive`). 5 Drives has the Game of the Week on top
@@ -1398,7 +1407,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   its name goes in the date line. Older groups = tiles under More press conferences. Supabase `press_conferences` (migration 075; straight insert / take down / delete = commish only; a member posts through `press_submit`, 083).
   Submit on /podium/ (`send()`) turns the whole thing into ONE MP3 (lamejs, loaded only then; `src/lib/press-tape.js`: `mp3`, `pack`, `unpack`; `LAG` = the MP3's 25 ms head start) in the
   'uploads' bucket (`<key>/press/<id>.mp3`) and saves what the mouth + brows do in `clip`, so nothing is worked out again when it plays. Everyone else gets a bell notice kind 'press' (bell only).
-  The seek bar's handle = the song bar's football (owner, Dec 2026: the standard for every media player; `.pr-seek`, the podium's playback too; ball, line and play button keep the same share of the picture on phone, iPad and desktop). The avatar's scene comes from `/press-stage/<key>/` (a partial page per drawing in press-art/), so only the one playing loads. Tap a question = jump to it. Commish: Take it down (only he
+  The seek bar's handle = the song bar's football (owner, Dec 2026: the standard for every media player; `.pr-seek`, the ball = its own `<i>` over the input, never the slider's thumb: an iPhone drew a white box round it; `rail()` moves it, the podium's playback too; ball, line and play button keep the same share of the picture on phone, iPad and desktop). The avatar's scene comes from `/press-stage/<key>/` (a partial page per drawing in press-art/), so only the one playing loads. Tap a question = jump to it. Commish: Take it down (only he
   sees it) > Put it back / Delete it (recording too). Titles read "<Name> on <topic>"; the topic is set in Setup (`PRESS.topic`). The menu tile (pages.js `wait`) stays hidden and the page
   reads "Not open yet" until one is posted (`src/lib/press-posted.js` at build; the menu asks once more when opened). Home What's new shows the latest for `PRESS.newDays` days (NEW until he has opened it: `press_seen`,
   migration 083, any device; logged out = localStorage `press-seen`; phones keep it up until the x like iPad, `.wn-keep`, owner Dec 2026: they hid whatever you'd seen, so he couldn't see his own). A number on the
@@ -1407,6 +1416,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `press_watches`, `press_watch()` / `press_watched()`): every member sees who pressed play + the day, like Updates; the commish also sees how much each one heard (twentieths really listened to, skipping doesn't count) and who only opened it.
   "Make it only for me" under it = the whole list is the commish's (league_settings 'press-rollcall' = "private", kept by the database). Logged-out plays and the speaker's own aren't counted. Icon = a stand-in until the owner draws one (light + dark). `PRESS.set` = the question set's name: change it with the questions,
   so a device drops the old ones. First one: the owner's own, on launching the site.
+  Opening + close (owner, Dec 2026: it ended abruptly): PRESS.frame in league.js (on:false = gone). Every posted one plays theme over a title card (his name + topic) > cameras > the recording > a reporter's
+  sign-off ("that's all the time we have for Garrett", `wrap`) > cameras > the theme again, card back up. Laid round the recording at play time (`frame()` in press-room.js, `segs` in press-player.js: one <audio>, the
+  next sound fetched while this one plays), so old ones have it too; clip times, questions and the roll call still count from the recording itself. Theme = our own notes, `python3 scripts/press-theme.py`
+  -> `public/press/open.mp3` + `close.mp3` (it prints the numbers PRESS.frame needs). Sign-offs = one recording per member in league_settings 'press-wraps' (`src/lib/press-closer.js`), made by themselves on the
+  commish's device when he opens the Press Room or the podium (voices are commish only); made again if the voice, the words or how a name sounds changes; none yet = cameras + theme only. Not in the podium's own playback.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data

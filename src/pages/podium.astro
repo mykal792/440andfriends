@@ -38,7 +38,7 @@ const men = allMembers(season).map((m) => ({ key: m.key, name: m.name[0] + m.nam
           <div id="prOut" hidden><h2 class="pr-d">That’s a wrap</h2><p>It’s in the Press Room now, and everyone got a notice.</p>
             <div class="pr-acts"><a class="pr-btn mint pr-d" id="prSee" href={base + '/press-room/'}>See it</a></div></div>
           <div class="pr-ctl" id="prCtl" hidden>
-            <div class="pr-seek" id="prSeek" hidden><input type="range" id="prPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><span id="prTime"></span></div>
+            <div class="pr-seek" id="prSeek" hidden><span class="pr-trk"><input type="range" id="prPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><i></i></span><span id="prTime"></span></div>
             <button class="pr-btn gray pr-d" id="prLeft" hidden></button>
             <button class="pr-mic" id="prMic" data-k="mic" aria-label="Record your answer"><span class="pr-ring" id="prRing"></span>
               <svg data-i="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
