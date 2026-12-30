@@ -366,7 +366,9 @@ function unclash(N, rot) {
     }
     cands.sort((a, b) => a.d - b.d);
     const over = (r) => [...blocks, ...placed].reduce((n, b) => n + Math.max(0, Math.min(r.r, b.r) - Math.max(r.l, b.l)) * Math.max(0, Math.min(r.b, b.b) - Math.max(r.t, b.t)), 0);
-    const ok = cands.find(({ c }) => { const r = rect(c); return !blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b)); });
+    // your own bet goes beside your cards, never into the space between them and the board
+    const mc = i === rot && $('#pkMine .pk-mc')?.getBoundingClientRect(), keep = mc?.width ? { ...box(mc), t: 0 } : null;
+    const ok = cands.find(({ c }) => { const r = rect(c); return !(keep && hit(r, keep)) && !blocks.some((b) => hit(r, b)) && !placed.some((b) => hit(r, b)); });
     const c = (ok || cands.map((x) => ({ ...x, n: over(rect(x.c)) })).sort((a, b) => a.n - b.n)[0])?.c || at, q = pctAt(c);   // no free spot: where it covers the least
     el.style.left = q.x + '%'; el.style.top = q.y + '%';
     placed.push(rect(c));

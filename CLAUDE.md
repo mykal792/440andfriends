@@ -1202,7 +1202,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   through). Empty seats: small gray dashed circles, + and SIT only when you can sit, big tap area. Pot = TOTAL POT + the number, no box, no chips. Card backs sit behind the face on the side toward the middle;
   the dealer's gold D is on the other side. Bets = chip stack + white amount, straight in from the player, moved only as far as needed to touch nothing. `?demo=full` = all ten seats.
   Your cards never crowd the board (owner, Dec 2026): from 600px your own seat sits 18px further out over the rail (`spot`) and the table is deeper on an upright iPad (1.8/1 up to 1100px wide = the 13-inch iPad, 1.53/1 up to 1000px);
-  the gap under the community cards is 29px or more on every screen. The 13-inch iPad upright is 1032px wide, so check that size too.
+  the gap under the community cards is 29px or more on every screen, and your own bet sits beside your cards, never in that gap (`keep` in `unclash`). The 13-inch iPad upright is 1032px wide, so check that size too.
 - The top of the poker room (owner, Dec 2026: five uneven lines of buttons; `src/styles/poker-top.css`, `drawStakes` / `drawPlan` in poker.js): title, one line about the game (it takes the subtitle's place in the room; a coming
   "Next game" sits at its right end), one row of controls, all one height: Lobby + Match | Practice left, Invite / Schedule / Bank (one width; Practice: Remove one / Add one / Start over) + two round buttons right (Table settings, your chip color).
   Phones: the three words get their own row. Whatever a button opens drops under the row, one at a time (`onePanel`). Notes above about the stakes line's Table settings link / chip button = these round buttons.
