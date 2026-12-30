@@ -270,12 +270,12 @@ function couchOff() {
   draw(); toast(empty ? 'You\'re off the couch.' : 'You\'re off the couch and off voice.');
 }
 // From a seat to the couch and back (owner, Dec 2026: leave the table without leaving the room). It's a real Leave table: the stack goes to
-// his bank and the seat opens up; sitting back down is a new buy-in. Still in a hand = he moves when it ends (TOC waits for the seat to go).
+// his bank and the seat opens up; sitting back down brings the same chips back (owner; migration 099, `sitCost`). Still in a hand = he moves when it ends (TOC waits for the seat to go).
 let TOC = false, LASTSEAT = null, DSEAT = null;
 function askCouch() {
   const m = mySeat(), p = myPlayer(); if (!m) return;
   if (!(live() && p && !p.folded)) { toCouch(); return; }        // nothing to lose: straight over
-  const bank = S.table.fun ? '' : ' What you have left goes back to your bank.';
+  const bank = S.table.fun ? '' : ' What you have left is yours when you sit back down.';
   leaveSheet({ title: 'Hop on the couch?', yes: 'Hop on', icon: SOFA, onYes: toCouch,
     line: p.all_in ? 'You\'re all in, so you\'ll move to the couch when this hand ends.' : `You're still in this hand, so your cards will be folded.${bank}` });
 }
@@ -284,12 +284,12 @@ async function toCouch() {                         // voice + camera carry on as
   LASTSEAT = m.seat; RAISE = null;
   if (DEMO) { DSEAT = m; S.seats = S.seats.filter((s) => s !== m); DCOUCH = [...(DCOUCH || []), ME]; draw(); return; }
   if (!CC || busy) return;
-  const back = S.table.fun ? 0 : m.stack;
+  const back = m.stack;
   TOC = true;
   await rpc('poker_leave', {});
   const still = mySeat();
   if (still && !still.leaving) { TOC = false; return; }              // it didn't go through (rpc said why)
-  toast(still ? 'You\'ll move to the couch when this hand ends.' : `You're on the couch.${back ? ` ${usd(back)} is back in your bank.` : ''}`);
+  toast(still ? 'You\'ll move to the couch when this hand ends.' : `You're on the couch.${back >= S.table.bb ? ` Your ${usd(back)} is here when you sit back down.` : ''}`);
 }
 const openSeat = () => { const free = [...Array(S.table.seats).keys()].filter((i) => !S.seats.some((s) => s.seat === i)); return free.includes(LASTSEAT) ? LASTSEAT : free[0]; };
 function sitBack() {
@@ -478,7 +478,7 @@ function drawBar() {
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
   if (onCouch() && !m) {
     drawMine(null);
-    const full = openSeat() == null, buy = canBuy(S.table.buy_in), cost = S.table.fun ? `Sitting down gets you ${usd(S.table.buy_in)} in play chips.` : buy ? `Sitting down is ${usd(S.table.buy_in)} from your bank.` : `Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.`;
+    const full = openSeat() == null, c = sitCost(), buy = canBuy(c), cost = backSame() ? `Your ${usd(c)} is waiting for you.` : S.table.fun ? `Sitting down gets you ${usd(c)} in play chips.` : buy ? `Sitting down is ${usd(c)} from your bank.` : `Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.`;
     const sit = full ? '' : buy ? `<button class="mint" data-x="sitBack">${LASTSEAT == null ? 'Sit down' : 'Sit back down'}</button>` : '<button class="mint" data-x="bank">Add money</button>';
     const html = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move"><div class="pk-your pk-d"><span class="pk-dot"></span>You're on the couch</div><div class="pk-wait">${S.seats.length ? 'Hang out and watch.' : 'The table\'s empty. Get up to set up a new game.'} ${full ? 'Every seat is taken right now.' : cost}</div></div></div>
       ${footHtml(`${sit}<button data-x="couchOff">${DOOR}Get up</button>`, vCtl())}</div>`;
@@ -496,8 +496,9 @@ function drawBar() {
   }
   if (!m) {
     drawMine(null);
-    bar.innerHTML = canBuy(S.table.buy_in)
-      ? `<div class="pk-note">${S.table.fun ? `For fun tonight. Tap an empty seat to sit down with ${usd(S.table.buy_in)} in play chips.` : `Tap an empty seat to sit down with ${usd(S.table.buy_in)} from your bank (you have ${usd(myBal())}).`}</div>`
+    const c = sitCost();
+    bar.innerHTML = canBuy(c)
+      ? `<div class="pk-note">${backSame() ? `Tap an empty seat to sit back down with the ${usd(c)} you left with.` : S.table.fun ? `For fun tonight. Tap an empty seat to sit down with ${usd(S.table.buy_in)} in play chips.` : `Tap an empty seat to sit down with ${usd(S.table.buy_in)} from your bank (you have ${usd(myBal())}).`}</div>`
       : `<div class="pk-ctl nohole"><div class="pk-move"><div class="pk-wait">Your bank has ${usd(myBal())}. The buy-in is ${usd(S.table.buy_in)}.</div><div class="pk-acts one"><button class="pk-b mint pk-d" data-x="bank">Add money</button></div></div></div>`;
     return;
   }
@@ -629,7 +630,7 @@ async function load() {
         S = data;
         if (S.seats.length) SETUP = null;
         if (S.hand?.id !== prevHand || !myTurn()) RAISE = null;
-        draw(); lb(); schedule();
+        draw(); lb(); schedule(); loadBack();
         if (PLAN === 'bank' && !root.querySelector('#pkPlanP :focus')) drawPlanPanel();
         sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
@@ -913,6 +914,18 @@ function nightName(d) {
 const BANKER = root.dataset.banker || '';
 const bankRow = (k) => (S?.bank || []).find((r) => r.key === k) || { key: k, bal: 0, table: 0, added: 0, waiting: 0, paid: 0 };
 const myBal = () => PRACTICE ? 1e9 : bankRow(ME).bal;
+// what sitting down gives him: the chips he left this game with, else the buy-in (the database decides: poker_back, migration 099)
+let BACK = null, BACKID = '';
+const sitCost = () => (DEMO ? DSEAT?.stack : BACK) ?? S.table.buy_in;
+const backSame = () => DEMO ? !!DSEAT : BACK != null && BACK !== S.table.buy_in;
+async function loadBack() {
+  if (DEMO || PRACTICE || !ME || !S) return;
+  const t = S.table, id = mySeat() ? '' : `${myBal()}|${t.buy_in}|${t.bb}|${t.fun}|${S.seats.length > 0}`;
+  if (id === BACKID) return;
+  BACKID = id; if (!id) { BACK = null; return; }
+  const { data } = await sb.rpc('poker_back', { tid: TID });          // no such function yet = the buy-in, like before
+  if (id === BACKID) { BACK = data ?? null; draw(); }
+}
 const canBuy = (c) => DEMO || PRACTICE || !!S?.table?.fun || myBal() >= c;   // a for-fun table never asks the bank
 const when = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 let ADD = 2000, ADDWHO = null, ADDAMT = '20', PAYAMT = null, PAYK = null, RESETK = null, CLOSING = false, WIPING = false;      // the add amount picked; the bank row the banker is paying out
