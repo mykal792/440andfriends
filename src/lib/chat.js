@@ -479,7 +479,7 @@ function setRx(mid, who, r) { if (r) (RXS[mid] ??= {})[who] = r; else if (RXS[mi
 function listen() {
   msgChan = sb.channel('lc-msgs')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: m }) => {
-      const popped = CARD_ON && m.room === CARD_ROOMS[PLACE] && m.at_table && tellTable(m);
+      const popped = CARD_ON && m.room === CARD_ROOMS[PLACE] && tellTable(m);
       if (byId(m.id) || !isRoom(m.room)) return;
       if (isGroup(m.room) && !GROUPS[m.room]) reloadGroups();  // a group you were just added to
       ALL.push(m); if (TYPING[m.author]) { clearTimeout(TYPING[m.author].timer); delete TYPING[m.author]; } syncView();
@@ -530,10 +530,10 @@ function listen() {
 }
 // Table talk (table-talk.js): the poker + blackjack pages hear every new comment made at their own table and say if
 // they showed it, and send what's typed there through S4CardSay: it goes in that table's side of the Card Table chat,
-// marked `at_table` (migration 073). A message typed in the chat panel has no mark and doesn't pop up.
+// the same as a message typed in the chat panel on that side. Both pop up (owner, Dec 2026).
 function tellTable(m) { const e = new CustomEvent('s4-card-msg', { detail: { m, shown: false } }); dispatchEvent(e); return e.detail.shown; }
 if (CARD_ON) window.S4CardSay = async (text) => {
-  const { data, error } = await sb.from('chat_messages').insert({ room: CARD_ROOMS[PLACE], at_table: true, body: String(text).slice(0, 1000) }).select('id, room, author, body, created_at').single();
+  const { data, error } = await sb.from('chat_messages').insert({ room: CARD_ROOMS[PLACE], body: String(text).slice(0, 1000) }).select('id, room, author, body, created_at').single();
   if (error) throw error;
   if (!byId(data.id)) { ALL.push(data); syncView(); if (open && VIEW === data.room) redrawLog(); }
   return data;
@@ -578,6 +578,7 @@ async function send() {
   const { data, error } = await sb.from('chat_messages').insert(row).select(EXTRAS ? COLS + ', room' : 'id, room, author, body, created_at').single();
   if (error) { setIn(v); alert("That message didn't send. Check your connection and try again."); return; }
   if (!byId(data.id)) { ALL.push({ room: row.room, ...data }); syncView(); }
+  if (CARD_ON && row.room === CARD_ROOMS[PLACE]) tellTable(data);   // over my own head right away
   markSeen(); redrawLog(); scrollDown(true);
   if (matchMedia('(hover:hover)').matches) document.getElementById('lcIn')?.focus();   // phones: focus never left, so no refocus
 }

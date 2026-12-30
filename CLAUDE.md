@@ -1188,8 +1188,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
   (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
   it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment also goes in
-  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
-  it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
+  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and anything typed
+  in the chat panel on that side pops up at the table too (owner, Dec 2026, after the first game night; `chat_messages.at_table`, migration 073, is no longer used). It pops up only
+  at its own table. One that popped up
   in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
