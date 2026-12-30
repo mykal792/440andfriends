@@ -19,7 +19,7 @@ import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { nightUp } from './poker-night.js';
 import { tableTalk } from './table-talk.js';
-import { DOOR, leaveSheet, footGuard } from './leave-table.js';
+import { DOOR, leaveSheet, footGuard, footHtml } from './leave-table.js';
 import { createCouch, couchBox, couchDoorHtml } from './slouch-couch.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
 
@@ -443,8 +443,8 @@ function drawBar() {
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
   if (onCouch() && !m) {
     drawMine(null);
-    bar.innerHTML = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move"><div class="pk-your pk-d"><span class="pk-dot"></span>You're on the couch</div><div class="pk-wait">${S.seats.length ? 'Hang out and watch. You\'re not dealt in, and nobody\'s cards show until a showdown.' : 'The table\'s empty. Get up to set up a game.'}</div></div>${vCtl()}</div>
-      <div class="lt-foot"><button data-x="couchOff">${DOOR}Get up</button></div></div>`;
+    bar.innerHTML = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move"><div class="pk-your pk-d"><span class="pk-dot"></span>You're on the couch</div><div class="pk-wait">${S.seats.length ? 'Hang out and watch. You\'re not dealt in, and nobody\'s cards show until a showdown.' : 'The table\'s empty. Get up to set up a game.'}</div></div></div>
+      ${footHtml(`<button data-x="couchOff">${DOOR}Get up</button>`, vCtl())}</div>`;
     GUARD.look(); return;
   }
   if (setupMode()) { bar.innerHTML = setupHtml(); return; }
@@ -514,8 +514,8 @@ function drawBar() {
     main = `<div class="pk-wait">${line}${stuck ? ' <button class="pk-lk pk-skip" data-x="skip">Skip his turn</button>' : ''}</div>${btns.length ? `<div class="pk-acts sm">${btns.join('')}</div>` : ''}`;
   }
   // the way out, in the same spot the whole time you sit, your turn or not (owner: the guys missed "Stand up" and closed the page)
-  const foot = m.leaving ? '' : `<div class="lt-foot">${m.away ? '<button class="mint" data-x="back">I\'m back</button>' : '<button data-x="away">Sit out</button>'}<button data-x="leave">${DOOR}Leave table</button></div>`;
-  const html = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${main}</div>${vCtl()}</div>${foot}</div>`;
+  const foot = footHtml(m.leaving ? '' : `${m.away ? '<button class="mint" data-x="back">I\'m back</button>' : '<button data-x="away">Sit out</button>'}<button data-x="leave">${DOOR}Leave table</button>`, vCtl());
+  const html = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${main}</div></div>${foot}</div>`;
   // nothing changed = leave the buttons alone, or a tap that lands while the table refreshes is lost
   if (!RAISE && html === BARH && barNow(bar) === BARD) { GUARD.look(); return; }
   bar.innerHTML = html; BARH = html; BARD = barNow(bar);

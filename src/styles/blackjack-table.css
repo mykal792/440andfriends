@@ -76,7 +76,5 @@
   .bj-tw2{margin-top:-8px}
   .bj-hand .bj-tot,.bj-res{font-size:11px;padding:4px 7px 3px}
   .bj-fly .cc-stack{width:17px}
-  .bj .pk-ctl.hasv .bj-row{min-height:40px;padding-right:50px}          /* clear of the round mic button */
-  .bj .pk-ctl.hasv:has(.pk-vc.on) .bj-row{padding-left:50px}
 }
 @media (max-width:380px){.bj .pk-stage{aspect-ratio:3/4.35}}

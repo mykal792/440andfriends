@@ -127,9 +127,9 @@
 @media (max-width:600px){.pk-cgr{grid-template-columns:repeat(3,minmax(0,1fr))}.pk .pk-cc .cc-face{width:38px;height:38px}}
 /* ---- my cards + moves ---- */
 .pk-bar{min-height:96px}
-.pk-ctl{display:flex;align-items:center;justify-content:center;gap:28px;background:#f4f4f3;border-radius:22px;padding:16px 20px}
+.pk-ctl{display:flex;align-items:center;justify-content:center;gap:28px;background:#f4f4f3;border-radius:22px;padding:20px}
 .pk-ctl:has(.pk-crow){display:block}
-.pk-crow{display:flex;align-items:center;justify-content:center;gap:inherit;flex-direction:inherit}   /* the cards, moves + voice; .lt-foot (leave-table.css) sits under it */
+.pk-crow{display:flex;align-items:center;justify-content:center;gap:inherit;flex-direction:inherit}   /* the moves; .lt-foot (leave-table.css: the ways out + voice) sits under the line */
 /* my cards on the felt, right in front of my face; four or five of them overlap like a held hand, the middle of each still showing */
 .pk-mine{position:absolute;left:50%;bottom:calc(9% + var(--face)/2 + 14px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;--mw:56px;--ov:5px}
 .pk-mine[hidden]{display:none}
@@ -140,7 +140,7 @@
 .pk-mc>*+*{margin-left:var(--ov)}
 .pk-mh{margin-top:-9px;position:relative;background:var(--ink);color:#fff;font-size:12px;line-height:1;border-radius:999px;padding:6px 12px 5px;white-space:nowrap;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
 .pk:has(#pkSd.on) .pk-mine{opacity:0;pointer-events:none}   /* the result box shows them */
-.pk-move{display:flex;flex-direction:column;gap:10px;min-width:0;flex:0 1 460px}
+.pk-move{display:flex;flex-direction:column;gap:14px;min-width:0;flex:0 1 460px}
 .pk-your{display:flex;align-items:center;gap:8px;font-size:14px}
 .pk-dot{width:9px;height:9px;border-radius:50%;background:var(--green);animation:pk-pulse 1.2s infinite}
 @keyframes pk-pulse{50%{opacity:.35}}
@@ -264,7 +264,7 @@
   .pk-mh{order:-1;font-size:10.5px;padding:5px 10px 4px;margin:0 0 -7px;z-index:1}
   .pk .pk-mine .pk-pick.on{transform:translateY(7px)}.pk-mine .pk-x{top:80%;font-size:9px;padding:3px 6px 2px}   /* down, away from the hand name, the number still showing */
   .pk-res{font-size:11.5px}
-  .pk-ctl{flex-direction:column;gap:12px;padding:14px}
+  .pk-ctl{flex-direction:column;gap:12px;padding:16px 14px}
   .pk-move{flex:none;width:100%}
   .pk .pk-b{height:46px;padding:0 12px;font-size:12px;letter-spacing:.02em}
   .pk-acts{gap:8px}
@@ -456,48 +456,28 @@
 .pk-mich li b{display:inline;font-weight:700;font-size:inherit;letter-spacing:0;text-transform:none;margin:0}
 .pk-mich .pk-cx{top:8px;right:8px;background:#fff}
 
-/* voice in the charcoal bar (seated): "Voice chat" button with a count of who's on, then Mute / Unmute + hang up.
-   Phones: just round buttons in the bar's top corners (mic right, hang up left). */
+/* voice in the charcoal bar's bottom row (seated; footHtml in leave-table.js): "Voice chat" button with a count of who's on, then Mute / Unmute + hang up.
+   iPad + desktop: at the right, across from Leave table. Phones: its own full-width row over it. */
 .pk-ctl{position:relative}
-.pk-vc{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-left:24px;border-left:2px solid #4a4a4a;align-self:stretch;justify-content:center;min-width:150px}
+.pk-vc{flex:none;display:flex;gap:8px}
 .pk-vrow{display:flex;gap:8px}
-.pk .pk-vb2{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px 0 16px;border:0;border-radius:999px;background:transparent;color:#fff;box-shadow:inset 0 0 0 3px #6f6f6c;font-size:12px;cursor:pointer;white-space:nowrap}
+.pk .pk-vb2{min-width:168px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px 0 16px;border:0;border-radius:999px;background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c;font-size:13px;cursor:pointer;white-space:nowrap}
 .pk-vb2 .pk-vi{width:18px;height:18px;flex:none;color:var(--mint)}
 .pk .pk-vb2.live{background:var(--mint);color:var(--ink);box-shadow:none}
 .pk-vb2.live .pk-vi{color:var(--ink)}
 .pk .pk-vb2.mut .pk-vi{color:#bababa}
-.pk .pk-vx{width:44px;padding:0}
+.pk .pk-vx{width:44px;min-width:0;flex:none;padding:0}
 .pk-vx .pk-vi{color:#fff;width:20px;height:20px}
-.pk-vn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--mint);color:var(--ink);font:400 11px/20px var(--R);text-align:center;box-shadow:0 0 0 3px var(--ink)}
-.pk-vs{font-size:11px;color:#bababa;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-vn{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--mint);color:var(--ink);font:400 11px/20px var(--R);text-align:center}   /* inside the button, so it never hangs over the line */
+.pk-vs{display:none}   /* who's on = the count on the button + the list under the bar */
 .pk .pk-vb2:disabled{opacity:.7;cursor:default}
 .pk-vb2:focus-visible{outline:none;box-shadow:0 0 0 3px var(--mint)}
-@media (hover:hover){.pk .pk-vb2:not(.live):hover{background:var(--mint);color:var(--ink);box-shadow:none}.pk .pk-vb2:not(.live):hover .pk-vi{color:var(--ink)}
+@media (hover:hover){.pk .pk-vb2:not(.live):hover{background:var(--mint);color:var(--ink);box-shadow:none}.pk .pk-vb2:not(.live):hover .pk-vi{color:var(--ink)}.pk .pk-vb2:not(.live):hover .pk-vn{background:#fff}
   .pk .pk-vb2.live:hover{background:#fff}
   .pk .pk-vx:hover{background:#ff697b !important}.pk .pk-vx:hover .pk-vi{color:#fff !important}}
 @media (max-width:600px){
-  .pk-vc{position:absolute;top:12px;left:12px;right:12px;padding:0;border:0;min-width:0;flex-direction:row;justify-content:flex-end;pointer-events:none}
-  .pk-vc>*{pointer-events:auto}
-  .pk-vc.on .pk-vrow{flex:1;justify-content:space-between;flex-direction:row-reverse}
-  .pk .pk-vb2{width:40px;height:40px;padding:0}
-  .pk-vb2 .pk-vl,.pk-vs{display:none}
-  .pk-vn{top:-5px;right:-5px}
-  .pk-ctl.hasv.nohole .pk-vc{top:14px}
-  .pk-ctl.hasv.nohole .pk-your{min-height:40px;padding-right:52px}   /* the clock clear of the mic button */
-  .pk-ctl.hasv.nohole .pk-wait{min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 46px}
-}
-@media (min-width:601px) and (max-width:1100px){
-  .pk-ctl.hasv{gap:18px;padding-left:16px;padding-right:16px}
-  .pk-vc{padding-left:16px;min-width:0}
-  .pk-vs{max-width:120px}
-  .pk .pk-vb2{padding:0 14px 0 12px;gap:6px}
-  .pk .pk-vx{width:44px;padding:0}
-}
-@media (min-width:601px) and (max-width:1100px){
-  .pk-ctl.hasv{gap:14px}
-  .pk-vc{padding-left:14px}
-  .pk-vc.on .pk-vb2.live,.pk-vc.on .pk-vb2.mut{padding:0 12px 0 10px}
-  .pk-vrow{gap:6px}
+  .pk-vrow{flex:1}
+  .pk .pk-vb2:not(.pk-vx){flex:1 1 0;min-width:0;padding:0 8px}
 }
 /* owner: button text sat high. One line box, centered (pill-check at DPR 2-3) */
 @media (max-width:600px){.pk .pk-ctl .pk-b{padding-top:2px}}
@@ -525,7 +505,6 @@ html[data-theme=dark] .pk :is(.pk-lr,.pk-mr,.pk-pr,.pk-rule){border-top-color:#3
 html[data-theme=dark] .pk .pk-lob{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #4a4a4a}
 html[data-theme=dark] .pk .pk-voice{box-shadow:inset 0 0 0 3px #333}
 html[data-theme=dark] .pk .pk-ctl{background:#2b2b2b;box-shadow:inset 0 0 0 2px #3a3a3a}
-html[data-theme=dark] .pk .pk-vc{border-left-color:#3a3a3a}
 html[data-theme=dark] .pk .pk-rail{background:#2b2b2b;box-shadow:inset 0 0 0 3px #3f3f3f,0 18px 40px rgba(0,0,0,.45)}
 html[data-theme=dark] .pk :is(.pk-fl.new,.pk-fl.win){color:#fff}
 html[data-theme=dark] .pk .pk-fl{color:#8a8a87}
@@ -745,8 +724,6 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 /* who's on voice (voice-people.css), right under the bar; still on voice in the lobby / set-up = the strip shows there */
 .pk-vps:not(:empty){margin-top:12px}
 .pk[data-von]:is([data-view=lobby],[data-view=setup]) .pk-voice:not(:empty){display:flex}
-.pk-ctl.hasv .pk-vs{max-width:150px;white-space:normal;text-align:center}
-@media (max-width:600px){.pk-ctl.hasv.nohole:has(.pk-vc.on) .pk-your{padding-left:50px}}   /* clear of the hang-up button */
 /* raise nudges (+25¢ ... +$1, league.js POKER.nudges), a second chip row under Min / ½ Pot / Pot */
 .pk .pk-nudge .pk-chip:disabled{opacity:.35;pointer-events:none}
 /* the winning hand reads first (owner, Dec 2026: make it obvious what won): its row gets a soft mint wash, the hand name is bigger */

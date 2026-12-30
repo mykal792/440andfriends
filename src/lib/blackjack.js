@@ -9,7 +9,7 @@ import * as snd from './poker-sound.js';
 import { chipOf, chipFace, chipStack, chipCount } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
-import { DOOR, leaveSheet, footGuard } from './leave-table.js';
+import { DOOR, leaveSheet, footGuard, footHtml } from './leave-table.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
 import { createCouch, couchBox, couchDoorHtml } from './slouch-couch.js';
 
@@ -472,8 +472,8 @@ function drawBar() {
   // the way out, in the same spot the whole time you sit (owner: the guys missed "Stand up" and closed the page)
   // Start a match only between hands (owner: the match set-up kept opening on its own: a quick second tap on Hit or Stand landed
   // on it, because the bar gets shorter once your turn is over and it slides up under the finger; GUARD drops those taps too)
-  const foot = me ? `<div class="lt-foot">${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button></div>` : onCouch() ? `<div class="lt-foot"><button data-x="couchOff">${DOOR}Get up</button></div>` : '';
-  html = `<div class="bj-ctl pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${html}</div>${vCtl()}</div>${foot}</div>`;
+  const foot = footHtml(me ? `${(!tx || tx.state === 'done') && !playing() && !me.bet ? '<button data-t="setup">Start a match</button>' : ''}<button data-x="leave">${DOOR}Leave table</button>` : onCouch() ? `<button data-x="couchOff">${DOOR}Get up</button>` : '', vCtl());
+  html = `<div class="bj-ctl pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move">${html}</div></div>${foot}</div>`;
   if (bar.dataset.h !== html) { bar.innerHTML = html; bar.dataset.h = html; }
   GUARD.look();
   if (me && RUN !== runShown) { if (runShown != null) bar.querySelector('.bj-run')?.classList.add('pop'); runShown = RUN; }

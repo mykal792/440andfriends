@@ -1232,6 +1232,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
   bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
   (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
+- The box under the table (owner, Dec 2026: buttons sat right on the lines and voice floated off to the side; `footHtml` in leave-table.js, both games): the moves alone, centered; a line; then ONE bottom row:
+  Sit out / Start a match / Leave table at the left, voice (+ video) at the right (`.pk-vc`). Phones: voice on its own full-width row, the ways out under it. The same room above and below the line and at the
+  box's edge: 20px, phones 16. All 44px tall, 8px apart. No round mic in the corner anymore, no "Tap to talk" line; the count of who's on sits inside the button. (Replaces older notes here about the right column / the corner mic.)
 - Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
   settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
   the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (a fixed height, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.

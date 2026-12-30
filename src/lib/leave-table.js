@@ -22,10 +22,14 @@ export function leaveSheet({ title = 'Leave the table?', line = '', yes = 'Leave
 
 // The bar changes height when a turn ends, so the buttons at its foot slide up under a finger that's still tapping Hit or Check.
 // settled() = the foot has been in the same spot on the page, with the same buttons, for 1.2 s.
+// the bar's bottom row, the same in both games (owner, Dec 2026: voice floated off to the side, buttons sat on the lines): the ways out on the
+// left, voice (+ video) on the right; phones = two rows, voice on top. The moves sit alone over the line.
+export const footHtml = (out, voice = '') => (out || voice ? `<div class="lt-foot${out && voice ? ' two' : ''}">${out ? `<div class="lt-l">${out}</div>` : ''}${voice}</div>` : '');
+
 export function footGuard(root, sel, ms = 1200) {
   let y = null, n = 0, at = 0;
   const look = () => {
-    const el = root.querySelector(sel), t = el ? Math.round(el.getBoundingClientRect().top + scrollY) : null, k = el?.childElementCount || 0;
+    const el = root.querySelector(sel), t = el ? Math.round(el.getBoundingClientRect().top + scrollY) : null, k = el?.querySelectorAll('.lt-l button').length || 0;
     if (k !== n || (t !== y && (t == null || y == null || Math.abs(t - y) > 6))) { y = t; n = k; at = performance.now(); }
   };
   new ResizeObserver(look).observe(root);
