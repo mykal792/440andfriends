@@ -991,8 +991,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Typed bets (owner): the raise panel's amount is a $ box you can type in (`#pkAmt`, snaps into min..max on change, no redraw so a tap on
   Raise still lands); the slider and Min / ½ Pot / Pot / All in chips stay.
   Lobby (owner, Dec 2026): /poker/ = a lobby with two tiles, Poker (who's at the table + faces or the next poker night; logged out = Practice)
-  and Blackjack. Inside poker a sliding Match | Practice switch under the subtitle swaps ?live / ?practice (`modeTo`). The live set-up ends with
-  Play now | Schedule it (`WHEN`, `whenHtml`): Schedule = day + time, "Schedule poker night" saves the picks (same RPCs as sitting down) then
+  and Blackjack. Inside poker a sliding Match | Practice switch under the subtitle swaps ?live / ?practice (`modeTo`). The live set-up has a When row under
+  Money, Now | Later (`WHEN`, `whenHtml`; owner, Dec 2026: at the bottom "Play now" looked like the start button; the mint button is the only action down there): Later = day + time (kept in `WHENAT`), "Schedule poker night" saves the picks (same RPCs as sitting down) then
   poker_schedule (`scheduleGo`); a set night shows a card on top (`schedCard`: Add to calendar, Invite, Call it off = tap twice). Older note: Live = /poker/?live (also #bank; invite links use it). An empty table (or Practice) opens a SET-UP
   SCREEN first, no table showing (a little felt preview with the picked color + card backs, the set-up rows, "Take your seat · $X" /
   "Deal me in"); once you're sat, you "enter the room": the table fades in and the page scrolls so it sits right under the pinned

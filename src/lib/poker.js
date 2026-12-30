@@ -1160,17 +1160,22 @@ function preview(v) {
   const f = FELTS.find((x) => x.key === v.felt) || FELTS[0] || {};
   return `<div class="pk-prev" aria-hidden="true" style="--felt:${f.felt};--felt2:${f.felt2 || f.felt}"><div class="pk-pfelt"><span class="pk-logo">${FELT_LOGO}</span><span class="pk-pc">${backHtml()}${backHtml()}</span></div></div>`;
 }
-// Play now or schedule it (owner, Dec 2026: "fill out all the details and then pick a date and a time and schedule the match").
+// Now or later (owner, Dec 2026: "fill out all the details and then pick a date and a time and schedule the match").
 // Scheduling saves the picks on the table (poker_game / _stakes / _blinds / _look / _clock / _fun, anyone while it's empty) and the
 // time (poker_schedule = next_at): the home banner shows it, with Add to calendar and a reminder the day before.
 let WHEN = 'now';
 const CAL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function defaultAt() { const x = new Date(); x.setHours(21, 0, 0, 0); if (x < new Date()) x.setDate(x.getDate() + 1); return x; }
+// A row with the other settings, Now | Later (owner, Dec 2026: at the bottom, "Play now" looked like the button that starts the game).
+// What he picked for the day and time is kept in WHENAT: changing another setting redraws the card.
+let WHENAT = {};
 function whenHtml(nx) {
-  const d = nx || defaultAt(), ymd = d.toLocaleDateString('en-CA'), hm = d.toTimeString().slice(0, 5);
-  return `<div class="pk-when"><div class="pk-sg n2"><button class="pk-sgb pk-d ${WHEN === 'now' ? 'on' : ''}" data-when="now">Play now</button><button class="pk-sgb pk-d ${WHEN === 'later' ? 'on' : ''}" data-when="later">${nx ? 'Change the time' : 'Schedule it'}</button></div>
-    ${WHEN === 'later' ? `<div class="pk-whenp"><label class="pk-sr"><span class="pk-sl2 pk-d">Day</span><input class="pk-in" id="pkDay" type="date" value="${ymd}" min="${new Date().toLocaleDateString('en-CA')}"></label>
-      <label class="pk-sr"><span class="pk-sl2 pk-d">Time</span><input class="pk-in" id="pkTime" type="time" value="${hm}" step="900"></label></div>` : ''}</div>`;
+  const d = nx || defaultAt(), ymd = WHENAT.day || d.toLocaleDateString('en-CA'), hm = WHENAT.time || d.toTimeString().slice(0, 5);
+  const later = WHEN === 'later';
+  return `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">When</span><div class="pk-sg n2">${[['now', 'Now'], ['later', 'Later']].map(([k, n]) => `<button class="pk-sgb pk-d ${WHEN === k ? 'on' : ''}" data-when="${k}" aria-pressed="${WHEN === k}">${n}</button>`).join('')}</div></div>
+    ${later ? `<div class="pk-whenp"><label><span class="pk-ol pk-d">Day</span><input class="pk-in" id="pkDay" type="date" value="${ymd}" min="${new Date().toLocaleDateString('en-CA')}"></label>
+      <label><span class="pk-ol pk-d">Time</span><input class="pk-in" id="pkTime" type="time" value="${hm}" step="900"></label></div>` : ''}
+    <p class="pk-fine">${later ? 'Everyone sees it on the home page, and again the day before.' : 'The table opens when you sit down.'}</p></div>`;
 }
 // in the lobby (lob) it's just the night + RSVP; the set-up screen adds Invite and Call it off
 function schedCard(nx, lob) {
@@ -1186,7 +1191,7 @@ async function scheduleGo(btn) {
   const at = new Date(`${day}T${tm}:00`);
   if (isNaN(at) || at.getTime() < Date.now()) { toast('Pick a time that hasn\'t passed.'); return; }
   const v = setupPicks(), t = S.table, turn = v.turn || 30;
-  if (DEMO) { Object.assign(t, { next_at: at.toISOString(), game: v.game, buy_in: v.cents }); SETUP = null; WHEN = 'now'; startRsvp(); draw(); RV.open({ fresh: true }); return; }
+  if (DEMO) { Object.assign(t, { next_at: at.toISOString(), game: v.game, buy_in: v.cents }); SETUP = null; WHEN = 'now'; WHENAT = {}; startRsvp(); draw(); RV.open({ fresh: true }); return; }
   btn.disabled = true;
   const call = async (fn, args) => { const { error } = await sb.rpc(fn, { tid: TID, ...args }); if (error) throw error; };
   try {
@@ -1197,7 +1202,7 @@ async function scheduleGo(btn) {
     if (v.felt !== t.felt || v.back !== t.back) await call('poker_look', { felt_key: v.felt, back_key: v.back });
     if (turn !== (t.turn_s || 30)) await call('poker_clock', { secs: turn });
     await call('poker_schedule', { at: at.toISOString() });
-    SETUP = null; WHEN = 'now'; await load();
+    SETUP = null; WHEN = 'now'; WHENAT = {}; await load();
     scrollTo({ top: 0, behavior: 'smooth' });
     RVV = null; await loadRsvps();
     if (RV?.data()) RV.open({ fresh: true }); else toast(`Poker night is set for ${dayTime(at)}.`);
@@ -1221,11 +1226,10 @@ function setupHtml() {
   return `<div class="pk-setup">${nx ? schedCard(nx) : ''}${preview(v)}
       <h2 class="pk-d">${nx ? 'The game' : 'Set up the game'}</h2>
       <p class="pk-sup">${later ? 'Pick the game now and the night it happens. It goes on the home page for everyone.' : "You're first in. Everyone who sits down after you plays this."}</p>
-      <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key })}</div>
-      ${whenHtml(nx)}
+      <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, null, whenHtml(nx))}</div>
       <div class="pk-acts one">${later ? `<button class="pk-b mint pk-d" data-x="schedGo">${nx ? 'Save the new time' : 'Schedule poker night'}</button>`
         : DEMO || v.fun || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Take your seat · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
-      <p class="pk-fine pk-c2">${later ? 'Everyone sees it on the home page, and again the day before.' : v.fun ? 'Play chips: nobody\'s bank is touched.' : `From your bank (you have ${usd(myBal())}).`}</p>
+      ${later || v.fun ? '' : `<p class="pk-fine pk-c2">From your bank (you have ${usd(myBal())}).</p>`}
     </div>`;
 }
 function drawStakes() {
@@ -1615,6 +1619,7 @@ root.addEventListener('change', (e) => {
 });
 function setBB(b) { S.table.bb = b; S.table.sb = Math.max(1, Math.floor(b / 2)); draw(); }
 // keep the banker's add-for-someone picks: the money board redraws (focusout, reloads) and used to snap back to the first name
+for (const ev of ['input', 'change']) root.addEventListener(ev, (e) => { const k = { pkDay: 'day', pkTime: 'time' }[e.target.id]; if (k && setupMode()) WHENAT[k] = e.target.value; });
 root.addEventListener('change', (e) => { if (e.target.id === 'pkAddWho') ADDWHO = e.target.value; });
 root.addEventListener('input', (e) => {
   if (e.target.id !== 'pkPayAmt') return;

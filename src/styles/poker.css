@@ -671,12 +671,11 @@ html[data-theme=dark] .pk .pk-cls.q .pk-lk{color:var(--mute)}
   #pkSd .pk-sdn i,#pkSd .pk-pw i{font-size:8.5px}
   #pkSd .pk-sdr:not(.w) .pk-sdc{gap:3px}
 }
-/* Play now | Schedule it (live set-up, owner Dec 2026): a scheduled game shows on the home page banner + a reminder the day before */
-.pk-when{display:grid;gap:12px;justify-items:center;margin:18px auto 4px;width:100%}
-.pk-when .pk-sg.n2{width:100%;max-width:340px}
-.pk-whenp{display:grid;gap:10px;width:100%;max-width:340px}
-.pk-whenp .pk-sr{grid-template-columns:56px 1fr}
-.pk-whenp .pk-in{max-width:none}
+/* When: Now | Later (live set-up, owner Dec 2026): Later opens the day + time under the switch */
+.pk-whenp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:300px;margin:12px 0 0 auto}
+.pk-whenp label{display:grid;gap:6px;min-width:0}
+.pk-whenp .pk-in{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+@media (max-width:600px){.pk-whenp{max-width:none;margin-left:0}}
 .pk-schd{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 14px;background:#f4f4f3;border-radius:18px;padding:16px 18px;margin:0 auto 16px;max-width:520px;text-align:left}
 .pk-schi{width:44px;height:44px;border-radius:50%;background:var(--mint);color:var(--ink);display:grid;place-items:center}
 .pk-schi svg{width:22px;height:22px}
