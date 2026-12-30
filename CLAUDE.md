@@ -1190,6 +1190,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+- The poker table's look (owner's list + mock-up, Dec 2026; `src/styles/poker-table.css`, loaded after poker.css; `seatHtml` / `spot` / `unclash` in poker.js; it replaces older notes here
+  about white plates, move tags over the faces, mint turn rings and the bet pill): deep green felt (POKER.felts; blackjack keeps its bright green through `BLACKJACK.felts`), faint logo. Seats ride the
+  rail itself, evenly spaced (`railPath` + `spot`, px). Nameplates are solid #292929: name gray, balance white + bigger, then the move under a thin rule (word only, the chips say the amount;
+  FOLDED stays, the rest clear with the next street). Gold ring = whose turn it is and nothing else on a face; thin mint ring = in the hand; out / folded / away = duller colors, NEVER opacity (the rail showed
+  through). Empty seats: small gray dashed circles, + and SIT only when you can sit, big tap area. Pot = TOTAL POT + the number, no box, no chips. Card backs sit behind the face on the side toward the middle;
+  the dealer's gold D is on the other side. Bets = chip stack + white amount, straight in from the player, moved only as far as needed to touch nothing. `?demo=full` = all ten seats.
+- The top of the poker room (owner, Dec 2026: five uneven lines of buttons; `src/styles/poker-top.css`, `drawStakes` / `drawPlan` in poker.js): title, one line about the game (it takes the subtitle's place in the room; a coming
+  "Next game" sits at its right end), one row of controls, all one height: Lobby + Match | Practice left, Invite / Schedule / Bank (one width; Practice: Remove one / Add one / Start over) + two round buttons right (Table settings, your chip color).
+  Phones: the three words get their own row. Whatever a button opens drops under the row, one at a time (`onePanel`). Notes above about the stakes line's Table settings link / chip button = these round buttons.
+  A poker night stops showing (table + home bar) once someone sits down after its start, or 15 minutes past it with nobody there (`src/lib/poker-night.js`); in the room it never shows for the night being played.
 - Your cards on the poker table (owner, Dec 2026: in the box they felt cut off from the game; `drawMine` in poker.js, `#pkMine` in the stage): they lie on
   the felt in front of your face, bigger than everyone's but clear of the guys either side (owner: the first size crowded them), with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
   table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the

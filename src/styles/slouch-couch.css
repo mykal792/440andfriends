@@ -19,9 +19,10 @@
 .pk .pk-couch .sc-btn:focus-visible{outline:none;box-shadow:0 0 0 3px #fff}
 @media (hover:hover){.pk .pk-couch .sc-btn:hover{background:#fff}}
 @media (min-width:601px){
-  .pk-stage.couch{margin-top:84px}
-  .pk-stage.couch.big{margin-top:148px}
-  .pk-stage.couch.big .pk-couch{top:-138px;width:min(42%,calc(204px + (var(--n) - 3)*48px))}
+  .pk-couch{top:-84px}
+  .pk-stage.couch{margin-top:96px}
+  .pk-stage.couch.big{margin-top:172px}
+  .pk-stage.couch.big .pk-couch{top:-162px;width:min(42%,calc(204px + (var(--n) - 3)*48px))}
 }
 @media (min-width:601px) and (max-width:1000px){.pk-couch{width:146px}.pk-stage.couch{margin-top:98px}.pk-couch{top:-86px}}
 @media (max-width:600px){

@@ -48,6 +48,14 @@ function state0(kind) {
     ],
   };
   hand.players = hand.players.filter((p) => p.key !== 'scotty');
+  // ?demo=full: all ten seats taken, most of them in the hand with a bet up
+  if (kind === 'full') {
+    seats.push({ seat: 3, key: 'anthony', stack: 1875, away: false, leaving: false }, { seat: 7, key: 'graham', stack: 2340, away: false, leaving: false });
+    hand.players = [pl('coyne', 0, 60, 80, { last: 'call 60' }), pl('greg', 1, 60, 80, { last: 'bet 60' }), pl('hayden', 2, 60, 80, { last: 'call 60' }), pl('anthony', 3, 180, 200, { last: 'raise to 180' }),
+      pl('scarpitti', 4, 0, 20, { folded: true, last: 'fold' }), pl('schilling', 5, 60, 80, { cards: ['Ks', 'Qs'], hand: 'Pair of kings', last: 'call 60' }), pl('gangus', 6, 180, 200, { last: 'call 180' }),
+      pl('graham', 7, 0, 20, { folded: true, last: 'fold' }), pl('garrett', 8, 180, 200, { all_in: true, last: 'all in' }), pl('scotty', 9, 180, 200, { last: 'call 180' })];
+    seats.find((s) => s.key === 'garrett').away = false; hand.pot = 1160; hand.cur_bet = 180; hand.board = ['Kh', '9d', '4c', '2s'];
+  }
   if (kind === 'done') {
     hand = { ...hand, street: 'done', to_act: null, deadline: new Date(now.getTime() + 5000).toISOString(), board: ['Kh', '9d', '4c', 'Qd', '2s'],
       result: { pot: 640, showdown: true, winners: [{ seat: 5, key: 'schilling', amt: 640, hand: 'Two pair, kings and queens' }] },

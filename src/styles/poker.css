@@ -3,23 +3,19 @@
    loss red #ff697b (chips down), + tints of the greens and grays. Never white text on mint/green. */
 .pk{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;
   --ink:#333333;--mute:#6f6f6c;--line:#e4e4e4;--mint:#8aebc1;--green:#2eb57b;--felt:#2eb57b;--felt2:#5cc796;--tint:#e8fbf3;
-  --face:64px;--card-w:30px;
   font:16px/1.45 var(--M);color:var(--ink);max-width:1100px;margin:0 auto;padding:24px 0 120px}
 /* quick taps (100, 100, 100) are bets, never the iPhone's double-tap zoom; pinching still zooms */
 .pk{touch-action:manipulation}
 .pk *{box-sizing:border-box;min-width:0}
 .pk button{font:inherit;color:inherit}
-.pk .pk-b,.pk .pk-pot,.pk .pk-tag{color:#fff}.pk .pk-b.ghost,.pk .pk-b.mint,.pk .pk-tag.allin,.pk .pk-tag.win{color:var(--ink)}.pk .pk-tag.fold{color:var(--mute)}
-.pk .pk-chip.on{color:#fff}.pk .pk-sit{color:#fff}
+.pk .pk-b{color:#fff}.pk .pk-b.ghost,.pk .pk-b.mint{color:var(--ink)}
+.pk .pk-chip.on{color:#fff}
 .pk .pk-d{font-family:var(--R);font-weight:400;letter-spacing:.04em;text-transform:uppercase}
 .pk-top{margin-bottom:18px}
 .pk-tt{display:flex;align-items:center;gap:10px}
 .pk-snd{order:3;flex:none;width:26px;height:26px;border-radius:50%;border:0;background:#e4e4e4;color:#6f6f6c;display:grid;place-items:center;cursor:pointer;padding:0}
 .pk-snd svg{width:15px;height:15px}.pk-snd .x{display:none}.pk-snd.off .x{display:inline}.pk-snd.off .w{display:none}
 @media (hover:hover){.pk-snd:hover{background:var(--mint);color:var(--ink)}}
-.pk-stakes{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
-.pk-st{background:#f4f4f3;border-radius:999px;padding:5px 14px 4px}
-.pk-st b{font:400 15px/1 var(--R);letter-spacing:.02em}
 .pk .pk-lk{border:0;background:none;padding:2px 0;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pk-sto{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pk-sto .pk-chip{flex:0 0 auto;min-width:64px;height:36px;font-size:13px}
@@ -33,14 +29,7 @@
 .pk-sto.eq .pk-chip{min-width:0;width:100%}
 
 /* invite + next game */
-.pk-plan{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
 .pk-plan:empty{display:none}
-.pk-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15px}
-.pk-next b{font-size:12px;color:var(--mute)}
-.pk-next span{font-weight:700}
-.pk-next i{font-style:normal;color:var(--mute);font-size:14px}
-.pk-pb{flex:0 1 560px;margin-left:auto}
-.pk-pb .pk-b{height:40px;font-size:12px}
 .pk-planp:not(:empty){margin-top:10px}
 .pk-inv,.pk-sch{gap:10px}
 .pk-itx{margin:0;background:#fff;border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.4;user-select:text;-webkit-user-select:text;word-break:break-word}
@@ -85,24 +74,6 @@
 .pk-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
 .pk-empty a,.pk-note a{color:var(--ink);font-weight:700}
 
-/* ---- the table: seats ride an oval around the rail ---- */
-.pk-stage{position:relative;width:100%;aspect-ratio:2.05/1;margin:44px 0 20px;user-select:none;-webkit-user-select:none}
-.pk-rail{position:absolute;inset:7% 5.5%;border-radius:999px;background:var(--ink);padding:14px;box-shadow:inset 0 0 0 3px #4a4a4a}
-.pk-felt{width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt2),var(--felt) 70%);
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),inset 0 0 0 10px var(--felt),inset 0 0 0 11px rgba(255,255,255,.18);position:relative;overflow:hidden}
-.pk-logo{position:absolute;left:50%;top:71%;transform:translate(-50%,-50%);width:25%;opacity:.16;pointer-events:none}
-.pk-logo svg{display:block;width:100%;height:auto}
-.pk-mid{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;width:56%}
-.pk-pot{background:var(--ink);color:#fff;border-radius:999px;padding:6px 14px 5px;font-size:13px;white-space:nowrap}
-.pk-pot:empty{display:none}
-.pk-pot b{font-weight:400;color:var(--mint);margin-left:4px}
-.pk-pot{box-shadow:0 0 0 2px rgba(255,255,255,.15)}
-.pk-board{display:flex;gap:6px}
-.pk-res{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;text-align:center;color:var(--ink)}
-.pk-res span{background:#fff!important}
-.pk-res span{background:rgba(255,255,255,.85);border-radius:999px;padding:3px 12px}
-.pk-res b{font-weight:700}
-
 /* cards */
 .pk-c{--w:46px;width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.14);background:#fff;display:inline-flex;flex-direction:column;
   align-items:center;justify-content:center;gap:calc(var(--w)*.02);box-shadow:0 1px 2px rgba(0,0,0,.25);flex:none;position:relative}
@@ -125,23 +96,6 @@
 .pk-board .pk-c.deal:nth-child(2){animation-delay:.08s}.pk-board .pk-c.deal:nth-child(3){animation-delay:.16s}
 @keyframes pk-deal{from{transform:translateY(-14px) rotateY(80deg);opacity:0}to{transform:none;opacity:1}}
 
-/* seats */
-.pk-seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;z-index:3;width:110px;transition:left .5s,top .5s,opacity .3s}
-.pk-who{position:relative;width:var(--face);height:var(--face)}
-.pk-face{display:block;width:100%;height:100%;border-radius:50%;background:#e4e4e4;position:relative;box-shadow:0 0 0 3px #fff}
-.pk-face img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
-.pk-clock{position:absolute;inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px);transform:rotate(-90deg);pointer-events:none;opacity:0}
-.pk-clock circle{fill:none;stroke:var(--mint);stroke-width:5;stroke-linecap:round}
-.pk-clock.hot circle{stroke:#ff697b}
-.pk-seat.turn .pk-clock{opacity:1}
-.pk-seat.turn .pk-face{box-shadow:0 0 0 3px var(--ink)}
-.pk-seat.won .pk-face{box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--mint)}
-/* card backs peek out from behind the face, never over it (owner, Dec 2026) */
-.pk-who{z-index:0}
-.pk-hole{position:absolute;left:66%;top:-12%;display:flex;transform:rotate(10deg);z-index:-1}
-.pk-hole .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.45);transform:rotate(8deg) translateY(2px)}
-.pk-hole.n4 .pk-c+.pk-c,.pk-hole.n5 .pk-c+.pk-c{margin-left:calc(var(--card-w)*-.76);transform:rotate(5deg) translateY(1px)}
-.pk-hole.n4,.pk-hole.n5{left:50%}
 .pk-gl{background:rgba(255,255,255,.9);color:var(--ink);border-radius:999px;padding:6px 14px 5px;font-size:13px;white-space:nowrap}
 /* draw: my cards are buttons; a tossed one lifts and gets a TOSS tag */
 .pk .pk-pick{border:0;background:none;padding:0;cursor:pointer;position:relative;transition:transform .15s;line-height:0;border-radius:10px}
@@ -157,39 +111,11 @@
 .pk-rule summary::before{content:'';width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;border-radius:1px;transition:transform .2s}
 .pk-rule[open] summary::before{transform:rotate(90deg)}
 .pk-rule ul{margin:8px 0 2px}
-.pk-seat.mine .pk-hole,.pk-seat.mine .pk-hn{display:none}            /* yours are big, on the felt in front of you (#pkMine) */
-.pk-plate{margin-top:8px;background:#fff;border-radius:12px;padding:4px 10px 3px;display:flex;flex-direction:column;align-items:center;line-height:1.15;
-  box-shadow:0 1px 3px rgba(0,0,0,.18);min-width:76px;max-width:110px}
-.pk-plate b{font:400 12px/1.15 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.pk-plate span{font:400 13px/1.2 var(--R);color:var(--mute);letter-spacing:.02em}
-.pk-seat.mine .pk-plate{background:var(--ink)}.pk-seat.mine .pk-plate b{color:#fff}.pk-seat.mine .pk-plate span{color:var(--mint)}
-.pk-tag{position:absolute;top:-24px;background:var(--ink);color:#fff;border-radius:999px;font-size:10.5px;padding:2px 8px 3px;white-space:nowrap}
-.pk-tag.fold{background:#e4e4e4;color:var(--mute)}
-.pk-tag.allin{background:var(--mint);color:var(--ink)}
-.pk-tag.win{background:var(--mint);color:var(--ink);font-size:12px}
-.pk-tag.in{top:-6px;z-index:3}   /* a neighbour's plate was in the way (poker.js unclash) */
-.pk-hn{margin-top:4px;font-size:11px;background:rgba(255,255,255,.9);border-radius:999px;padding:1px 8px;white-space:nowrap}
-.pk-seat.folded .pk-face,.pk-seat.out .pk-face{opacity:.45}
-.pk-seat.folded .pk-plate,.pk-seat.out .pk-plate{opacity:.75}
-.pk-seat.empty{width:auto}
-.pk-sit{width:calc(var(--face) * .86);aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.9);background:rgba(51,51,51,.35);color:#fff;font-size:12px;cursor:pointer;padding:0;transition:background .15s,color .15s,border-color .15s}
-@media (hover:hover){.pk-sit:hover{background:var(--mint);border-color:var(--mint)}}
-.pk-open{display:block;width:calc(var(--face) * .6);aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.45)}
-/* a bet = one white pill: a small chip in the bettor's color + the amount (owner, Dec 2026: simplify the table; it was a stack beside a pill) */
-.pk-bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:flex-end;gap:4px;z-index:2;
-  font:400 12px/1 var(--R);letter-spacing:.02em;transition:left .5s,top .5s}
-.pk-bet[hidden]{display:none}
-.pk-fly .cc-stack{display:block;height:auto;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.45)) drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.pk-bet span{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:3px 10px 3px 3px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.pk-bet .cc-face{display:block;width:19px;height:19px;flex:none}
 .pk-fly{position:absolute;z-index:6;pointer-events:none}
 .pk-fly .cc-stack{width:26px}
 .cc.drop{animation:cc-drop .38s cubic-bezier(.3,1.25,.5,1) both;animation-delay:var(--d)}
 @keyframes cc-drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 /* your chip color: a chip button on the stakes line opens the picker (shared with blackjack) */
-.pk .pk-cbtn{width:30px;height:30px;border:0;background:none;padding:0;border-radius:50%;cursor:pointer;flex:none}
-.pk .pk-cbtn .cc-face{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
-@media (hover:hover){.pk .pk-cbtn:hover{box-shadow:0 0 0 2px var(--mint)}}
 .pk-cpk{flex-basis:100%;background:#f4f4f3;border-radius:22px;padding:14px 18px;text-align:center}
 .pk-cpk b{font-size:15px;font-weight:400}
 .pk-cpk p{margin:4px 0 10px;color:var(--mute);font-size:14px}
@@ -199,10 +125,6 @@
 .pk .pk-cc i{font:400 11px/1 var(--R);letter-spacing:.05em;text-transform:uppercase;font-style:normal;color:var(--mute)}
 .pk .pk-cc.on{box-shadow:inset 0 0 0 3px var(--mint)}
 @media (max-width:600px){.pk-cgr{grid-template-columns:repeat(3,minmax(0,1fr))}.pk .pk-cc .cc-face{width:38px;height:38px}}
-.pk-dealer{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;
-  font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.3);z-index:2;padding-top:1px;transition:left .5s,top .5s}
-.pk-dealer[hidden]{display:none}
-
 /* ---- my cards + moves ---- */
 .pk-bar{min-height:96px}
 .pk-ctl{display:flex;align-items:center;justify-content:center;gap:28px;background:#f4f4f3;border-radius:22px;padding:16px 20px}
@@ -217,10 +139,7 @@
 .pk-mine .pk-pick:not(:last-child) .pk-x{left:calc((var(--mw) + var(--ov))/2)}   /* centered on the part you can see */
 .pk-mc>*+*{margin-left:var(--ov)}
 .pk-mh{margin-top:-9px;position:relative;background:var(--ink);color:#fff;font-size:12px;line-height:1;border-radius:999px;padding:6px 12px 5px;white-space:nowrap;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
-.pk-stage .pk-logo{transition:opacity .3s}
-.pk-stage.hasmine .pk-mid{top:44%}
 .pk:has(#pkSd.on) .pk-mine{opacity:0;pointer-events:none}   /* the result box shows them */
-.pk-stage.hasmine .pk-logo{opacity:0}
 .pk-move{display:flex;flex-direction:column;gap:10px;min-width:0;flex:0 1 460px}
 .pk-your{display:flex;align-items:center;gap:8px;font-size:14px}
 .pk-dot{width:9px;height:9px;border-radius:50%;background:var(--green);animation:pk-pulse 1.2s infinite}
@@ -336,39 +255,19 @@
 .pk-toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---- iPad ---- */
-@media (max-width:1000px){.pk{--face:54px;--card-w:26px}.pk-c{--w:40px}.pk-seat{width:96px}}
-/* iPads (either way up): a deeper oval so side seats and their tags have room */
-@media (max-width:1200px){.pk-stage{aspect-ratio:1.5/1}}
+@media (max-width:1000px){.pk-c{--w:40px}}
 /* ---- phones: a tall table ---- */
 @media (max-width:600px){
-  .pk{--face:42px;--card-w:20px;padding-top:16px}
-  .pk-stage{aspect-ratio:3/4.1;margin:46px 0 18px}
-  .pk-rail{inset:6% 9%;padding:9px}
-  .pk-mid{width:74%;gap:8px;top:48%}
+  .pk{padding-top:16px}
   .pk-c{--w:34px}
-  .pk-board{gap:4px}
   .pk-c.lg{--w:52px}
-  .pk-mine{bottom:calc(6% + var(--face)/2 + 26px);--mw:46px;--ov:4px}
-  .pk-mine:is(.n4,.n5){--mw:44px;--ov:-6px}
-  .pk-mine:is(.n4,.n5){bottom:calc(6% + var(--face)/2 + 74px)}   /* clear of the guys either side */
   .pk-mh{order:-1;font-size:10.5px;padding:5px 10px 4px;margin:0 0 -7px;z-index:1}
   .pk .pk-mine .pk-pick.on{transform:translateY(7px)}.pk-mine .pk-x{top:80%;font-size:9px;padding:3px 6px 2px}   /* down, away from the hand name, the number still showing */
-  .pk-stage.hasmine .pk-mid{top:46%}
-  .pk-stage.hasmine:has(.pk-mine:is(.n4,.n5)) .pk-mid{top:41.5%}   /* room for the bets between the board and the fan */
-  .pk-seat{width:76px}
-  .pk-plate{min-width:60px;max-width:76px;padding:3px 6px 2px;margin-top:6px;border-radius:9px}
-  .pk-plate b{font-size:10px}.pk-plate span{font-size:11px}
-  .pk-tag{font-size:9px;top:-19px;padding:1px 6px 2px}
-  .pk-hn{font-size:9.5px}
-  .pk-bet{font-size:10.5px}.pk-bet .cc-face{width:15px;height:15px}.pk-bet span{gap:4px;padding:2.5px 7px 2.5px 2.5px}
-  .pk-dealer{width:19px;height:19px;font-size:10px}
   .pk-res{font-size:11.5px}
-  .pk-pot{font-size:11.5px;padding:5px 11px 4px}
   .pk-ctl{flex-direction:column;gap:12px;padding:14px}
   .pk-move{flex:none;width:100%}
   .pk .pk-b{height:46px;padding:0 12px;font-size:12px;letter-spacing:.02em}
   .pk-acts{gap:8px}
-  .pk-pb{flex:1 1 100%}
   .pk-setup{padding:16px}
   .pk-sto.eq.g{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pk-sto.eq.b{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -387,7 +286,6 @@
   .pk-po{justify-content:stretch}.pk-po .pk-acts{flex:1 1 100%}
   .pk-lr .w{display:none}
   .pk-lh{flex-wrap:wrap}
-  .pk-logo{top:72%;width:52%}
   .pk-pay{padding:12px 14px}
 }
 /* blinds row: Smaller / Standard / Bigger chips (name over the amounts) + any big blind */
@@ -397,7 +295,6 @@
 .pk-sto.eq.bl .pk-own{height:44px}
 @media (max-width:600px){.pk-sto.eq.bl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Live table | Practice switch (practice = ?practice, computer players, play chips) */
-.pk-modew{margin-top:12px}
 .pk-modew:empty{display:none}
 .pk-mode{display:inline-flex}
 .pk-sto.eq.r{grid-template-columns:repeat(5,minmax(0,1fr));max-width:420px}
@@ -415,20 +312,12 @@
 .pk-vb{flex:0 1 330px;margin-left:auto}
 .pk-vb.one{flex-basis:160px}
 .pk-vb .pk-b{height:40px;font-size:12px}
-.pk-face::after{content:'';position:absolute;inset:-7px;border-radius:50%;box-shadow:0 0 0 3px var(--mint);opacity:0;transform:scale(.92);transition:opacity .15s,transform .15s;pointer-events:none}
-.pk-seat.vt .pk-face::after{opacity:1;transform:scale(1);animation:pk-talk 1s ease-in-out infinite alternate}
-@keyframes pk-talk{to{box-shadow:0 0 0 5px rgba(138,235,193,.7)}}
-@media (prefers-reduced-motion:reduce){.pk-seat.vt .pk-face::after{animation:none}}
 @media (max-width:600px){.pk-vb,.pk-vb.one{flex:1 1 100%}}
 
-/* the dealer: a gold D on his face, bottom left (owner Dec 2026: easier to spot than the loose button) */
-.pk-db{position:absolute;left:-5px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:#f6c835;color:var(--ink);display:grid;place-items:center;
-  font:400 11px/1 var(--R);padding-top:1px;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.3);z-index:3}
 /* practice: computer players are NFL players from the 440-data library, cropped to the head on the gray circle */
 .pk-nfl{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;position:relative;background:#e5e6e7}
 .pk-face .pk-nfl img{position:absolute;width:162.5%;height:auto;max-width:none;left:-31%;top:-58%;border-radius:0;object-fit:fill}
 .pk-lp .pk-nfl{width:34px;height:34px;flex:none}
-@media (max-width:600px){.pk-db{width:18px;height:18px;font-size:9.5px;left:-4px}}
 .pk-sto.eq.c{grid-template-columns:repeat(3,1fr);max-width:420px}
 /* phones: the raise chips (Min / ½ Pot / Pot / All in) a size down, centered with room inside (owner Dec 2026) */
 @media (max-width:600px){.pk-pre{gap:6px}.pk .pk-ctl .pk-pre .pk-chip{font-size:10px;letter-spacing:.05em;padding:1px 4px 0;height:30px;display:grid;place-items:center}}
@@ -488,7 +377,6 @@
 .pk-stage.enter{animation:pk-enter .55s cubic-bezier(.2,.8,.25,1) both}
 @keyframes pk-enter{from{opacity:0;transform:scale(.94) translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pk-stage.enter{animation:none}}
-.pk-modew{display:flex;align-items:center;gap:12px}
 .pk .pk-lob{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 14px 0 8px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4;font-size:12px;cursor:pointer;transition:background .15s,box-shadow .15s}
 .pk .pk-lob svg{width:18px;height:18px}
 @media (hover:hover){.pk .pk-lob:hover{background:var(--ink);color:#fff;box-shadow:none}}
@@ -621,7 +509,7 @@
 html[data-theme=dark] .pk{color:#fff;--mute:#a3a3a0;--line:#3a3a3a;--tint:#2a3a33}
 html[data-theme=dark] .pk h1{color:#fff}
 html[data-theme=dark] .pk :is(.pk-snd,.pk-i){background:#333;color:#bababa}
-html[data-theme=dark] .pk :is(.pk-st,.pk-setup,.pk-set,.pk-how,.pk-pay,.pk-door,.pk-mich,.pk-cpk){background:#262626;color:#fff}
+html[data-theme=dark] .pk :is(.pk-setup,.pk-set,.pk-how,.pk-pay,.pk-door,.pk-mich,.pk-cpk){background:#262626;color:#fff}
 html[data-theme=dark] .pk .pk-door.live{background:#262626}
 html[data-theme=dark] .pk :is(.pk-own,.pk-in,.pk-itx){background:#191919;color:#fff;box-shadow:inset 0 0 0 2px #3a3a3a}
 html[data-theme=dark] .pk .pk-own.on{box-shadow:inset 0 0 0 3px var(--mint)}
@@ -639,7 +527,6 @@ html[data-theme=dark] .pk .pk-voice{box-shadow:inset 0 0 0 3px #333}
 html[data-theme=dark] .pk .pk-ctl{background:#2b2b2b;box-shadow:inset 0 0 0 2px #3a3a3a}
 html[data-theme=dark] .pk .pk-vc{border-left-color:#3a3a3a}
 html[data-theme=dark] .pk .pk-rail{background:#2b2b2b;box-shadow:inset 0 0 0 3px #3f3f3f,0 18px 40px rgba(0,0,0,.45)}
-html[data-theme=dark] .pk .pk-face{box-shadow:0 0 0 3px #191919}
 html[data-theme=dark] .pk :is(.pk-fl.new,.pk-fl.win){color:#fff}
 html[data-theme=dark] .pk .pk-fl{color:#8a8a87}
 html[data-theme=dark] .pk :is(.pk-empty a,.pk-note a){color:#fff}
@@ -647,7 +534,6 @@ html[data-theme=dark] .pk .pk-invc{background:#262626;color:#fff}
 html[data-theme=dark] .pk .pk-invc .pk-itx{background:#191919}
 html[data-theme=dark] .pk .pk-invb{background:rgba(0,0,0,.6)}
 html[data-theme=dark] .pk .pk-cx{background:#333;color:#bababa}
-html[data-theme=dark] .pk .pk-tag.fold{background:#3a3a3a;color:#bababa}
 html[data-theme=dark] .pk .pk-lf{box-shadow:0 0 0 2px #333}
 @media (hover:hover){
   html[data-theme=dark] .pk .pk-b:hover,html[data-theme=dark] .pk .pk-b.ghost:hover,html[data-theme=dark] .pk .pk-chip:not(.on):hover,html[data-theme=dark] .pk .pk-lob:hover{background:var(--mint);color:#333;box-shadow:none}
@@ -655,10 +541,7 @@ html[data-theme=dark] .pk .pk-lf{box-shadow:0 0 0 2px #333}
   html[data-theme=dark] .pk :is(.pk-snd,.pk-i):hover{background:var(--mint);color:#333}
   html[data-theme=dark] .pk .pk-invn:hover{color:#fff}
 }
-html[data-theme=dark] .pk :is(.pk-plate,.pk-bet,.pk-gl,.pk-dealer,.pk-hn,.pk-res){color:#333}
-html[data-theme=dark] .pk .pk-seat:not(.mine) .pk-plate span{color:#6f6f6c}
-html[data-theme=dark] .pk .pk-seat.mine .pk-plate{box-shadow:0 0 0 2px #4a4a4a}
-
+html[data-theme=dark] .pk :is(.pk-bet,.pk-gl,.pk-res){color:#333}
 /* ---- set-up / Table settings card, Dec 2026 (owner: fewer bubbles): game list + one row per setting, a tap opens it */
 .pk-gml{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:1fr}
 .pk-g{position:relative;border-radius:16px;box-shadow:inset 0 0 0 2px #e4e4e4;transition:box-shadow .15s}
@@ -743,10 +626,6 @@ html[data-theme=dark] .pk .pk-dd{color:#6f6f6c}
 .pk-sdr:not(.w){opacity:.82}
 .pk-sdc{display:flex;gap:4px;margin-left:6px}
 .pk-c.sd{--w:40px}
-/* a showdown: the result box in the middle shows every hand, so nothing lands on the faces (owner, Dec 2026) */
-.pk-seat.sd :is(.pk-hole,.pk-hn){display:none}
-.pk-seat.sd .pk-hn{font:400 11px/1.3 var(--R);letter-spacing:.04em;text-transform:uppercase;background:#333;color:#fff;padding:2px 9px 1px}
-.pk-seat.won.sd .pk-hn{background:var(--mint);color:#333}
 @media (max-width:600px){
   .pk-pop.sd{padding:8px 8px 7px;max-width:92%}
   .pk-sdr{gap:7px;padding:4px 4px}
@@ -754,13 +633,10 @@ html[data-theme=dark] .pk .pk-dd{color:#6f6f6c}
   .pk-sdn b{font-size:11.5px}.pk-sdn i{font-size:10px}
   .pk-c.sd{--w:27px}
   .pk-sdc{gap:2px;margin-left:2px}
-  .pk-seat.sd .pk-hn{font-size:9px}
 }
 /* dark mode: anything mint carries charcoal text (owner: white on mint can't be read) */
-html[data-theme=dark] .pk :is(.pk-tag.win,.pk-tag.allin,.pk-b.mint,.pk-vn,.pk-vb2.live,.pk-ctl .pk-x){color:#333}
+html[data-theme=dark] .pk :is(.pk-b.mint,.pk-vn,.pk-vb2.live,.pk-ctl .pk-x){color:#333}
 html[data-theme=dark] .pk .pk-fl.new.win b{color:#333}
-html[data-theme=dark] .pk .pk-seat.sd .pk-hn{color:#fff}
-html[data-theme=dark] .pk .pk-seat.won.sd .pk-hn{color:#333}
 /* the one result box (owner, Dec 2026): in the middle of the felt, over the board, gone before the next deal */
 #pkSd.pk-pop{top:47%;margin-top:0;z-index:30;cursor:pointer;width:max-content;max-width:min(520px,62%);transform:translate(-50%,-50%) scale(.85);transform-origin:50% 50%}
 #pkSd.pk-pop.on{pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
@@ -861,8 +737,7 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 @media (max-width:600px){.pk .pk-schd{padding:14px}.pk .pk-schd .pk-acts{gap:8px}}
 @media (max-width:600px){.pk .pk-door .pk-b.mint{padding-top:2px}}
 /* a stack counting up as a pot lands (count-up.js) */
-.pk .pk-plate span.cu-on,html[data-theme] .pk .pk-seat:not(.mine) .pk-plate span.cu-on{color:#2eb57b;font-variant-numeric:tabular-nums}
-.pk .pk-seat.mine .pk-plate span.cu-on{color:var(--mint)}
+.pk .pk-plate span.cu-on{color:var(--mint);font-variant-numeric:tabular-nums}
 .pk .pk-plate span.cu-end{animation:pk-cu .4s ease-out}
 @keyframes pk-cu{40%{transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.pk .pk-plate span.cu-end{animation:none}}
