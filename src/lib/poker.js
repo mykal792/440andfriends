@@ -8,6 +8,7 @@
 // /poker/?demo draws a made-up hand with no log in (screenshots, a look before the database is set up).
 // /poker/?practice = you against computer players (poker-practice.js): the same table, run in this browser, play chips, no bank.
 import { madeCards } from './poker-hand.js';
+import { I_MARK } from './info-mark.js';
 import { sb, currentMember } from './supabase.js';
 import * as snd from './poker-sound.js';
 import { pokerIcs } from './poker-ics.js';
@@ -494,6 +495,7 @@ async function load() {
         sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
         loadHist(!prev);
+        if (MV === 'stats') loadStats();
         loadRsvps();
       }
     } catch (e) { console.warn('poker load', e); }
@@ -873,9 +875,44 @@ function lb() {
     ? `<div class="pk-lr n ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span>${face2(r.key)}<span>${usd(r.in)}</span><span class="w">${usd(r.out)}</span>${netCell(r.net)}</div>`
     : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b>${IS_COMMISH && RESETK !== r.key ? `<button class="pk-lk pk-rs" data-reset="${r.key}">Reset</button>` : ''}</span><span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>${resetConf(r.key)}`).join('');
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
-      <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
-    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
+      <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="stats" class="${v === 'stats' ? 'on' : ''}">Stats</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
+    ${v === 'stats' ? statBoard() : v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
   segThumb($('#pkMv'), true);
+}
+// Stats (owner, Dec 2026: "what the pros track"; migration 093 poker_stat_board): a card per man. Plays / Raises count from
+// when 093 went in (tracked), the rest of what's on the old board (hands, won, biggest pot) goes back further.
+let STATB = null, STAT_AT = 0, STAT_I = false;
+async function loadStats() {
+  if (DEMO) { STATB = (S?.stats || []).map((r, i) => ({ ...r, tracked: r.hands, vpip: Math.round(r.hands * (.22 + i * .05)), pfr: Math.round(r.hands * (.09 + i * .02)),
+    sd: Math.round(r.won * 1.4), sd_won: Math.round(r.won * .8), folded_win: 2 + i * 3,
+    best_hand: ['Full house, kings full of 4s', 'Flush, ace high', 'Four 9s', 'Straight, ten high', 'Three jacks', 'Two pair, aces and 8s'][i % 6] })); lb(); return; }
+  if (PRACTICE || !ME || Date.now() - STAT_AT < 30000) return;
+  STAT_AT = Date.now();
+  try { const { data, error } = await sb.rpc('poker_stat_board'); if (!error && Array.isArray(data)) { STATB = data; if (MV === 'stats') lb(); } } catch (e) {}
+}
+const pct = (a, b) => b > 0 ? Math.round(100 * a / b) + '%' : '—';
+const STAT_HELP = [
+  ['Hands', 'Hands he was dealt in on.'],
+  ['Won', 'How often he took the pot (or a share of it).'],
+  ['Plays', 'How often he put money in before the flop by choice: a call, bet or raise. Posting a blind doesn\'t count. Pros sit around 20-30%.'],
+  ['Raises', 'How often he raised before the flop.'],
+  ['Showdowns', 'Hands that got to the cards being turned over, and how many of those he won.'],
+  ['Biggest pot', 'The most he won in one hand.'],
+  ['Best hand', 'The best hand he turned over at a showdown.'],
+  ['Folded the winner', 'Hands he folded that would have won. Only counted once the hand is over, so it never gives away a fold.'],
+];
+function statBoard() {
+  if (STATB == null) { loadStats(); return '<div class="pk-none">Loading…</div>'; }
+  const rows = STATB.filter((r) => r.hands > 0 || r.tracked > 0);
+  if (!rows.length) return '<div class="pk-none">No hands played yet.</div>';
+  const item = (l, v, sub) => `<div class="pk-sti"><span class="pk-stl">${l}</span><b class="pk-stv">${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;
+  return `<div class="pk-sth"><span>Every hand at the live table, Friendly or cash.</span><button class="pk-i" data-x="statInfo" aria-expanded="${STAT_I}" aria-label="What the stats mean">${I_MARK}</button></div>
+    ${STAT_I ? `<dl class="pk-sthelp">${STAT_HELP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dd class="pk-fine">Plays, Raises, Showdowns, Best hand and Folded the winner count from Dec 30, 2026 on.</dd></dl>` : ''}
+    <div class="pk-stg">${rows.map((r) => `<div class="pk-stc ${r.key === ME ? 'me' : ''}"><div class="pk-stn">${face(r.key)}<b class="pk-d">${esc(nm(r.key))}</b></div>
+      <div class="pk-sts">${item('Hands', fmt(r.hands))}${item('Won', pct(r.won, r.hands), fmt(r.won))}
+        ${item('Plays', pct(r.vpip, r.tracked))}${item('Raises', pct(r.pfr, r.tracked))}
+        ${item('Showdowns', r.sd ? `${fmt(r.sd_won)} of ${fmt(r.sd)}` : '—', r.sd ? pct(r.sd_won, r.sd) : '')}${item('Folded the winner', fmt(r.folded_win || 0))}
+        ${item('Biggest pot', r.best ? usd(r.best) : '—')}${item('Best hand', r.best_hand ? esc(r.best_hand) : '—')}</div></div>`).join('')}</div>`;
 }
 // the night's winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern) wins it.
 // Leaving early is fine: what he cashed out counts. Worked out from the money rows (cash games only; Friendly tables never count).
@@ -1237,7 +1274,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.go) { go(t.dataset.go); return; }
   if (t.dataset.ms) { modeTo(t.dataset.ms, t); return; }
   if (t.dataset.when) { WHEN = t.dataset.when; applyView(); return; }
-  if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
+  if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; if (MV === 'stats') { STAT_AT = 0; loadStats(); } lb(); return; }
   if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
   if (t.dataset.pay) { PAYK = t.dataset.pay; PAYAMT = null; lb(); return; }
   if (t.dataset.payall) { rpc('poker_payout', { who: t.dataset.payall, cents: bankRow(t.dataset.payall).bal }, true); return; }
@@ -1285,6 +1322,7 @@ root.addEventListener('click', (e) => {
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
   if (x === 'nightsAll') { NIGHTS_ALL = !NIGHTS_ALL; lb(); return; }
+  if (x === 'statInfo') { STAT_I = !STAT_I; lb(); return; }
   if (x === 'payAll') { const r = bankRow(PAYK); if (r) { PAYAMT = (r.bal / 100).toFixed(r.bal % 100 ? 2 : 0); lb(); } return; }
   if (x === 'payX') { PAYK = null; PAYAMT = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }

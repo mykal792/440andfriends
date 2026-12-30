@@ -1063,6 +1063,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   line to the middle, or a chip's height up/down, staying on the felt). iPads either way up (<=1200px) get a deeper oval (1.5/1).
   Practice robots think 1.5-3 s. A hand's end holds 10 s after a showdown / 5 s after a fold before the next deal (owner, Dec 2026: it flashed by; migration 092 poker_finish, poker-practice.js, the box's showRes timer). The winner's row in the result box is shaded mint with a bigger hand name.
   Raise nudges (owner, Dec 2026: the slider was fiddly): +25¢ / +50¢ / +75¢ / +$1 chips under Min / ½ Pot / Pot / All in, each tap adds to the raise (`POKER.nudges` in league.js, `data-nudges` on #pk).
+  Stats (owner, Dec 2026: "what the pros track"; migration 093): a Stats tab on The money (Tonight | All time | Stats | Bank), a card per man: Hands, Won %,
+  Plays (VPIP: put money in before the flop by choice), Raises (PFR), Showdowns won of played, Folded the winner, Biggest pot, Best hand shown; (i) says what each means.
+  Two triggers, no change to poker_act / poker_finish: `poker_mark_move` marks poker_players.vpip / pfr on a preflop call / bet / raise, `poker_count_hand` adds a
+  finished hand into poker_stats (tracked = the % base, from 093 on; called-off hands skip). Folded the winner = a fold that beats the showdown's best on the whole
+  board, counted only after the hand. Read through `poker_stat_board()` (statBoard / loadStats in poker.js, every 30 s while the tab is open). Not in Practice.
   Night winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern, cash tables only) wins it; leaving early is fine, what he cashed out counts. The money > Tonight shows a gold box ("Leading tonight" / "Won the night"), then "Poker night winners" (count per man + every finished night's winner) - worked out in the browser from poker_load `money` (`nightWinner`, `pastNights` in poker.js), nothing stored.
   Your turn (owner): a bright three-note chime (poker-sound.js `turn`, also when a new hand starts on you), then a soft `nudge` every
   15 s you haven't moved (4 at most) and one with 10 s left on the clock (poker.js `nudges()`). The speaker button turns all sound off.
