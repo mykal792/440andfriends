@@ -5,6 +5,8 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), A = path.join(R, 'src/components/stoop-art/');
 const pic = 'data:image/png;base64,' + fs.readFileSync(A + 'house-original.png').toString('base64');
+// the right side of the picture from the owner's second drawing (Dec 2026): the hoop, the car, the side street and its sidewalk. See-through where the house is, its colors matched to ours; laid at x 1300. Only the Stoop's: the washers game repeats the right side on wide screens, which would park a second car
+const side = 'data:image/png;base64,' + fs.readFileSync(A + 'street.png').toString('base64');
 const font = 'data:font/otf;base64,' + fs.readFileSync(path.join(R, 'public/fonts/rotundo.otf')).toString('base64');
 const W = 2046, CUT = 688, ADD = 150, WALK = 690 + ADD, H = 768 + ADD, LAWN = '#a7cb3e', PATH = '#f8e8d3';
 const tuft = (x, y) => `<g transform="translate(${x} ${y})" fill="#0b0d02"><ellipse cx="0" cy="-3" rx="4.6" ry="9"/><ellipse cx="-12" cy="0" rx="4" ry="8" transform="rotate(-32 -12 0)"/><ellipse cx="12" cy="0" rx="4" ry="8" transform="rotate(32 12 0)"/></g>`;
@@ -34,6 +36,9 @@ const DOOR = 'M1119 602V479a37.500 37.500 0 0 1 75 0V602z', DOOR_IN = 'M1128 602
 const boxes = (d, c) => SOLID.map(([x, y, r, b]) => `<rect x="${x + d}" y="${y + d}" width="${r - x}" height="${b - y}" rx="8" fill="${c}"/>`).join('');
 const shade = `<mask id="sh" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${CUT}">${boxes(7, '#fff')}<path d="${FALL}" fill="#fff"/>${boxes(0, '#000')}<path d="M866 372h60v90h-60z" fill="#000"/></mask><path d="M0 0h${W}v${CUT}H0z" fill="#1a0f08" opacity=".2" mask="url(#sh)"/>
 <path d="${DOOR}${DOOR_IN}" fill="#1a0f08" fill-rule="evenodd" opacity=".34" clip-path="url(#dr)"/><clipPath id="dr"><path d="${DOOR}"/></clipPath>`;
+// that sidewalk and street carried on down our deeper lawn, along the drawing's own lines, to the front sidewalk
+const street = `<path d="M1901 678L2043 ${WALK + 12}H${W}V678z" fill="#f9e9d8"/><path d="M1892.800 676h11L2044.400 ${WALK + 10.5}h-11z"/><path d="M1982 678L2046 737V678z" fill="#545661"/><path d="M1908 692H1995M1970 763H2046" stroke="#000" stroke-width="5"/>
+<path d="M1979 676L2056 747" fill="none" stroke="#000" stroke-width="8.500"/>`;
 // a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
 const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
 <path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
@@ -46,11 +51,12 @@ const shingles = () => { let d = ''; for (let y = 176, r = 0; y < 400; y += 25, 
 const svg = (roof, yard = true) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
 <defs><clipPath id="t"><path d="M0 0h${W}v${yard ? CUT : CUT - 5}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
 ${yard ? `<path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
-<g fill="#9bc139"><ellipse cx="420" cy="752" rx="330" ry="16"/><ellipse cx="1640" cy="760" rx="300" ry="16"/><ellipse cx="190" cy="808" rx="190" ry="12"/></g>
-${[[60, 770], [330, 800], [640, 812], [1610, 806], [1850, 790], [1980, 815]].map((p) => tuft(...p)).join('')}` : ''}
+<g fill="#9bc139"><ellipse cx="420" cy="752" rx="330" ry="16"/><ellipse cx="1600" cy="760" rx="260" ry="16"/><ellipse cx="190" cy="808" rx="190" ry="12"/></g>
+${[[60, 770], [330, 800], [640, 812], [1610, 806], [1840, 796]].map((p) => tuft(...p)).join('')}` : ''}
 <image href="${pic}" width="${W}" height="768" clip-path="url(#t)"/>
+${yard ? `<image href="${side}" x="1300" width="746" height="688" clip-path="url(#t)"/>` : ''}
 <image href="${roof}" width="${W}" height="768"/>
-${yard ? `<image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>
+${yard ? `<image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>${street}
 <path d="M1000 ${WALK + 12}h330v28h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 2}h330v10.5h-330z" fill="#000"/>
 <path d="M1094 664L1048 ${WALK + 14}H1268L1221 664z" fill="${PATH}"/>
 <path d="M1093 664L1049 ${WALK + 5}M1222 664L1267 ${WALK + 5}" fill="none" stroke="#000" stroke-width="12"/><path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>
