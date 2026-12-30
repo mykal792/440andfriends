@@ -1,21 +1,26 @@
 ---
 // The Press Room: posted press conferences, the newest first (anyone may watch, like the podcast). The ones that
 // belong together (same `event`: a week, or the whole playoffs) open as equal big tiles, none ahead of the others; a tap opens the player with
-// the rest as small tiles over it. Older groups sit at the bottom. Until the first one is
+// the rest as small tiles over it and a button back to all of them. Older groups sit at the bottom. Until the first one is
 // posted the menu tile is hidden and this page says so. Script = src/lib/press-room.js; recording one = podium.astro.
-import Base from '../layouts/Base.astro';
-import PageArt from '../components/PageArt.astro';
-import icon from '../components/icons/dark/press-room.svg?raw';
-import { pressPosted } from '../lib/press-posted.js';
-import '../styles/press.css';
+// /press-room/<key>/ = the same page at the address the Share button sends: its link preview is that member's picture (src/lib/share.js,
+// public/share/press/<key>.png), and it opens the press conference after the # (else his newest).
+import Base from '../../layouts/Base.astro';
+import PageArt from '../../components/PageArt.astro';
+import icon from '../../components/icons/dark/press-room.svg?raw';
+import { pressPosted } from '../../lib/press-posted.js';
+import '../../styles/press.css';
+export const getStaticPaths = () => [undefined, ...Object.keys(import.meta.glob('../../components/press-art/*.svg')).map((f) => f.split('/').pop().slice(0, -4)).filter((k) => !k.startsWith('mouth-'))].map((who) => ({ params: { who } }));
+const { who } = Astro.params;
 const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPosted();
 ---
 <Base title={open ? 'Press Room' : 'Not open yet'} noindex={!open}>
-  <div class="pr pm" id="pm" data-base={base}>
+  <div class="pr pm" id="pm" data-base={base} data-who={who}>
     <div class="pr-gate" id="pmGate" hidden><p>This page isn’t open yet.</p></div>
     <div id="pmMain" hidden>
       <div class="pm-hero">
         <div class="pr-top"><h1 class="pr-d">Press room<PageArt icon="press-room" /></h1><a class="pr-btn mint pr-d" id="pmUp" hidden></a></div>
+        <button class="pr-btn pr-d pm-back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>All press conferences</button>
         <section class="pm-all" id="pmAll" hidden></section>
         <section class="pm-set" id="pmSet" hidden></section>
         <div class="pm-main">
@@ -32,15 +37,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, ''), open = await pressPost
             <svg data-i="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
           <div class="pr-seek"><span class="pr-trk"><input type="range" id="pmPos" min="0" max="1000" value="0" aria-label="Place in the press conference" /><i></i></span><span id="pmTime"></span></div>
         </div>
-        <div class="pm-hd"><h2 class="pr-d" id="pmName"></h2><p id="pmDate" role="status"></p></div>
+        <div class="pm-hd"><h2 class="pr-d" id="pmName"></h2><p id="pmDate" role="status"></p>
+          <button class="pr-btn mint pr-d" id="pmShare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V3.5M7.8 7.2 12 3l4.2 4.2M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Share</span></button></div>
         <ol class="pr-list" id="pmQs"></ol>
         <section class="pw" id="pmWho" aria-label="Roll call" hidden></section>
         <section class="pt" id="pmTalk" aria-label="Reactions and comments"></section>
         <div class="pm-tools" id="pmTools" hidden></div>
         </div>
         <section class="pm-old" id="pmOld" hidden><h2 class="pr-d">More press conferences</h2><div id="pmList"></div></section>
+        <button class="pr-btn pr-d pm-back end" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>All press conferences</button>
       </div>
     </div>
   </div>
-  <script>import '../lib/press-room.js';</script>
+  <script>import '../../lib/press-room.js';</script>
 </Base>

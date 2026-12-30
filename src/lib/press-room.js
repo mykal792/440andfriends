@@ -1,6 +1,6 @@
-// The Press Room page (src/pages/press-room.astro): plays a posted press conference (press_conferences, migration 075)
-// through that member's avatar, with the ones that go with it as tiles over it and older groups under it. When the newest group has more than
-// one, the page opens on equal big tiles (all4) and nothing plays or counts as opened until one is tapped. The commish can take one down, put it back or delete it.
+// The Press Room page (src/pages/press-room/[...who].astro): plays a posted press conference (press_conferences, migration 075)
+// through that member's avatar, with the ones that go with it as tiles over it and older groups under it. The page always opens on all of
+// them (all4: the newest group as equal big tiles, older groups under it); nothing plays or counts as opened until one is tapped. The commish can take one down, put it back or delete it.
 import { opened } from './notices.js';
 import { stage } from './press-stage.js';
 import { player, rail } from './press-player.js';
@@ -13,11 +13,13 @@ import { recordWraps, wraps } from './press-closer.js';
 
 const $ = (id) => document.getElementById(id), root = $('pm'), BASE = root.dataset.base;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const HOME = `${BASE}/press-room/`;
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const posted = (p) => `<span>Posted </span>${new Date(p.posted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" loading="lazy">`;
 const FRAME = PRESS.frame.on ? PRESS.frame : null, calm = matchMedia('(prefers-reduced-motion: reduce)');
-let WRAPS = {}, ALL = [], NAMES = {}, HEARD = new Set(), boss = false, ME = null, P = null, film = null, starts = [], lead = 0, turn = 0, toTalk = new URLSearchParams(location.search).has('talk');
+let WRAPS = {}, ALL = [], NAMES = {}, HEARD = new Set(), OPENED = new Set(), boss = false, ME = null, P = null, film = null, starts = [], lead = 0, turn = 0, toTalk = new URLSearchParams(location.search).has('talk');
 const called = (p) => `${(NAMES[p.member_key] || p.member_key).toLowerCase().replace(/^./, (c) => c.toUpperCase())} on ${p.topic}`;
 
 const micFor = (id) => root.querySelectorAll('.pr-mk').forEach((g) => g.classList.toggle('on', g.dataset.mic === id));
@@ -51,9 +53,9 @@ function playing(on) { root.classList.toggle('on', on); $('pmPlay').dataset.k = 
 
 async function show(p) {
   const mine = ++turn; film?.stop(); film = null; playing(false); P = p; $('pmScene').innerHTML = ''; $('pmTag').hidden = true; $('pmCard').classList.remove('up');
-  root.classList.remove('all'); $('pmAll').hidden = true; $('pmAll').innerHTML = ''; root.querySelector('.pm-main').hidden = false;
-  $('pmName').textContent = called(p); $('pmDate').textContent = `${p.event && ALL.filter((o) => o.event === p.event).length < 2 ? `${p.event} · ` : ''}${day(p.posted_at)} · ${clock(full(p))}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
-  $('pmWho').hidden = true; if (ME) watched($('pmWho'), p, NAMES, boss);
+  root.classList.remove('all'); $('pmAll').hidden = true; $('pmAll').innerHTML = ''; root.querySelector('.pm-main').hidden = false; backs(false); OPENED.add(p.id);
+  $('pmName').textContent = called(p); $('pmDate').textContent = `${p.event && ALL.filter((o) => o.event === p.event).length < 2 ? `${p.event} · ` : ''}Posted ${day(p.posted_at)}`; $('pmQs').innerHTML = ''; $('pmTime').textContent = ''; tools(); list(); const said = talk($('pmTalk'), p, ME, NAMES).catch(() => {});
+  $('pmShare').hidden = !!p.down; $('pmShare').lastElementChild.textContent = 'Share'; $('pmWho').hidden = true; if (ME) watched($('pmWho'), p, NAMES, boss);
   opened({ press: p.id });
   // opened: it comes off the count on the menu tile, on all his devices
   if (ME && ME.key !== p.member_key && !p.down) sb.from('press_seen').upsert({ conference_id: p.id }, { onConflict: 'member_key,conference_id', ignoreDuplicates: true }).then(() => window.dispatchEvent(new CustomEvent('s4-press-seen')));
@@ -83,10 +85,10 @@ $('pmPos').oninput = () => film?.seek($('pmPos').value / 1000);
 $('pmQs').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b || !film) return; film.jump(starts[b.dataset.n]); play(); };
 
 // tiles: the group being watched sits over the player (only when it has more than one), the older groups at the bottom
-const tile = (p) => `<li><button class="pm-t" data-id="${p.id}"${p.id === P?.id ? ' aria-current="true"' : ''}>${face(p.member_key)}<span><b class="pr-d">${esc(NAMES[p.member_key] || p.member_key)}</b><small>${esc(p.topic[0].toUpperCase() + p.topic.slice(1))}</small></span>${mark(p)}</button></li>`;
+const tile = (p) => `<li><button class="pm-t" data-id="${p.id}"${p.id === P?.id ? ' aria-current="true"' : ''}>${face(p.member_key)}<span><b class="pr-d">${esc(NAMES[p.member_key] || p.member_key)}</b><small>${esc(p.topic[0].toUpperCase() + p.topic.slice(1))}</small><small class="pm-when">${posted(p)}</small></span>${mark(p)}</button></li>`;
 const tiles = (g) => `<ul class="pm-tiles">${g.map(tile).join('')}</ul>`;
-// New = he hasn't pressed play on it yet (press_watches), for its first PRESS.newDays days
-const isNew = (p) => !!ME && ME.key !== p.member_key && !HEARD.has(p.id) && Date.now() - Date.parse(p.posted_at) < PRESS.newDays * 864e5;
+// New = he hasn't opened it yet (press_seen), for its first PRESS.newDays days
+const isNew = (p) => !!ME && ME.key !== p.member_key && !HEARD.has(p.id) && !OPENED.has(p.id) && Date.now() - Date.parse(p.posted_at) < PRESS.newDays * 864e5;
 const mark = (p) => (p.down ? '<i class="pr-d off">Taken down</i>' : isNew(p) ? '<i class="pr-d">New</i>' : '');
 const byName = (a, b) => String(NAMES[a.member_key] || a.member_key).localeCompare(NAMES[b.member_key] || b.member_key) || Date.parse(a.posted_at) - Date.parse(b.posted_at);
 const groupOf = (p) => (p?.event ? ALL.filter((o) => o.event === p.event).sort(byName) : p ? [p] : []);
@@ -94,33 +96,41 @@ const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l1
 const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // the newest group's front page: the same size for everybody, A to Z
 const big = (p) => `<li><button class="pm-b" data-id="${p.id}"><span class="pm-pic"><img src="${BASE}/press/${esc(p.member_key)}.webp" alt="">${mark(p)}<span class="pm-go">${PLAY}</span></span>
-  <span class="pm-w"><b class="pr-d">${esc(NAMES[p.member_key] || p.member_key)}</b><span>${esc(p.topic[0].toUpperCase() + p.topic.slice(1))}</span><small>${clock(full(p))}${HEARD.has(p.id) ? `<em>${OK}Watched</em>` : ''}</small></span></button></li>`;
+  <span class="pm-w"><b class="pr-d">${esc(NAMES[p.member_key] || p.member_key)}</b><span>${esc(p.topic[0].toUpperCase() + p.topic.slice(1))}</span><small>${clock(full(p))}${HEARD.has(p.id) ? `<em>${OK}Watched</em>` : ''}</small><small class="pm-day">${posted(p)}</small></span></button></li>`;
+const backs = (off) => root.querySelectorAll('.pm-back').forEach((b) => { b.hidden = off; });
 function all4(g) {
   turn++; film?.stop(); film = null; playing(false); P = null; $('pmScene').innerHTML = ''; root.classList.add('all');
-  root.querySelector('.pm-main').hidden = true; $('pmSet').hidden = true; $('pmAll').hidden = false;
-  $('pmAll').innerHTML = `<h2 class="pr-d">${esc(g[0].event)}</h2><ul data-n="${g.length}">${g.map(big).join('')}</ul>`; older(g[0].event);
+  root.querySelector('.pm-main').hidden = true; backs(true); $('pmSet').hidden = true; $('pmAll').hidden = false;
+  $('pmAll').innerHTML = `<h2 class="pr-d">${esc(g[0].event || 'Latest')}</h2><ul data-n="${g.length}">${g.map(big).join('')}</ul>`; older(g[0].event, g[0].id);
 }
 function list() {
   const mine = groupOf(P);
-  $('pmSet').hidden = mine.length < 2; $('pmSet').innerHTML = mine.length < 2 ? '' : `<div class="pm-sh"><h2 class="pr-d">${esc(P.event)}</h2>${P.event === ALL.find((o) => !o.down)?.event ? '<button class="pr-lnk" data-all>See all</button>' : ''}</div>${tiles(mine)}`;
+  $('pmSet').hidden = mine.length < 2; $('pmSet').innerHTML = mine.length < 2 ? '' : `<div class="pm-sh"><h2 class="pr-d">${esc(P.event)}</h2></div>${tiles(mine)}`;
   older(P?.event);
 }
-function older(ev) {
-  const groups = new Map(); ALL.forEach((p) => { if ((ev && p.event === ev) || p.id === P?.id) return; const k = p.event || ''; groups.set(k, [...(groups.get(k) || []), p]); });
+function older(ev, id = P?.id) {
+  const groups = new Map(); ALL.forEach((p) => { if ((ev && p.event === ev) || p.id === id) return; const k = p.event || ''; groups.set(k, [...(groups.get(k) || []), p]); });
   const rest = [...groups].filter(([, g]) => g.length); $('pmOld').hidden = !rest.length;
   $('pmList').innerHTML = rest.map(([k, g]) => `${k ? `<h3 class="pr-d">${esc(k)}</h3>` : ''}${tiles(g.sort(byName))}`).join('');
 }
 $('pmSet').onclick = $('pmList').onclick = $('pmAll').onclick = (e) => {
-  if (e.target.closest('[data-all]')) { history.pushState(null, '', location.pathname); fromHash(); return; }
   const b = e.target.closest('[data-id]'); if (!b || b.dataset.id === P?.id) return; const up = !!b.closest('#pmSet');
   history[P ? 'replaceState' : 'pushState'](null, '', `#p-${b.dataset.id}`); fromHash();
   if (up) $('pmSet').querySelector('[aria-current]')?.focus({ preventScroll: true }); else scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
+root.querySelectorAll('.pm-back').forEach((b) => { b.onclick = () => { history.pushState(null, '', HOME); fromHash(); scrollTo(0, 0); }; });
 const fromHash = () => {
   const at = ALL.find((o) => location.hash === `#p-${o.id}`), p = at || ALL.find((o) => !o.down) || ALL[0], g = groupOf(p);
-  if (!at && g.length > 1) all4(g); else if (p && p.id !== P?.id) show(p);
+  if (!at && p) all4(g); else if (p && p.id !== P?.id) show(p);
 };
 addEventListener('popstate', fromHash);
+// Share: /press-room/<key>/ so the text shows his picture (src/lib/share.js); the # says which one. A phone opens its share sheet, a computer copies the link.
+$('pmShare').onclick = async () => {
+  const url = `${location.origin}${HOME}${P.member_key}/#p-${P.id}`, text = `${called(P).split(' on ')[0]} is in the Press Room: ${P.topic[0].toUpperCase()}${P.topic.slice(1)}`;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { navigator.share({ text, url }).catch(() => {}); return; }
+  const say = $('pmShare').lastElementChild; say.textContent = await navigator.clipboard.writeText(url).then(() => 'Link copied', () => 'Didn’t copy');
+  setTimeout(() => { say.textContent = 'Share'; }, 2200);
+};
 
 // ---------- the commish ----------
 const TOOLS = { down: 'Take it down', back: 'Put it back', gone: 'Delete it' };
@@ -139,13 +149,17 @@ $('pmTools').onclick = async (e) => {
   if (error || !data.length) { tools('', 'That didn’t save. Try again.'); return; }
   if (k === 'gone!') {
     const path = it.audio_url?.split('/uploads/')[1]; if (path) await sb.storage.from('uploads').remove([decodeURIComponent(path)]);
-    ALL = ALL.filter((p) => p.id !== it.id); P = null; film?.stop(); history.replaceState(null, '', location.pathname); draw(); return;
+    ALL = ALL.filter((p) => p.id !== it.id); P = null; film?.stop(); history.replaceState(null, '', HOME); draw(); return;
   }
   const row = ALL.find((p) => p.id === it.id); row.down = it.down = k === 'down'; tools();
 };
 
 talkOn($('pmTalk'));
-function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.length; if (ALL.length) fromHash(); }
+function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.length;
+  // came in on a shared link: that one (else his newest), at the page's own address from here on
+  const who = root.dataset.who;
+  if (who && location.pathname !== HOME) { const p = ALL.find((o) => location.hash === `#p-${o.id}`) || ALL.find((o) => o.member_key === who && !o.down); history.replaceState(null, '', `${HOME}${p ? `#p-${p.id}` : ''}`); }
+  if (ALL.length) fromHash(); }
 (async () => {
   const [me, rows, mem, wr] = await Promise.all([
     currentMember().catch(() => null),
@@ -159,8 +173,9 @@ function draw() { $('pmMain').hidden = !ALL.length; $('pmGate').hidden = !!ALL.l
   $('pmUp').hidden = !up && !boss; $('pmUp').textContent = up ? 'You’re up' : 'Set one up'; $('pmUp').href = `${BASE}/podium/${up ? '?up' : ''}`;
   // what he has played; opening one before plays were counted (Dec 29, 2026) is as good as watched
   if (me) {
-    const [w, s] = await Promise.all([sb.from('press_watches').select('conference_id').eq('member_key', me.key), sb.from('press_seen').select('conference_id').eq('member_key', me.key).lt('seen_at', '2026-12-29T23:02:30Z')]);
-    HEARD = new Set([...(w.data || []), ...(s.data || [])].map((o) => o.conference_id));
+    const [w, s] = await Promise.all([sb.from('press_watches').select('conference_id').eq('member_key', me.key), sb.from('press_seen').select('conference_id, seen_at').eq('member_key', me.key)]);
+    OPENED = new Set((s.data || []).map((o) => o.conference_id));
+    HEARD = new Set([...(w.data || []), ...(s.data || []).filter((o) => Date.parse(o.seen_at) < Date.parse('2026-12-29T23:02:30Z'))].map((o) => o.conference_id));
   }
   ALL = rows.data || []; (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
   const top = ALL.find((p) => !p.down);

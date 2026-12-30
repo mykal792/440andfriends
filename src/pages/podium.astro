@@ -2,7 +2,7 @@
 // The Podium (/podium/): where a press conference is set up and recorded (owner, Dec 2026). A member the commish sent questions to
 // (press_invites, migration 083) sees only his whole job, no options. The commish gets two sides: "What he sees" (a preview) and
 // "Setup" (who's up, the questions, Send it + the text with the link). Anyone else is told nothing is waiting. The finished one
-// goes to the Press Room (press-room.astro). Script = src/lib/podium.js, scene = PressStage.astro through /press-stage/<key>/.
+// goes to the Press Room (press-room/[...who].astro). Script = src/lib/podium.js, scene = PressStage.astro through /press-stage/<key>/.
 import Base from '../layouts/Base.astro';
 import season from '../data/live/season.json';
 import board from '../data/live/scoreboard.json';

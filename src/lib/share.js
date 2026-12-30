@@ -16,6 +16,11 @@ export function sharePreview(at, title, names = {}) {
     const n = names[sub], img = 'profiles/' + sub;
     return { title: `${n.charAt(0) + n.slice(1).toLowerCase()}'s Profile`, img: has(img) ? img : 'league' };
   }
+  // the Press Room's Share button (/press-room/<key>/): his face at the podium
+  if (top === 'press-room' && names[sub]) {
+    const n = names[sub], img = 'press/' + sub;
+    return { title: `${n.charAt(0) + n.slice(1).toLowerCase()} in the Press Room`, img: has(img) ? img : 'press-room' };
+  }
   const page = PAGES.find((p) => p.slug === (COUSINS[top] ?? top));
   return { title: title || '440 & Friends Fantasy Football League', img: page && has(page.icon) ? page.icon : 'league' };
 }
