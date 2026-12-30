@@ -35,8 +35,8 @@ export function createCouch({ sb, me, onChange }) {
 
 // ---------------------------------------------------------------- the drawing: grows a cushion for every guy past three
 // The guys' old apartment couch (owner, Dec 2026): denim blue (light enough to stand out on the dark page) with little white dots, beat
-// up, a tear with the stuffing coming out, a sticker on the arm. A cushion with a guy on it sinks: its top edge follows the curve of his
-// shoulders and laps over the bottom of his drawing, so there's never a straight cut or a gap under him.
+// up, a tear with the stuffing coming out, a sticker on the arm. A cushion with a guy on it dips a little (a deep U looked
+// like they were sinking in; owner) and laps over the bottom of his drawing, so there's never a gap under him.
 const U = 58, ARM = 27, H = 112, G = 70;     // a spot, an arm, the height, how wide a guy is drawn
 const LINE = 'stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const DENIM = '#5f8dc0', SEAT = '#74a1d2', BASE = '#4a74a5';
@@ -51,10 +51,10 @@ function art(n, id, on) {
     back: svg('b', (part) => I.map((i) => { const a = x0 + i * U, b = a + U, s = [3, -2, 4, 0][i % 4];      // each one slumped its own way
       return part(`M${a} 90V${40 + s}q1-11 13-11q16 ${5 + (i % 2) * 3} 32 0q12 0 13 11V90z`, DENIM); }).join('')),
     front: svg('f', (part) => {
-      const seat = I.map((i) => { const a = x0 + i * U, b = a + U, m = a + U / 2;
+      const seat = I.map((i) => { const a = x0 + i * U, b = a + U;
         return on.includes(i)
-          ? `${part(`M${a} 72C${a + 7} 72 ${a + 8} 88 ${m} 88S${b - 7} 72 ${b} 72V93q-${U / 2} 9-${U} 0z`, SEAT)}`
-          : part(`M${a} 72q${U / 2} 5 ${U} 0V93q-${U / 2} 6-${U} 0z`, SEAT); }).join('');
+          ? part(`M${a} 80q${U / 2} 10 ${U} 0V94q-${U / 2} 7-${U} 0z`, SEAT)
+          : part(`M${a} 80q${U / 2} 3 ${U} 0V94q-${U / 2} 5-${U} 0z`, SEAT); }).join('');
       const arm = (x, d) => part(`M${x} 105V63q0-13 ${d * 13}-13t${d * 13} 13V105z`, DENIM);
       return `<path d="M12 104h9l-2 7h-6zM${W - 21} 104h9l-1 7h-6z" fill="#333" ${LINE}/>${part(`M${x0 - 4} 90H${x1 + 4}V105H${x0 - 4}z`, BASE)}${seat}${arm(1.5, 1)}${arm(W - 1.5, -1)}
       ${tear(14.6, 68, -56, .82)}${tear(x1 - U + 3, 95, 12, .85)}
@@ -67,6 +67,6 @@ export function couchHtml(people, { name, base, id = 'scd' }) {
   const n = Math.max(3, people.length), pc = (v, of) => `${((v / of) * 100).toFixed(2)}%`;
   // one or two guys leave the middle for last (nobody sits right next to a guy on an empty couch)
   const spot = (i) => (people.length <= 2 && n === 3 ? [0, 2][i] : i), d = art(n, id, people.map((_, i) => spot(i)));
-  const guys = people.map((k, i) => `<span class="sc-g" data-seat="c${i}" data-k="${esc(k)}" title="${esc(name(k))}" style="left:${pc(ARM + U * spot(i) + (U - G) / 2, d.W)};width:${pc(G, d.W)};top:${pc(19, H)}"><img class="bj-face" src="${base}/couch/${esc(k)}.svg" alt="${esc(name(k))}" draggable="false"></span>`).join('');
+  const guys = people.map((k, i) => `<span class="sc-g" data-seat="c${i}" data-k="${esc(k)}" title="${esc(name(k))}" style="left:${pc(ARM + U * spot(i) + (U - G) / 2, d.W)};width:${pc(G, d.W)};top:${pc(15.5, H)}"><img class="bj-face" src="${base}/couch/${esc(k)}.svg" alt="${esc(name(k))}" draggable="false"></span>`).join('');
   return `<span class="sc-art" style="aspect-ratio:${d.W}/${H}">${d.back}${guys}${d.front}</span>`;
 }
