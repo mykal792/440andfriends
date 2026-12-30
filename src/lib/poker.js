@@ -26,7 +26,7 @@ const BASE = root.dataset.base;
 const DATA = root.dataset.data || '';   // the 440-data site (NFL player library)
 const TID = +root.dataset.table || 1;
 const $ = (s) => root.querySelector(s);
-const stage = $('#pkStage'), bar = $('#pkBar'), lbBox = $('#pkLb');
+const stage = $('#pkStage'), bar = $('#pkBar'), lbBox = $('#pkLb'), stBox = $('#pkStats');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // chips are dollars, kept in cents: 2000 = $20, 10 = $0.10
@@ -543,7 +543,7 @@ async function load() {
         sounds(prev, S); announce(prev, S); nudges();
         if (myTurn() && !prevTurn) ping();
         loadHist(!prev);
-        if (MV === 'stats') loadStats();
+        loadStats();
         loadRsvps();
       }
     } catch (e) { console.warn('poker load', e); }
@@ -897,6 +897,7 @@ lbBox.addEventListener('focusout', () => { if (LB_LATER) setTimeout(() => { if (
 const busyBox = () => { const a = document.activeElement; return !!a && lbBox.contains(a) && /^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName); };
 function lb() {
   if (busyBox()) { LB_LATER = true; return; }
+  drawStats();
   if (PRACTICE) {
     const st = S?.stats || [];
     lbBox.innerHTML = st.length ? `<div class="pk-lh"><h2 class="pk-d">This session</h2></div>
@@ -923,8 +924,8 @@ function lb() {
     ? `<div class="pk-lr n ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span>${face2(r.key)}<span>${usd(r.in)}</span><span class="w">${usd(r.out)}</span>${netCell(r.net)}</div>`
     : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b>${IS_COMMISH && RESETK !== r.key ? `<button class="pk-lk pk-rs" data-reset="${r.key}">Reset</button>` : ''}</span><span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>${resetConf(r.key)}`).join('');
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
-      <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="stats" class="${v === 'stats' ? 'on' : ''}">Stats</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
-    ${v === 'stats' ? statBoard() : v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
+      <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
+    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
   segThumb($('#pkMv'), true);
 }
 // Stats (owner, Dec 2026: "what the pros track"; migration 093 poker_stat_board): a card per man. Plays / Raises count from
@@ -933,10 +934,10 @@ let STATB = null, STAT_AT = 0, STAT_I = false;
 async function loadStats() {
   if (DEMO) { STATB = (S?.stats || []).map((r, i) => ({ ...r, tracked: r.hands, vpip: Math.round(r.hands * (.22 + i * .05)), pfr: Math.round(r.hands * (.09 + i * .02)),
     sd: Math.round(r.won * 1.4), sd_won: Math.round(r.won * .8), folded_win: 2 + i * 3,
-    best_hand: ['Full house, kings full of 4s', 'Flush, ace high', 'Four 9s', 'Straight, ten high', 'Three jacks', 'Two pair, aces and 8s'][i % 6] })); lb(); return; }
+    best_hand: ['Full house, kings full of 4s', 'Flush, ace high', 'Four 9s', 'Straight, ten high', 'Three jacks', 'Two pair, aces and 8s'][i % 6] })); drawStats(); return; }
   if (PRACTICE || !ME || Date.now() - STAT_AT < 30000) return;
   STAT_AT = Date.now();
-  try { const { data, error } = await sb.rpc('poker_stat_board'); if (!error && Array.isArray(data)) { STATB = data; if (MV === 'stats') lb(); } } catch (e) {}
+  try { const { data, error } = await sb.rpc('poker_stat_board'); if (!error && Array.isArray(data)) { STATB = data; drawStats(); } } catch (e) {}
 }
 const pct = (a, b) => b > 0 ? Math.round(100 * a / b) + '%' : '—';
 const STAT_HELP = [
@@ -949,13 +950,20 @@ const STAT_HELP = [
   ['Best hand', 'The best hand he turned over at a showdown.'],
   ['Folded the winner', 'Hands he folded that would have won. Only counted once the hand is over, so it never gives away a fold.'],
 ];
+// Stats sit in their own box right under The money (owner, Dec 2026: the switch hid them), always open.
+function drawStats() {
+  if (!stBox) return;
+  if (STATB == null && !PRACTICE) loadStats();
+  const rows = PRACTICE ? [] : (STATB || []).filter((r) => r.hands > 0 || r.tracked > 0);
+  stBox.innerHTML = rows.length ? `<div class="pk-lh"><h2 class="pk-d">Stats</h2></div>${statBoard()}` : '';
+}
 function statBoard() {
   if (STATB == null) { loadStats(); return '<div class="pk-none">Loading…</div>'; }
   const rows = STATB.filter((r) => r.hands > 0 || r.tracked > 0);
   if (!rows.length) return '<div class="pk-none">No hands played yet.</div>';
   const item = (l, v, sub) => `<div class="pk-sti"><span class="pk-stl">${l}</span><b class="pk-stv">${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;
   return `<div class="pk-sth"><span>Every hand at the live table, Friendly or cash.</span><button class="pk-i" data-x="statInfo" aria-expanded="${STAT_I}" aria-label="What the stats mean">${I_MARK}</button></div>
-    ${STAT_I ? `<dl class="pk-sthelp">${STAT_HELP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dd class="pk-fine">Plays, Raises, Showdowns, Best hand and Folded the winner count from Dec 30, 2026 on.</dd></dl>` : ''}
+    ${STAT_I ? `<dl class="pk-sthelp">${STAT_HELP.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dd class="pk-fine">Plays and Raises count from Dec 30, 2026 on.</dd></dl>` : ''}
     <div class="pk-stg">${rows.map((r) => `<div class="pk-stc ${r.key === ME ? 'me' : ''}"><div class="pk-stn">${face(r.key)}<b class="pk-d">${esc(nm(r.key))}</b></div>
       <div class="pk-sts">${item('Hands', fmt(r.hands))}${item('Won', pct(r.won, r.hands), fmt(r.won))}
         ${item('Plays', pct(r.vpip, r.tracked))}${item('Raises', pct(r.pfr, r.tracked))}
@@ -1345,7 +1353,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.go) { go(t.dataset.go); return; }
   if (t.dataset.ms) { modeTo(t.dataset.ms, t); return; }
   if (t.dataset.when) { WHEN = t.dataset.when; applyView(); return; }
-  if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; if (MV === 'stats') { STAT_AT = 0; loadStats(); } lb(); return; }
+  if (t.dataset.mv) { MV = t.dataset.mv; PAYK = null; lb(); return; }
   if (t.dataset.add) { ADD = +t.dataset.add; drawPlanPanel(); return; }
   if (t.dataset.pay) { PAYK = t.dataset.pay; PAYAMT = null; lb(); return; }
   if (t.dataset.payall) { rpc('poker_payout', { who: t.dataset.payall, cents: bankRow(t.dataset.payall).bal }, true); return; }
@@ -1393,7 +1401,7 @@ root.addEventListener('click', (e) => {
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
   if (x === 'nightsAll') { NIGHTS_ALL = !NIGHTS_ALL; lb(); return; }
-  if (x === 'statInfo') { STAT_I = !STAT_I; lb(); return; }
+  if (x === 'statInfo') { STAT_I = !STAT_I; drawStats(); return; }
   if (x === 'payAll') { const r = bankRow(PAYK); if (r) { PAYAMT = (r.bal / 100).toFixed(r.bal % 100 ? 2 : 0); lb(); } return; }
   if (x === 'payX') { PAYK = null; PAYAMT = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }
