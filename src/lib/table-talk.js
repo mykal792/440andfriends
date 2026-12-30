@@ -1,13 +1,18 @@
 // Table talk (owner, Dec 2026): say something at the poker or blackjack table and it pops up by your face for a few
 // seconds, for everyone looking at the table. The words are ordinary messages in the Card Table chat, on that
-// table's side of its Poker | Blackjack switch: chat.js sends them (window.S4CardSay) marked `at_table`, and tells that table's page about every new one ('s4-card-msg'). What's typed in the chat panel itself doesn't pop up. Someone who isn't in a
-// seat (watching) shows with his face + name.
+// table's side of its Poker | Blackjack switch: chat.js sends them (window.S4CardSay) and tells that table's page
+// about every new one ('s4-card-msg'), so what's typed in the chat panel pops up too. Someone who isn't in a
+// seat or on the couch has no face to put a bubble by: his words show in the box's last few messages.
+// The last few messages also stay up beside the box (phones: over it), so nobody has to open the chat to follow it; a tap opens it.
+// This box is the only chat spot at a table (owner, Dec 2026: two places to type was confusing): chat.js's corner button is hidden
+// (table-talk.css) and the box's own chat icon, with the unread count, opens the full chat.
 // Used by poker.js and blackjack.js; styles in table-talk.css; settings: TABLE_TALK in league.js (on:false = gone).
+import { grow } from './grow-box.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // stage = the table; row = the page's .tt-row; me = your key; name(k), face(k) = the page's own; say(text) = demo only
 export function tableTalk({ stage, row, me, name, face, say }) {
-  const secs = +row.dataset.secs || 5, inp = row.querySelector('input'), btn = row.querySelector('button');
+  const secs = +row.dataset.secs || 5, inp = row.querySelector('textarea'), btn = row.querySelector('.tt-go'), logEl = row.querySelector('.tt-log'), cnt = row.querySelector('.tt-chat b');
   const layer = Object.assign(document.createElement('div'), { className: 'tt-layer' });
   const UP = new Map();        // who -> { el, until }
   const SEEN = new Set();      // message ids already shown
@@ -15,7 +20,8 @@ export function tableTalk({ stage, row, me, name, face, say }) {
   const atTable = () => row.offsetParent && !document.hidden && !document.documentElement.classList.contains('s4-shell');
 
   // ---- where it goes: beside his face, wherever it covers the least (cards first of all)
-  const HEAVY = '.pk-c,.bj-c,.pk-bet:not([hidden]),.bj-spot>*,.bj-tot,.bj-res,.pk-hn,.pk-pot,.pk-sit,.bj-sit';
+  const seatOf = (k) => stage.querySelector(`[data-seat][data-k="${CSS.escape(k)}"]`);
+  const HEAVY = '.pk-c,.bj-c,.pk-bet:not([hidden]),.bj-spot>*,.bj-tot,.bj-res,.pk-hn,.pk-pot,.pk-sit,.bj-sit,.pk-couch';
   const LIGHT = '.pk-face,.bj-face,.pk-plate,.bj-plate,.pk-tag';
   function place(b, k) {
     const st = stage.getBoundingClientRect(), w = b.el.offsetWidth, h = b.el.offsetHeight, vw = document.documentElement.clientWidth;
@@ -23,7 +29,7 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     const blocks = [...rects(HEAVY, 10), ...rects(LIGHT, 3), ...rects('#pkSd.on', 20)];
     UP.forEach((o, key) => { if (key !== k && o.at) blocks.push({ r: { left: st.left + o.at.x, top: st.top + o.at.y, right: st.left + o.at.x + o.w, bottom: st.top + o.at.y + o.h }, wt: 12 }); });
     const head = document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0;
-    const seat = stage.querySelector(`[data-seat][data-k="${CSS.escape(k)}"]`), fc = seat?.querySelector('.pk-face,.bj-face')?.getBoundingClientRect();
+    const seat = seatOf(k), fc = seat?.querySelector('.pk-face,.bj-face')?.getBoundingClientRect();
     b.el.classList.toggle('far', !fc);
     const cands = [];
     if (fc) {
@@ -39,7 +45,7 @@ export function tableTalk({ stage, row, me, name, face, say }) {
         }
       }
     } else {
-      for (const y of [st.bottom + 6, st.bottom - h - 6, st.top + 6, st.top - h + 20]) for (const x of [st.left + 6, st.right - w - 6, st.left + (st.width - w) / 2]) cands.push({ x, y, side: '', c: 0 });
+      for (const y of [st.bottom - h - 6, st.top + 6, st.top - h + 20]) for (const x of [st.left + 6, st.right - w - 6, st.left + (st.width - w) / 2]) cands.push({ x, y, side: '', c: 0 });
     }
     let best = null;
     cands.forEach((c, i) => {
@@ -80,6 +86,8 @@ export function tableTalk({ stage, row, me, name, face, say }) {
   }
   function pop(k, text) {
     if (!row.offsetParent) return;
+    if (say) { EXTRA.push({ id: EXTRA.length + 1, author: k, body: text, created_at: Date.now() }); drawLog(); }
+    if (!seatOf(k)) return;
     if (!layer.isConnected) stage.appendChild(layer);
     UP.get(k)?.el.remove(); UP.delete(k);
     const el = document.createElement('div');
@@ -92,6 +100,28 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     timer ??= setInterval(tick, 400);
   }
 
+  // ---- the last few messages, oldest first; the newest may take two lines (what doesn't fit is cut off at the top)
+  const HOURS = +row.dataset.hours || 6, EXTRA = [];     // EXTRA = the demo's made-up ones
+  let logHtml = '';
+  function drawLog() {
+    const n = window.S4CardLog?.unread() || 0; cnt.hidden = !n; cnt.textContent = n > 99 ? '99+' : n;
+    const all = say ? EXTRA : window.S4CardLog?.list() || [], from = Date.now() - HOURS * 36e5;
+    const l = all.filter((m) => m.body && +new Date(m.created_at) > from).slice(-3);
+    const html = `<span class="tt-ls">${l.map((m) => `<span class="tt-l" data-id="${esc(m.id)}"><i>${face(m.author)}</i><b>${esc(m.author === me ? 'You' : name(m.author))}</b> ${esc(m.body)}</span>`).join('')}</span>`;
+    if (html === logHtml) return;
+    const top = btn.getBoundingClientRect().top, was = logHtml, wide = logEl.hidden === !l.length;
+    logHtml = html; logEl.innerHTML = html; logEl.hidden = !l.length; row.classList.toggle('has', !!l.length);
+    const last = l.at(-1);
+    if (was && last && !was.includes(`data-id="${esc(last.id)}"`)) logEl.querySelector('.tt-l:last-child').classList.add('new');
+    if (was && last && last.author !== me && !was.includes(`data-id="${esc(last.id)}"`)) { logEl.classList.remove('ping'); logEl.offsetWidth; logEl.classList.add('ping'); }
+    // the first one makes room for itself: keep the buttons under the thumb where they were
+    if (!wide && row.offsetParent && top < innerHeight) { const d = btn.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
+  }
+  addEventListener('s4-card-log', drawLog);
+  setInterval(drawLog, 60000);
+  logEl.addEventListener('click', () => window.S4CardLog?.open());
+  row.querySelector('.tt-chat').addEventListener('click', () => window.S4CardLog?.full());
+
   addEventListener('s4-card-msg', (e) => {
     const m = e.detail.m, id = String(m.id);
     if (SEEN.has(id)) return;
@@ -102,7 +132,8 @@ export function tableTalk({ stage, row, me, name, face, say }) {
   });
 
   // ---- the box
-  const paint = () => { btn.disabled = !inp.value.trim(); };
+  const paint = () => { btn.disabled = !inp.value.trim(); grow(inp); };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); row.requestSubmit(); } });   // Shift + Enter = new line
   inp.addEventListener('input', paint);
   ['pointerdown', 'mousedown'].forEach((ev) => btn.addEventListener(ev, (e) => { if (document.activeElement === inp) e.preventDefault(); }));   // keep the phone keyboard up
   row.addEventListener('submit', async (e) => {
@@ -117,6 +148,6 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     }
     mine = null;
   });
-  paint(); row.hidden = false;
+  paint(); row.hidden = false; drawLog();
   return { pop };
 }

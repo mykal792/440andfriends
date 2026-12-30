@@ -1114,8 +1114,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   settings (`poker_fun`, only while nobody sits; owner Dec 2026: the Money row is never folded, Friendly | Cash game always showing (`.pk-om`; owner's names for For fun / Real money, the stakes tag reads FRIENDLY too), and a new set-up starts on Friendly); a for-fun table's buy-ins/cash-outs skip the bank (trigger poker_0_fun sets
   poker_buyins.fun, bank = false) and stay off The money board; a mint FOR FUN tag on the stakes line. Reset (commish, Bank board row
   > Reset, confirm): `poker_reset(who)` deletes his bank rows and stops his buy-ins counting = $0 (test money; he must be standing).
-  Chips at the poker table (owner, Dec 2026): each bet is a stack of the bettor's striped chip (card-chips.js `chipStackN`, height
-  from the bet in big blinds, `chipsN`) beside a white amount pill; the pot pill shows a small stack per player in the pot; at a hand's
+  Chips at the poker table (owner, Dec 2026: "a lot going on"): each bet = one white pill, a small chip in the bettor's color (`chipFace`) + the amount; the pot = just POT $X, no chips. Card
+  backs peek out from behind a face, never over it, and at a showdown the hands only show in the result box, not on the seats too. At a hand's
   end the pot's chips slide to each winner's face (`potSlide`, WAAPI). As they land, the winner's plate stack counts up a penny at a time (`src/lib/count-up.js`: countUp(key, delta) +
   shown(key, real); plates carry data-cu/data-cv so a redraw mid-count keeps counting; green on white plates, mint on yours; your own count ticks). The chip button on the stakes line opens "Your chips" (same
   `card_chip` / `card_chips_all` as blackjack, localStorage `bj-chip`; no pick = a color from the key).
@@ -1123,6 +1123,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   voice); song-player.js then opens other site pages in the keep-playing frame over the table (its Supabase channels + voice stay up)
   with a charcoal pill at the bottom ("At the Card Table" / "Voice on · Card Table" + BACK TO THE TABLE; short so it fits a phone) that closes the frame; a link
   or Back to the table's own address closes it too (`S4Shell.home/close`).
+  Who's on voice (owner, Dec 2026: the names ran out into "..." and nobody knew Coyne had muted himself; `src/lib/voice-people.js` + `src/styles/voice-people.css`): one On voice box
+  under the bar in poker and blackjack: a tile per person (face, name, Mic on / Muted / No sound / Joining, mint ring while talking), never cut off, then "Not on voice:" = the people at the table or on the couch who can't
+  hear the call. The bar's own voice buttons only show a count. Still on voice in the lobby / set-up = the strip shows there too (`data-von`).
+  Mute me = only your own mic (owner, Dec 2026: Coyne thought he had muted the table: we heard him, he heard nobody). That was the browser refusing to play the others or stopping them, silently:
+  poker-voice.js `hear()` now starts the voices again by itself; if the browser says no (`deaf`), he gets a mint "You can't hear anyone" button, any tap fixes it, and his tile reads No sound for everyone.
+  The slouch couch (owner, Dec 2026; `src/lib/slouch-couch.js` + `src/styles/slouch-couch.css`, `POKER.couch` in league.js, on:false = gone): for the guys who don't want to play. Hop on (on the couch,
+  or its row in the lobby while a game is on) = on voice + watching, your moving avatar on the guys' old apartment couch (denim blue, white dots, torn, a sticker; a cushion dips only slightly under a guy, owner: no deep U) in the table's top left corner (phones: a strip over the table). Never dealt in; poker_load only gives your own cards.
+  Get up = off the couch and off voice; taking a seat = off the couch, still on voice. Past three guys the couch gets a cushion each. Who's on it = Realtime presence (channel `card-couch`), nothing saved,
+  no migration; a reload within 20 minutes puts you back (localStorage `pk-couch`). Pictures = `/couch/<key>.svg` (avatars-motion without the gray box). A spot has `data-seat` + `.bj-face` so table talk
+  pops up over it. Demos: ?demo=couch / oncouch / couchfull / lobby.
 - `src/pages/blackjack.astro` + `src/lib/blackjack.js` + `src/styles/blackjack.css` — Blackjack (/blackjack/, the Card Room's second
   table, dark like poker; a third lobby card on /poker/ links it, `data-bj`; settings BLACKJACK in league.js). Everyone at the table
   plays the dealer with PLAY chips only (owner: just for fun, nothing to do with the poker bank). Game in Supabase migration 056:
@@ -1189,13 +1199,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
   bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
   (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
-- Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
-  league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
-  (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
-  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment also goes in
-  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), marked `chat_messages.at_table` (migration 073). It pops up only at the table
-  it was made at; a message typed in the chat panel has no mark and never pops up. One that popped up
-  in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
+- Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
+  settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
+  the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (a fixed height, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
+  Phones: the messages go over the box, and the full chat's X reads "Back to table". What someone says also pops up by his face for `secs` (longer lines longer), at a seat or on the slouch couch, yours in mint,
+  placed where it covers no cards or chips; someone with no face at the table only shows in the last few messages (his old corner box covered the move feed).
+  Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table
+  (`chat_messages.at_table`, migration 073, is no longer used). One that popped up in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`), fires 's4-card-msg' + 's4-card-log',
+  and hands over the messages, the unread count and the way in (`window.S4CardLog`). `?demo=talk` on both pages.
+- Message boxes grow as you type (owner, Dec 2026: on one line you lose what you wrote; `src/lib/grow-box.js`): `<textarea rows="1" data-grow>` + import it, `grow(el)` after changing the text from code. Used by the table chat,
+  Rock Paper Scissors match chat, Draft Weekend house comments, Press Room comments; the live chat (`growIn`), podcast and Updates comments grow their own way. Never a one-line <input> for a message.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
   with how many plays + how long it takes under each name (`RUN_OR_PASS.long`): Full Game (`f`, `#full`, ~130 calls) | 5 Drives (`d`, the tab it opens on, ~33 calls) | Perfect 10 (`p`, `#drive`). 5 Drives has the Game of the Week on top

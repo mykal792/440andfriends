@@ -10,6 +10,7 @@ import { chipOf, chipFace, chipStack, chipCount } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
 import { DOOR, leaveSheet, footGuard } from './leave-table.js';
+import { peopleHtml, talkPeople } from './voice-people.js';
 
 const root = document.getElementById('bj');
 const BASE = root.dataset.base, TID = +root.dataset.table || 1, START = +root.dataset.start || 1000;
@@ -576,15 +577,16 @@ const HANG = '<svg class="bj-vi" viewBox="0 0 24 24" aria-hidden="true"><path d=
 function drawVoice() {
   const el = $('#bjVoice'); if (!el) return;
   if (!VC || (VIEWNOW !== 'room' && !V.on)) { el.hidden = true; return; }
-  const others = Object.keys(V.people).filter((k) => k !== ME);
-  const who = others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
-  const faces = others.map((k) => `<span class="bj-vf ${V.people[k]?.talk && !V.people[k]?.muted ? 'vt' : ''}" title="${esc(nm(k))}">${face(k)}</span>`).join('');
-  const html = V.on
-    ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${others.length ? `You + ${who}` : 'Just you so far. Poker and blackjack share it.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
-        <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute' : MIC + 'Mute'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
-    : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${V.lost ? 'Voice dropped while you were away. Tap to get back on.' : others.length ? `On now: ${who}` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>${faces ? `<span class="bj-vfs">${faces}</span>` : ''}
-        <span class="bj-vbs"><button class="bj-b bj-d" data-v="join" ${VBUSY ? 'disabled' : ''}>${VBUSY ? 'Joining…' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></span></div>`;
+  const n = Object.keys(V.people).filter((k) => k !== ME).length;
+  // everyone on the call + who's muted (voice-people.js, the same list as poker's)
+  const list = peopleHtml(V, { me: ME, room: (S?.seats || []).map((x) => x.key), name: nm, face });
+  const html = (V.on
+    ? `<div class="bj-vbox on"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${n ? 'Poker and blackjack share this call.' : 'Just you so far. Poker and blackjack share it.'}</span></span>
+        <span class="bj-vbs"><button class="bj-b ${V.muted ? 'mint' : ''} bj-d" data-v="mute" aria-pressed="${V.muted}">${V.muted ? MIC_OFF + 'Unmute me' : MIC + 'Mute me'}</button><button class="bj-b bj-vx" data-v="leave" aria-label="Leave voice" title="Leave voice">${HANG}</button></span></div>`
+    : `<div class="bj-vbox"><span class="bj-vt"><b class="bj-d">${MIC}Card Table voice</b><span>${V.lost ? 'Voice dropped while you were away. Tap to get back on.' : n ? `${n} on now. One call for poker and blackjack.` : 'Nobody on yet. One call for poker and blackjack.'}</span></span>
+        <span class="bj-vbs"><button class="bj-b bj-d" data-v="join" ${VBUSY ? 'disabled' : ''}>${VBUSY ? 'Joining…' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></span></div>`) + list;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  talkPeople(el, V);
   el.hidden = false;
 }
 function onVoice(v) {

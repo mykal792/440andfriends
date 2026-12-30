@@ -17,6 +17,8 @@ import { chipOf, chipFace, chipStackN } from './card-chips.js';
 import { countUp, shown } from './count-up.js';
 import { tableTalk } from './table-talk.js';
 import { DOOR, leaveSheet, footGuard } from './leave-table.js';
+import { createCouch, couchHtml } from './slouch-couch.js';
+import { peopleHtml, talkPeople } from './voice-people.js';
 
 const root = document.getElementById('pk');
 const BASE = root.dataset.base;
@@ -165,8 +167,8 @@ async function loadChips() { if (DEMO || PRACTICE || !ME) return; try { const { 
 // stay alive while you sit or talk (src/lib/song-player.js): other site pages open over the table, voice keeps running,
 // and a pill takes you back
 window.S4Keep = {
-  on: () => !DEMO && (!!V?.on || (!!mySeat() && VIEWNOW === 'room')),
-  label: () => mySeat()?.leaving ? 'Leaving after this hand' : V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
+  on: () => !DEMO && (!!V?.on || onCouch() || (!!mySeat() && VIEWNOW === 'room')),
+  label: () => mySeat()?.leaving ? 'Leaving after this hand' : onCouch() ? 'On the slouch couch' : V?.on ? 'Voice on · Poker' : mySeat() ? 'At the poker table' : 'Poker',
   back: 'Back to the table',
   // the pill can also give up the seat from another page (null = no seat to give up)
   leave: () => (!DEMO && mySeat() && !mySeat().leaving ? leaveNow : null),
@@ -185,12 +187,51 @@ function pos(seat, N, rot, k = 1) {
   return { x: 50 + g.rx * k * Math.cos(a), y: 50 + g.ry * k * Math.sin(a) };
 }
 
+// ---- the slouch couch (slouch-couch.js; owner, Dec 2026): hang out on voice and watch, not dealt in ----
+let CC = null, DCOUCH = null;          // the couch; DCOUCH = the demo's made-up one
+const COUCH = root.dataset.couch === 'on' && !PRACTICE;
+const onCouch = () => (DCOUCH ? DCOUCH.includes(ME) : !!CC?.on);
+// members on it, minus anyone who has since taken a seat
+const couchList = () => (DCOUCH || CC?.list() || []).filter((k) => (NAMES[k] || DEMO) && !GONE.includes(k) && !S?.seats.some((s) => s.key === k));
+let SAT = [];                          // who was on it last time, so only a new guy plops down
+function drawCouch() {
+  const el = $('#pkCouch'); if (!el) return;
+  const list = couchList(), me = onCouch(), can = !!ME && !mySeat() && !me;
+  const show = COUCH && !!(CC || DEMO) && (list.length > 0 || can || stage.clientWidth >= 600);   // phones: a seated player's empty couch isn't worth the room
+  el.hidden = !show; stage.classList.toggle('couch', show); stage.classList.toggle('big', show && list.length > 3);
+  if (!show) { el.innerHTML = ''; el.dataset.h = ''; SAT = list; return; }
+  el.style.setProperty('--n', Math.max(3, list.length));
+  const html = `${couchHtml(list, { name: nm, base: BASE })}<span class="sc-t"><b>Slouch couch</b>${list.length ? `<span>${list.map((k) => esc(nmYou(k))).join(', ')}</span>` : can ? '' : '<span>Nobody on it yet</span>'}
+    ${can ? '<button class="sc-btn" data-x="couchOn">Hop on</button>' : ''}</span>`;
+  if (el.dataset.h !== html) {
+    el.innerHTML = html; el.dataset.h = html;
+    el.querySelectorAll('.sc-g').forEach((g) => g.classList.toggle('new', !SAT.includes(g.dataset.k)));
+  }
+  SAT = list; couchTalk();
+}
+const couchTalk = () => stage.querySelectorAll('.sc-g').forEach((g) => g.classList.toggle('vt', !!vCls(g.dataset.k)));
+// on: the couch first, then voice inside the same tap (iPhone needs that for the mic). No mic = still on the couch, just not on voice.
+function couchOn(btn) {
+  if (mySeat()) return;
+  if (DEMO) { DCOUCH = [...(DCOUCH || []), ME]; V = { ...V, on: true, people: { ...V.people, [ME]: { talk: false, muted: false } } }; draw(); return; }
+  if (!CC) return;
+  CC.join();
+  if (VC && !V.on) voiceJoin(btn);
+  if (VIEWNOW === 'lobby') go('live');
+  draw();
+}
+function couchOff() {
+  if (DEMO) { DCOUCH = (DCOUCH || []).filter((k) => k !== ME); V = { ...V, on: false }; delete V.people[ME]; draw(); return; }
+  const empty = !S?.seats.length;
+  CC?.leave(); if (!empty) VC?.leave();        // an empty table: he's getting up to set up a game, so voice stays on
+  draw(); toast(empty ? 'You\'re off the couch.' : 'You\'re off the couch and off voice.');
+}
 let built = 0;
 function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
     <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
-    <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span><div class="pk-mine" id="pkMine" hidden></div>
+    <span class="pk-dealer pk-d" id="pkDealer" hidden>D</span><div class="pk-mine" id="pkMine" hidden></div><div class="pk-couch" id="pkCouch" hidden></div>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
 }
@@ -216,6 +257,7 @@ function seatHtml(s, p, h) {
 
 function draw() {
   if (!S) return;
+  if (CC?.on && mySeat()) { CC.leave(); return; }          // took a seat: off the couch, still on voice (leaving it redraws)
   if (applyView() !== 'room') { drawPlan(); drawVoice(); drawInvite(); return; }
   const N = S.table.seats;
   if (built !== N) buildStage();
@@ -248,7 +290,7 @@ function draw() {
     const b = p && p.bet > 0 && h.street !== 'done' ? p.bet : 0;
     const bp = pos(i, N, rot, geometry().bx);
     betEl.style.left = bp.x + '%'; betEl.style.top = bp.y + '%';
-    const bh = b ? `${chipStackN(chipFor(p.key), chipsN(b))}<span>${usd(b)}</span>` : '';
+    const bh = b ? `<span>${chipFace(chipFor(p.key))}${usd(b)}</span>` : '';
     if (betEl.innerHTML !== bh) betEl.innerHTML = bh;
     betEl.hidden = !b;
   }
@@ -269,10 +311,10 @@ function draw() {
     bEl.dataset.v = want;
   }
   const pot = h ? (h.street === 'done' ? h.result?.pot : h.pot) : 0;
-  const potKeys = h && h.street !== 'done' ? (h.players || []).filter((x) => x.total - x.bet > 0).map((x) => x.key).slice(0, 5) : [];
-  const potHtml = pot ? `${potKeys.length ? `<span class="pk-potc">${potKeys.map((k) => chipStackN(chipFor(k), 2)).join('')}</span>` : ''}Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
+  const potHtml = pot ? `Pot <b>${usd(pot)}</b>` : (S.seats.length ? (S.seats.length < 2 ? 'Waiting for players' : '') : 'Open table');
   if ($('#pkPot').dataset.h !== potHtml) { $('#pkPot').innerHTML = potHtml; $('#pkPot').dataset.h = potHtml; }
   $('#pkPot').hidden = false;
+  drawCouch();
   drawBar();
   drawStakes();
   drawPlan(); drawInvite();
@@ -369,6 +411,12 @@ function drawBar() {
   if (view() !== 'room') { bar.innerHTML = ''; return; }
   const h = live(), m = mySeat(), p = myPlayer();
   if (!ME && !(DEMO && setupMode())) { bar.innerHTML = `<div class="pk-note">${DEMO ? '' : `<a href="${BASE}/login/">Log in</a> to take a seat.`}</div>`; return; }
+  if (onCouch() && !m) {
+    drawMine(null);
+    bar.innerHTML = `<div class="pk-ctl nohole${voiceOk() ? ' hasv' : ''}"><div class="pk-crow"><div class="pk-move"><div class="pk-your pk-d"><span class="pk-dot"></span>You're on the couch</div><div class="pk-wait">${S.seats.length ? 'Hang out and watch. You\'re not dealt in, and nobody\'s cards show until a showdown.' : 'The table\'s empty. Get up to set up a game.'}</div></div>${vCtl()}</div>
+      <div class="lt-foot"><button data-x="couchOff">${DOOR}Get up</button></div></div>`;
+    GUARD.look(); return;
+  }
   if (setupMode()) { bar.innerHTML = setupHtml(); return; }
   if (!m) {
     drawMine(null);
@@ -1137,20 +1185,36 @@ function drawPlan() {
 // voice chat strip (members at the live table): Join voice, then Mute / Leave. Who's on shows before you join.
 // owner (Dec 2026): seated, voice lives in the charcoal bar so people see it (round mic on phones, "Voice chat" from 601px);
 // once on, the same button mutes. The white strip above the table is only for people not sitting (and the mic-blocked steps).
-const voiceOk = () => !PRACTICE && S && (ME || DEMO) && (VC || DEMO) && !!mySeat();
+const voiceOk = () => !PRACTICE && S && (ME || DEMO) && (VC || DEMO) && VIEWNOW === 'room' && (!!mySeat() || onCouch());
 const MIC_OFF = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const HANGUP = '<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.4-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.4z" fill="currentColor"/></svg>';
 function vCtl() {
   if (!voiceOk()) return '';
   const others = Object.keys(V.people).filter((k) => k !== ME), n = others.length;
-  const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');
+  const who = others.map((k) => nm(k) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ');   // every name is in the list under the bar (drawPeople)
   if (!V.on) return `<div class="pk-vc"><button class="pk-vb2 pk-d" data-x="vJoin" aria-label="Join voice chat${n ? `, ${n} on now` : ''}" title="${esc(n ? 'On voice: ' + who : 'Nobody on voice yet')}">${MIC_ICON}<span class="pk-vl">${V.lost ? 'Rejoin voice' : 'Voice chat'}</span>${n ? `<b class="pk-vn">${n}</b>` : ''}</button>
-    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on: ${esc(who)}` : 'Tap to talk'}</span></div>`;
-  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Unmute' : 'Mute'}">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute' : 'Mute'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
-    <span class="pk-vs">${n ? `You + ${esc(who)}` : 'Just you so far'}</span></div>`;
+    <span class="pk-vs">${V.lost ? 'Dropped while you were away' : n ? `${n} on now` : 'Tap to talk'}</span></div>`;
+  return `<div class="pk-vc on"><div class="pk-vrow"><button class="pk-vb2 pk-d ${V.muted ? 'mut' : 'live'}" data-x="vMute" aria-pressed="${V.muted}" aria-label="${V.muted ? 'Turn my mic on' : 'Mute my mic'}" title="Only your own mic. You always hear everyone.">${V.muted ? MIC_OFF : MIC_ICON}<span class="pk-vl">${V.muted ? 'Unmute me' : 'Mute me'}</span></button><button class="pk-vb2 pk-vx" data-x="vLeave" aria-label="Leave voice" title="Leave voice">${HANGUP}</button></div>
+    <span class="pk-vs">${n ? `${n + 1} on voice` : 'Just you so far'}</span></div>`;
+}
+// everyone on the call, who's muted, and who in the room can't hear it (voice-people.js; owner, Dec 2026)
+function drawPeople() {
+  const el = $('#pkVp'); if (!el) return;
+  const html = PRACTICE || !S || VIEWNOW !== 'room' || !(ME || DEMO) || !(VC || DEMO) ? ''
+    : peopleHtml(V, { me: ME, room: [...S.seats.map((s) => s.key), ...couchList()], name: nm, face });
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  talkPeople(el, V);
+}
+function voiceJoin(t) {
+  if (t) { t.disabled = true; const vl = t.querySelector('.pk-vl'); if (vl) vl.textContent = 'Connecting…'; else if (t.dataset.x === 'vJoin') t.textContent = 'Connecting…'; }
+  MICHELP = false;
+  // the button was changed by hand above, so clear the caches or the redraw keeps "Connecting…" (it stuck there)
+  VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; const vb = bar.querySelector('.pk-vc'); if (vb) vb.replaceWith(document.createElement('div')); drawBar(); drawVoice(); if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 }
 function drawVoice() {
   const el = $('#pkVoice'); if (!el) return;
+  root.toggleAttribute('data-von', !!V.on);      // still on voice in the lobby / set-up: the strip shows there too
+  drawPeople();
   const vb = bar.querySelector('.pk-vc');
   if (vb) { const t = document.createElement('div'); t.innerHTML = vCtl(); const nw = t.firstElementChild; if (nw && nw.outerHTML !== vb.outerHTML) vb.replaceWith(nw); }
   if (voiceOk()) { const html = MICHELP && !V.on ? micHelp() : ''; if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } return; }
@@ -1159,7 +1223,7 @@ function drawVoice() {
   const who = others.length ? others.map((k) => esc(nm(k)) + (V.people[k]?.muted ? ' (muted)' : '')).join(', ') : '';
   const html = V.on
     ? `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `You + ${who}` : 'Just you so far'}</span></span>
-      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute' : 'Mute'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
+      <div class="pk-acts pk-vb"><button class="pk-b ${V.muted ? 'mint' : ''} pk-d" data-x="vMute" aria-pressed="${V.muted}">${V.muted ? 'Unmute me' : 'Mute me'}</button><button class="pk-b ghost pk-d" data-x="vLeave">Leave voice</button></div>`
     : `<span class="pk-vt"><b class="pk-d">${MIC_ICON} Voice chat</b><span>${others.length ? `On now: ${who}` : 'Nobody on yet'}</span></span>
       <div class="pk-acts pk-vb one"><button class="pk-b ghost pk-d" data-x="vJoin">${MICHELP ? 'Try again' : V.lost ? 'Rejoin voice' : 'Join voice'}</button></div>${MICHELP && !V.on ? micHelp() : ''}`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
@@ -1187,6 +1251,7 @@ function onVoice(v) {
     const k = el.dataset.k; if (!k) return;
     el.classList.toggle('vt', !!V.people[k]?.talk && !V.people[k]?.muted);
   });
+  couchTalk();
   drawVoice();
 }
 // in the lobby / set-up (owner: wanted his bank without sitting down) the Bank tab carries your own panel too (Add money, Cash out)
@@ -1369,12 +1434,11 @@ root.addEventListener('click', (e) => {
   if (x === 'back') rpc('poker_away', { on_off: false }).then(() => !DEMO && !PRACTICE && sb.rpc('poker_tick', { tid: TID }).then(load));
   if (x === 'vJoin') {
     if (DEMO) { V = { ...V, on: true, muted: false, people: { ...V.people, [ME]: { talk: false, muted: false } } }; onVoice(V); return; }
-    t.disabled = true; const vl = t.querySelector('.pk-vl'); if (vl) vl.textContent = 'Connecting…'; else t.textContent = 'Connecting…';
-    MICHELP = false;
-    // the button was changed by hand above, so clear the caches or the redraw keeps "Connecting…" (it stuck there)
-    VC.join().catch((e) => { if (e.blocked) MICHELP = true; else toast(e.message); $('#pkVoice').dataset.h = ''; const vb = bar.querySelector('.pk-vc'); if (vb) vb.replaceWith(document.createElement('div')); drawBar(); drawVoice(); if (MICHELP) $('#pkVoice').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    voiceJoin(t);
     return;
   }
+  if (x === 'couchOn') { couchOn(t); return; }
+  if (x === 'couchOff') { couchOff(); return; }
   if (x === 'inv') { INV = true; drawInvite(); return; }
   if (x === 'invX') { INV = false; drawInvite(); return; }
   if (x === 'rulesX') { RULES = null; drawRules(); return; }
@@ -1445,7 +1509,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { he
 const view = () => {
   if (DEMO) return DEMO_KEY === 'lobby' ? 'lobby' : (S && setupMode() ? 'setup' : 'room');
   if (!PRACTICE && !LIVE) return 'lobby';
-  return S && setupMode() ? 'setup' : 'room';
+  return S && setupMode() && !onCouch() ? 'setup' : 'room';
 };
 let VIEWNOW = '';
 function applyView() {
@@ -1526,7 +1590,13 @@ function lobbyHtml() {
       <span class="pk-dl">You and whoever pulls up a chair, all against the dealer. Play for fun, or set up a match.</span>
       <span class="pk-b pk-d">Play blackjack</span>
     </a>` : ''}
-  </div>${closeHtml()}`;
+  </div>${couchDoor(n)}${closeHtml()}`;
+}
+// while a game is on: straight to the couch, for whoever isn't playing
+function couchDoor(n) {
+  if (!n || !ME || mySeat() || !COUCH || !(CC || DEMO)) return '';
+  const l = couchList(), me = onCouch();
+  return `<button class="sc-door" data-x="couchOn" style="--n:${Math.max(3, l.length)}">${couchHtml(l, { name: nm, base: BASE, id: 'scl' })}<span class="sc-dt"><b>The slouch couch</b><span>${l.length ? `${esc(l.map(nmYou).join(', '))} on it. ` : ''}Not playing? Hang out on voice and watch the game.</span></span><span class="pk-b pk-d">${me ? 'Back to it' : 'Hop on'}</span></button>`;
 }
 const BJ_URL = root.dataset.bj || '';
 // two cards fanned (an ace and a jack) on a gray circle
@@ -1551,13 +1621,19 @@ async function boot() {
     PR = createPractice(ME);
     load(); return;
   }
-  if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; OFF = 0;
+  if (DEMO) { const d = await import('./poker-demo.js'); ME = d.ME; NAMES = d.NAMES; const k = new URLSearchParams(location.search).get('demo'); S = d.state(k); if (k === 'watch') ME = null; if (k === 'oncouch') S = d.state('watch'); OFF = 0;
     if (S.raise) RAISE = 300;
     if (k !== 'voice' && k !== 'mic') V = { on: false, muted: false, people: { hayden: { talk: true, muted: false }, coyne: { talk: false, muted: false } } };
     if (k === 'voice') V = { on: true, muted: false, people: { schilling: { talk: false, muted: false }, hayden: { talk: true, muted: false }, coyne: { talk: false, muted: true }, greg: { talk: false, muted: false } } };
     if (k === 'bank') { IS_COMMISH = true; MV = 'bank'; NAMES = Object.fromEntries(S.bank.map((r) => [r.key, cap(r.key)])); }
     // the moves so far, so the lines under the table show here too
     if (S.hand && S.hand.street !== 'done') { feedAdd(null, `<b>Hand ${S.hand.n}</b> · ${esc(gameOf(S.hand.game || S.table.game).name)}`, 'deal'); [...S.hand.players].sort((x, y) => (y.last === 'fold') - (x.last === 'fold')).forEach((p) => { const t = p.last && said(p.key, p.last, p.bet); if (t) feedAdd(p.key, `<b>${esc(nmYou(p.key))}</b> ${t}`, p.last === 'fold' ? 'fold' : ''); }); }
+    if (['couch', 'oncouch', 'couchfull', 'voice', 'lobby'].includes(k)) {      // the slouch couch: people on it / you on it / a full one
+      DCOUCH = k === 'couchfull' ? ['graham', 'anthony', 'cam', 'chipper'] : k === 'oncouch' ? ['graham', 'schilling', 'anthony'] : ['graham', 'anthony'];
+      if (k === 'oncouch' || k === 'lobby') S.seats = S.seats.filter((x) => x.key !== ME);
+      const on = (o = {}) => ({ talk: false, muted: false, ...o });
+      if (k !== 'lobby') V = { on: true, muted: false, deaf: k === 'voice', people: { schilling: on(k === 'voice' ? { deaf: true } : {}), hayden: on({ talk: true }), coyne: on({ deaf: true }), greg: on(), scotty: on(), gangus: on({ muted: true }), graham: on(), anthony: on({ talk: true }), ...(k === 'couchfull' ? { cam: on(), chipper: on({ ok: false }) } : {}) } };
+    }
     startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
     startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {
@@ -1575,6 +1651,7 @@ async function boot() {
     if (S && location.hash === '#bank') { drawPlanPanel(); (IS_COMMISH ? lbBox : $('#pkPlan')).scrollIntoView({ block: 'start' }); }
     if (!S) { stage.innerHTML = '<div class="pk-empty">The table isn\'t set up yet.</div>'; return; }
     startTalk();
+    if (COUCH) { CC = createCouch({ sb, me: ME, onChange: () => { if (S) draw(); } }); if (CC.wanted() && !mySeat() && LIVE) CC.join(); draw(); }
     try { const { cardVoice } = await import('./card-voice.js'); VC = cardVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); } catch (e) { console.warn('voice', e); }
     sb.channel('poker-' + TID).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'poker_tables', filter: `id=eq.${TID}` }, () => load()).subscribe();
     setInterval(() => { if (!document.hidden) { here(); load(); } }, 15000);      // in case Realtime drops

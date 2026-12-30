@@ -1,0 +1,29 @@
+/* Everyone on the Card Table call + who's muted (src/lib/voice-people.js). Dark pages only (poker, blackjack). */
+.vp{background:#262626;border-radius:22px;padding:16px 18px;color:#fff}
+.vp h3.vp-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:400 13px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.vp-h b{font-weight:400;color:#8aebc1}
+.vp ul.vp-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--c),minmax(0,250px));gap:8px}
+.vp li.vp-p{display:flex;align-items:center;gap:9px;margin:0;min-width:0;padding:7px 10px 7px 7px;border-radius:16px;background:#191919;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .15s}
+.vp li.vp-p.vt{box-shadow:inset 0 0 0 2px #8aebc1}
+.vp-f{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#e4e4e4}
+.vp-f img{display:block;width:100%;height:100%}
+.vp-n{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vp-n b{font:700 14px/1.15 'Madefor 440','Madefor',system-ui,sans-serif;overflow-wrap:anywhere}
+.vp-n i{display:flex;white-space:nowrap;align-items:center;gap:3px;font:400 12px/1.15 'Madefor 440','Madefor',system-ui,sans-serif;color:#bababa}
+.vp-n svg{flex:none;width:14px;height:14px;margin-left:-2px;color:#8aebc1}
+.vp-p.mute .vp-f{opacity:.5}
+.vp-p.mute .vp-n i,.vp-p.mute .vp-n svg{color:#ff697b}
+.vp-p.wait .vp-n svg{color:#6f6f6c}
+.vp p.vp-o{margin:12px 0 0;font-size:13px;line-height:1.4;color:#a3a3a0}
+.vp-o b{font-weight:700;color:#d6d6d4}
+@media (max-width:1000px){.vp ul.vp-l{grid-template-columns:repeat(var(--cm),minmax(0,250px))}}
+@media (max-width:600px){.vp{padding:14px 12px;border-radius:18px}.vp ul.vp-l{grid-template-columns:repeat(var(--cs),minmax(0,1fr));gap:6px}
+  .vp li.vp-p{gap:6px;padding:6px 5px 6px 6px;border-radius:14px}.vp-f{width:28px;height:28px}.vp-n b{font-size:12px}.vp-n i{font-size:11px}.vp-n svg{width:12px;height:12px}}
+@media (max-width:359px){.vp ul.vp-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* the blackjack strip is a narrow box on every screen */
+.bj-voice .vp ul.vp-l{grid-template-columns:repeat(var(--cs),minmax(0,1fr))}
+/* the browser stopped the others' voices: tap to hear them again */
+.vp-hush{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:0 0 12px;padding:14px 18px;border:0;border-radius:18px;background:#8aebc1;color:#333!important;text-align:center;cursor:pointer}
+.vp-hush b{font:400 14px/1.2 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.vp-hush span{font:400 14px/1.35 'Madefor 440','Madefor',system-ui,sans-serif}
+.vp-p.deaf .vp-n i,.vp-p.deaf .vp-n svg{color:#f6c835}
