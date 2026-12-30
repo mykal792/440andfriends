@@ -94,9 +94,25 @@
 .ws-side{display:grid;gap:14px}.ws-seat{border:3px solid var(--mint);border-radius:18px;padding:12px;display:grid;gap:12px}.ws-side~.ws-side .ws-seat{border-color:var(--orange)}
 .ws-seat label{display:flex;align-items:center;gap:12px}.ws-seat img{width:52px;height:52px;border-radius:50%;flex:none}
 .ws-seat select{flex:1;width:100%;height:44px;border:0;background:none;font:600 17px var(--M);color:var(--ink)}
+/* records */
+.ws-mine{display:flex;align-items:center;gap:14px}.ws-mine img{width:64px;height:64px;border-radius:50%}.ws-mine>div{flex:1}.ws-mine p{color:var(--gray);font-size:15px;margin-top:5px}.ws-mine h2{font-size:22px}.ws-mine strong{font:400 48px/1 var(--R);white-space:nowrap}
+.ws-nums{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px}
+.ws-nums div{border-radius:16px;background:#f4f4f3;padding:14px 8px;text-align:center}.ws-nums small{display:block;font-size:13px;line-height:1.35;color:var(--gray);font-variant-numeric:tabular-nums}.ws-nums b{display:block;font:400 24px/1 var(--R);margin:9px 0 7px;white-space:nowrap}
+.ws h3{font:400 15px/1 var(--R);letter-spacing:.02em;text-transform:uppercase;margin:20px 0 4px}
+.ws-h2h{display:grid;grid-template-columns:repeat(3,1fr);column-gap:28px}.ws-h2h>span{display:flex;align-items:center;justify-content:space-between;height:50px;border-bottom:1px solid var(--line)}.ws-h2h>span>b{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.ws-stand>.ws-seg{margin-top:10px}.ws .ws-stand>.ws-seg button{padding:0 6px}
+.ws-rh,.ws .ws-rr>button{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px 72px 22px;align-items:center;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.ws-rh{margin-top:12px;font-size:13px;color:var(--gray)}.ws-rh i{font-style:normal}
+.ws .ws-rr>button{grid-template-columns:24px minmax(0,1fr) 72px 72px 72px 22px;height:58px;font:16px/1 var(--M);letter-spacing:0;text-transform:none}
+.ws-rr{border-top:1px solid var(--line)}.ws-rr>button em{font-style:normal;font-size:14px;color:var(--gray);text-align:left}.ws-rr>button>b{font-size:18px}.ws-rr>button i{font-style:normal}
+.ws-arr{width:8px;fill:#c4c4c4;justify-self:end;transform:rotate(-90deg);transition:transform .25s}[aria-expanded=true]>.ws-arr{transform:rotate(90deg)}
+.ws-rr.me>button{background:var(--pale);box-shadow:-10px 0 var(--pale),10px 0 var(--pale)}.ws-in{padding:0 0 18px}.ws-in .ws-nums{margin-top:8px}.ws-in .ws-h2h>span:nth-last-child(1){border-bottom-color:transparent}
 @media (hover:hover){.ws :is(.ws-lnk,.ws-sm,.ws-ib,.ws-snd):hover{background:var(--mint);color:var(--ink)}.ws .ws-go:not(:disabled):hover{box-shadow:inset 0 0 0 4px var(--ink)}.ws .ws-guys button:hover{border-color:var(--mint)}.ws .ws-m:hover em{background:var(--ink);color:#fff}}
-@media (max-width:900px){.ws-top{grid-template-columns:auto minmax(0,1fr)}.ws-ctl{grid-column:1/-1}.ws[data-view=play] .ws-top{grid-template-columns:auto minmax(0,1fr) auto}.ws[data-view=play] .ws-ctl{grid-column:auto}}
+@media (max-width:900px){.ws-nums{grid-template-columns:repeat(3,1fr)}.ws-h2h{grid-template-columns:repeat(2,1fr)}.ws-top{grid-template-columns:auto minmax(0,1fr)}.ws-ctl{grid-column:1/-1}.ws[data-view=play] .ws-top{grid-template-columns:auto minmax(0,1fr) auto}.ws[data-view=play] .ws-ctl{grid-column:auto}}
 @media (max-width:600px){
+  .ws #wsTabs button{padding:0 2px;font-size:12px;letter-spacing:.01em}
+  .ws-mine img{width:52px;height:52px}.ws-mine h2{font-size:17px;white-space:nowrap}.ws-mine strong{font-size:38px}.ws-mine{gap:12px}.ws-nums{gap:8px}.ws-nums div{padding:12px 4px;border-radius:14px}.ws-nums b{font-size:21px}.ws-nums small{font-size:12px}.ws-h2h{grid-template-columns:1fr}
+  .ws-rh{grid-template-columns:minmax(0,1fr) 48px 50px 50px 16px}.ws .ws-rr>button{grid-template-columns:20px minmax(0,1fr) 48px 50px 50px 16px}
   .ws{--gap:16px;padding-top:16px}.ws-top{gap:14px}.ws-art svg{width:56px}.ws-ttl p{font-size:14px;margin-top:4px}.ws .ws-ib{margin-left:8px;width:22px;height:22px}
   .ws[data-view=play] :is(.ws-art,.ws-ttl p){display:none}.ws[data-view=play] .ws-top{grid-template-columns:minmax(0,1fr) auto;margin-bottom:12px}.ws .ws-lnk{height:42px;padding:0 18px}
   .ws .ws-seg button{padding:0 8px;font-size:13px}.ws-box,.ws-how,.ws-bar,.ws-yard{border-radius:20px}

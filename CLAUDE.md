@@ -1340,6 +1340,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   One function for all of it: `tally()` in washers-core.js = `washer_state()` in SQL; change both. Migration 100: `washer_rounds`, `washer_matches` (a + a2 vs b + b2, `winner` = the side), `washer_toss` and friends. A toss saves
   its numbers and `fly()` works out the same flight on every phone, so don't change the flight without thinking of saved tosses. Bell notices kind 'washers' (bell only), 5-day reminder, 7-day forfeit.
   Sounds are made in the browser (owner: ONLY the can is high-pitched, a loud metal dink + a rattle when washers are already in it; wood = a flat low knock, grass = a soft quiet thud); clips: `node scripts/washers-sounds.mjs <folder>`. `?demo` / `?demo=match` = made-up scores.
+  Records tab (owner, Dec 2026: win and loss records; `src/lib/washers-records.js`, `#records`): your own record on top (1 on 1, 2 on 2, vs the CPU by level, best streak, cans, points a round, head to head), then the league's
+  (All | 1 on 1 | 2 on 2 | CPU; a row opens into that man's numbers). Worked out from `washer_matches`, forfeits count. Games against the computer = `washer_cpu` (migration 101, `washer_cpu_save()`), saved when one logged-in man finishes one as himself,
+  never mixed with the matches; pass-the-phone games don't count. The end card says where it leaves you ("You're 3-1 against Coyne").
   Next (owner): beer pong in the yard with the same toss and a light drunk sway.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
