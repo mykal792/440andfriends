@@ -1363,6 +1363,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   top right corner, name; under it one row (`.pyo-bsr`): score | match-up button | score, "N to play" below. No box round it, scores SMALLER than the names, a roomy mint tint on the leader (owner). Phones: the
   button reads "Match-up" (Full match-up touched the scores). No team names, no VS. Faces = `/faces/<motion|won|lost>/<key>.svg` (`src/pages/faces/`: the moving avatars on his plain #e4e4e4 box, no
   black edge; avatars-won + avatars-lost are synced for it). The Week 17 update carries the same graphic: change both.
+  3rd place stays second to the title game (owner, Dec 2026): low cards, small faces, scores a step under the title game's on every screen (consolation's too), no team names, a tint on the
+  leader's score only, the small gray Match-up button (`.pyo-third` rules at the end of playoffs.css).
   Once the title game is final (owner, Dec 2026) the champion takes that whole spot (`champHome` in `src/lib/champ-hero.js`, look `src/styles/champ-card.css`): year, CHAMPION ribbon, his avatar dead center
   under it (owner: no trophy, no banner, no gray panel; the trophy lives on the Champions page), record + avg points in thin boxes either side (phones: under his name), the final score
   ("125.48 beat GARRETT 101.96"), one button, then cannon | Confetti drop | cannon. The button = "See the championship" (Champions page) once that page has the year (seasons.json `finished`), "Full match-up" until then.
