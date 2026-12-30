@@ -180,7 +180,7 @@ export const TRIP = {
 
 // Table talk (owner, Dec 2026): what you type at the poker / blackjack table pops up by your face for `secs` (a longer line a
 // bit longer) and lands in the Card Table chat. on:false = the box and the bubbles are gone.
-export const TABLE_TALK = { on: true, secs: 5, max: 140 };
+export const TABLE_TALK = { on: true, secs: 8, max: 500, hours: 6 };
 
 // Hold'em (/poker/): a live no-limit table, PLAY CHIPS ONLY (owner: no real money, ever).
 // Blinds, buy-in, seats and the turn clock live on the table row in Supabase (migration 048);

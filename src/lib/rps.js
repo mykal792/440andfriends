@@ -5,6 +5,7 @@
 // with an unanswered throw masked as 'x'. Throws go in through rps_throw(); a new
 // match through rps_challenge(); nudges through rps_nudge(). Realtime on rps_matches
 // reloads the page when anything moves.
+import { grow } from './grow-box.js';
 import { sb, currentMember } from './supabase.js';
 import { keepPlace, noteTap } from './keep-place.js';
 import { patchHtml } from './patch.js';
@@ -193,7 +194,7 @@ function roundsList(m) {
 const head = (m, a = m.my, b = m.their) => `<div class="vs"><div>${av(ME.key)}<div class="nm d">You</div></div><div class="big"><span id="sc">${a}–${b}</span><small>BEST OF ${m.best}</small></div><div>${av(m.opp)}<div class="nm d">${esc(nm(m.opp))}</div></div></div>`;
 function picker(label, note, chat = '') {
   return `<div class="picks">${['r', 'p', 's'].map((t) => `<button class="pk ${PICK === t ? 'on' : ''}" data-pick="${t}" aria-label="${T[t]}">${hand(t)}<span class="lb d">${T[t]}</span></button>`).join('')}</div>
-    ${note ? `<div class="ch-in" style="margin-top:40px"><input id="chTxt" maxlength="280" autocomplete="off" placeholder="Add a message with it (optional)"></div>` : ''}
+    ${note ? `<div class="ch-in" style="margin-top:40px"><textarea id="chTxt" rows="1" data-grow maxlength="280" autocomplete="off" placeholder="Add a message with it (optional)"></textarea></div>` : ''}
     <div class="go-row"${note ? ' style="margin-top:20px"' : ''}><button class="btn d" data-throw ${PICK ? '' : 'disabled'}>${label}</button></div>
     ${chat ? `<div style="margin-top:28px">${chat}</div>` : ''}`;
 }
@@ -318,7 +319,7 @@ const SEND = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4.5M4.
 const chatMark = (m) => (m.chat?.n ? `<span class="cm ${unread(m) ? 'new' : ''}" title="${unread(m) ? 'New message' : 'Match chat'}">${BUBBLE}${m.chat.n}</span>` : '');
 function chatBlock(mid, opp, withThrow) {
   return `<div class="chat" id="chat" data-mid="${mid}"><div class="ch-h d"><span>Match chat</span></div><div class="ch-list" id="chList" aria-live="polite"></div>
-    <div class="ch-in"><input id="chTxt" maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Message" placeholder="${withThrow ? 'Say something with your throw' : `Say something to ${esc(nm(opp))}`}"><button data-say aria-label="Send message" disabled>${SEND}</button></div>
+    <div class="ch-in"><textarea id="chTxt" rows="1" data-grow maxlength="280" autocomplete="off" enterkeyhint="send" aria-label="Message" placeholder="${withThrow ? 'Say something with your throw' : `Say something to ${esc(nm(opp))}`}"></textarea><button data-say aria-label="Send message" disabled>${SEND}</button></div>
     ${withThrow ? '<p class="ch-tip">Type it before you throw and it goes with the throw. Or tap the arrow to send it now.</p>' : ''}</div>`;
 }
 const msgRow = (x) => `<div class="ch-m ${x.author === ME.key ? 'me' : ''}"><p>${esc(x.body)}</p><small>${x.round ? `with ${x.author === ME.key ? 'your' : 'his'} Rd ${x.round} throw · ` : ''}${ago(x.created_at)}</small></div>`;
@@ -340,7 +341,7 @@ async function openChat(mid) {
 function chatText() { const i = sh.querySelector('#chTxt'); return i ? i.value.trim() : ''; }
 function sayNow() {
   const i = sh.querySelector('#chTxt'), txt = chatText(); if (!txt || !CHAT) return;
-  const mid = CHAT.mid; i.value = ''; sh.querySelector('[data-say]').disabled = true;
+  const mid = CHAT.mid; i.value = ''; grow(i); sh.querySelector('[data-say]').disabled = true;
   rpc('rps_say', { mid, msg: txt, with_throw: false }).then((id) => {
     if (CHAT?.mid === mid && !CHAT.msgs.some((x) => x.id === id)) { CHAT.msgs.push({ id, author: ME.key, body: txt, round: null, created_at: new Date().toISOString() }); drawChat(); }
   }).catch((e) => { if (!i.value) i.value = txt; i.dispatchEvent(new Event('input', { bubbles: true })); toast(errMsg(e)); });
@@ -417,7 +418,7 @@ root.addEventListener('click', (e) => {
           return;
         }
         const m = CUR, s = stateOf(m), txt = chatText(), r = await rpc('rps_throw', { mid: m.id, t: PICK });
-        if (txt) { const i = sh.querySelector('#chTxt'); if (i) i.value = ''; await rpc('rps_say', { mid: m.id, msg: txt, with_throw: true }).catch((er) => toast(errMsg(er))); }
+        if (txt) { const i = sh.querySelector('#chTxt'); if (i) { i.value = ''; grow(i); } await rpc('rps_say', { mid: m.id, msg: txt, with_throw: true }).catch((er) => toast(errMsg(er))); }
         if (s === 'answer') { reveal(m, r); load(); }
         else { await load(); close(); toast(`Sent. ${nm(m.opp)} gets a bell notice.`); }
       } finally { if (btn.isConnected) btn.disabled = !PICK; }
@@ -426,7 +427,7 @@ root.addEventListener('click', (e) => {
 });
 root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.gc[role=button]')) { e.preventDefault(); e.target.click(); } });
 root.addEventListener('input', (e) => { if (e.target.id === 'chTxt') { const b = sh.querySelector('[data-say]'); if (b) b.disabled = !e.target.value.trim(); } });
-root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'chTxt' && !e.isComposing) { e.preventDefault(); if (sh.querySelector('[data-say]')) sayNow(); } });
+root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'chTxt' && !e.isComposing) { e.preventDefault(); if (sh.querySelector('[data-say]')) sayNow(); } });
 root.addEventListener('change', (e) => { if (e.target.id === 'pubOn') { const i = sh.querySelector('#pubTxt'); i.hidden = !e.target.checked; if (e.target.checked) i.focus(); } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.classList.contains('open')) close(); });
 addEventListener('resize', () => thumb($('#tabs'), true));

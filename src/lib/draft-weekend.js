@@ -5,12 +5,13 @@
 // split). Reads the year's plan (Supabase trip_plans.doc), league_dues, trip_shirts and trip_claims (migration 035).
 // Members only. Trip editors (is_trip_editor(): Schilling, Coyne, the commish) get an Edit button that turns the open tab
 // into a form; Save writes the whole plan back. Editors tick "Up for grabs" on a meal or supply; members take one with a tap.
+import './grow-box.js';
 import { sb, currentMember } from './supabase.js';
 import { I_MARK } from './info-mark.js';
 import { clockHtml, parts, setClock } from './flip-clock.js';
 import { TRIP } from '../data/league.js';
 import { mentionsOn, atText } from './mentions.js';
-mentionsOn('input[data-hcin]');   // @name in a house comment bells that member (migration 046)
+mentionsOn('[data-hcin]');   // @name in a house comment bells that member (migration 046)
 
 const root = document.getElementById('dw');
 const BASE = root.dataset.base;
@@ -370,7 +371,7 @@ function houseOption(h, o) {
       </div>
       ${S.editor && o.closed ? `<button class="dw-lnk dw-hmark" data-hpick="${h.id}">${o.pick ? 'Unmark the pick' : 'Make it the pick'}</button>` : ''}
       ${open ? `<div class="dw-hc">${talk.map((c) => `<div class="dw-hcm">${face(c.member_key, nameOf(S.doc, c.member_key), 'xs')}<p><b>${esc(nameOf(S.doc, c.member_key))}</b> ${atText(esc(c.body))} <span>${esc(ago(c.created_at))}</span></p>${c.member_key === S.me?.key || S.editor ? `<button class="dw-bx" data-hcdel="${c.id}" aria-label="Delete">${X}</button>` : ''}</div>`).join('')}
-        <div class="dw-addgrab dw-hcin"><input data-hcin="${h.id}" maxlength="500" placeholder="Say something about it"><button class="dw-btn dw-d sm" data-hcsend="${h.id}">Send</button></div></div>` : ''}
+        <div class="dw-addgrab dw-hcin"><textarea rows="1" data-grow data-hcin="${h.id}" maxlength="500" placeholder="Say something about it"></textarea><button class="dw-btn dw-d sm" data-hcsend="${h.id}">Send</button></div></div>` : ''}
     </div>
   </article>`;
 }
@@ -1055,7 +1056,7 @@ root.addEventListener('change', async (e) => {
 root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'dwCItem' || e.target.id === 'dwCCost') { e.preventDefault(); root.querySelector('[data-addpacked]')?.click(); }
-  if (e.target.dataset?.hcin) { e.preventDefault(); root.querySelector(`[data-hcsend="${e.target.dataset.hcin}"]`)?.click(); }
+  if (e.target.dataset?.hcin && !e.shiftKey) { e.preventDefault(); root.querySelector(`[data-hcsend="${e.target.dataset.hcin}"]`)?.click(); }
   if (e.target.id === 'dwHUrl') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'dwByo') { e.preventDefault(); root.querySelector('[data-addbyo]')?.click(); }
   if (e.target.id === 'dwGrab') { e.preventDefault(); root.querySelector('[data-addgrab]')?.click(); }

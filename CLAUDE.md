@@ -1184,14 +1184,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
   bank." Tapping Lobby while seated asks too ("Done playing?" Keep my seat | Leave table). On other pages the "At the poker table" pill has Leave table as well
   (`S4Keep.leave`, song-player.js; asks once in the pill). A foot button that just moved ignores taps for 1.2 s (`footGuard`). Say "Leave table", never "Stand up".
-- Table talk (owner, Dec 2026; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`, settings TABLE_TALK in
-  league.js, on:false = gone): a "Say something to the table" box between the move feed and the bar on the live poker + blackjack tables
-  (watchers too; not in Practice or logged out). A comment pops up by the speaker's face ~5 s (longer lines a bit longer), yours in mint, placed where
-  it covers no cards or chips; someone not in a seat shows with his face + name at the edge. Every comment also goes in
-  that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and anything typed
-  in the chat panel on that side pops up at the table too (owner, Dec 2026, after the first game night; `chat_messages.at_table`, migration 073, is no longer used). It pops up only
-  at its own table. One that popped up
-  in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`) and fires 's4-card-msg'. `?demo=talk` on both pages.
+- Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
+  settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
+  the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (a fixed height, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
+  Phones: the messages go over the box, and the full chat's X reads "Back to table". What someone says also pops up by his face for `secs` (longer lines longer), at a seat or on the slouch couch, yours in mint,
+  placed where it covers no cards or chips; someone with no face at the table only shows in the last few messages (his old corner box covered the move feed).
+  Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table
+  (`chat_messages.at_table`, migration 073, is no longer used). One that popped up in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`), fires 's4-card-msg' + 's4-card-log',
+  and hands over the messages, the unread count and the way in (`window.S4CardLog`). `?demo=talk` on both pages.
+- Message boxes grow as you type (owner, Dec 2026: on one line you lose what you wrote; `src/lib/grow-box.js`): `<textarea rows="1" data-grow>` + import it, `grow(el)` after changing the text from code. Used by the table chat,
+  Rock Paper Scissors match chat, Draft Weekend house comments, Press Room comments; the live chat (`growIn`), podcast and Updates comments grow their own way. Never a one-line <input> for a message.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),
   with how many plays + how long it takes under each name (`RUN_OR_PASS.long`): Full Game (`f`, `#full`, ~130 calls) | 5 Drives (`d`, the tab it opens on, ~33 calls) | Perfect 10 (`p`, `#drive`). 5 Drives has the Game of the Week on top
