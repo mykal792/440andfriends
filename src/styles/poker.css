@@ -876,3 +876,31 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 @media (max-width:600px){#pkSd .pk-sdr.w .pk-sdn i{font-size:11px}}
 /* the bank's buttons sat ~.8px high on phones (pill-check) */
 @media (max-width:600px){.pk .pk-pay .pk-b,.pk .pk-bnk .pk-b{padding-top:1.6px}}
+/* the night's winner (owner, Dec 2026): biggest net for the poker night wins it */
+.pk .pk-win{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:18px;background:#262626;box-shadow:inset 0 0 0 3px #f6c835}
+.pk .pk-win .pk-cup{width:30px;height:30px;flex:none}
+.pk .pk-winf{display:flex;flex:none}.pk .pk-winf img{width:44px;height:44px;border-radius:50%;background:#e4e4e4;box-shadow:0 0 0 2px #f6c835}.pk .pk-winf img+img{margin-left:-10px}
+.pk .pk-wint{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.pk .pk-winl{font:600 11px/1.1 var(--M);letter-spacing:.08em;text-transform:uppercase;color:#bababa}
+.pk .pk-wint b{font:400 20px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .pk-winn{font:400 20px/1 var(--R);letter-spacing:.04em;color:var(--mint);flex:none}
+.pk .pk-win.live{box-shadow:inset 0 0 0 3px #4a4a4a}
+.pk .pk-nts{margin-top:22px}
+.pk .pk-nts h3{font:400 16px/1.1 var(--R);letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px}
+.pk .pk-ntt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pk .pk-ntc{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:#262626}
+.pk .pk-ntc img{width:26px;height:26px;border-radius:50%;background:#e4e4e4}
+.pk .pk-ntc b{font:400 14px/1 var(--R);color:#f6c835;padding-top:1px}
+.pk .pk-ntr{display:grid;grid-template-columns:22px 108px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;border-top:1px solid #333}
+.pk .pk-ntr .pk-cup{width:20px;height:20px}
+.pk .pk-ntr>span:nth-child(2){font:600 13px/1.2 var(--M);color:#bababa}
+.pk .pk-ntr .pk-lp img+img{margin-left:-16px}
+.pk .pk-nts .pk-lk{margin-top:8px}
+@media (max-width:600px){
+  .pk .pk-win{gap:10px;padding:10px 12px}.pk .pk-win .pk-cup{width:24px;height:24px}.pk .pk-winf img{width:36px;height:36px}
+  .pk .pk-wint b,.pk .pk-winn{font-size:16px}
+  .pk .pk-ntr{grid-template-columns:18px 84px minmax(0,1fr) auto;gap:8px}.pk .pk-ntr>span:nth-child(2){font-size:12px}
+}
+.pk .pk-ntl .pk-ntr:first-child{border-top:0}
+.pk .pk-ntc>span{font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;padding-top:1px}
+.pk .pk-ntc b{margin-left:2px}

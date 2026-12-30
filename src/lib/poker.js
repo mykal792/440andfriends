@@ -864,6 +864,7 @@ function lb() {
   const stats = Object.fromEntries((S.stats || []).map((r) => [r.key, r]));
   const allRows = sum(money).map((r) => ({ ...r, ...(stats[r.key] ? { hands: stats[r.key].hands, won: stats[r.key].won, best: stats[r.key].best } : {}) }));
   const v = MV, rows = v === 'night' ? nightRows : allRows;
+  const champ = v === 'night' ? nightWinner(night, nightRows, money, sum) : '';
   const face2 = (k) => `<span class="pk-lp">${face(k)}<b>${esc(nm(k))}</b></span>`;
   const head = v === 'night'
     ? '<div class="pk-lr n hd" role="row"><span></span><span>Player</span><span>Bought in</span><span class="w">Cashed out</span><span>Net</span></div>'
@@ -873,8 +874,33 @@ function lb() {
     : `<div class="pk-lr a ${r.key === ME ? 'me' : ''}" role="row"><span class="pk-n">${i + 1}</span><span class="pk-lp">${face(r.key)}<b>${esc(nm(r.key))}</b>${IS_COMMISH && RESETK !== r.key ? `<button class="pk-lk pk-rs" data-reset="${r.key}">Reset</button>` : ''}</span><span class="w">${usd(r.in)}</span>${netCell(r.net)}<span class="w">${fmt(r.hands || 0)}</span><span>${fmt(r.won || 0)}</span><span class="w">${r.best ? usd(r.best) : '—'}</span></div>${resetConf(r.key)}`).join('');
   lbBox.innerHTML = `<div class="pk-lh"><h2 class="pk-d">The money</h2>
       <div class="pk-seg pk-d" id="pkMv"><span class="thumb"></span><button data-mv="night" class="${v === 'night' ? 'on' : ''}">${esc(nightName(night))}</button><button data-mv="all" class="${v === 'all' ? 'on' : ''}">All time</button><button data-mv="bank" class="${v === 'bank' ? 'on' : ''}">Bank</button></div></div>
-    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>`}`;
+    ${v === 'bank' ? (lobbyBank() ? bankPanel() : '') + bankBoard() : `${champ}<div class="pk-lt" role="table">${head}${body || '<div class="pk-none">No buy-ins yet.</div>'}</div>${v === 'night' ? pastNights(money, sum) : ''}`}`;
   segThumb($('#pkMv'), true);
+}
+// the night's winner (owner, Dec 2026): whoever is up the most for the poker night (8 AM-8 AM Eastern) wins it.
+// Leaving early is fine: what he cashed out counts. Worked out from the money rows (cash games only; Friendly tables never count).
+const CUP = '<svg class="pk-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0V3Z" fill="#f6c835"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5a3.5 3.5 0 0 1-3.5 3.5" fill="none" stroke="#f6c835" stroke-width="1.8"/><path d="M10.5 13h3v4h-3z" fill="#f6c835"/><path d="M7.5 18h9a1 1 0 0 1 1 1v2h-11v-2a1 1 0 0 1 1-1Z" fill="#f6c835"/></svg>';
+const nightNow = () => new Date(Date.now() + OFF - 8 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const topOf = (rows) => { const t = rows[0]; return t && t.net > 0 ? rows.filter((r) => r.net === t.net) : []; };
+function nightWinner(night, rows, money, sum) {
+  const top = topOf(rows); if (!top.length) return '';
+  const live = night === nightNow(), who = top.map((r) => esc(nm(r.key))).join(' & ');
+  return `<div class="pk-win ${live ? 'live' : ''}">${CUP}<span class="pk-winf">${top.map((r) => face(r.key)).join('')}</span>
+    <span class="pk-wint"><span class="pk-winl pk-d">${live ? (top.length > 1 ? 'Tied for the lead' : 'Leading tonight') : top.length > 1 ? 'Shared the night' : 'Won the night'}</span><b class="pk-d">${who}</b></span>
+    <b class="pk-winn pk-d">+${usd(top[0].net)}</b></div>`;
+}
+// every finished night's winner, newest first, with how many nights each man has won
+let NIGHTS_ALL = false;
+function pastNights(money, sum) {
+  const today = nightNow(), nights = [...new Set(money.map((r) => r.night))].filter((d) => d && d < today).sort().reverse();
+  const won = nights.map((d) => ({ d, top: topOf(sum(money.filter((r) => r.night === d))) })).filter((n) => n.top.length);
+  if (!won.length) return '';
+  const tally = {}; won.forEach((n) => n.top.forEach((r) => { tally[r.key] = (tally[r.key] || 0) + 1; }));
+  const list = NIGHTS_ALL ? won : won.slice(0, 5);
+  return `<div class="pk-nts"><h3 class="pk-d">Poker night winners</h3>
+    <div class="pk-ntt">${Object.entries(tally).sort((a, b) => b[1] - a[1] || nm(a[0]).localeCompare(nm(b[0]))).map(([k, n]) => `<span class="pk-ntc">${face(k)}<span class="pk-d">${esc(nm(k))}</span><b class="pk-d">${n}</b></span>`).join('')}</div>
+    <div class="pk-lt pk-ntl">${list.map((n) => `<div class="pk-ntr">${CUP}<span>${esc(nightName(n.d))}</span><span class="pk-lp">${n.top.map((r) => face(r.key)).join('')}<b>${n.top.map((r) => esc(nm(r.key))).join(' & ')}</b></span><span class="pk-net up">+${usd(n.top[0].net)}</span></div>`).join('')}</div>
+    ${won.length > 5 ? `<button class="pk-lk" data-x="nightsAll">${NIGHTS_ALL ? 'Show less' : `All ${won.length} nights`}</button>` : ''}</div>`;
 }
 function segThumb(seg, now) {
   if (!seg) return;
@@ -1258,6 +1284,7 @@ root.addEventListener('click', (e) => {
   if (x === 'add') { rpc('poker_add', { cents: ADD, who: null }, true).then(() => { drawPlan(); drawPlanPanel(); }); return; }
   if (x === 'addFor') { const c = Math.round(+($('#pkAddFor')?.value || 0) * 100); const w = $('#pkAddWho')?.value || ADDWHO; if (c > 0 && w) rpc('poker_add', { cents: c, who: w }, true).then(() => { ADDAMT = '20'; lb(); }); return; }
   if (x === 'paid') { const k = PAYK, r = bankRow(k), c = Math.min(Math.round(+($('#pkPayAmt')?.value || 0) * 100), r?.bal || 0); PAYK = null; PAYAMT = null; if (c > 0) rpc('poker_payout', { who: k, cents: c }, true); else lb(); return; }
+  if (x === 'nightsAll') { NIGHTS_ALL = !NIGHTS_ALL; lb(); return; }
   if (x === 'payAll') { const r = bankRow(PAYK); if (r) { PAYAMT = (r.bal / 100).toFixed(r.bal % 100 ? 2 : 0); lb(); } return; }
   if (x === 'payX') { PAYK = null; PAYAMT = null; lb(); return; }
   if (x === 'reset') { const k = RESETK; RESETK = null; rpc('poker_reset', { who: k }, true).then(() => toast(`${nm(k)}'s bank is back to $0.`)); return; }
