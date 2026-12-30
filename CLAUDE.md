@@ -1236,6 +1236,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   the felt in front of your face, bigger than everyone's but clear of the guys either side (owner: the first size crowded them), with the hand name (phones: on their top edge); the box under the table holds only moves + voice + Leave
   table. Omaha / Draw fan them, in Draw you tap them there to toss. `unclash()` keeps chips off them; the felt logo hides while you hold cards, and so do they while the
   result box is up. Demos ?demo=mybet / folded / omahabet (fullest table).
+- Practice or a match, at a glance (owner, Dec 2026: only a gray switch told them apart; end of `poker-top.css`, `--mode` / `--modet` from `data-mode` on #pk / #bj, set in `drawMode()`): blue = practice (blackjack: For fun), mint = a match, on the
+  switch, the tag in the line under the title, the set-up screen, the table's edge and a sign at its top right corner (`#pkSign` / `#bjSign`: Practice, Nothing counts | Match, Cash game / Friendly / Hand N; blackjack on phones = on the felt beside the
+  dealer). The lobby's poker door has two buttons, Play / Join the match (mint) and Practice (blue). Blue + white is fine; never white on mint.
 - Leaving the card table (owner, Dec 2026: guys missed "Stand up" and closed the page; `src/lib/leave-table.js` + `src/styles/leave-table.css`, both games):
   the bar's foot (`.lt-foot`; its CSS says `div.lt-foot button` so `.bj button{font:inherit}` can't take its Rotundo away) always shows a "Leave table" pill with a door while you sit, your turn or not (beside Sit out / I'm back in poker, Start a match in
   blackjack). It opens a sheet saying what happens to your hand / chips (`leaveSheet`, `askLeave()`); then back to the lobby + "You left the table. $X is back in your
@@ -1246,9 +1249,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   box's edge: 20px, phones 16. All 44px tall, 8px apart. No round mic in the corner anymore, no "Tap to talk" line; who's on = the On voice box. (Replaces older notes here about the right column / the corner mic.)
 - Table talk = the ONE chat at the tables (owner, Dec 2026: two places to type was confusing; `src/lib/table-talk.js` + `src/components/TableTalk.astro` + `src/styles/table-talk.css`,
   settings TABLE_TALK in league.js, on:false = gone): under the move feed on the live poker + blackjack tables (watchers too; not in Practice or logged out) sits the chat icon with the unread count (opens the full chat;
-  the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (a fixed height, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
+  the corner chat button is hidden while this box is up, still there in the lobby), the last few messages (3, phones 2; the page scrolls along when the box grows, so nothing moves; the last `hours`, tap = the full chat) and a "Chat with the table" box.
   Alone at the table = no box (owner, Dec 2026: nobody to talk to, and it was in the way of the buttons): it shows while someone else is in a seat, on the couch, or has that table open (`table` in chat.js's online presence,
   `S4CardLog.room()`), or wrote there in the last 10 minutes; gone 20 s after the last one leaves, never mid-sentence; the page scrolls by its height so the buttons stay under the thumb. Computer players don't count. `/blackjack/?demo=alone`.
+  Every message shows in full (owner, Dec 2026: Graham's was cut off with "..."): lines wrap, the box grows with them, then scrolls inside from the newest; the pop-ups are never cut either, a long one is wider and stays up longer
+  (phones: your own long one doesn't pop up on your own screen, it covered your cards).
   Phones: the messages go over the box, and the full chat's X reads "Back to table". What someone says also pops up by his face for `secs` (longer lines longer), at a seat or on the slouch couch, yours in mint,
   placed where it covers no cards or chips; someone with no face at the table only shows in the last few messages (his old corner box covered the move feed).
   Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table

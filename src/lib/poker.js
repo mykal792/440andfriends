@@ -303,7 +303,7 @@ function buildStage() {
   const N = S.table.seats;
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><span class="pk-logo">${FELT_LOGO}</span></div></div>
     <div class="pk-mid"><div class="pk-pot pk-d" id="pkPot"></div><div class="pk-board" id="pkBoard"></div><div class="pk-pop" id="pkRes" role="status" aria-live="polite"></div></div>
-    <div class="pk-mine" id="pkMine" hidden></div><div class="pk-couch" id="pkCouch" hidden></div>
+    <div class="pk-mine" id="pkMine" hidden></div><div class="pk-couch" id="pkCouch" hidden></div><div class="pk-sign" id="pkSign"></div>
     ${Array.from({ length: N }, (_, i) => `<div class="pk-seat" data-seat="${i}"></div><div class="pk-bet" data-bet="${i}"></div>`).join('')}`;
   built = N;
 }
@@ -1215,6 +1215,7 @@ function setupHtml() {
     const who = SHARED ? `<div class="pk-o pk-om"><div class="pk-omh"><span class="pk-ol pk-d">Who can play</span><div class="pk-sg n2">${[[0, 'The league'], [1, 'Just me']].map(([k, n]) => `<button class="pk-sgb pk-d ${!!k === v.solo ? 'on' : ''}" data-solo="${k}" aria-pressed="${!!k === v.solo}">${n}</button>`).join('')}</div></div>
       <p class="pk-fine">${v.solo ? 'Nobody sees this table but you.' : 'You start with the NFL players right away. The league sees you here and can pull up a chair.'}</p></div>` : '';
     return `<div class="pk-setup">${preview(v)}
+      <i class="pk-md pk-d">Practice</i>
       <h2 class="pk-d">Set up practice</h2>
       <p class="pk-sup">You against NFL players run by the computer, with play chips. Nothing counts and nobody's bank is touched.</p>
       <div class="pk-set">
@@ -1224,8 +1225,9 @@ function setupHtml() {
   }
   const nx = nextAt(), later = WHEN === 'later';
   return `<div class="pk-setup">${nx ? schedCard(nx) : ''}${preview(v)}
-      <h2 class="pk-d">${nx ? 'The game' : 'Set up the game'}</h2>
-      <p class="pk-sup">${later ? 'Pick the game now and the night it happens. It goes on the home page for everyone.' : "You're first in. Everyone who sits down after you plays this."}</p>
+      <i class="pk-md pk-d">Match</i>
+      <h2 class="pk-d">${nx ? 'The game' : 'Set up a match'}</h2>
+      <p class="pk-sup">${later ? 'Pick the game now and the night it happens. It goes on the home page for everyone.' : "A real game with the league. You're first in, and everyone who sits down after you plays this."}</p>
       <div class="pk-set">${setRows({ ...v, felt: (FELTS.find((x) => x.key === v.felt) || FELTS[0])?.key, back: backOf().key }, null, whenHtml(nx))}</div>
       <div class="pk-acts one">${later ? `<button class="pk-b mint pk-d" data-x="schedGo">${nx ? 'Save the new time' : 'Schedule poker night'}</button>`
         : DEMO || v.fun || myBal() >= v.cents ? `<button class="pk-b mint pk-d" data-x="setup">Take your seat · ${usd(v.cents)}</button>` : `<button class="pk-b mint pk-d" data-x="bank">Add money first</button>`}</div>
@@ -1240,9 +1242,10 @@ function drawStakes() {
   const now = v.game === 'mixed' && h?.game && !setup ? `now ${esc(gameOf(h.game).name)}` : '';
   // under the title: the game being played, in plain words, then the next poker night (never the one that's on right now)
   const nx = !setup && !PRACTICE && !(S.seats.length && nextAt() - serverNow() < 3 * 36e5) && nextAt();
-  put(el, setup ? '' : `<span class="pk-st">${t.fun && !PRACTICE ? '<i class="pk-fun pk-d">Friendly</i>' : ''}<b>${esc(g.name)}</b>${[now, `${usd(t.buy_in)} buy-in`, `blinds ${usd(t.sb)}/${usd(t.bb)}`, noClock() ? 'no clock' : `${t.turn_s || 30}s clock`]
+  put(el, setup ? '' : `<span class="pk-st"><i class="pk-md pk-d">${PRACTICE ? 'Practice' : 'Match'}</i><b>${esc(g.name)}</b>${[now, `${usd(t.buy_in)} buy-in`, `<i class="w">blinds </i>${usd(t.sb)}/${usd(t.bb)}`, noClock() ? 'no clock' : `${t.turn_s || 30}s<i class="w"> clock</i>`]
       .filter(Boolean).map((x) => `<span>${x}</span>`).join('')}</span>
     ${nx ? `<span class="pk-next"><b class="pk-d">Next game</b><span>${esc(dayTime(nx))}</span><i>${until(nx)}</i>${RV?.data() ? `<button class="pk-lk" data-x="rsvp">${RV.mine() ? `${RV.list('in').length} in` : 'RSVP'}</button>` : ''}</span>` : ''}`);
+  put($('#pkSign'), `<b>${PRACTICE ? 'Practice' : 'Match'}</b><span>${PRACTICE ? 'Nothing counts' : t.fun ? 'Friendly' : 'Cash game'}</span>`);
   // the two round buttons at the end of the button row, and what they open
   put($('#pkTls'), setup ? '' : `${can ? `<button class="pk-tl" data-x="stakes" aria-expanded="${STAKES_OPEN}" aria-label="Table settings" title="Table settings">${GEAR}</button>` : ''}
     ${ME && CHIPS.length ? `<button class="pk-tl chip" data-x="chips" aria-expanded="${CPICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}`);
@@ -1678,7 +1681,7 @@ const pracOn = () => PRACW?.keys?.filter((k) => !GONE.includes(k)) || [];
 function pracDoor() {
   const l = pracOn(); if (!l.length) return '';
   const me = l.includes(ME), n = PRACW.bots, names = l.map(nmYou), who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
-  return `<button class="pk-pdoor" data-go="practice"><span class="pk-lfaces">${l.slice(0, 5).map((k) => `<span class="pk-lf">${face(k)}</span>`).join('')}</span><span class="pk-pdt"><b class="pk-d">The practice table</b><span>${esc(who)} ${l.length > 1 || me ? 'are' : 'is'} playing ${esc(gameOf(PRACW.game).name)}${n ? ` with ${n} NFL player${n > 1 ? 's' : ''}` : ''}. Play chips, nothing counts.</span></span><span class="pk-b mint pk-d">${me ? 'Back to my seat' : 'Pull up a chair'}</span></button>`;
+  return `<button class="pk-pdoor" data-go="practice"><span class="pk-lfaces">${l.slice(0, 5).map((k) => `<span class="pk-lf">${face(k)}</span>`).join('')}</span><span class="pk-pdt"><b class="pk-d">The practice table</b><span>${esc(who)} ${l.length > 1 || me ? 'are' : 'is'} playing ${esc(gameOf(PRACW.game).name)}${n ? ` with ${n} NFL player${n > 1 ? 's' : ''}` : ''}. Play chips, nothing counts.</span></span><span class="pk-b prac pk-d">${me ? 'Back to my seat' : 'Pull up a chair'}</span></button>`;
 }
 
 // ---------------------------------------------------------------- start
@@ -1732,8 +1735,11 @@ function go(where, sure) {
 }
 addEventListener('popstate', () => { if (PRACTICE || DEMO) return; LIVE = new URLSearchParams(location.search).has('live'); if (S) draw(); else applyView(); });
 // the way back to the lobby, top left under the subtitle (set-up screen + room)
+// Practice or a match (owner, Dec 2026: make the difference obvious): practice = blue, a match = mint, on the switch, the line under the title,
+// the table's edge and a sign in its corner (you scroll past the title when you play). The colors: [data-mode] in poker-top.css.
 function drawMode() {
   const el = $('#pkMode'); if (!el) return;
+  root.dataset.mode = PRACTICE ? 'practice' : 'match';
   const html = VIEWNOW && VIEWNOW !== 'lobby' && !(DEMO && !DEMO_KEY) ? `<button class="pk-lob pk-d" data-go="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby</button>
     <div class="pk-seg pk-d pk-mode" role="tablist" aria-label="Match or practice"><span class="thumb"></span><button data-ms="live" role="tab" aria-selected="${!PRACTICE}" class="${PRACTICE ? '' : 'on'}">Match</button><button data-ms="practice" role="tab" aria-selected="${PRACTICE}" class="${PRACTICE ? 'on' : ''}">Practice</button></div>` : '';
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; requestAnimationFrame(() => segThumb(el.querySelector('.pk-mode'), true)); }
@@ -1750,19 +1756,19 @@ const FACE_ROW = (keys) => `<span class="pk-lfaces">${keys.slice(0, 6).map((k) =
 // with the switch at the top.
 function lobbyHtml() {
   const n = S?.seats?.length || 0, nx = S ? nextAt() : null;
-  let line, btn, go = 'live', faces = null;
-  if (!ME && !DEMO) { line = 'Live games are for members. Practice against the computer anytime.'; btn = 'Practice'; go = 'practice'; }
+  let line, btn, faces = null;
+  if (!ME && !DEMO) { line = 'Live games are for members. Practice against the computer anytime.'; btn = ''; }
   else if (!S) { line = 'Checking the table…'; btn = 'Play poker'; }
-  else if (n) { line = `<b>${n} at the table</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; faces = S.seats.map((x) => x.key); btn = mySeat() ? 'Back to my seat' : 'Join the game'; }
-  else if (nx) { line = `<b>Poker night ${esc(dayTime(nx))}</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; btn = 'Play poker'; }
-  else { line = "Hold'em, Omaha, 5-Card Draw or a mix. Start a game with the league, schedule one, or practice against the computer."; btn = 'Play poker'; }
+  else if (n) { line = `<b>${n} at the table</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; faces = S.seats.map((x) => x.key); btn = mySeat() ? 'Back to my seat' : 'Join the match'; }
+  else if (nx) { line = `<b>Poker night ${esc(dayTime(nx))}</b> · ${esc(gameOf(S.table.game).name)} · ${usd(S.table.buy_in)} buy-in`; btn = 'Play a match'; }
+  else { line = "Hold'em, Omaha, 5-Card Draw or a mix. Play a match with the league, or practice against the computer."; btn = 'Play a match'; }
   return `${nx && !n && (ME || DEMO) && RV?.data() ? schedCard(nx, true) : ''}<div class="pk-lobby">
-    <button class="pk-door live" data-go="${go}">
+    <div class="pk-door live two">
       <span class="pk-dic">${CHIP_ICON}</span>
       <span class="pk-dt pk-d">Poker</span>
       <span class="pk-dl">${line}</span>${faces ? FACE_ROW(faces) : ''}
-      <span class="pk-b mint pk-d">${btn}</span>
-    </button>${BJ_URL ? `
+      <span class="pk-dbs">${btn ? `<button class="pk-b mint pk-d" data-go="live">${btn}</button>` : ''}<button class="pk-b prac pk-d" data-go="practice">Practice</button></span>
+    </div>${BJ_URL ? `
     <a class="pk-door" href="${BJ_URL}">
       <span class="pk-dic">${BJ_ICON}</span>
       <span class="pk-dt pk-d">Blackjack</span>
@@ -1839,7 +1845,7 @@ async function boot() {
       if (k !== 'lobby') V = { on: true, muted: false, deaf: k === 'voice', people: { schilling: on(k === 'voice' ? { deaf: true } : {}), hayden: on({ talk: true }), coyne: on({ deaf: true }), greg: on(), scotty: on(), gangus: on({ muted: true }), graham: on(), anthony: on({ talk: true }), ...(k === 'couchfull' ? { cam: on(), chipper: on({ ok: false }) } : {}) } };
     }
     startRsvp(); draw(); lb(); if (S.hand?.street === 'done') setTimeout(() => announce(null, S), 400);
-    startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
+    startTalk(k === 'talk' && [['hayden', 'You are never folding that, are you?'], ['gangus', 'He has nothing. I have been watching him play the same two cards all night and nobody ever makes him show them'], ['schilling', 'Come find out'], ['anthony', 'Save me a seat']]); return; }
   try {
     const m = await currentMember();
     ME = m?.key || null; IS_COMMISH = !!m?.is_commish;

@@ -29,6 +29,7 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     const st = stage.getBoundingClientRect(), w = b.el.offsetWidth, h = b.el.offsetHeight, vw = document.documentElement.clientWidth;
     const rects = (q, wt) => [...stage.querySelectorAll(q)].map((e) => ({ r: e.getBoundingClientRect(), wt })).filter((x) => x.r.width);
     const blocks = [...rects(HEAVY, 10), ...rects(LIGHT, 3), ...rects('#pkSd.on', 20)];
+    const lg = document.querySelector('.tt-log')?.getBoundingClientRect(); if (lg?.height) blocks.push({ r: lg, wt: 6 });      // the last few messages stay readable
     UP.forEach((o, key) => { if (key !== k && o.at) blocks.push({ r: { left: st.left + o.at.x, top: st.top + o.at.y, right: st.left + o.at.x + o.w, bottom: st.top + o.at.y + o.h }, wt: 12 }); });
     const head = document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0;
     const seat = seatOf(k), fc = seat?.querySelector('.pk-face,.bj-face')?.getBoundingClientRect();
@@ -90,34 +91,37 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     if (!row.offsetParent) return;
     if (say) { EXTRA.push({ id: EXTRA.length + 1, author: k, body: text, created_at: Date.now() }); drawLog(); }
     if (!seatOf(k)) return;
+    if (k === me && text.length > 60 && innerWidth <= 600) return;      // phones: your own long one would sit on your cards, and it's right there in the box
     if (!layer.isConnected) stage.appendChild(layer);
     UP.get(k)?.el.remove(); UP.delete(k);
     const el = document.createElement('div');
-    el.className = 'tt-b' + (k === me ? ' tt-me' : '');
+    el.className = 'tt-b' + (k === me ? ' tt-me' : '') + (text.length > 110 ? ' long' : '');
     el.innerHTML = `<div class="tt-in"><span class="tt-who"><span class="tt-f">${face(k)}</span><b>${esc(k === me ? 'You' : name(k))}</b></span><p>${esc(text)}</p></div>`;
     layer.appendChild(el);
     // a longer line stays up longer
-    const b = { el, until: Date.now() + secs * 1000 + Math.min(4000, text.length * 30), score };
+    const b = { el, until: Date.now() + secs * 1000 + Math.min(9000, text.length * 30), score };
     UP.set(k, b); place(b, k);
     timer ??= setInterval(tick, 400);
   }
 
-  // ---- the last few messages, oldest first; the newest may take two lines (what doesn't fit is cut off at the top)
+  // ---- the last few messages, oldest first, every one in full (owner, Dec 2026: a long one was cut off with "..."): the box grows with
+  // them up to a point, then scrolls inside, starting at the newest
   const HOURS = +row.dataset.hours || 6, EXTRA = [];     // EXTRA = the demo's made-up ones
   let logHtml = '';
   function drawLog() {
     const n = window.S4CardLog?.unread() || 0; cnt.hidden = !n; cnt.textContent = n > 99 ? '99+' : n;
     const all = say ? EXTRA : window.S4CardLog?.list() || [], from = Date.now() - HOURS * 36e5;
-    const l = all.filter((m) => m.body && +new Date(m.created_at) > from).slice(-3);
+    const l = all.filter((m) => m.body && +new Date(m.created_at) > from).slice(matchMedia('(max-width:600px)').matches ? -2 : -3);
     const html = `<span class="tt-ls">${l.map((m) => `<span class="tt-l" data-id="${esc(m.id)}"><i>${face(m.author)}</i><b>${esc(m.author === me ? 'You' : name(m.author))}</b> ${esc(m.body)}</span>`).join('')}</span>`;
     if (html === logHtml) return;
-    const top = btn.getBoundingClientRect().top, was = logHtml, wide = logEl.hidden === !l.length;
+    const top = btn.getBoundingClientRect().top, was = logHtml;
     logHtml = html; logEl.innerHTML = html; logEl.hidden = !l.length; row.classList.toggle('has', !!l.length);
+    logEl.scrollTop = logEl.scrollHeight;
     const last = l.at(-1);
     if (was && last && !was.includes(`data-id="${esc(last.id)}"`)) logEl.querySelector('.tt-l:last-child').classList.add('new');
     if (was && last && last.author !== me && !was.includes(`data-id="${esc(last.id)}"`)) { logEl.classList.remove('ping'); logEl.offsetWidth; logEl.classList.add('ping'); }
-    // the first one makes room for itself: keep the buttons under the thumb where they were
-    if (!wide && row.offsetParent && top < innerHeight) { const d = btn.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
+    // a taller or shorter box: keep the buttons under the thumb where they were
+    if (row.offsetParent && top < innerHeight) { const d = btn.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
   }
   // ---- company: the box is only there with someone to talk to
   const RECENT = 10 * 60e3, LINGER = 20e3;       // a message keeps it up this long; he has to be gone this long before it goes

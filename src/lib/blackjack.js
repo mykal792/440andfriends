@@ -269,7 +269,7 @@ function build() {
   stage.innerHTML = `<div class="pk-rail"><div class="pk-felt"><div class="bj-rules"><b>Blackjack pays 3 to 2</b><span>Dealer stands on soft 17</span></div></div></div>
     <div class="bj-dealer" id="bjDealer"></div>
     ${Array.from({ length: n }, (_, i) => `<div class="bj-seat pk-seat" data-seat="${i}"></div><div class="bj-hands" data-hands="${i}"></div><div class="bj-spot pk-bet" data-spot="${i}" hidden></div>`).join('')}
-    <div class="pk-couch" id="bjCouch" hidden></div>
+    <div class="pk-couch" id="bjCouch" hidden></div><div class="pk-sign" id="bjSign"></div>
     <div class="bj-fx" id="bjFx"></div>`;
   built = n;
 }
@@ -851,6 +851,7 @@ const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6
 function drawMode() {
   const el = $('#bjMode'); if (!el) return;
   const m = isMatch();
+  root.dataset.mode = m ? 'match' : 'fun';      // blue = for fun, mint = a match, like poker's practice / match (poker-top.css)
   const html = VIEWNOW === 'lobby' || !VIEWNOW ? `<a class="pk-lob pk-d" href="${BASE}/poker/">${BACK_SVG}Card Table</a>`
     : `<button class="pk-lob pk-d" data-go="lobby">${BACK_SVG}Lobby</button>
       <div class="pk-seg pk-d pk-mode" role="tablist" aria-label="For fun or match"><span class="thumb"></span><button data-ms="fun" role="tab" aria-selected="${!m}" class="${m ? '' : 'on'}">For fun</button><button data-ms="match" role="tab" aria-selected="${m}" class="${m ? 'on' : ''}">Match</button></div>`;
@@ -899,6 +900,7 @@ function setupScreen() {
   const short = match && !LOCAL && o.fee && S?.bank != null && S.bank < o.fee;
   const rows = [...(match ? matchRows(o) : []), canLook() ? clockRow(o.clock) + feltRow(o.felt) : '', chipRow()].join('');
   return `<div class="bj-setup">${preview(canLook() ? o.felt : S?.table?.felt)}
+    <i class="pk-md pk-d">${match ? 'Match' : 'For fun'}</i>
     <h2 class="bj-d">${match ? 'Set up a match' : 'Set up the table'}</h2>
     <p class="bj-sup">${match ? 'Everyone who joins starts even. Open the sign-up, then start it once someone joins.' : "You against the dealer, with play chips. Anyone who sits down after you joins in."}</p>
     ${match ? modeList(o) : ''}<div class="bj-os">${rows}</div>
@@ -945,7 +947,8 @@ function drawStakes() {
   const bits = match
     ? [st === 'open' ? 'sign-up' : `hand ${x.played + 1}${x.mode === 'tourney' ? ` of ${x.hands}` : ''}`, `bets ${fmt(x.min_bet)} to ${fmt(x.max_bet)}`, x.fun || !x.fee ? 'for fun' : `pot ${usd(x.pot)}`]
     : [`bets ${fmt(t.min_bet)} to ${fmt(t.max_bet)}`, t.turn_s < 999 ? `${t.turn_s}s clock` : '', LOCAL?.isLocal && !DEMO ? 'this device only' : ''];
-  put($('#bjStakes'), `<span class="pk-st"><b>${match ? MODE_NAME(x) : 'Play chips'}</b>${bits.filter(Boolean).map((b) => `<span>${b}</span>`).join('')}</span>`);
+  put($('#bjStakes'), `<span class="pk-st"><i class="pk-md pk-d">${match ? 'Match' : 'For fun'}</i><b>${match ? MODE_NAME(x) : 'Play chips'}</b>${bits.filter(Boolean).map((b) => `<span>${b}</span>`).join('')}</span>`);
+  put($('#bjSign'), `<b>${match ? 'Match' : 'For fun'}</b><span>${match ? (st === 'open' ? 'Sign-up' : `Hand ${x.played + 1}`) : 'Play chips'}</span>`);
   put($('#bjTls'), who ? `<button class="pk-tl" data-x="stakes" aria-expanded="${STK}" aria-label="Table settings" title="Table settings">${GEAR}</button>
     ${CHIPS.length ? `<button class="pk-tl chip" data-x="pick" aria-expanded="${PICK}" aria-label="Your chip color" title="Your chip color">${chipFace(chipFor(ME))}</button>` : ''}` : '');
   put($('#bjSetP'), PICK ? pickHtml() : STK ? `<div class="pk-set bj-setb"><b class="pk-seth pk-d">Table settings</b><div class="bj-os">${canLook() ? clockRow(t.turn_s) + feltRow(t.felt) : `<div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Turn clock</span><span class="bj-ov">${clockName(t.turn_s)}</span></div></div><div class="bj-or"><div class="bj-oh st"><span class="bj-ol bj-d">Table color</span><span class="bj-ov"><i class="bj-ovs" style="background:${f.felt}"></i>${esc(f.name)}</span></div></div>`}${chipRow()}</div>

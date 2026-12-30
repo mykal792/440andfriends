@@ -62,3 +62,39 @@ html[data-theme=dark] .pk .pk-tools .pk-b.ghost.on{background:#fff;color:#333;bo
 .pk-pdoor .pk-b{flex:none;display:grid;place-items:center;padding:0 24px}
 @media (hover:hover){.pk .pk-pdoor:hover{box-shadow:inset 0 0 0 3px var(--mint)}}
 @media (max-width:600px){.pk .pk-pdoor{flex-wrap:wrap;gap:12px 14px;padding:16px;margin-top:12px}.pk-pdoor .pk-b{width:100%}.pk-pdoor .pk-lf{width:44px;height:44px}}
+
+/* ---- practice or a match, at a glance (owner, Dec 2026): blue = practice (blackjack: for fun), mint = a match. The switch, the tag in the
+   line under the title and on the set-up screen, the table's edge, and a sign at the table's corner ---- */
+.pk{--mode:var(--mint);--modet:#333}
+.pk:is([data-mode=practice],[data-mode=fun]){--mode:#0c9bd7;--modet:#fff}
+.pk .pk-mode .thumb{background:var(--mode)!important}
+.pk .pk-mode button.on{color:var(--modet)!important}
+.pk-md{display:inline-block;font:400 12px/1 var(--R);font-style:normal;letter-spacing:.05em;text-transform:uppercase;background:var(--mode);color:var(--modet);border-radius:999px;padding:6px 10px 5px 11px;margin-right:9px;white-space:nowrap}
+:is(.pk-setup,.bj-setup) .pk-md{display:block;width:max-content;margin:12px auto 8px;font-size:13px;padding:8px 14px 7px 15px}
+html[data-theme=dark] .pk .pk-rail{box-shadow:inset 0 0 0 4px var(--mode),0 18px 40px rgba(0,0,0,.45)}
+.pk-sign{position:absolute;right:0;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--mode);color:var(--modet);border-radius:14px;padding:11px 16px 10px;text-align:center;pointer-events:none;white-space:nowrap}
+.pk-sign b{font:400 15px/1 var(--R);letter-spacing:.05em;text-transform:uppercase}
+.pk-sign span{font:600 12px/1 var(--M)}
+/* blackjack's half table has no open corner: over its right end (the couch has the left), phones = on the felt beside the dealer */
+.bj .pk-sign{right:5%;top:-62px}
+@media (min-width:601px){.bj .pk-stage:not(.couch){margin-top:74px}}
+html[data-theme=dark] .pk .pk-b.prac.prac.prac{background:#0c9bd7;color:#fff;box-shadow:none}
+.pk-st i.w{font-style:normal}
+:is(.pk-prev,.bj-prev){box-shadow:inset 0 0 0 3px var(--mode)!important}
+.pk-door.two{cursor:default}
+.pk-dbs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;width:100%;max-width:360px;margin-top:6px}
+.pk .pk-door.two .pk-dbs .pk-b{margin:0;max-width:none;width:100%;padding-left:8px;padding-right:8px}
+.pk-dbs .pk-b:only-child{justify-self:center;max-width:280px!important}
+@media (hover:hover){.pk .pk-door.live.two:hover{box-shadow:none}.pk .pk-door.live.two:hover .pk-dic{transform:none}
+  .pk .pk-door.live.two:hover .pk-b.mint{background:var(--mint)}.pk .pk-door.live.two:hover .pk-b.prac{background:#0c9bd7;color:#fff}
+  .pk .pk-door.live.two .pk-dbs .pk-b:hover{background:#fff!important;color:#333!important}}
+@media (max-width:600px){
+  .pk-md{font-size:11px;padding:5px 8px 4px 9px;margin-right:7px}
+  html[data-theme=dark] .pk .pk-rail{box-shadow:inset 0 0 0 3px var(--mode),0 18px 40px rgba(0,0,0,.45)}
+  .pk-sign{border-radius:11px;padding:7px 10px 6px;gap:3px}.pk-sign b{font-size:11px}.pk-sign span{font-size:10px}
+  .bj .pk-sign{right:auto;left:calc(7% + 15px);top:15px}
+  .pk-st i.w{display:none}
+}
+@media (hover:hover){html[data-theme=dark] .pk .pk-b.prac.prac.prac:hover{background:var(--mint);color:#333}}
+@media (max-width:380px){.pk:not(.bj) .pk-sign{top:-10px;padding:5px 9px}.pk .pk-st span:last-child:not(:nth-child(3)){display:none}}
+@media (max-width:380px){.pk .pk-ctl .pk-acts .pk-b{padding:0 5px;font-size:11.5px;letter-spacing:0}}
