@@ -249,6 +249,7 @@ export const STOOP = {
     { key: 'nhl', name: 'NHL', path: 'hockey/nhl' },
     { key: 'mlb', name: 'MLB', path: 'baseball/mlb' },
   ],
+  champChair: true,                 // the pink recliner is only for the reigning champion, his trophy next to it; false = anybody's chair, no trophy
   liveS: 20,                        // seconds between looks at the score while the game is on
 };
 

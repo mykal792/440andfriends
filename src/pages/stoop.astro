@@ -10,12 +10,15 @@ import '../styles/voice-people.css';
 import '../styles/call-bar.css';
 import '../styles/slouch-couch.css';
 import '../styles/stoop.css';
+import seasons from '../data/live/seasons.json';
 import house from '../components/stoop-art/house.webp?url';
 const { STOOP } = league, washers = league.WASHERS?.on ? 'on' : null;   // the washers game (/washers/): on = the boxes in the yard open it
+// the pink chair is the reigning champion's (the newest finished season), so it changes hands by itself
+const last = STOOP.champChair && seasons.seasons.filter((s) => s.finished).sort((a, b) => b.season - a.season)[0], champ = last?.teams.find((t) => t.final_rank === 1)?.manager || null;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={STOOP.name} theme="dark">
-  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
+  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-champ={champ} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
     <div class="yd-top">
       <h1 class="yd-d">{STOOP.name}</h1>
       <button class="yd-i" id="ydInfo" aria-label="How it works" aria-expanded="false" aria-controls="ydHow" set:html={I_MARK}></button>
@@ -24,6 +27,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <li>Tap an empty seat to sit down. Tap another one to move. Swipe the picture (or use the arrows) to look around the lawn.</li>
       <li>Voice and video are up to you: sit there quietly, just talk, or put your face on too. It's a call of its own, separate from the Card Table's.</li>
       <li>There's one TV. Whoever is sitting can change the game and it changes for everyone out there.</li>
+      {champ && <li>The pink chair next to the trophy is the champion's. Nobody else gets to sit in it.</li>}
       <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
     </ul>
     <div class="yd-scene" id="ydScene">

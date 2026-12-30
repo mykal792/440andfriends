@@ -7,13 +7,14 @@
 import { sb, currentMember } from './supabase.js';
 import { callHtml, callTap, facesBtn } from './call-bar.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
-import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt } from './stoop-art.js';
+import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt, CUP, cupArt } from './stoop-art.js';
 import { listGames, oneGame, when, finds } from './game-tracker.js';
 import { patchHtml } from './patch.js';
 
 const root = document.getElementById('yd'), $ = (id) => document.getElementById(id);
 const BASE = root.dataset.base, NAME = root.dataset.name.replace(/^The /, 'the '), LG = JSON.parse(root.dataset.leagues), LIVE = +root.dataset.live * 1000;
 const WASHERS = root.dataset.washers;
+const CHAMP = root.dataset.champ || null, THRONE = 3;     // the reigning champion: the pink recliner is his alone, the trophy next to it (null = anybody's chair, no trophy)
 const set = $('ydSet'), bar = $('ydBar'), gameEl = $('ydGame'), voiceEl = $('ydVoice');
 const DEMO = ((q) => (q.has('demo') ? q.get('demo') || 'on' : null))(new URLSearchParams(location.search));
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,25 +30,27 @@ let tt = 0; const toast = (m) => { const t = $('ydToast'); t.textContent = m; t.
 const K = 1.75;
 const FURN = [
   // more lawn chairs, once the rest are taken: out from the middle, first one side then the other. The page slides over to them.
-  { kind: 'chair', id: 'x0', seats: [6], extra: true, at: [1650, 716] }, { kind: 'chair', id: 'x1', seats: [7], extra: true, at: [420, 716] },
-  { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1779, 736] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [276, 736] },
-  { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1906, 712] }, { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [130, 712] },
-  { kind: 'chair', id: 'c0', seats: [4], at: [566, 732] },
-  { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [712, 716] },
-  { kind: 'pink', id: 'pink', seats: [3], at: [1296, 716] },
-  { kind: 'chair', id: 'c1', seats: [5], at: [1516, 732] },
+  { kind: 'chair', id: 'x0', seats: [6], extra: true, at: [1671, 716] }, { kind: 'chair', id: 'x1', seats: [7], extra: true, at: [406, 716] },
+  { kind: 'chair', id: 'x2', seats: [8], extra: true, at: [1790, 736] }, { kind: 'chair', id: 'x3', seats: [9], extra: true, at: [268, 736] },
+  { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1909, 712] }, { kind: 'chair', id: 'x5', seats: [11], extra: true, at: [130, 712] },
+  { kind: 'chair', id: 'c0', seats: [4], at: [542, 732] },
+  { kind: 'couch', id: 'couch', seats: [0, 1, 2], at: [682, 716] },
+  { kind: 'pink', id: 'pink', seats: [3], at: [1332, 716] },
+  { kind: 'chair', id: 'c1', seats: [5], at: [1552, 732] },
 ];
-const TVAT = [988, 872, .86], CANS = [776, 762], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
+const TVAT = [988, 872, .86], CANS = [776, 762], CUPAT = [1238, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
 const inSeat = (s) => who.find(([, x]) => x === s)?.[0];
-const free = () => FILL.find((s) => !inSeat(s));
+const allowed = (s, k) => s !== THRONE || !CHAMP || k === CHAMP;
+const fill = (k) => (k && k === CHAMP ? [THRONE, ...FILL.filter((s) => s !== THRONE)] : FILL.filter((s) => allowed(s, k)));      // the champ goes to his chair first
+const free = () => fill(ME).find((s) => !inSeat(s));
 
 // first come first served: two guys after one cushion = the later one gets the next free seat (everyone works it out the same way)
 function place(all) {
   const taken = new Map();
   for (const [k, m] of all.sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1))) {
-    let s = m.seat; if (!(s >= 0 && s < SEATS) || taken.has(s)) s = FILL.find((x) => !taken.has(x));
+    let s = m.seat; if (!(s >= 0 && s < SEATS) || taken.has(s) || !allowed(s, k)) s = fill(k).find((x) => !taken.has(x));
     if (s != null) taken.set(s, k);
   }
   return [...taken].map(([s, k]) => [k, s]);
@@ -69,6 +72,7 @@ let others = 0;
 const keep = () => ls.set('st-seat', { me: ME, seat, at: Date.now() });
 function sit(s) {
   if (!ME) { location.href = `${BASE}/login/?next=${encodeURIComponent(location.pathname)}`; return; }
+  if (s === THRONE && !allowed(s, ME)) return nope();
   if (s == null || (inSeat(s) && inSeat(s) !== ME)) s = free();
   if (s == null) return toast('Every chair is taken.');
   seat = s; at = Date.now(); sitting = true;
@@ -76,6 +80,10 @@ function sit(s) {
   keep(); clearInterval(beat); beat = setInterval(keep, 20000);
   track(); sync(); toSeat();
 }
+// the pink chair, tried by somebody who isn't the champ
+let NO = 0, NOW = '', noT = 0;
+const NOS = [(c) => `You're not the champ. That's ${c}'s chair.`, (c) => `Still ${c}'s chair. Win the league and it's yours.`, () => 'Nope. Champions only.'];
+function nope() { NOW = NOS[NO++ % NOS.length](nm(CHAMP)); draw(); const el = set.querySelector('[data-p=pink]'); el?.animate?.([0, -5, 5, -4, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 380 }); clearTimeout(noT); noT = setTimeout(() => { NOW = ''; draw(); }, 4200); }
 function getUp() {
   callTap('bye', { voice: voiceTap, cam: CAMS });
   sitting = false; seat = -1; clearInterval(beat); ls.set('st-seat', null);
@@ -98,13 +106,14 @@ function pieceHtml(f, more) {
   const tags = guys.map((k, i) => { const x = `left:${pc(P.x(i) + SIZE.G / 2, P.W)}`, m = k && V.people[k];
     return k ? `<span class="yd-n${k === ME ? ' me' : ''}${m ? ' on' : ''}" data-n="${esc(k)}" style="${x}"><b>${esc(nm(k))}</b>${m?.muted ? OFFMIC : ''}</span>`
       : `<button class="yd-sit" data-sit="${f.seats[i]}" style="${x}" aria-label="Sit here"><i>${PLUS}</i></button>`; }).join('');
-  return `<div class="yd-p" data-p="${f.id}" style="${pos(f.at, P.W, SIZE.H)}">${a.back}${people}${a.front}${tags}</div>`;
+  return `<div class="yd-p" data-p="${f.id}" style="${pos(f.at, P.W, SIZE.H)}">${a.back}${people}${a.front}${tags}${f.id === 'pink' && NOW ? `<span class="yd-no" role="status">${esc(NOW)}</span>` : ''}</div>`;
 }
 function draw() {
   if (!READY) return;
-  const base = who.filter(([, s]) => s < FIRST).length, more = base >= FIRST ? [6, 7, 8, 9, 10, 11].find((s) => !inSeat(s)) : null;
+  const base = who.filter(([, s]) => s < FIRST).length + (CHAMP && !inSeat(THRONE) ? 1 : 0), more = base >= FIRST ? [6, 7, 8, 9, 10, 11].find((s) => !inSeat(s)) : null;
   patchHtml(set, FURN.map((f) => pieceHtml(f, more)).join('')
     + `<button class="yd-p yd-tv" data-x="open" style="${pos(TVAT, TV.W, TV.H)}" aria-label="The TV: ${esc(G ? label(G) : 'pick a game')}">${tvArt()}<span class="yd-scr" style="left:${pc(TV.S[0], TV.W)};top:${pc(TV.S[1], TV.H)};width:${pc(TV.S[2], TV.W)};height:${pc(TV.S[3], TV.H)}">${screenHtml()}</span></button>`
+    + (CHAMP ? `<div class="yd-p yd-cup" style="${pos(CUPAT, CUP.W, CUP.H)}" role="img" aria-label="The championship trophy">${cupArt()}</div>` : '')
     + `<div class="yd-p yd-cans" style="${pos(CANS, 74, 26)}">${cansArt()}</div>`
     + WASHAT.map((at, i) => (WASHERS ? `<a class="yd-p yd-wash" href="${BASE}/washers/" style="${pos(at, WASH.W, WASH.H)}" aria-label="Play washers">${washersArt(i)}</a>` : `<div class="yd-p yd-wash" style="${pos(at, WASH.W, WASH.H)}">${washersArt(i)}</div>`)).join(''));
   sides();
@@ -115,7 +124,7 @@ function draw() {
 
 // ---------------------------------------------------------------- sliding along the lawn
 // The scene is a window on the picture: swipe it, or the arrows at its sides (an arrow says how many guys are over there out of sight).
-const pan = $('ydPan'), W = 2046, DOOR = 1100;
+const pan = $('ydPan'), W = 2046, DOOR = 1113;
 const at0 = (x, smooth) => pan.scrollTo({ left: (x / W) * pan.scrollWidth - pan.clientWidth / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
 const mid = (s) => { const f = FURN.find((x) => x.seats.includes(s)), P = PIECES[f.kind]; return f.at[0] + (P.x(f.seats.indexOf(s)) + SIZE.G / 2) * K; };
 function sides() {
@@ -187,7 +196,8 @@ function screenHtml() {
 const canPick = () => sitting || (!others && !DEMO);
 function pick(l, id) {
   G = (LISTS[l]?.list || []).find((g) => g.id === id) || null;
-  SHOW = id ? { l, id, at: Date.now(), t: G ? `${G.away.name} and ${G.home.name}` : '' } : { off: 1, at: Date.now() };      // t = for the home page's bar BAD = false; PICK = false;
+  SHOW = id ? { l, id, at: Date.now(), t: G ? `${G.away.name} and ${G.home.name}` : '' } : { off: 1, at: Date.now() };      // t = for the home page's bar
+  BAD = false; PICK = false;
   ls.set('st-tv', SHOW); track(); tune(); draw();
 }
 let tuneT = 0, tuneN = 0;
@@ -229,13 +239,13 @@ function listHtml() {
   const max = MORE ? list.length : 10;
   return `<ul class="yd-gl">${list.slice(0, max).map(rowHtml).join('')}</ul>${list.length > max ? `<button class="yd-b wide" data-x="more">Show all ${list.length}</button>` : ''}`;
 }
-async function fill(k) {
+async function load(k) {
   const x = (LISTS[k] ||= {}); if (x.busy || (x.at && Date.now() - x.at < 30000)) return;
   x.busy = true;
   try { x.list = await listGames(lg(k)); x.bad = false; x.at = Date.now(); } catch (e) { x.bad = true; console.warn('scores', k, e); }
   x.busy = false; drawGame();
 }
-const fillAll = () => { clearTimeout(loadT); (Q ? LG.map((x) => x.key) : [L]).forEach(fill); if (OPEN && (PICK || !SHOW?.id)) loadT = setTimeout(() => { if (!document.hidden) fillAll(); }, 45000); };
+const fillAll = () => { clearTimeout(loadT); (Q ? LG.map((x) => x.key) : [L]).forEach(load); if (OPEN && (PICK || !SHOW?.id)) loadT = setTimeout(() => { if (!document.hidden) fillAll(); }, 45000); };
 function drawGame() {
   const on = !!SHOW?.id, picking = OPEN && (PICK || !on);
   // the strip under the scene: what's on, or the way to pick something. A tap opens the rest.
@@ -259,7 +269,7 @@ root.addEventListener('click', (e) => {
   if (d.g) return pick(d.l, d.g);
   if (b.id === 'ydInfo') { const h = $('ydHow'); h.hidden = !h.hidden; b.setAttribute('aria-expanded', String(!h.hidden)); return; }
   if (d.x === 'sit') sit(); else if (d.x === 'up') getUp(); else if (d.x === 'invite') invite();
-  else if (d.x === 'open') { const tv = b.classList.contains('st-tv'); OPEN = tv ? true : !OPEN; PICK = false; MORE = false; if (OPEN && !SHOW?.id) fillAll(); drawGame(); if (tv) gameEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  else if (d.x === 'open') { const tv = b.classList.contains('yd-tv'); OPEN = tv ? true : !OPEN; PICK = false; MORE = false; if (OPEN && !SHOW?.id) fillAll(); drawGame(); if (tv) gameEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (d.x === 'change') { PICK = true; MORE = false; fillAll(); drawGame(); } else if (d.x === 'keep') { PICK = false; drawGame(); }
   else if (d.x === 'off') pick(); else if (d.x === 'more') { MORE = true; drawGame(); }
 });
@@ -272,8 +282,8 @@ window.S4Keep = { on: () => !DEMO && (sitting || !!V.on), label: () => (V.on ? `
 // ---------------------------------------------------------------- start
 function demo() {
   ME = 'schilling'; sitting = DEMO !== 'out' && DEMO !== 'empty'; seat = sitting ? 1 : -1;
-  who = DEMO === 'empty' ? [] : [...(sitting ? [[ME, 1]] : []), ['graham', 0], ['garrett', 3], ['coyne', 5]];
-  if (DEMO === 'full') who.push(['anthony', 2], ['hayden', 4], ['scarpitti', 6], ['gangus', 7], ['greg', 8], ['cam', 9], ['chipper', 10], ['scotty', 11]);
+  who = DEMO === 'empty' ? [] : [...(sitting ? [[ME, 1]] : []), ['graham', 0], ['garrett', 5], ['coyne', 4]];
+  if (DEMO === 'full') who.push(['anthony', 2], [CHAMP || 'greg', 3], ...['scarpitti', 'gangus', 'hayden', 'cam', 'chipper', 'scotty', 'greg'].filter((k) => k !== CHAMP).slice(0, 6).map((k, i) => [k, 6 + i]));
   others = who.length - +sitting;
   V = { on: sitting, muted: false, people: DEMO === 'empty' ? {} : { graham: { talk: true, ok: true }, garrett: { muted: true, ok: true }, ...(sitting ? { schilling: { ok: true } } : {}) } };
   VC = { join: async () => { V.on = true; V.people[ME] = { ok: true }; }, leave: () => { V.on = false; delete V.people[ME]; onVoice(V); }, mute: (m) => { V.muted = V.people[ME].muted = m; onVoice(V); }, state: () => V };
@@ -294,7 +304,7 @@ async function boot() {
   if (!ME) return;       // who's out here is for members
   ch = sb.channel('stoop', { config: { presence: { key: ME } } });
   let back = ls.get('st-seat'); if (!(back?.me === ME && Date.now() - back.at < 20 * 60e3)) back = null;
-  ch.on('presence', { event: 'sync' }, () => { if (back) { const s = back.seat; back = null; sync(); sit(s); } else sync(); }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
+  ch.on('presence', { event: 'sync' }, () => { if (back) { const s = allowed(back.seat, ME) ? back.seat : null; back = null; sync(); sit(s); } else sync(); }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
   try { const { stoopVoice } = await import('./card-voice.js'); VC = stoopVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); draw(); } catch (e) { console.warn('voice', e); }
   if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage: set, room: 'stoop', redraw: () => draw(), changed: () => { drawBar(); drawVoice(); } }); draw(); }).catch((e) => console.warn('video', e));
 }

@@ -1,6 +1,7 @@
 // The furniture at The Stoop (stoop.js), drawn in the slouch couch's style: thick black lines, beat up. Every seat = a back, the guy, then a
 // front that laps over the bottom of his drawing. Sizes are in the couch's own units (a couch cushion = 58), so one guy is the same size everywhere.
 import { art, tear, COUCH } from './slouch-couch.js';
+import SKULL from '../components/footer-skull.svg?raw';
 const L = 'stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const { U, ARM, H, G } = COUCH;
 const svg = (k, w, h, body, defs = '') => `<svg class="yd-v yd-v${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${defs}${body}</svg>`;
@@ -63,6 +64,15 @@ ${washer(17.5, 19.5, '#8aebc1', 6.2, .5)}
 <ellipse cx="37" cy="7.500" rx="9.500" ry="3.900" fill="#4a4f54" stroke="#000" stroke-width="2.600"/><path d="M29.500 7.300q7.500-3.600 15 0" fill="none" stroke="#f4f6f7" stroke-width="1.300"/>
 <path d="M5 24H69V42H5z" fill="${F}" stroke="#000" stroke-width="3"/><path d="M8 27.200H66" stroke="${E}" stroke-width="2"/><path d="M12 33.500q12-2 22 0t26-.5M10 38q14 1.500 26 0t20 .5" fill="none" stroke="${N}" stroke-width="1.300"/><path d="M9.500 30v.1M9.500 37.500v.1M64.500 30v.1M64.500 37.500v.1" stroke="${D}" stroke-width="2.200"/>
 ${washer(72, 41.500, '#f4862c', 5.6, .46, -6)}</g>`);
+
+// the black championship trophy, boiled down to the yard's thick lines (owner, Dec 2026): football, two posts, the skull plate, the base. It stands by the champ's chair
+export const CUP = { W: 66, H: 122 };
+const skull = SKULL.replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '');
+export const cupArt = () => svg('p', CUP.W, CUP.H, `<g ${L}><path d="M25 27h16q0 9 7 17H18q7-8 7-17z" fill="#3b3b3f"/><path d="M30 34v8M36 34v8" stroke="#6f6f73" stroke-width="1.800"/>
+<path d="M12 48h9v42h-9zM45 48h9v42h-9z" fill="#3b3b3f"/><path d="M15 51v36M48 51v36" stroke="#77777a" stroke-width="2"/><path d="M29 48h8v44h-8z" fill="#2a2a2d"/><path d="M21 54h24v31H21z" fill="#29292b"/><path d="M8 43h50v6H8z" fill="#4a4a4e"/>
+<path d="M33 1.800c9 0 13 8 13 16S41 33 33 33s-13-7-13-15.200 4-16 13-16z" fill="#3b3b3f"/><path d="M6 90h54v23H6z" fill="#333336"/><path d="M2 113h62v7H2z" fill="#4a4a4e"/></g>
+<g fill="none" stroke-linecap="round"><path d="M23.500 20q0-10 5-14" stroke="#8f9396" stroke-width="2"/><path d="M33 4v11" stroke="#fff" stroke-width="1.800"/><path d="M30 6.500h6M30 10h6M30 13.500h6" stroke="#fff" stroke-width="1.700"/><path d="M22 23q11 8 22 0" stroke="#77777a" stroke-width="1.600"/><path d="M9.500 93.500H56" stroke="#5f5f63" stroke-width="1.800"/></g>
+<g transform="translate(23.900 62) scale(.725)" fill="#fff">${skull}</g><text x="33" y="107.400" text-anchor="middle" textLength="46" lengthAdjust="spacingAndGlyphs" style="font-family:var(--R)" font-size="12" fill="#fff">CHAMP</text>`);
 
 export const PIECES = {
   couch: { W: ARM * 2 + U * 3, spots: 3, x: COUCHX, art: (on) => { const a = art(3, 'ydc', on); return a; } },
