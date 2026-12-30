@@ -904,3 +904,11 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 .pk .pk-ntl .pk-ntr:first-child{border-top:0}
 .pk .pk-ntc>span{font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;padding-top:1px}
 .pk .pk-ntc b{margin-left:2px}
+/* the banker's rows (owner, Dec 2026: "Sent al..." / "Send pa..." were cut on iPad): every button one width that fits its whole label */
+.pk .pk-mr.k{grid-template-columns:30px 1fr auto auto 336px}
+.pk .pk-mr.k .pk-b{padding:0 10px;text-overflow:clip}
+@media (max-width:900px){
+  .pk .pk-mr.k{grid-template-columns:30px 1fr auto auto;row-gap:8px}
+  .pk .pk-mr.k .pk-acts{grid-column:1/-1}
+}
+@media (max-width:600px){.pk .pk-mr.k{grid-template-columns:30px 1fr auto}}
