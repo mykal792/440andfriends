@@ -123,6 +123,8 @@ const FELT_LOGO = ART?.querySelector('.pk-flogo')?.innerHTML || '';
 const GAMES = (() => { try { return JSON.parse(root.dataset.games || '[]'); } catch (e) { return []; } })();
 const gameOf = (k) => GAMES.find((g) => g.key === k) || GAMES[0] || { key: 'holdem', name: "Hold'em" };
 let DISCARD = new Set();     // draw: the cards I've picked to throw away (positions 0-4)
+const NUDGES = (() => { try { return JSON.parse(root.dataset.nudges || '[]'); } catch (e) { return []; } })();   // league.js POKER.nudges: +25¢, +50¢ ...
+const nudgeLabel = (c) => '+' + (c < 100 ? `${c}¢` : usd(c).replace('.00', ''));
 const FELTS = (() => { try { return JSON.parse(root.dataset.felts || '[]'); } catch (e) { return []; } })();
 const BACKS = [{ key: 'flag', name: 'Skull flag', svg: null }].concat([...(ART?.querySelectorAll('.pk-back') || [])].map((e) => ({ key: e.dataset.key, name: e.dataset.name, svg: e.innerHTML })));
 // an empty table: whoever's first in sets it up (the set-up card under the table); his picks preview on the felt
@@ -396,6 +398,7 @@ function drawBar() {
         .map(([l, v]) => [l, Math.max(minTo, Math.min(maxTo, v))]);
       main = `<div class="pk-raise">
           <div class="pk-pre">${pre.map(([l, v]) => `<button class="pk-chip pk-d ${v === RAISE ? 'on' : ''}" data-pre="${v}">${l}</button>`).join('')}</div>
+          ${NUDGES.length ? `<div class="pk-pre pk-nudge">${NUDGES.map((c) => `<button class="pk-chip pk-d" data-nudge="${c}" ${RAISE + c > maxTo ? 'disabled' : ''}>${nudgeLabel(c)}</button>`).join('')}</div>` : ''}
           <div class="pk-sl"><input type="range" id="pkRange" min="${minTo}" max="${maxTo}" step="${S.table.sb}" value="${RAISE}" aria-label="${word} amount">
             <label class="pk-amt pk-d">$<input id="pkAmt" type="number" inputmode="decimal" min="${(minTo / 100).toFixed(2)}" max="${(maxTo / 100).toFixed(2)}" step="0.01" value="${(RAISE / 100).toFixed(2)}" aria-label="${word} amount, dollars"></label></div>
           <div class="pk-acts"><button class="pk-b ghost pk-d" data-x="cancel">Back</button><button class="pk-b pk-d" data-x="raise">${RAISE === allIn ? 'All in' : `${word} ${h.cur_bet ? 'to ' : ''}${usd(RAISE)}`}</button></div>
@@ -593,7 +596,7 @@ function finish(h, st, pop = true) {
   RES.splice(0, RES.length, ...[e, ...RES.filter((r) => r.id !== h.id)].sort((x, y) => y.id - x.id).slice(0, 60));
   ws.forEach((w) => feedAdd(w.key, `<b>${w.key === ME ? 'You win' : esc(nm(w.key)) + ' wins'} ${usd(w.amt)}</b>${w.hand ? `<small> · ${esc(w.hand)}</small>` : ''}`, 'win', h.id));
   drawLastBtn();
-  if (pop) showRes(RES.indexOf(e), e.sd ? 6600 : 3600);
+  if (pop) showRes(RES.indexOf(e), e.sd ? 11500 : 4500);
 }
 // one finished hand as a result box (also used for tonight's history from the database)
 function resEntry(h, game) {
@@ -1235,6 +1238,7 @@ root.addEventListener('click', (e) => {
   if (t.dataset.dc != null) { const i = +t.dataset.dc; if (DISCARD.has(i)) DISCARD.delete(i); else if (DISCARD.size < 3) DISCARD.add(i); else toast('Up to 3 cards.'); drawBar(); return; }
   if (t.dataset.game) { if (DEMO) { S.table.game = t.dataset.game; draw(); return; } rpc('poker_game', { g: t.dataset.game }); return; }
   if (t.dataset.pre) { RAISE = +t.dataset.pre; drawBar(); return; }
+  if (t.dataset.nudge) { RAISE = (RAISE ?? 0) + +t.dataset.nudge; drawBar(); return; }   // drawBar keeps it inside min..max
   const x = t.dataset.x; if (!x) return;
   if (x === 'stakes') { STAKES_OPEN = !STAKES_OPEN; CPICK = false; drawStakes(); return; }
   if (x === 'skip') { rpc('poker_skip', { tid: TID }); return; }

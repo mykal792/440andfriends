@@ -868,3 +868,11 @@ html[data-theme=dark] .pk .pk-in{color-scheme:dark}
 .pk .pk-plate span.cu-end{animation:pk-cu .4s ease-out}
 @keyframes pk-cu{40%{transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.pk .pk-plate span.cu-end{animation:none}}
+/* raise nudges (+25¢ ... +$1, league.js POKER.nudges), a second chip row under Min / ½ Pot / Pot */
+.pk .pk-nudge .pk-chip:disabled{opacity:.35;pointer-events:none}
+/* the winning hand reads first (owner, Dec 2026: make it obvious what won): its row gets a soft mint wash, the hand name is bigger */
+#pkSd .pk-sdr.w{background:rgba(138,235,193,.13);border-radius:12px}
+#pkSd .pk-sdr.w .pk-sdn i{font:700 14px/1.25 var(--M);font-style:normal;color:#fff}
+@media (max-width:600px){#pkSd .pk-sdr.w .pk-sdn i{font-size:11px}}
+/* the bank's buttons sat ~.8px high on phones (pill-check) */
+@media (max-width:600px){.pk .pk-pay .pk-b,.pk .pk-bnk .pk-b{padding-top:1.6px}}

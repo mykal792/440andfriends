@@ -200,6 +200,8 @@ export const POKER = {
   on: true,
   tableId: 1,
   name: 'The Card Table',
+  // small raise nudges in the raise panel, in cents (owner, Dec 2026: the slider jumped $1 to $5 too easily)
+  nudges: [25, 50, 75, 100],
   // games a table can play (set-up card / Table settings > Game); the database knows these keys (migrations 049, 050)
   games: [
     { key: 'holdem', name: "Hold'em", blurb: '2 cards each, 5 shared in the middle. The classic.' },
