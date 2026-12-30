@@ -37,7 +37,7 @@ const FURN = [
   { kind: 'pink', id: 'pink', seats: [3], at: [1296, 716] },
   { kind: 'chair', id: 'c1', seats: [5], at: [1516, 732] },
 ];
-const TVAT = [988, 872, .86], CANS = [790, 766], WASHAT = [[898, 838], [1366, 838]];
+const TVAT = [988, 872, .86], CANS = [790, 766], WASHAT = [[910, 836, .88], [1386, 836, .88]];
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
 const inSeat = (s) => who.find(([, x]) => x === s)?.[0];
