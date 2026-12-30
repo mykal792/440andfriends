@@ -1206,6 +1206,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   under the finger as the bar got shorter. Now that button shows only between hands, and the buttons under the bar take no taps for 1.2 s after they move
   (`footGuard`, leave-table.js). Sitting down no longer opens the chip picker (no pick = a color from the key).
   Practice table (blackjack-local.js `act`): a guest who hits and can still take a card gets his next move from `next()` (the hand froze there, Dec 2026).
+  `card_chip(c)` takes no table id: blackjack.js `call()` adds one, so the color never saved from there (Dec 2026); it goes straight through sb.rpc.
   Phones (owner, Dec 2026, iPhone Pro Max: the table was too long to see with the betting box): the table is 372px tall, 452px (`.full`, set in `place()`) only when two guys sit on the same side,
   so table + chat + the whole box fit one 430x840 screen; the end seats sit lower on the short one so the dealer's cards stay clear. Check with ?demo=bet / done / reveal / full.
   Turn clock (owner, Dec 2026: off by default, on / off in the settings; migration 098 `bj_clock`): Off | 30 sec | 90 sec in the set-up + Table settings (commish any time, anyone while nobody else sits), 86400 = off like poker's NOCLOCK.
