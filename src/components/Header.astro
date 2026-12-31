@@ -1,7 +1,7 @@
 ---
 // Sticky header: LOG IN | logo (folds to the flag on scroll) | Ryder Cup + MENU
 // plus the drop-down menu panel with every page.
-import { MENU_TILES } from '../data/pages.js';
+import { MENU_TILES, MENU_PAGE1 } from '../data/pages.js';
 import { pressPosted } from '../lib/press-posted.js';
 import AskGods from './AskGods.astro';
 import logoSvg from './logo.svg?raw';
@@ -27,11 +27,12 @@ const tileArt = (name) => {
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const href = (slug) => slug ? `${base}/${slug}/` : `${base}/`;
 const home = `${base}/`;
-// two pages of tiles, like a phone's home screen (owner, Dec 2026): `more` in pages.js = the second page
-const PAGED = [MENU_TILES.filter((p) => !p.more), MENU_TILES.filter((p) => p.more)].filter((g) => g.length);
+// phones: everything on one page while it fits (MENU_PAGE1 in pages.js), what's past that goes on a second page to swipe to
+const PAGED = [MENU_TILES.slice(0, MENU_PAGE1), MENU_TILES.slice(MENU_PAGE1)], ONE = !PAGED[1].length;
 const FOLDS = MENU_TILES.filter((p) => p.pages);
 // the Press Room's tile waits for its first press conference
 const posted = await pressPosted();
+const COUNT = MENU_TILES.filter((p) => !p.wait || posted).length;   // rows before menu-edit.js counts them itself
 
 // skull = home link inside the logo
 const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
@@ -87,11 +88,11 @@ const UI = {
   </div>
   <div class="s4-dropClip">
     <div class="s4-catch" id="menuCatch"></div>
-    <nav class="s4-drop" id="menuPanel" aria-label="All pages">
+    <nav class:list={['s4-drop', ONE && 's4-one']} id="menuPanel" aria-label="All pages" style={`--np:${Math.ceil(Math.min(COUNT, MENU_PAGE1) / 4)};--nw:${Math.ceil(COUNT / 6)};--nu:${Math.ceil(COUNT / 4)}`}>
       <p class="s4-ehint" id="s4EditHint" hidden></p><span class="s4-esay" id="s4EditSay" role="status"></span>
       <div class="s4-pages" id="s4Pages">
         {PAGED.map((pages) => (
-          <div class="s4-grid">
+          <div class:list={['s4-grid', !pages.length && 's4-off']}>
             {pages.map((p) => p.pages ? (
               <button class="s4-tile s4-ftile" type="button" data-slug={p.slug} data-fold={p.slug} aria-expanded="false" aria-controls={`s4Fold-${p.slug}`}>
                 <span class="s4-box"><span class="s4-minis" aria-hidden="true">{p.pages.slice(0, 4).map((g) => <span class="s4-mini" data-mini={g.slug} set:html={tileArt(g.icon)} />)}</span><b class="s4-tn" hidden></b></span>
@@ -127,7 +128,7 @@ const UI = {
         <div id="s4Shed" hidden></div>
         {/* move your own tiles around (members; menu-edit.js) */}
         <div class="s4-ebtns"><button class="s4-ebtn s4-label" type="button" id="s4Edit">Edit</button><button class="s4-ebtn s4-label" type="button" id="s4EditReset" hidden>Reset</button></div>
-        <div class="s4-dots" id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
+        <div class:list={['s4-dots', ONE && 's4-off']} id="s4Dots">{PAGED.map((_, i) => <button type="button" aria-label={`Menu page ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}><i></i></button>)}</div>
         <div class="s4-mode"><span class="s4-label" id="s4DarkL">Dark mode</span><button class="s4-msw" type="button" role="switch" aria-checked="false" aria-labelledby="s4DarkL" id="s4Dark"><i></i></button></div>
         <button class="s4-ebtn s4-clr s4-label" type="button" id="s4Clr" hidden></button>
         <button class="s4-ebtn s4-edone s4-label" type="button" id="s4EditDone" hidden>Done</button>
@@ -265,7 +266,7 @@ html.s4-mp-up .s4-hdr .s4-radio{display:none}   /* the mini player is showing: o
 .s4-hdr.s4-closing .s4-drop{visibility:visible}
 .s4-drop.s4-dragging{transition:none!important}
 .s4-drop{--g:clamp(16px,3vw,44px)}
-/* phones: two pages side by side that swipe and snap, dots under them (owner, Dec 2026). The pages run the full width of the
+/* phones: a second page (only when the first is full) sits beside it: they swipe and snap, dots under them (owner, Dec 2026). The pages run the full width of the
    drawer (--px = its side padding) so a tile slides off the screen's edge, and the top room keeps the count badges from being cut. */
 .s4-drop{--px:max(5vw,16px)}
 .s4-pages{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:-12px calc(-1*var(--px)) 0}
@@ -398,11 +399,21 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
   .s4-hdr .s4-login{font-size:13px;gap:5px}
   .s4-hdr .s4-login .s4-tri{border-left-width:7px;border-block-width:5px}
   :root{--lw:min(196px,46vw);--mbs:50px;--fw:60px}
-  .s4-drop .s4-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px clamp(14px,5vw,22px)}
+  /* 4 across, up to 5 rows (--np, menu-edit.js) that fit the screen (owner, Dec 2026: nothing hidden off to the right). --t = a tile: the full
+     width it can have, smaller only when the screen is short; --row = the gap between rows, what's left over; --xf = an extra line under the tiles. */
+  .s4-drop{--room:calc(100dvh - var(--C) - 124px - var(--xf,0px));--row:clamp(13px,calc((var(--room) - var(--np,5)*(var(--t) + 20px))/max(1,var(--np,5) - 1)),28px);
+    --t:clamp(52px,min(calc((var(--room) - var(--np,5)*33px + 13px)/var(--np,5)),calc((100vw - 2*var(--px) - 3*clamp(14px,5vw,22px))/4)),130px)}
+  .s4-drop:not(.s4-one):not(.s4-edit):has(.s4-clr:not([hidden])){--xf:46px}
+  .s4-drop.s4-hashid{--xf:50px}
+  .s4-drop .s4-pages .s4-grid{grid-template-columns:repeat(4,var(--t));justify-content:space-between;gap:var(--row) 0}
+  .s4-one .s4-mfoot{grid-template-columns:auto minmax(0,1fr) auto}
+  .s4-one .s4-dots{display:none}
+  @media (max-width:389px){.s4-one:not(.s4-edit):has(.s4-clr:not([hidden])){--xf:46px}.s4-one .s4-clr{grid-column:1/-1!important;grid-row:2!important;margin-top:14px}}   /* too narrow for all three */
   .s4-drop{--px:clamp(18px,6vw,26px);padding-top:26px;border-radius:0 0 24px 24px;--press:4px}
   .s4-tile{gap:8px}
   .s4-tile .s4-box{box-shadow:inset 0 0 0 0 var(--ink),4px 4px 12px #00000026}
-  .s4-tile .s4-label{font-size:9.5px;letter-spacing:.01em;white-space:normal;text-align:center;line-height:1.2;min-height:2.4em}
+  .s4-tile .s4-label{font-size:9.5px;letter-spacing:.01em;text-align:center;line-height:12px}
+  .s4-handle{height:42px;margin-top:12px}
   .s4-pages .s4-grid{padding-bottom:10px}
   .s4-mode{gap:8px}
   .s4-mode .s4-label{font-size:clamp(8.5px,2.7vw,11px);white-space:nowrap}
@@ -414,7 +425,7 @@ html.s4-mdk .s4-msw:not([aria-checked=true]){background:#333}
 /* moving your own tiles around (menu-edit.js; owner, Dec 2026: "like you would on an iPhone screen"). Members only. */
 .s4-ebtns{grid-column:1;justify-self:start;display:flex}
 .s4-clr{white-space:nowrap;grid-column:2;grid-row:1;justify-self:center}.s4-edit .s4-clr{display:none}
-@media (max-width:700px){.s4-clr{grid-column:1/-1;grid-row:2;margin-top:14px}}
+@media (max-width:700px){.s4-drop:not(.s4-one) .s4-clr{grid-column:1/-1;grid-row:2;margin-top:14px}}
 @media (min-width:701px) and (max-aspect-ratio:9/10){.s4-mfoot:has(.s4-clr:not([hidden])){flex-wrap:wrap}.s4-clr{order:-1;margin-left:auto}}
 .s4-ebtn{display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:36px;padding:0 calc(18px - .04em) 0 18px;border:0;border-radius:18px;background:#fff;color:var(--ink);font-size:13px;letter-spacing:.04em;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
 .s4-ebtn[hidden],.s4-hdr:not(.s4-in) #s4Edit{display:none}

@@ -32,16 +32,17 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Games folder (owner, Dec 2026: too many tiles; "like a folder on an Apple home screen"): TD Syndicate, RPS, RPO, Alma Mater + Ryder Cup sit in one Games tile (small copies of
   their icons); a tap clears the menu and they grow into big tiles, still in the drawer (‹ Menu, Escape or a tap on empty space goes back). A new game = `folder: 'games'` on its
   line in pages.js (`FOLDERS`, `MENU_TILES`); the folder's badge adds up what's inside; the footer still has every page (behind More). Squid Game + Dot Pot stay out (fantasy scores), and so
-  does Card Table (owner: the guys already go there). Keep the menu familiar (owner): page 1 on phones is locked; new game = the folder, any other new page = the END of pages.js with `more: true`.
+  does Card Table (owner: the guys already go there). Keep the menu familiar (owner): the order is locked; new game = the folder, any other new page = the END of pages.js.
   Move your own tiles (owner, Dec 2026: "like you would on an iPhone screen"; `src/lib/menu-edit.js`, members only): Edit under the tiles, or press and hold one; they wiggle. Drag to
   reorder (phones: hold at the side = the other page), drop on Games to put a tile in, the – in the folder or a drag up to ‹ Menu takes one out; Reset = the league's order (then reads Undo). Saved on
   the account (`member_settings.menu_layout`, migration 088) + device (localStorage `s4-menu`). pages.js stays the default for everyone else; `fit()` puts a new page at the end of a moved
   menu, a new game in his Games folder. An empty folder only shows while editing. Rows on iPad / desktop size themselves (`--nw`, `--nu`). Footer + pills never change.
   Hide tiles (owner, Dec 2026: clean up the menu, but be able to bring them back): while editing, the – on a tile (or the whole Games folder) hides it; it waits in the Hidden row by Reset / Done
   (only while editing), a tap puts it back where it was (`hide: [[slug, place]]` in the layout; the tiles wait in `#s4Shed`). No making your own folders (the menu is only ~20 tiles).
-  Menu panel tiles (owner, Dec 2026: 20 on one page was too crowded; like an iPhone home screen): phones = two pages of 4 across that swipe and
-  snap, dots under them (`#s4Pages`, `#s4Dots`); page 1 holds 16 (4 x 4, owner), `more: true` in pages.js = page 2 (Podcast, Illustrations). The menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
-  iPhone needs pages) = all 18 at once, tiles sized to fit: 6 x 3 on desktop + iPad sideways, 4 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
+  Menu panel tiles on phones (owner, Dec 2026: The Stoop sat alone on a second page, nobody saw it): 4 across, up to 5 rows on one page (`MENU_PAGE1` = 20 in pages.js), no swiping. The tiles
+  size themselves to the screen's height (`--t`, `--row`, rows = `--np`), so it all fits without scrolling (smallest phones scroll a little); names stay on one line. Only past 20 tiles (someone takes games out of
+  the folder) does a second page to swipe to come back, with the dots (`#s4Pages`, `#s4Dots`); the menu always opens on page 1; a count badge on the page you're not on turns its dot mint (`s4-new`, set in setBadge). iPad + desktop (701px+; owner: only the
+  iPhone needs pages) = all of them at once, tiles sized to fit: 6 x 3 on desktop + iPad sideways, 4 x 5 on an upright iPad (owner, Dec 2026: fill the height; the
   row gap takes what's left, the Dark mode switch shares the short last row). Don't set a `transition` on .s4-drop further down the CSS: it kills the slide (it blinked shut).
   Home is the first tile and first footer link (owner, Dec 2026): `MENU` in pages.js = Home + PAGES; not in PAGES (no pill). Its house icon is redrawn as vectors from the owner's picture (Dec 2026), light + dark; he may send his own SVG later.
   A short last row is fine (left-aligned, like a phone home screen).
