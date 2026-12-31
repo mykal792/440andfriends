@@ -324,7 +324,7 @@ const PC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width=
 const back = '<button class="ws-lnk ws-up" type="button" data-tab="versus">‹ Versus</button>';
 function versus() {
   const mine = ME ? MATCHES.filter(sideOfMe) : [], live = mine.filter((m) => m.status === 'live').sort((a, b) => (b.due === ME.key) - (a.due === ME.key)), rest = MATCHES.filter((m) => m.status === 'live' && !mine.includes(m)), done = MATCHES.filter((m) => m.status !== 'live');
-  const old = saved(), s = old && tally(old.t.map((x) => x[3]), SET.target), n = (k) => old[k].map((x) => esc(name(x))).join(' and '), guys = GUYS.filter((g) => g.key !== ME?.key).slice(2, 5);
+  const old = saved(), s = old && tally(old.t.map((x) => x[3]), SET.target), n = (k) => old[k].map((x) => esc(name(x))).join(' and '), guys = GUYS.filter((g) => g.key !== ME?.key).slice(3, 5);
   const way = (t, pic, h, p) => `<button class="ws-way" type="button" data-tab="${t}"><u>${pic}</u><span><b>${h}</b><small>${p}</small></span>${ARR}</button>`;
   return `<div class="ws-ways">${way('cpu', PC, 'Play the computer', 'Right now, on your own.')}${way('online', guys.map((g) => face(g.key)).join(''), 'Challenge a league mate', 'He tosses now or whenever he gets to it.')}<button class="ws-one" type="button" data-tab="phone">Everybody here? <b>Pass one phone around</b></button></div>
     ${old ? `<div class="ws-pre ws-box"><div><h2>Game going</h2><p>${n('a')} vs ${n('b')}, ${(s.ot ?? s).a} to ${(s.ot ?? s).b}${s.ot ? ' in overtime' : ''}.</p></div><button class="ws-go" type="button" data-old>Pick it back up</button></div>` : ''}

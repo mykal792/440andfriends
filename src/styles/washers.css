@@ -90,10 +90,10 @@
 .ws-ways{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
 .ws .ws-way{display:flex;align-items:center;gap:18px;min-height:128px;padding:20px 24px;border:3px solid var(--line);border-radius:22px;background:#fff;text-align:left;transition:border-color .15s,background .15s}
 .ws-way u{flex:none;width:92px;display:flex;justify-content:center;text-decoration:none}.ws-way svg:not(.ws-arr){width:76px;height:76px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.ws-way img{width:54px;height:54px;border-radius:50%;box-shadow:0 0 0 3px #fff}.ws-way img+img{margin-left:-32px}.ws .ws-way .ws-arr{flex:none;transform:rotate(180deg)}
+.ws-way img{width:54px;height:54px;border-radius:50%;box-shadow:0 0 0 3px #fff}.ws-way img+img{margin-left:-20px}.ws .ws-way .ws-arr{flex:none;transform:rotate(180deg)}
 .ws-way span{flex:1}.ws-way b{display:block;font:400 21px/1.15 var(--R);letter-spacing:.02em;text-transform:uppercase}.ws-way small{display:block;margin-top:6px;font:15px/1.35 var(--M);letter-spacing:0;text-transform:none;color:var(--gray)}
 .ws .ws-one{grid-column:1/-1;justify-self:center;min-height:44px;padding:0 16px;font:15px/1.3 var(--M);letter-spacing:0;text-transform:none;color:var(--gray)}.ws-one b{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.ws-seat label>b{font:400 16px/1.1 var(--R);letter-spacing:.02em;text-transform:uppercase}
+.ws-seat label>b{min-height:44px;display:grid;place-items:center;font:400 16px/1.1 var(--R);letter-spacing:.02em;text-transform:uppercase}
 @media (hover:hover){.ws .ws-way:hover{border-color:var(--mint);background:var(--pale)}}
 @media (max-width:760px){.ws-ways{grid-template-columns:1fr}.ws .ws-way{min-height:104px;padding:14px 16px;gap:14px}.ws-way u{width:84px}.ws-way svg:not(.ws-arr){width:64px;height:64px}.ws-way b{font-size:18px}.ws-way small{font-size:14px}}
 .ws-ms.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));column-gap:32px}.ws .ws-all{display:block;margin:14px auto 0}
@@ -142,11 +142,11 @@
   .ws-bar.two{gap:4px;padding:6px}.ws-bar.two>div{gap:7px;padding:4px 5px}.ws-bar img{width:34px;height:34px}.ws-bar.two p b{font-size:11.5px;letter-spacing:0;margin-bottom:5px;overflow:visible}.ws-bar.two span{gap:4px}.ws-bar.two i{width:15px;height:15px;font-size:10px}.ws-bar strong{font-size:26px}.ws-bar small{font-size:12px}
   .ws-msg{min-height:54px;font-size:15px;line-height:1.35}
   .ws-guys{grid-template-columns:repeat(3,1fr);gap:8px}.ws-set{flex-wrap:wrap}.ws-set .ws-go{width:100%;min-width:0;margin:0}.ws-set .ws-seg{margin-left:auto}
-  .ws-set .ws-seg.sm{margin-left:0}.ws-set.lvl .ws-seg{width:100%}.ws-two{gap:5px}.ws-two>i{font-size:13px}.ws-side{gap:10px}.ws-seat{padding:10px 4px 5px;gap:8px}.ws-seat label{flex-direction:column;gap:2px}.ws-seat select{text-align:center;text-align-last:center;font-size:16px;height:36px}
+  .ws-set .ws-seg.sm{margin-left:0}.ws-set.lvl .ws-seg{width:100%}.ws-two{gap:5px}.ws-two>i{font-size:13px}.ws-side{gap:10px}.ws-seat{padding:10px 4px 5px;gap:8px}.ws-seat label{flex-direction:column;gap:2px}.ws-seat label>:is(b,select){flex:none;min-height:0;height:30px}.ws-seat select{text-align:center;text-align-last:center;font-size:16px}
   .ws .ws-seat .ws-seg button{padding:0;font-size:13px}
   .ws-bar.two .pair{gap:5px}.ws-bar.two .pair img{width:26px;height:26px}.ws-bar .a .ws-f+.ws-f{margin-left:-13px}.ws-bar .b .ws-f+.ws-f{margin-right:-13px}.ws-bar.two .pair p b,.ws-bar.two .b.pair p b{display:block;margin:0 0 4px;font-size:10.5px}.ws-bar.two .pair .p3{box-shadow:0 0 0 1.5px var(--ink)}.ws-bar.two .pair span{gap:3px}.ws-bar.two .pair i{width:13px;height:13px;font-size:9px}
 }
 @media (prefers-reduced-motion:reduce){.ws *{transition:none!important;animation-duration:.01s!important}.ws-pop.go{animation:ws-still 1.2s both!important}@keyframes ws-still{0%,90%{opacity:1}100%{opacity:0}}}
 @media(min-width:701px){.ws-yard{height:clamp(400px,calc(100svh - 500px),640px)}}
 @media (max-width:340px){.ws .ws-t :is(th,td){padding-left:4px;padding-right:0}.ws .ws-t th{font-size:11px}.ws .ws-t :is(td,th):nth-child(2){font-size:13px}.ws .ws-t :is(td,th):first-child{padding-left:0;width:14px;font-size:12px}}
-@media (max-width:360px){.ws-new>.ws-bh{flex-wrap:wrap;gap:10px}}
+@media (max-width:360px){.ws-set.lvl .ws-seg{min-width:0}.ws-new>.ws-bh{flex-wrap:wrap;gap:10px}}
