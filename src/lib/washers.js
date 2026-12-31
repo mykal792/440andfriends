@@ -88,7 +88,7 @@ const up = (s) => (s.due ? O[s.due][O.a[1] ? s.man : 0] : null);                
 const solo = () => O.kind === 'solo', cpu = (k) => !!k && O.kind === 'here' && O.cpu.includes(k);
 const color = (i) => (solo() || now(i).due === 'a' ? 'mint' : 'orange');
 const from = (n) => (solo() ? Math.floor(n / 5) * 5 : now(n).start);                                       // where this box's washers start (solo: five at each box)
-const boxAt = (n) => ((solo() ? Math.floor(n / 5) : now(n).round) % 2 ? 'white' : 'navy');                   // you go back and forth between the two
+const boxAt = (n) => ((solo() ? Math.floor(n / 5) % 2 : now(n).man) ? 'white' : 'navy');                   // you go back and forth between the two
 let LIE = [];
 function lay(n, keep) { const a = keep ? Math.max(0, from(n - 1)) : from(n); LIE = []; for (let i = a; i < n; i++) LIE.push({ ...fly(O.t[i], LIE).end, c: color(i) }); F.set({ lying: LIE, box: boxAt(keep && n ? n - 1 : n) }); }
 const myTurn = () => (solo() ? shown < SET.solo : O.kind === 'here' ? !now().over && !cpu(up(now())) : O.live !== false && !!ME && up(now()) === ME.key && shown === O.t.length);
@@ -101,7 +101,7 @@ function bar() {
   }
   const s = now(), p = pt(), was = !s.over && shown && shown === s.start && LIE.length ? 1 : 0, at = s.starts.at(-1 - was), rd = s.round - was, now2 = up(s), sc = s.ot && !(was && s.otk === s.round) ? s.ot : s;     // a finished round stays up until the next one starts
   const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => s.has(rd, j) === k).map((j) => at + j); return `<div class="${k}${s.due === k && !over ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
-  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${s.chase ? s[other(s.due)] : O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
+  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
 }
 const say = (h, btns = '') => { $('#wsMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
 let bad = ''; const trouble = (t) => { if (t !== bad && O?.kind === 'match') { bad = t; if (t) say(esc(t)); else if (!busy) status(); } };
@@ -168,7 +168,7 @@ function status() {
   if (solo()) { const b = best(); return say(b ? `Your best is ${b}.` : 'Ten washers. Flick each one at the can.'); }
   const s = now(), k = up(s); let left = 0; if (!k) return say('');
   for (let j = shown - s.start; j < PER * 2; j++) left += s.has(s.round, j) === s.due;
-  const says = s.chase ? `Last chance: ${pts(s.chase)} for overtime, ${left} washer${left === 1 ? '' : 's'} left${s.round === s.last ? '' : ' this round'}` : `${left} washer${left === 1 ? '' : 's'} left this round`;
+  const says = s.chase ? `Last chance: ${pts(s.chase)} for overtime, ${left} washer${left === 1 ? '' : 's'} left` : `${left} washer${left === 1 ? '' : 's'} left this round`;
   if (shown < O.t.length || cpu(k)) return say(`${esc(name(k))} tosses.`, O.t.length - shown > 1 ? '<button class="ws-sm" type="button" data-skip>Skip ahead</button>' : '');
   if (mine) return say(`${O.kind === 'here' && k !== ME?.key && (O.cpu.length < O.a.length * 2 - 1 || ME) ? `${esc(name(k))} is up` : 'You’re up'}. ${says}.`);
   const you = ME && [...O.a, ...O.b].includes(ME.key);
@@ -185,7 +185,7 @@ const toTop = () => scrollTo({ top: Math.max(0, $(innerWidth > 760 ? '.ws-top' :
 const openMatch = (m, again) => {
   const t = [...(store.get('m:' + m.id, null) ?? m.tosses)], mine = sideOfMe(m), sides = { a: team(m, 'a'), b: team(m, 'b') }, all = tally(t.map((x) => x[3]), m.target);
   // start where he left off: right after his own last toss, or whatever this device has already shown him; somebody else's: the round going on
-  let at = 0; if (!again) { if (mine) all.sides.forEach((k, i) => { if (sides[k][m.a2 ? all.rounds[i] % 2 : 0] === ME.key) at = i + 1; }); at = Math.min(t.length, Math.max(at, store.get('seen:' + m.id, 0))); if (m.status !== 'live') at = t.length; else if (!mine) at = Math.max(at, all.starts.filter((x) => x < t.length).at(-1) ?? 0); }
+  let at = 0; if (!again) { if (mine) all.sides.forEach((k, i) => { if (sides[k][m.a2 ? all.men[i] : 0] === ME.key) at = i + 1; }); at = Math.min(t.length, Math.max(at, store.get('seen:' + m.id, 0))); if (m.status !== 'live') at = t.length; else if (!mine) at = Math.max(at, all.starts.filter((x) => x < t.length).at(-1) ?? 0); }
   open({ kind: 'match', id: m.id, ...sides, target: m.target, t, live: m.status === 'live', status: m.status, winner: m.winner }, at);
 };
 // this phone: him against the computer, or everybody passing it around. H = who sits where: 0 + 1 one side, 2 + 3 the other (one on one: 0 and 2)

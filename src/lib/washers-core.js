@@ -93,30 +93,31 @@ export function fly([x0, vx0, vz0], there = []) {
 // what to say about a miss: which way it went
 export const missed = (e) => (Math.abs(e.x) > 1.05 && Math.abs(e.x) > Math.abs(e.z) ? (e.x < 0 ? 'Left' : 'Right') : e.z < 0 ? 'Short' : 'Long');
 
-// A match, the guys' own rules (owner, Dec 2026): four washers each a round, whatever is in the box counts for both sides, first to 21 and you can go over.
+// A match, the guys' own rules (owner, Dec 2026): four washers each a round, whatever is in the box counts for both sides, first to 21 and it stops there: nothing counts past it.
 // Whoever tosses second in a round goes first in the next one. All four in a row, or one by one (`alt`, a man against the computer: nobody has to hand over the phone).
-// Two on two: a round is one man from each side at the same box, then their partners toss back at the other one, so the man up is round % 2.
-// Once a side is there, the other always gets four washers to match its score, 21 or 23 or whatever it is (owner, Dec 2026): what it has left in that round, and if that isn't four, a last turn
-// by itself for the rest. Done as soon as it can't. Matched (or passed: it may have had more washers, so no win on that) = overtime right away: from 0-0, first to 7, whoever got to 21 first tosses first.
+// Two on two: a round is one man from each side at the same box, then their partners toss back at the other one, so the man up is turn % 2.
+// A side at 21 is done tossing, and the other one always gets four washers to get there too (owner, Dec 2026): a last turn of its own, tossed by the man
+// who was next anyway. Done as soon as it can't. Both at 21 = overtime right away: from 0-0, first to 7, whoever got to 21 first tosses first.
 // washer_state() in migration 102 does the very same: change both.
 export const OT = 7, other = (k) => (k === 'a' ? 'b' : 'a');
 export const sideIn = (lead, j, alt) => ((alt ? j % 2 === 0 : j < PER) ? lead : other(lead));       // who has toss j of a round
 export function tally(pts, target = 21, alt = false) {
-  const R = PER * 2, s = { a: 0, b: 0 }, starts = [0], leads = ['a'], sides = [], rounds = []; let ot = null, first = null, had = 0, w = null, k = 0, j = 0, otk = -1, last = -1, need = 0;
-  const has = (r, q) => (r === last ? (q < need ? leads[r] : null) : q < R ? sideIn(leads[r], q, alt) : null);      // who tosses number q of round r (null = nobody)
+  const R = PER * 2, s = { a: 0, b: 0 }, starts = [0], leads = ['a'], turns = [0], sides = [], men = []; let ot = null, first = null, w = null, k = 0, j = 0, otk = -1, last = -1;
+  const has = (r, q) => (r === last ? (q < PER ? leads[r] : null) : q < R ? sideIn(leads[r], q, alt) : null);      // who tosses number q of round r (null = nobody)
+  const round = (lead, same) => { starts.push(sides.length); leads.push(lead); turns.push(turns[k] + (same ? 0 : 1)); k++; j = 0; };
   for (const p of pts) {
-    const me = has(k, j), x = ot || s; sides.push(me); rounds.push(k); x[me] += p; j++;
+    const me = has(k, j), x = ot || s; sides.push(me); men.push(turns[k] % 2); x[me] += p; j++;
     if (ot) { if (x[me] >= OT) { w = me; break; } } else {
-      if (first && me !== first) had++;
-      if (!first && s[me] >= target) first = me;
-      const c = first && other(first); let more = 0; if (first && k !== last) for (let q = j; q < R; q++) if (has(k, q) === first) more++;      // what the first one there can still add this round
-      if (first && !more && s[c] >= s[first]) { ot = { a: 0, b: 0 }; otk = k + 1; starts.push(sides.length); leads.push(first); k++; j = 0; continue; }
-      if (first && s[c] + (PER - had) * 3 < s[first]) { w = first; break; }
+      s[me] = Math.min(target, s[me]);
+      if (first && s[me] >= target) { ot = { a: 0, b: 0 }; otk = k + 1; round(first); continue; }
+      const now = !first && s[me] >= target; if (now) first = me;
+      if (first && s[other(first)] + (now ? PER : PER - j) * 3 < target) { w = first; break; }
+      if (now) { last = k + 1; round(other(me), me === leads[k] && !alt); continue; }      // he led the round: the other side's man at this box is still to go
     }
-    if (j === R) { starts.push(sides.length); if (first && !ot) { last = k + 1; need = PER - had; leads.push(other(first)); } else leads.push(other(leads[k])); k++; j = 0; }
+    if (j === R) round(other(leads[k]));
   }
-  // round = the one being tossed (from 0), start = its first toss, man = which of the two is up, otk = the round overtime began, last = the last turn's round
-  // chase = the points the side up still needs to force overtime, once the other one is there
+  // round = the one being tossed (from 0), start = its first toss, man = which of the two is up (and which box), men = the same for each toss, otk = the round overtime began,
+  // last = the last turn's round, chase = the points the side up still needs to force overtime
   const due = w ? null : has(k, j);
-  return { a: s.a, b: s.b, ot, otk, last, has, n: sides.length, round: k, start: starts[k], man: k % 2, starts, leads, sides, rounds, due, chase: due && first && !ot && due !== first ? Math.max(0, s[first] - s[due]) : 0, over: !!w, winner: w };
+  return { a: s.a, b: s.b, ot, otk, last, has, n: sides.length, round: k, start: starts[k], man: turns[k] % 2, starts, leads, sides, men, due, chase: k === last && due ? target - s[due] : 0, over: !!w, winner: w };
 }

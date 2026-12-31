@@ -8,7 +8,7 @@ export function games(matches, cpu, k, kind) {
   return matches.filter((m) => m.winner && [m.a, m.a2, m.b, m.b2].includes(k) && (kind === 'all' || +kind === (m.a2 ? 2 : 1))).map((m) => {
     const side = k === m.a || k === m.a2 ? 'a' : 'b', man = k === m.a2 || k === m.b2 ? 1 : 0, p = m.tosses.map((x) => x[3]), t = tally(p, m.target);
     return { id: m.id, won: m.winner === side, size: m.a2 ? 2 : 1, vs: (side === 'a' ? [m.b, m.b2] : [m.a, m.a2]).filter(Boolean), at: at(m.ended_at ?? m.last_at),
-      mine: p.filter((_, i) => t.sides[i] === side && (!m.a2 || t.rounds[i] % 2 === man)) };
+      mine: p.filter((_, i) => t.sides[i] === side && (!m.a2 || t.men[i] === man)) };
   }).sort((a, b) => a.at - b.at);
 }
 // run = the streak he's on (minus = losses), best = his longest one of wins
