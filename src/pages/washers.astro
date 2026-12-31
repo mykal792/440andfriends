@@ -39,6 +39,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>Overtime.</b> Tied at {SET.target}: back to 0 to 0, first to {OT} wins. Whoever got to {SET.target} first throws first.</p>
       <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. The computer can play as anybody in the league.</p>
       <p><b>Online.</b> Everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit. Anybody in the league can open a match and watch it.</p>
+      <p><b>Voice and video.</b> In an online match, tap With video or Just voice under the yard. It’s the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
       <p><b>Records.</b> Online matches count, forfeits too. Games against the computer are kept on their own line while you're logged in. Games you pass one phone around for don't count.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
@@ -46,7 +47,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <div class="ws-bar" id="wsBar"></div>
       <div class="ws-yard" id="wsYard">
         <canvas id="wsCv" aria-label="The front yard. Flick the washer at the box."></canvas>
-        <div class="ws-pal" id="wsPal" hidden><p></p><img alt="" /></div>
+        <div class="ws-pal pk-seat" id="wsPal" hidden><p></p><img alt="" /><div class="pk-face"></div></div>
         <div class="ws-hint" id="wsHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at the can</b></div>
         <div class="ws-pop" id="wsPop" role="status"></div>
         <button class="ws-snd" id="wsSnd" type="button" aria-label="Sound"></button>
@@ -54,6 +55,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       </div>
       <div class="ws-msg" id="wsMsg"></div>
     </section>
+    <section class="ws-call" id="wsCall" aria-label="Voice and video" hidden></section>
     <section class="ws-home" id="wsHome"></section>
     </Fragment>}
   </div>

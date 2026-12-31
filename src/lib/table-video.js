@@ -189,7 +189,8 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
   // ---- who's here ----
   ch = sb.channel('table-video-' + room, { config: { presence: { key: id } } });
   ch.on('presence', { event: 'sync' }, () => {
-    here = new Map(Object.entries(ch.presenceState()).filter(([k, m]) => k !== id && m.length).map(([k, m]) => [k, m[m.length - 1].cam || null]));
+    // the same man can be here twice (his seat on the Stoop with a washers match open over it): the one with the camera on counts
+    here = new Map(Object.entries(ch.presenceState()).filter(([k, m]) => k !== id && m.length).map(([k, m]) => [k, m.filter((x) => x.cam).sort((a, b) => b.at - a.at)[0]?.cam || null]));
     tries = 0; change(); sync();
   }).subscribe((s) => { if (s === 'SUBSCRIBED') tell(); });
 
