@@ -63,6 +63,11 @@
 .ws-over img{width:84px;height:84px;border-radius:50%}.ws-won{display:flex}.ws-won img+img{margin-left:-18px}.ws-over h2{font-size:28px}.ws-over p{color:var(--gray);line-height:1.4}.ws-over button{width:100%}
 .ws-msg{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 4px 0}.ws-msg div{display:flex;gap:8px;flex:none}
 /* the front page */
+/* the ways out of it; a low yard (computers, short phones) gets a tighter card */
+@media (max-height:700px),(min-width:761px) and (max-height:1000px){.ws .ws-over{gap:9px;padding:16px 20px}.ws .ws-over img{width:56px;height:56px}.ws .ws-over h2{font-size:24px}.ws .ws-over .ws-go{min-height:48px}.ws .ws-over .ws-out{min-height:44px}.ws .ws-over .ws-lnk{height:38px}}
+.ws-outs{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.ws .ws-out{min-height:52px;padding:0 8px;border-radius:99px;background:var(--ink);color:#fff;font:400 15px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;text-decoration:none;display:grid;place-items:center;white-space:nowrap}
+@media (hover:hover){.ws .ws-out:hover{background:var(--mint);color:var(--ink)}}
 .ws-pre{padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 24px;align-items:center}.ws-pre h2{font-size:28px}.ws-pre p{margin-top:6px}.ws-pre .ws-go{min-width:280px}
 .ws-home>*+*{margin-top:var(--gap)}
 .ws-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:var(--gap);align-items:start}

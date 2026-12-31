@@ -5,7 +5,7 @@
 import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
-import { WASHERS as SET } from '../data/league.js';
+import { WASHERS as SET, STOOP } from '../data/league.js';
 import { lineFor } from '../data/washers-lines.js';
 import { PER, OT, toss, fly, missed, tally, other } from './washers-core.js';
 import { field, WALK } from './washers-field.js';
@@ -241,11 +241,14 @@ function go(t) {
 /* ---------- the end ---------- */
 const best = () => Math.max(0, ...ROUNDS.filter((r) => r.member_key === (ME?.key ?? 'guest')).map((r) => r.total), ME ? 0 : store.get('best', 0));
 const word = (n) => (n >= 24 ? 'Retire. It won’t get better than this.' : n >= 18 ? 'Front yard legend.' : n >= 12 ? 'Solid afternoon.' : n >= 6 ? 'You hit the box a few times.' : 'Blame the wind.');
+// the ways out on the end card (owner: make leaving obvious): opened from the Stoop = straight back to his seat there, else the Stoop or off washers
+const fromStoop = () => { try { return parent !== window && !!parent.S4Keep?.back?.toLowerCase().includes(STOOP.name.toLowerCase()); } catch (e) { return false; } };
+const outs = () => { const st = STOOP.on && (ME || fromStoop()), a = (to, t) => `<a class="ws-out" href="${BASE}${to}">${t}</a>`; return `<div class="ws-outs">${fromStoop() ? `<button class="ws-out" type="button" data-stoop>Back to ${esc(STOOP.name)}</button>` : `${st ? a('/stoop/', esc(STOOP.name)) : ''}${a('/', 'Leave game')}`}</div>`; };
 function endSolo() {
   over = true; const p = pt(), n = p.reduce((s, x) => s + x, 0), was = O.was ??= Math.max(0, ...ROUNDS.filter((r) => r.member_key === ME?.key && r.id !== O.id).map((r) => r.total), ME ? 0 : store.get('best', 0)), top = n > was;
   if (!ME) store.set('best', Math.max(n, store.get('best', 0))); if (DEMO) ROUNDS.push({ id: O.id, member_key: 'schilling', total: n, cans: p.filter((x) => x === 3).length });
   if (top && n) sound.cheer('td'); F.set({ hand: null });
-  $('#wsOver').innerHTML = `<h2>${pts(n)}</h2><p>${top && was ? `Your best yet. It was ${was}.` : word(n)}<br>${p.filter((x) => x === 3).length} in the can, ${p.filter((x) => x === 1).length} in the box.</p><button class="ws-go" type="button" data-solo>Toss ${SET.solo} more</button><button class="ws-lnk" type="button" data-home>Leaderboard</button>`; $('#wsOver').hidden = false;
+  $('#wsOver').innerHTML = `<h2>${pts(n)}</h2><p>${top && was ? `Your best yet. It was ${was}.` : word(n)}<br>${p.filter((x) => x === 3).length} in the can, ${p.filter((x) => x === 1).length} in the box.</p><button class="ws-go" type="button" data-solo>Toss ${SET.solo} more</button>${outs()}<button class="ws-lnk" type="button" data-home>Leaderboard</button>`; $('#wsOver').hidden = false;
   say(ME ? '' : 'Log in and your games go on the leaderboard.');
 }
 function endMatch(s) {
@@ -257,7 +260,7 @@ function endMatch(s) {
     rec = `You’re ${wl(sum(games(MATCHES, CPU, ME.key, 'cpu').filter((g) => g.level === O.level)))} against the CPU on ${O.level}.`;
   } else if (mine && !O.a[1]) { const he = O[other(mine)][0], l = games(MATCHES, CPU, ME.key, '1').filter((g) => g.id !== O.id && g.vs[0] === he); rec = `You’re ${wl(sum([...l, { won: you }]))} against ${esc(name(he))}.`; }
   if (O.live !== false) sound.cheer(lost ? 'no' : 'td');
-  $('#wsOver').innerHTML = `<div class="ws-won">${won.map(face).join('')}</div><h2>${you ? (won[1] ? `${esc(name(won.find((k) => k !== (mine ? ME.key : men[0]))))} and you win` : 'You win') : `${won.map((k) => esc(name(k))).join(' and ')} win${won[1] ? '' : 's'}`}</h2><p>${O.status === 'forfeit' ? 'No toss for 7 days. Forfeit.' : `${x[w]} to ${x[other(w)]}${s.ot ? ` in overtime.<br>It was ${s[w]} to ${s[other(w)]}` : you || lost ? '' : ` over ${and(l).replace('You', 'you')}`}.`}${rec ? `<br><b>${rec}</b>` : ''}</p>${O.kind === 'here' ? '<button class="ws-go" type="button" data-here>Run it back</button>' : mine ? '<button class="ws-go" type="button" data-again>Rematch</button>' : ''}${O.kind === 'match' && O.t.length ? '<button class="ws-lnk" type="button" data-watch>Watch it back</button>' : ''}`;
+  $('#wsOver').innerHTML = `<div class="ws-won">${won.map(face).join('')}</div><h2>${you ? (won[1] ? `${esc(name(won.find((k) => k !== (mine ? ME.key : men[0]))))} and you win` : 'You win') : `${won.map((k) => esc(name(k))).join(' and ')} win${won[1] ? '' : 's'}`}</h2><p>${O.status === 'forfeit' ? 'No toss for 7 days. Forfeit.' : `${x[w]} to ${x[other(w)]}${s.ot ? ` in overtime.<br>It was ${s[w]} to ${s[other(w)]}` : you || lost ? '' : ` over ${and(l).replace('You', 'you')}`}.`}${rec ? `<br><b>${rec}</b>` : ''}</p>${O.kind === 'here' ? '<button class="ws-go" type="button" data-here>Run it back</button>' : mine ? '<button class="ws-go" type="button" data-again>Rematch</button>' : ''}${outs()}${O.kind === 'match' && O.t.length ? '<button class="ws-lnk" type="button" data-watch>Watch it back</button>' : ''}`;
   $('#wsOver').hidden = false; say('');
 }
 
@@ -338,7 +341,7 @@ if ($('#wsTabs')) {
   const paintSnd = () => { $('#wsSnd').innerHTML = SND(sound.on); $('#wsSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen();
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.tab) home(d.tab); else if (b.id === 'wsBack' || 'home' in d) home(O?.kind === 'match' ? 'online' : O?.kind === 'here' ? 'here' : 'solo');
+    if (d.tab) home(d.tab); else if ('stoop' in d) parent.S4Shell.close(); else if (b.id === 'wsBack' || 'home' in d) home(O?.kind === 'match' ? 'online' : O?.kind === 'here' ? 'here' : 'solo');
     else if (b.id === 'wsSnd') { sound.setOn(!sound.on); paintSnd(); }
     else if ('solo' in d) startSolo(); else if (d.m) openMatch(MATCHES.find((m) => m.id === +d.m));
     else if (d.g) { const n = size === 2 ? 3 : 1, i = picks.indexOf(d.g); if (i >= 0) picks[i] = null; else if (n === 1) picks = [d.g]; else { let j = 0; while (picks[j] && j < n - 1) j++; picks[j] = d.g; } home(); }
