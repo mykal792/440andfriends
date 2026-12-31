@@ -14,6 +14,8 @@ const MOUTH = {
 const WON = { anthony: 'M43.28,56.45', graham: 'M51.8,58.61', garrett: 'M56.03,56.96', hayden: 'M54.47,52.21', scotty: 'M54.26,54.15' };
 const DRAWN = ['anthony', 'graham', 'coyne'];     // their happy avatars hardly smile, or not for long: they get a drawn one
 const NOSE = /<path d="M([\d.]+),([\d.]+)c([^"]*)" style="fill:#e[89]9[bc]8[01]; stroke:#000; stroke-linecap:round;[^>]*\/>/g;
+// the shut-mouth line some drawings end their mouth with: the only part a held smile leaves out. The others have his beard or hair in that spot (owner, Dec 2026: Schilling's beard vanished)
+const LINE = /fill:none; stroke:#000; stroke-linecap:round; stroke-linejoin:round/;
 const BEND = { smile: 2.4, flat: 0, frown: -2.7 };
 
 const bare = (svg) => svg.replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/(<g id="c">\s*)<path d="[^"]*" style="fill:#c4c4c4;"\/>\s*<path d="[^"]*"\/>/, '$1');
@@ -23,7 +25,7 @@ function face(key, mood) {
   const [first, count] = own, at = svg.indexOf(`d="${(happy && WON[key]) || first}`), nose = [...svg.matchAll(NOSE)].find((m) => m[1] > 50 && m[2] > 38 && m[2] < 50);
   if (at < 0 || !nose) { console.warn(`washers: ${key}'s drawing changed, look at MOUTH in faces/yard`); return svg; }
   const from = svg.lastIndexOf('<path', at), hold = happy && !DRAWN.includes(key); let n = 0;
-  const cut = svg.slice(0, from) + svg.slice(from).replace(/<path\b[^>]*\/>|<path\b[\s\S]*?<\/path>/g, (p) => (++n > count ? p : hold && (n < count || count === 1) ? p.replace(/<animate\b[^>]*\/>/g, '') : ''));
+  const cut = svg.slice(0, from) + svg.slice(from).replace(/<path\b[^>]*\/>|<path\b[\s\S]*?<\/path>/g, (p) => (++n > count ? p : hold && !(n > 1 && LINE.test(p)) ? p.replace(/<animate\b[^>]*\/>/g, '') : ''));
   if (hold) return cut;
   // the line hangs off the nose, so it moves with his head
   const [, , down, w] = own, wide = Math.abs(parseFloat(nose[3].match(/s(-[\d.]+)/)?.[1] ?? -5.5)), x = nose[1] - wide, y = +nose[2] + down, b = BEND[mood], [l, r] = [x - w / 2, x + w / 2].map((n) => n.toFixed(2)), e = (y - b / 2).toFixed(2);
