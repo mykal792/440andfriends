@@ -305,12 +305,4 @@ export const WASHERS = {
   levels: { Easy: [0.3, 0.14], Good: [0.17, 0.08], Tough: [0.1, 0.05] },   // the computer: how far off his tosses are (speed, aim). About 5, 10 and 16 points per ten washers
   days: 7,                          // no toss for this long = forfeit
   // what the guy standing by the box says (the other man in a match, somebody from the league when you're alone)
-  lines: {
-    3: ['No way.', 'Lucky.', 'Oh, come on.', 'Do that again.', 'Dink. Unreal.', 'I hate this game.'],
-    1: ['One point. Big deal.', 'That\'s it?', 'The can is the thing in the middle.', 'I\'ll allow it.'],
-    Short: ['Short.', 'Did you even try?', 'It\'s farther than that.', 'Eat something.'],
-    Long: ['Easy, Hulk.', 'Check the bushes.', 'That\'s the neighbor\'s now.', 'Settle down.'],
-    Left: ['Wrong way.', 'The box is over here.', 'Who are you aiming at?'],
-    Right: ['Wrong way.', 'The box is over here.', 'Who are you aiming at?'],
-  },
 };
