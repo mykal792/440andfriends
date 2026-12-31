@@ -4,9 +4,11 @@
 // (2046 x 918; the owner, Dec 2026: a short front yard, the furniture close to the house). A new drawing: put it in, check CUT (where the empty lawn starts) and the walk's edges, run it: node scripts/stoop-house.cjs
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), A = path.join(R, 'src/components/stoop-art/');
-const pic = 'data:image/png;base64,' + fs.readFileSync(A + 'house-original.png').toString('base64');
-// the right side of the picture from the owner's second drawing (Dec 2026): the hoop, the car, the side street and its sidewalk. See-through where the house is, its colors matched to ours; laid at x 1300. Only the Stoop's: the washers game repeats the right side on wide screens, which would park a second car
-const side = 'data:image/png;base64,' + fs.readFileSync(A + 'street.png').toString('base64');
+const pic = 'data:image/png;base64,' + fs.readFileSync(A + 'house-thin.png').toString('base64');
+// the same with the right side from the owner's second drawing laid in (Dec 2026, street.png: the hoop, the car, the side street and its sidewalk). Only the Stoop's: the washers game repeats the right side on wide screens, which would park a second car.
+// Both come out of scripts/stoop-lines.py, which takes the drawing's thick black lines down (owner, Dec 2026: the bushes' stroke was much thicker than the furniture's, then the house's too)
+const drawn = 'data:image/png;base64,' + fs.readFileSync(A + 'house-original.png').toString('base64'); // the front sidewalk, its two lines shaved from the outside below
+const yardPic = 'data:image/png;base64,' + fs.readFileSync(A + 'house-yard.png').toString('base64');
 const font = 'data:font/otf;base64,' + fs.readFileSync(path.join(R, 'public/fonts/rotundo.otf')).toString('base64');
 const W = 2046, CUT = 688, ADD = 150, WALK = 690 + ADD, H = 768 + ADD, LAWN = '#a7cb3e', PATH = '#f8e8d3';
 const tuft = (x, y) => `<g transform="translate(${x} ${y})" fill="#0b0d02"><ellipse cx="0" cy="-3" rx="4.6" ry="9"/><ellipse cx="-12" cy="0" rx="4" ry="8" transform="rotate(-32 -12 0)"/><ellipse cx="12" cy="0" rx="4" ry="8" transform="rotate(32 12 0)"/></g>`;
@@ -33,12 +35,12 @@ const SOLID = [[530, 316, 590, 393], [473, 476, 647, 590], [466, 581, 654, 607],
 const FALL = 'M257 341H470L464 351H257zM645 335H755V345H651zM1327 256H1386V265H1327zM1476 256H1543V265H1476zM1376 423H1633V433H1374zM558 267L432 466H444L564 277zM915 335H996L990 344H915zM1144 160L1030 330H1043L1157 160z';
 // the door sits back in its arch: shade along the arch's left edge and top, inside the red
 const DOOR = 'M1119 602V479a37.500 37.500 0 0 1 75 0V602z', DOOR_IN = 'M1128 602V487a37.500 37.500 0 0 1 75 0V602z';
-const boxes = (d, c) => SOLID.map(([x, y, r, b]) => `<rect x="${x + d}" y="${y + d}" width="${r - x}" height="${b - y}" rx="8" fill="${c}"/>`).join('');
-const shade = `<mask id="sh" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${CUT}">${boxes(7, '#fff')}<path d="${FALL}" fill="#fff"/>${boxes(0, '#000')}<path d="M866 372h60v90h-60z" fill="#000"/></mask><path d="M0 0h${W}v${CUT}H0z" fill="#1a0f08" opacity=".2" mask="url(#sh)"/>
+const boxes = (d, c) => SOLID.map(([x, y, r, b]) => `<rect x="${x + d + 2}" y="${y + d + 2}" width="${r - x - 4}" height="${b - y - 4}" rx="8" fill="${c}"/>`).join('');
+const shade = `<mask id="sh" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${CUT}">${boxes(7, '#fff')}<path d="${FALL}" transform="translate(-1.5 -2)" fill="#fff"/>${boxes(0, '#000')}<path d="M866 372h60v90h-60z" fill="#000"/></mask><path d="M0 0h${W}v${CUT}H0z" fill="#1a0f08" opacity=".2" mask="url(#sh)"/>
 <path d="${DOOR}${DOOR_IN}" fill="#1a0f08" fill-rule="evenodd" opacity=".34" clip-path="url(#dr)"/><clipPath id="dr"><path d="${DOOR}"/></clipPath>`;
 // that sidewalk and street carried on down our deeper lawn, along the drawing's own lines, to the front sidewalk
-const street = `<path d="M1901 678L2043 ${WALK + 12}H${W}V678z" fill="#f9e9d8"/><path d="M1892.800 676h11L2044.400 ${WALK + 10.5}h-11z"/><path d="M1982 678L2046 737V678z" fill="#545661"/><path d="M1908 692H1995M1970 763H2046" stroke="#000" stroke-width="5"/>
-<path d="M1979 676L2056 747" fill="none" stroke="#000" stroke-width="8.500"/>`;
+const street = `<path d="M1901 678L2043 ${WALK + 12}H${W}V678z" fill="#f9e9d8"/><path d="M1894 676h8.500L2042.700 ${WALK + 11}h-8.500z"/><path d="M1982 678L2046 737V678z" fill="#545661"/><path d="M1908 692H1995M1970 763H2046" stroke="#000" stroke-width="5"/>
+<path d="M1979 676L2056 747" fill="none" stroke="#000" stroke-width="6.500"/>`;
 // a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
 const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
 <path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
@@ -50,22 +52,21 @@ const shingles = () => { let d = ''; for (let y = 176, r = 0; y < 400; y += 25, 
 // what stands by the steps. The washers game lays it over its own walk (washers-art/props.webp, PROPS = its corner + size in the picture)
 const props = `${bottle(1205, 634, '#8a5a35')}${bottle(1220, 658, '#2eb57b')}${guitar(1072, 690)}`, PROPS = { x: 1020, y: 440, width: 220, height: 260 };
 // the drawing's own bit of walk under the steps painted out (mulch, its edge, lawn), so the new walk's edges run straight up to the bottom step with nothing sticking out beside them
-const patch = `<path d="M1060 661H1212L1240 664V669H1060z" fill="#6b381c"/><path d="M1060 668h182v10.750h-182z"/><path d="M1060 678.750h182V689h-182z" fill="${LAWN}"/>`;
+const patch = `<path d="M1060 661H1212L1240 664V669H1060z" fill="#6b381c"/><path d="M1060 669h182v8h-182z"/><path d="M1060 677h182V689h-182z" fill="${LAWN}"/>`;
 // the walk: from the bottom step (y 661) to the sidewalk, one straight edge each side
-const edge = (a, b) => `<path d="M${a - 6} 654H${a + 6}L${b + 6} ${WALK + 12.5}H${b - 6}z"/>`;
+const edge = (a, b) => `<path d="M${a - 4.5} 654H${a + 4.5}L${b + 4.5} ${WALK + 13}H${b - 4.5}z"/>`;
 // yard = the Stoop's picture. Without it = the washers game's (src/components/washers-art/house.webp): just the house, nothing under it, because that game draws its own lawn and walk
 const svg = (roof, yard = true) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>@font-face{font-family:R;src:url(${font})}</style>
 <defs><clipPath id="t"><path d="M0 0h${W}v${yard ? CUT : CUT - 5}H0z"/></clipPath><clipPath id="b"><path d="M0 ${WALK}h${W}v${H - WALK}H0z"/></clipPath></defs>
 ${yard ? `<path d="M0 0h${W}v${H}H0z" fill="${LAWN}"/>
 <g fill="#9bc139"><ellipse cx="420" cy="752" rx="330" ry="16"/><ellipse cx="1600" cy="760" rx="260" ry="16"/><ellipse cx="190" cy="808" rx="190" ry="12"/></g>
 ${[[60, 770], [330, 800], [640, 812], [1610, 806], [1840, 796]].map((p) => tuft(...p)).join('')}` : ''}
-<image href="${pic}" width="${W}" height="768" clip-path="url(#t)"/>
-${yard ? `<image href="${side}" x="1300" width="746" height="688" clip-path="url(#t)"/>` : ''}
+<image href="${yard ? yardPic : pic}" width="${W}" height="768" clip-path="url(#t)"/>
 <image href="${roof}" width="${W}" height="768"/><g clip-path="url(#t)">${patch}</g>
-${yard ? `<image href="${pic}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/>${street}
-<path d="M1000 ${WALK + 12}h330v28h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 2}h330v10.5h-330z" fill="#000"/>
+${yard ? `<image href="${drawn}" y="${ADD}" width="${W}" height="768" clip-path="url(#b)"/><path d="M0 ${WALK}h2036v4.500H0z" fill="${LAWN}"/><path d="M0 ${WALK + 47.5}h${W}v3.500H0z" fill="#96bc3b"/>${street}
+<path d="M1000 ${WALK + 12}h330v27.500h-330z" fill="${PATH}"/><path d="M1000 ${WALK + 4.5}h330v8.5h-330z" fill="#000"/>
 <path d="M1097 661L1048 ${WALK + 14}H1268L1216 661z" fill="${PATH}"/><path d="M1075 752H1239M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
-${edge(1097, 1048)}${edge(1216, 1268)}<path d="M1000 ${WALK + 39.5}h330v10h-330z" fill="#000"/>` : ''}
+${edge(1097, 1048)}${edge(1216, 1268)}<path d="M1000 ${WALK + 39}h330v8.5h-330z" fill="#000"/>` : ''}
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
 ${shade}${sign}${yard ? props : ''}${flag}${yard ? meter(752, 864, 1) + meter(1702, 864, 0) : ''}</svg>`;
 (async () => {
