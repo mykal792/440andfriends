@@ -4,9 +4,8 @@
 // icon  - file name in src/components/icons/
 // pill  - position in the shortcut pill row (leave out to keep it menu-only)
 // The footer shows Home + the pill pages, and every other page here behind its More button (FOOT, FOOT_MORE below).
-// more  - on the menu's second page (phones swipe to it; iPad + computers show every tile at once). 16 on the first = 4 x 4.
-//         The first page is LOCKED (owner, Dec 2026: the menu should stay familiar): a new game goes in the Games folder, any other new page
-//         goes at the END with more: true
+//         The menu's order is LOCKED (owner, Dec 2026: it should stay familiar): a new game goes in the Games folder, any other new page
+//         goes at the END. Phones show the first MENU_PAGE1 tiles on one page (4 across x 5 rows); past that a second page to swipe to.
 // folder - sits inside that folder's tile in the menu (FOLDERS below) instead of having its own; the footer still has it
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
@@ -35,10 +34,10 @@ export const PAGES = [
   // The league
   { slug: 'rivalry',       name: 'Rivalry',       icon: 'rivalry' },
   { slug: 'constitution',  name: 'Constitution',  icon: 'constitution' },
-  { slug: 'podcast',       name: 'Podcast',       icon: 'podcast', more: true },
-  { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations', more: true },
+  { slug: 'podcast',       name: 'Podcast',       icon: 'podcast' },
+  { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations' },
   { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup', folder: 'games' },
-  { slug: 'stoop',         name: 'The Stoop',     icon: 'stoop', more: true },   // the hangout (owner, Dec 2026)
+  { slug: 'stoop',         name: 'The Stoop',     icon: 'stoop' },   // the hangout (owner, Dec 2026)
 ];
 
 // Home leads the menu tiles and the footer links. It isn't in PAGES: it has no pill, and the page itself is index.astro.
@@ -47,10 +46,11 @@ export const MENU = [{ slug: '', name: 'Home', icon: 'home' }, ...PAGES];
 // Folders in the menu, like an iPhone home screen: one tile (small copies of what's inside) that opens to bigger tiles, still
 // in the menu. It sits where its first page would. A new game = `folder: 'games'` on its line above.
 export const FOLDERS = [{ slug: 'games', name: 'Games' }];
+export const MENU_PAGE1 = 20;   // tiles on a phone's first page
 export const MENU_TILES = MENU.reduce((out, p) => {
   const f = p.folder && FOLDERS.find((x) => x.slug === p.folder);
   if (!f) out.push(p);
-  else if (!out.some((x) => x.slug === f.slug)) out.push({ ...f, more: p.more, pages: MENU.filter((x) => x.folder === f.slug) });
+  else if (!out.some((x) => x.slug === f.slug)) out.push({ ...f, pages: MENU.filter((x) => x.folder === f.slug) });
   return out;
 }, []);
 

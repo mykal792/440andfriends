@@ -4,8 +4,8 @@
 // Hidden pages keep their footer link. Saved on the account (member_settings.menu_layout, migration 088) and on the device (localStorage s4-menu), so the
 // menu is right before the account answers. Nothing saved = the order in pages.js.
 import { sb, currentMember } from './supabase.js';
+import { MENU_PAGE1 as PAGE1 } from '../data/pages.js';   // tiles on a phone's first page (4 x 5)
 
-const PAGE1 = 16;          // tiles on a phone's first page (4 x 4)
 const HOLD = 480;          // press and hold = start editing
 const LIFT = 140;          // while editing, a finger rests this long before a tile lifts (a quick swipe still changes pages)
 const KEY = 's4-menu';
@@ -70,6 +70,7 @@ function lay() {
   });
   const n = NOW.top.filter(shown).length, two = NOW.top.length > PAGE1;
   drop.style.setProperty('--nw', Math.ceil(n / 6)); drop.style.setProperty('--nu', Math.ceil(n / 4));   // rows on iPad / desktop
+  drop.style.setProperty('--np', Math.max(1, Math.ceil(NOW.top.slice(0, PAGE1).filter(shown).length / 4))); drop.classList.toggle('s4-one', !two);   // phones
   drop.classList.toggle('s4-ownfoot', n % 4 === 0 || n % 4 === 3);   // upright iPad: no room beside the last tiles for the buttons
   // a tile that left a folder drops what the folder's closing did to it (it shrank into the small icon)
   NOW.top.forEach((s) => TILE[s].querySelector('.s4-box').getAnimations().forEach((a) => a.id === 's4fly' && a.cancel()));
