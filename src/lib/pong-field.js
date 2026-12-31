@@ -12,9 +12,11 @@ import { LEN, WIDE, TABLE, R, CUP, HAND, middle, empties } from './pong-core.js'
 const THICK = 0.42;      // how thick the table is: a box with the lights inside
 const INK = '#0b0b0b', NIGHT = '#232c5c', T3 = LEN / 3;
 // mid = the spot in the picture straight behind the table: right of the door, so the red door, the ivy and the steps show beside the man across (owner, Dec 2026); a little farther over when there are two of them. ft = a pixel's size in feet
-const PIC = { ft: 0.0109, mid: [1345, 1415], w: 2046, h: 706, z: LEN + 2.6, trees: 1712, walk: [1097, 1216], top: 661, props: [1020, 440, 220, 260] };
+const PIC = { ft: 0.0109, mid: [1345, 1415], w: 2046, h: 706, z: LEN + 2.6, trees: 1712, walk: [1097, 1216], top: 661, props: [1020, 440, 220, 260], nudge: 34 };
 // windows with somebody home (left, top, right, bottom in the picture; the last one has the sheet hanging in it). Only the glass itself changes color, so the frames, the tree and the bushes stay in front of it
-const LIT = [[765, 335, 905, 432], [480, 490, 645, 576], [1012, 458, 1063, 508], [1252, 458, 1303, 508], [1380, 460, 1585, 556, 1]], WALK = [-3.4, 0.9];      // WALK = the sidewalk out front, from here to there
+const LIT = [[765, 335, 905, 432], [480, 490, 645, 576], [1012, 458, 1063, 508], [1252, 458, 1303, 508], [1380, 460, 1585, 556, 1]], WALK = [-3.4, 0.9], SLAB = [0.4, 1.7],
+  CRACKS = [[[0, 3.1], [0.2, 3.3], [0.33, 3.15], [0.5, 3.5], [0.62, 3.45]], [[1, 5.0], [0.8, 5.25], [0.66, 5.15], [0.5, 5.6]], [[0.33, 3.15], [0.4, 2.8]]],
+  CANS = [[-2.2, 4.55, 1.25], [2.5, 5.3, -1.35]];     // WALK = the sidewalk out front, from here to there
 // where the eye is: waiting; over the far cups while a ball is on its way; over your own cups when one comes at you
 const EYE = { wait: [0, 2.75, -2.75, 0.4], far: [0, 3.15, LEN - 4.3, 0.56], near: [0, 2.8, -2.05, 0.58] };
 const MAN = LEN + 0.6;      // where he stands
@@ -40,18 +42,26 @@ export function field(cv, art) {
   const c = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let W = 0, H = 0, F = 0, HY = 0, S = { far: [], near: [], hand: false, men: [], tipsy: 0, size: 6, turn: false, gone: [0, 0] }, cam = [...EYE.wait], held = null, air = null, raf = 0, idle = 0, drops = [], t0 = performance.now(), roll = 0;
   const img = (src, then) => { const i = new Image(); if (src) { i.onload = () => { then?.(i); draw(); }; i.src = src; } return i; };
-  let night = null; const set = img(art.props), house = img(art.house, () => { night = dark(); });
+  let night = null, front = null; const set = img(art.props), house = img(art.house, () => { night = dark(); });
   set.addEventListener?.('load', () => { if (house.naturalWidth) { night = dark(); draw(); } });
   const dyed = {}, grain = img(art.wood), faces = {};
   const face = (src) => (faces[src] ??= img(src));
 
+  // the guitar (a step left of its spot on the Stoop, clear of the walk) and the empties by the steps, in the same night. Laid on after the walk, so the walk never runs over them
+  function props() {
+    const [, , w, h] = PIC.props, k = set.naturalWidth / w, q = Object.assign(document.createElement('canvas'), { width: w + PIC.nudge, height: h }), g = q.getContext('2d');
+    { g.drawImage(set, 0, 0, 150 * k, h * k, 0, 0, 150, h); g.drawImage(set, 150 * k, 0, 70 * k, h * k, 150 + PIC.nudge, 0, 70, h); }
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,26,70,.18)'; g.fillRect(0, 0, q.width, h); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4c5a96'; g.fillRect(0, 0, q.width, h); g.globalCompositeOperation = 'destination-in';
+    const m = Object.assign(document.createElement('canvas'), { width: q.width, height: h }).getContext('2d'); m.drawImage(set, 0, 0, 150 * k, h * k, 0, 0, 150, h); m.drawImage(set, 150 * k, 0, 70 * k, h * k, 150 + PIC.nudge, 0, 70, h); g.drawImage(m.canvas, 0, 0);
+    return q;
+  }
   // the house after dark: the owner's drawing turned down to night, some lights on
   function dark() {
     const q = Object.assign(document.createElement('canvas'), { width: house.naturalWidth, height: house.naturalHeight }), g = q.getContext('2d');
-    g.drawImage(house, 0, 0); if (set.naturalWidth) { const [x, y, w, h] = PIC.props; g.drawImage(set, x, y, w, h); }
+    g.drawImage(house, 0, 0); if (set.naturalWidth) front = props();
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,26,70,.18)'; g.fillRect(0, 0, q.width, q.height);
     g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4c5a96'; g.fillRect(0, 0, q.width, q.height);
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(house, 0, 0); if (set.naturalWidth) { g.globalCompositeOperation = 'source-over'; }
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(house, 0, 0);
     // somebody's home: the glass turns warm, a little brighter toward the bottom, the thin bars in it stay
     const o = Object.assign(document.createElement('canvas'), { width: q.width, height: q.height }).getContext('2d', { willReadFrequently: true }); o.drawImage(house, 0, 0); g.globalCompositeOperation = 'source-over';
     for (const [x, y, r, b, sheet] of LIT) {
@@ -82,6 +92,24 @@ export function field(cv, art) {
   function size() { const r = cv.getBoundingClientRect(), d = Math.min(2.5, devicePixelRatio || 1); if (!r.width) return; W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0); F = Math.min(H * 1.12, W * 1.62); HY = H * 0.47; draw(); }
 
   /* ---------- the yard ---------- */
+  // the front walk is poured in squares: the joints across it, two cracks. A = its two corners by the steps, E = the two nearest you
+  function paving(A, E, near) {
+    const at = (u, z) => { const y = P(0, -TABLE, z)[1], t = (y - A[0][1]) / (E[0][1] - A[0][1]), l = A[0][0] + (E[0][0] - A[0][0]) * t; return [l + (A[1][0] + (E[1][0] - A[1][0]) * t - l) * u, y]; };
+    c.save(); c.clip(); c.lineCap = c.lineJoin = 'round';
+    for (let z = SLAB[0]; z < PIC.z + 6; z += SLAB[1]) { if (z < near) continue; const a = at(0, z), b = at(1, z), k = P(0, -TABLE, z)[2]; if (a[1] < A[0][1] + 2) break; c.lineWidth = Math.max(1.2, k * 0.035); c.strokeStyle = 'rgba(14,15,32,.75)'; line([a, b]); c.stroke(); c.lineWidth *= 0.5; c.strokeStyle = 'rgba(150,155,200,.16)'; line([[a[0], a[1] + k * 0.03], [b[0], b[1] + k * 0.03]]); c.stroke(); }
+    for (const run of CRACKS) { if (run[0][1] < near) continue; const k = P(0, -TABLE, run[0][1])[2]; c.lineWidth = Math.max(1, k * 0.02); c.strokeStyle = 'rgba(14,15,32,.7)'; line(run.map(([u, z]) => at(u, z))); c.stroke(); }
+    c.restore();
+  }
+  // an empty on the ground: x + z in feet, how it is turned
+  function litter(x, z, turn) {
+    const p = P(x, -TABLE, z), k = p[2]; if (k > F / 0.5 || p[0] < -60 || p[0] > W + 60) return; const w = k * 0.24, h = k * 0.44, lw = Math.max(1.2, k * 0.022);
+    c.save(); c.translate(p[0], p[1]); c.fillStyle = 'rgba(6,10,20,.4)'; c.beginPath(); c.ellipse(0, 0, h * 0.62, w * 0.28, 0, 0, 7); c.fill();
+    c.translate(0, -w * 0.42); c.rotate(turn);
+    c.lineWidth = lw; c.strokeStyle = INK; c.lineJoin = 'round'; const e = w * 0.17;
+    c.beginPath(); c.moveTo(-w / 2, -h / 2 + e); c.lineTo(-w * 0.38, -h / 2); c.lineTo(w * 0.38, -h / 2); c.lineTo(w / 2, -h / 2 + e); c.lineTo(w / 2, h / 2 - e); c.quadraticCurveTo(0, h / 2 + e, -w / 2, h / 2 - e); c.closePath(); c.fillStyle = '#9aa0bd'; c.fill();
+    c.save(); c.clip(); c.fillStyle = '#2f55a8'; c.fillRect(-w, -h * 0.24, w * 2, h * 0.5); c.fillStyle = '#d5d9ea'; c.fillRect(-w, -h * 0.05, w * 2, h * 0.12); c.fillStyle = 'rgba(8,10,34,.28)'; c.fillRect(w * 0.16, -h, w, h * 2); c.restore(); c.stroke();
+    c.beginPath(); c.ellipse(0, -h / 2, w * 0.38, e * 0.7, 0, 0, 7); c.fillStyle = '#c3c8de'; c.fill(); c.stroke(); c.restore();
+  }
   function yard() {
     const g = P(0, -TABLE, PIC.z), s = g[2] * PIC.ft, y = g[1], x = W / 2;
     const sky = c.createLinearGradient(0, 0, 0, Math.max(1, y)); sky.addColorStop(0, '#1b2350'); sky.addColorStop(1, '#2f3d78'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
@@ -91,8 +119,10 @@ export function field(cv, art) {
     // the sidewalk out front, crosswise under your end of the table
     { const near = Math.max(WALK[0], cam[2] + (0.7 + (-TABLE - cam[1]) * sp) / cp), [z0, z1] = [near, WALK[1]], gy = -TABLE; if (z1 > near) { const L = P(-14, gy, z1), N2 = P(-14, gy, z0), Rr = P(14, gy, z1), N3 = P(14, gy, z0); shape([L, Rr, [Math.max(W, N3[0]), Math.max(H, N3[1])], [Math.min(0, N2[0]), Math.max(H, N2[1])]], '#6b6d8c'); const k = Math.max(1.5, L[2] * 0.02); c.strokeStyle = INK; c.lineWidth = k; line([L, Rr]); c.stroke(); c.strokeStyle = 'rgba(20,20,45,.55)'; for (let i = -7; i <= 7; i++) { if (!i) continue; line([P(i * 2.1 - 1.05 * Math.sign(i), gy, z1), P(i * 2.1 - 1.05 * Math.sign(i), gy, z0)]); c.stroke(); } } }
     // the front walk
-    { const a = (px, py) => [l + px * s, y - h + 1 + py * s], A = PIC.walk.map((e) => a(e, PIC.top)), gz = Math.max(WALK[1], cam[2] + (0.6 + (-TABLE - cam[1]) * sp) / cp), wx = (i) => (PIC.walk[i] - mid) * PIC.ft + (i ? 0.25 : -0.25), E = [P(wx(0), -TABLE, gz), P(wx(1), -TABLE, gz)]; poly([A[0], A[1], [E[1][0], E[1][1]], [E[0][0], E[0][1]]]); c.fillStyle = '#5d5f80'; c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1.5, 5 * s); for (const i of [0, 1]) { c.beginPath(); c.moveTo(...A[i]); c.lineTo(E[i][0], E[i][1]); c.stroke(); } }
+    { const a = (px, py) => [l + px * s, y - h + 1 + py * s], A = PIC.walk.map((e) => a(e, PIC.top)), gz = Math.max(WALK[1], cam[2] + (0.6 + (-TABLE - cam[1]) * sp) / cp), wx = (i) => (PIC.walk[i] - mid) * PIC.ft + (i ? 0.25 : -0.25), E = [P(wx(0), -TABLE, gz), P(wx(1), -TABLE, gz)]; poly([A[0], A[1], [E[1][0], E[1][1]], [E[0][0], E[0][1]]]); c.fillStyle = '#41435c'; c.fill(); paving(A, E, gz); c.strokeStyle = INK; c.lineWidth = Math.max(1.5, 5 * s); for (const i of [0, 1]) { c.beginPath(); c.moveTo(...A[i]); c.lineTo(E[i][0], E[i][1]); c.stroke(); }
+      if (front) c.drawImage(front, l + (PIC.props[0] - PIC.nudge) * s, y - h + 1 + PIC.props[1] * s, front.width * s, front.height * s); }
     c.strokeStyle = 'rgba(12,22,16,.75)'; c.lineCap = 'round'; for (let i = 0; i < 46; i++) { const rn = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }, gx = rn(12.99) * 26 - 13, gz = WALK[1] + 0.3 + rn(78.23) * (PIC.z - WALK[1] - 0.8), p = P(gx, -TABLE, gz), k = p[2] * 0.1; if (Math.abs(gx) < 1.3 || (gx > (PIC.walk[0] - mid) * PIC.ft - 0.5 && gx < (PIC.walk[1] - mid) * PIC.ft + 0.5) || p[0] < -20 || p[0] > W + 20) continue; c.lineWidth = Math.max(1, k * 0.14); c.beginPath(); for (const b of [-0.5, 0, 0.5]) { c.moveTo(p[0] + b * k, p[1]); c.lineTo(p[0] + b * k * 2, p[1] - k * (b ? 0.6 : 0.9)); } c.stroke(); }
+    for (const e of CANS) litter(...e);
     // the light off the table on the lawn
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const [z, col, r] of [[LEN / 2, '60,140,255', 3], [LEN - 0.8, GLOW[S.turn ? 'blue' : 'red'][2], 1.8], [0.8, GLOW[S.turn ? 'red' : 'blue'][2], 1.8]]) { const q = P(0, -TABLE, z), k = r * q[2]; if (q[2] > F / 0.3) continue; c.save(); c.translate(q[0], q[1]); c.scale(1, 0.42); const m = c.createRadialGradient(0, 0, 0, 0, 0, k); m.addColorStop(0, `rgba(${col},.42)`); m.addColorStop(1, `rgba(${col},0)`); c.fillStyle = m; c.beginPath(); c.arc(0, 0, k, 0, 7); c.fill(); c.restore(); }
