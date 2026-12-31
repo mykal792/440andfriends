@@ -31,7 +31,7 @@ function chair(on, i = 0) {
       + bar('M8 86V62') + bar('M70 86V62') + `<path d="M4 60H20M58 60H74" stroke="#000" stroke-width="10" stroke-linecap="round"/><path d="M4 60H20M58 60H74" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>`) };
 }
 const can = (x, y, r, c, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-6-11h12l1.4 2.6V8.6L6 11H-6l-1.4-2.4V-8.4z" fill="#d9d9d6" ${L.replace('"3"', '"2.4"')}/><path d="M-7.4-5.6H7.4V6H-7.4z" fill="${c}" stroke="#000" stroke-width="1.6"/><path d="M-4 .2q4-4 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M-2-11h4" stroke="#6f6f6c" stroke-width="1.6"/></g>`;
-// what was on the table in the photo: 2-liters, shot glasses, a mason jar (no real brands)
+// what was on the table in the photo: a 2-liter (one, owner took the left one off), shot glasses, a mason jar (no real brands)
 const soda = (x, y, c) => `<g transform="translate(${x} ${y})"><path d="M-3.5-39h7v5q6 4 6 11V-3q0 3-3 3h-13q-3 0-3-3v-20q0-7 6-11z" fill="#4a2418" ${L.replace('"3"', '"2.4"')}/><path d="M-9.5-22h19v12h-19z" fill="#ed402e" stroke="#000" stroke-width="1.6"/><path d="M-6-14L5-18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M-4-43h8v5h-8z" fill="${c}" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/></g>`;
 const shot = (x, y, f = '') => `<path d="M${x - 4.6} ${y - 11}h9.2l-1.5 11h-6.2z" fill="#e8f4f6" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/>${f ? `<path d="M${x - 3.2} ${y - 5}h6.4l-.6 4h-5.2z" fill="${f}"/>` : ''}`;
 const jar = (x, y) => `<path d="M${x - 7} ${y - 18}q-2 2-2 4v11q0 3 3 3h12q3 0 3-3v-11q0-2-2-4z" fill="#e8f4f6" stroke="#000" stroke-width="2" stroke-linejoin="round"/><path d="M${x - 7.6} ${y - 7}h15.2v4q0 1.6-1.6 1.6h-12q-1.6 0-1.6-1.6z" fill="#c9822f"/><path d="M${x - 7} ${y - 22}h14v4h-14z" fill="#d9d9d6" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/>`;
@@ -46,7 +46,7 @@ export const tvArt = () => svg('t', TV.W, TV.H, `<g transform="translate(0 30)">
   <rect x="27" y="-4" width="170" height="100" rx="8" fill="#9a6238" ${L}/><path d="M32 2h160M32 91.500h160" stroke="#b98250" stroke-width="2"/>
   <rect x="33" y="2" width="136" height="89" rx="10" fill="#2b2b2b" stroke="#000" stroke-width="2"/>
   <circle cx="183" cy="17" r="7" fill="#d9d9d6" stroke="#000" stroke-width="2"/><path d="M183 17l3.500-4.200" stroke="#000" stroke-width="2"/><circle cx="183" cy="36" r="5.200" fill="#d9d9d6" stroke="#000" stroke-width="2"/><path d="M177.500 52h11M177.500 58h11M177.500 64h11M177.500 70h11M177.500 76h11" stroke="#000" stroke-width="2" stroke-linecap="round"/>
-  ${soda(14, 103, '#ed402e')}${soda(210, 103, '#f6c835')}${jar(33, 109)}${shot(50, 112, '#c9822f')}${shot(195, 110)}${can(170, 111, -82, '#0c9bd7', .74)}</g>`);
+  ${soda(210, 103, '#f6c835')}${jar(25, 107)}${shot(44, 111, '#c9822f')}${shot(195, 110)}${can(170, 111, -82, '#0c9bd7', .74)}</g>`);
 // cans in the grass, one tipped over
 export const cansArt = () => svg('c', 74, 26, `<path d="M20 20q8-3 14 0t9 1-6 3.6-17-.6z" fill="#f6dc8c" opacity=".7"/>${can(11, 17, 78, '#ed402e', .8)}${can(48, 13, 6, '#0c9bd7', .8)}${can(65, 18, -100, '#8aebc1', .72)}`);
 
