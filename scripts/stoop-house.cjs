@@ -1,7 +1,7 @@
 // The house behind The Stoop (/stoop/): the owner's drawing (src/components/stoop-art/house-original.png, 2046 x 768) with the lawn made deeper so
 // there's room for the furniture (the walk, sidewalk and road moved down) and 440 on the red door. From the guys' own photo of the yard (owner, Dec 2026):
 // the guitar on its stand + the empties by the steps, the bedsheet sign in the front window, the skull flag out of the top window. Writes src/components/stoop-art/house.webp
-// (2046 x 918; the owner, Dec 2026: a short front yard, the furniture close to the house). A new drawing: put it in, check CUT (where the empty lawn starts) and the walk's edges, run it: node scripts/stoop-house.cjs
+// (2046 x 918; the owner, Dec 2026: a short front yard, the furniture close to the house). A new drawing: put it in, check CUT (where the empty lawn starts) and the walk's edges, run it: node scripts/stoop-house.cjs, then python3 scripts/stoop-night.py (the same yard after dark)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), A = path.join(R, 'src/components/stoop-art/');
 const pic = 'data:image/png;base64,' + fs.readFileSync(A + 'house-thin.png').toString('base64');
@@ -43,9 +43,7 @@ const shade = `<mask id="sh" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}"
 const street = `<path d="M1901 678L2043 ${WALK + 12}H${W}V678z" fill="#f9e9d8"/><path d="M1894 676h8.500L2042.700 ${WALK + 11}h-8.500z"/><path d="M1982 678L2046 737V678z" fill="#545661"/><path d="M1908 692H1995M1970 763H2046" stroke="#000" stroke-width="5"/>
 <path d="M1979 676L2056 747" fill="none" stroke="#000" stroke-width="6.500"/>`;
 // a parking meter on the sidewalk, its foot at (x, y): r = the red EXPIRED flag is up
-const meter = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
-<path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
-<path d="M-7-101h14" stroke-width="4.500"/><circle cx="0" cy="-89" r="4.500" fill="#d9d9d6" stroke-width="3"/><path d="M-16-122q2-10 9-13" fill="none" stroke="#fff" stroke-width="2.500" opacity=".7"/></g>`;
+// the two parking meters aren't in the picture: they stand in front of the furniture (meterArt in src/lib/stoop-art.js)
 // shingles on the gray roof (owner, Dec 2026: a few lines, like the stone's, not all over): short courses with a tab or two hanging off, laid only where the drawing is roof gray (roofMask)
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shingles = () => { let d = ''; for (let y = 176, r = 0; y < 400; y += 25, r++) for (let x = 230 + (r % 2) * 22; x < 1700;) { const n = 1 + Math.floor(rnd() * 3), w = 44;
@@ -69,7 +67,7 @@ ${yard ? `<image href="${drawn}" y="${ADD}" width="${W}" height="768" clip-path=
 <path d="M1097 661L1048 ${WALK + 14}H1268L1216 661z" fill="${PATH}"/><path d="M1075 752H1239M1052 ${WALK + 6}H1262" stroke="#bba48b" stroke-width="6"/>
 ${edge(1097, 1048)}${edge(1216, 1268)}<path d="M1000 ${WALK + 39}h330v8.5h-330z" fill="#000"/>` : ''}
 <text x="1156.500" y="505" text-anchor="middle" font-family="R" font-size="22" letter-spacing=".5" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">440</text>
-${shade}${sign}${yard ? props : ''}${flag}${yard ? meter(752, 864, 1) + meter(1702, 864, 0) : ''}</svg>`;
+${shade}${sign}${yard ? props : ''}${flag}</svg>`;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } });
   const roof = await p.evaluate(async ([pic, d, w]) => { const i = new Image(); i.src = pic; await i.decode(); const mk = () => Object.assign(document.createElement('canvas'), { width: w, height: 768 }).getContext('2d'); const a = mk(), b = mk(); a.drawImage(i, 0, 0);

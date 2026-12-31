@@ -184,7 +184,7 @@ if (shellParent) {
 .s4-shell-f{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;background:#fff;opacity:0;pointer-events:none}
 html.s4-shell,html.s4-shell body{overflow:hidden!important;height:100%}
 html.s4-shell .s4-shell-f{opacity:1;pointer-events:auto}
-html.s4-shell body>:not(.s4-shell-f):not(.s4-mp):not(.s4-keep){display:none!important}
+html.s4-shell body>:not(.s4-shell-f):not(.s4-mp):not(.s4-keep):not(.s4-topedge){display:none!important}
 html.s4-shell .s4-mp{z-index:2147483001}
 /* the way back to a page that stayed alive under the frame (the poker table with voice on) */
 .s4-keep{position:fixed;left:50%;transform:translateX(-50%);--up:0px;bottom:calc(20px + max(var(--tk-h,0px),env(safe-area-inset-bottom,0px)) + var(--up));z-index:2147483002;display:flex;align-items:center;gap:10px;
@@ -343,9 +343,15 @@ html.s4-shell .s4-mp{z-index:2147483001}
     pill.classList.toggle('up', !el.hidden);
   };
   setInterval(drawPill, 500);
+  // the color behind the clock on an iPhone / iPad (.s4-topedge, Base.astro) follows the page in the frame
+  const topEdge = () => {
+    const mine = document.querySelector('.s4-topedge'); if (!mine) return;
+    let c = ''; try { const its = frame?.contentDocument.querySelector('.s4-topedge'); if (its) c = getComputedStyle(its).backgroundColor; } catch (e) {}
+    mine.style.backgroundColor = c;
+  };
   const close = () => {
     if (!frame) return;
-    frame.remove(); frame = null;
+    frame.remove(); frame = null; topEdge();
     document.documentElement.classList.remove('s4-shell');
     history.pushState({}, '', homeHref); document.title = homeTitle;
     here = { profile: null, podcast: !!document.getElementById('pc'), modal: false };
@@ -361,14 +367,14 @@ html.s4-shell .s4-mp{z-index:2147483001}
     history.pushState({ s4shell: 1 }, '', u.href);
     const show = () => {
       if (document.documentElement.classList.contains('s4-shell')) return;
-      document.documentElement.classList.add('s4-shell');
+      document.documentElement.classList.add('s4-shell'); topEdge();
       // this page is hidden now; its live connections (chat, presence) close, the frame has its own
       // (not when the page asked to stay alive: the poker table's voice chat + table updates keep running)
       if (!keep()) import('./supabase.js').then((m) => m.sb.removeAllChannels()).catch(() => {});
       drawPill();
     };
     frame.addEventListener('load', show, { once: true });
-    frame.addEventListener('load', () => setTimeout(place, 50));
+    frame.addEventListener('load', () => { topEdge(); setTimeout(place, 50); });
     window.S4Shell._show = show;
   };
   window.S4Shell = {
