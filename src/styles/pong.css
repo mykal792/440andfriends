@@ -27,6 +27,8 @@
 .bp-say p{position:absolute;bottom:10px;left:0;width:max-content;max-width:190px;text-wrap:balance;text-align:center;background:#fff;border:3px solid #0b0b0b;border-radius:14px;padding:6px 11px;font:600 14px/1.2 var(--M);opacity:0;transform:translateX(-50%) scale(.6);transform-origin:50% 100%;transition:.18s}
 .bp-say.on p{opacity:1;transform:translateX(-50%)}
 @media (max-width:600px){.bp .ws-msg:has(button) .bp-beer{display:none}.ws.bp .ws-bh .ws-seg button{padding:0 10px}.ws.bp #bpTabs button{padding:0 4px;font-size:13px}.ws.bp .bp-c{gap:2px}.ws.bp .bp-c i{width:7px;height:9px}.bp .ws-bar small{min-width:0}.ws.bp .bp-b i{width:12px;height:12px}.ws.bp .pair .bp-c i{width:6px;height:8px}.bp .ws-pop.can{font-size:50px}.bp .ws-pop.ot small{font-size:17px}.ws.bp .ws-bar.two>div:not(.pair){gap:5px}.ws.bp .ws-bar.two>div:not(.pair) p b{font-size:10.5px}.bp .ws-bar small>b{font:700 10px/1 var(--M)}}
-/* the faces in the score bar are plain pictures here (washers.css rings its video circles) */
-.bp .ws-bar .a img+img{margin-left:-16px}.bp .ws-bar .b img+img{margin-right:-16px}.bp .ws-bar.two .a img{box-shadow:0 0 0 3px var(--mint)}.bp .ws-bar.two .b img{box-shadow:0 0 0 3px var(--orange)}
-@media (max-width:600px){.bp .ws-bar.two .a img+img{margin-left:-13px}.bp .ws-bar.two .b img+img{margin-right:-13px}}
+/* a live face across the table (washers-call.js): behind the picture, seen through the round window pong-field.js leaves in it */
+.bp-men{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bp-man{position:absolute;left:0;top:0;width:200px;height:200px;transform-origin:0 0;visibility:hidden}.bp-man:has(.pk-cam.ok){visibility:visible}
+.ws.bp .bp-man .pk-face{width:100%;height:100%;background:#0b0b0b}.ws.bp .bp-man .pk-cam{inset:9px}
+.bp-man.vt .pk-face{background:var(--mint)!important}

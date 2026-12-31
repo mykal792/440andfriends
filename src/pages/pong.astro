@@ -40,12 +40,14 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>The beers.</b> Every cup made on you makes your hand a little less steady. It carries into the next game and wears off slowly. Your empties line up on the side of the table.</p>
       <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. 2 on 2 is a ball each.</p>
       <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
+      <p><b>Voice and video.</b> In an online match, tap With video or Just voice under the table. It's the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
       <p><b>Records.</b> Wins and losses 1 on 1, 2 on 2 and against the computer, plus your shooting. Games where you pass one phone around don't count. Log in to have yours kept.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="bpPlay" aria-label="Game">
       <div class="ws-bar two" id="bpBar"></div>
       <div class="ws-yard" id="bpYard">
+        <div class="bp-men" id="bpMen"><div class="bp-man pk-seat"><div class="pk-face"></div></div><div class="bp-man pk-seat"><div class="pk-face"></div></div></div>
         <canvas id="bpCv" aria-label="The beer pong table. Flick the ball at the cups."></canvas>
         <div class="bp-say" id="bpSay"><p></p></div>
         <div class="ws-hint" id="bpHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at a cup</b></div>
@@ -56,6 +58,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       </div>
       <div class="ws-msg" id="bpMsg"></div>
     </section>
+    <section class="ws-call" id="bpCall" aria-label="Voice and video" hidden></section>
     <section class="ws-home" id="bpHome"></section>
     </Fragment>}
   </div>

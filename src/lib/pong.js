@@ -21,12 +21,17 @@ const NAMES = Object.fromEntries(GUYS.map((g) => [g.key, g.name])), name = (k) =
 const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="this.style.visibility='hidden'">`;
 const cups = (n) => `${n} cup${n === 1 ? '' : 's'}`;
 
+let CALL = null;      // voice + video, online matches only (washers-call.js, the Stoop's call)
 let ME = null, MATCHES = [], CPU = [], tab = 'here', size = store.get('men', 1), rack = store.get('cups', SET.cups), picks = [];      // size = 1 or 2 a side, rack = 6 or 10 cups
 if (!SET.racks.includes(rack)) rack = SET.cups;
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#bpCv'), { house: root.dataset.house, props: root.dataset.props, wood: root.dataset.wood, lion });
-const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); };
+const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); CALL?.tick(); };
+// a live face across the table: the video sits behind the picture, which leaves a round window where he stands, so the cups and the ball still go in front of him
+const MEN = [...root.querySelectorAll('.bp-man')];
+F.men((i, x, y, r) => { const m = MEN[i]; m.style.transform = `translate(${x - r}px,${y - r}px) scale(${r / 100})`; });
+new MutationObserver(() => F.set({ live: MEN.map((m) => !!m.querySelector('.pk-cam.ok')) })).observe($('#bpMen'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 const err = (e) => String(e?.message || 'No signal. Try again.').replace(/^.*?: /, '');
 
 /* ---------- saving ---------- */
@@ -85,9 +90,9 @@ function paint(hand) {
 const warm = new Set(); const moods = (k) => { if (!warm.has(k)) { warm.add(k); for (const m of ['smile', 'flat', 'frown']) new Image().src = `${BASE}/faces/yard/${k}-${m}.svg`; } };
 function bar() {
   const s = W.s, who = manOf(s), total = s.ot ? 3 : O.size;
-  const man = (k) => { const l = O[k], on = s.up === k && !over; return `<div class="${k}${on ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && who && x !== who ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span class="bp-c">${Array.from({ length: total }, (_, i) => `<i class="${i < s.n[k] ? 'on' : ''}"></i>`).join('')}</span></p><strong>${s.n[k]}</strong></div>`; };
+  const man = (k) => { const l = O[k], on = s.up === k && !over; return `<div class="${k}${on ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map((x) => `<div class="ws-f pk-seat" data-f="${esc(x)}"><div class="pk-face">${face(x)}</div></div>`).join('')}</em><p>${l.map((x) => `<b${l[1] && who && x !== who ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span class="bp-c">${Array.from({ length: total }, (_, i) => `<i class="${i < s.n[k] ? 'on' : ''}"></i>`).join('')}</span></p><strong>${s.n[k]}</strong></div>`; };
   const left = s.winner || s.red ? 0 : 2 - s.ball;
-  $('#bpBar').innerHTML = `${man('a')}<small>${s.red ? '<b>Redemption</b>' : s.winner ? 'Final' : `<span class="bp-b" aria-label="${left} left">${[0, 1].map((i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>${s.ot ? 'Overtime' : left === 1 ? '1 ball' : '2 balls'}`}</small>${man('b')}`;
+  $('#bpBar').innerHTML = `${man('a')}<small>${s.red ? '<b>Redemption</b>' : s.winner ? 'Final' : `<span class="bp-b" aria-label="${left} left">${[0, 1].map((i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>${s.ot ? 'Overtime' : left === 1 ? '1 ball' : '2 balls'}`}</small>${man('b')}`; CALL?.faces();
 }
 const say = (h, btns = '') => { $('#bpMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
 // the shape he'd get, as the cups look from above
@@ -317,7 +322,10 @@ if ($('#bpTabs')) {
     if (ME && !DEMO) sb.channel('pong').on('postgres_changes', { event: '*', schema: 'public', table: 'pong_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.kind === 'match' && O.id === old.id) home('online'); } else if (n?.moves) took(n); else { last = 0; again(); } }).subscribe();
     // from The Stoop's buttons: ?vs=cpu = one on one with the computer, ?vs=2 = two on two online
     const vs = Q.get('vs'); if (vs) { size = vs === '2' ? 2 : 1; if (vs === 'cpu') { sit(); if (ME && H.who[0] !== ME.key) { const i = H.who.indexOf(ME.key); if (i > 0) H.who[i] = H.who[0]; H.who[0] = ME.key; } H.cpu[0] = false; H.cpu[2] = true; } history.replaceState(null, '', location.pathname + location.hash); }
-    if (['match', 'red', 'last'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else route();
+    if (['match', 'red', 'last', 'call'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
+    if (SET.call && ME && (!DEMO || /^call/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
+      CALL = await startCall({ sb, me: ME.key, root, el: $('#bpCall'), name, demo: DEMO, men: MEN, title: SET.name, where: () => { const on = O?.kind === 'match'; return { on, seat: on && [...O.a, ...O.b].includes(ME.key), pal: on ? O[other(V)] : null }; } }); CALL.tick();
+    }).catch((e) => console.warn('call', e));
   })();
 }
 $('.ws-ib').addEventListener('click', (e) => { const h = $('#bpHow'); h.hidden = !h.hidden; e.currentTarget.setAttribute('aria-expanded', !h.hidden); });

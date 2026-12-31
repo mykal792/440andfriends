@@ -214,8 +214,11 @@ export function field(cv, art) {
 
   /* ---------- all of it ---------- */
   const spot = (n, i) => (n > 1 ? [-0.72, 0.72][i] : 0);
+  let onMan = null;
   function men() {
-    S.men.forEach((m, i) => { const im = face(m.img); if (!im.naturalWidth) return; const p = P(spot(S.men.length, i), 0, MAN), w = 1.8 * p[2], h = w * im.naturalHeight / im.naturalWidth, top = P(0, 0, LEN)[1] + 3 - h; c.save(); c.drawImage(im, p[0] - w / 2, top, w, h); c.restore(); });
+    S.men.forEach((m, i) => {
+      if (S.live?.[i]) { const p = P(spot(S.men.length, i), 0, MAN), r = (S.men.length > 1 ? 0.7 : 0.84) * p[2], y = Math.max(r + 6, P(0, 0, LEN)[1] - r + 0.02 * p[2]); onMan?.(i, p[0], y, r); c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(p[0], y, r - 1, 0, 7); c.fill(); c.restore(); return; }     // on camera: a round window, his video is behind the picture
+      const im = face(m.img); if (!im.naturalWidth) return; const p = P(spot(S.men.length, i), 0, MAN), w = 1.8 * p[2], h = w * im.naturalHeight / im.naturalWidth, top = P(0, 0, LEN)[1] + 3 - h; c.save(); c.drawImage(im, p[0] - w / 2, top, w, h); c.restore(); });
   }
   function draw() {
     if (!W) return; cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); c.save(); c.clearRect(0, 0, W, H);
@@ -246,6 +249,7 @@ export function field(cv, art) {
 
   return {
     size, draw, pos: (...p) => { cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); return P(...p); }, home: () => P(...rest()),
+    men(fn) { onMan = fn; },      // told where each live face goes, every time the picture is drawn: (which man, x, y, radius)
     head: (i, n) => { const p = P(spot(n, i), 0, MAN), t = P(0, 0, LEN)[1] - p[2] * 1.72; return [p[0], t, p[2]]; },
     set(s) { S = { ...S, ...s }; if (!air) live(); },
     hold(dx, dy) { cam = [...EYE.wait]; const k = F / (HAND[1] - EYE.wait[2]), l = (v, m) => m * Math.tanh(v / m); want = [l(dx / k, 0.62), HAND[0] - l(dy / k, 0.42)]; held = [want[0] + drift(), want[1], HAND[1]]; draw(); return held; },
