@@ -24,11 +24,12 @@ const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="th
 const who = (k) => `<span class="ws-who">${pFace(k, face(k))}${pName(k, `<b>${esc(name(k))}</b>`)}</span>`;
 const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
 
+let CALL = null;      // voice + video, online matches only (washers-call.js)
 let ME = null, ROUNDS = [], MATCHES = [], CPU = [], tab = 'solo', size = store.get('men', 2), picks = [];
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#wsCv'), root.dataset.house, root.dataset.wood, root.dataset.props);
-const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); };
+const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); CALL?.tick(); };
 const err = (e) => String(e?.message || 'No signal. Try again.').replace(/^.*?: /, '');
 
 /* ---------- saving ---------- */
@@ -101,8 +102,8 @@ function bar() {
     $('#wsBar').className = 'ws-bar solo'; $('#wsBar').innerHTML = `<b>${Math.min(n + 1, SET.solo)} of ${SET.solo}</b><span>${Array.from({ length: SET.solo }, (_, i) => `<i class="${i < n ? 'p' + p[i] : i === n ? 'now' : ''}">${i < n && p[i] ? p[i] : ''}</i>`).join('')}</span><b>${pts(p.reduce((s, x) => s + x, 0))}</b>`; return;
   }
   const s = now(), p = pt(), was = !s.over && shown && shown === s.start && LIE.length ? 1 : 0, at = s.starts.at(-1 - was), rd = s.round - was, now2 = up(s), sc = s.ot && !(was && s.otk === s.round) ? s.ot : s;     // a finished round stays up until the next one starts
-  const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => s.has(rd, j) === k).map((j) => at + j); return `<div class="${k}${s.due === k && !over ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map(face).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
-  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`;
+  const man = (k) => { const l = O[k], mine = Array.from({ length: PER * 2 }, (_, j) => j).filter((j) => s.has(rd, j) === k).map((j) => at + j); return `<div class="${k}${s.due === k && !over ? ' up' : ''}${l[1] ? ' pair' : ''}"><em>${l.map((x) => `<div class="ws-f pk-seat" data-f="${esc(x)}"><div class="pk-face">${face(x)}</div></div>`).join('')}</em><p>${l.map((x) => `<b${l[1] && now2 && x !== now2 ? ' class="off"' : ''}>${esc(name(x))}</b>`).join('')}<span>${mine.map((i) => `<i class="${i < shown ? 'p' + p[i] : ''}">${i < shown && p[i] ? p[i] : ''}</i>`).join('')}</span></p><strong>${sc[k]}</strong></div>`; };
+  $('#wsBar').className = 'ws-bar two'; $('#wsBar').innerHTML = `${man('a')}<small>${sc === s ? `To<br>${O.target}` : `<b>OT</b><br>to ${OT}`}</small>${man('b')}`; CALL?.faces();
 }
 const say = (h, btns = '') => { $('#wsMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
 let bad = ''; const trouble = (t) => { if (t !== bad && O?.kind === 'match') { bad = t; if (t) say(esc(t)); else if (!busy) status(); } };
@@ -113,9 +114,9 @@ const MOODS = ['smile', 'flat', 'frown'], ready = new Map(); let hush = 0;
 const moods = (k) => { if (!ready.has(k)) ready.set(k, MOODS.map((m) => { const im = new Image(); im.src = `${BASE}/faces/yard/${k}-${m}.svg`; return im; })); };
 function stand(k, line = '', mood = '') {
   const el = $('#wsPal'); if (!line && k === pal && Date.now() < hush) return follow();      // he gets to finish what he's saying
-  pal = k; el.hidden = !k; if (!k) return; moods(k); el.dataset.mood = mood;
+  pal = k; el.hidden = !k; if (!k) return void CALL?.faces(); moods(k); el.dataset.mood = mood;
   const src = mood ? `${BASE}/faces/yard/${k}-${mood}.svg` : `${BASE}/couch/${k}.svg`, im = el.querySelector('img'); if (!im.src.endsWith(src)) im.src = src;
-  if (line) el.querySelector('p').textContent = line; el.classList.toggle('talk', !!line); follow();
+  if (line) el.querySelector('p').textContent = line; el.classList.toggle('talk', !!line); follow(); CALL?.faces();
   if (line) { const until = hush = Date.now() + read(line); setTimeout(() => { if (hush === until) { hush = 0; if (pal === k) stand(k); } }, read(line)); }
 }
 const read = (t) => 1300 + t.length * 35;
@@ -377,7 +378,10 @@ if ($('#wsTabs')) {
   (async () => {
     ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null); await load().catch(() => {});
     if (ME && !DEMO) sb.channel('washers').on('postgres_changes', { event: '*', schema: 'public', table: 'washer_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.id === old.id) home('online'); } else if (n?.tosses) took(n); else { last = 0; again(); } }).subscribe();
-    if (Q.get('demo') === 'match') openMatch(MATCHES[0]); else route();
+    if (/^(match|call)$/.test(Q.get('demo'))) openMatch(MATCHES[0]); else route();
+    if (SET.call && ME && (!DEMO || Q.get('demo') === 'call')) import('./washers-call.js').then(async ({ startCall }) => {
+      CALL = await startCall({ sb, me: ME.key, root, el: $('#wsCall'), name, demo: DEMO, where: () => { const on = O?.kind === 'match'; return { on, seat: on && [...O.a, ...O.b].includes(ME.key), pal }; } }); CALL.tick();
+    }).catch((e) => console.warn('call', e));
   })();
 }
 $('.ws-ib').addEventListener('click', (e) => { const h = $('#wsHow'); h.hidden = !h.hidden; e.currentTarget.setAttribute('aria-expanded', !h.hidden); });
