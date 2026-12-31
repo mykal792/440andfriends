@@ -14,7 +14,7 @@ const RING = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const CUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 7 7.500 21h9L18.500 7"/><ellipse cx="12" cy="7" rx="6.500" ry="2"/><circle cx="18.500" cy="2.800" r="1.600"/></svg>';
 const GAMES = {
   washers: { path: 'washers', words: 'washers', title: 'Washers', icon: RING, rule: 'One on one, first to 21.', solo: 'Play solo', live: () => import('./washers-live.js'), line: (m) => `${m.ot ? 'Overtime, first' : 'First'} to ${+m.to || 21}` },
-  pong: { path: 'pong', words: 'beer pong', title: 'Beer pong', icon: CUP, rule: 'One on one, 10 cups each.', solo: 'Play the CPU', live: () => import('./pong-live.js'), line: (m) => (m.ot ? 'Overtime, cups left' : 'Cups left') },
+  pong: { path: 'pong', words: 'beer pong', title: 'Beer pong', icon: CUP, rule: 'One on one, 6 cups each.', solo: 'Play the CPU', live: () => import('./pong-live.js'), line: (m) => (m.ot ? 'Overtime, cups left' : 'Cups left') },
 };
 export function yardWashers({ game = 'washers', el, me, base, name, face, here, send, say, redraw, demo }) {
   const GM = GAMES[game]; let LIVE = demo?.live || [], OPEN = !!demo?.open, OUT = null, IN = demo?.ask || null, GO = null, t = 0;       // OUT = who I asked, IN = who asked me, GO = said yes, the match is being made

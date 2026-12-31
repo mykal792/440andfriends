@@ -13,6 +13,15 @@
 .bp-beer{color:var(--gray)}
 /* the words sit where they cover no cup, face or speech bubble: on the bare wood in front when you shoot, over the blue middle for the rest */
 .bp .ws-pop.low{top:auto;bottom:4%}.bp .ws-pop.rd{top:44%}.bp .ws-pop{text-wrap:balance;padding:0 14px}
+/* the re-rack, on your end of the table */
+.ws.bp .bp-rack{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;width:max-content;align-items:center;gap:12px;height:58px;padding:0 24px 0 16px;border:3px solid #0b0b0b;border-radius:29px;background:var(--mint,#8aebc1);color:#333;cursor:pointer;white-space:nowrap;z-index:2;animation:bpRack .42s cubic-bezier(.3,1.5,.5,1)}
+.ws.bp .bp-rack[hidden]{display:none}
+.bp-rack svg{width:45px;height:36px;fill:#d8202c;stroke:#0b0b0b;stroke-width:2}.bp-rack span{display:grid;gap:4px;text-align:left}
+.ws.bp .bp-rack b{font:400 20px/1 var(--R);letter-spacing:.02em;text-transform:uppercase}.ws.bp .bp-rack small{font:600 13px/1 var(--M)}
+@media (hover:hover){.ws.bp .bp-rack:hover{background:#fff}}
+@media (min-width:1101px){.ws.bp .bp-rack{left:calc(50% - 300px);bottom:26px}}
+@keyframes bpRack{0%{transform:translateX(-50%) scale(.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ws.bp .bp-rack{animation:none}}
 /* the man across the table */
 .bp-say{position:absolute;width:0;height:0;pointer-events:none}
 .bp-say p{position:absolute;bottom:10px;left:0;width:max-content;max-width:190px;text-wrap:balance;text-align:center;background:#fff;border:3px solid #0b0b0b;border-radius:14px;padding:6px 11px;font:600 14px/1.2 var(--M);opacity:0;transform:translateX(-50%) scale(.6);transform-origin:50% 100%;transition:.18s}

@@ -310,7 +310,7 @@ export const WASHERS = {
 export const PONG = {
   on: true,
   name: 'Beer Pong',
-  cups: 10,
+  cups: 6, racks: [6, 10],
   levels: { Easy: 0.2, Good: 0.13, Tough: 0.085 },      // the computer: how far off it throws, in feet
   drunk: { full: 24, wear: 8 },                         // this many cups made on you = as wobbly as it gets; one wears off every 8 minutes (it carries into the next game)
   days: 7,                                              // no throw for this long = forfeit

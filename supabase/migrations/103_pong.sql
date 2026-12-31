@@ -1,4 +1,4 @@
--- 103: Beer pong (/pong/; owner, Dec 2026). One on one or two on two (a + a2 against b + b2), 10 cups a side, live or over days.
+-- 103: Beer pong (/pong/; owner, Dec 2026). One on one or two on two (a + a2 against b + b2), 6 or 10 cups a side, live or over days.
 -- moves = every throw in order, [x0, vx, vy, vz, cup]: the first four are the throw, so the other phone flies the very same ball (src/lib/pong-core.js); cup = the one it went in,
 --   -1 = none, -2 = a re-rack ([0,0,0,0,-2]). na / nb = the cups still standing in front of each side.
 -- pong_state() = the rules, the same as step() in pong-core.js: two balls a turn, both in = they come back; both in the last cup = over; the last two back to back = one more hit ends it,
@@ -11,10 +11,10 @@ create table if not exists public.pong_matches (
   a2          text references public.members(key),
   b           text not null references public.members(key),
   b2          text references public.members(key),
-  size        int not null default 10 check (size in (6, 10)),
+  size        int not null default 6 check (size in (6, 10)),
   moves       jsonb not null default '[]',
-  na          int not null default 10,
-  nb          int not null default 10,
+  na          int not null default 6,
+  nb          int not null default 6,
   ot          int not null default 0,                                -- which overtime, 0 = none
   answered    boolean not null default false,                        -- the other side has thrown
   due         text references public.members(key),                   -- whose throw; null = over
@@ -94,12 +94,13 @@ begin
   insert into public.notifications (member_key, kind, actor, body, link, emailed_at) values (who, 'pong', actor, body, l, now());
 end $$;
 
-create or replace function public.pong_challenge(opp text, opp2 text default null, mate text default null) returns public.pong_matches
+create or replace function public.pong_challenge(opp text, opp2 text default null, mate text default null, cups int default 6) returns public.pong_matches
 language plpgsql security definer set search_path = public as $$
 declare me text := public.my_key(); m public.pong_matches; l text[];
 begin
   if me is null then raise exception 'Log in first.'; end if;
   if (opp2 is null) <> (mate is null) then raise exception 'Two on two takes four of you.'; end if;
+  if cups is null or cups not in (6, 10) then raise exception 'It''s 6 cups or 10.'; end if;
   l := array_remove(array[opp, opp2, mate], null);
   if opp is null or me = any(l) or (select count(distinct key) from public.members where key = any(l) and active) <> cardinality(l) then raise exception 'Pick someone in the league.'; end if;
   perform pg_advisory_xact_lock(hashtext('pong'));
@@ -107,7 +108,7 @@ begin
     (array[me, coalesce(mate, me)] <@ array[w.a, coalesce(w.a2, w.a)] and array[opp, coalesce(opp2, opp)] <@ array[w.b, coalesce(w.b2, w.b)]) or
     (array[me, coalesce(mate, me)] <@ array[w.b, coalesce(w.b2, w.b)] and array[opp, coalesce(opp2, opp)] <@ array[w.a, coalesce(w.a2, w.a)])) limit 1;
   if found then return m; end if;
-  insert into public.pong_matches (a, a2, b, b2, due) values (me, mate, opp, opp2, me) returning * into m;
+  insert into public.pong_matches (a, a2, b, b2, due, size, na, nb) values (me, mate, opp, opp2, me, cups, cups, cups) returning * into m;
   return m;
 end $$;
 
@@ -191,8 +192,8 @@ begin
 end $$;
 
 revoke execute on function public.pong_ok(jsonb), public.pong_state(jsonb, int), public.pong_man(public.pong_matches, text, int), public.pong_guys(public.pong_matches), public.pong_cups(int), public.pong_note(text, text, bigint, text), public.pong_tick() from public, anon, authenticated;
-revoke execute on function public.pong_challenge(text, text, text), public.pong_throw(bigint, int, jsonb), public.pong_nudge(bigint), public.pong_cancel(bigint) from public, anon;
-grant execute on function public.pong_challenge(text, text, text), public.pong_throw(bigint, int, jsonb), public.pong_nudge(bigint), public.pong_cancel(bigint) to authenticated;
+revoke execute on function public.pong_challenge(text, text, text, int), public.pong_throw(bigint, int, jsonb), public.pong_nudge(bigint), public.pong_cancel(bigint) from public, anon;
+grant execute on function public.pong_challenge(text, text, text, int), public.pong_throw(bigint, int, jsonb), public.pong_nudge(bigint), public.pong_cancel(bigint) to authenticated;
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'pong_matches') then alter publication supabase_realtime add table public.pong_matches; end if;
 end $$;

@@ -2,12 +2,13 @@
 // Feet and seconds. The table top (the plexiglass) is y = 0. The man throwing stands at z = 0 and throws toward z = LEN; x = right. Whoever throws, it's always his own view of it.
 // A throw is saved as [x0, vx, vy, vz, cup]: cup = the number of the cup it went in, -1 = none. [0, 0, 0, 0, -2] = a re-rack. Everybody who watches flies it again: only + - * / and
 // square roots in fly(), so every phone gets the very same bounce and the cups end up in the very same spots. The page trusts the saved cup.
-export const LEN = 8, WIDE = 2, TABLE = 2.35;                      // the table, and how high it stands over the grass
+export const LEN = 5.8, WIDE = 2, TABLE = 2.35;                    // the table (shorter than a real one: 8 feet looked like a football field, owner, Dec 2026), and how high it stands over the grass
 export const R = 0.0656;                                           // the ball (40 mm)
 export const CUP = { top: 0.155, bot: 0.1, h: 0.4, beer: 0.23 };
 export const HAND = [1.3, -0.1];                                   // where it leaves the hand: over the edge of the table
 export const RERACK = -2, isRerack = (t) => t[4] === RERACK;
 const G = 32.2, AIR = 0.036, LOFT = 11.6, GAP = 0.319, ROW = 0.277, BACK = LEN - 0.3, MID = BACK - ROW * 1.5;      // AIR = a ping-pong ball slows down a lot
+const BUSH = LEN + 2.5;                                             // the bushes behind him stop a ball that goes long
 const r3 = (n) => Math.round(n * 1000) / 1000, r4 = (n) => Math.round(n * 1e4) / 1e4;
 
 /* ---------- the racks ---------- */
@@ -17,6 +18,9 @@ export const full = (n) => rows(n === 6 ? [3, 2, 1] : n === 3 ? [2, 1] : [4, 3, 
 export const SHAPES = { 4: 'Diamond', 3: 'Triangle', 2: 'Two in a row', 1: 'Center it' };
 export const reracked = (cups) => { const n = cups.length, at = n === 4 ? rows([1, 2, 1], MID + ROW) : n === 3 ? rows([2, 1], MID + ROW * 0.5) : n === 2 ? rows([1, 1], MID + GAP / 2).map(([x], i) => [x, r4(MID + GAP * (0.5 - i))]) : [[0, r4(MID)]]; return cups.map((c, j) => ({ i: c.i, x: at[j][0], z: at[j][1] })); };
 export const middle = MID;
+
+// the empties: a cup he had to drink goes on his right hand side of the table, in a row from his own end (owner, Dec 2026). They're really there: a wild one can knock into them
+export const empties = (n) => Array.from({ length: Math.max(0, n) }, (_, j) => ({ i: -2 - j, x: -0.835, z: r4(LEN - 0.2 - j * 0.325) }));
 
 /* ---------- a push of the finger -> a throw ---------- */
 // The speeds that bring it down through the rim's height at (tx, tz)
@@ -29,7 +33,7 @@ function lob(x0, tx, tz) {
   }
   return [r3(x0), r3(vx), LOFT, r3(vz)];
 }
-const HARD = 0.3, HELP = 0.34;                                     // HARD: under 1 = kinder than real life. HELP = how much of a near miss is taken off toward the nearest cup
+const HARD = 0.36, HELP = 0.34;                                     // HARD: under 1 = kinder than real life. HELP = how much of a near miss is taken off toward the nearest cup
 // speed = 1 is just right for the middle of the rack, tx = where across the table he aimed, x0 = where he let go
 export function toss(speed, tx, x0, cups, help = HELP) {
   let z = HAND[1] + (MID - HAND[1]) * Math.pow(Math.max(0.05, Math.min(6, speed)), HARD), x = Math.max(-2.2, Math.min(2.2, tx)), best = 0.42, to = null;
@@ -45,8 +49,8 @@ function luck(t) { let s = 1; for (const n of t.slice(0, 4)) s = (s * 7919 + Mat
 const PUSH = 0.085;            // the ball's weight next to a cup of beer's (a touch more than real life, so you can see it)
 const STICK = 0.2;             // softer than this and the cup only wobbles, it doesn't slide
 // Gives back every frame (60 a second): path = the ball [x, y, z], racks = every cup [x, z, lean x, lean z, dent, dent x, dent z]; the sounds; which cup it went in (-1 = none) and where the cups stand now.
-export function fly(t, cups) {
-  const lk = luck(t), dt = 1 / 480, H = CUP.h;
+export function fly(t, rack, gone = 0) {      // gone = how many empties stand on the side
+  const lk = luck(t), dt = 1 / 480, H = CUP.h, cups = gone ? [...rack, ...empties(gone)] : rack;
   let x = t[0], y = HAND[0], z = HAND[1], vx = t[1], vy = t[2], vz = t[3], made = -1, wet = 0, dead = 0, rest = 0;
   const C = cups.map((c) => ({ i: c.i, x: c.x, z: c.z, vx: 0, vz: 0, lx: 0, lz: 0, wx: 0, wz: 0, q: 0, qv: 0, qx: 1, qz: 0, mu: 4 + 9 * lk() }));      // mu = how wet the table is under it
   const path = [[x, y, z]], snap = () => C.map((c) => [c.x, c.z, c.lx, c.lz, c.q, c.qx, c.qz]), racks = [snap()], hits = [];
@@ -80,10 +84,11 @@ export function fly(t, cups) {
           if (d > wall && d - wall < R) knock(c, ux * 0.991, -0.13, uz * 0.991, R - d + wall, 0.45, y, s, 'cup');
           else if (d < wall) {
             if (wall - d < R) knock(c, -ux * 0.991, 0.13, -uz * 0.991, R - wall + d, 0.3, y, s, 'in');
-            if (y - R * 0.6 < CUP.beer) { made = c.i; wet = s; hits.push(['splash', s, Math.min(1, Math.max(0.3, -vy / 12))]); c.wx += vx * 0.05; c.wz += vz * 0.05; c.vx += vx * 0.02; c.vz += vz * 0.02; }
+            if (c.i >= 0 && y - R * 0.6 < CUP.beer) { made = c.i; wet = s; hits.push(['splash', s, Math.min(1, Math.max(0.3, -vy / 12))]); c.wx += vx * 0.05; c.wz += vz * 0.05; c.vx += vx * 0.02; c.vz += vz * 0.02; }
           }
         }
       }
+      if (z > BUSH) { z = BUSH; vz *= -0.15; vx *= 0.4; }
       // the plexiglass, then the lawn
       const on = Math.abs(x) < WIDE / 2 + 0.01 && z > -0.01 && z < LEN + 0.01;
       if (on && y < R && y > -0.12) {
@@ -112,7 +117,7 @@ export function fly(t, cups) {
     if (i % 8 === 0) { path.push([x, y, z]); racks.push(snap()); }
     if (made >= 0 ? s - wet > 0.75 && !busy || s - wet > 1.4 : (dead && s - dead > 0.45) || rest > 60) break;
   }
-  return { path, racks, hits, made, end: [x, y, z], cups: C.map((c) => ({ i: c.i, x: r4(c.x), z: r4(c.z) })) };
+  return { path, racks, hits, made, end: [x, y, z], cups: C.filter((c) => c.i >= 0).map((c) => ({ i: c.i, x: r4(c.x), z: r4(c.z) })) };
 }
 // what to say about a miss
 export function missed(r, cups) {
@@ -129,7 +134,7 @@ export function missed(r, cups) {
    One re-rack a side per game, before the first ball of a turn (or any ball of redemption), with 4, 3, 2 or 1 left.
    Two on two: one ball each; in redemption they take turns. pong_state() in migration 103 does the very same: change both. */
 export const other = (k) => (k === 'a' ? 'b' : 'a'), OT = 3;
-export const begin = (size = 10) => ({ n: { a: size, b: size }, up: 'a', ball: 0, got: 0, last: false, again: false, red: false, ot: 0, rr: { a: 1, b: 1 }, man: 0, turn: 0, winner: null });      // n = cups still standing in front of each side; last = the last cup has been hit; got = made this turn
+export const begin = (size = 6) => ({ n: { a: size, b: size }, up: 'a', ball: 0, got: 0, last: false, again: false, red: false, ot: 0, rr: { a: 1, b: 1 }, man: 0, turn: 0, winner: null });      // n = cups still standing in front of each side; last = the last cup has been hit; got = made this turn
 export const canRerack = (s) => !s.winner && s.rr[s.up] > 0 && !s.last && (s.red || s.ball === 0) && s.n[other(s.up)] <= 4;
 export function step(s0, cup) {
   const s = { ...s0, n: { ...s0.n }, rr: { ...s0.rr } }, me = s.up, he = other(me); if (s.winner) return s;
@@ -149,16 +154,18 @@ export function step(s0, cup) {
   else pass(he);
   return s;
 }
+// how many empties side k has beside him
+export const gone = (w, k) => (w.s.ot ? OT : w.size) - w.s.n[k];
 // The whole match so far: the rules + where every cup stands. racks.a = the cups in front of side a, the way side b sees them. Give it what it gave you last time and it only does the new ones.
-export function play(moves, size = 10, was = null) {
-  let w = was ?? { k: 0, s: begin(size), racks: { a: full(size), b: full(size) } };
+export function play(moves, size = 6, was = null) {
+  let w = was ?? { k: 0, size, s: begin(size), racks: { a: full(size), b: full(size) } };
   for (let i = w.k; i < moves.length; i++) w = next(w, moves[i]).w;
   return w;
 }
 export function next(w, t, flight = null) {
   const s = step(w.s, t[4]), he = other(w.s.up), racks = { ...w.racks }; let r = flight;
   if (isRerack(t)) racks[he] = reracked(racks[he]);
-  else { r ??= fly(t, racks[he]); racks[he] = r.cups; if (t[4] >= 0 && w.s.n[he] > (w.s.red ? 0 : 1)) racks[he] = racks[he].filter((c) => c.i !== t[4]); }
+  else { r ??= fly(t, racks[he], gone(w, he)); racks[he] = r.cups; if (t[4] >= 0 && w.s.n[he] > (w.s.red ? 0 : 1)) racks[he] = racks[he].filter((c) => c.i !== t[4]); }
   if (s.ot > w.s.ot) { racks.a = full(OT); racks.b = full(OT); } else if (s.red && !w.s.red) racks[he] = [];
-  return { w: { k: w.k + 1, s, racks }, r };
+  return { w: { k: w.k + 1, size: w.size, s, racks }, r };
 }
