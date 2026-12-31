@@ -1368,6 +1368,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
 - `src/lib/pin-fix.js` (every page, from Base.astro; iPhone / iPad only) — owner, Dec 2026: the ticker sat mid-screen on his iPad with the header gone
   = iOS lost its place for EVERY fixed / sticky thing (not a ticker bug). Once a scroll stops (also after the keyboard / coming back to the app) the page
   moves 1px and back. Best attempt, not proven: can't be reproduced off a real device. Two fingers held still for a second = a box with the numbers iOS gives, before / after; ask for a screenshot of it.
+- The blurry top on an iPhone / iPad (owner, Dec 2026; home screen app): iOS 26+ blurs the top of a page unless a full-width fixed box over 10px tall sits there; its color goes behind the clock. The keep-playing
+  frame (open whenever he's in voice, seated, or a song plays) hid the page's header = blur until a reload. `.s4-topedge` (Base.astro, first in body) = a see-through 12px strip that's always there; never `display:none` it.
+  `topEdge()` in song-player.js gives it the color of the page in the frame; an iPad keeps the first color once you've tapped (WebKit's rule), so the clock's strip can stay dark over a light page opened from a dark one.
 - `src/pages/illustrations.astro` — Illustrations (owner, Dec 2026; was the Wix gallery): one box, a row per member (A-Z, name links
   to the profile), a column per style from 440-data `docs/illustrations/illustrations.json` (synced to src/data/live; styles newest
   first: 2024 Jersey, 2024 Head, 2020, Doodle, 2017; no drawing = a blank gray spot). Tiles show the 420px thumbs; a tap opens a
