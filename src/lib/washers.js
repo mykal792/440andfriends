@@ -125,7 +125,12 @@ function words(i, way) {
   const l = (O.said ??= []); l[i] = way;
   return lineFor(Array.from({ length: i + 1 }, (_, j) => [heckler(j), solo() ? ME?.key : up(now(j)), O.t[j][3] || (l[j] ??= missed(fly(O.t[j], []).end))]), SEED());
 }
-const follow = () => { if (!pal) return; const [px, y, s] = F.pos(innerWidth > 760 ? 2.0 : 1.32, 0, 1.25), w = s * 1.25, W = $('#wsYard').clientWidth; const el = $('#wsPal'), x = Math.min(px, W - w * 0.42); el.style.width = w + 'px'; el.style.transform = `translate(${x - w / 2}px, ${y}px) translateY(-100%)`; el.style.setProperty('--out', Math.max(0, x + w / 2 - W + 8) + 'px'); }
+// he's drawn once at his biggest and only scaled from there, in the same frame as the yard behind him, so he zooms with the box (owner, Dec 2026: he jumped from small to big)
+const follow = () => {
+  if (!pal) return; const [px, y, s] = F.pos(innerWidth > 760 ? 2.0 : 1.32, 0, 1.25), w = s * 1.25, W = $('#wsYard').clientWidth, el = $('#wsPal'), x = Math.min(px, W - w * 0.42), big = Math.ceil(F.near(1.25) * 1.25), css = (k, v) => el.style.getPropertyValue(k) !== v && el.style.setProperty(k, v);
+  css('--big', big + 'px'); css('--s', (w / big).toFixed(4)); css('--h', (w * 104.56 / 97.89).toFixed(1) + 'px'); css('--half', (w / 2).toFixed(1) + 'px'); css('--out', Math.max(0, x + w / 2 - W + 8).toFixed(1) + 'px');
+  el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+};
 
 // who stands by the box: one on one the other man, two on two the one of theirs waiting to toss back
 const heckler = (i) => { if (solo()) return O.pal; const s = now(i), l = O[other(s.due ?? s.winner)]; return l[1] ? l[1 - s.man] : l[0]; };
@@ -140,7 +145,7 @@ async function throwOne(i, quick) {
   const way = missed(r.end); pop(p === 3 ? '+3<small>Tinker!</small>' : p ? '+1<small>In the box</small>' : `${way}`, p === 3 ? 'can' : p ? 'box' : 'no');
   if (p === 3) sound.cheer('wow'); const line = words(i, way); stand(k, line, p === 3 ? 'frown' : p ? 'flat' : 'smile');
   await wait(quick ? 650 : solo() || heckler(shown) === k ? 1150 : read(line)); if (me !== run) return false;      // another man steps in: this one finishes first
-  await F.rest(); follow(); busy = false; return me === run;
+  await F.rest(follow); busy = false; return me === run;
 }
 // shows every toss not seen yet, then says whose turn it is
 async function pump() {
@@ -354,7 +359,7 @@ if ($('#wsTabs')) {
     else if ('ready' in d) { $('#wsOver').hidden = true; status(); }
     else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null); b.disabled = false; }
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
-    else if ('skip' in d) { run++; F.stop(); busy = false; shown = O.t.length; lay(shown, shown === from(shown)); status(); next(); }
+    else if ('skip' in d) { run++; F.stop(); follow(); busy = false; shown = O.t.length; lay(shown, shown === from(shown)); status(); next(); }
     else if ('nudge' in d) { b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('washer_nudge', { mid: O.id }); b.textContent = error ? 'One a day' : 'Nudged'; }
     else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('washer_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('online'); }
   });
