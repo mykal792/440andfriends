@@ -164,13 +164,10 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
   .yd-ws{height:20px;font-size:12px;line-height:20px;padding:0 9px}
 }
 @media (max-width:340px){.yd .yd-b,.yd .yd-wait .yd-b{font-size:11px}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 8px}}
-/* ---- after dark (stoop-night.js; the picture = scripts/stoop-night.py). --n = 0 day ... 1 night: the night picture fades in over the day one, and what stands on the lawn is lit by the string lights */
+/* ---- after dark (stoop-night.js; the picture = scripts/stoop-night.py). --n = 0 day ... 1 night: the night picture fades in over the day one, the furniture goes a step darker, the guys never do (owner: they must not look dark) */
 .yd-nt{position:absolute;inset:0;opacity:var(--n,0);pointer-events:none}.yd-scene:not(.dark) .yd-nt{display:none}
 .yd-scene.dark{background:#1c2c18}
-.yd-scene.dark :is(.yd-p>svg,.sc-g>img,.sc-g .bj-face>*){filter:brightness(calc(1 - var(--n)*.2)) sepia(calc(var(--n)*.16))}
+.yd-scene.dark .yd-p>svg{filter:brightness(calc(1 - var(--n)*.2)) sepia(calc(var(--n)*.16))}
 .yd-scene.dark .yd-scr{box-shadow:inset 0 0 14px rgba(138,235,193,.28),0 0 calc(var(--ypx)*70*var(--n)) rgba(170,240,214,.42)}
 .yd-scene.dark .yd-p::before{background:rgba(0,0,0,.5)}
-.yd-nt i{position:absolute;left:calc(var(--ypx)*(var(--x) - 34));top:calc(var(--ypx)*(var(--y) - 34));width:calc(var(--ypx)*68);height:calc(var(--ypx)*68);border-radius:50%;background:radial-gradient(circle,#fff 0 5%,var(--c) 11%,transparent 62%);opacity:0;animation:yd-tw var(--s) var(--d) ease-in-out infinite}
-@keyframes yd-tw{0%,38%,100%{opacity:0}46%{opacity:.75}50%{opacity:.2}54%{opacity:.85}74%{opacity:.7}}
-@media (prefers-reduced-motion:reduce){.yd-nt i{display:none}}
 .yd-mt{pointer-events:none}.yd-mt::before{display:none}

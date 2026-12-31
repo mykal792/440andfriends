@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# The Stoop after dark (owner, Dec 2026: "night mode when it's after sunset", string lights "lighting the yard up"). Takes the day picture
-# (src/components/stoop-art/house.webp, from stoop-house.cjs) and writes house-night.webp + bulbs.json (the few bulbs that flicker, drawn live by the page).
-# Everything is relit: a blue night, then warm light from every bulb, the lit windows and the moon in the sky.
+# The Stoop after dark (owner, Dec 2026: "night mode when it's after sunset"; he had string lights taken out: the glow of the windows + the dark sky do it). Takes the day picture
+# (src/components/stoop-art/house.webp, from stoop-house.cjs) and writes house-night.webp.
+# Everything is relit: a blue moonlit night, then warm light from the lit windows, on the walls and out over the lawn.
 # Run it again after stoop-house.cjs:  python3 scripts/stoop-night.py      (needs Pillow + numpy)
-import json, math, os, random
+import math, os, random
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 A = os.path.join(os.path.dirname(__file__), '..', 'src/components/stoop-art/')
 day = np.asarray(Image.open(A + 'house.webp').convert('RGB')).astype(np.float32) / 255
 H, W = day.shape[:2]
@@ -14,41 +14,16 @@ R, G, B = day[..., 0], day[..., 1], day[..., 2]
 rnd = random.Random(440)
 soft = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1)
 
-# ---- the strings: [from, to, sag, bulbs]. Tree to gable to gable to tree up high; the lower one runs along the gutters, a little crooked, and ends up on the basketball hoop
-STR = [((92, 178), (557, 226), 120, 13), ((557, 226), (1157, 92), 150, 17), ((1157, 92), (1552, 236), 105, 11), ((1552, 236), (2028, 172), 95, 13),
-       ((250, 338), (455, 420), 34, 6), ((455, 420), (735, 436), 58, 8), ((735, 436), (906, 392), 42, 5), ((1345, 420), (1648, 404), 20, 9), ((1648, 408), (1742, 372), 26, 3)]
-COL = [(255, 208, 110), (237, 64, 46), (255, 208, 110), (46, 181, 123), (244, 134, 44), (255, 208, 110), (60, 160, 235)]
-OUT, FLICK = {9, 27, 45, 63}, {4, 14, 22, 31, 38, 50, 58, 70, 78}      # burnt out / flickering
-wires, bulbs = [], []
-def hang(a, b, sag, n):
-    at = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + sag * 4 * t * (1 - t))
-    wires.append([at(i / 40) for i in range(41)])
-    for i in range(n): bulbs.append((*at((i + .5) / n), rnd.uniform(-14, 14)))
-for s in STR: hang(*s)
-# round and round the tall bush, like a Christmas tree
-def wrap(cx, top, bot, half, turns):
-    for k in range(turns):
-        y = top + (bot - top) * (k + .6) / turns; w = half * min(1, .42 + .68 * (k + .6) / turns)
-        a, b = (cx - w, y - 7), (cx + w, y + 13)
-        hang(a, b, 13, 3 if k < 2 else 4)
-wrap(902, 392, 610, 50, 6)
-C = [COL[i % len(COL)] for i in range(len(bulbs))]
-on = [i for i in range(len(bulbs)) if i not in OUT]
-
 # ---- the light
-amb = np.stack([np.full_like(X, .19), np.full_like(X, .245), np.full_like(X, .47)], -1)
+amb = np.stack([np.full_like(X, .33), np.full_like(X, .40), np.full_like(X, .62)], -1)
 light = np.zeros_like(day)
-for i in on:
-    x, y, _ = bulbs[i]; c = np.array(C[i], np.float32) / 255; c = c * .45 + np.array([1, .80, .50]) * .55      # colored bulbs, a mostly warm yard
-    d2 = (X - x) ** 2 + ((Y - y) * .9) ** 2
-    light += (.17 / (1 + d2 / 46 ** 2) ** 1.05)[..., None] * c
-    light += (.0135 * np.exp(-((X - x) / 230) ** 2) * soft(Y, 560, 690) * (1 - .55 * soft(Y, 720, 900)))[..., None] * np.array([1, .86, .56])      # what reaches the lawn
 WIN = [(480, 484, 640, 584), (762, 338, 908, 432), (1008, 452, 1066, 510), (1246, 452, 1304, 510)]        # the lit ones; upstairs is asleep
 SIGN = (1384, 460, 1571, 556)
 for x0, y0, x1, y1 in WIN + [SIGN]:
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     dx, dy = np.maximum(0, abs(X - cx) - (x1 - x0) / 2), np.maximum(0, abs(Y - cy) - (y1 - y0) / 2)
-    light += (.34 / (1 + (dx ** 2 + dy ** 2) / 26 ** 2))[..., None] * np.array([1, .74, .38])
+    light += (.34 / (1 + (dx ** 2 + dy ** 2) / 34 ** 2))[..., None] * np.array([1, .74, .38])
+    light += (.20 * np.exp(-((X - cx) / ((x1 - x0) * .55 + 70)) ** 2) * soft(Y, 585, 670) * (1 - .8 * soft(Y, 700, 880)))[..., None] * np.array([1, .80, .44])      # what falls out on the lawn
 light = 1 - np.exp(-light * 1.15)
 out = day * (amb + light)
 
@@ -57,7 +32,7 @@ sky = soft(B, .84, .95) * soft(B - R, .22, .40) * (Y < 440)
 for x0, y0, x1, y1 in [(470, 300, 1600, 600), (1640, 420, 1800, 560)]: sky[y0:y1, x0:x1] = 0
 t = np.clip(Y / 420, 0, 1)[..., None]
 night = (np.array([13, 22, 56]) * (1 - t) + np.array([38, 62, 122]) * t) / 255
-mx, my, mr = 742, 92, 30
+mx, my, mr = 822, 84, 30
 clear = np.ones_like(X)
 star = np.zeros_like(X)
 for _ in range(150):
@@ -95,23 +70,6 @@ for px in (1388, 1452, 1516):
 m *= soft(day.max(-1), .10, .30)
 out = out * (1 - m[..., None]) + new * m[..., None]
 
-# ---- halos, the wire, the bulbs
-halo = np.zeros_like(day)
-for i in on:
-    x, y, _ = bulbs[i]; d = np.hypot(X - x, Y - y - 6)
-    halo += (.62 * np.exp(-(d / 13) ** 1.5) + .16 * np.exp(-(d / 34) ** 1.6))[..., None] * np.array(C[i], np.float32) / 255
-out = 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(halo, 0, .92))
-S = 4; img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
-lay = Image.new('RGBA', (W * S, 660 * S)); d = ImageDraw.Draw(lay)
-for w in wires: d.line([(x * S, y * S) for x, y in w], fill=(8, 12, 20, 255), width=int(3.2 * S), joint='curve')
-def bulb(x, y, a, c, lit):
-    s, cs = math.sin(math.radians(a)), math.cos(math.radians(a)); p = lambda u, v: ((x + u * cs - v * s) * S, (y + u * s + v * cs) * S)
-    egg = lambda g: [p((5.6 + g) * math.cos(q) * (1 - .22 * math.sin(q)), 11 + (8 + g) * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 40)]
-    d.polygon(egg(1.9), fill=(8, 10, 14, 255)); d.polygon([p(-4, -2), p(4, -2), p(4, 5), p(-4, 5)], fill=(8, 10, 14, 255))
-    d.polygon(egg(0), fill=(*(int(v + (255 - v) * .22) for v in c), 255) if lit else (62, 66, 74, 255))
-    if lit: q = p(-.6, 11.5); d.ellipse([q[0] - 2.7 * S, q[1] - 4.2 * S, q[0] + 2.7 * S, q[1] + 4.2 * S], fill=(*(int(v + (255 - v) * .72) for v in c), 255))
-for i, (x, y, a) in enumerate(bulbs): bulb(x, y, a, C[i], i not in OUT)
-img.paste(lay.resize((W, 660), Image.LANCZOS), (0, 0), lay.resize((W, 660), Image.LANCZOS))
+img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 img.save(A + 'house-night.webp', quality=88, method=6)
-json.dump([[round(bulbs[i][0]), round(bulbs[i][1] + 10), '#%02x%02x%02x' % C[i]] for i in sorted(FLICK) if i < len(bulbs)], open(A + 'bulbs.json', 'w'))
-print(len(bulbs), 'bulbs', os.path.getsize(A + 'house-night.webp') // 1024, 'KB')
+print(os.path.getsize(A + 'house-night.webp') // 1024, 'KB')

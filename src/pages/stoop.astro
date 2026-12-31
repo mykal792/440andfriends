@@ -14,7 +14,6 @@ import '../styles/yard-radio.css';
 import seasons from '../data/live/seasons.json';
 import house from '../components/stoop-art/house.webp?url';
 import nightPic from '../components/stoop-art/house-night.webp?url';
-import bulbs from '../components/stoop-art/bulbs.json';
 const { STOOP, YARD_RADIO, POKER } = league, washers = league.WASHERS?.on ? 'on' : null;   // the washers game (/washers/): on = the boxes in the yard open it
 // the pink chair is the reigning champion's (the newest finished season), so it changes hands by itself
 const last = STOOP.champChair && seasons.seasons.filter((s) => s.finished).sort((a, b) => b.season - a.season)[0], champ = last?.teams.find((t) => t.final_rank === 1)?.manager || null;
@@ -40,11 +39,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {YARD_RADIO.on && <li>The boombox plays free internet radio, late 90s and early 2000s. Turn it on and it comes on for everyone sitting out here, on the same station. You can turn yours off without changing it for anybody else, and it keeps playing while you toss washers.</li>}
       {champ && <li>The pink chair next to the trophy is the champion's. Nobody else gets to sit in it.</li>}
       {washers && <li>Tap the washers box to challenge somebody out here. The score of the match shows up for everyone, and anyone can watch it.</li>}
-      {NIGHT && <li>The yard keeps real time. When the sun goes down at the old house, it gets dark out here too and the string lights come on.</li>}
+      {NIGHT && <li>The yard keeps real time. When the sun goes down at the old house, it gets dark out here too.</li>}
       <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
     </ul>
     <div class="yd-scene" id="ydScene">
-      <div class="yd-pan" id="ydPan"><div class="yd-world">{NIGHT ? <Fragment><img class="yd-bg" data-src={house} alt="" draggable="false" /><div class="yd-nt" data-sun={`${NIGHT.lat},${NIGHT.lon}`}><img class="yd-bg" data-src={nightPic} alt="" draggable="false" />{bulbs.map(([x, y, c], i) => <i style={`--x:${x};--y:${y};--c:${c};--d:${[0, -1.7, -3.1, -.8, -2.4][i % 5]}s;--s:${[4.3, 5.7, 3.7][i % 3]}s`}></i>)}</div><script is:inline set:html={SUN} /></Fragment> : <img class="yd-bg" src={house} alt="" draggable="false" />}<div class="yd-set" id="ydSet"></div></div></div>
+      <div class="yd-pan" id="ydPan"><div class="yd-world">{NIGHT ? <Fragment><img class="yd-bg" data-src={house} alt="" draggable="false" /><div class="yd-nt" data-sun={`${NIGHT.lat},${NIGHT.lon}`}><img class="yd-bg" data-src={nightPic} alt="" draggable="false" /></div><script is:inline set:html={SUN} /></Fragment> : <img class="yd-bg" src={house} alt="" draggable="false" />}<div class="yd-set" id="ydSet"></div></div></div>
       {[['L', 'left', 'M15 5 8 12l7 7'], ['R', 'right', 'm9 5 7 7-7 7']].map(([k, w, d]) => <button class={`yd-ar ${w}`} id={`yd${k}`} aria-label={`Look ${w}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b></b></button>)}
     </div>
     {POKER.on && <section class="yd-wait" id="ydWait" data-table={POKER.tableId} aria-label="Poker" hidden></section>}
