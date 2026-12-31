@@ -306,3 +306,12 @@ export const WASHERS = {
   days: 7,                          // no toss for this long = forfeit
   // what the guy standing by the box says (the other man in a match, somebody from the league when you're alone)
 };
+// Beer pong (/pong/; owner, Dec 2026): the guys' own table, lit up in the front yard at night. In the Stoop's world, but no table in the yard itself. on:false = gone.
+export const PONG = {
+  on: true,
+  name: 'Beer Pong',
+  cups: 10,
+  levels: { Easy: 0.2, Good: 0.13, Tough: 0.085 },      // the computer: how far off it throws, in feet
+  drunk: { full: 24, wear: 8 },                         // this many cups made on you = as wobbly as it gets; one wears off every 8 minutes (it carries into the next game)
+  days: 7,                                              // no throw for this long = forfeit
+};

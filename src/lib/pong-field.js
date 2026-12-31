@@ -1,0 +1,224 @@
+// Beer pong: the picture, drawn on a canvas. The yard at night, and the guys' own table (owner, Dec 2026): wood painted in equal thirds, white / blue / white, the Penn State lion
+// cut out of the middle and lit blue from below, a triangle cut out of each end with red and blue rope light twisted round it, clear plexiglass over the whole thing.
+// It knows nothing about rules or turns.
+//   const f = field(canvas, { house, props, wood, lion })
+//   f.set({ far, near, hand, men, tipsy })   far = the cups you throw at [{ i, x, z }], near = the ones in front of you (as the other side sees them), hand = you're up,
+//                                            men = [{ img }] at the far end, tipsy = 0-1, how much the picture sways
+//   f.hold(x, y) / f.drop()                  the ball follows the finger / goes back
+//   await f.fly(flight, away, { onHit })     flight = fly() in pong-core.js; away = thrown from this end, else it comes at you
+// Feet: the table top is y = 0, you stand at z = 0 and look toward z = LEN.
+import { LEN, WIDE, TABLE, R, CUP, HAND, middle } from './pong-core.js';
+const INK = '#0b0b0b', NIGHT = '#232c5c', T3 = LEN / 3;
+const PIC = { ft: 62, x: 1330, w: 2046, h: 706, z: LEN + 5.2, trees: 1712, walk: [1097, 1216], top: 661, props: [1020, 440, 220, 260] };
+// windows with somebody home (left, top, right, bottom in the picture)
+const LIT = [[767, 348, 896, 428], [1388, 463, 1438, 553], [1452, 463, 1503, 553], [1517, 463, 1567, 553], [1012, 458, 1061, 505]];
+// where the eye is: waiting; over the far cups while a ball is on its way; over your own cups when one comes at you
+const EYE = { wait: [0, 2.75, -2.75, 0.4], far: [0, 3.15, 3.7, 0.56], near: [0, 2.7, -1.75, 0.62] };
+const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
+
+/* ---------- things that never change, worked out once ---------- */
+// the triangle cut out of each end: round the cups with a little air, soft corners. Points go round it at even steps
+const HOLE = (() => {
+  const back = LEN - 0.3 + 0.155 + 0.07, tip = back - 1.5, half = 0.8, V = [[-half, back], [half, back], [0, tip]], out = [], r = 0.13;
+  for (let i = 0; i < 3; i++) { const p = V[(i + 2) % 3], c = V[i], q = V[(i + 1) % 3], u = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); return [x / l, y / l]; }, a = u(c, p), b = u(c, q), k = r * (i === 2 ? 1.35 : 1.7), s = [c[0] + a[0] * k, c[1] + a[1] * k], e = [c[0] + b[0] * k, c[1] + b[1] * k]; for (let t = 0; t <= 8; t++) { const w = t / 8, m = 1 - w; out.push([m * m * s[0] + 2 * m * w * c[0] + w * w * e[0], m * m * s[1] + 2 * m * w * c[1] + w * w * e[1]]); } }
+  const L = [0]; for (let i = 1; i <= out.length; i++) { const a = out[i - 1], b = out[i % out.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const all = L[out.length], n = 168; let j = 0;
+  return Array.from({ length: n }, (_, i) => { const s = (i / n) * all; while (L[j + 1] < s) j++; const a = out[j], b = out[(j + 1) % out.length], t = (s - L[j]) / (L[j + 1] - L[j]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; });
+})();
+// two ropes wound round each other: each swings from one side of the line to the other
+const TURNS = 16, ROPE = [0, 1].map((o) => HOLE.map((p, i) => { const a = HOLE[(i + HOLE.length - 1) % HOLE.length], b = HOLE[(i + 1) % HOLE.length], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y), w = Math.sin((i / HOLE.length) * 6.28319 * TURNS + o * Math.PI) * 0.021; return [p[0] - (y / l) * w, p[1] + (x / l) * w, Math.cos((i / HOLE.length) * 6.28319 * TURNS + o * Math.PI)]; }));
+const GLOW = [['#ff3b46', '#ffd9d6'], ['#2f7dff', '#d5e8ff']];      // red, blue: the light + its white-hot middle
+
+export function field(cv, art) {
+  const c = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let W = 0, H = 0, F = 0, HY = 0, S = { far: [], near: [], hand: false, men: [], tipsy: 0 }, cam = [...EYE.wait], held = null, air = null, raf = 0, idle = 0, drops = [], t0 = performance.now(), roll = 0;
+  const img = (src, then) => { const i = new Image(); if (src) { i.onload = () => { then?.(i); draw(); }; i.src = src; } return i; };
+  let night = null; const set = img(art.props), house = img(art.house, () => { night = dark(); });
+  set.addEventListener?.('load', () => { if (house.naturalWidth) { night = dark(); draw(); } });
+  const dyed = {}, grain = img(art.wood), faces = {};
+  const face = (src) => (faces[src] ??= img(src));
+
+  // the house after dark: the owner's drawing turned down to night, some lights on
+  function dark() {
+    const q = Object.assign(document.createElement('canvas'), { width: house.naturalWidth, height: house.naturalHeight }), g = q.getContext('2d');
+    g.drawImage(house, 0, 0); if (set.naturalWidth) { const [x, y, w, h] = PIC.props; g.drawImage(set, x, y, w, h); }
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,26,70,.18)'; g.fillRect(0, 0, q.width, q.height);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4c5a96'; g.fillRect(0, 0, q.width, q.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(house, 0, 0); if (set.naturalWidth) { g.globalCompositeOperation = 'source-over'; }
+    g.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, b] of LIT) { g.fillStyle = 'rgba(255,186,84,.5)'; g.fillRect(x, y, r - x, b - y); const m = g.createRadialGradient((x + r) / 2, (y + b) / 2, 10, (x + r) / 2, (y + b) / 2, 150); m.addColorStop(0, 'rgba(255,176,70,.32)'); m.addColorStop(1, 'rgba(255,176,70,0)'); g.fillStyle = m; g.fillRect(x - 160, y - 160, r - x + 320, b - y + 320); }
+    return q;
+  }
+
+  /* ---------- the eye ---------- */
+  let cp = 1, sp = 0;
+  const P = (x, y, z) => { const dx = x - cam[0], dy = y - cam[1], dz = z - cam[2], d = Math.max(0.12, dz * cp - dy * sp), k = F / d; return [W / 2 + dx * k, HY - (dy * cp + dz * sp) * k, k]; };
+  const poly = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
+  const line = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
+  const flat = (x0, z0, x1, z1, y = 0) => [P(x0, y, z0), P(x0, y, z1), P(x1, y, z1), P(x1, y, z0)];
+  const shape = (pts, fill, w, ink = INK) => { poly(pts); if (fill) { c.fillStyle = fill; c.fill(); } if (w) { c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = ink; c.stroke(); } };
+  function size() { const r = cv.getBoundingClientRect(), d = Math.min(2.5, devicePixelRatio || 1); if (!r.width) return; W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0); F = Math.min(H * 1.12, W * 1.62); HY = H * 0.47; draw(); }
+
+  /* ---------- the yard ---------- */
+  function yard() {
+    const g = P(0, -TABLE, PIC.z), s = g[2] / PIC.ft * 0.62, y = g[1], x = W / 2;
+    const sky = c.createLinearGradient(0, 0, 0, Math.max(1, y)); sky.addColorStop(0, '#1b2350'); sky.addColorStop(1, '#2f3d78'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    { const g2 = c.createLinearGradient(0, y, 0, H); g2.addColorStop(0, '#31492f'); g2.addColorStop(1, '#1d3024'); c.fillStyle = g2; c.fillRect(0, y - 26 * s, W, H - y + 26 * s); }
+    const l = x - PIC.x * s + 200 * s, w = PIC.w * s, h = PIC.h * s, put = (at) => c.drawImage(night, at, y - h + 1, w, h);
+    if (night) { for (let r = l + 1, f = -1, n = 222; r > 0; r -= n * s - 1, f = -f) { c.save(); c.translate(f < 0 ? r : r - n * s, y - h + 1); c.scale(f, 1); c.drawImage(night, 0, 0, n, PIC.h, 0, 0, n * s, h); c.restore(); } for (let r = l + w - 1, f = -1, n = PIC.w - PIC.trees; r < W; r += n * s - 1, f = -f) { c.save(); c.translate(f < 0 ? r + n * s : r, y - h + 1); c.scale(f, 1); c.drawImage(night, PIC.trees, 0, n, PIC.h, 0, 0, n * s, h); c.restore(); } put(l); }
+    // the front walk
+    { const a = (px, py) => [l + px * s, y - h + 1 + py * s], A = PIC.walk.map((e) => a(e, PIC.top)), gz = Math.max(-1.5, cam[2] + (0.6 + (-TABLE - cam[1]) * sp) / cp), E = [P(-0.1, -TABLE, gz), P(2, -TABLE, gz)]; poly([A[0], A[1], [E[1][0], E[1][1]], [E[0][0], E[0][1]]]); c.fillStyle = '#5d5f80'; c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1.5, 5 * s); for (const i of [0, 1]) { c.beginPath(); c.moveTo(...A[i]); c.lineTo(E[i][0], E[i][1]); c.stroke(); } }
+    c.strokeStyle = 'rgba(12,22,16,.75)'; c.lineCap = 'round'; for (let i = 0; i < 46; i++) { const gx = ((i * 7.31) % 26) - 13, gz = 1 + ((i * 3.77) % 11), p = P(gx, -TABLE, gz), k = p[2] * 0.1; if (Math.abs(gx) < 1.8 || p[0] < -20 || p[0] > W + 20) continue; c.lineWidth = Math.max(1, k * 0.14); c.beginPath(); for (const b of [-0.5, 0, 0.5]) { c.moveTo(p[0] + b * k, p[1]); c.lineTo(p[0] + b * k * 2, p[1] - k * (b ? 0.6 : 0.9)); } c.stroke(); }
+    // the light off the table on the lawn
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [z, col, r] of [[LEN / 2, '60,140,255', 3], [LEN - 0.8, '190,60,120', 1.8], [0.8, '190,60,120', 1.8]]) { const q = P(0, -TABLE, z), k = r * q[2]; if (q[2] > F / 0.3) continue; c.save(); c.translate(q[0], q[1]); c.scale(1, 0.42); const m = c.createRadialGradient(0, 0, 0, 0, 0, k); m.addColorStop(0, `rgba(${col},.42)`); m.addColorStop(1, `rgba(${col},0)`); c.fillStyle = m; c.beginPath(); c.arc(0, 0, k, 0, 7); c.fill(); c.restore(); }
+    c.restore();
+  }
+
+  /* ---------- the table ---------- */
+  // wood grain laid on a board, a square at a time so it follows the table away from you
+  function woodgrain(z0, z1, color, a) {
+    if (!grain.complete || !grain.naturalWidth) return; const key = color; if (!dyed[key]) { const q = Object.assign(document.createElement('canvas'), { width: grain.naturalWidth, height: grain.naturalHeight }), g = q.getContext('2d'); g.drawImage(grain, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, q.width, q.height); dyed[key] = q; }
+    const im = dyed[key], n = 7, w = WIDE / 2; c.save(); c.globalAlpha = a;
+    for (let i = 0; i < n; i++) { const u = mix(z0, z1, i / n), v = mix(z0, z1, (i + 1) / n), A = P(-w, 0, u), B = P(w, 0, u), D = P(-w, 0, v), E = P(w, 0, v); c.save(); poly([A, B, E, D]); c.clip(); c.transform((B[0] - A[0]), B[1] - A[1], D[0] - A[0] + (E[0] - B[0] - D[0] + A[0]) / 2, D[1] - A[1], A[0], A[1]); c.drawImage(im, (i * 83) % 200, (i * 61) % Math.max(1, im.height - 130), Math.min(420, im.width - 200), 120, -0.2, 0, 1.4, 1); c.restore(); }
+    c.restore();
+  }
+  const NEARER = (x, z, near) => (near ? [-x, LEN - z] : [x, z]);
+  function hole(near) {
+    const at = ([x, z]) => P(...((q) => [q[0], 0, q[1]])(NEARER(x, z, near))), m = P(0, 0, near ? 0.8 : LEN - 0.8), k = m[2], pts = HOLE.map(at);
+    poly(pts); c.save(); const g = c.createRadialGradient(m[0], m[1], 0, m[0], m[1], k * 0.95); g.addColorStop(0, '#2c1a44'); g.addColorStop(1, '#5a2350'); c.fillStyle = g; c.fill(); c.restore();
+    c.lineJoin = c.lineCap = 'round'; c.lineWidth = Math.max(1, k * 0.05); c.strokeStyle = INK; c.stroke();
+    // the light it throws on the paint, then the two ropes, then the stretches where the red one is on top again
+    c.save(); c.globalCompositeOperation = 'lighter'; poly(pts); for (const [w, a] of [[0.34, 0.07], [0.2, 0.1], [0.11, 0.16]]) { c.lineWidth = k * w; c.strokeStyle = `rgba(190,70,200,${a})`; c.stroke(); } c.restore();
+    const R2 = ROPE.map((l) => l.map(at)), n = HOLE.length, run = (o, test) => { c.beginPath(); let on = false; for (let i = 0; i <= n; i++) { const j = i % n; if (test && !test(ROPE[o][j][2])) { on = false; continue; } on ? c.lineTo(R2[o][j][0], R2[o][j][1]) : c.moveTo(R2[o][j][0], R2[o][j][1]); on = true; } };
+    const rope = (o, test) => { run(o, test); c.lineWidth = Math.max(2.2, k * 0.05); c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(); c.lineWidth = Math.max(1.7, k * 0.038); c.strokeStyle = GLOW[o][0]; c.stroke(); c.lineWidth = Math.max(0.6, k * 0.012); c.strokeStyle = GLOW[o][1]; c.stroke(); };
+    c.lineCap = 'butt'; rope(0); rope(1); rope(0, (d) => d > 0.05);
+  }
+  function lion() {
+    if (!art.lion) return; const k = P(0, 0, LEN / 2)[2], X = 0.86, Z = 1.02, at = ([x, y]) => P(x * X, 0, LEN / 2 - y * Z), L = art.lion.map((l) => l.map(at));
+    c.save(); poly(flat(-1, T3, 1, T3 * 2)); c.clip(); c.globalCompositeOperation = 'lighter'; const m = P(0, 0, LEN / 2), far = P(0, 0, LEN / 2 + 1), hh = Math.abs(far[1] - m[1]) * 1.5; c.translate(m[0], m[1]); c.scale(1, hh / (k * 1.35)); const g = c.createRadialGradient(0, 0, 0, 0, 0, k * 1.35); g.addColorStop(0, 'rgba(40,140,255,.75)'); g.addColorStop(0.6, 'rgba(30,110,255,.35)'); g.addColorStop(1, 'rgba(20,80,255,0)'); c.fillStyle = g; c.fillRect(-k * 2, -k * 2, k * 4, k * 4); c.restore();
+    const lit = c.createLinearGradient(0, far[1], 0, P(0, 0, LEN / 2 - 1)[1]); lit.addColorStop(0, '#7cd0ff'); lit.addColorStop(0.5, '#d8f3ff'); lit.addColorStop(1, '#7cd0ff');
+    const halo = () => { c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round'; for (const [w, a] of [[0.2, 0.1], [0.1, 0.16], [0.045, 0.3]]) { c.lineWidth = k * w; c.strokeStyle = `rgba(60,160,255,${a})`; c.stroke(); } c.restore(); };
+    poly(L[0]); halo(); c.fillStyle = lit; c.fill(); poly(L[1]); c.fillStyle = '#123a86'; c.fill(); poly(L[2]); halo(); c.fillStyle = lit; c.fill(); poly(L[3]); c.fillStyle = '#123a86'; c.fill();
+  }
+  function table() {
+    const w = WIDE / 2, y = -0.17, k0 = P(0, 0, 0)[2], kn = Math.min(k0, F / 0.6);
+    // legs, the boards along the edge
+    for (const [x, z] of [[-w + 0.12, LEN - 0.7], [w - 0.12, LEN - 0.7], [-w + 0.12, 0.7], [w - 0.12, 0.7]]) { const a = P(x, y, z), b = P(x, -TABLE, z), t = a[2] * 0.075; c.lineCap = 'butt'; c.strokeStyle = INK; c.lineWidth = t * 1.5; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = '#6d6a80'; c.lineWidth = t; c.stroke(); }
+    for (const s of [-1, 1]) shape([P(s * w, 0, 0), P(s * w, 0, LEN), P(s * w, y, LEN), P(s * w, y, 0)], '#a9a8bd', 2);
+    shape([P(-w, 0, 0), P(w, 0, 0), P(w, y, 0), P(-w, y, 0)], '#c9c8d8', Math.max(2, kn * 0.012));
+    // three equal thirds
+    for (const [i, col, gr, a] of [[2, '#e6e5f0', '#a5a3bd', 0.55], [1, '#17479c', '#0c2c6b', 0.75], [0, '#f3f2f8', '#aeacc4', 0.5]]) { poly(flat(-w, T3 * i, w, T3 * (i + 1))); c.fillStyle = col; c.fill(); woodgrain(T3 * i, T3 * (i + 1), gr, a); }
+    c.save(); poly(flat(-w, 0, w, LEN)); c.clip();
+    for (const z of [T3, T3 * 2]) { const a = P(-w, 0, z), b = P(w, 0, z); c.lineWidth = Math.max(1.2, a[2] * 0.018); c.strokeStyle = INK; line([a, b]); c.stroke(); }
+    lion(); hole(false); hole(true);
+    c.restore();
+  }
+  // the plexiglass: what's on it shows upside down in it, the sky runs across it in long streaks, and its edge catches the light
+  function plexi() {
+    const w = WIDE / 2; c.save(); poly(flat(-w, 0, w, LEN)); c.clip();
+    for (const [z, d, a] of [[1.7, 0.75, 0.13], [2.75, 0.22, 0.1], [5.3, 0.9, 0.12], [6.5, 0.2, 0.09]]) { poly([P(-w, 0, z), P(-w, 0, z + d), P(w, 0, z + d + 1.5), P(w, 0, z + 1.5)]); c.fillStyle = `rgba(255,255,255,${a})`; c.fill(); }
+    c.restore();
+    const edge = flat(-w, 0, w, LEN), k = P(0, 0, 0)[2]; poly(edge); c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    const e = flat(-w + 0.025, 0.03, w - 0.025, LEN - 0.03); poly(e); c.lineWidth = Math.min(3, Math.max(1, k * 0.008)); c.strokeStyle = 'rgba(214,240,255,.75)'; c.stroke();
+    for (const [x, z] of [[-1, 0], [1, 0], [-1, LEN], [1, LEN]]) { const q = P(x * (w - 0.09), 0, z ? LEN - 0.09 : 0.09); c.beginPath(); c.ellipse(q[0], q[1], q[2] * 0.022, q[2] * 0.012, 0, 0, 7); c.fillStyle = '#c9ced2'; c.fill(); c.lineWidth = 1; c.stroke(); }      // the screws
+  }
+
+  /* ---------- the cups + the ball ---------- */
+  // a point on a cup: a = round it, y = up it, r = out from the middle. q = [x, z, lean x, lean z, dent, dent x, dent z]
+  const on = (q, a, y, r) => { let u = Math.cos(a) * r, v = Math.sin(a) * r; const [x, z, lx, lz, d = 0, dx = 1, dz = 0] = q, k = Math.max(-0.32, Math.min(0.32, d)) * (y / CUP.h) * (y / CUP.h), al = u * dx + v * dz; u += dx * al * -k + (u - dx * al) * k * 0.7; v += dz * al * -k + (v - dz * al) * k * 0.7; return P(x + u + lx * y, y - lx * u - lz * v, z + v + lz * y); };
+  const N = 26, ring = (q, y, r) => Array.from({ length: N }, (_, i) => on(q, (i / N) * 6.28319, y, r));
+  const hull = (pts) => { const s = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (l) => { const o = []; for (const p of l) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(s), ...half(s.reverse())]; };
+  const rad = (y) => CUP.bot + (CUP.top - CUP.bot) * (y / CUP.h);
+  function mirror(q, a = 0.3) { const low = ring(q, 0, CUP.bot), top = ring(q, -CUP.h * 0.8, rad(CUP.h * 0.8)), h = hull([...low, ...top]), b = P(q[0], 0, q[1]); c.save(); poly(flat(-1, 0, 1, LEN)); c.clip(); const g = c.createLinearGradient(0, b[1], 0, b[1] + b[2] * CUP.h * 0.8); g.addColorStop(0, `rgba(196,28,38,${a})`); g.addColorStop(1, 'rgba(196,28,38,0)'); poly(h); c.fillStyle = g; c.fill(); c.restore(); }
+  function shade(q) { const p = P(q[0], 0, q[1]); c.fillStyle = 'rgba(10,8,30,.35)'; poly(Array.from({ length: 20 }, (_, i) => P(q[0] + 0.02 + Math.cos(i / 20 * 6.283) * CUP.bot * 1.22, 0, q[1] - 0.01 + Math.sin(i / 20 * 6.283) * CUP.bot * 1.22))); c.fill(); return p; }
+  function cup(q, inside) {
+    const k = P(q[0], 0.2, q[1])[2], top = ring(q, CUP.h, CUP.top), low = ring(q, 0, CUP.bot), body = hull([...top, ...low]), lw = Math.max(1.1, k * 0.014), xs = body.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    shade(q);
+    poly(body); const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#a3121d'); g.addColorStop(0.2, '#d8202c'); g.addColorStop(0.42, '#f04550'); g.addColorStop(0.62, '#d31d29'); g.addColorStop(1, '#7f0d18'); c.fillStyle = g; c.fill();
+    // the ribs, the light from the rope coming up through the plastic
+    c.save(); c.clip(); { const b = P(q[0], 0, q[1]), t = P(q[0], CUP.h * 0.55, q[1]), u = c.createLinearGradient(0, b[1] + k * 0.05, 0, t[1]); u.addColorStop(0, 'rgba(255,120,170,.55)'); u.addColorStop(1, 'rgba(255,120,170,0)'); c.fillStyle = u; c.fillRect(x0, t[1] - 2, x1 - x0, b[1] - t[1] + k * 0.2); }
+    c.lineWidth = Math.max(0.7, k * 0.009); for (const [y, col] of [[0.09, 'rgba(90,5,15,.55)'], [0.11, 'rgba(255,170,170,.35)'], [0.25, 'rgba(90,5,15,.5)'], [0.27, 'rgba(255,170,170,.3)']]) { const l = ring(q, y, rad(y)); line([...l, l[0]]); c.strokeStyle = col; c.stroke(); } c.restore();
+    poly(body); c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
+    // looking in: white plastic, beer, foam round the edge
+    poly(top); c.fillStyle = '#e9e7ee'; c.fill(); c.save(); c.clip();
+    const beer = ring(q, CUP.beer, rad(CUP.beer) * 0.98), mb = P(q[0], CUP.beer, q[1]), wall = c.createLinearGradient(0, Math.min(...top.map((p) => p[1])), 0, Math.max(...top.map((p) => p[1]))); wall.addColorStop(0, '#fff'); wall.addColorStop(1, '#a9a4bb'); poly(top); c.fillStyle = wall; c.fill();
+    poly(beer); c.fillStyle = '#e39a1c'; c.fill(); c.lineWidth = Math.max(1, k * 0.028); c.strokeStyle = '#fff3cf'; c.stroke(); const gl = P(q[0] - 0.03, CUP.beer, q[1] + 0.03); c.beginPath(); c.ellipse(gl[0], gl[1], k * 0.035, k * 0.014, 0, 0, 7); c.fillStyle = 'rgba(255,240,180,.8)'; c.fill();
+    c.restore();
+    if (inside) { c.save(); const ty = top.reduce((a, p) => Math.max(a, p[1]), -1e9), front = top.filter((p) => p[1] >= (Math.min(...top.map((s) => s[1])) + ty) / 2).sort((a, b) => a[0] - b[0]); c.beginPath(); c.moveTo(x0 - 60, front[0][1]); front.forEach((p) => c.lineTo(p[0], p[1])); c.lineTo(x1 + 60, front.at(-1)[1]); c.lineTo(x1 + 60, -999); c.lineTo(x0 - 60, -999); c.closePath(); c.clip(); inside(mb); c.restore(); }
+    poly(top); c.lineWidth = lw * 2.5; c.strokeStyle = INK; c.stroke(); c.lineWidth = lw * 1.35; c.strokeStyle = '#fdfcff'; c.stroke();
+  }
+  function ball([x, y, z], big = 1) {
+    const [u, v, k] = P(x, y, z), r = R * k * big; const g = c.createRadialGradient(u - r * 0.35, v - r * 0.45, r * 0.1, u, v, r * 1.05); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#f4f2ea'); g.addColorStop(1, '#b9b3c8');
+    c.beginPath(); c.arc(u, v, r, 0, 7); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1.1, r * 0.13); c.strokeStyle = INK; c.stroke(); return [u, v, r];
+  }
+  function under([x, y, z]) {        // its shadow, and itself in the plexiglass
+    if (Math.abs(x) < WIDE / 2 && z > 0 && z < LEN && y > 0) { const [u, v, k] = P(x, 0, z), f = 1 / (1 + y * 1.4); c.fillStyle = `rgba(10,8,30,${0.45 * f})`; c.beginPath(); c.ellipse(u, v, R * k * (1 + y * 0.25), R * k * 0.45 * (1 + y * 0.25), 0, 0, 7); c.fill(); if (y < 1) { const m = P(x, -y, z); c.save(); c.globalAlpha = 0.28 * (1 - y); c.beginPath(); c.arc(m[0], m[1], R * m[2], 0, 7); c.fillStyle = '#fff'; c.fill(); c.restore(); } }
+  }
+
+  /* ---------- all of it ---------- */
+  const spot = (n, i) => (n > 1 ? [-0.72, 0.72][i] : 0);
+  function men() {
+    S.men.forEach((m, i) => { const im = face(m.img); if (!im.naturalWidth) return; const p = P(spot(S.men.length, i), 0, LEN + 0.75), w = 1.8 * p[2], h = w * im.naturalHeight / im.naturalWidth, top = P(0, 0, LEN)[1] + 3 - h; c.save(); c.drawImage(im, p[0] - w / 2, top, w, h); c.restore(); });
+  }
+  function draw() {
+    if (!W) return; cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); c.save(); c.clearRect(0, 0, W, H);
+    if (roll) { c.translate(W / 2, H / 2); c.rotate(roll); c.scale(1 + Math.abs(roll) * 1.6, 1 + Math.abs(roll) * 1.6); c.translate(-W / 2, -H / 2); }
+    yard(); men(); table();
+    const flip = (q) => [-q[0], LEN - q[1], -(q[2] || 0), -(q[3] || 0), q[4] || 0, -(q[5] ?? 1), -(q[6] || 0)], still = (l) => l.map((k) => [k.x, k.z, 0, 0, 0, 1, 0]);
+    const far = air?.away ? air.rack : still(S.far), near = (air && !air.away ? air.rack : still(S.near)).map(flip), all = [...far, ...near].sort((a, b) => b[1] - a[1]);
+    const b = air ? (air.away ? air.at : [-air.at[0], air.at[1], LEN - air.at[2]]) : null, home = air && air.in >= 0 ? (air.away ? air.rack[air.in] : flip(air.rack[air.in])) : null;
+    all.forEach((q) => mirror(q)); if (b && !home) under(b); plexi();
+    // whichever is farther away goes first; a ball in a cup goes in with it
+    let put = !b || !!home; const low = b && b[1] < -0.02;
+    if (low && !put && (b[2] > LEN || Math.abs(b[0]) > 1)) { put = true; if (b[2] > LEN) { ball(b); yes(); } }
+    function yes() { poly(flat(-1, 0, 1, LEN)); }
+    for (const q of all) { if (!put && b[2] > q[1] + 0.02 && b[1] < CUP.h + 0.3) { ball(b); put = true; } const mine = home && Math.hypot(home[0] - q[0], home[1] - q[1]) < 0.001; cup(q, mine ? () => ball(b) : null); }
+    if (!put || (low && b[2] <= LEN)) ball(b);
+    for (const d of drops) { const p = P(d.x, d.y, d.z); c.beginPath(); c.arc(p[0], p[1], Math.max(1, d.r * p[2]), 0, 7); c.fillStyle = d.c; c.fill(); }
+    if (S.hand && !air) { const [x, y, z] = held ?? rest(); const [u, v, r] = ball([x, y, z], 1.12); if (!held) { c.beginPath(); c.arc(u, v, r + 6 + 2 * Math.sin((performance.now() - t0) / 260), 0, 7); c.lineWidth = 2.5; c.strokeStyle = 'rgba(138,235,193,.9)'; c.stroke(); } }
+    c.restore();
+  }
+  // a few beers in: the ball drifts from side to side in his hand and the yard leans a little (owner, Dec 2026: subtle, funny, never impossible)
+  const drift = (now = performance.now()) => { const t = (now - t0) / 1000; return S.tipsy * 0.13 * (Math.sin(t * 1.55) + 0.45 * Math.sin(t * 2.7 + 1)); };
+  const rest = () => [drift(), HAND[0], HAND[1]];
+  let want = null;
+  function live() {
+    cancelAnimationFrame(idle); const tick = () => { if (air || !S.hand) return; const t = (performance.now() - t0) / 1000; if (!calm) roll = S.tipsy * 0.024 * Math.sin(t * 0.9); if (want) held = [want[0] + drift(), want[1], HAND[1]]; draw(); idle = requestAnimationFrame(tick); };
+    if (S.hand && !air) idle = requestAnimationFrame(tick); else { roll = 0; draw(); }
+  }
+  const splash = (x, z, v) => { if (calm) return; for (let i = 0; i < 6 + v * 12; i++) { const a = Math.random() * 6.283, s = 0.25 + Math.random() * 0.7; drops.push({ x, y: CUP.h * 0.9, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 1.6 + Math.random() * 2.6 * (0.5 + v), r: 0.008 + Math.random() * 0.014, c: Math.random() < 0.35 ? '#fff3cf' : '#f0a92a' }); } };
+  function glide(to, ms) { return new Promise((ok) => { if (calm || !W) { cam = [...to]; draw(); return ok(); } const a = [...cam], s0 = performance.now(); cancelAnimationFrame(raf); const s = (now) => { const e = ease((now - s0) / ms); cam = a.map((v, i) => mix(v, to[i], e)); draw(); if (e < 1) raf = requestAnimationFrame(s); else ok(); }; raf = requestAnimationFrame(s); }); }
+
+  return {
+    size, draw, pos: (...p) => { cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); return P(...p); }, home: () => P(...rest()),
+    head: (i, n) => { const p = P(spot(n, i), 0, LEN + 0.75), t = P(0, 0, LEN)[1] - p[2] * 1.72; return [p[0], t, p[2]]; },
+    set(s) { S = { ...S, ...s }; if (!air) live(); },
+    hold(dx, dy) { cam = [...EYE.wait]; const k = F / (HAND[1] - EYE.wait[2]), l = (v, m) => m * Math.tanh(v / m); want = [l(dx / k, 0.62), HAND[0] - l(dy / k, 0.42)]; held = [want[0] + drift(), want[1], HAND[1]]; draw(); return held; },
+    drop() { held = want = null; live(); },
+    // where on the table a line on the screen from the ball, leaning this much, crosses the middle of the rack
+    aim(from, lean) { const a = P(...from), m = P(0, CUP.h, middle); return (a[0] + lean * (a[1] - m[1]) - W / 2) / m[2] + cam[0]; },
+    fly(r, away, { onHit, quick } = {}) {
+      return new Promise((ok) => {
+        cancelAnimationFrame(raf); cancelAnimationFrame(idle); const n = r.path.length, s0 = performance.now(), T = n / 60, from = [...cam], to = away ? EYE.far : EYE.near, first = (r.hits[0]?.[1] ?? 1) * 0.92, wet = r.hits.find(([k]) => k === 'splash')?.[1] ?? 99; let h = 0, was = 0; held = want = null; const r0 = roll;
+        const inn = r.made >= 0 ? r.cups.findIndex((k) => k.i === r.made) : -1;
+        const step = (now) => {
+          const t = Math.max(0, now - s0) / 1000 * (quick ? 1.5 : 1), i = Math.min(n - 1, t * 60), a = Math.floor(i), b = Math.min(n - 1, a + 1), u = i - a, p = r.path[a], q = r.path[b];
+          while (h < r.hits.length && r.hits[h][1] <= t) { const x = r.hits[h++]; if (x[0] === 'splash') { const g = away ? [p[0], p[2]] : [-p[0], LEN - p[2]]; splash(g[0], g[1], x[2]); } onHit?.(...x); }
+          const e = ease(t / first); if (!calm) { cam = from.map((v, j) => mix(v, to[j], e)); roll = r0 * (1 - e); }
+          const at = p.map((v, j) => mix(v, q[j], u)), rack = r.racks[a].map((k, j) => k.map((v, m) => mix(v, r.racks[b][j][m], m > 4 ? 0 : u)));
+          air = { away, at, rack, in: inn >= 0 && (t >= wet || (at[1] < CUP.h && Math.hypot(at[0] - rack[inn][0], at[2] - rack[inn][1]) < CUP.top)) ? inn : -1 };
+          const dt = Math.min(0.05, t - was); was = t; for (const d of drops) { d.vy -= 14 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; } drops = drops.filter((d) => d.y > 0.01);
+          draw(); if (t < T) raf = requestAnimationFrame(step); else { S[away ? 'far' : 'near'] = r.cups; drops = []; ok(); }
+        };
+        raf = requestAnimationFrame(step);
+      });
+    },
+    // a re-rack: the cups slide to their new spots
+    async move(cups, away) { const k = away ? 'far' : 'near', a = S[k], s0 = performance.now(); if (calm) { S[k] = cups; return draw(); } await new Promise((ok) => { const f = (now) => { const e = ease((now - s0) / 700); S[k] = cups.map((c) => { const o = a.find((x) => x.i === c.i) ?? c; return { i: c.i, x: mix(o.x, c.x, e), z: mix(o.z, c.z, e) }; }); draw(); if (e < 1) raf = requestAnimationFrame(f); else ok(); }; raf = requestAnimationFrame(f); }); },
+    // the ball is picked up, the cup (gone = its number) with it, and the eye goes back to where you stand
+    async rest(ms = 480) { air = null; roll = 0; await glide(EYE.wait, ms); },
+    look: (k, ms = 500) => glide(EYE[k], ms), still(k, a) { cam = [...EYE[k]]; air = a ?? null; draw(); },
+    stop() { cancelAnimationFrame(raf); cancelAnimationFrame(idle); air = null; held = want = null; drops = []; roll = 0; cam = [...EYE.wait]; },
+  };
+}

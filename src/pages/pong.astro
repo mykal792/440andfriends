@@ -1,0 +1,64 @@
+---
+// Beer pong (/pong/; owner, Dec 2026): the guys' own table in the front yard at night: white / blue / white wood, the glowing lion, rope light in both triangles, plexiglass on top.
+// Two balls a turn, flick to shoot. On this phone (each other or the computer) or online, 1 on 1 or 2 on 2. src/lib/pong.js runs it, pong-core.js = flight + rules, pong-field.js = the picture,
+// pong-sound.js = the sounds. Saved in Supabase (migration 103). Wears washers.css, its own bits in pong.css. Settings: PONG in league.js.
+import Base from '../layouts/Base.astro';
+import '../styles/washers.css';
+import '../styles/pong.css';
+import { I_MARK } from '../lib/info-mark.js';
+import { PONG as SET } from '../data/league.js';
+import { allMembers } from '../data/members.js';
+import season from '../data/live/season.json';
+import house from '../components/washers-art/house.webp?url';
+import props from '../components/washers-art/props.webp?url';
+import wood from '../components/washers-art/grain.webp?url';
+import art from '../components/icons/pong.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pic = art.replace(/viewBox="[^"]*"/, 'viewBox="14 13 59 61" aria-hidden="true"');
+const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title={SET.name}>
+  <div class="ws bp" id="bp" data-base={base} data-house={house} data-wood={wood} data-props={props} data-guys={JSON.stringify(guys)} data-view="load">
+    <div class="ws-top">
+      <span class="ws-art" set:html={pic}></span>
+      <div class="ws-ttl">
+        <h1>{SET.name}<button class="ws-ib" type="button" aria-expanded="false" aria-controls="bpHow" aria-label="How it works" set:html={I_MARK}></button></h1>
+        <p>Front yard, lights on.</p>
+      </div>
+      {SET.on && <div class="ws-ctl">
+        <div class="ws-seg" id="bpTabs" style="--n:3"><button type="button" data-tab="here">Play here</button><button type="button" data-tab="online">Online</button><button type="button" data-tab="records">Records</button></div>
+        <button class="ws-lnk" id="bpBack" type="button">‹ Back</button>
+      </div>}
+    </div>
+    <div class="ws-how" id="bpHow" hidden>
+      <p><b>How to shoot.</b> Put your finger on the ball and flick it at a cup. It goes the way you push it, and a faster flick goes farther. Cups slide and tip when they get hit, and they stay where they end up.</p>
+      <p><b>Your turn.</b> Two balls. Make both and the balls come back. A cup comes off the table when it's hit. Bounces count as one.</p>
+      <p><b>Re-rack.</b> One a game, before your first ball of a turn: diamond at 4, triangle at 3, two in a row at 2, and the last cup goes to the middle.</p>
+      <p><b>The last cup.</b> Put both balls in it and the game is over, no redemption.</p>
+      <p><b>The last two back to back.</b> You get the balls back and have to hit the last cup one more time to end it without redemption. Miss both and they get redemption.</p>
+      <p><b>Redemption.</b> The other side shoots until they miss. Clear every cup and it's overtime: 3 cups each and a fresh re-rack. Whoever got there first shoots first.</p>
+      <p><b>The beers.</b> Every cup made on you makes your hand a little less steady. It carries into the next game and wears off slowly.</p>
+      <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. 2 on 2 is a ball each.</p>
+      <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch. These are the matches that count in Records.</p>
+    </div>
+    {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
+    <section class="ws-play" id="bpPlay" aria-label="Game">
+      <div class="ws-bar two" id="bpBar"></div>
+      <div class="ws-yard" id="bpYard">
+        <canvas id="bpCv" aria-label="The beer pong table. Flick the ball at the cups."></canvas>
+        <div class="bp-say" id="bpSay"><p></p></div>
+        <div class="ws-hint" id="bpHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at a cup</b></div>
+        <div class="ws-pop" id="bpPop" role="status"></div>
+        <button class="ws-snd" id="bpSnd" type="button" aria-label="Sound"></button>
+        <div class="ws-over" id="bpOver" hidden></div>
+      </div>
+      <div class="ws-msg" id="bpMsg"></div>
+    </section>
+    <section class="ws-home" id="bpHome"></section>
+    </Fragment>}
+  </div>
+</Base>
+
+<script>
+import '../lib/pong.js';
+</script>

@@ -75,7 +75,7 @@ export function field(cv, house, wood, props) {
 
   // wood grain on a board: a, b, d = its near-top-left, top-right and bottom-left corners on screen, cut = which part of the grain
   function woodgrain(a, b, d, color, [u, v, w, h]) {
-    if (!grain.naturalWidth) return;
+    if (!grain.complete || !grain.naturalWidth) return;
     if (!dyed[color]) { const q = Object.assign(document.createElement('canvas'), { width: grain.naturalWidth, height: grain.naturalHeight }), g = q.getContext('2d'); g.drawImage(grain, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, q.width, q.height); dyed[color] = q; }
     c.save(); poly([a, b, [b[0] + d[0] - a[0], b[1] + d[1] - a[1]], d]); c.clip(); c.transform(b[0] - a[0], b[1] - a[1], d[0] - a[0], d[1] - a[1], a[0], a[1]); c.imageSmoothingQuality = 'high'; c.drawImage(dyed[color], u, v, w, h, 0, 0, 1, 1); c.restore();
   }

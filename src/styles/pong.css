@@ -1,0 +1,22 @@
+/* Beer pong (/pong/): only what washers.css doesn't have. Everything under .ws.bp. */
+.bp:not([data-view=home]) :is(#bpTabs,.ws-home),.bp:not([data-view=play]) #bpBack{display:none}
+.bp .ws-yard{background:#1f2a55}
+.bp .ws-hint{inset:0}.bp .ws-hint b{top:14px}.bp .ws-hint svg{top:43%}
+.bp .ws-bh{gap:10px}.bp .ws-bh h2{white-space:nowrap}.ws.bp .ws-bh .ws-seg button{padding:0 14px}
+/* the cups each side still has, the two balls */
+.ws.bp .bp-c{gap:3px;flex-wrap:nowrap}
+.ws.bp .bp-c i{width:11px;height:13px;border-radius:1px 1px 4px 4px;background:var(--line);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
+.ws.bp .bp-c i.on{background:#d8202c}
+.ws.bp .bp-b{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
+.ws.bp .bp-b i{width:14px;height:14px;background:#fff;border:2px solid var(--line)}.ws.bp .bp-b i.on{border-color:var(--ink)}
+.bp .ws-bar small{min-width:62px}.bp .ws-bar small>b{font-size:13px}
+.bp-beer{color:var(--gray)}
+/* the words sit where they cover no cup, face or speech bubble: on the bare wood in front when you shoot, over the blue middle for the rest */
+.bp .ws-pop.low{top:auto;bottom:4%}.bp .ws-pop.rd{top:44%}.bp .ws-pop{text-wrap:balance;padding:0 14px}
+/* the man across the table */
+.bp-say{position:absolute;width:0;height:0;pointer-events:none}
+.bp-say p{position:absolute;bottom:10px;left:0;width:max-content;max-width:190px;text-wrap:balance;text-align:center;background:#fff;border:3px solid #0b0b0b;border-radius:14px;padding:6px 11px;font:600 14px/1.2 var(--M);opacity:0;transform:translateX(-50%) scale(.6);transform-origin:50% 100%;transition:.18s}
+.bp-say.on p{opacity:1;transform:translateX(-50%)}
+.ws .bp-nums{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.ws .bp-nums{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.bp .ws-msg:has(button) .bp-beer{display:none}.ws.bp .ws-bh .ws-seg button{padding:0 10px}.ws.bp #bpTabs button{padding:0 4px;font-size:13px}.ws.bp .bp-c{gap:2px}.ws.bp .bp-c i{width:7px;height:9px}.bp .ws-bar small{min-width:0}.ws.bp .bp-b i{width:12px;height:12px}.ws.bp .pair .bp-c i{width:6px;height:8px}.bp .ws-pop.can{font-size:50px}.bp .ws-pop.ot small{font-size:17px}.ws.bp .ws-bar.two>div:not(.pair){gap:5px}.ws.bp .ws-bar.two>div:not(.pair) p b{font-size:10.5px}.bp .ws-bar small>b{font:700 10px/1 var(--M)}}

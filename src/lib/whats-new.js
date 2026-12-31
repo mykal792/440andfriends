@@ -5,7 +5,7 @@ import { sb, currentMember } from './supabase.js';
 import { unread, opened } from './notices.js';
 import { I } from './updates/icons.js';
 import { DATA_URL } from '../data/pages.js';
-import { PRESS, WASHERS } from '../data/league.js';
+import { PRESS, WASHERS, PONG } from '../data/league.js';
 import { remindNow } from './td-status.js';
 import rpsArt from '../components/icons/rps-hand.svg?raw';
 
@@ -22,7 +22,7 @@ const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', d
 const closeText = (ts) => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const face = (k) => `<img src="${BASE}/avatars/${k}.svg" alt="" loading="lazy" onerror="this.remove()">`;
 
-let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null, CONF = null, WSH = null, UN = null;
+let ME = null, NAMES = {}, POLL = null, MORE = 0, OPEN = false, TD = null, RPS = null, CONF = null, WSH = null, BPG = null, UN = null;
 // Opened from the bell, the menu or here = off the bar (owner, Dec 2026). UN = my unread notices (null = logged out or couldn't ask: show it).
 const fresh = (test) => !UN || UN.some(test);
 // Touchdown Syndicate reminder: shows from Thursday morning, once the week's odds are in
@@ -63,6 +63,15 @@ async function loadRPS() {
 }
 
 // Washers: a match waiting on his toss (migration 100), the same way as RPS
+const BP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.500 7 21h8.500l2-11.500"/><ellipse cx="11.250" cy="9.500" rx="6.250" ry="2"/><circle cx="18.500" cy="3.800" r="2"/></svg>';
+async function loadPong() {
+  if (!ME || !PONG.on) return null;
+  const { data, error } = await sb.from('pong_matches').select('id, a, a2, b, b2, na, nb, ot, last_at').eq('due', ME.key).eq('status', 'live').order('last_at');
+  if (error) return null;
+  const due = data.filter((m) => fresh((n) => n.kind === 'pong' && String(n.link).endsWith('#m-' + m.id))); if (!due.length) return null;
+  const m = due[0], a = [m.a, m.a2].includes(ME.key);
+  return { id: due.map((d) => d.id + '@' + d.last_at).join(','), n: due.length, href: `${BASE}/pong/${due.length === 1 ? '#m-' + m.id : ''}`, line: due.length > 1 ? `${due.length} matches waiting on you` : `vs ${(a ? [m.b, m.b2] : [m.a, m.a2]).filter(Boolean).map(nice).join(' + ')} · cups ${a ? m.na : m.nb} to ${a ? m.nb : m.na}${m.ot ? ' in OT' : ''}` };
+}
 const WSH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.500 12h13l2.500 3.500v5.500H3v-5.500zM3 15.500h18"/><path d="M9 15V10.500M15 15V10.500"/><ellipse cx="12" cy="10.500" rx="3" ry="1.200"/><ellipse cx="16.500" cy="4.500" rx="3.600" ry="2" transform="rotate(-20 16.500 4.500)"/></svg>';
 async function loadWashers() {
   if (!ME || !WASHERS.on) return null;
@@ -115,7 +124,7 @@ async function load() {
   DB = st?.data?.home_dismissed || {};
   TD = await loadTD();
   (mem.data || []).forEach((m) => { NAMES[m.key] = m.display_name; });
-  [RPS, CONF, WSH] = await Promise.all([loadRPS(), loadConf().catch(() => null), loadWashers().catch(() => null)]);
+  [RPS, CONF, WSH, BPG] = await Promise.all([loadRPS(), loadConf().catch(() => null), loadWashers().catch(() => null), loadPong().catch(() => null)]);
   let upd = up.data?.[0] || null;
   let seen = true;
   if (upd && ME) { const v = await sb.from('post_views').select('post_id').eq('post_id', upd.id).eq('member_key', ME.key).maybeSingle(); seen = false;
@@ -171,8 +180,8 @@ function pollHTML(p) {
 }
 
 function paint(upd, seen) {
-  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id), showR = RPS && !hidden('r', RPS.id), showC = CONF && !hidden('c', CONF.id), showW = WSH && !hidden('w', WSH.id);
-  if (!showU && !showP && !showT && !showR && !showC && !showW) { box.hidden = true; box.innerHTML = ''; return; }
+  const showU = upd && !hidden('u', upd.id), showP = POLL && !hidden('p', POLL.id), showT = TD && !hidden('t', TD.id), showR = RPS && !hidden('r', RPS.id), showC = CONF && !hidden('c', CONF.id), showW = WSH && !hidden('w', WSH.id), showG = BPG && !hidden('g', BPG.id);
+  if (!showU && !showP && !showT && !showR && !showC && !showW && !showG) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   const voted = POLL && mineIdx(POLL).length;
   const upTitle = upd ? (upd.week ? `Week ${upd.week}` : upd.title || 'Weekly update') : '';
@@ -182,6 +191,7 @@ function paint(upd, seen) {
     ${showT ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${TD_URL}"><span class="wn-ic">${TD_IC}</span><span class="wn-txt"><b><span class="wn-long">Make your TD pick</span><span class="wn-short">TD pick</span></b><small>Week ${TD.week} · locks ${esc(lockTxt)} ET</small></span><span class="wn-go">${I.chev}</span></a>${x('t', 'reminder')}</div>` : ''}
     ${showR ? `<div class="wn-item wn-td wn-rps is-new"><a class="wn-btn" href="${RPS.href}"><span class="wn-ic">${RPS_IC}</span><span class="wn-txt"><b><span class="wn-long">Your turn in RPS</span><span class="wn-short">RPS</span></b><small>${RPS.many ? `${RPS.n} matches waiting on you` : `${esc(RPS.vs)} · ${esc(RPS.mid)} · ${esc(RPS.left)}`}</small></span><span class="wn-go">${I.chev}</span></a>${x('r', 'reminder')}</div>` : ''}
     ${showW ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${WSH.href}"><span class="wn-ic">${WSH_IC}</span><span class="wn-txt"><b><span class="wn-long">Your toss in Washers</span><span class="wn-short">Washers</span></b><small>${esc(WSH.line)}</small></span><span class="wn-go">${I.chev}</span></a>${x('w', 'reminder')}</div>` : ''}
+    ${showG ? `<div class="wn-item wn-td is-new"><a class="wn-btn" href="${BPG.href}"><span class="wn-ic">${BP_IC}</span><span class="wn-txt"><b><span class="wn-long">You’re up in Beer Pong</span><span class="wn-short">Beer Pong</span></b><small>${esc(BPG.line)}</small></span><span class="wn-go">${I.chev}</span></a>${x('g', 'reminder')}</div>` : ''}
     ${showC ? `<div class="wn-item wn-keep ${CONF.seen ? '' : 'is-new'}"><a class="wn-btn" href="${BASE}/press-room/#p-${CONF.id}"><span class="wn-ic">${CONF_IC}</span><span class="wn-txt"><b><span class="wn-long">Press conference</span><span class="wn-short">Press</span></b><small>${esc(nice(CONF.member_key))} on ${esc(CONF.topic)}</small></span>${CONF.seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('c', 'press conference')}</div>` : ''}
     ${showU ? `<div class="wn-item ${seen ? '' : 'is-new'}"><a class="wn-btn" href="${UPD}#post-${upd.id}"><span class="wn-ic">${FEED_IC}</span><span class="wn-txt"><b><span class="wn-long">${seen ? 'Latest update' : 'New weekly update'}</span><span class="wn-short">Update</span></b><small>${esc(upTitle)} · ${day(upd.created_at)}</small></span>${seen ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go">${I.chev}</span></a>${x('u', 'update')}</div>` : ''}
     ${showP ? `<div class="wn-item ${voted ? '' : 'is-new'} ${OPEN ? 'is-open' : ''}"><button class="wn-btn ${OPEN ? 'on' : ''}" id="wnPollBtn" aria-expanded="${OPEN}" aria-controls="wnPanel"><span class="wn-ic">${POLL_IC}</span><span class="wn-txt"><b><span class="wn-long">${voted ? 'Live poll' : 'New poll'}</span><span class="wn-short">Poll</span></b><small>${voted ? 'You voted · see results' : esc(POLL.question)}</small></span>${voted ? '' : '<span class="wn-new">NEW</span>'}<span class="wn-go wn-chev">${I.chev}</span></button>${x('p', 'poll')}</div>` : ''}
@@ -212,7 +222,7 @@ box.addEventListener('click', (e) => {
   if (t.id === 'wnPollBtn') { OPEN = !OPEN; if (OPEN) opened({ poll: POLL.id }); t.classList.toggle('on', OPEN); t.closest('.wn-item').classList.toggle('is-open', OPEN); t.setAttribute('aria-expanded', OPEN); box.querySelector('#wnPanel').hidden = !OPEN; return; }
   if (t.dataset.wndismiss) {
     const k = t.dataset.wndismiss, it = t.closest('.wn-item');
-    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : k === 'r' ? RPS.id : k === 'c' ? CONF.id : k === 'w' ? WSH.id : POLL.id);
+    setD(k, k === 'u' ? STATE.upd.id : k === 't' ? TD.id : k === 'r' ? RPS.id : k === 'c' ? CONF.id : k === 'w' ? WSH.id : k === 'g' ? BPG.id : POLL.id);
     if (k === 'p') OPEN = false;
     it.classList.add('bye'); box.querySelector('#wnPanel').hidden = !OPEN;
     setTimeout(() => paint(STATE.upd, STATE.seen), 220);

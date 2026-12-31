@@ -1348,7 +1348,16 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Records tab (owner, Dec 2026: win and loss records; `src/lib/washers-records.js`, `#records`): your own record on top (1 on 1, 2 on 2, vs the CPU by level, best streak, cans, points a round, head to head), then the league's
   (All | 1 on 1 | 2 on 2 | CPU; a row opens into that man's numbers). Worked out from `washer_matches`, forfeits count. Games against the computer = `washer_cpu` (migration 101, `washer_cpu_save()`), saved when one logged-in man finishes one as himself,
   never mixed with the matches; pass-the-phone games don't count. The end card says where it leaves you ("You're 3-1 against Coyne").
-  Next (owner): beer pong in the yard with the same toss and a light drunk sway.
+- `src/pages/pong.astro` + `src/lib/pong.js` (page) + `pong-core.js` (flight + rules) + `pong-field.js` (canvas) + `pong-sound.js` + `src/styles/pong.css` (prefix `bp-`, on top of washers.css) - Beer pong
+  (/pong/; owner, Dec 2026; PONG in league.js, on:false = gone): the guys' own table, painted white / blue / white over wood, the Penn State lion cut out and glowing blue (`pong-art/lion.json`, from his pennant drawing), red + blue
+  rope light twisted round both triangles, plexiglass on top. Same yard as washers, at night. Never drawn in the Stoop's yard (owner): only a "Play beer pong" button there; `stoop-washers.js` runs challenges + the score strip for both games
+  (`GAMES`), `pong-live.js` = matches going on. Flick only. Two balls a turn, ten cups. Cups slide and lean when hit and stay there; a bounce counts as one.
+  Rules (owner): one re-rack a side per game, before the first ball of a turn (diamond at 4, triangle at 3, two in a row at 2, the last one to the middle). Both balls in = balls back. Both balls in the last cup = over, no redemption.
+  The last two back to back = balls back, one more in the last cup ends it with no redemption, miss both = redemption. Redemption = the other side shoots until a miss; clear them all = overtime, 3 cups each, whoever got there first shoots first.
+  2 on 2 = a ball each. The rules live twice, `step()` in pong-core.js and `pong_state()` in migration 103: change both, then `node scripts/pong-check.mjs`. A toss saves its numbers and `fly()` flies it again on
+  every phone, so don't change the flight without thinking of saved tosses. Beers: each cup made on you makes your hand a bit less steady, carries into the next game, wears off (owner: subtle, never impossible).
+  Tabs: Play here (computer = a member, Easy / Good / Tough, or pass the phone) | Online | Records (online matches only). Bell notices kind 'pong' (bell only), 5-day reminder, 7-day forfeit. The man across talks: `src/data/pong-lines.js`.
+  Pop words sit low on the bare wood when you shoot (`.low`), so they never cover a cup or his speech bubble. Demos: `/pong/?demo` (=match / red / last), `/stoop/?demo=pong` / `pongasked`.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its

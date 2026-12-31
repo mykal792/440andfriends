@@ -26,6 +26,7 @@ export const PAGES = [
   { slug: 'rpo',           name: 'RPO',           icon: 'run-or-pass', folder: 'games', shareName: 'RPO: Run or Pass?' },   // kept apart from RPS (owner, Dec 2026)
   { slug: 'alma-mater',    name: 'Alma Mater',    icon: 'alma-mater', folder: 'games' },
   { slug: 'washers',       name: 'Washers',       icon: 'washers', folder: 'games' },
+  { slug: 'pong',          name: 'Beer Pong',     icon: 'pong', folder: 'games' },
   { slug: 'press-room',    name: 'Press Room',    icon: 'press-room', wait: true },   // tile hidden until one is posted (Header.astro)
   // History
   { slug: 'champions',     name: 'Champions',     icon: 'champions',     pill: 5 },
@@ -59,7 +60,7 @@ export const PILLS = PAGES.filter((p) => p.pill).sort((a, b) => a.pill - b.pill)
 const front = new Set(PILLS.slice(0, 7));
 export const FOOT = MENU.filter((p) => !p.slug || front.has(p));
 // Behind More, in an order that keeps the rows about the same length (the short names sit between long ones). A page not listed goes last.
-const EVEN = ['td-syndicate', 'rps', 'poker', 'squid-game', 'rpo', 'trophy-room', 'dot-pot', 'alma-mater', 'washers', 'ryder-cup', 'press-room', 'podcast', 'rivalry', 'constitution', 'illustrations', 'stoop'];
+const EVEN = ['td-syndicate', 'rps', 'poker', 'squid-game', 'rpo', 'trophy-room', 'dot-pot', 'alma-mater', 'washers', 'pong', 'ryder-cup', 'press-room', 'podcast', 'rivalry', 'constitution', 'illustrations', 'stoop'];
 const spot = (p) => (EVEN.indexOf(p.slug) + 1) || 99;
 export const FOOT_MORE = PAGES.filter((p) => !front.has(p)).sort((a, b) => spot(a) - spot(b));
 

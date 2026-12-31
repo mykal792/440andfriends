@@ -13,13 +13,13 @@ import '../styles/stoop.css';
 import '../styles/yard-radio.css';
 import seasons from '../data/live/seasons.json';
 import house from '../components/stoop-art/house.webp?url';
-const { STOOP, YARD_RADIO, POKER } = league, washers = league.WASHERS?.on ? 'on' : null;   // the washers game (/washers/): on = the boxes in the yard open it
+const { STOOP, YARD_RADIO, POKER } = league, washers = league.WASHERS?.on ? 'on' : null, pong = league.PONG?.on ? 'on' : null;   // the washers game (/washers/): on = the boxes in the yard open it
 // the pink chair is the reigning champion's (the newest finished season), so it changes hands by itself
 const last = STOOP.champChair && seasons.seasons.filter((s) => s.finished).sort((a, b) => b.season - a.season)[0], champ = last?.teams.find((t) => t.final_rank === 1)?.manager || null;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={STOOP.name} theme="dark">
-  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-champ={champ} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
+  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-pong={pong} data-champ={champ} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
     <div class="yd-top">
       <h1 class="yd-d">{STOOP.name}</h1>
       <button class="yd-i" id="ydInfo" aria-label="How it works" aria-expanded="false" aria-controls="ydHow" set:html={I_MARK}></button>
@@ -32,6 +32,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {YARD_RADIO.on && <li>The boombox plays free internet radio, late 90s and early 2000s. Turn it on and it comes on for everyone sitting out here, on the same station. You can turn yours off without changing it for anybody else, and it keeps playing while you toss washers.</li>}
       {champ && <li>The pink chair next to the trophy is the champion's. Nobody else gets to sit in it.</li>}
       {washers && <li>Tap the washers box to challenge somebody out here. The score of the match shows up for everyone, and anyone can watch it.</li>}
+      {pong && <li>Beer pong is out here too. Tap Play beer pong to challenge somebody, or watch the match going on.</li>}
       <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
     </ul>
     <div class="yd-scene" id="ydScene">
@@ -40,6 +41,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
     {POKER.on && <section class="yd-wait" id="ydWait" data-table={POKER.tableId} aria-label="Poker" hidden></section>}
     {washers && <section id="ydWash" aria-label="Washers" hidden></section>}
+    {pong && <section id="ydPong" aria-label="Beer pong" hidden></section>}
     <div class="yd-bar" id="ydBar"></div>
     <section class="yd-game" id="ydGame" aria-label="The game"></section>
     {YARD_RADIO.on && <section id="ydRadio" aria-label="The radio"></section>}

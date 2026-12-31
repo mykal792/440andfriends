@@ -142,7 +142,7 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 /* washers from the yard (stoop-washers.js) */
 .yd button.yd-wash{padding:0;border:0;background:none;color:inherit}
 .yd-ws{position:absolute;left:50%;top:-34%;transform:translateX(-50%);height:24px;padding:0 11px;border-radius:999px;background:var(--mint);color:#333;font:400 14px/24px var(--R);letter-spacing:.02em;white-space:nowrap}
-#ydWash[hidden]{display:none}
+:is(#ydWash,#ydPong)[hidden]{display:none}
 .yw-acts{display:flex;gap:8px;flex:none}
 .yd-wait .yw-sc{display:flex;gap:10px;flex:none}
 .yw-s{display:flex;align-items:center;gap:9px;height:48px;padding:0 16px 0 7px;border-radius:999px;background:#1f1f1f;color:#d6d6d4}
@@ -155,9 +155,12 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd .yw-g:disabled{opacity:.6;cursor:default}@media (hover:hover){.yd .yw-g:not(:disabled):hover{background:var(--mint);color:#333}}.yd .yw-g:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 @media (max-width:700px){
   .yd-l{grid-auto-flow:row;grid-template-columns:1fr 1fr}.yd-l .wash{grid-column:1/-1}
-  #ydWash .yd-wait{flex-wrap:wrap}#ydWash .yd-wait>p{flex:1 1 60%}
-  #ydWash .yw-acts,#ydWash .yw-guys,#ydWash .yw-sc{flex:1 1 100%}#ydWash .yw-acts .yd-b,#ydWash .yw-m>.yd-b{flex:1 1 0}
-  #ydWash .yw-guys,#ydWash .yw-sc{display:grid;grid-template-columns:1fr 1fr}.yw-s u{margin-left:auto}#ydWash .yw-m>.yd-b{flex-basis:100%}
+  :is(#ydWash,#ydPong) .yd-wait{flex-wrap:wrap}:is(#ydWash,#ydPong) .yd-wait>p{flex:1 1 60%}
+  :is(#ydWash,#ydPong) .yw-acts,:is(#ydWash,#ydPong) .yw-guys,:is(#ydWash,#ydPong) .yw-sc{flex:1 1 100%}:is(#ydWash,#ydPong) .yw-acts .yd-b,:is(#ydWash,#ydPong) .yw-m>.yd-b{flex:1 1 0}
+  :is(#ydWash,#ydPong) .yw-guys,:is(#ydWash,#ydPong) .yw-sc{display:grid;grid-template-columns:1fr 1fr}.yw-s u{margin-left:auto}:is(#ydWash,#ydPong) .yw-m>.yd-b{flex-basis:100%}
   .yd-ws{height:20px;font-size:12px;line-height:20px;padding:0 9px}
 }
 @media (max-width:340px){.yd .yd-b,.yd .yd-wait .yd-b{font-size:11px}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 8px}}
+/* two games' buttons in the bar: the voice buttons get a row of their own until there's room, and nothing is cut off */
+@media (max-width:1100px) and (min-width:601px){.yd-bar.in .yd-row:has([data-x=pong]){flex-wrap:wrap;justify-content:center}.yd-row:has([data-x=pong])>.yd-l{flex:1 1 100%}}
+@media (max-width:600px){.yd-row:has([data-x=pong])>.yd-b.mint{flex-basis:100%}}

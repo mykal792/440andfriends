@@ -18,7 +18,7 @@ import { yardWashers } from './stoop-washers.js';
 
 const root = document.getElementById('yd'), $ = (id) => document.getElementById(id);
 const BASE = root.dataset.base, NAME = root.dataset.name.replace(/^The /, 'the '), LG = JSON.parse(root.dataset.leagues), LIVE = +root.dataset.live * 1000;
-const WASHERS = root.dataset.washers;
+const WASHERS = root.dataset.washers, PONG = root.dataset.pong;
 const CHAMP = root.dataset.champ || null, THRONE = 3;     // the reigning champion: the pink recliner is his alone, the trophy next to it (null = anybody's chair, no trophy)
 const set = $('ydSet'), bar = $('ydBar'), gameEl = $('ydGame'), voiceEl = $('ydVoice');
 const DEMO = ((q) => (q.has('demo') ? q.get('demo') || 'on' : null))(new URLSearchParams(location.search));
@@ -84,7 +84,12 @@ function startWait(demo) {
   WAIT = pokerWait({ el, sb, me: ME, tid: +el.dataset.table, base: BASE, name: nm, going: toTable, demo });
 }
 // ---- washers (stoop-washers.js): challenge somebody, the score of the match going on, watch it. Only once the game is on (WASHERS in league.js).
-let WA = null;
+let WA = null, PG = null;       // PG = beer pong, the same strip; only a button, no table in the yard (owner, Dec 2026)
+function startPong(demo) {
+  const el = $('ydPong'); if (!el || !ME || !PONG) return;
+  PG = yardWashers({ game: 'pong', el, me: ME, base: BASE, name: nm, face, here: () => who.map(([k]) => k), say: toast, redraw: () => {}, demo,
+    send: (p) => { try { ch?.send({ type: 'broadcast', event: 'pong', payload: p }); } catch (e) {} } });
+}
 function startWashers(demo) {
   const el = $('ydWash'); if (!el || !ME || !WASHERS) return;
   WA = yardWashers({ el, me: ME, base: BASE, name: nm, face, here: () => who.map(([k]) => k), say: toast, redraw: () => draw(), demo,
@@ -199,8 +204,8 @@ function drawBar() {
   const line = !who.length ? 'Nobody out here yet.' : who.length === 1 && sitting ? 'Just you so far.' : `${list.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${who.length === 1 ? 'is' : 'are'} out here.`;
   const b = (x, t, c = '') => `<button class="yd-b ${c}" data-x="${x}">${t}</button>`;
   patchHtml(bar, `<p class="yd-who">${esc(line)}</p><div class="yd-row">${!ME ? b('sit', 'Log in to sit down', 'mint')
-    : !sitting ? b('sit', 'Grab a seat', 'mint') + (V.on && VC ? callHtml({ v: V, busy: VBUSY, cam: null }) : who.length ? '' : b('invite', 'Text the guys')) + (WA ? b('wash', 'Play washers') : '')
-      : `<span class="yd-l">${b('up', 'Get up')}${b('invite', 'Invite')}${WA ? b('wash', 'Play washers', 'wash') : ''}</span>${VC ? callHtml({ v: V, busy: VBUSY, cam: camState() }) : ''}`}</div>`);
+    : !sitting ? b('sit', 'Grab a seat', 'mint') + (V.on && VC ? callHtml({ v: V, busy: VBUSY, cam: null }) : who.length ? '' : b('invite', 'Text the guys')) + (WA ? b('wash', 'Play washers') : '') + (PG ? b('pong', 'Play beer pong') : '')
+      : `<span class="yd-l">${b('up', 'Get up')}${b('invite', 'Invite')}${WA ? b('wash', 'Play washers', PG ? '' : 'wash') : ''}${PG ? b('pong', 'Play beer pong', WA ? '' : 'wash') : ''}</span>${VC ? callHtml({ v: V, busy: VBUSY, cam: camState() }) : ''}`}</div>`);
   bar.classList.toggle('in', sitting);
 }
 function drawVoice() {
@@ -329,7 +334,7 @@ root.addEventListener('click', (e) => {
   if (d.sit) return sit(+d.sit);
   if (d.g) return pick(d.l, d.g);
   if (b.id === 'ydInfo') { const h = $('ydHow'); h.hidden = !h.hidden; b.setAttribute('aria-expanded', String(!h.hidden)); return; }
-  if (d.x === 'sit') sit(); else if (d.x === 'up') getUp(); else if (d.x === 'invite') invite(); else if (d.x === 'radio') RAD?.open(); else if (d.x === 'wash') WA?.tap();
+  if (d.x === 'sit') sit(); else if (d.x === 'up') getUp(); else if (d.x === 'invite') invite(); else if (d.x === 'radio') RAD?.open(); else if (d.x === 'wash') { PG?.close(); WA?.tap(); } else if (d.x === 'pong') { WA?.close(); PG?.tap(); }
   else if (d.x === 'open') { const tv = b.classList.contains('yd-tv'); OPEN = tv ? true : !OPEN; PICK = false; MORE = false; if (OPEN && !SHOW?.id) fillAll(); drawGame(); if (tv) gameEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (d.x === 'change') { PICK = true; MORE = false; fillAll(); drawGame(); } else if (d.x === 'keep') { PICK = false; drawGame(); }
   else if (d.x === 'off') pick(); else if (d.x === 'more') { MORE = true; drawGame(); }
@@ -356,7 +361,8 @@ function demo() {
   if (DEMO !== 'empty') { SHOW = { l: 'cfb', id: '1', at: 1 }; G = PSU; }
   OPEN = DEMO === 'game'; READY = true; who.forEach(([k]) => seen.add(k)); draw(); drawGame(); RAD?.draw();
   const wm = (over, a, b) => ({ id: 'm1', sides: [['garrett'], ['coyne']], score: [a, b], to: 21, over });
-  startWashers({ live: DEMO === 'washers' ? [wm(null, 12, 9)] : DEMO === 'washed' ? [wm(0, 22, 17)] : [], open: DEMO === 'challenge', ask: DEMO === 'asked' ? { id: 'x', from: 'graham' } : null }); draw();
+  startWashers({ live: DEMO === 'washers' ? [wm(null, 12, 9)] : DEMO === 'washed' ? [wm(0, 22, 17)] : [], open: DEMO === 'challenge', ask: DEMO === 'asked' ? { id: 'x', from: 'graham' } : null });
+  startPong({ live: DEMO === 'pong' ? [wm(null, 6, 3)] : [], open: false, ask: DEMO === 'pongasked' ? { id: 'y', from: 'coyne' } : null }); draw();
   if (DEMO === 'wait' || DEMO === 'table') startWait({ S: { table: { next_at: new Date(Date.now() + 12 * 6e4).toISOString() }, seats: DEMO === 'table' ? [{ key: 'hayden' }, { key: 'greg' }] : [] }, in: ['graham', 'schilling', 'coyne', 'hayden', 'greg'] });
 }
 async function boot() {
@@ -368,11 +374,12 @@ async function boot() {
   ME = m?.key || null; draw(); drawGame();
   try { const { data } = await sb.from('members').select('key, display_name'); NAMES = Object.fromEntries((data || []).map((r) => [r.key, cap(r.display_name || r.key)])); } catch (e) {}
   if (!ME) return;       // who's out here is for members
-  startWait(); startWashers();
+  startWait(); startWashers(); startPong(); drawBar();
   ch = sb.channel('stoop', { config: { presence: { key: ME } } });
   let back = ls.get('st-seat'); if (!(back?.me === ME && Date.now() - back.at < 20 * 60e3)) back = null;
   ch.on('broadcast', { event: 'table' }, ({ payload }) => { if (payload?.who && payload.who !== ME) toast(`${nm(payload.who)} is heading to the poker table.`); setTimeout(() => WAIT?.load(), 5000); });
   ch.on('broadcast', { event: 'washers' }, ({ payload }) => WA?.heard(payload));
+  ch.on('broadcast', { event: 'pong' }, ({ payload }) => PG?.heard(payload));
   ch.on('presence', { event: 'sync' }, () => { if (back) { const s = allowed(back.seat, ME) ? back.seat : null; QUIET = !!back.quiet; back = null; sync(); sit(s); } else sync(); }).subscribe((s) => { up = s === 'SUBSCRIBED'; track(); });
   try { const { stoopVoice } = await import('./card-voice.js'); VC = stoopVoice({ sb, me: ME, onChange: onVoice }); onVoice(VC.state()); draw(); } catch (e) { console.warn('voice', e); }
   if (root.dataset.video === 'on') import('./table-cams.js').then(({ startCams }) => { CAMS = startCams({ sb, me: ME, root, stage: set, room: 'stoop', redraw: () => draw(), changed: () => { drawBar(); drawVoice(); } }); draw(); }).catch((e) => console.warn('video', e));
