@@ -51,7 +51,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {[['L', 'left', 'M15 5 8 12l7 7'], ['R', 'right', 'm9 5 7 7-7 7']].map(([k, w, d]) => <button class={`yd-ar ${w}`} id={`yd${k}`} aria-label={`Look ${w}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b></b></button>)}
     </div>
     </div>
-    <TableTalk words="Chat with the yard" />
+    <TableTalk words="Stoop chat" />
     {POKER.on && <section class="yd-wait" id="ydWait" data-table={POKER.tableId} aria-label="Poker" hidden></section>}
     {washers && <section id="ydWash" aria-label="Washers" hidden></section>}
     {pong && <section id="ydPong" aria-label="Beer pong" hidden></section>}
