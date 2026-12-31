@@ -1268,6 +1268,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The TV shows ONE game for everybody (anyone changes it): `game-tracker.js` reads ESPN's public scoreboard straight from each browser (college football, NFL, college basketball, NBA, NHL, MLB; every STOOP.liveS); the box under the yard opens the tracker. Not in the sandbox's allowed hosts by default.
   Home page bar (owner: like the Card Table's): "Garrett's on The Stoop · Take a seat", drawn by poker-banner.js `drawStoop()`, which only listens to the presence. `/?pkbn=stoop` / `stoop1`. Demos: `/stoop/?demo` (=full / game / empty / out).
   Right side (owner, Dec 2026, from his second drawing): the navy car, the hoop, the side street + its sidewalk = `stoop-art/street.png`, see-through where the house is, colors matched to ours; `street` in stoop-house.cjs carries the lines on down our deeper lawn.
+  The drawing's black lines are thinner than he sent them (owner, Dec 2026: the bushes, then the house, were much heavier than the furniture; not too thin): `python3 scripts/stoop-lines.py` (`HK` = house, `BK` = bushes) first, then stoop-house.cjs. Both pictures.
   Only in the Stoop's picture; the washers game keeps the old right side (it repeats that part on wide screens).
   The far-right lawn chair (x4) sits out front on the grass by the sidewalk, not in the street (owner); its neighbor's tag stays clear of his face.
   The league's skull flag hangs out of the top window, down to just over the door (owner, Dec 2026: "our signature look"; in the picture, stoop-house.cjs), and so are the few
