@@ -55,6 +55,10 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-ss{font:700 calc(var(--ypx)*var(--z))/1.1 var(--M);color:#d6d6d4;text-align:center;white-space:nowrap;margin-top:2%}
 .yd-ss.live{color:var(--mint)}
 .yd-pick{text-align:center;text-transform:uppercase;letter-spacing:.04em;color:var(--mint)}.yd-pick.sm{font-size:.8em;color:#bababa}
+/* New Year's Eve: the time left, every digit in a box of its own width */
+.yd-ny{display:flex;flex-direction:column;align-items:center;gap:calc(var(--ypx)*6);text-transform:uppercase}
+.yd .yd-ny small{margin:0;font:400 calc(var(--ypx)*var(--l,30))/1 var(--R);color:#fff;white-space:nowrap}
+.yd-ny b{display:flex;font:400 calc(var(--ypx)*var(--z))/1 var(--R);color:var(--mint)}.yd-ny i{font-style:normal;width:var(--d);text-align:center}.yd-ny i.c{width:.3em}
 @media (hover:hover){.yd-tv:hover .yd-scr{background:#1b3f31}}
 .yd-tv:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-radius:12px}
 /* ---- the waiting room for poker (stoop-wait.js) */

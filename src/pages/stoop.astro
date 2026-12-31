@@ -27,7 +27,7 @@ window.ydSky=function(){var n=ydSun(),i=S.querySelectorAll('.yd-bg');[n<1,n>0].f
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={STOOP.name} theme="dark">
-  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-pong={pong} data-champ={champ} data-live={STOOP.liveS} data-leagues={JSON.stringify(STOOP.leagues)}>
+  <div class="yd pk" id="yd" data-base={base} data-name={STOOP.name} data-video={STOOP.video ? 'on' : null} data-washers={washers} data-pong={pong} data-champ={champ} data-live={STOOP.liveS} data-newyear={STOOP.newYear?.on ? STOOP.newYear.hours : null} data-leagues={JSON.stringify(STOOP.leagues)}>
     <div class="yd-top">
       <h1 class="yd-d">{STOOP.name}</h1>
       <button class="yd-i" id="ydInfo" aria-label="How it works" aria-expanded="false" aria-controls="ydHow" set:html={I_MARK}></button>

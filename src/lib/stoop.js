@@ -176,7 +176,7 @@ function draw() {
   if (!READY) return;
   const base = who.filter(([, s]) => s < FIRST).length + (CHAMP && !inSeat(THRONE) ? 1 : 0), more = base >= FIRST ? [6, 7, 8, 9, 10, 11].find((s) => !inSeat(s)) : null;
   patchHtml(set, FURN.map((f) => pieceHtml(f, more)).join('') + METERS.map(([x, y, r]) => `<div class="yd-p yd-mt" style="${pos([x, y, METER.K], METER.W, METER.H)}">${meterArt(r)}</div>`).join('')
-    + `<button class="yd-p yd-tv" data-x="open" style="${pos(TVAT, TV.W, TV.H)}" aria-label="The TV: ${esc(G ? label(G) : 'pick a game')}">${tvArt()}<span class="yd-scr" style="left:${pc(TV.S[0], TV.W)};top:${pc(TV.S[1], TV.H)};width:${pc(TV.S[2], TV.W)};height:${pc(TV.S[3], TV.H)}">${screenHtml()}</span></button>`
+    + `<button class="yd-p yd-tv" data-x="open" style="${pos(TVAT, TV.W, TV.H)}" aria-label="The TV: ${esc(nyOn() ? 'counting down to the New Year, tap to pick a game' : G ? label(G) : 'pick a game')}">${tvArt()}<span class="yd-scr" style="left:${pc(TV.S[0], TV.W)};top:${pc(TV.S[1], TV.H)};width:${pc(TV.S[2], TV.W)};height:${pc(TV.S[3], TV.H)}">${screenHtml()}</span></button>`
     + (CHAMP ? `<div class="yd-p yd-cup" style="${pos(CUPAT, CUP.W, CUP.H)}" role="img" aria-label="The championship trophy">${cupArt()}</div>` : '')
     + (RAD ? `<button class="yd-p yd-boom${RAD.on() || hears ? ' go' : ''}" data-x="radio" style="${pos(BOOMAT, BOOM.W, BOOM.H)}" aria-label="The radio">${boomArt()}</button>` : '')
     + `<div class="yd-p yd-cans" style="${pos(CANS, 74, 26)}">${cansArt()}</div>`
@@ -266,7 +266,32 @@ const wide = (t, f) => { pen.font = f; return pen.measureText(String(t)).width /
 const fits = (t, f, w, max) => Math.min(max, w / Math.max(.1, wide(t, f)));
 const ROT = `400 100px ${getComputedStyle(root).getPropertyValue('--R')}`, MAD = `700 100px ${getComputedStyle(root).getPropertyValue('--M')}`;
 document.fonts?.ready.then(() => draw());
+// New Year's Eve (owner, Dec 2026): with no game on, or once the game is over, the TV counts down to midnight Eastern, then says Happy New Year (STOOP.newYear).
+// Look: ?demo=empty&ny=<seconds to go> (ny=-5 = just after midnight)
+const NYH = +root.dataset.newyear || 0, NYQ = DEMO ? new URLSearchParams(location.search).get('ny') : null, NYT = NYQ != null ? Date.now() + 1000 * NYQ : 0;
+function newYear() {
+  if (!NYH) return null;
+  const now = Date.now(), y = NYT ? new Date(NYT).getUTCFullYear() + 1 : new Date(now - NYH * 36e5 - 5 * 36e5).getUTCFullYear() + 1;     // midnight Eastern = 5:00 UTC
+  const left = (NYT || Date.UTC(y, 0, 1, 5)) - now;
+  return left <= 864e5 && left > -NYH * 36e5 ? { y: NYT ? 2027 : y, s: Math.ceil(left / 1000) } : null;
+}
+const nyOn = () => (!SHOW?.id || G?.state === 'post') && newYear();
+const DIG = Math.max(...[...'0123456789'].map((d) => wide(d, ROT)));     // every digit gets the same room, so the clock doesn't wiggle
+function nyHtml({ y, s }) {
+  if (s <= 0) return `<span class="yd-ny new" style="--z:${fits(y, ROT, SCR, 62).toFixed(1)};--l:${fits('HAPPY NEW YEAR', ROT, SCR * .92, 30).toFixed(1)}"><small>Happy New Year</small><b>${y}</b></span>`;
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = (n) => String(n).padStart(2, '0');
+  const t = s < 60 ? String(s) : h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`, n = t.replace(/:/g, '').length;
+  const z = Math.min(s < 60 ? 68 : 50, SCR / (n * DIG + (t.length - n) * .3));
+  return `<span class="yd-ny" style="--z:${z.toFixed(1)};--d:${DIG.toFixed(3)}em"><small>${y} in</small><b>${[...t].map((c) => `<i${c === ':' ? ' class="c"' : ''}>${c}</i>`).join('')}</b></span>`;
+}
+let nyWas = false;
+(function nyTick() {      // only the glass changes each second
+  const n = !document.hidden && READY && nyOn(), el = (n || nyWas) && set.querySelector('.yd-scr'); nyWas = !!n;
+  if (el) patchHtml(el, screenHtml());
+  setTimeout(nyTick, 1000 - ((Date.now() - NYT % 1000) % 1000) + 5);
+})();
 function screenHtml() {
+  const ny = nyOn(); if (ny) return nyHtml(ny);
   if (!SHOW?.id) return '<span class="yd-pick">Pick<br>a&nbsp;game</span>';
   if (!G) return `<span class="yd-pick sm">${BAD ? 'No signal' : 'Warming up…'}</span>`;
   const two = [G.away, G.home], pre = G.state === 'pre', num = pre ? 0 : Math.max(...two.map((s) => wide(s.score, ROT)));
