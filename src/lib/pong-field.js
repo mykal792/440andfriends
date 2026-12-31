@@ -56,8 +56,8 @@ export function field(cv, art) {
     for (const [x, y, r, b, sheet] of LIT) {
       const was = o.getImageData(x, y, r - x, b - y), now = g.getImageData(x, y, r - x, b - y), A = was.data, B = now.data, w = r - x, h = b - y;
       for (let i = 0; i < A.length; i += 4) {
-        const [R0, G0, B0] = [A[i], A[i + 1], A[i + 2]], v = ((i / 4 / w) | 0) / h, glass = Math.max(0, Math.min(1, (B0 - R0 - 25) / 35)) * (B0 - G0 < 52 && G0 - R0 > 20 ? 1 : 0), bar = Math.max(0, Math.min(1, (G0 - 130) / 60));
-        const cloth = sheet ? Math.max(0, Math.min(1, (Math.min(R0, G0, B0) - 120) / 60)) * (1 - glass) : 0, put = (c, k) => { for (let j = 0; j < 3; j++) B[i + j] += (c[j] - B[i + j]) * k; };
+        const [R0, G0, B0] = [A[i], A[i + 1], A[i + 2]], v = ((i / 4 / w) | 0) / h, glass = Math.max(0, Math.min(1, (B0 - R0 - 25) / 35)) * (!sheet && B0 - G0 < 52 && G0 - R0 > 20 ? 1 : 0), bar = Math.max(0, Math.min(1, (G0 - 130) / 60));
+        const cloth = sheet ? Math.max(0, Math.min(1, (Math.min(R0, G0, B0) - 120) / 60)) * Math.max(0, Math.min(1, (B0 - R0) / 8)) : 0, put = (c, k) => { for (let j = 0; j < 3; j++) B[i + j] += (c[j] - B[i + j]) * k; };
         if (glass) put([255, 178 + 34 * v + 30 * bar, 70 + 50 * v + 90 * bar], glass); if (cloth) put([255, 222, 158], cloth * 0.85);
       }
       g.putImageData(now, x, y);

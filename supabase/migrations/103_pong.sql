@@ -199,4 +199,36 @@ do $$ begin
 end $$;
 select cron.unschedule(jobid) from cron.job where jobname = '440-pong';
 select cron.schedule('440-pong', '37 * * * *', 'select public.pong_tick()');
+-- a member's games against the computer, never mixed with the matches (like washer_cpu, 101). Saved when one man, logged in, finishes one as himself on his own phone.
+-- level = Easy / Good / Tough (PONG.levels in league.js), men = 1 on 1 or 2 on 2, cups = 6 or 10, ot = overtimes, made + shot = his own throws.
+create table if not exists public.pong_cpu (
+  id         uuid primary key,
+  member_key text not null references public.members(key),
+  level      text not null,
+  men        int not null check (men in (1, 2)),
+  cups       int not null check (cups in (6, 10)),
+  won        boolean not null,
+  ot         int not null default 0,
+  made       int not null,
+  shot       int not null,
+  done_at    timestamptz not null default now()
+);
+alter table public.pong_cpu enable row level security;
+revoke all on public.pong_cpu from public, anon, authenticated;
+grant select on public.pong_cpu to authenticated;
+drop policy if exists "members see beer pong against the computer" on public.pong_cpu;
+create policy "members see beer pong against the computer" on public.pong_cpu for select to authenticated using (public.my_key() is not null);
+create or replace function public.pong_cpu_save(i uuid, lv text, men int, cups int, w boolean, ov int, mk int, sh int) returns public.pong_cpu
+language plpgsql security definer set search_path = public as $$
+declare me text := public.my_key(); r public.pong_cpu;
+begin
+  if me is null then raise exception 'Log in first.'; end if;
+  if i is null or w is null or lv is null or length(lv) not between 1 and 12 or men is null or men not in (1, 2) or cups is null or cups not in (6, 10) or ov is null or ov not between 0 and 50
+    or mk is null or sh is null or mk < 0 or sh not between mk and 2000 then raise exception 'That didn''t save.'; end if;
+  insert into public.pong_cpu (id, member_key, level, men, cups, won, ot, made, shot) values (i, me, lv, men, cups, w, ov, mk, sh) on conflict do nothing;
+  select * into r from public.pong_cpu c where c.id = i and c.member_key = me;
+  return r;
+end $$;
+revoke execute on function public.pong_cpu_save(uuid, text, int, int, boolean, int, int, int) from public, anon;
+grant execute on function public.pong_cpu_save(uuid, text, int, int, boolean, int, int, int) to authenticated;
 notify pgrst, 'reload schema';

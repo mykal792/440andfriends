@@ -39,7 +39,8 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>Redemption.</b> The other side shoots until they miss. Clear every cup and it's overtime: 3 cups each and a fresh re-rack. Whoever got there first shoots first.</p>
       <p><b>The beers.</b> Every cup made on you makes your hand a little less steady. It carries into the next game and wears off slowly. Your empties line up on the side of the table.</p>
       <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. 2 on 2 is a ball each.</p>
-      <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch. These are the matches that count in Records.</p>
+      <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
+      <p><b>Records.</b> Wins and losses 1 on 1, 2 on 2 and against the computer, plus your shooting. Games where you pass one phone around don't count. Log in to have yours kept.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="bpPlay" aria-label="Game">

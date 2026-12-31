@@ -1360,7 +1360,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   The last two back to back = balls back, one more in the last cup ends it with no redemption, miss both = redemption. Redemption = the other side shoots until a miss; clear them all = overtime, 3 cups each, whoever got there first shoots first.
   2 on 2 = a ball each. The rules live twice, `step()` in pong-core.js and `pong_state()` in migration 103: change both, then `node scripts/pong-check.mjs`. A toss saves its numbers and `fly()` flies it again on
   every phone, so don't change the flight without thinking of saved tosses. Beers: each cup made on you makes your hand a bit less steady, carries into the next game, wears off (owner: subtle, never impossible).
-  Tabs: Play here (computer = a member, Easy / Good / Tough, or pass the phone) | Online | Records (online matches only). Bell notices kind 'pong' (bell only), 5-day reminder, 7-day forfeit. The man across talks: `src/data/pong-lines.js`.
+  Tabs: Play here (computer = a member, Easy / Good / Tough, or pass the phone) | Online | Records (owner, Dec 2026: like washers: 1 on 1, 2 on 2, vs the CPU by level, best streak, shooting, overtime, head to head;
+  games against the computer = `pong_cpu`, `pong_cpu_save()`, saved when one logged-in man finishes one as himself, never mixed with the matches; pass-the-phone games don't count).
+  From the Stoop's Play beer pong: tap a guy = 1 on 1, `2 on 2` = `/pong/?vs=2#online`, Play the CPU = `/pong/?vs=cpu`.
+  WE ARE PENN ST in the front windows (stoop-house.cjs, all three yards) = one letter to a pane, bars + pane edges drawn over it (owner, Dec 2026). Bell notices kind 'pong' (bell only), 5-day reminder, 7-day forfeit. The man across talks: `src/data/pong-lines.js`.
   Pop words sit low on the bare wood when you shoot (`.low`), so they never cover a cup or his speech bubble. Demos: `/pong/?demo` (=match / red / last), `/stoop/?demo=pong` / `pongasked`.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
