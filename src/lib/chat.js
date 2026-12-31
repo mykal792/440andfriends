@@ -14,13 +14,17 @@ const base = root.dataset.base;
 const LEAGUE_ROOM = 'league';
 // the Card Table's own chat (owner, Dec 2026), a third tab only on the card pages, with a Poker | Blackjack switch inside:
 // one room each. Poker keeps the first room, 'cardroom' (migration 058); blackjack's came later (073).
-const CARD_ROOMS = { poker: 'cardroom', blackjack: 'cardroom:blackjack' };
-const CARD_NAME = { poker: 'Poker', blackjack: 'Blackjack' };
-const isCard = (v) => v === CARD_ROOMS.poker || v === CARD_ROOMS.blackjack;
-const PLACE = location.pathname.match(/\/(poker|blackjack)\/?$/)?.[1] || '';   // the table this page is
-const CARD_ON = !!PLACE;
+// The Stoop, washers and beer pong work the same way (owner, Dec 2026; migration 104): their third tab is The Stoop, with Yard | Washers | Beer Pong inside.
+const YARD = JSON.parse(root.dataset.yard || 'null');      // { name, sides: { page: its name } }, games that are switched off left out
+const PLACE = location.pathname.match(/\/(poker|blackjack|stoop|washers|pong)\/?$/)?.[1] || '';   // the table (or yard) this page is
+const IN_YARD = !!YARD?.sides[PLACE], CARD_ON = IN_YARD || PLACE === 'poker' || PLACE === 'blackjack';
+const CARD_ALL = { poker: 'cardroom', blackjack: 'cardroom:blackjack', stoop: 'stoop', washers: 'stoop:washers', pong: 'stoop:pong' };
+const CARD_NAME = IN_YARD ? YARD.sides : { poker: 'Poker', blackjack: 'Blackjack' };
+const CARD_ROOMS = Object.fromEntries(Object.keys(CARD_NAME).map((k) => [k, CARD_ALL[k]]));      // the ones this page's tab holds
+const CARD_TAB = IN_YARD ? YARD.name : 'Card Table';
+const isCard = (v) => Object.values(CARD_ROOMS).includes(v);
 let cardSide = PLACE;           // the side of the switch Card Table opens on: this page's table, then the last one looked at
-let cardSeg = null;             // the side its pill was on, so it can slide from there
+let cardSeg = null;             // the side its pill was on (its place in the row), so it can slide from there
 const SEEN_KEY = 'lc-seen2';  // { room: last seen message id }
 const I = {
   chat: '<svg viewBox="-1 -1 52.8 45.7" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round"><path d="M25.41 1.22c-13.36 0-24.19 8.81-24.19 19.68 0 4.29 1.69 8.25 4.55 11.48l-3.94 7.88c-.6 1.37.83 2.75 2.18 2.1l8.77-4.67c3.68 1.84 8 2.9 12.63 2.9 13.36 0 24.19-8.81 24.19-19.68S38.77 1.22 25.41 1.22Z"/></svg>',
@@ -87,7 +91,7 @@ const unreadIn = (room) => ALL.filter((m) => m.room === room && +m.id > (SEEN[ro
 // your conversations: DMs with messages + every group you're in (even before anyone talks)
 const dmRooms = () => [...new Set([...ALL.filter((m) => m.room.startsWith('dm:') || GROUPS[m.room]).map((m) => m.room), ...Object.keys(GROUPS)])];
 const dmUnread = () => dmRooms().reduce((n, r) => n + unreadIn(r), 0);
-const cardUnread = () => (CARD_ON ? unreadIn(CARD_ROOMS.poker) + unreadIn(CARD_ROOMS.blackjack) : 0);
+const cardUnread = () => (CARD_ON ? Object.values(CARD_ROOMS).reduce((n, r) => n + unreadIn(r), 0) : 0);
 const unread = () => unreadIn(LEAGUE_ROOM) + cardUnread() + dmUnread();
 const syncView = () => { MSGS = isRoom(VIEW) ? inRoom(VIEW) : []; if (CARD_ON) dispatchEvent(new Event('s4-card-log')); };
 const others = () => ONLINE.filter((k) => k !== ME.key);
@@ -100,7 +104,7 @@ const dot = (k) => ONLINE.includes(k) ? `<i class="lc-dot ${isIdle(k) ? 'idle' :
 const onText = (k) => isIdle(k) ? 'Idle · online, not active' : 'Online now';
 // at = the table he's in the room of (not its lobby), so that table's chat box knows someone is there (table-talk.js)
 const cardRoot = CARD_ON ? document.querySelector('#pk,#bj') : null;
-const tableAt = () => (cardRoot?.dataset.view === 'room' ? ({ '': 'practice', solo: 'solo' }[new URLSearchParams(location.search).get('practice') ?? '-'] || PLACE) : '');
+const tableAt = () => (IN_YARD ? PLACE : cardRoot?.dataset.view === 'room' ? ({ '': 'practice', solo: 'solo' }[new URLSearchParams(location.search).get('practice') ?? '-'] || PLACE) : '');
 let wasAt = '', AT = {};         // AT = key -> the tables his open tabs are at
 const track = () => { wasAt = tableAt(); if (presChan && !INCOG) presChan.track({ at: Date.now(), idle: myIdle, table: wasAt }); };
 if (cardRoot) new MutationObserver(() => { if (tableAt() !== wasAt) { track(); dispatchEvent(new Event('s4-card-log')); } }).observe(cardRoot, { attributes: true, attributeFilter: ['data-view'] });
@@ -170,7 +174,7 @@ function groupEvents(r) {
 }
 function logHtml() {
   const items = isGroup(VIEW) || (VIEW === LEAGUE_ROOM && PRES.length) ? [...(isGroup(VIEW) ? groupEvents(VIEW) : PRES), ...MSGS].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a._ev ? -1 : 1)) : MSGS;
-  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : isCard(VIEW) ? `No messages yet. Talk to whoever's playing ${cardSide}.` : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
+  if (!MSGS.length && !isGroup(VIEW)) return `<div class="lc-empty">${VIEW === LEAGUE_ROOM ? 'No messages yet. Say something to the league.' : isCard(VIEW) ? `No messages yet. Talk to whoever's ${{ stoop: 'out here', pong: 'playing beer pong' }[cardSide] || `playing ${cardSide}`}.` : `No messages yet. Say something to ${esc(nm(dmWith(VIEW)))}.`}</div>`;
   return items.map((m, i) => {
     const prev = items[i - 1];
     if (m._ev) return `${!prev || dayLabel(prev.created_at) !== dayLabel(m.created_at) ? `<div class="lc-day">${dayLabel(m.created_at)}</div>` : ''}<div class="lc-sys">${m.text}</div>`;
@@ -218,7 +222,7 @@ function menuHtml() {
 function headHtml() {
   const on = [...(INCOG ? [] : [ME.key]), ...others()];
   return `<span class="lc-t">Live chat</span><button class="lc-onl" data-lc="who" aria-expanded="${whoOpen}">${on.slice(0, 4).map((k) => `<span class="lc-f">${face(k)}</span>`).join('')}<em>${on.length} online</em></button>
-    ${INCOG ? `<span class="lc-ghost" title="You're incognito">${I.ghost}</span>` : ''}<button class="lc-dots ${menuOpen ? 'on' : ''}" data-lc="menu" aria-label="Chat options" aria-expanded="${menuOpen}">${I.dots}</button><button class="lc-x" data-lc="toggle" aria-label="Close live chat">${CARD_ON ? '<span>Back to table</span>' : ''}${I.x}</button>${menuHtml()}`;
+    ${INCOG ? `<span class="lc-ghost" title="You're incognito">${I.ghost}</span>` : ''}<button class="lc-dots ${menuOpen ? 'on' : ''}" data-lc="menu" aria-label="Chat options" aria-expanded="${menuOpen}">${I.dots}</button><button class="lc-x" data-lc="toggle" aria-label="Close live chat">${CARD_ON ? `<span>Back to ${PLACE === 'stoop' ? 'yard' : IN_YARD ? 'game' : 'table'}</span>` : ''}${I.x}</button>${menuHtml()}`;
 }
 const when = (ts) => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? tm(ts) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 function tabsHtml() {
@@ -244,7 +248,7 @@ function tabsHtml() {
     const lu = unreadIn(LEAGUE_ROOM), cu = cardUnread(), du = dmUnread();
     return `<div class="lc-tabs"><div class="lc-seg n3 ${f !== i ? 'go' : ''}" style="--i:${i};--f:${f}">
       <button class="${i === 0 ? 'on' : ''}" data-lc="view" data-v="league">League${i !== 0 && lu ? '<i class="lc-nd"></i>' : ''}</button>
-      <button class="${i === 1 ? 'on' : ''}" data-lc="view" data-v="${CARD_ROOMS[cardSide]}">Card Table${i !== 1 && cu ? '<i class="lc-nd"></i>' : ''}</button>
+      <button class="${i === 1 ? 'on' : ''}" data-lc="view" data-v="${CARD_ROOMS[cardSide]}">${esc(CARD_TAB)}${i !== 1 && cu ? '<i class="lc-nd"></i>' : ''}</button>
       <button class="${i === 2 ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div>${i === 1 ? sidesHtml() : ''}</div>`;
   }
   const lu = unreadIn(LEAGUE_ROOM), du = dmUnread(), r = VIEW === 'dms';
@@ -252,10 +256,11 @@ function tabsHtml() {
   const go = segR === null || segR === r ? '' : r ? 'go-r' : 'go-l'; segR = r;
   return `<div class="lc-tabs"><div class="lc-seg ${r ? 'r' : ''} ${go}"><button class="${VIEW === LEAGUE_ROOM ? 'on' : ''}" data-lc="view" data-v="league">League${VIEW !== LEAGUE_ROOM && lu ? '<i class="lc-nd"></i>' : ''}</button><button class="${VIEW === 'dms' ? 'on' : ''}" data-lc="view" data-v="dms">DMs${du ? `<b>${du}</b>` : ''}</button></div></div>`;
 }
-// inside Card Table: Poker | Blackjack, each its own conversation (the pill slides like the switch above it)
+// inside Card Table: Poker | Blackjack (The Stoop: Yard | Washers | Beer Pong), each its own conversation (the pill slides like the switch above it)
 function sidesHtml() {
-  const r = VIEW === CARD_ROOMS.blackjack, go = cardSeg === null || cardSeg === r ? '' : r ? 'go-r' : 'go-l'; cardSeg = r;
-  return `<div class="lc-seg side ${r ? 'r' : ''} ${go}">${Object.entries(CARD_ROOMS).map(([k, room]) =>
+  const all = Object.values(CARD_ROOMS), i = all.indexOf(VIEW), f = cardSeg ?? i, two = all.length < 3; cardSeg = i;
+  if (all.length < 2) return '';
+  return `<div class="lc-seg side ${two ? `${i ? 'r' : ''} ${f === i ? '' : i ? 'go-r' : 'go-l'}` : `n3 ${f === i ? '' : 'go'}`}" style="--i:${i};--f:${f}">${Object.entries(CARD_ROOMS).map(([k, room]) =>
     `<button class="${VIEW === room ? 'on' : ''}" data-lc="view" data-v="${room}">${CARD_NAME[k]}${VIEW !== room && unreadIn(room) ? '<i class="lc-nd"></i>' : ''}</button>`).join('')}</div>`;
 }
 function dmListHtml() {
@@ -304,7 +309,7 @@ function footHtml() {
   if (SELECT) return `<div class="lc-selbar"><button data-lc="selcancel">Cancel</button><span>${SELECT.size ? SELECT.size + ' selected' : 'Tap messages to pick them'}</span><button class="lc-danger" data-lc="seldel" ${SELECT.size ? '' : 'disabled'}>Delete for everyone</button></div>`;
   return `<div id="lcHere">${hereHtml()}</div><div id="lcBar">${barHtml()}</div>
     <form class="lc-in" id="lcForm"><button type="button" class="lc-ib ${pop ? 'open' : ''}" data-lc="pop" aria-label="Emoji">${I.smile}</button>
-      <textarea id="lcIn" rows="1" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : isCard(VIEW) ? `Message the ${cardSide} table…` : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"></textarea><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
+      <textarea id="lcIn" rows="1" placeholder="${MODE?.kind === 'edit' ? 'Edit your message…' : VIEW === LEAGUE_ROOM ? 'Message the league…' : isCard(VIEW) ? `Message the ${IN_YARD ? (cardSide === 'stoop' ? 'yard' : `${CARD_NAME[cardSide].toLowerCase()} chat`) : `${cardSide} table`}…` : isGroup(VIEW) ? 'Message the group…' : `Message ${esc(nm(dmWith(VIEW)))}…`}" autocomplete="off" maxlength="1000" enterkeyhint="send"></textarea><button class="lc-send" aria-label="${MODE?.kind === 'edit' ? 'Save' : 'Send'}">${MODE?.kind === 'edit' ? I.check : I.send}</button></form>`;
 }
 function sheetHtml() {
   const m = ACT && byId(ACT); if (!m) return '';
@@ -536,7 +541,7 @@ function listen() {
     })
     .subscribe((s) => { if (s === 'SUBSCRIBED') { presAt = Date.now(); track(); } });
 }
-// Table talk (table-talk.js): the poker + blackjack pages hear every new comment made at their own table and say if
+// Table talk (table-talk.js): the poker, blackjack, Stoop, washers + beer pong pages hear every new comment made at their own table and say if
 // they showed it, and send what's typed there through S4CardSay: it goes in that table's side of the Card Table chat,
 // the same as a message typed in the chat panel on that side. Both pop up (owner, Dec 2026).
 function tellTable(m) { const e = new CustomEvent('s4-card-msg', { detail: { m, shown: false } }); dispatchEvent(e); return e.detail.shown; }
@@ -617,7 +622,7 @@ async function addPeople(room, keys) {
   return true;
 }
 function goView(v) {
-  if (isCard(v)) cardSide = v === CARD_ROOMS.poker ? 'poker' : 'blackjack'; else cardSeg = null;
+  if (isCard(v)) cardSide = Object.keys(CARD_ROOMS).find((k) => CARD_ROOMS[k] === v); else cardSeg = null;
   VIEW = v; INFO = false; menuOpen = false; whoOpen = false; MODE = null; SELECT = null; ACT = null; pop = false;
   if (v !== 'pick') { PICKED = null; PICK_FOR = null; }
   syncView(); markSeen(); render();

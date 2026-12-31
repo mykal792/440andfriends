@@ -1258,6 +1258,11 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Everything goes in that table's side of the Card Table chat (Poker | Blackjack switch, see chat), and what's typed in the chat panel on that side pops up at the table too, only at its own table
   (`chat_messages.at_table`, migration 073, is no longer used). One that popped up in front of you doesn't count as unread. chat.js does the sending (`window.S4CardSay`), fires 's4-card-msg' + 's4-card-log',
   and hands over the messages, the unread count and the way in (`window.S4CardLog`). `?demo=talk` on both pages.
+- Chat on The Stoop, washers + beer pong (owner, Dec 2026: "like it is in the card table"): the same table talk box (`table-talk.js`, `<TableTalk words hours />`) under the yard and under an ONLINE match, never Solo / Play here.
+  One room each, like poker + blackjack (migration 104): 'stoop', 'stoop:washers', 'stoop:pong'; on those three pages the chat's middle tab reads The Stoop with Yard | Washers | Beer Pong inside (`YARD` in Chat.astro, `IN_YARD` in chat.js).
+  The Stoop: words pop up by his seat (slid out of sight = at that edge with his name); the box only shows with somebody else around. A match: by his face in the score bar (so the man by the box / across the table keeps his own lines), the box is
+  always up and keeps the last messages `TABLE_TALK.matchHours`, since the other man may read it later. The page doesn't scroll along when it grows (`still`), except while you type. Light look = the `.ws` rules in table-talk.css.
+  The corner chat button hides only while the box is really up (alone at a table it comes back). `?demo=talk` on all three.
 - Message boxes grow as you type (owner, Dec 2026: on one line you lose what you wrote; `src/lib/grow-box.js`): `<textarea rows="1" data-grow>` + import it, `grow(el)` after changing the text from code. Used by the table chat,
   Rock Paper Scissors match chat, Draft Weekend house comments, Press Room comments; the live chat (`growIn`), podcast and Updates comments grow their own way. Never a one-line <input> for a message.
 - `src/pages/stoop.astro` + `src/lib/stoop.js` + `src/lib/stoop-art.js` + `src/lib/game-tracker.js` + `src/styles/stoop.css` (prefix `yd-`) — The Stoop (/stoop/; owner, Dec 2026; STOOP in league.js, on:false = gone;

@@ -14,6 +14,7 @@ import { listGames, oneGame, when, finds } from './game-tracker.js';
 import { patchHtml } from './patch.js';
 import { yardRadio } from './yard-radio.js';
 import { pokerWait } from './stoop-wait.js';
+import { tableTalk } from './table-talk.js';
 import { yardWashers } from './stoop-washers.js';
 import './stoop-night.js';
 
@@ -96,6 +97,14 @@ function startWashers(demo) {
   const el = $('ydWash'); if (!el || !ME || !WASHERS) return;
   WA = yardWashers({ el, me: ME, base: BASE, name: nm, face, here: () => who.map(([k]) => k), say: toast, redraw: () => draw(), demo,
     send: (p) => { try { ch?.send({ type: 'broadcast', event: 'washers', payload: p }); } catch (e) {} } });
+}
+// ---- what's typed in the box pops up by his face, the card tables' table talk (table-talk.js), in the yard's own chat. ?demo=talk = a few made-up lines
+function startTalk(demo) {
+  const row = $('ttRow'); if (!row || !ME) return;
+  const t = tableTalk({ stage: $('ydOut'), row, me: ME, name: nm, face, say: DEMO ? async () => null : null, still: true, heavy: '.yd-n,.yd-tv,.yd-no', light: '.sc-g',
+    seat: (k) => { const el = set.querySelector(`.sc-g[data-k="${CSS.escape(k)}"]`); return el && { el, plate: set.querySelector(`.yd-n[data-n="${CSS.escape(k)}"]`) }; } });
+  pan.addEventListener('scroll', () => requestAnimationFrame(t.place), { passive: true });      // the yard slides, his words go along
+  if (demo) demo.forEach(([k, x], i) => setTimeout(() => t.pop(k, x), 700 + i * 500));
 }
 // over to the poker table: up from the seat, and if you were on voice you're on voice there too
 async function toTable(url) {
@@ -371,6 +380,7 @@ function demo() {
   const wm = (over, a, b) => ({ id: 'm1', sides: [['garrett'], ['coyne']], score: [a, b], to: 21, over });
   startWashers({ live: DEMO === 'washers' ? [wm(null, 12, 9)] : DEMO === 'washed' ? [wm(0, 22, 17)] : [], open: DEMO === 'challenge', ask: DEMO === 'asked' ? { id: 'x', from: 'graham' } : null });
   startPong({ live: DEMO === 'pong' ? [wm(null, 6, 3)] : [], open: false, ask: DEMO === 'pongasked' ? { id: 'y', from: 'coyne' } : null }); draw();
+  startTalk(DEMO === 'talk' && [['garrett', 'Who took the good chair'], ['graham', 'This defense is a joke'], ['schilling', 'Washers after this drive?'], ['coyne', 'I have next']]);
   if (DEMO === 'wait' || DEMO === 'table') startWait({ S: { table: { next_at: new Date(Date.now() + 12 * 6e4).toISOString() }, seats: DEMO === 'table' ? [{ key: 'hayden' }, { key: 'greg' }] : [] }, in: ['graham', 'schilling', 'coyne', 'hayden', 'greg'] });
 }
 async function boot() {
@@ -382,7 +392,7 @@ async function boot() {
   ME = m?.key || null; draw(); drawGame();
   try { const { data } = await sb.from('members').select('key, display_name'); NAMES = Object.fromEntries((data || []).map((r) => [r.key, cap(r.display_name || r.key)])); } catch (e) {}
   if (!ME) return;       // who's out here is for members
-  startWait(); startWashers(); startPong(); drawBar();
+  startWait(); startWashers(); startPong(); startTalk(); drawBar();
   ch = sb.channel('stoop', { config: { presence: { key: ME } } });
   let back = ls.get('st-seat'); if (!(back?.me === ME && Date.now() - back.at < 20 * 60e3)) back = null;
   ch.on('broadcast', { event: 'table' }, ({ payload }) => { if (payload?.who && payload.who !== ME) toast(`${nm(payload.who)} is heading to the poker table.`); setTimeout(() => WAIT?.load(), 5000); });

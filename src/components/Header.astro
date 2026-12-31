@@ -730,7 +730,7 @@ const chatAt = (n) => { const q = new URLSearchParams(String(n.link || '').split
 // read that message in the chat already = the notice is read too
 const readFromChat = () => { if (myKey) markRead((n) => { const c = chatAt(n); return !!c && c.id <= (window.S4Chat?.seen(c.room) || 0); }).catch(() => {}); };
 addEventListener('s4-chat-read', readFromChat);
-const mentionPlace = (n) => { const l = n.link || '', c = chatAt(n); return c ? (c.room === 'league' ? ' in the league chat' : c.room === 'cardroom' ? ' in the poker chat' : c.room === 'cardroom:blackjack' ? ' in the blackjack chat' : ' in a group chat') : l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/press-room/') ? ' in the Press Room' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
+const mentionPlace = (n) => { const l = n.link || '', c = chatAt(n); return c ? (c.room === 'league' ? ' in the league chat' : c.room === 'cardroom' ? ' in the poker chat' : c.room === 'cardroom:blackjack' ? ' in the blackjack chat' : c.room === 'stoop' ? ' on the Stoop' : c.room === 'stoop:washers' ? ' in the washers chat' : c.room === 'stoop:pong' ? ' in the beer pong chat' : ' in a group chat') : l.startsWith('/podcast/') ? ' on the podcast' : l.startsWith('/press-room/') ? ' in the Press Room' : l.startsWith('/draft/weekend/') ? ' on Draft Weekend' : n.poll_id ? ' on a poll' : n.post_id ? ' on a post' : ''; };
 const text = (n) => {
   const who = `<b>${esc(NAMES[n.actor] || n.actor || 'The commish')}</b>`;
   if (n.kind === 'post') return `${who} posted <i>${esc(n.body)}</i>`;

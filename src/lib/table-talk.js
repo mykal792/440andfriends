@@ -8,12 +8,17 @@
 // (table-talk.css) and the box's own chat icon, with the unread count, opens the full chat.
 // Alone at the table = no box (owner, Dec 2026: nobody to talk to, and it sat between the cards and Hit / Stand): it comes in when someone else is
 // in a seat, on the couch or has the table open, or wrote something in the last few minutes (`alone()`).
-// Used by poker.js and blackjack.js; styles in table-talk.css; settings: TABLE_TALK in league.js (on:false = gone).
+// The Stoop, washers + beer pong use it too (owner, Dec 2026), each its own room. There the page says where a guy's face is (`seat`), and in a match
+// that's his face in the score bar. An online match always has the box (`always`): the other man reads it when he gets there.
+// Used by poker.js, blackjack.js, stoop.js, washers.js and pong.js; styles in table-talk.css; settings: TABLE_TALK in league.js (on:false = gone).
 import { grow } from './grow-box.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // stage = the table; row = the page's .tt-row; me = your key; name(k), face(k) = the page's own; say(text) = demo only
-export function tableTalk({ stage, row, me, name, face, say }) {
+// seat(k) = { el: his face, plate } or null, heavy / light = more things not to cover, always = up even with nobody else there,
+// still = what counts is over the box (the yard, the match), so the page doesn't scroll along when the box grows, unless you're typing in it
+export function tableTalk({ stage, row, me, name, face, say, seat, heavy = '', light = '', always = false, still = false }) {
+  const hold = () => !still || document.activeElement === inp;
   const secs = +row.dataset.secs || 5, inp = row.querySelector('textarea'), btn = row.querySelector('.tt-go'), logEl = row.querySelector('.tt-log'), cnt = row.querySelector('.tt-chat b');
   const layer = Object.assign(document.createElement('div'), { className: 'tt-layer' });
   const UP = new Map();        // who -> { el, until }
@@ -22,9 +27,12 @@ export function tableTalk({ stage, row, me, name, face, say }) {
   const atTable = () => row.offsetParent && !document.hidden && !document.documentElement.classList.contains('s4-shell');
 
   // ---- where it goes: beside his face, wherever it covers the least (cards first of all)
-  const seatOf = (k) => stage.querySelector(`[data-seat][data-k="${CSS.escape(k)}"]`);
-  const HEAVY = '.pk-c,.bj-c,.pk-bet:not([hidden]),.bj-spot>*,.bj-tot,.bj-res,.pk-hn,.pk-pot,.pk-sit,.bj-sit,.pk-couch';
-  const LIGHT = '.pk-face,.bj-face,.pk-plate,.bj-plate,.pk-tag';
+  const seatOf = seat || ((k) => {
+    const s = stage.querySelector(`[data-seat][data-k="${CSS.escape(k)}"]`);
+    return s && { el: s.querySelector('.pk-face,.bj-face'), plate: s.querySelector('.pk-plate,.bj-plate') };
+  });
+  const HEAVY = '.pk-c,.bj-c,.pk-bet:not([hidden]),.bj-spot>*,.bj-tot,.bj-res,.pk-hn,.pk-pot,.pk-sit,.bj-sit,.pk-couch' + (heavy && ',' + heavy);
+  const LIGHT = '.pk-face,.bj-face,.pk-plate,.bj-plate,.pk-tag' + (light && ',' + light);
   function place(b, k) {
     const st = stage.getBoundingClientRect(), w = b.el.offsetWidth, h = b.el.offsetHeight, vw = document.documentElement.clientWidth;
     const rects = (q, wt) => [...stage.querySelectorAll(q)].map((e) => ({ r: e.getBoundingClientRect(), wt })).filter((x) => x.r.width);
@@ -32,11 +40,15 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     const lg = document.querySelector('.tt-log')?.getBoundingClientRect(); if (lg?.height) blocks.push({ r: lg, wt: 6 });      // the last few messages stay readable
     UP.forEach((o, key) => { if (key !== k && o.at) blocks.push({ r: { left: st.left + o.at.x, top: st.top + o.at.y, right: st.left + o.at.x + o.w, bottom: st.top + o.at.y + o.h }, wt: 12 }); });
     const head = document.getElementById('s4-hdr')?.getBoundingClientRect().bottom || 0;
-    const seat = seatOf(k), fc = seat?.querySelector('.pk-face,.bj-face')?.getBoundingClientRect();
+    const sp = seatOf(k); let fc = sp?.el?.getBoundingClientRect();
+    // slid out of sight (the Stoop's yard): his words sit at that edge, with his name
+    const off = !fc ? 0 : fc.left + fc.width / 2 < st.left + 8 ? -1 : fc.left + fc.width / 2 > st.right - 8 ? 1 : 0;
+    if (off) fc = null;
+    const spot = off || (fc ? `${Math.round(fc.left - st.left)},${Math.round(fc.top - st.top)}` : ''); if (b.spot !== spot) { b.spot = spot; b.at = null; }     // he moved: so does it
     b.el.classList.toggle('far', !fc);
     const cands = [];
     if (fc) {
-      const cx = (fc.left + fc.right) / 2, cy = (fc.top + fc.bottom) / 2, pl = seat.querySelector('.pk-plate,.bj-plate')?.getBoundingClientRect();
+      const cx = (fc.left + fc.right) / 2, cy = (fc.top + fc.bottom) / 2, pl = sp.plate?.getBoundingClientRect();
       for (const gap of [11, 28]) {
         for (const s of [0.5, 0.25, 0.75, 0.1, 0.9]) {
           const x = cx - w * s, c = gap / 4 + Math.abs(s - 0.5) * 6;
@@ -47,6 +59,8 @@ export function tableTalk({ stage, row, me, name, face, say }) {
           cands.push({ x: fc.right + gap, y, side: 'rt', c }, { x: fc.left - gap - w, y, side: 'lt', c });
         }
       }
+    } else if (off) {
+      for (const f of [0.12, 0.3, 0.5]) cands.push({ x: off < 0 ? st.left + 10 : st.right - w - 10, y: st.top + st.height * f, side: '', c: f });
     } else {
       for (const y of [st.bottom - h - 6, st.top + 6, st.top - h + 20]) for (const x of [st.left + 6, st.right - w - 6, st.left + (st.width - w) / 2]) cands.push({ x, y, side: '', c: 0 });
     }
@@ -121,12 +135,13 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     if (was && last && !was.includes(`data-id="${esc(last.id)}"`)) logEl.querySelector('.tt-l:last-child').classList.add('new');
     if (was && last && last.author !== me && !was.includes(`data-id="${esc(last.id)}"`)) { logEl.classList.remove('ping'); logEl.offsetWidth; logEl.classList.add('ping'); }
     // a taller or shorter box: keep the buttons under the thumb where they were
-    if (row.offsetParent && top < innerHeight) { const d = btn.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
+    if (row.offsetParent && top < innerHeight && hold()) { const d = btn.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
   }
   // ---- company: the box is only there with someone to talk to
   const RECENT = 10 * 60e3, LINGER = 20e3;       // a message keeps it up this long; he has to be gone this long before it goes
   let left = 0, heard = 0;
   const alone = () => {
+    if (always) return false;
     if ([...stage.querySelectorAll('[data-k]')].some((e) => e.dataset.k && e.dataset.k !== me && !/^(-|bot)/.test(e.dataset.k))) return false;
     if (Date.now() - heard < RECENT) return false;
     if (say) return true;
@@ -144,7 +159,7 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     // his buttons are right under it: scroll by what it adds or takes, so they stay under the thumb
     const next = row.nextElementSibling, top = next?.offsetParent ? next.getBoundingClientRect().top : null;
     row.classList.toggle('alone', a);
-    if (!first && top !== null && top < innerHeight) { const d = next.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
+    if (!first && top !== null && top < innerHeight && hold()) { const d = next.getBoundingClientRect().top - top; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
   }
   addEventListener('s4-card-log', () => { company(); drawLog(); });
   setInterval(() => company(), 2000);
@@ -180,5 +195,5 @@ export function tableTalk({ stage, row, me, name, face, say }) {
     mine = null;
   });
   paint(); company(true); row.hidden = false; drawLog();
-  return { pop };
+  return { pop, place: () => UP.forEach(place) };
 }
