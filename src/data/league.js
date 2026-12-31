@@ -251,6 +251,7 @@ export const STOOP = {
   ],
   champChair: true,                 // the pink recliner is only for the reigning champion, his trophy next to it; false = anybody's chair, no trophy
   liveS: 20,                        // seconds between looks at the score while the game is on
+  night: { on: true, lat: 40.79, lon: -77.86 },   // the yard goes dark at sunset and the string lights come on; the sun is the old house's (State College, PA), the same for everybody
 };
 
 // RPO, the run or pass game (/rpo/; owner, Dec 2026): a real NFL game play by play, call run or pass before the snap.

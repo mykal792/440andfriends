@@ -9,12 +9,13 @@
 import { sb, currentMember } from './supabase.js';
 import { callHtml, callTap, facesBtn } from './call-bar.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
-import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt, CUP, cupArt, BOOM, boomArt } from './stoop-art.js';
+import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt, CUP, cupArt, BOOM, boomArt, METER, meterArt } from './stoop-art.js';
 import { listGames, oneGame, when, finds } from './game-tracker.js';
 import { patchHtml } from './patch.js';
 import { yardRadio } from './yard-radio.js';
 import { pokerWait } from './stoop-wait.js';
 import { yardWashers } from './stoop-washers.js';
+import './stoop-night.js';
 
 const root = document.getElementById('yd'), $ = (id) => document.getElementById(id);
 const BASE = root.dataset.base, NAME = root.dataset.name.replace(/^The /, 'the '), LG = JSON.parse(root.dataset.leagues), LIVE = +root.dataset.live * 1000;
@@ -44,6 +45,7 @@ const FURN = [
   { kind: 'chair', id: 'c1', seats: [5], at: [1566, 732] },
   { kind: 'chair', id: 'x4', seats: [10], extra: true, at: [1796, 840] },      // out front on the grass by the sidewalk, not in the side street (owner, Dec 2026); last = drawn in front
 ];
+const METERS = [[732, 868, 1], [1682, 868, 0]];      // on the sidewalk, in front of the chairs
 const TVAT = [982, 872, .86], CANS = [776, 762], BOOMAT = [1462, 786, .76], CUPAT = [1267, 716, .84], WASHAT = [[850, 836, .88], [1344, 836, .88]];   // the same distance either side of the door (x 1156.5)
 const SEATS = 12, FIRST = 6, FILL = [0, 2, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11];
 let who = [], sitting = false, seat = -1, at = 0, up = false, ch = null, beat = 0, seen = new Set();   // who = [[key, seat], ...]
@@ -159,7 +161,7 @@ function pieceHtml(f, more) {
 function draw() {
   if (!READY) return;
   const base = who.filter(([, s]) => s < FIRST).length + (CHAMP && !inSeat(THRONE) ? 1 : 0), more = base >= FIRST ? [6, 7, 8, 9, 10, 11].find((s) => !inSeat(s)) : null;
-  patchHtml(set, FURN.map((f) => pieceHtml(f, more)).join('')
+  patchHtml(set, FURN.map((f) => pieceHtml(f, more)).join('') + METERS.map(([x, y, r]) => `<div class="yd-p yd-mt" style="${pos([x, y, METER.K], METER.W, METER.H)}">${meterArt(r)}</div>`).join('')
     + `<button class="yd-p yd-tv" data-x="open" style="${pos(TVAT, TV.W, TV.H)}" aria-label="The TV: ${esc(G ? label(G) : 'pick a game')}">${tvArt()}<span class="yd-scr" style="left:${pc(TV.S[0], TV.W)};top:${pc(TV.S[1], TV.H)};width:${pc(TV.S[2], TV.W)};height:${pc(TV.S[3], TV.H)}">${screenHtml()}</span></button>`
     + (CHAMP ? `<div class="yd-p yd-cup" style="${pos(CUPAT, CUP.W, CUP.H)}" role="img" aria-label="The championship trophy">${cupArt()}</div>` : '')
     + (RAD ? `<button class="yd-p yd-boom${RAD.on() || hears ? ' go' : ''}" data-x="radio" style="${pos(BOOMAT, BOOM.W, BOOM.H)}" aria-label="The radio">${boomArt()}</button>` : '')

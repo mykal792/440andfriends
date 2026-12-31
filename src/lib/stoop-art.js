@@ -19,16 +19,16 @@ function pink(on) {
       + part(`M${x0 - 3} 92H${x0 + C + 3}V107q-35 4-70 0z`, P) + `<path d="M${x0 + 8} 101q24 3 48 0" ${soft}/>`
       + part(`M${x0} 80q${C / 2} ${sit} ${C} 0V93q-${C / 2} 6-${C} 0z`, S) + stain(48, 91, 7) + stain(78, 101, 4) + arm(4, 1) + arm(W - 4, -1) + stain(W - 14, 88, 6) + tear(76, 88, -6, .9) + tear(15, 91, 64, .62)) };
 }
-// a folding lawn chair, one strap gone
+// a folding lawn chair
 function chair(on, i = 0) {
   const W = 78, A = ['#2eb57b', '#f4862c', '#0c9bd7'][i % 3], bar = (d, w = 5) => `<path d="${d}" fill="none" stroke="#000" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#d9d9d6" stroke-width="${w - 1.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const seat = on ? 'M10 80q29 10 58 0V92q-29 7-58 0z' : 'M10 81q29 4 58 0V91q-29 3-58 0z';
   const web = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" stroke="#000" stroke-width="1.8"/>`;
   return { W,
     back: svg('b', W, H, bar('M14 88V36q0-9 9-9H55q9 0 9 9V88') + [18, 29, 40, 51].map((x, j) => web(x, 30, 9, 56, j % 2 ? '#fff' : A)).join('') + [36, 48, 60, 72].map((y, j) => web(15, y, 48, 7.5, j % 2 ? A : '#fff')).join('')),
     front: svg('f', W, H, bar('M14 86L62 109') + bar('M64 86L16 109') + bar('M9 109H69', 4.4)
-      + `<path d="${on ? 'M10 80q29 10 58 0V92q-29 7-58 0z' : 'M10 81q29 4 58 0V91q-29 3-58 0z'}" fill="${A}" ${L}/>` + [22, 39, 56].map((x) => `<path d="M${x - 4} ${on ? 84 : 82.4}v${on ? 9 : 9.4}M${x + 4} ${on ? 84 : 82.4}v${on ? 9 : 9.4}" stroke="#fff" stroke-width="2.4"/>`).join('')
-      + bar('M8 86V62') + bar('M70 86V62') + `<path d="M4 60H20M58 60H74" stroke="#000" stroke-width="10" stroke-linecap="round"/><path d="M4 60H20M58 60H74" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>`
-      + (i % 3 === 1 ? '<path d="M44 92q4 8-1 14" fill="none" stroke="#fff" stroke-width="4"/>' : '')) };
+      + `<path d="${seat}" fill="${A}"/>` + [22, 39, 56].map((x) => `<path d="M${x - 4} ${on ? 83 : 82}v${on ? 10 : 9.6}M${x + 4} ${on ? 83 : 82}v${on ? 10 : 9.6}" stroke="#fff" stroke-width="2.4"/>`).join('') + `<path d="${seat}" fill="none" ${L}/>`   // the white stripes under the black edge (owner, Dec 2026)
+      + bar('M8 86V62') + bar('M70 86V62') + `<path d="M4 60H20M58 60H74" stroke="#000" stroke-width="10" stroke-linecap="round"/><path d="M4 60H20M58 60H74" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>`) };
 }
 const can = (x, y, r, c, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-6-11h12l1.4 2.6V8.6L6 11H-6l-1.4-2.4V-8.4z" fill="#d9d9d6" ${L.replace('"3"', '"2.4"')}/><path d="M-7.4-5.6H7.4V6H-7.4z" fill="${c}" stroke="#000" stroke-width="1.6"/><path d="M-4 .2q4-4 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M-2-11h4" stroke="#6f6f6c" stroke-width="1.6"/></g>`;
 // what was on the table in the photo: 2-liters, shot glasses, a mason jar (no real brands)
@@ -89,3 +89,9 @@ export const boomArt = () => svg('r', BOOM.W, BOOM.H, `${note('a', 22, 4)}${note
 <path d="M19 20V11q0-3 3-3H62q3 0 3 3v9" fill="none" stroke="#000" stroke-width="7.500"/><path d="M19 20V11q0-3 3-3H62q3 0 3 3v9" fill="none" stroke="#6f6f6c" stroke-width="2.600"/>
 <rect x="3" y="18" width="78" height="38" rx="6" fill="#d9d9d6" ${L}/><path d="M7 23.500H77" stroke="#f4f6f7" stroke-width="2"/>${cone(18.500)}${cone(65.500)}
 <rect x="32.500" y="25" width="19" height="6.500" rx="1.500" fill="#8aebc1" stroke="#000" stroke-width="1.800"/><path d="M44 25.500v5.500" stroke="#ed402e" stroke-width="1.600"/><rect x="33" y="35" width="18" height="12" rx="1.500" fill="#333" stroke="#000" stroke-width="1.800"/><circle cx="38" cy="41" r="2.100" fill="#fff"/><circle cx="46" cy="41" r="2.100" fill="#fff"/><path d="M34 51.500h4M40 51.500h4M46 51.500h4" stroke="#000" stroke-width="2.600" stroke-linecap="round"/>`);
+
+// the parking meters on the front sidewalk (the state college street). They stand in front of the chairs (owner, Dec 2026). r = the red EXPIRED flag is up. 1 unit = 1 of the picture's pixels
+export const METER = { W: 40, H: 154, K: 1 / 1.75 };
+export const meterArt = (r) => svg('m', METER.W, METER.H, `<g transform="translate(20 150)" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 0q0-9 15-9t15 9z" fill="#77777a"/><path d="M-5-7V-78H5V-7z" fill="#a9a9ab"/><path d="M-12-78h24l-3 10H-9z" fill="#77777a"/>
+<path d="M-22-116q0-26 22-26t22 26v32q0 7-7 7h-30q-7 0-7-7z" fill="#8f9396"/><path d="M-14-114q0-19 14-19t14 19v4h-28z" fill="#f4f1ea" stroke-width="3.500"/>${r ? '<path d="M-10-120h20v9h-20z" fill="#ed402e" stroke-width="2"/>' : '<path d="M0-112l6-11" stroke-width="3"/>'}
+<path d="M-7-101h14" stroke-width="4.500"/><circle cx="0" cy="-89" r="4.500" fill="#d9d9d6" stroke-width="3"/><path d="M-16-122q2-10 9-13" fill="none" stroke="#fff" stroke-width="2.500" opacity=".7"/></g>`);
