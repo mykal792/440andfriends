@@ -39,10 +39,11 @@ export const BY = {
     1: ['Asterisk.', 'I lose by one point. Watch.', 'I hate this. Good toss.'],
     no: ['The doll works.', 'Where\'s my megaphone?', 'Finally, the curse got you.', 'WAKE UP. It\'s 10 a.m.'],
   },
-  anthony: {
-    3: ['Wait, we started?', 'I wasn\'t looking. Doesn\'t count.', 'I\'ll pay you later.'],
-    1: ['Is that good? I didn\'t read the rules.', 'Was that this week?', 'Sure. One. Whatever.'],
-    no: ['I just got here and I\'m winning.', 'I didn\'t even set a lineup.', 'My mustache could make that.', 'It\'s 12:59. Plenty of time.'],
+  anthony: {      // his bit (owner): he always pretends he doesn't know things, so he sticks to his own lines until they run out
+    always: true,
+    3: ['Wait, we started?', 'There\'s a can in there?', 'Three? Since when is it three?', 'Is that good? That looked good.', 'Who\'s keeping score? Are we?'],
+    1: ['What date is the draft?', 'Is that good or bad?', 'We\'re playing to what?', 'There\'s a box now?', 'So is this for the league?'],
+    no: ['There\'s a website?', 'We have a league chat?', 'What date is the draft?', 'Wait, there\'s dues?', 'Whose house is this?', 'There\'s an update every week?', 'Is it my turn? Whose turn is it?', 'Who\'s the commish again?'],
   },
   graham: {
     3: ['Do it with glow sticks.', 'You woke me up for that?', 'Huh. Cool. Whatever.'],
@@ -103,9 +104,9 @@ export const AT = {
     no: ['You cursed your own washer.', 'He drafted that one. It\'s hurt.', 'Say it. You hate washers.', 'Couch cushion for you, Gango.'],
   },
   anthony: {
-    3: ['He didn\'t even see it go in.', 'Nice. You still owe dues.', 'Does he know he scored?'],
-    1: ['One. Pay your dues.', 'Read the rules yet, Tony?'],
-    no: ['Set your lineup, Anthony.', 'Did you read the update? No?', 'Your brother got the arm, I guess.', 'He\'ll pay for that. Late.'],
+    3: ['He didn\'t even see it go in.', 'Nice. You still owe dues.', 'Does he know he scored?', 'Yes, Anthony. That\'s good.'],
+    1: ['One. Pay your dues.', 'Read the rules yet, Tony?', 'That\'s one, Anthony. One.'],
+    no: ['Yes, Anthony. There\'s a website.', 'The draft\'s in August, Anthony.', 'Set your lineup, Anthony.', 'Did you read the update? No?', 'It\'s called washers, Anthony.', 'Your brother got the arm, I guess.'],
   },
   graham: {
     3: ['He was asleep when he threw it.', '#mathlete can count that one.', 'No research. No clue. Three.'],
@@ -145,13 +146,13 @@ export const VS = {
   'coyne>scotty': { 3: ['See you in the cage, Reags.'], no: ['This is why there\'s a Dope Bowl.', 'Reagan\'s Raiders raided nothing.'] },
   'scotty>coyne': { 3: ['Steel cage. You and me.'], no: ['The Dope Bowl starts early.', 'Undercooked, like the pork.'] },
   'gangus>anthony': { 3: ['And that\'s why it\'s the Hate Trophy.'], no: ['West Virginia\'s finest.', 'I hate you less now.'] },
-  'anthony>gangus': { 3: ['I hate it. I hate you.'], no: ['The hate keeps me warm.', 'See? You can lose here too.'] },
+  'anthony>gangus': { 3: ['Do we hate each other? Since when?'], no: ['Wait, we have a trophy?'] },
   'hayden>garrett': { 3: ['You can have my leftovers.'], no: ['Doggy bag for that one?', 'It\'s okay, Garrett. Hug?'] },
   'garrett>hayden': { 3: ['Stop being nice about it.'], no: ['Eat your leftovers.', 'Even you. I hate even you.'] },
   'greg>graham': { 3: ['Worst roommate ever.'], no: ['You tossed your keys better.', 'Brumbaugh remembers that arm.'] },
   'graham>greg': { 3: ['You never cleaned the room either.'], no: ['Great roommate. Bad aim.', 'You flexed too early, Gig.'] },
   'greg>anthony': { 3: ['I taught him that.'], no: ['And that\'s my little brother.', 'I\'m telling Mom.'] },
-  'anthony>greg': { 3: ['Big brother gets one.'], no: ['And you\'re the older one?'] },
+  'anthony>greg': { 3: ['Since when do you play this?'], no: ['Wait, you\'re in this league too?'] },
   'hayden>scotty': { 3: ['You own me. I get it.'], no: ['Wait. Am I beating Scotty?'] },
   'scotty>hayden': { 3: ['Still own you.'], no: ['I own this guy.'] },
 };
@@ -165,8 +166,8 @@ export function lineFor(tosses, seed) {
   const used = new Set(), n = {}; let line = '';
   for (const [who, him, way] of tosses) {
     const side = way === 'Left' || way === 'Right' ? 'Side' : way, k = way === 3 || way === 1 ? way : 'no', at = (o) => o?.[k] ?? [];
-    const own = order([...at(VS[`${who}>${him}`]), ...at(BY[who]), ...at(AT[him])], seed), all = order(k === 'no' ? [...ALL[side], ...ALL.no] : ALL[k], seed), c = (n[k] = (n[k] ?? mix(seed + k) % 2) + 1);
-    const free = (l) => l.find((x) => !used.has(x)); let x = way === 'Left' && free([LEFT]) || (c % 2 ? free(own) ?? free(all) : free(all) ?? free(own));
+    const own = order([...at(VS[`${who}>${him}`]), ...at(BY[who]), ...(BY[who]?.always ? [] : at(AT[him]))], seed), all = order(k === 'no' ? [...ALL[side], ...ALL.no] : ALL[k], seed), c = (n[k] = (n[k] ?? mix(seed + k) % 2) + 1);
+    const free = (l) => l.find((x) => !used.has(x)); let x = way === 'Left' && free([LEFT]) || (c % 2 || BY[who]?.always ? free(own) ?? free(all) : free(all) ?? free(own));
     if (!x) { for (const y of [...own, ...all]) used.delete(y); x = all.find((y) => y !== line) ?? all[0]; }
     used.add(line = x);
   }
