@@ -6,6 +6,7 @@ import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
 import { WASHERS as SET } from '../data/league.js';
+import { lineFor } from '../data/washers-lines.js';
 import { PER, OT, toss, fly, missed, tally, other } from './washers-core.js';
 import { field, WALK } from './washers-field.js';
 import * as sound from './washers-sound.js';
@@ -107,10 +108,22 @@ const say = (h, btns = '') => { $('#wsMsg').innerHTML = `<p>${h}</p>${btns ? `<d
 let bad = ''; const trouble = (t) => { if (t !== bad && O?.kind === 'match') { bad = t; if (t) say(esc(t)); else if (!busy) status(); } };
 function pop(t, cls = '') { const p = $('#wsPop'); p.className = 'ws-pop'; void p.offsetWidth; p.innerHTML = t; p.className = `ws-pop go ${cls}`; }
 
-// whoever isn't tossing stands by the box and has something to say
-function stand(k, line = '') {
-  const el = $('#wsPal'); pal = k; el.hidden = !k; if (!k) return; const src = `${BASE}/couch/${k}.svg`, im = el.querySelector('img'); if (!im.src.endsWith(src)) im.src = src;
-  el.querySelector('p').textContent = line; el.classList.toggle('talk', !!line); follow();
+// whoever isn't tossing stands by the box and has something to say: a smirk for a miss, a straight face for one in the box, a frown for the can
+const MOODS = ['smile', 'flat', 'frown'], ready = new Map(); let hush = 0;
+const moods = (k) => { if (!ready.has(k)) ready.set(k, MOODS.map((m) => { const im = new Image(); im.src = `${BASE}/faces/yard/${k}-${m}.svg`; return im; })); };
+function stand(k, line = '', mood = '') {
+  const el = $('#wsPal'); if (!line && k === pal && Date.now() < hush) return follow();      // he gets to finish what he's saying
+  pal = k; el.hidden = !k; if (!k) return; moods(k); el.dataset.mood = mood;
+  const src = mood ? `${BASE}/faces/yard/${k}-${mood}.svg` : `${BASE}/couch/${k}.svg`, im = el.querySelector('img'); if (!im.src.endsWith(src)) im.src = src;
+  if (line) el.querySelector('p').textContent = line; el.classList.toggle('talk', !!line); follow();
+  if (line) { const until = hush = Date.now() + read(line); setTimeout(() => { if (hush === until) { hush = 0; if (pal === k) stand(k); } }, read(line)); }
+}
+const read = (t) => 1300 + t.length * 35;
+// what he says to toss i, worked out from every toss before it, so it's the same on every phone
+const SEED = () => String(O.id ?? O.seed ?? (O.seed = Math.random()));
+function words(i, way) {
+  const l = (O.said ??= []); l[i] = way;
+  return lineFor(Array.from({ length: i + 1 }, (_, j) => [heckler(j), solo() ? ME?.key : up(now(j)), O.t[j][3] || (l[j] ??= missed(fly(O.t[j], []).end))]), SEED());
 }
 const follow = () => { if (!pal) return; const [px, y, s] = F.pos(innerWidth > 760 ? 2.0 : 1.32, 0, 1.25), w = s * 1.25, W = $('#wsYard').clientWidth; const el = $('#wsPal'), x = Math.min(px, W - w * 0.42); el.style.width = w + 'px'; el.style.transform = `translate(${x - w / 2}px, ${y}px) translateY(-100%)`; el.style.setProperty('--out', Math.max(0, x + w / 2 - W + 8) + 'px'); }
 
@@ -119,14 +132,14 @@ const heckler = (i) => { if (solo()) return O.pal; const s = now(i), l = O[other
 
 async function throwOne(i, quick) {
   const me = ++run, t = O.t[i], r = fly(t, LIE), cans = LIE.filter((w) => w.zone === 'can').length, p = t[3], k = heckler(i);
-  busy = true; $('#wsHint').hidden = true; stand(k); F.set({ hand: null, lying: LIE, box: boxAt(i) });
+  busy = true; $('#wsHint').hidden = true; hush = 0; stand(k); F.set({ hand: null, lying: LIE, box: boxAt(i) });
   let tins = 0; const at = r.hits.findIndex(([h]) => h === 'tin');
   await F.fly(r, color(i), { quick, onFrame: follow, onHit: (h, s, v) => { if (h === 'grass' && r.path[Math.min(r.path.length - 1, Math.round(s * 60))][2] < WALK) h = 'walk'; sound.play(h, h === 'tin' ? Math.max(0.55, v) : v, h === 'tin' && p === 3 && ++tins > (r.hits[at]?.[2] > 0.9 ? 0 : 1) ? cans : 0); if (h === 'tin' && v > 0.5) navigator.vibrate?.(18); } });
   if (me !== run) return false;
   LIE = [...LIE, { ...r.end, c: color(i) }]; shown = i + 1; bar();
-  const way = missed(r.end); pop(p === 3 ? '+3<small>In the can</small>' : p ? '+1<small>In the box</small>' : `${way}`, p === 3 ? 'can' : p ? 'box' : 'no');
-  if (p === 3) sound.cheer('wow'); stand(k, any(SET.lines[p || way])); const el = $('#wsPal'); el.classList.remove('mad'); if (p === 3) { void el.offsetWidth; el.classList.add('mad'); }
-  await wait(quick ? 650 : 1150); if (me !== run) return false;
+  const way = missed(r.end); pop(p === 3 ? '+3<small>Tinker!</small>' : p ? '+1<small>In the box</small>' : `${way}`, p === 3 ? 'can' : p ? 'box' : 'no');
+  if (p === 3) sound.cheer('wow'); const line = words(i, way); stand(k, line, p === 3 ? 'frown' : p ? 'flat' : 'smile');
+  await wait(quick ? 650 : solo() || heckler(shown) === k ? 1150 : read(line)); if (me !== run) return false;      // another man steps in: this one finishes first
   await F.rest(); follow(); busy = false; return me === run;
 }
 // shows every toss not seen yet, then says whose turn it is
