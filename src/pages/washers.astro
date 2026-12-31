@@ -26,21 +26,21 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         <p>One in the box, three in the can.</p>
       </div>
       {SET.on && <div class="ws-ctl">
-        <div class="ws-seg" id="wsTabs" style="--n:4"><button type="button" data-tab="solo">Solo</button><button type="button" data-tab="here">Play here</button><button type="button" data-tab="online">Online</button><button type="button" data-tab="records">Records</button></div>
+        <div class="ws-seg" id="wsTabs" style="--n:3"><button type="button" data-tab="solo">Toss {SET.solo}<small>On your own</small></button><button type="button" data-tab="here">Versus<small>CPU or one phone</small></button><button type="button" data-tab="online">Challenge<small>Any guy, any time</small></button></div>
         <button class="ws-lnk" id="wsBack" type="button">‹ Back</button>
       </div>}
     </div>
     <div class="ws-how" id="wsHow" hidden>
       <p><b>How to toss.</b> Put your finger on the washer and flick it at the can. The faster you flick, the farther it goes, and it goes the way you push it. It can hop any which way when it lands, same as the real thing.</p>
       <p><b>Points.</b> In the box is 1. In the can is 3. Off the rim and in counts.</p>
-      <p><b>Solo.</b> {SET.solo} washers. Your best game goes on the leaderboard.</p>
+      <p><b>Toss {SET.solo}.</b> {SET.solo} washers on your own. Your best game goes on the leaderboard.</p>
       <p><b>A match.</b> 2 on 2, partners at opposite ends (1 on 1 works too). Four washers a man, and you throw all four in a row. Both teams keep everything they get. Whoever tosses second goes first in the next round.</p>
       <p><b>To {SET.target}.</b> The first team to {SET.target} is capped there. The other team then gets four washers to tie it. If it can't be done anymore, the match is over.</p>
       <p><b>Overtime.</b> Tied at {SET.target}: back to 0 to 0, first to {OT} wins. Whoever got to {SET.target} first throws first.</p>
-      <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. The computer can play as anybody in the league.</p>
-      <p><b>Online.</b> Everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit. Anybody in the league can open a match and watch it.</p>
-      <p><b>Voice and video.</b> In an online match, tap With video or Just voice under the yard. It’s the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
-      <p><b>Records.</b> Online matches count, forfeits too. Games against the computer are kept on their own line while you're logged in. Games you pass one phone around for don't count.</p>
+      <p><b>Versus.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. The computer can play as anybody in the league.</p>
+      <p><b>Challenge.</b> A match against guys in the league, everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit. Anybody in the league can open a match and watch it.</p>
+      <p><b>Voice and video.</b> In a Challenge match, tap With video or Just voice under the yard. It’s the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
+      <p><b>Records.</b> They sit under the game they go with. Challenge matches count, forfeits too. Games against the computer are kept under Versus while you're logged in. Games you pass one phone around for don't count.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="wsPlay" aria-label="Game">
