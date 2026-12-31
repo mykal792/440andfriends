@@ -66,8 +66,13 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-bar{background:#2b2b2b;border-radius:22px;padding:18px 20px;margin-top:14px;display:flex;flex-direction:column;gap:14px}
 .yd p.yd-who{margin:0;text-align:center;font-size:15px;line-height:1.35;color:#d6d6d4;text-wrap:balance}
 .yd-row{display:flex;justify-content:center;align-items:flex-start;gap:12px}
-.yd-bar.in .yd-row{justify-content:space-between}
-.yd-l{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+/* sitting: who's here + Invite / Get up, then the games + the call in one row of equal buttons, each with its icon (--k = how many; owner, Dec 2026) */
+.yd-hd{display:flex;align-items:center;gap:20px}.yd .yd-hd .yd-who{flex:1;text-align:left}
+.yd-l{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.yd-tools{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:8px}.yd-tools :is(.pk-vc,.pk-vrow){display:contents}.yd-tools .cl-n{grid-column:1/-1}
+.yd .yd-g{gap:7px;text-indent:0;letter-spacing:.03em;min-width:0}.yd-g .pk-vi{flex:none;width:20px;height:20px;color:var(--mint)}.yd-g i{font-style:normal}
+@media (hover:hover){.yd-g:hover .pk-vi{color:#333}}
+@media (max-width:1100px){.yd-tools.full .yd-g i{display:none}.yd-tools>.yd-g{padding:0 10px}}@media (max-width:800px){.yd-g i{display:none}.yd .yd-tools.full>.yd-g{padding:0 6px;gap:6px}}
 /* flex, not grid: words in a button that runs out of room then stay in the middle (a grid pushed them to the right, owner's iPad, Dec 2026); text-indent = the letter spacing after the last letter */
 .yd .yd-b{display:flex;align-items:center;justify-content:center;text-indent:.04em;height:44px;min-width:124px;padding:0 18px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 2px #6f6f6c;color:#fff;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
 .yd .yd-b.mint{background:var(--mint);color:#333;box-shadow:none;min-width:190px}
@@ -122,7 +127,6 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:1000px){.yd-n{font-size:11px;height:18px;padding:0 7px}.yd .yd-b{min-width:104px;padding:0 14px;font-size:12px}}
 /* iPads: your buttons on one row, the call's under it, so three call buttons never squeeze yours */
-@media (min-width:601px) and (max-width:1100px){.yd-bar.in .yd-row{flex-wrap:wrap;justify-content:center}.yd-bar.in .yd-l{flex:none}.yd-bar.in .pk-vc{flex:1 1 100%;align-items:center}}
 /* ---- phones: a narrower window, closer in */
 @media (max-width:600px){
   .yd{padding-top:18px}.yd h1.yd-d{font-size:28px}.yd-top{justify-content:center;margin-bottom:12px}
@@ -133,8 +137,7 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
   :is([data-p=c0],[data-p=c1],[data-p=x3]) .yd-n{bottom:calc(7% - 13px)}        /* the chairs that sit lower: their tags clear the neighbor's */
   .yd-wait{margin-top:10px;padding:12px;border-radius:18px;gap:10px}.yw-ic{width:28px;height:28px}.yd-wait b{font-size:15px}.yd-wait p span{font-size:13px}.yd .yd-wait .yd-b{padding:0 14px;font-size:12px}
   .yd-bar{padding:14px 12px;margin-top:10px;border-radius:18px;gap:12px}.yd p.yd-who{font-size:14px}
-  .yd-bar.in .yd-row{flex-direction:column;align-items:stretch;gap:8px}.yd-bar .pk-vc{order:-1}
-  .yd .yd-b{min-width:0}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 10px}.yd-row{flex-wrap:wrap}.yd-row>.yd-b{flex:1 1 calc(50% - 8px)}.yd-row>.pk-vc{flex:1 1 100%}.yd .yd-b.mint{min-width:0}
+  .yd .yd-b{min-width:0}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 10px}.yd-row{flex-wrap:wrap;gap:8px}.yd-row>.yd-b{flex:1 1 calc(50% - 8px)}.yd-row>.pk-vc{flex:1 1 100%}.yd .yd-b.mint{min-width:0}
   .yd-game{border-radius:18px;margin-top:10px}.yd .yd-strip{padding:0 14px}.yd-panel{padding:14px 12px 16px}
   .yd-gs{font-size:15px}.yd-gs u{margin-right:8px}
   .yd-t{padding:12px 12px 12px 10px;gap:8px}.yd-t>i{height:34px;width:6px}.yd-tn b{font-size:14px}.yd-t u{font-size:26px}.yd-ball{width:18px}
@@ -157,14 +160,14 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd .yw-g img{width:34px;height:34px;border-radius:50%;background:#e4e4e4}.yd .yw-g b{font:600 14px/1 inherit;font-family:inherit;text-transform:none;letter-spacing:0}.yw-g em{font-style:normal;font-size:12px;color:#bababa}
 .yd .yw-g:disabled{opacity:.6;cursor:default}@media (hover:hover){.yd .yw-g:not(:disabled):hover{background:var(--mint);color:#333}}.yd .yw-g:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 @media (max-width:700px){
-  .yd-l{grid-auto-flow:row;grid-template-columns:1fr 1fr}.yd-l .wash{grid-column:1/-1}
+  .yd-bar.in{gap:8px}.yd-hd{display:contents}.yd .yd-hd .yd-who{text-align:center;margin-bottom:6px}.yd-l{order:2}
+  .yd-tools{grid-template-columns:1fr 1fr}.yd-tools>.yd-g:only-of-type{grid-column:1/-1}.yd-tools .pk-vc{display:flex;grid-column:1/-1}.yd-tools .pk-vrow{display:grid}
   :is(#ydWash,#ydPong) .yd-wait{flex-wrap:wrap}:is(#ydWash,#ydPong) .yd-wait>p{flex:1 1 60%}
   :is(#ydWash,#ydPong) .yw-acts,:is(#ydWash,#ydPong) .yw-guys,:is(#ydWash,#ydPong) .yw-sc{flex:1 1 100%}:is(#ydWash,#ydPong) .yw-acts .yd-b,:is(#ydWash,#ydPong) .yw-m>.yd-b{flex:1 1 0}
   :is(#ydWash,#ydPong) .yw-guys,:is(#ydWash,#ydPong) .yw-sc{display:grid;grid-template-columns:1fr 1fr}.yw-s u{margin-left:auto}:is(#ydWash,#ydPong) .yw-m>.yd-b{flex-basis:100%}
   .yd-ws{height:20px;font-size:12px;line-height:20px;padding:0 9px}
 }
 @media (max-width:340px){.yd .yd-b,.yd .yd-wait .yd-b{font-size:11px}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 8px}}
-/* two games' buttons in the bar: the voice buttons get a row of their own until there's room, and nothing is cut off */
 @media (max-width:600px){.yd-row:has([data-x=pong])>.yd-b.mint{flex-basis:100%}}
 @media (max-width:600px){#ydPong .yw-acts:has([data-wa=duo]){display:grid;grid-template-columns:1fr 1fr}#ydPong .yw-acts:has([data-wa=duo]) [data-wa=close]{order:3;grid-column:1/-1}}
 /* ---- after dark (stoop-night.js; the picture = scripts/stoop-night.py). --n = 0 day ... 1 night: the night picture fades in over the day one, the furniture goes a step darker, the guys never do (owner: they must not look dark) */

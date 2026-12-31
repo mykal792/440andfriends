@@ -1290,7 +1290,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Night (owner, Dec 2026: dark after sunset, day in the daytime, no string lights: he had them taken out, the lit windows + the dark sky do it; `STOOP.night`, on:false = always day): goes by the sun at the old house (State College), the same for everybody,
   fading over about 25 minutes. `ydSun` / `ydSky` = a small script in stoop.astro that runs before the picture loads, `src/lib/stoop-night.js` keeps it going. The picture = `stoop-art/house-night.webp`, made from house.webp by
   `python3 scripts/stoop-night.py` (moonlight + the glow of the lit windows on the walls and lawn), so run it after stoop-house.cjs. The furniture goes a step darker (CSS); the guys never do (owner), nor the name tags + the TV. Look: `?demo&night=1` / `0` / `.5`.
-  The two parking meters aren't in the house picture: `meterArt` in stoop-art.js, drawn in front of the furniture (owner). On iPads the call's buttons sit under yours, so nothing gets squeezed (squeezed = the words ran off center).
+  The two parking meters aren't in the house picture: `meterArt` in stoop-art.js, drawn in front of the furniture (owner). The bar under the yard (`drawBar`; owner, Dec 2026): who's here + Invite / Get up on top, then ONE row of equal buttons,
+  each with a mint icon (`GICON`): Play washers, Play beer pong, then the call's. Where five don't fit the games drop the word "Play"; phones = games, call, Invite / Get up in rows of their own.
   Demos: `/stoop/?demo=radio` / `wait` / `table` / `challenge` / `asked` / `washers` / `washed`.
 - `src/pages/rpo.astro` + `src/lib/run-or-pass.js` + `src/styles/run-or-pass.css` (prefix `rp-`) — RPO, the run or pass game (/rpo/; owner, Dec 2026; name = RUN_OR_PASS.name in league.js,
   its menu tile kept apart from RPS). A real NFL game play by play on a drawn field; you call run or pass before each snap. Three ways to play, one tab each (owner, Dec 2026; tab = `rop_plays.part`),

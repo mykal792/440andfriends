@@ -201,13 +201,19 @@ function toSeat() { const x = mid(seat), w = pan.scrollWidth, l = (pan.scrollLef
 let VC = null, V = { on: false, muted: false, people: {} }, VBUSY = false, CAMS = null;
 const cams = (f, ...a) => { try { CAMS?.[f]?.(...a); } catch (e) { console.warn('video', e); } };
 const camState = () => { try { return CAMS?.state() || null; } catch (e) { return null; } };
+// a washer; a cup with the ball dropping in. Weight + mint = the call's icons (call-bar.js)
+const GI = (d) => `<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const GICON = { wash: GI('<path fill-rule="evenodd" d="M12 2.8a9.2 9.2 0 1 1 0 18.4 9.2 9.2 0 0 1 0-18.4zm0 5.400a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z" fill="currentColor"/>'),
+  pong: GI('<circle cx="12" cy="3.600" r="2.800" fill="currentColor"/><path d="M4.200 8.200h15.600l-2.100 13a1.700 1.700 0 0 1-1.700 1.400H8a1.700 1.700 0 0 1-1.700-1.400z" fill="currentColor"/><path d="M5.200 12.300h13.600" stroke="#2b2b2b" stroke-width="1.500"/>') };
 function drawBar() {
   const list = [...who].sort((a, b) => (b[0] === ME) - (a[0] === ME)).map(([k]) => (k === ME ? 'You' : nm(k)));
   const line = !who.length ? 'Nobody out here yet.' : who.length === 1 && sitting ? 'Just you so far.' : `${list.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${who.length === 1 ? 'is' : 'are'} out here.`;
   const b = (x, t, c = '') => `<button class="yd-b ${c}" data-x="${x}">${t}</button>`;
-  patchHtml(bar, `<p class="yd-who">${esc(line)}</p><div class="yd-row">${!ME ? b('sit', 'Log in to sit down', 'mint')
-    : !sitting ? b('sit', 'Grab a seat', 'mint') + (V.on && VC ? callHtml({ v: V, busy: VBUSY, cam: null }) : who.length ? '' : b('invite', 'Text the guys')) + (WA ? b('wash', 'Play washers') : '') + (PG ? b('pong', 'Play beer pong') : '')
-      : `<span class="yd-l">${b('up', 'Get up')}${b('invite', 'Invite')}${WA ? b('wash', 'Play washers', PG ? '' : 'wash') : ''}${PG ? b('pong', 'Play beer pong', WA ? '' : 'wash') : ''}</span>${VC ? callHtml({ v: V, busy: VBUSY, cam: camState() }) : ''}`}</div>`);
+  const g = (x, n) => `<button class="yd-b yd-g" data-x="${x}" aria-label="Play ${n.toLowerCase()}">${GICON[x]}<span><i>Play </i>${n}</span></button>`, games = (WA ? g('wash', 'Washers') : '') + (PG ? g('pong', 'Beer pong') : '');
+  // sitting = who's here + Invite / Get up on top, then one row of equal buttons: the games, then the call (owner, Dec 2026)
+  const call = VC && (sitting || V.on) ? callHtml({ v: V, busy: VBUSY, cam: sitting ? camState() : null }) : '', k = (games + call).split('<button').length - 1;
+  patchHtml(bar, sitting && ME ? `<div class="yd-hd"><p class="yd-who">${esc(line)}</p><span class="yd-l">${b('invite', 'Invite')}${b('up', 'Get up')}</span></div>${k ? `<div class="yd-tools${k > 4 ? ' full' : ''}" style="--k:${k}">${games}${call}</div>` : ''}`
+    : `<p class="yd-who">${esc(line)}</p><div class="yd-row">${!ME ? b('sit', 'Log in to sit down', 'mint') : b('sit', 'Grab a seat', 'mint') + (call || (who.length ? '' : b('invite', 'Text the guys'))) + games}</div>`);
   bar.classList.toggle('in', sitting);
 }
 function drawVoice() {
