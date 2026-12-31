@@ -68,7 +68,8 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-row{display:flex;justify-content:center;align-items:flex-start;gap:12px}
 .yd-bar.in .yd-row{justify-content:space-between}
 .yd-l{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-.yd .yd-b{display:grid;place-items:center;height:44px;min-width:124px;padding:0 18px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 2px #6f6f6c;color:#fff;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+/* flex, not grid: words in a button that runs out of room then stay in the middle (a grid pushed them to the right, owner's iPad, Dec 2026); text-indent = the letter spacing after the last letter */
+.yd .yd-b{display:flex;align-items:center;justify-content:center;text-indent:.04em;height:44px;min-width:124px;padding:0 18px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 2px #6f6f6c;color:#fff;font:400 13px/1 var(--R);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
 .yd .yd-b.mint{background:var(--mint);color:#333;box-shadow:none;min-width:190px}
 .yd .cl-b{font-family:var(--R);text-transform:uppercase}
 @media (hover:hover){.yd .yd-b:hover{background:var(--mint);color:#333;box-shadow:none}.yd .yd-b.mint:hover{background:#fff}}
@@ -120,6 +121,8 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);max-width:min(420px,calc(100vw - 32px));padding:13px 20px;border-radius:18px;background:#fff;color:#333;font-size:15px;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:.2s;z-index:50}
 .yd-toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:1000px){.yd-n{font-size:11px;height:18px;padding:0 7px}.yd .yd-b{min-width:104px;padding:0 14px;font-size:12px}}
+/* iPads: your buttons on one row, the call's under it, so three call buttons never squeeze yours */
+@media (min-width:601px) and (max-width:1100px){.yd-bar.in .yd-row{flex-wrap:wrap;justify-content:center}.yd-bar.in .yd-l{flex:none}.yd-bar.in .pk-vc{flex:1 1 100%;align-items:center}}
 /* ---- phones: a narrower window, closer in */
 @media (max-width:600px){
   .yd{padding-top:18px}.yd h1.yd-d{font-size:28px}.yd-top{justify-content:center;margin-bottom:12px}
@@ -161,3 +164,10 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
   .yd-ws{height:20px;font-size:12px;line-height:20px;padding:0 9px}
 }
 @media (max-width:340px){.yd .yd-b,.yd .yd-wait .yd-b{font-size:11px}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 8px}}
+/* ---- after dark (stoop-night.js; the picture = scripts/stoop-night.py). --n = 0 day ... 1 night: the night picture fades in over the day one, the furniture goes a step darker, the guys never do (owner: they must not look dark) */
+.yd-nt{position:absolute;inset:0;opacity:var(--n,0);pointer-events:none}.yd-scene:not(.dark) .yd-nt{display:none}
+.yd-scene.dark{background:#1c2c18}
+.yd-scene.dark .yd-p>svg{filter:brightness(calc(1 - var(--n)*.2)) sepia(calc(var(--n)*.16))}
+.yd-scene.dark .yd-scr{box-shadow:inset 0 0 14px rgba(138,235,193,.28),0 0 calc(var(--ypx)*70*var(--n)) rgba(170,240,214,.42)}
+.yd-scene.dark .yd-p::before{background:rgba(0,0,0,.5)}
+.yd-mt{pointer-events:none}.yd-mt::before{display:none}
