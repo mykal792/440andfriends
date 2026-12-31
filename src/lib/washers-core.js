@@ -94,16 +94,16 @@ export function fly([x0, vx0, vz0], there = []) {
 export const missed = (e) => (Math.abs(e.x) > 1.05 && Math.abs(e.x) > Math.abs(e.z) ? (e.x < 0 ? 'Left' : 'Right') : e.z < 0 ? 'Short' : 'Long');
 
 // A match, the guys' own rules (owner, Dec 2026): four washers each a round, whatever is in the box counts for both sides, first to 21 and it stops there: nothing counts past it.
-// Whoever tosses second in a round goes first in the next one. All four in a row, or one by one (`alt`, a man against the computer: nobody has to hand over the phone).
+// Whoever tosses second in a round goes first in the next one. Everybody tosses all four in a row, the computer too (owner, Dec 2026).
 // Two on two: a round is one man from each side at the same box, then their partners toss back at the other one, so the man up is turn % 2.
 // A side at 21 is done tossing, and the other one always gets four washers to get there too (owner, Dec 2026): a last turn of its own, tossed by the man
 // who was next anyway. Done as soon as it can't. Both at 21 = overtime right away: from 0-0, first to 7, whoever got to 21 first tosses first.
 // washer_state() in migration 102 does the very same: change both.
 export const OT = 7, other = (k) => (k === 'a' ? 'b' : 'a');
-export const sideIn = (lead, j, alt) => ((alt ? j % 2 === 0 : j < PER) ? lead : other(lead));       // who has toss j of a round
-export function tally(pts, target = 21, alt = false) {
+export const sideIn = (lead, j) => (j < PER ? lead : other(lead));       // who has toss j of a round
+export function tally(pts, target = 21) {
   const R = PER * 2, s = { a: 0, b: 0 }, starts = [0], leads = ['a'], turns = [0], sides = [], men = []; let ot = null, first = null, w = null, k = 0, j = 0, otk = -1, last = -1;
-  const has = (r, q) => (r === last ? (q < PER ? leads[r] : null) : q < R ? sideIn(leads[r], q, alt) : null);      // who tosses number q of round r (null = nobody)
+  const has = (r, q) => (r === last ? (q < PER ? leads[r] : null) : q < R ? sideIn(leads[r], q) : null);      // who tosses number q of round r (null = nobody)
   const round = (lead, same) => { starts.push(sides.length); leads.push(lead); turns.push(turns[k] + (same ? 0 : 1)); k++; j = 0; };
   for (const p of pts) {
     const me = has(k, j), x = ot || s; sides.push(me); men.push(turns[k] % 2); x[me] += p; j++;
@@ -112,7 +112,7 @@ export function tally(pts, target = 21, alt = false) {
       if (first && s[me] >= target) { ot = { a: 0, b: 0 }; otk = k + 1; round(first); continue; }
       const now = !first && s[me] >= target; if (now) first = me;
       if (first && s[other(first)] + (now ? PER : PER - j) * 3 < target) { w = first; break; }
-      if (now) { last = k + 1; round(other(me), me === leads[k] && !alt); continue; }      // he led the round: the other side's man at this box is still to go
+      if (now) { last = k + 1; round(other(me), me === leads[k]); continue; }      // he led the round: the other side's man at this box is still to go
     }
     if (j === R) round(other(leads[k]));
   }

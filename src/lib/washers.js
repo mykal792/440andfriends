@@ -24,7 +24,7 @@ const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="th
 const who = (k) => `<span class="ws-who">${pFace(k, face(k))}${pName(k, `<b>${esc(name(k))}</b>`)}</span>`;
 const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
 
-let ME = null, ROUNDS = [], MATCHES = [], CPU = [], tab = 'solo', size = store.get('size', 1), picks = [];
+let ME = null, ROUNDS = [], MATCHES = [], CPU = [], tab = 'solo', size = store.get('men', 2), picks = [];
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#wsCv'), root.dataset.house, root.dataset.wood, root.dataset.props);
@@ -80,11 +80,11 @@ function demo() {
 
 /* ---------- a game ----------
    O = the one on screen: { kind: 'solo' | 'match' (online) | 'here' (this phone), t: tosses, id }. A match has its sides, one or two men each: O.a, O.b = [key, key].
-   'here' also has cpu = the keys the computer plays, level, alt (one man against computers: toss by toss, not four in a row).
+   'here' also has cpu = the keys the computer plays, level.
    shown = how many of its tosses have been seen */
 let O = null, shown = 0, busy = false, run = 0, pal = null, over = false;
 const pt = (n = shown) => O.t.slice(0, n).map((x) => x[3]);
-const now = (n = shown) => tally(pt(n), O.target, O.alt);
+const now = (n = shown) => tally(pt(n), O.target);
 const up = (s) => (s.due ? O[s.due][O.a[1] ? s.man : 0] : null);                                           // the man tossing
 const solo = () => O.kind === 'solo', cpu = (k) => !!k && O.kind === 'here' && O.cpu.includes(k);
 const color = (i) => (solo() || now(i).due === 'a' ? 'mint' : 'orange');
@@ -147,7 +147,7 @@ async function pump() {
   if (busy || !O) return; const o = O;
   while (O === o && shown < O.t.length) {
     if (shown && shown === from(shown) && LIE.length) await round(); if (O !== o) return; status();
-    const s = solo() ? null : now(), bot = s && cpu(up(s)); if (!(await throwOne(shown, O.t.length - shown > 6 || (bot && !O.alt) || (bot && cpu(O[other(s.due)][O.a[1] ? s.man : 0]))))) return;
+    const s = solo() ? null : now(), bot = s && cpu(up(s)); if (!(await throwOne(shown, O.t.length - shown > 6 || bot))) return;
   }
   if (O === o) await next();
 }
@@ -164,7 +164,7 @@ async function next() {
   if (shown && shown === from(shown) && LIE.length) await round();
   if (O !== o) return; const k = s && up(s);
   if (cpu(k)) {
-    status(); const me = run, [a, b] = SET.levels[O.level] ?? SET.levels.Good; await wait(O.alt ? 700 : 400); if (O !== o || me !== run || busy) return;
+    status(); const me = run, [a, b] = SET.levels[O.level] ?? SET.levels.Good; await wait(400); if (O !== o || me !== run || busy) return;
     const t = toss(1 + gauss() * a, gauss() * b, gauss() * 0.12); O.t = [...O.t, [...t, fly(t, LIE).points]]; keep(); return pump();
   }
   if (O.kind === 'here' && shown) {                          // the phone goes to the next man
@@ -172,7 +172,8 @@ async function next() {
   }
   status();
 }
-const keep = () => { if (O.kind === 'here') store.set('here', now(O.t.length).over ? null : { id: O.id, a: O.a, b: O.b, cpu: O.cpu, level: O.level, alt: O.alt, t: O.t }); };
+const saved = () => { const o = store.get('here', null); return o?.alt ? null : o; };       // alt = one from when you and the computer took turns washer by washer: can't be picked up
+const keep = () => { if (O.kind === 'here') store.set('here', now(O.t.length).over ? null : { id: O.id, a: O.a, b: O.b, cpu: O.cpu, level: O.level, t: O.t }); };
 function status() {
   if (!O || over) return; bar(); const mine = myTurn(); F.set({ hand: mine && !busy ? color(shown) : null });
   $('#wsHint').hidden = !(mine && !busy && !store.get('knows', 0) && $('#wsOver').hidden);
@@ -211,8 +212,8 @@ function sit() {
 }
 function startHere(old) {
   if (old) return open({ kind: 'here', target: SET.target, id: uuid(), ...old }, old.t.length);
-  store.set('seats', H); store.set('size', size); const l = seats(), men = l.filter((i) => !H.cpu[i]).length;
-  open({ kind: 'here', id: uuid(), target: SET.target, a: l.filter((i) => i < 2).map((i) => H.who[i]), b: l.filter((i) => i > 1).map((i) => H.who[i]), cpu: l.filter((i) => H.cpu[i]).map((i) => H.who[i]), level: H.level, alt: men === 1, t: [] });
+  store.set('seats', H); store.set('men', size); const l = seats();
+  open({ kind: 'here', id: uuid(), target: SET.target, a: l.filter((i) => i < 2).map((i) => H.who[i]), b: l.filter((i) => i > 1).map((i) => H.who[i]), cpu: l.filter((i) => H.cpu[i]).map((i) => H.who[i]), level: H.level, t: [] });
 }
 const startSolo = () => { const r = store.get(soloKey(), null) ?? { id: uuid(), t: [] }; open({ kind: 'solo', id: r.id, t: r.t, pal: any(GUYS.filter((g) => g.key !== ME?.key)).key, }, r.t.length); };
 
@@ -299,10 +300,10 @@ const line = (m) => { const me = sideOfMe(m), x = me ?? m.winner ?? 'a', y = oth
   return `<button type="button" class="ws-m${up ? ' up' : ''}" data-m="${m.id}"><u>${(me ? team(m, y) : [team(m, x)[0], team(m, y)[0]]).map(face).join('')}</u><span><b>${me ? `vs ${and(team(m, y))}` : `${and(team(m, x))} vs ${and(team(m, y))}`}</b><small>${w ? `With ${esc(name(w))}, ` : ''}${sc(x)} to ${sc(y)}${m.oa == null ? '' : ' in overtime'}${m.winner ? `${me ? (m.winner === me ? ', you won' : ', you lost') : ''}${m.status === 'forfeit' ? ' by forfeit' : ''}` : ''}</small></span><em>${up ? 'Toss' : m.winner ? 'See it' : me ? 'Waiting' : 'Watch'}</em></button>`; };
 const sizes = () => `<div class="ws-seg sm" style="--n:2;--i:${size - 1}">${[1, 2].map((n) => `<button type="button" data-size="${n}" aria-pressed="${n === size}">${n} on ${n}</button>`).join('')}</div>`;
 function here() {
-  sit(); const opt = (v) => GUYS.map((g) => `<option value="${g.key}"${g.key === v ? ' selected' : ''}>${esc(name(g.key))}</option>`).join(''), old = store.get('here', null), l = seats(), bots = l.filter((i) => H.cpu[i]).length, men = l.length - bots;
+  sit(); const opt = (v) => GUYS.map((g) => `<option value="${g.key}"${g.key === v ? ' selected' : ''}>${esc(name(g.key))}</option>`).join(''), old = saved(), l = seats(), bots = l.filter((i) => H.cpu[i]).length, men = l.length - bots;
   const seat = (i) => `<div class="ws-seat"><label>${face(H.who[i])}<select data-seat="${i}" aria-label="Player">${opt(H.who[i])}</select></label><div class="ws-seg sm" style="--n:2;--i:${H.cpu[i] ? 1 : 0}"><button type="button" data-cpu="${i}:0" aria-pressed="${!H.cpu[i]}">Guy</button><button type="button" data-cpu="${i}:1" aria-pressed="${H.cpu[i]}">CPU</button></div></div>`;
   const side = (a) => `<div class="ws-side">${l.filter((i) => (a ? i < 2 : i > 1)).map(seat).join('')}</div>`;
-  const s = old && tally(old.t.map((x) => x[3]), SET.target, old.alt), n = (k) => old[k].map((x) => esc(name(x))).join(' and ');
+  const s = old && tally(old.t.map((x) => x[3]), SET.target), n = (k) => old[k].map((x) => esc(name(x))).join(' and ');
   return `${old ? `<div class="ws-pre ws-box"><div><h2>Game going</h2><p>${n('a')} vs ${n('b')}, ${(s.ot ?? s).a} to ${(s.ot ?? s).b}${s.ot ? ' in overtime' : ''}.</p></div><button class="ws-go" type="button" data-old>Pick it back up</button></div>` : ''}
     <div class="ws-box ws-new"><div class="ws-bh"><h2>New game</h2>${sizes()}</div>
     <div class="ws-two">${side(1)}<i>vs</i>${side(0)}</div>
@@ -345,10 +346,10 @@ if ($('#wsTabs')) {
     else if (b.id === 'wsSnd') { sound.setOn(!sound.on); paintSnd(); }
     else if ('solo' in d) startSolo(); else if (d.m) openMatch(MATCHES.find((m) => m.id === +d.m));
     else if (d.g) { const n = size === 2 ? 3 : 1, i = picks.indexOf(d.g); if (i >= 0) picks[i] = null; else if (n === 1) picks = [d.g]; else { let j = 0; while (picks[j] && j < n - 1) j++; picks[j] = d.g; } home(); }
-    else if (d.size) { size = +d.size; picks = picks.filter(Boolean).slice(0, size === 2 ? 3 : 1); store.set('size', size); home(); }
+    else if (d.size) { size = +d.size; picks = picks.filter(Boolean).slice(0, size === 2 ? 3 : 1); store.set('men', size); home(); }
     else if (d.cpu) { const [i, v] = d.cpu.split(':'); H.cpu[i] = v === '1'; store.set('seats', H); home(); } else if (d.lvl) { H.level = d.lvl; store.set('seats', H); home(); }
     else if (d.kind) { kind = d.kind; keepPlace(() => home('records', true)); } else if (d.rec) { opened = opened === d.rec ? null : d.rec; keepPlace(() => home('records', true)); }
-    else if ('old' in d) startHere(store.get('here', null)); else if ('here' in d) { if (O?.kind === 'here') open({ ...O, id: uuid(), t: [] }); else startHere(); }
+    else if ('old' in d) startHere(saved()); else if ('here' in d) { if (O?.kind === 'here') open({ ...O, id: uuid(), t: [] }); else startHere(); }
     else if ('chal' in d) { b.disabled = true; await (size === 2 ? challenge(picks[1], picks[2], picks[0]) : challenge(picks[0])); b.disabled = false; }
     else if ('ready' in d) { $('#wsOver').hidden = true; status(); }
     else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null); b.disabled = false; }
