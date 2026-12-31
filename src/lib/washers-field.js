@@ -140,7 +140,7 @@ export function field(cv, house, wood, props) {
   }
   const home = () => P(0, HAND, -START);
   return {
-    size, draw, home, pos: (x, y, z) => P(x, y, z),
+    size, draw, home, pos: (x, y, z) => P(x, y, z), near: (z) => F / (z - (calm ? FAR : NEAR).z),      // near = how big a foot gets there once the picture has moved in
     set(s) { S = { ...S, ...s }; draw(); },
     // px from the washer's own spot; it lags a little behind the finger, and only so far
     hold(dx, dy) { const k = F / (-START - FAR.z), l = (v, m) => m * Math.tanh(v / m); held = [l(dx / k, 0.62), HAND - l(dy / k, 0.42), -START]; draw(); return held; },
@@ -163,7 +163,7 @@ export function field(cv, house, wood, props) {
       });
     },
     // the picture eases back to where you stand
-    rest(ms = 450) { return new Promise((ok) => { if (calm) { cam = { ...FAR }; draw(); return ok(); } const a = { ...cam }, t0 = performance.now(); const s = (now) => { const e = ease(Math.max(0, now - t0) / ms); cam = { z: a.z + (FAR.z - a.z) * e, h: a.h + (FAR.h - a.h) * e }; draw(); if (e < 1) raf = requestAnimationFrame(s); else ok(); }; raf = requestAnimationFrame(s); }); },
+    rest(onFrame, ms = 450) { return new Promise((ok) => { if (calm) { cam = { ...FAR }; draw(); onFrame?.(); return ok(); } const a = { ...cam }, t0 = performance.now(); const s = (now) => { const e = ease(Math.max(0, now - t0) / ms); cam = { z: a.z + (FAR.z - a.z) * e, h: a.h + (FAR.h - a.h) * e }; draw(); onFrame?.(); if (e < 1) raf = requestAnimationFrame(s); else ok(); }; raf = requestAnimationFrame(s); }); },
     stop() { cancelAnimationFrame(raf); air = null; held = null; cam = { ...FAR }; },
   };
 }
