@@ -179,8 +179,9 @@ export const TRIP = {
 };
 
 // Table talk (owner, Dec 2026): what you type at the poker / blackjack table pops up by your face for `secs` (a longer line a
-// bit longer) and lands in the Card Table chat. on:false = the box and the bubbles are gone.
-export const TABLE_TALK = { on: true, secs: 8, max: 500, hours: 6 };
+// bit longer) and lands in the Card Table chat. on:false = the box and the bubbles are gone. The Stoop + online washers / beer pong
+// matches have it too; a match can go on for days, so its box keeps the last few messages up longer (matchHours).
+export const TABLE_TALK = { on: true, secs: 8, max: 500, hours: 6, matchHours: 72 };
 
 // Hold'em (/poker/): a live no-limit table, PLAY CHIPS ONLY (owner: no real money, ever).
 // Blinds, buy-in, seats and the turn clock live on the table row in Supabase (migration 048);

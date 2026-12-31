@@ -1,12 +1,13 @@
 ---
-// The "Chat with the table" box (poker + blackjack): the one chat spot there, its icon opens the full chat (the corner button hides). Hidden until table-talk.js turns it on for a member in the room.
+// The "Chat with the table" box (poker + blackjack, and The Stoop + online washers + beer pong matches, which pass their own words): the one chat spot there, its icon opens the full chat (the corner button hides). Hidden until table-talk.js turns it on for a member in the room.
 import { TABLE_TALK } from '../data/league.js';
 import '../styles/table-talk.css';
+const { words = 'Chat with the table', hours = TABLE_TALK.hours } = Astro.props;
 ---
-{TABLE_TALK.on && <form class="tt-row" id="ttRow" data-secs={TABLE_TALK.secs} data-hours={TABLE_TALK.hours} hidden>
+{TABLE_TALK.on && <form class="tt-row" id="ttRow" data-secs={TABLE_TALK.secs} data-hours={hours} hidden>
   <button type="button" class="tt-chat" aria-label="Open the full chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c5 0 9 3.2 9 7.4s-4 7.4-9 7.4c-1 0-2-.1-2.9-.4L4.5 20.5l1-3.7C4 15.5 3 13.6 3 11.4 3 7.2 7 4 12 4z"/><path d="M8 11.4h.01M12 11.4h.01M16 11.4h.01" stroke-width="2.8"/></svg><b hidden></b></button>
   <button type="button" class="tt-log" aria-label="Open the chat" hidden></button>
-  <textarea rows="1" data-grow="200" maxlength={TABLE_TALK.max} placeholder="Chat with the table…" aria-label="Chat with the table" autocomplete="off" enterkeyhint="send"></textarea>
+  <textarea rows="1" data-grow="200" maxlength={TABLE_TALK.max} placeholder={`${words}…`} aria-label={words} autocomplete="off" enterkeyhint="send"></textarea>
   <button class="tt-go" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
   <p class="tt-err" role="alert">That didn't send. Check your connection and try again.</p>
 </form>}

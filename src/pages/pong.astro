@@ -5,8 +5,9 @@
 import Base from '../layouts/Base.astro';
 import '../styles/washers.css';
 import '../styles/pong.css';
+import TableTalk from '../components/TableTalk.astro';
 import { I_MARK } from '../lib/info-mark.js';
-import { PONG as SET } from '../data/league.js';
+import { PONG as SET, TABLE_TALK } from '../data/league.js';
 import { allMembers } from '../data/members.js';
 import season from '../data/live/season.json';
 import house from '../components/washers-art/house.webp?url';
@@ -41,6 +42,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. 2 on 2 is a ball each.</p>
       <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
       <p><b>Voice and video.</b> In an online match, tap With video or Just voice under the table. It's the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
+      <p><b>Chat.</b> In an online match, type in the box under the table and it pops up by your face for whoever is there. If he isn’t, it’s waiting for him when he takes his turn. Anybody watching can join in.</p>
       <p><b>Records.</b> Wins and losses 1 on 1, 2 on 2 and against the computer, plus your shooting. Games where you pass one phone around don't count. Log in to have yours kept.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
@@ -58,6 +60,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       </div>
       <div class="ws-msg" id="bpMsg"></div>
     </section>
+    <TableTalk words="Chat during the match" hours={TABLE_TALK.matchHours} />
     <section class="ws-call" id="bpCall" aria-label="Voice and video" hidden></section>
     <section class="ws-home" id="bpHome"></section>
     </Fragment>}
