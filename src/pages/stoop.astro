@@ -4,6 +4,7 @@
 // The house = components/stoop-art/house.webp, made from the owner's drawing by scripts/stoop-house.cjs. Name + settings: STOOP in league.js.
 import Base from '../layouts/Base.astro';
 import * as league from '../data/league.js';
+import TableTalk from '../components/TableTalk.astro';
 import { I_MARK } from '../lib/info-mark.js';
 import '../styles/dark.css';
 import '../styles/voice-people.css';
@@ -34,6 +35,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <ul class="yd-how" id="ydHow" hidden>
       <li>Tap an empty seat to sit down. Tap another one to move. Swipe the picture (or use the arrows) to look around the lawn.</li>
       <li>Voice and video are up to you: sit there quietly, just talk, or put your face on too. It's a call of its own, separate from the Card Table's.</li>
+      <li>Type in the box under the yard and it pops up by your face for everyone out here. The chat button next to it opens everything said so far. The box shows up when somebody else is around.</li>
       <li>There's one TV. Whoever is sitting can change the game and it changes for everyone out there.</li>
       {POKER.on && <li>Waiting on a poker night? It counts down right here, and one button takes you to the table when it opens. If you're on voice, you stay on voice.</li>}
       {YARD_RADIO.on && <li>The boombox plays free internet radio, late 90s and early 2000s. Turn it on and it comes on for everyone sitting out here, on the same station. You can turn yours off without changing it for anybody else, and it keeps playing while you toss washers.</li>}
@@ -43,10 +45,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {NIGHT && <li>The yard keeps real time. When the sun goes down at the old house, it gets dark out here too.</li>}
       <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
     </ul>
+    <div class="yd-out" id="ydOut">
     <div class="yd-scene" id="ydScene">
       <div class="yd-pan" id="ydPan"><div class="yd-world">{NIGHT ? <Fragment><img class="yd-bg" data-src={house} alt="" draggable="false" /><div class="yd-nt" data-sun={`${NIGHT.lat},${NIGHT.lon}`}><img class="yd-bg" data-src={nightPic} alt="" draggable="false" /></div><script is:inline set:html={SUN} /></Fragment> : <img class="yd-bg" src={house} alt="" draggable="false" />}<div class="yd-set" id="ydSet"></div></div></div>
       {[['L', 'left', 'M15 5 8 12l7 7'], ['R', 'right', 'm9 5 7 7-7 7']].map(([k, w, d]) => <button class={`yd-ar ${w}`} id={`yd${k}`} aria-label={`Look ${w}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b></b></button>)}
     </div>
+    </div>
+    <TableTalk words="Stoop chat" />
     {POKER.on && <section class="yd-wait" id="ydWait" data-table={POKER.tableId} aria-label="Poker" hidden></section>}
     {washers && <section id="ydWash" aria-label="Washers" hidden></section>}
     {pong && <section id="ydPong" aria-label="Beer pong" hidden></section>}

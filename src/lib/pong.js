@@ -5,6 +5,8 @@ import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
 import { PONG as SET, STOOP } from '../data/league.js';
+import { TABLE_TALK } from '../data/league.js';
+import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/pong-lines.js';
 import { HAND, SHAPES, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked } from './pong-core.js';
 import { field } from './pong-field.js';
@@ -27,11 +29,18 @@ if (!SET.racks.includes(rack)) rack = SET.cups;
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#bpCv'), { house: root.dataset.house, props: root.dataset.props, wood: root.dataset.wood, lion });
-const show = (v) => { root.dataset.view = v; if (v === 'play') F.size(); CALL?.tick(); };
+const show = (v) => { root.dataset.view = v; root.classList.toggle('net', v === 'play' && O?.kind === 'match'); if (v === 'play') F.size(); CALL?.tick(); };
 // a live face across the table: the video sits behind the picture, which leaves a round window where he stands, so the cups and the ball still go in front of him
 const MEN = [...root.querySelectorAll('.bp-man')];
 F.men((i, x, y, r) => { const m = MEN[i]; m.style.transform = `translate(${x - r}px,${y - r}px) scale(${r / 100})`; });
 new MutationObserver(() => F.set({ live: MEN.map((m) => !!m.querySelector('.pk-cam.ok')) })).observe($('#bpMen'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+// what's typed under an online match pops up by his face in the score bar (table-talk.js); the words go in the beer pong side of the Stoop's chat. ?demo=talk
+function startTalk(demo) {
+  const row = document.getElementById('ttRow'); if (!row || !ME || !TABLE_TALK.on) return;
+  const t = tableTalk({ stage: $('#bpPlay'), row, me: ME.key, name, face, say: DEMO ? async () => null : null, always: true, still: true, heavy: '.ws-bar strong,.ws-bar p,.bp-say.on p', light: '.ws-f',
+    seat: (k) => { const el = $(`.ws-bar [data-f="${CSS.escape(k)}"]`); return el && { el }; } });
+  if (demo) demo.forEach(([k, x], i) => setTimeout(() => t.pop(k, x), 900 + i * 600));
+}
 const err = (e) => String(e?.message || 'No signal. Try again.').replace(/^.*?: /, '');
 
 /* ---------- saving ---------- */
@@ -322,8 +331,9 @@ if ($('#bpTabs')) {
     if (ME && !DEMO) sb.channel('pong').on('postgres_changes', { event: '*', schema: 'public', table: 'pong_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.kind === 'match' && O.id === old.id) home('online'); } else if (n?.moves) took(n); else { last = 0; again(); } }).subscribe();
     // from The Stoop's buttons: ?vs=cpu = one on one with the computer, ?vs=2 = two on two online
     const vs = Q.get('vs'); if (vs) { size = vs === '2' ? 2 : 1; if (vs === 'cpu') { sit(); if (ME && H.who[0] !== ME.key) { const i = H.who.indexOf(ME.key); if (i > 0) H.who[i] = H.who[0]; H.who[0] = ME.key; } H.cpu[0] = false; H.cpu[2] = true; } history.replaceState(null, '', location.pathname + location.hash); }
-    if (['match', 'red', 'last', 'call'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
-    if (SET.call && ME && (!DEMO || /^call/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
+    if (['match', 'red', 'last', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
+    startTalk(Q.get('demo') === 'talk' && [['coyne', 'You’re leaving that last cup up all night'], ['schilling', 'Balls back. Watch']]);
+    if (SET.call && ME && (!DEMO || /^(call|talk)/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
       CALL = await startCall({ sb, me: ME.key, root, el: $('#bpCall'), name, demo: DEMO, men: MEN, title: SET.name, where: () => { const on = O?.kind === 'match'; return { on, seat: on && [...O.a, ...O.b].includes(ME.key), pal: on ? O[other(V)] : null }; } }); CALL.tick();
     }).catch((e) => console.warn('call', e));
   })();

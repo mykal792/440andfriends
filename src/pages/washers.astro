@@ -4,8 +4,9 @@
 // rules + flight, washers-field.js draws the yard, washers-sound.js the dink. Saved in Supabase (migrations 100, 101). Settings: WASHERS in league.js.
 import Base from '../layouts/Base.astro';
 import '../styles/washers.css';
+import TableTalk from '../components/TableTalk.astro';
 import { I_MARK } from '../lib/info-mark.js';
-import { WASHERS as SET } from '../data/league.js';
+import { WASHERS as SET, TABLE_TALK } from '../data/league.js';
 import { OT } from '../lib/washers-core.js';
 import { allMembers } from '../data/members.js';
 import season from '../data/live/season.json';
@@ -40,6 +41,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>Versus the computer.</b> 1 on 1 or 2 on 2, and it can play as anybody in the league. If you're all in one place, you can also pass one phone around.</p>
       <p><b>Challenge a league mate.</b> A match against guys in the league, everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit. Anybody in the league can open a match and watch it.</p>
       <p><b>Voice and video.</b> In a match against a league mate, tap With video or Just voice under the yard. It’s the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
+      <p><b>Chat.</b> In a match against a league mate, type in the box under the yard and it pops up by your face for whoever is there. If he isn’t, it’s waiting for him when he takes his turn. Anybody watching can join in.</p>
       <p><b>Records.</b> They sit under Versus. Matches count, forfeits too. Games against the computer are kept on their own while you're logged in. Games you pass one phone around for don't count.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
@@ -55,6 +57,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       </div>
       <div class="ws-msg" id="wsMsg"></div>
     </section>
+    <TableTalk words="Chat during the match" hours={TABLE_TALK.matchHours} />
     <section class="ws-call" id="wsCall" aria-label="Voice and video" hidden></section>
     <section class="ws-home" id="wsHome"></section>
     </Fragment>}

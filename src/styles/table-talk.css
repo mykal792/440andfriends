@@ -1,4 +1,4 @@
-/* Table talk (table-talk.js): the "Say something" box under the table and the bubbles by the faces. Poker + blackjack, both dark. */
+/* Table talk (table-talk.js): the "Say something" box under the table and the bubbles by the faces. Poker, blackjack + The Stoop are dark; washers + beer pong are light (the .ws rules at the end). */
 .tt-row{display:flex;align-items:flex-end;gap:8px;max-width:620px;margin:0 auto 12px;position:relative}
 .tt-row[hidden],[data-view=lobby] .tt-row,[data-view=setup] .tt-row{display:none}
 .tt-row textarea{flex:1;min-width:0;box-sizing:border-box;min-height:44px;display:block;resize:none;border:0;border-radius:22px;background:#262626;box-shadow:inset 0 0 0 2px #3a3a3a;color:#fff;
@@ -34,7 +34,7 @@
 .tt-chat b[hidden]{display:none}
 .tt-row .tt-chat:focus-visible{outline:none;box-shadow:0 0 0 2px #8aebc1}
 @media (hover:hover){.tt-row .tt-chat:hover{background:#8aebc1;color:#333}}
-html:has(#ttRow:not([hidden])):not(:has(:is(.pk,.bj):is([data-view=lobby],[data-view=setup]))) #lc .lc-fab{visibility:hidden;pointer-events:none}
+html:has(#ttRow:not([hidden],.alone)):not(:has(:is(.pk,.bj):is([data-view=lobby],[data-view=setup]),.ws:not(.net))) #lc .lc-fab{visibility:hidden;pointer-events:none}
 @keyframes tt-new{from{opacity:0;transform:translateY(8px)}}
 @media (hover:hover){.tt-row .tt-log:hover{box-shadow:inset 0 0 0 2px #8aebc1}}
 .tt-row .tt-log:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #8aebc1}
@@ -66,5 +66,26 @@ html:has(#ttRow:not([hidden])):not(:has(:is(.pk,.bj):is([data-view=lobby],[data-
 
 /* the full chat at a table: phones get a clear way back */
 #lc .lc-x span{display:none}
-@media (min-width:601px){html:has(#ttRow:not([hidden])):not(:has(:is(.pk,.bj):is([data-view=lobby],[data-view=setup]))) #lc .lc-p{bottom:20px}}
+@media (min-width:601px){html:has(#ttRow:not([hidden],.alone)):not(:has(:is(.pk,.bj):is([data-view=lobby],[data-view=setup]),.ws:not(.net))) #lc .lc-p{bottom:20px}}
 @media (max-width:600px){#lc .lc-x:has(span){width:auto;height:36px;border-radius:999px;padding:0 16px;background:#8aebc1!important;color:#333!important;font:400 12px/1 'Rotundo 440','Rotundo',sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}#lc .lc-x span{display:block}#lc .lc-x span+svg{display:none}}
+
+
+/* The Stoop: under the yard */
+.yd-out{position:relative}
+.yd .tt-row{margin:14px auto 0}
+@media (max-width:600px){.yd .tt-row{margin-top:10px}}
+/* an online washers / beer pong match, on their light pages */
+.ws:not(.net) .tt-row{display:none}
+.ws-play{position:relative}
+.ws .tt-row{margin:8px auto 0;max-width:none}
+.ws .tt-row textarea{background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4;color:#333}
+.ws .tt-row textarea::placeholder{color:#6f6f6c}
+.ws .tt-row textarea:focus{box-shadow:inset 0 0 0 3px #8aebc1}
+.ws .tt-row .tt-go:disabled{background:#e4e4e4;color:#6f6f6c}
+.ws .tt-row .tt-log{background:#f4f4f3;color:#6f6f6c;font:400 14px/20px 'Madefor 440','Madefor',system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.ws :is(.tt-l b,.tt-l:last-child,.tt-l:last-child b){color:#333}
+.ws .tt-chat b{box-shadow:0 0 0 2px #fff}
+.ws .tt-in{box-shadow:0 0 0 3px #0b0b0b}
+@media (hover:hover){.ws .tt-row .tt-go:not(:disabled):hover{background:#333;color:#8aebc1}}
+.ws .tt-b[data-side=up] .tt-in::after{box-shadow:3px 3px 0 0 #0b0b0b}.ws .tt-b[data-side=dn] .tt-in::after{box-shadow:-3px -3px 0 0 #0b0b0b}
+.ws .tt-b[data-side=rt] .tt-in::after{box-shadow:-3px 3px 0 0 #0b0b0b}.ws .tt-b[data-side=lt] .tt-in::after{box-shadow:3px -3px 0 0 #0b0b0b}
