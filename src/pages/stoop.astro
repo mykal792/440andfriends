@@ -16,6 +16,10 @@ import seasons from '../data/live/seasons.json';
 import house from '../components/stoop-art/house.webp?url';
 const { STOOP, YARD_RADIO, POKER } = league, washers = league.WASHERS?.on ? 'on' : null, pong = league.PONG?.on ? 'on' : null;   // the washers game (/washers/): on = the boxes in the yard open it
 import nightPic from '../components/stoop-art/house-night.webp?url';
+// the lit windows: a tap turns that one's light off (stoop-night.js; pictures from scripts/stoop-night.py)
+import WINDOWS from '../components/stoop-art/windows.json';
+const OFF = import.meta.glob('../components/stoop-art/{off,dark}-*.webp', { query: '?url', import: 'default', eager: true }), art = (k, i) => OFF[`../components/stoop-art/${k}-${i}.webp`];
+const spot = ([x, y, w, h]) => `--x:${x};--y:${y};--w:${w};--h:${h}`;
 // the pink chair is the reigning champion's (the newest finished season), so it changes hands by itself
 const last = STOOP.champChair && seasons.seasons.filter((s) => s.finished).sort((a, b) => b.season - a.season)[0], champ = last?.teams.find((t) => t.final_rank === 1)?.manager || null;
 const NIGHT = STOOP.night?.on ? STOOP.night : null;
@@ -42,12 +46,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       {champ && <li>The pink chair next to the trophy is the champion's. Nobody else gets to sit in it.</li>}
       {washers && <li>Tap the washers box to challenge somebody out here. The score of the match shows up for everyone, and anyone can watch it.</li>}
       {pong && <li>Beer pong is out here too. Tap Play beer pong to challenge somebody, or watch the match going on.</li>}
-      {NIGHT && <li>The yard keeps real time. When the sun goes down at the old house, it gets dark out here too.</li>}
+      {NIGHT && <li>The yard keeps real time. When the sun goes down at the old house, it gets dark out here too. Tap a lit window to turn that light off, and tap it again to turn it back on. The moon is tonight's real one.</li>}
       <li>When the seats run out, more lawn chairs come out. Get up when you're done, or just leave the page.</li>
     </ul>
     <div class="yd-out" id="ydOut">
     <div class="yd-scene" id="ydScene">
-      <div class="yd-pan" id="ydPan"><div class="yd-world">{NIGHT ? <Fragment><img class="yd-bg" data-src={house} alt="" draggable="false" /><div class="yd-nt" data-sun={`${NIGHT.lat},${NIGHT.lon}`}><img class="yd-bg" data-src={nightPic} alt="" draggable="false" /></div><script is:inline set:html={SUN} /></Fragment> : <img class="yd-bg" src={house} alt="" draggable="false" />}<div class="yd-set" id="ydSet"></div></div></div>
+      <div class="yd-pan" id="ydPan"><div class="yd-world">{NIGHT ? <Fragment><img class="yd-bg" data-src={house} alt="" draggable="false" /><div class="yd-nt" data-sun={`${NIGHT.lat},${NIGHT.lon}`}><img class="yd-bg" data-src={nightPic} alt="" draggable="false" /><svg class="yd-moon" viewBox="-110 -110 220 220" aria-hidden="true"></svg>{WINDOWS.map((_, i) => <img class="yd-off" data-w={i} data-src={art('off', i)} alt="" draggable="false" />)}{WINDOWS.map((w, i) => <img class="yd-dk" data-w={i} data-src={art('dark', i)} style={spot(w)} alt="" draggable="false" />)}</div><script is:inline set:html={SUN} /></Fragment> : <img class="yd-bg" src={house} alt="" draggable="false" />}{NIGHT && <div class="yd-wins">{WINDOWS.map((w, i) => <button class="yd-win" data-win={i} style={spot(w)} aria-label="Window light" aria-pressed="true"></button>)}</div>}<div class="yd-set" id="ydSet"></div></div></div>
       {[['L', 'left', 'M15 5 8 12l7 7'], ['R', 'right', 'm9 5 7 7-7 7']].map(([k, w, d]) => <button class={`yd-ar ${w}`} id={`yd${k}`} aria-label={`Look ${w}`} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b></b></button>)}
       <button class="yd-fwb" id="ydFw" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5M5.300 5.300l3.500 3.500M15.200 15.200l3.500 3.500M18.700 5.300l-3.500 3.500M8.800 15.200l-3.500 3.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" /></svg><span>Fireworks</span></button>
     </div>

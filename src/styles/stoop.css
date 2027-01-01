@@ -15,7 +15,7 @@
 .yd-pan::-webkit-scrollbar{display:none}
 .yd-world{--ypx:calc(100cqw/var(--vw));position:absolute;left:0;bottom:calc(var(--ypx)*-38);width:calc(var(--ypx)*2046);height:calc(var(--ypx)*918)}
 .yd-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.yd-set{position:absolute;inset:0}
+.yd-set{position:absolute;inset:0;pointer-events:none}.yd-set>*{pointer-events:auto}
 .yd-fw{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .yd .yd-fwb{position:absolute;left:14px;top:14px;z-index:5;height:42px;padding:0 16px 0 13px;border:0;border-radius:21px;background:rgba(41,41,41,.86);color:#fff;display:flex;align-items:center;gap:8px;font:400 13px/1 var(--R);text-transform:uppercase;cursor:pointer}.yd .yd-fwb[hidden]{display:none}.yd-fwb svg{width:20px;height:20px;color:var(--mint)}
 @media (hover:hover){.yd .yd-fwb:hover{background:var(--mint);color:#333}.yd-fwb:hover svg{color:#333}}
@@ -137,7 +137,7 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 /* ---- phones: a narrower window, closer in */
 @media (max-width:600px){
   .yd{padding-top:18px}.yd h1.yd-d{font-size:28px}.yd-top{justify-content:center;margin-bottom:12px}
-  .yd-scene{--vw:880;aspect-ratio:880/880;border-radius:18px}.yd .yd-ar{width:38px;height:38px}.yd-ar.left{left:8px}.yd-ar.right{right:8px}
+  .yd-scene{--vw:880;aspect-ratio:880/880;border-radius:18px}.yd .yd-moon{--x:1395;--y:62}.yd .yd-ar{width:38px;height:38px}.yd-ar.left{left:8px}.yd-ar.right{right:8px}
   .yd-sit i{width:32px;height:32px}
   .yd-n{font-size:10.5px;height:17px;padding:0 6px}
   [data-p=couch] .yd-n:nth-last-child(2){bottom:calc(7% - 19px)}
@@ -180,6 +180,14 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 /* ---- after dark (stoop-night.js; the picture = scripts/stoop-night.py). --n = 0 day ... 1 night: the night picture fades in over the day one, the furniture goes a step darker, the guys never do (owner: they must not look dark) */
 .yd-nt{position:absolute;inset:0;opacity:var(--n,0);pointer-events:none}.yd-scene:not(.dark) .yd-nt{display:none}
 .yd-scene.dark{background:#1c2c18}
+/* a window's light off (a tap): .yd-off = the glow that goes with it, .yd-dk = its dark glass; .yd-win = the tap area, a bit bigger than the window */
+.yd-off,.yd-dk{position:absolute;display:block;opacity:0;transition:opacity .12s}.yd-off{inset:0;width:100%;height:100%;mix-blend-mode:multiply}.yd-nt .out{opacity:1}
+.yd-dk{left:calc(var(--ypx)*var(--x));top:calc(var(--ypx)*var(--y));width:calc(var(--ypx)*var(--w));height:calc(var(--ypx)*var(--h))}
+/* tonight's moon; where there's sky to see it: up top on phones, lower on the right where a wide window cuts the top of the picture off */
+.yd-moon{--x:1720;--y:238;position:absolute;left:calc(var(--ypx)*(var(--x) - 110));top:calc(var(--ypx)*(var(--y) - 110));width:calc(var(--ypx)*220);height:calc(var(--ypx)*220);display:block}
+.yd-scene:not(.dark) .yd-wins{display:none}
+.yd .yd-win{--o:12px;position:absolute;left:calc(var(--ypx)*var(--x) - var(--o));top:calc(var(--ypx)*var(--y) - var(--o));width:calc(var(--ypx)*var(--w) + 2*var(--o));height:calc(var(--ypx)*var(--h) + 2*var(--o));padding:0;border:0;border-radius:10px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.yd .yd-win:focus-visible{outline:3px solid var(--mint)}
 .yd-scene.dark .yd-p>svg{filter:brightness(calc(1 - var(--n)*.2)) sepia(calc(var(--n)*.16))}
 .yd-scene.dark .yd-scr{box-shadow:inset 0 0 14px rgba(138,235,193,.28),0 0 calc(var(--ypx)*70*var(--n)) rgba(170,240,214,.42)}
 .yd-scene.dark .yd-p::before{background:rgba(0,0,0,.5)}
