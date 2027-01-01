@@ -111,6 +111,7 @@ a.df-f:focus-visible{outline:3px solid var(--mint);outline-offset:3px;border-rad
 /* ---- a year's board ---- */
 .dr-yearpg .df{margin-bottom:26px}
 .dr-cards{margin:0}
+.dr-cards:has(.db-grid:empty)~*{visibility:hidden}   /* the flip cards are still being drawn: the rounds under them showed up top, then jumped down */
 /* a year's header (owner, Dec 2026): no gray box, just the lockup (title + laptop + gray rule) centered, the
    Team | Score switch to its right; phones: laptop kept (smaller), the switch centered under it.
    Plain years draw it here; flip-card years restyle the owner's widget header the same way ([year].astro). */

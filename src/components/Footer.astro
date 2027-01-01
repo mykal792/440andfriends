@@ -32,6 +32,23 @@ const posted = await pressPosted();
     <div class="s4-fbot"><button type="button" class="s4-ftour" data-tour>Take the tour</button><p class="s4-credit">Fantasy data provided by <a href={LINKS.yahoo}>Yahoo Fantasy</a></p></div>
   </div>
 </footer>
+<script is:inline>
+{
+  // Pages that fill in after they open (Records, TD Syndicate, a profile, ...) start out short: the dark footer flashed near the top, then got
+  // shoved down (owner, Jan 2027: no flashing). It waits, unseen, until the page has filled the screen or stopped growing, 3 s at most.
+  const f = document.querySelector('.s4-foot'), t0 = performance.now(); let h = -1, since = t0;
+  const low = () => f.getBoundingClientRect().top + scrollY >= innerHeight;
+  if (f && !low()) {
+    f.classList.add('s4-late');
+    const look = () => {
+      const n = performance.now(), y = f.offsetTop; if (y !== h) { h = y; since = n; }
+      if (low() || n - t0 > 3000 || (document.readyState === 'complete' && n - since > 900)) { f.classList.remove('s4-late'); return; }
+      setTimeout(look, 60);
+    };
+    look();
+  }
+}
+</script>
 <ContactCommish />
 
 <script>
@@ -44,7 +61,8 @@ const posted = await pressPosted();
 </script>
 
 <style is:global>
-.s4-foot{background:#2e2e2e;color:#fff;padding:26px var(--gut) 22px;margin-top:var(--section-gap)}
+.s4-foot{background:#2e2e2e;color:#fff;padding:26px var(--gut) 22px;margin-top:var(--section-gap);transition:opacity .2s}
+.s4-foot.s4-late{opacity:0;pointer-events:none;transition:none}
 .s4-foot .s4-in{width:min(var(--rowW),100%);margin:0 auto}
 .s4-foot .s4-wdash{margin-bottom:34px}
 /* everything centered, the same gap between any two names (never columns: RPS under CONSTITUTION left holes); balance = rows of about the same length */

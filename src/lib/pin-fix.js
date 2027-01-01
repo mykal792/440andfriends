@@ -17,7 +17,7 @@ function init() {
   const QUIET = 250, HOLD = 1000;
   const vv = window.visualViewport, html = document.documentElement;
   const frame = () => new Promise((y) => requestAnimationFrame(() => y()));
-  let timer = 0, fingers = 0, busy = false, skip = 0;
+  let timer = 0, fingers = 0, busy = false, skip = 0, moved = false;      // moved = the page really scrolled since the last nudge
 
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
   const locked = () => [html, document.body].some((e) => getComputedStyle(e).overflowY === 'hidden') || getComputedStyle(document.body).position === 'fixed';
@@ -26,7 +26,7 @@ function init() {
     if (busy || fingers || document.hidden || typing() || locked() || (vv && Math.abs(vv.scale - 1) > 0.01)) return;
     const y = scrollY, max = html.scrollHeight - innerHeight;
     if (max < 2 || y < 0 || y > max + 1) return;      // nothing to scroll, or in the middle of a bounce
-    busy = true;
+    busy = true; moved = false;
     const by = y + 1 <= max ? 1 : -1;
     scrollTo({ left: scrollX, top: y + by, behavior: 'instant' });
     await frame(); await frame();
@@ -37,8 +37,8 @@ function init() {
   }
   const soon = (ms = QUIET) => { clearTimeout(timer); timer = setTimeout(nudge, ms); };
 
-  addEventListener('scroll', () => { if (!busy && performance.now() > skip) soon(); }, { passive: true });
-  const count = (e) => { fingers = e.touches.length; if (!fingers) soon(); };
+  addEventListener('scroll', () => { if (!busy && performance.now() > skip) { moved = true; soon(); } }, { passive: true });
+  const count = (e) => { fingers = e.touches.length; if (!fingers && moved) soon(); };     // a plain tap never nudges the page (it did: a tiny jump after every tap, Jan 2027)
   ['touchstart', 'touchend', 'touchcancel'].forEach((n) => addEventListener(n, count, { passive: true, capture: true }));
   addEventListener('focusout', () => soon(500));
   addEventListener('pageshow', () => soon(400));

@@ -585,7 +585,7 @@ html.s4-mdk .s4-hchip i::before,html.s4-mdk .s4-hchip i::after{background:var(--
   const onScroll = () => {
     if (ticking) return; ticking = true;
     requestAnimationFrame(() => {
-      document.documentElement.style.setProperty('--p', Math.min(1, Math.max(0, scrollY / 120)).toFixed(3));
+      document.documentElement.style.setProperty('--p', Math.min(1, Math.max(0, (scrollY - 2) / 118)).toFixed(3));
       ticking = false;
     });
   };

@@ -83,6 +83,9 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
        tall at the top, there all the time; without one it blurs the top of the page. It paints nothing (background-clip:text)
        and takes no taps. Stays on while the keep-playing frame is up, in that page's color (song-player.js topEdge) */
     .s4-topedge{position:fixed;left:0;right:0;top:0;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--paper);-webkit-background-clip:text;background-clip:text}
+    /* Home screen app: the page doesn't stretch past its top and bottom (there's no pull to refresh to lose there). While it was pulled
+       down, iOS stretched the color behind the clock over the header + flag, a white bar that blinked (owner's iPad, Jan 2027) */
+    @media (display-mode:standalone){ html{overscroll-behavior-y:none} }
     /* no gray tap flash on links/buttons (iOS/Android); no focus box after a mouse/touch click
        (keyboard users still get one: :focus-visible) */
     html{-webkit-tap-highlight-color:transparent}

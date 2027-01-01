@@ -50,7 +50,9 @@ const { home = false } = Astro.props;
   const fit = () => {
     const row = document.getElementById('pillRow');
     const ps = row ? [...row.querySelectorAll('.s4-pill')] : [];
-    if (!ps.length || getComputedStyle(row.parentElement).display === 'none') return;
+    // not on screen (phones; or this page is hidden under the keep-playing frame, song-player.js): every word measures 0 wide then,
+    // and the pills + footer came back squashed (owner's iPad, Jan 2027). The observer below measures again once it shows
+    if (!ps.length || !row.getClientRects().length) return;
     const gap = parseFloat(getComputedStyle(root).getPropertyValue('--pgap')) || 10;
     const gut = parseFloat(getComputedStyle(row.parentElement).paddingLeft) || 16;
     const avail = root.clientWidth - 2 * gut;
@@ -80,5 +82,7 @@ const { home = false } = Astro.props;
   fit();
   document.fonts && document.fonts.ready.then(fit);
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 80); });
+  const nav = document.getElementById('pillRow')?.parentElement; let was = -1;
+  if (nav && window.ResizeObserver) new ResizeObserver(() => { const w = nav.getClientRects().length ? root.clientWidth : 0; if (w !== was) { was = w; if (w) fit(); } }).observe(nav);
 }
 </script>
