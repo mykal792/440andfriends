@@ -1,6 +1,6 @@
 // Beer pong (/pong/), the rules and the flight. No page in here, so node can run it too (scripts/pong-check.mjs).
 // Feet and seconds. The table top (the plexiglass) is y = 0. The man throwing stands at z = 0 and throws toward z = LEN; x = right. Whoever throws, it's always his own view of it.
-// A throw is saved as [x0, vx, vy, vz, cup]: cup = the number of the cup it went in, -1 = none. [0, 0, 0, 0, -2] = a re-rack. Everybody who watches flies it again: only + - * / and
+// A throw is saved as [x0, vx, vy, vz, cup]: cup = the number of the cup it went in, -1 = none. [line, 1, 0, 0, -2] = a re-rack (line 1 = three in a straight line). Everybody who watches flies it again: only + - * / and
 // square roots in fly(), so every phone gets the very same bounce and the cups end up in the very same spots. The page trusts the saved cup.
 export const LEN = 5.8, WIDE = 2, TABLE = 2.35;                    // the table (shorter than a real one: 8 feet looked like a football field, owner, Dec 2026), and how high it stands over the grass
 export const R = 0.0656;                                           // the ball (40 mm)
@@ -14,9 +14,12 @@ const r3 = (n) => Math.round(n * 1000) / 1000, r4 = (n) => Math.round(n * 1e4) /
 /* ---------- the racks ---------- */
 const rows = (l, back) => l.flatMap((n, r) => Array.from({ length: n }, (_, i) => [r4((i - (n - 1) / 2) * GAP), r4(back - r * ROW)]));     // from the back row to the front
 export const full = (n) => rows(n === 6 ? [3, 2, 1] : n === 3 ? [2, 1] : [4, 3, 2, 1], n === 10 ? BACK : BACK - ROW * 0.5).map(([x, z], i) => ({ i, x, z }));
-// one re-rack a side: a diamond at 4, a triangle at 3, 2 in a row (one behind the other) at 2, the last one goes in the middle (the guys' own rules)
-export const SHAPES = { 4: 'Diamond', 3: 'Triangle', 2: 'Two in a row', 1: 'Center it' };
-export const reracked = (cups) => { const n = cups.length, at = n === 4 ? rows([1, 2, 1], MID + ROW) : n === 3 ? rows([2, 1], MID + ROW * 0.5) : n === 2 ? rows([1, 1], MID + GAP / 2).map(([x], i) => [x, r4(MID + GAP * (0.5 - i))]) : [[0, r4(MID)]]; return cups.map((c, j) => ({ i: c.i, x: at[j][0], z: at[j][1] })); };
+// one re-rack a side: a diamond at 4, a triangle at 3, or three in a straight line (his pick; owner, Jan 2027), 2 in a row (one behind the other) at 2, the last one goes to the back of the table
+// (it was the middle until Jan 2027). t = the saved re-rack: [line, 1, ...]; the old ones are all zeros and keep the spots they had, so a game saved before plays back the same
+export const SHAPES = { 4: 'Diamond', 3: 'Triangle', 2: 'Two in a row', 1: 'To the back', line: 'Maryland I' };
+export const rerack = (line) => [line ? 1 : 0, 1, 0, 0, RERACK], shape = (n, t) => SHAPES[n === 3 && t[0] === 1 ? 'line' : n];
+const col = (n) => Array.from({ length: n }, (_, i) => [0, r4(MID + GAP * ((n - 1) / 2 - i))]);      // one behind the other, from the back
+export const reracked = (cups, t = [0, 1]) => { const n = cups.length, at = n === 4 ? rows([1, 2, 1], MID + ROW) : n === 3 ? (t[0] === 1 ? col(3) : rows([2, 1], MID + ROW * 0.5)) : n === 2 ? col(2) : [[0, r4(t[1] === 1 ? BACK : MID)]]; return cups.map((c, j) => ({ i: c.i, x: at[j][0], z: at[j][1] })); };
 export const middle = MID;
 
 // the empties: a cup he had to drink goes on his right hand side of the table, in a row from his own end (owner, Dec 2026). They're really there: a wild one can knock into them
@@ -164,7 +167,7 @@ export function play(moves, size = 6, was = null) {
 }
 export function next(w, t, flight = null) {
   const s = step(w.s, t[4]), he = other(w.s.up), racks = { ...w.racks }; let r = flight;
-  if (isRerack(t)) racks[he] = reracked(racks[he]);
+  if (isRerack(t)) racks[he] = reracked(racks[he], t);
   else { r ??= fly(t, racks[he], gone(w, he)); racks[he] = r.cups; if (t[4] >= 0 && w.s.n[he] > (w.s.red ? 0 : 1)) racks[he] = racks[he].filter((c) => c.i !== t[4]); }
   if (s.ot > w.s.ot) { racks.a = full(OT); racks.b = full(OT); } else if (s.red && !w.s.red) racks[he] = [];
   return { w: { k: w.k + 1, size: w.size, s, racks }, r };

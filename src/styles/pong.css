@@ -13,13 +13,15 @@
 .bp-beer{color:var(--gray)}
 /* the words sit where they cover no cup, face or speech bubble: on the bare wood in front when you shoot, over the blue middle for the rest */
 .bp .ws-pop.low{top:auto;bottom:4%}.bp .ws-pop.rd{top:44%}.bp .ws-pop{text-wrap:balance;padding:0 14px}
-/* the re-rack, on your end of the table */
-.ws.bp .bp-rack{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;width:max-content;align-items:center;gap:12px;height:58px;padding:0 24px 0 16px;border:3px solid #0b0b0b;border-radius:29px;background:var(--mint,#8aebc1);color:#333;cursor:pointer;white-space:nowrap;z-index:2;animation:bpRack .42s cubic-bezier(.3,1.5,.5,1)}
+/* the re-rack, on your end of the table: one button, two at 3 cups (triangle or a straight line) */
+.ws.bp .bp-rack{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;width:max-content;z-index:2;animation:bpRack .42s cubic-bezier(.3,1.5,.5,1)}
 .ws.bp .bp-rack[hidden]{display:none}
+.ws.bp .bp-rack button{display:flex;align-items:center;gap:12px;height:58px;padding:0 24px 0 16px;border:3px solid #0b0b0b;border-radius:29px;background:var(--mint,#8aebc1);color:#333;cursor:pointer;white-space:nowrap}
 .bp-rack svg{width:45px;height:36px;fill:#d8202c;stroke:#0b0b0b;stroke-width:2}.bp-rack span{display:grid;gap:4px;text-align:left}
 .ws.bp .bp-rack b{font:400 20px/1 var(--R);letter-spacing:.02em;text-transform:uppercase}.ws.bp .bp-rack small{font:600 13px/1 var(--M)}
-@media (hover:hover){.ws.bp .bp-rack:hover{background:#fff}}
-@media (min-width:1101px){.ws.bp .bp-rack{left:calc(50% - 300px);bottom:26px}}
+@media (hover:hover){.ws.bp .bp-rack button:hover{background:#fff}}
+@media (max-width:600px){.ws.bp .bp-rack:has(button+button) button{gap:6px;padding:0 11px 0 7px}.ws.bp .bp-rack:has(button+button) b{font-size:15px}.ws.bp .bp-rack:has(button+button) small{font-size:12px}.bp-rack:has(button+button) svg{width:32px;height:26px}}
+@media (min-width:1101px){.ws.bp .bp-rack{left:calc(50% - 300px);bottom:26px}.ws.bp .bp-rack:has(button+button){grid-auto-flow:row}}
 @keyframes bpRack{0%{transform:translateX(-50%) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.ws.bp .bp-rack{animation:none}}
 /* the man across the table */
