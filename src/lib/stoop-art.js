@@ -81,14 +81,16 @@ export const PIECES = {
 };
 export const SIZE = { H, G };
 
-// the boombox (yard-radio.js): silver, one dent, a strip of tape on the antenna. The notes only show while somebody's listening (`.go`)
+// the boombox (yard-radio.js): the one the owner drew for the podcast page, kept simple because it's small out here (Jan 2027). The notes only show while somebody's listening (`.go`)
 export const BOOM = { W: 84, H: 58 };
 const note = (c, x, y) => `<g class="nt ${c}"><path d="M${x} ${y}v-11l8-2v11" fill="none" stroke="#000" stroke-width="2.600" stroke-linejoin="round"/><ellipse cx="${x - 2.200}" cy="${y}" rx="3" ry="2.400"/><ellipse cx="${x + 5.800}" cy="${y - 2}" rx="3" ry="2.400"/></g>`;
-const cone = (x) => `<circle cx="${x}" cy="40" r="12.500" fill="#333" stroke="#000" stroke-width="2.600"/><g class="cone"><circle cx="${x}" cy="40" r="8" fill="#6f6f6c" stroke="#000" stroke-width="1.600"/><circle cx="${x}" cy="40" r="3.200" fill="#333"/></g>`;
-export const boomArt = () => svg('r', BOOM.W, BOOM.H, `${note('a', 22, 4)}${note('b', 58, 2)}${note('c', 40, -2)}<path d="M70 20L80 1" stroke="#000" stroke-width="4.600" stroke-linecap="round"/><path d="M70 20L80 1" stroke="#d9d9d6" stroke-width="1.800" stroke-linecap="round"/>
-<path d="M19 20V11q0-3 3-3H62q3 0 3 3v9" fill="none" stroke="#000" stroke-width="7.500"/><path d="M19 20V11q0-3 3-3H62q3 0 3 3v9" fill="none" stroke="#6f6f6c" stroke-width="2.600"/>
-<rect x="3" y="18" width="78" height="38" rx="6" fill="#d9d9d6" ${L}/><path d="M7 23.500H77" stroke="#f4f6f7" stroke-width="2"/>${cone(18.500)}${cone(65.500)}
-<rect x="32.500" y="25" width="19" height="6.500" rx="1.500" fill="#8aebc1" stroke="#000" stroke-width="1.800"/><path d="M44 25.500v5.500" stroke="#ed402e" stroke-width="1.600"/><rect x="33" y="35" width="18" height="12" rx="1.500" fill="#333" stroke="#000" stroke-width="1.800"/><circle cx="38" cy="41" r="2.100" fill="#fff"/><circle cx="46" cy="41" r="2.100" fill="#fff"/><path d="M34 51.500h4M40 51.500h4M46 51.500h4" stroke="#000" stroke-width="2.600" stroke-linecap="round"/>`);
+const cone = (x) => `<circle cx="${x}" cy="39" r="11.800" fill="#fff" stroke="#333" stroke-width="2"/><g class="cone"><circle cx="${x}" cy="39" r="8.600" fill="#58595b"/><circle cx="${x}" cy="39" r="3" fill="#1c1c1c"/><circle cx="${x + 1}" cy="38" r=".9" fill="#a9a9ab"/></g>`;
+// notes = false: just the box, for the games' canvas (yard-boom.js), which puts the notes over it itself
+export const boomNotes = () => `${note('a', 22, 4)}${note('b', 58, 2)}${note('c', 40, -2)}`;
+export const boomArt = (notes = true) => svg('r', BOOM.W, BOOM.H, `${notes ? boomNotes() : ''}<path d="M9 18L11.500 6q.5-2.500 3-2.500H69.500q2.500 0 3 2.500L75 18" fill="none" stroke="#000" stroke-width="4.600" stroke-linejoin="round"/><path d="M13 8q.4-3.600 2.500-3.600H67" fill="none" stroke="#a9a9ab" stroke-width="1.200" stroke-linecap="round"/>
+<rect x="3" y="14" width="78" height="42" rx="5" fill="#cdced2" ${L}/><rect x="15" y="17.500" width="54" height="6" rx="3" fill="#58595b"/><path d="M26 20.500H58" stroke="#1c1c1c" stroke-width="1.600" stroke-dasharray="1.600 4"/><path d="M42.500 18v5" stroke="#fff" stroke-width="1.800"/>${cone(17.500)}${cone(66.500)}
+<rect x="31.500" y="27" width="21" height="16" rx="2" fill="#fff" stroke="#333" stroke-width="2.200"/><rect x="34.500" y="31" width="15" height="8" fill="#aecbf5"/><circle cx="38.500" cy="35" r="2.600" fill="#333"/><circle cx="45.500" cy="35" r="2.600" fill="#333"/><circle cx="38.500" cy="35" r=".9" fill="#fff"/><circle cx="45.500" cy="35" r=".9" fill="#fff"/>
+<rect x="32.500" y="46.500" width="19" height="5" rx="1.500" fill="#f4f6f7" stroke="#333" stroke-width="1.500"/><path d="M37.300 47v4M42 47v4M46.700 47v4" stroke="#333" stroke-width="1.100"/>`);
 
 // the parking meters on the front sidewalk (the state college street). They stand in front of the chairs (owner, Dec 2026). r = the red EXPIRED flag is up. 1 unit = 1 of the picture's pixels
 export const METER = { W: 40, H: 154, K: 1 / 1.75 };

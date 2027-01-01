@@ -1,0 +1,12 @@
+---
+// The boombox in washers + beer pong (owner, Jan 2027: background music when you're in there by yourself; the same stations as The Stoop's). src/lib/yard-boom.js runs it.
+// spot = the tap area + the notes, inside the yard; without it = the radio under the yard. Off: YARD_RADIO.on in league.js.
+import '../styles/yard-radio.css';
+import '../styles/yard-boom.css';
+import { YARD_RADIO as SET } from '../data/league.js';
+import { BOOM, boomNotes } from '../lib/stoop-art.js';
+const { spot = false } = Astro.props;
+---
+{SET.on && (spot
+  ? <button class="wb-tap" id="wbTap" type="button" aria-label="Play music" aria-pressed="false" hidden><svg viewBox={`0 0 ${BOOM.W} ${BOOM.H}`} aria-hidden="true" set:html={boomNotes()} /></button>
+  : <section class="wb" id="wbRadio" aria-label="The radio"></section>)}

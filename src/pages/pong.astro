@@ -13,6 +13,7 @@ import season from '../data/live/season.json';
 import house from '../components/washers-art/house.webp?url';
 import props from '../components/washers-art/props.webp?url';
 import can from '../components/pong-art/miller-lite.svg?url';
+import Boom from '../components/YardBoom.astro';
 import wood from '../components/washers-art/grain.webp?url';
 import art from '../components/icons/pong.svg?raw';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -44,6 +45,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
       <p><b>Voice and video.</b> In an online match, tap With video or Just voice under the table. It's the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
       <p><b>Chat.</b> In an online match, type in the box under the table and it pops up by your face for whoever is there. If he isn’t, it’s waiting for him when he takes his turn. Anybody watching can join in.</p>
+      <p><b>Music.</b> Tap the boombox, or the radio under the table, where you can switch stations. It’s free internet radio. If you came over from The Stoop it’s the same radio, so the guys out there hear it too.</p>
       <p><b>Records.</b> Wins and losses 1 on 1, 2 on 2 and against the computer, plus your shooting. Games where you pass one phone around don't count. Log in to have yours kept.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
@@ -52,6 +54,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <div class="ws-yard" id="bpYard">
         <div class="bp-men" id="bpMen"><div class="bp-man pk-seat"><div class="pk-face"></div></div><div class="bp-man pk-seat"><div class="pk-face"></div></div></div>
         <canvas id="bpCv" aria-label="The beer pong table. Flick the ball at the cups."></canvas>
+        <Boom spot />
         <div class="bp-say" id="bpSay"><p></p></div>
         <div class="ws-hint" id="bpHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at a cup</b></div>
         <div class="ws-pop" id="bpPop" role="status"></div>
@@ -63,6 +66,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
     </section>
     <TableTalk words="Chat during the match" hours={TABLE_TALK.matchHours} />
     <section class="ws-call" id="bpCall" aria-label="Voice and video" hidden></section>
+    <Boom />
     <section class="ws-home" id="bpHome"></section>
     </Fragment>}
   </div>

@@ -20,10 +20,12 @@ const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 
 // the walk comes straight down from the steps to the sidewalk (owner, Dec 2026: no bend in it): its left + right edge where it gets there, in feet
 const FOOT = [-3, -1.2];
+const BOOM = [-1.62, 0.55, 1.3];                                           // the boombox on the walk by the steps (yard-boom.js): x, z, how wide, in feet
 export function field(cv, house, wood, props) {
   const c = cv.getContext('2d'); let W = 0, H = 0, F = 0, HZ = 0, S = { lying: [], box: 'navy', hand: null }, cam = { ...FAR }, held = null, air = null, raf = 0, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let lit = null; const pic = new Image(); pic.onload = () => draw(); pic.src = house;
   const set = new Image(); if (props) { set.onload = () => draw(); set.src = props; }                         // the guitar + the empties by the steps, laid over the walk
+  let boom = null, onBoom = null;
   const grain = new Image(), dyed = {}; if (wood) { grain.onload = () => draw(); grain.src = wood; }          // the grain off the owner's trophy shelves, dyed to go with the board
   const P = (x, y, z) => { const k = F / Math.max(0.2, z - cam.z); return [W / 2 + x * k, HZ + (cam.h - y) * k, k]; };
   const poly = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
@@ -53,6 +55,7 @@ export function field(cv, house, wood, props) {
       c.fillStyle = INK; for (const i of [0, 1]) { const up = mix(i, -7 * s / (E[i][1] - T[i][1])); poly([[up[0] - w0, up[1]], [up[0] + w0, up[1]], [E[i][0] + w1, E[i][1]], [E[i][0] - w1, E[i][1]]]); c.fill(); }
       if (set.complete && set.naturalWidth) { const [a, b, u, v] = PIC.props, q = at(a, b); c.drawImage(set, q[0], q[1], u * s, v * s); }
     }
+    if (boom) { const [u, v, q] = P(BOOM[0], 0, BOOM[1]), w = BOOM[2] * q, h = w * boom.height / boom.width; c.fillStyle = 'rgba(40,30,10,.28)'; c.beginPath(); c.ellipse(u + w * 0.02, v, w * 0.52, w * 0.06, 0, 0, 7); c.fill(); c.drawImage(boom, u - w / 2, v - h + w * 0.02, w, h); onBoom?.(u, v, w, h); }
     // the sidewalk along the bottom, where you stand
     { const a = P(0, 0, WALK), e = Math.max(cam.z + 0.5, WALK - 3), k = a[2];
       if (WALK - cam.z > 0.6) { c.fillStyle = PATH; c.fillRect(0, a[1], W, H - a[1]); c.fillStyle = INK; c.fillRect(0, a[1] - k * 0.03, W, Math.max(3, k * 0.06));
@@ -145,7 +148,8 @@ export function field(cv, house, wood, props) {
   }
   const home = () => P(0, HAND, -START);
   return {
-    size, draw, home, pos: (x, y, z) => P(x, y, z), near: (z) => F / (z - (calm ? FAR : NEAR).z),      // near = how big a foot gets there once the picture has moved in
+    size, draw, home, boom(im, fn) { boom = im; onBoom = fn; draw(); },      // fn = told where it is every time the picture is drawn
+    pos: (x, y, z) => P(x, y, z), near: (z) => F / (z - (calm ? FAR : NEAR).z),      // near = how big a foot gets there once the picture has moved in
     set(s) { S = { ...S, ...s }; draw(); },
     // px from the washer's own spot; it lags a little behind the finger, and only so far
     hold(dx, dy) { const k = F / (-START - FAR.z), l = (v, m) => m * Math.tanh(v / m); held = [l(dx / k, 0.62), HAND - l(dy / k, 0.42), -START]; draw(); return held; },

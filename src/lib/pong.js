@@ -11,6 +11,7 @@ import { lineFor } from '../data/pong-lines.js';
 import { HAND, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked, rerack, shape } from './pong-core.js';
 import { field } from './pong-field.js';
 import * as sound from './pong-sound.js';
+import { startBoom } from './yard-boom.js';
 import { sum, wl, run as streak } from './washers-records.js';
 import lion from '../components/pong-art/lion.json';
 
@@ -297,7 +298,7 @@ const alertIn = (t) => { if (O) say(esc(t)); else { let p = $('#bpHome .ws-err')
 
 if ($('#bpTabs')) {
   const SND = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>${on ? '<path d="M15.500 9q2 3 0 6M18.300 6.500q3.700 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
-  const paintSnd = () => { $('#bpSnd').innerHTML = SND(sound.on); $('#bpSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen();
+  const paintSnd = () => { $('#bpSnd').innerHTML = SND(sound.on); $('#bpSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen(); startBoom(root, F);
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.tab) home(d.tab); else if ('stoop' in d) parent.S4Shell.close(); else if (b.id === 'bpBack') home(O?.kind === 'match' ? 'online' : 'here'); else if (b.id === 'bpSnd') { sound.setOn(!sound.on); paintSnd(); }

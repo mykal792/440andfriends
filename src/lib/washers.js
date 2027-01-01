@@ -3,6 +3,7 @@
 // when they come in, so a match looks the same live or two days later. A toss is sent the moment it leaves the finger, so a refresh can't take it back.
 // ?demo = made-up scores + matches, nothing saved (=match opens one).
 import { yardDark } from './yard-night.js';
+import { startBoom } from './yard-boom.js';
 import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
@@ -371,7 +372,7 @@ const alertIn = (t) => { if (O) say(esc(t)); else { let p = $('#wsHome .ws-err')
 
 if ($('#wsTabs')) {
   const SND = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>${on ? '<path d="M15.500 9q2 3 0 6M18.300 6.500q3.700 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
-  const paintSnd = () => { $('#wsSnd').innerHTML = SND(sound.on); $('#wsSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen();
+  const paintSnd = () => { $('#wsSnd').innerHTML = SND(sound.on); $('#wsSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen(); startBoom(root, F);
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.tab) { opened = null; home(d.tab); if (TABS.indexOf(d.tab) > 1) homeTop(); } else if ('all' in d) { all = !all; keepPlace(() => home(tab, true)); } else if ('stoop' in d) parent.S4Shell.close(); else if (b.id === 'wsBack' || 'home' in d) home(!O || O.kind === 'solo' ? 'solo' : 'versus');

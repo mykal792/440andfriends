@@ -19,6 +19,7 @@ const LIT = [[765, 335, 905, 432], [480, 490, 645, 576], [1012, 458, 1063, 508],
   CANS = [[-2.2, 4.55, 1.25], [2.5, 5.3, -1.35]];     // WALK = the sidewalk out front, from here to there
 // where the eye is: waiting; over the far cups while a ball is on its way; over your own cups when one comes at you
 const EYE = { wait: [0, 2.75, -2.75, 0.4], far: [0, 3.15, LEN - 4.3, 0.56], near: [0, 2.8, -2.05, 0.58] };
+const BOOM = [2.2, LEN + 1, 1.35];      // the boombox on the lawn right of the table (yard-boom.js): x, z, how wide
 const MAN = LEN + 0.6;      // where he stands
 const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
 
@@ -46,6 +47,7 @@ export function field(cv, art) {
   set.addEventListener?.('load', () => { if (house.naturalWidth) { night = dark(); draw(); } });
   // the can in the same night as the yard
   let can = null; img(art.can, (i) => { can = Object.assign(document.createElement('canvas'), { width: 233, height: 397 }); const g = can.getContext('2d'); g.drawImage(i, 0, 0, 233, 397); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,32,84,.34)'; g.fillRect(0, 0, 233, 397); g.fillStyle = 'rgba(8,10,34,.2)'; g.fillRect(150, 0, 83, 397); });
+  let boom = null, onBoom = null;
   const dyed = {}, grain = img(art.wood), faces = {};
   const face = (src) => (faces[src] ??= img(src));
 
@@ -122,6 +124,7 @@ export function field(cv, art) {
       if (front) c.drawImage(front, l + (PIC.props[0] - PIC.nudge) * s, y - h + 1 + PIC.props[1] * s, front.width * s, front.height * s); }
     c.strokeStyle = 'rgba(12,22,16,.75)'; c.lineCap = 'round'; for (let i = 0; i < 46; i++) { const rn = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }, gx = rn(12.99) * 26 - 13, gz = WALK[1] + 0.3 + rn(78.23) * (PIC.z - WALK[1] - 0.8), p = P(gx, -TABLE, gz), k = p[2] * 0.1; if (Math.abs(gx) < 1.3 || (gx > (PIC.walk[0] - mid) * PIC.ft - 0.5 && gx < (PIC.walk[1] - mid) * PIC.ft + 0.5) || p[0] < -20 || p[0] > W + 20) continue; c.lineWidth = Math.max(1, k * 0.14); c.beginPath(); for (const b of [-0.5, 0, 0.5]) { c.moveTo(p[0] + b * k, p[1]); c.lineTo(p[0] + b * k * 2, p[1] - k * (b ? 0.6 : 0.9)); } c.stroke(); }
     for (const e of CANS) litter(...e);
+    if (boom) { const [u, v, q] = P(BOOM[0], -TABLE, BOOM[1]), w = BOOM[2] * q, h = w * boom.height / boom.width; c.fillStyle = 'rgba(6,10,20,.4)'; c.beginPath(); c.ellipse(u, v, w * 0.54, w * 0.07, 0, 0, 7); c.fill(); c.drawImage(boom, u - w / 2, v - h + w * 0.02, w, h); onBoom?.(u, v, w, h); }
     // the light off the table on the lawn
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const [z, col, r] of [[LEN / 2, '60,140,255', 3], [LEN - 0.8, GLOW[S.turn ? 'blue' : 'red'][2], 1.8], [0.8, GLOW[S.turn ? 'red' : 'blue'][2], 1.8]]) { const q = P(0, -TABLE, z), k = r * q[2]; if (q[2] > F / 0.3) continue; c.save(); c.translate(q[0], q[1]); c.scale(1, 0.42); const m = c.createRadialGradient(0, 0, 0, 0, 0, k); m.addColorStop(0, `rgba(${col},.42)`); m.addColorStop(1, `rgba(${col},0)`); c.fillStyle = m; c.beginPath(); c.arc(0, 0, k, 0, 7); c.fill(); c.restore(); }
@@ -248,6 +251,9 @@ export function field(cv, art) {
 
   return {
     size, draw, pos: (...p) => { cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); return P(...p); }, home: () => P(...rest()),
+    boom(im, fn) {      // in the same night as the yard
+      const q = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = q.getContext('2d'); g.drawImage(im, 0, 0, q.width, q.height); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,32,84,.36)'; g.fillRect(0, 0, q.width, q.height); boom = q; onBoom = fn; draw();
+    },
     men(fn) { onMan = fn; },      // told where each live face goes, every time the picture is drawn: (which man, x, y, radius)
     head: (i, n) => { const p = P(spot(n, i), 0, MAN), t = P(0, 0, LEN)[1] - p[2] * 1.72; return [p[0], t, p[2]]; },
     set(s) { S = { ...S, ...s }; if (!air) live(); },

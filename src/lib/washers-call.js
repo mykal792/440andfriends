@@ -54,7 +54,8 @@ export async function startCall({ sb, me, root, el, name, where, demo, men = [ro
   }
   function tick() { const at = where(); try { CAMS?.tick(at.on, at.seat); } catch (e) { console.warn('video', e); } draw(); faces(); }
   function onVoice(v) {
-    V = v || V; const k = JSON.stringify([V.on, V.muted, V.deaf, V.lost, busy, Object.entries(V.people).map(([n, p]) => [n, p.muted, p.deaf, p.ok])]);
+    V = v || V; root.dispatchEvent(new CustomEvent('ws-voice', { detail: V }));      // the boombox steps back while somebody talks (yard-boom.js)
+    const k = JSON.stringify([V.on, V.muted, V.deaf, V.lost, busy, Object.entries(V.people).map(([n, p]) => [n, p.muted, p.deaf, p.ok])]);
     if (k !== key) { key = k; draw(); faces(); } else talk();            // talking comes ten times a second: only the rings move then
   }
   function voice(k) {

@@ -70,7 +70,7 @@ function place(all) {
 let MYGAME = null, PLAY = {};
 const gameOf = (k) => (k === ME ? MYGAME : PLAY[k]);
 // what a game opened over this page asks / tells it (washers-call.js): who's out here, and that I'm in a game or not
-window.S4Yard = { who: () => who.map(([k]) => k), playing(g) { if (g === MYGAME) return; MYGAME = g; track(); draw(); } };
+window.S4Yard = { radio: (el, state) => (RAD ? { off: RAD.mount(el, state), flip: RAD.flip } : null), who: () => who.map(([k]) => k), playing(g) { if (g === MYGAME) return; MYGAME = g; track(); draw(); } };
 // Going to a game and back feels like walking across the yard, not changing pages (owner, Jan 2027): the picture moves in on the washers box (or the spot by the front walk
 // where the beer pong table stands) while the game loads, the game fades in over it, and coming back it pulls out again. song-player.js asks with S4Keep.walk(path).
 const scene = $('ydScene');
