@@ -2,9 +2,13 @@
 // Feet and seconds. The box sits at 0,0; x = right, y = up, z = away from you. You stand at z = -START.
 // A toss is saved as [x0, vx, vz, points] and flown again by whoever watches it: only + - * / and square roots in fly(), so every phone gets
 // the very same flight. Never change fly() or BOX for tosses already saved without keeping `points` (the page trusts the saved points).
+import { YARD_RADIO } from '../data/league.js';
 export const PER = 4;                                     // washers a turn
 export const BOX = { out: 0.68, in: 0.61, h: 0.5, floor: 0.05, can: 0.235, canH: 0.46 }, RING = 0.1, THICK = 0.024;
 export const START = 6.3, HAND = 2.35, WALL = 2.1, LOFT = 8.2, G = 24;        // WALL = the bushes along the house, right behind the box. LOFT: a slow, low lob: higher and it leaves the top of the picture
+// the boombox on the walk by the steps (yard-boom.js). It's really there (owner, Jan 2027: a washer went right through it): x = its middle, z = its front, w = how wide the picture is, half + deep = the solid part,
+// top = the handle, low = the corners beside the handle
+export const BOOMBOX = { x: -1.62, z: 0.55, w: 1.3, half: 0.604, deep: 0.38, top: 0.83, low: 0.65 };
 const AIR = (LOFT + Math.sqrt(LOFT * LOFT + 2 * G * (HAND - BOX.h))) / G;                // seconds until it's down at the top of the box
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
@@ -20,7 +24,7 @@ function luck(t) { let s = 1; for (const n of t) s = (s * 7919 + Math.round(n * 
 // Flies it. A washer comes in flat with a wobble, lands on some part of its edge, and turns over (tip = how far it has rolled over, spin = which way it faces;
 // both only for the eyes) and kicks off to whichever side (owner, Dec 2026: it landed too flat). there = washers already lying there (from earlier fly()s). Gives back every frame (60 a second), the sounds and where it ended up.
 export function fly([x0, vx0, vz0], there = []) {
-  const B = BOX, dt = 1 / 240, inCan = there.filter((w) => w.zone === 'can').length;
+  const B = BOX, M = BOOMBOX, dt = 1 / 240, inCan = there.filter((w) => w.zone === 'can').length;
   let x = x0, y = HAND, z = -START, vx = vx0, vy = LOFT, vz = vz0, zone = 'out', still = 0, lift = 0, tip = 0, spin = 0, roll = 0, round = 9, down = false;
   const lk = luck([x0, vx0, vz0]), side = () => lk() * 2 - 1;
   const path = [[x, y, z, 0.2, 0]], hits = [], hit = (k, t, v) => { if (v > 0.35 && !(hits.length && hits[hits.length - 1][0] === k && t - hits[hits.length - 1][1] < 0.05)) hits.push([k, t, Math.min(1, v / 14)]); };
@@ -43,6 +47,17 @@ export function fly([x0, vx0, vz0], there = []) {
         const w = B.out + RING; hit('wood', t, Math.sqrt(vx * vx + vz * vz) * 1.5);
         if (Math.abs(px) >= w) { x = px > 0 ? w : -w; vx *= -0.25; vz *= 0.6; } else if (Math.abs(pz) >= w) { z = pz > 0 ? w : -w; vz *= -0.25; vx *= 0.6; }
         else if (Math.abs(x) > Math.abs(z)) { x = x > 0 ? w : -w; vx *= -0.25; } else { z = z > 0 ? w : -w; vz *= -0.25; }
+      }
+      else if (YARD_RADIO.on && y < M.top && Math.abs(x - M.x) < M.half + RING && z > M.z - RING && z < M.z + M.deep + RING) {      // the boombox: over the top of it or back off it
+        const dx = x - M.x, top = Math.abs(dx) < 0.52 ? M.top : M.low, v = Math.sqrt(vx * vx + vz * vz), w = M.half + RING;
+        if (py >= top && y < top) {                        // down on top: it hops on, and never stays up there
+          hit('boom', t, -vy); bounce(-vy, 1.8, 24); y = top + 0.002; vy = Math.max(1.1, -vy * 0.38); vx *= 0.7; vz *= 0.7;
+          const go = vz > 0.5 ? 1 : vz < -0.5 ? -1 : z > M.z + M.deep / 2 ? 1 : -1; if (vz * go < 1.3) vz = 1.3 * go;
+        } else if (y < top) {
+          hit('boom', t, v * 1.5); bounce(v * 1.5, 1.2, 22);
+          if (pz <= M.z - RING) { z = M.z - RING; vz = -Math.max(0.5, v * 0.34); vx *= 0.6; } else if (pz >= M.z + M.deep + RING) { z = M.z + M.deep + RING; vz = Math.max(0.3, v * 0.3); vx *= 0.6; }
+          else { const q = dx > 0 ? 1 : -1; x = M.x + q * w; vx = q * Math.max(0.5, Math.abs(vx) * 0.4); vz *= 0.7; }
+        }
       }
     } else if (y > B.h + 0.03) zone = 'out';
     if (zone === 'box') {

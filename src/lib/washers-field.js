@@ -5,7 +5,7 @@
 //   await f.fly(flight, color, { onHit })    flight = fly() in washers-core.js; the picture moves in on the box while it's up
 // Pictures in feet, the same as the flight: box at 0,0, you at z = -START.
 import { litWindows } from './yard-night.js';
-import { BOX as B, RING, THICK, START, HAND } from './washers-core.js';
+import { BOX as B, RING, THICK, START, HAND, BOOMBOX as BX } from './washers-core.js';
 const INK = '#0b0b0b', LAWN = '#a7cb3e', PATH = '#f8e8d3';
 export const PAINT = {                                                       // the owner's two boxes (Penn State): one navy, one white
   navy: { side: '#24427c', top: '#3b5fa3', in: '#1a3160', low: '#152850', back: '#2a4a87', line: '#1a3263', grainIn: '#1a3163', word: '#fff' },
@@ -20,12 +20,11 @@ const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 
 // the walk comes straight down from the steps to the sidewalk (owner, Dec 2026: no bend in it): its left + right edge where it gets there, in feet
 const FOOT = [-3, -1.2];
-const BOOM = [-1.62, 0.55, 1.3];                                           // the boombox on the walk by the steps (yard-boom.js): x, z, how wide, in feet
 export function field(cv, house, wood, props) {
   const c = cv.getContext('2d'); let W = 0, H = 0, F = 0, HZ = 0, S = { lying: [], box: 'navy', hand: null }, cam = { ...FAR }, held = null, air = null, raf = 0, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let lit = null; const pic = new Image(); pic.onload = () => draw(); pic.src = house;
   const set = new Image(); if (props) { set.onload = () => draw(); set.src = props; }                         // the guitar + the empties by the steps, laid over the walk
-  let boom = null, onBoom = null;
+  let boom = null, onBoom = null, dim = null, dimAt = -1;
   const grain = new Image(), dyed = {}; if (wood) { grain.onload = () => draw(); grain.src = wood; }          // the grain off the owner's trophy shelves, dyed to go with the board
   const P = (x, y, z) => { const k = F / Math.max(0.2, z - cam.z); return [W / 2 + x * k, HZ + (cam.h - y) * k, k]; };
   const poly = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
@@ -55,7 +54,7 @@ export function field(cv, house, wood, props) {
       c.fillStyle = INK; for (const i of [0, 1]) { const up = mix(i, -7 * s / (E[i][1] - T[i][1])); poly([[up[0] - w0, up[1]], [up[0] + w0, up[1]], [E[i][0] + w1, E[i][1]], [E[i][0] - w1, E[i][1]]]); c.fill(); }
       if (set.complete && set.naturalWidth) { const [a, b, u, v] = PIC.props, q = at(a, b); c.drawImage(set, q[0], q[1], u * s, v * s); }
     }
-    if (boom) { const [u, v, q] = P(BOOM[0], 0, BOOM[1]), w = BOOM[2] * q, h = w * boom.height / boom.width; c.fillStyle = 'rgba(40,30,10,.28)'; c.beginPath(); c.ellipse(u + w * 0.02, v, w * 0.52, w * 0.06, 0, 0, 7); c.fill(); c.drawImage(boom, u - w / 2, v - h + w * 0.02, w, h); onBoom?.(u, v, w, h); }
+    if (boom) { const [u, v, q] = P(BX.x, 0, BX.z), w = BX.w * q; c.fillStyle = 'rgba(40,30,10,.28)'; c.beginPath(); c.ellipse(u + w * 0.02, v, w * 0.52, w * 0.06, 0, 0, 7); c.fill(); }      // its shadow; the box itself = boombox()
     // the sidewalk along the bottom, where you stand
     { const a = P(0, 0, WALK), e = Math.max(cam.z + 0.5, WALK - 3), k = a[2];
       if (WALK - cam.z > 0.6) { c.fillStyle = PATH; c.fillRect(0, a[1], W, H - a[1]); c.fillStyle = INK; c.fillRect(0, a[1] - k * 0.03, W, Math.max(3, k * 0.06));
@@ -66,6 +65,16 @@ export function field(cv, house, wood, props) {
       if (pic.complete && pic.naturalWidth) { lit ??= litWindows(pic); c.drawImage(lit, x - PIC.x * s, y - PIC.h * s + 1, PIC.w * s, PIC.h * s); } c.restore();
     }
   }
+  // the boombox stands apart from the rest of the yard, so a washer can go behind it. After dark it's turned down like the yard is
+  function boombox() {
+    if (!boom) return; const n = S.night || 0, [u, v, q] = P(BX.x, 0, BX.z), w = BX.w * q, h = w * boom.height / boom.width;
+    if (n && dimAt !== n) {
+      dimAt = n; dim = Object.assign(document.createElement('canvas'), { width: boom.width, height: boom.height }); const g = dim.getContext('2d'), all = (how, fill) => { g.globalCompositeOperation = how; g.fillStyle = fill; g.fillRect(0, 0, dim.width, dim.height); };
+      g.drawImage(boom, 0, 0, dim.width, dim.height); g.globalAlpha = n; all('source-atop', 'rgba(20,26,70,.18)'); all('multiply', '#4c5a96'); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(boom, 0, 0, dim.width, dim.height);
+    }
+    c.drawImage(n ? dim : boom, u - w / 2, v - h + w * 0.02, w, h); onBoom?.(u, v, w, h);
+  }
+  const hid = (p) => !!boom && p[0] < -0.7 && p[2] > BX.z + (p[1] > BX.low ? BX.deep + RING * 0.9 : 0.2);      // behind the boombox
   // a washer, turned any way: tip = how far it has rolled over (0 and PI = flat), turn = which way it faces. (x, y, z) = the middle of its top
   function washer([x, y, z], [face, edge], tip = 0, turn = 0, big = 1) {
     const ct = Math.cos(tip), st = Math.sin(tip), cu = Math.cos(turn), su = Math.sin(turn), n = [-st * cu, ct, -st * su], H = THICK * big / 2, R = RING * big, k = P(x, y, z)[2]; y -= THICK / 2;
@@ -129,11 +138,12 @@ export function field(cv, house, wood, props) {
     let f = null; if (air) { const [x, y, z] = air.at; f = { p: [x, y, z], c: RINGS[air.c], tip: air.tip, turn: air.turn, zone: air.zone, sunk: air.sunk }; }
     const put = (w) => washer(w.p, w.c, w.tip || 0, w.turn || 0), far = (a, b) => b.p[2] - a.p[2] || a.p[1] - b.p[1];
     // where the one in the air belongs in the pile: behind the box, in the can, in the box, or in front of everything
-    const m = f && Math.max(Math.abs(f.p[0]), Math.abs(f.p[2])), low = f && f.p[1] < B.h, spot = !f ? '' : low && m < o ? (Math.hypot(f.p[0], f.p[2]) < B.can && f.zone === 'can' ? 'can' : 'box') : f.p[2] > o && low ? 'back' : 'front';
+    const m = f && Math.max(Math.abs(f.p[0]), Math.abs(f.p[2])), low = f && f.p[1] < B.h, spot = !f ? '' : hid(f.p) ? 'hid' : low && m < o ? (Math.hypot(f.p[0], f.p[2]) < B.can && f.zone === 'can' ? 'can' : 'box') : f.p[2] > o && low ? 'back' : 'front';
     if (f) { const over = m < B.in ? B.floor : 0; if (!(over && spot !== 'box')) shadow(f.p[0], f.p[2], over, Math.max(0, f.p[1])); }
     const grass = all.filter((w) => w.zone === 'out');
     for (const w of grass) shadow(w.p[0] + 0.012, w.p[2] - 0.02, 0, 0);
-    [...grass.filter((w) => w.p[2] > 0), ...(spot === 'back' ? [f] : [])].sort(far).forEach(put);
+    [...grass.filter((w) => hid(w.p)), ...(spot === 'hid' ? [f] : [])].sort(far).forEach(put); boombox();
+    [...grass.filter((w) => w.p[2] > 0 && !hid(w.p)), ...(spot === 'back' ? [f] : [])].sort(far).forEach(put);
     boxBack(T);
     {
       const box = [...all.filter((w) => w.zone === 'box'), ...(spot === 'box' ? [f] : [])].sort(far), z = -0.02;
@@ -148,7 +158,7 @@ export function field(cv, house, wood, props) {
   }
   const home = () => P(0, HAND, -START);
   return {
-    size, draw, home, boom(im, fn) { boom = im; onBoom = fn; draw(); },      // fn = told where it is every time the picture is drawn
+    size, draw, home, boom(im, fn) { boom = im; onBoom = fn; dimAt = -1; draw(); },      // fn = told where it is every time the picture is drawn
     pos: (x, y, z) => P(x, y, z), near: (z) => F / (z - (calm ? FAR : NEAR).z),      // near = how big a foot gets there once the picture has moved in
     set(s) { S = { ...S, ...s }; draw(); },
     // px from the washer's own spot; it lags a little behind the finger, and only so far
