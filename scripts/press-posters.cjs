@@ -6,6 +6,7 @@ const keys = process.argv[3] ? process.argv.slice(3) : fs.readdirSync(art).filte
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 960, height: 640 } });
   await p.goto(`${base}/press-room/`);
+  await p.addStyleTag({ content: 'astro-dev-toolbar{display:none!important}' });
   for (const k of keys) {
     const url = await p.evaluate(async ([u]) => {
       document.body.innerHTML = `<div class="pr" style="max-width:none;padding:0;position:fixed;inset:0;background:#fafaf9;z-index:9">${await (await fetch(u)).text()}</div>`;
