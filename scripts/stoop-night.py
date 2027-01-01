@@ -17,13 +17,13 @@ soft = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1)
 # ---- the light
 amb = np.stack([np.full_like(X, .33), np.full_like(X, .40), np.full_like(X, .62)], -1)
 glow = []      # each window's own light, so any one of them can go out (the second half of this file)
-WIN = [(480, 484, 640, 584), (762, 338, 908, 432), (1008, 452, 1066, 510), (1246, 452, 1304, 510)]        # the lit ones; upstairs is asleep
+WIN = [(480, 484, 640, 584), (762, 338, 908, 432), (1008, 452, 1066, 510), (1246, 452, 1304, 510), (1396, 262, 1466, 362)]        # the lit ones, the last = upstairs on the right (owner, Dec 2026); the one over the flag is asleep
 SIGN = (1384, 460, 1571, 556)
 for x0, y0, x1, y1 in WIN + [SIGN]:
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     dx, dy = np.maximum(0, abs(X - cx) - (x1 - x0) / 2), np.maximum(0, abs(Y - cy) - (y1 - y0) / 2)
     glow.append((.34 / (1 + (dx ** 2 + dy ** 2) / 34 ** 2))[..., None] * np.array([1, .74, .38])
-              + (.20 * np.exp(-((X - cx) / ((x1 - x0) * .55 + 70)) ** 2) * soft(Y, 585, 670) * (1 - .8 * soft(Y, 700, 880)))[..., None] * np.array([1, .80, .44]))      # what falls out on the lawn
+              + (0 if y1 < 400 else .20) * (np.exp(-((X - cx) / ((x1 - x0) * .55 + 70)) ** 2) * soft(Y, 585, 670) * (1 - .8 * soft(Y, 700, 880)))[..., None] * np.array([1, .80, .44]))      # what falls out on the lawn
 lit = lambda skip=None: 1 - np.exp(-sum(g for i, g in enumerate(glow) if i != skip) * 1.15)
 light = lit()
 out = day * (amb + light)
