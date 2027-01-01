@@ -4,6 +4,7 @@
 //              On a yes the challenger's browser makes the match (startMatch), sends its address (`go`) and both open it.
 //   the score: liveMatches() in washers-live.js, [{ id, sides: [[keys], [keys]], score: [a, b], ot, to, over: null | 0 | 1, url }]; a finished one stays up a few seconds.
 //   watching:  the same address (`url`); whoever isn't in the match only watches.
+//   the two buttons: Play the computer | Challenge a league mate, the same for both games; each opens the game with that box already up (#cpu / #challenge, yard-lobby.js).
 // Everything opens in the site's frame over The Stoop (S4Go), so you keep your seat and your voice call.
 import { patchHtml } from './patch.js';
 
@@ -13,8 +14,8 @@ const RING = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // the two games out here: GAMES[game], the same strip for both (beer pong: score = cups left, less is worse; its live matches = pong-live.js; no table in the yard, owner, Dec 2026)
 const CUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5.500 7 7.500 21h9L18.500 7"/><ellipse cx="12" cy="7" rx="6.500" ry="2"/><circle cx="18.500" cy="2.800" r="1.600"/></svg>';
 const GAMES = {
-  washers: { path: 'washers', words: 'washers', title: 'Washers', icon: RING, rule: 'One on one, first to 21.', solo: 'Play solo', live: () => import('./washers-live.js'), line: (m) => `${m.ot ? 'Overtime, first' : 'First'} to ${+m.to || 21}` },
-  pong: { path: 'pong', words: 'beer pong', title: 'Beer pong', icon: CUP, rule: 'One on one, 6 cups each.', solo: 'Play the CPU', soloAt: '?vs=cpu', duo: '?vs=2#online', live: () => import('./pong-live.js'), line: (m) => (m.ot ? 'Overtime, cups left' : 'Cups left') },
+  washers: { path: 'washers', words: 'washers', title: 'Washers', icon: RING, rule: 'One on one, first to 21.', live: () => import('./washers-live.js'), line: (m) => `${m.ot ? 'Overtime, first' : 'First'} to ${+m.to || 21}` },
+  pong: { path: 'pong', words: 'beer pong', title: 'Beer pong', icon: CUP, rule: 'One on one, 6 cups each.', live: () => import('./pong-live.js'), line: (m) => (m.ot ? 'Overtime, cups left' : 'Cups left') },
 };
 export function yardWashers({ game = 'washers', el, me, base, name, face, here, send, say, redraw, demo }) {
   const GM = GAMES[game]; let LIVE = demo?.live || [], OPEN = !!demo?.open, OUT = null, IN = demo?.ask || null, GO = null, t = 0;       // OUT = who I asked, IN = who asked me, GO = said yes, the match is being made
@@ -40,7 +41,7 @@ export function yardWashers({ game = 'washers', el, me, base, name, face, here, 
     rows.push(...LIVE.map(matchRow));
     if (OPEN && !OUT && !IN && !GO) {
       const guys = here().filter((k) => k !== me);
-      rows.push(`<div class="yd-wait yw-ask" data-row="ask"><p><b>Play ${GM.words}</b><span>${guys.length ? GM.duo ? 'Challenge somebody out here one on one, set up a 2 on 2, or play the computer.' : 'Challenge somebody out here, or play by yourself.' : GM.duo ? 'Nobody else is out here to challenge yet. Set up a 2 on 2 or play the computer.' : 'Nobody else is out here to challenge yet.'}</span></p><div class="yw-guys">${guys.map((k) => `<button class="yw-g" data-wa="ask" data-v="${esc(k)}"${inMatch(k) ? ' disabled' : ''}>${face(k)}<b>${esc(name(k))}</b>${inMatch(k) ? '<em>Playing</em>' : ''}</button>`).join('')}</div><div class="yw-acts">${btn('close', 'Close')}${GM.duo ? btn('duo', '2 on 2') : ''}${btn('solo', GM.solo)}</div></div>`);
+      rows.push(`<div class="yd-wait yw-ask" data-row="ask"><p><b>Play ${GM.words}</b><span>${guys.length ? 'Tap somebody out here to challenge him right now, 1 on 1.' : 'Nobody else is out here right now.'}</span></p><button class="yw-x" data-wa="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>${guys.length ? `<div class="yw-guys">${guys.map((k) => `<button class="yw-g" data-wa="ask" data-v="${esc(k)}"${inMatch(k) ? ' disabled' : ''}>${face(k)}<b>${esc(name(k))}</b>${inMatch(k) ? '<em>Playing</em>' : ''}</button>`).join('')}</div>` : ''}<div class="yw-acts">${btn('cpu', 'Play the computer')}${btn('challenge', 'Challenge a league mate')}</div></div>`);
     }
     el.hidden = !rows.length; patchHtml(el, rows.join(''));
   }
@@ -48,8 +49,7 @@ export function yardWashers({ game = 'washers', el, me, base, name, face, here, 
     const b = e.target.closest('[data-wa]'); if (!b) return;
     const w = b.dataset.wa, v = b.dataset.v;
     if (w === 'close') OPEN = false;
-    else if (w === 'solo') { OPEN = false; go(`${base}/${GM.path}/${GM.soloAt || ''}`); }
-    else if (w === 'duo') { OPEN = false; go(`${base}/${GM.path}/${GM.duo}`); }
+    else if (w === 'cpu' || w === 'challenge') { OPEN = false; go(`${base}/${GM.path}/#${w}`); }
     else if (w === 'watch' || w === 'back') go(LIVE.find((x) => String(x.id) === v)?.url);
     else if (w === 'ask') { OUT = { id: Math.random().toString(36).slice(2, 10), to: v }; OPEN = false; send({ do: 'ask', id: OUT.id, from: me, to: v }); later(); }
     else if (w === 'off') { send({ do: 'off', id: OUT.id, from: me, to: OUT.to }); OUT = null; }

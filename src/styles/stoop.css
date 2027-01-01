@@ -161,7 +161,8 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yw-s{display:flex;align-items:center;gap:9px;height:48px;padding:0 16px 0 7px;border-radius:999px;background:#1f1f1f;color:#d6d6d4}
 .yw-s i{display:flex}.yw-s img{width:34px;height:34px;border-radius:50%;background:#e4e4e4;display:block}.yw-s img+img{margin-left:-10px}
 .yw-s em{font-style:normal;font-size:14px}.yw-s u{text-decoration:none;font:400 21px/1 var(--R)}.yw-s.up u{color:var(--mint)}.yw-s.up em{color:#fff}
-.yd-wait.yw-ask{flex-wrap:wrap}.yw-ask>p{flex:1 1 100%}
+.yd-wait.yw-ask{flex-wrap:wrap}.yw-ask>p{flex:1 1 60%}.yw-ask .yw-guys{flex:1 1 100%}.yw-ask .yw-acts{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}
+.yd .yw-x{flex:none;align-self:flex-start;width:40px;height:40px;border:0;padding:0;border-radius:50%;background:#1f1f1f;color:#d6d6d4;display:grid;place-items:center;cursor:pointer}.yw-x svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}@media (hover:hover){.yd .yw-x:hover{background:var(--mint);color:#333}}
 .yw-guys{display:flex;flex-wrap:wrap;gap:8px;flex:1}
 .yd .yw-g{display:flex;align-items:center;gap:9px;height:48px;padding:0 17px 0 7px;border:0;border-radius:999px;background:#1f1f1f;color:#fff;font:inherit;font-size:14px;cursor:pointer}
 .yd .yw-g img{width:34px;height:34px;border-radius:50%;background:#e4e4e4}.yd .yw-g b{font:600 14px/1 inherit;font-family:inherit;text-transform:none;letter-spacing:0}.yw-g em{font-style:normal;font-size:12px;color:#bababa}
@@ -176,7 +177,7 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 }
 @media (max-width:340px){.yd .yd-b,.yd .yd-wait .yd-b{font-size:11px}.yd :is(.yd-row,.yd-l,.yd-acts,.yw-acts)>.yd-b{padding:0 8px}}
 @media (max-width:600px){.yd-row:has([data-x=pong])>.yd-b.mint{flex-basis:100%}}
-@media (max-width:600px){#ydPong .yw-acts:has([data-wa=duo]){display:grid;grid-template-columns:1fr 1fr}#ydPong .yw-acts:has([data-wa=duo]) [data-wa=close]{order:3;grid-column:1/-1}}
+@media (max-width:600px){.yw-ask .yw-acts{grid-template-columns:1fr}}
 /* ---- after dark (stoop-night.js; the picture = scripts/stoop-night.py). --n = 0 day ... 1 night: the night picture fades in over the day one, the furniture goes a step darker, the guys never do (owner: they must not look dark) */
 .yd-nt{position:absolute;inset:0;opacity:var(--n,0);pointer-events:none}.yd-scene:not(.dark) .yd-nt{display:none}
 .yd-scene.dark{background:#1c2c18}
@@ -205,3 +206,4 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-scene .yd-pan{transform-origin:var(--wk,50% 60%);transition:transform .7s cubic-bezier(.3,.1,.2,1)}
 .yd-scene.walk .yd-pan{transform:scale(1.7);transition-duration:1.3s}
 @media (prefers-reduced-motion:reduce){.yd-scene.walk .yd-pan{transform:none}}
+#ydWash,#ydPong{scroll-margin-bottom:64px}      /* clear of the score ticker when it opens */

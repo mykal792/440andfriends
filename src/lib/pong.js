@@ -2,17 +2,18 @@
 // A match is a list of throws. The page shows them one at a time (`shown`), whoever threw them: his own as he flicks, the other man's flown again when they come in.
 // ?demo = made-up matches, nothing saved (=match / red / last / three opens one).
 import { sb, currentMember } from './supabase.js';
-import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
+import { yardLobby } from './yard-lobby.js';
 import { PONG as SET, STOOP } from '../data/league.js';
 import { TABLE_TALK } from '../data/league.js';
 import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/pong-lines.js';
 import { HAND, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked, rerack, shape } from './pong-core.js';
 import { field } from './pong-field.js';
+import { grabs } from './flick-grab.js';
 import * as sound from './pong-sound.js';
 import { startBoom } from './yard-boom.js';
-import { sum, wl, run as streak } from './washers-records.js';
+import { sum, wl } from './washers-records.js';
 import lion from '../components/pong-art/lion.json';
 
 const root = document.getElementById('bp'), $ = (s) => root.querySelector(s), BASE = root.dataset.base, GUYS = JSON.parse(root.dataset.guys);
@@ -25,12 +26,11 @@ const face = (k) => `<img src="${BASE}/avatars/${esc(k)}.svg" alt="" onerror="th
 const cups = (n) => `${n} cup${n === 1 ? '' : 's'}`;
 
 let CALL = null;      // voice + video, online matches only (washers-call.js, the Stoop's call)
-let ME = null, MATCHES = [], CPU = [], tab = 'here', size = store.get('men', 1), rack = store.get('cups', SET.cups), picks = [];      // size = 1 or 2 a side, rack = 6 or 10 cups
-if (!SET.racks.includes(rack)) rack = SET.cups;
+let ME = null, MATCHES = [], CPU = [];
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#bpCv'), { house: root.dataset.house, props: root.dataset.props, wood: root.dataset.wood, can: root.dataset.can, lion });
-const show = (v) => { root.dataset.view = v; root.classList.toggle('net', v === 'play' && O?.kind === 'match'); if (v === 'play') F.size(); CALL?.tick(); };
+const show = (v) => { root.dataset.view = v; if (v === 'play') L.close(); root.classList.toggle('net', v === 'play' && O?.kind === 'match'); if (v === 'play') F.size(); CALL?.tick(); };
 // a live face across the table: the video sits behind the picture, which leaves a round window where he stands, so the cups and the ball still go in front of him
 const MEN = [...root.querySelectorAll('.bp-man')];
 F.men((i, x, y, r) => { const m = MEN[i]; m.style.transform = `translate(${x - r}px,${y - r}px) scale(${r / 100})`; });
@@ -173,7 +173,7 @@ function status() {
 const sideAt = (i) => { let s = begin(O.size); for (let j = 0; j < i; j++) s = step(s, O.t[j][4]); return s.up; };
 function replay(n) { W = play(O.t.slice(0, n), O.size); shown = n; MADE = []; TALK.length = 0; let s = begin(O.size); for (let i = 0; i < n; i++) { const c = O.t[i][4]; if (c >= 0) MADE.push(other(s.up)); s = step(s, c); } }
 function open(o, at = 0) {
-  run++; F.stop(); O = { size: rack, buzz: buzz(), ...o }; busy = over = false; bad = ''; MOOD = null; replay(at); O.buzz = Math.max(0, O.buzz - (human('b') && !human('a') ? drank('b') : drank('a'))); V = stand(W.s); $('#bpOver').hidden = true; $('#bpPop').className = 'ws-pop'; speak();
+  run++; F.stop(); O = { size: SET.cups, buzz: buzz(), ...o }; busy = over = false; bad = ''; MOOD = null; replay(at); O.buzz = Math.max(0, O.buzz - (human('b') && !human('a') ? drank('b') : drank('a'))); V = stand(W.s); $('#bpOver').hidden = true; $('#bpPop').className = 'ws-pop'; speak();
   show('play'); bar(); if (O.kind === 'match') { const h = '#m-' + O.id; if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); dispatchEvent(new HashChangeEvent('hashchange')); }
   status(); toTop(); pump();
 }
@@ -186,21 +186,13 @@ const openMatch = (m, again) => {
   if (!again) at = m.status !== 'live' ? t.length : me ? Math.min(t.length, Math.max(own, store.get('seen:' + m.id, 0))) : start;
   open({ kind: 'match', id: m.id, a: team(m, 'a'), b: team(m, 'b'), size: m.size, t, live: m.status === 'live', status: m.status, winner: m.winner, watch: again || !me }, at);
 };
-/* this phone: him against the computer, or everybody passing it around. H = who sits where: 0 + 1 one side, 2 + 3 the other (one on one: 0 and 2) */
-let H = store.get('seats', null); const seats = () => (size === 2 ? [0, 1, 2, 3] : [0, 2]);
-function sit() {
-  const keys = GUYS.map((g) => g.key); if (!H?.who || H.who.length !== 4) H = { who: [], cpu: [false, true, true, true], level: 'Good' };
-  if (!NAMES[H.who[0]]) H.who[0] = ME?.key ?? 'schilling'; for (const i of [2, 1, 3]) if (!NAMES[H.who[i]] || H.who.some((k, j) => j !== i && k === H.who[i])) H.who[i] = any(keys.filter((k) => !H.who.includes(k))); if (!SET.levels[H.level]) H.level = 'Good';
-}
+/* this phone: him against the computer, or everybody passing it around (the line-up comes from the box, yard-lobby.js) */
 const uid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
-function startHere(old) {
-  if (old) return open({ kind: 'here', ...old }, old.t.length); store.set('seats', H); store.set('men', size); const l = seats();
-  open({ kind: 'here', id: uid(), a: l.filter((i) => i < 2).map((i) => H.who[i]), b: l.filter((i) => i > 1).map((i) => H.who[i]), cpu: l.filter((i) => H.cpu[i]).map((i) => H.who[i]), level: H.level, size: rack, t: [] });
-}
+const startHere = (old) => open({ kind: 'here', id: uid(), t: [], ...old }, old.t?.length ?? 0);
 
 /* ---------- the flick ---------- */
-let P = null; const cv = $('#bpCv');
-cv.addEventListener('pointerdown', (e) => { if (P || !canThrow() || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#bpHint').hidden = true; });
+let P = null; const cv = $('#bpCv'), onBall = grabs(cv, canThrow, () => F.home(), (x, y) => F.onTable(x, y));
+cv.addEventListener('pointerdown', (e) => { if (P || !canThrow() || !onBall(e) || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#bpHint').hidden = true; });
 cv.addEventListener('pointermove', (e) => { if (P?.id !== e.pointerId) return; for (const q of e.getCoalescedEvents?.() ?? []) P.l.push([q.timeStamp, q.clientX, q.clientY]); P.l.push([e.timeStamp, e.clientX, e.clientY]); if (P.l.length > 60) P.l.splice(0, 20); P.at = F.hold(e.clientX - P.x, e.clientY - P.y); });
 const letGo = (e) => {
   if (P?.id !== e.pointerId) return; const p = P; P = null; const end = p.l.at(-1), t1 = end[0], l = p.l.filter((q) => t1 - q[0] <= 80), a = l[0], dt = Math.max(8, t1 - a[0]) / 1000, vx = (end[1] - a[1]) / dt, vy = (a[2] - end[2]) / dt, v = Math.sqrt(vx * vx + vy * vy), k = Math.max(0.85, Math.min(1.35, cv.clientHeight / 520));
@@ -224,7 +216,7 @@ function end() {
   // the computer: only when one man, logged in, played it as himself
   if (O.kind === 'here' && ME && men.length === 1 && men[0] === ME.key) {
     let q = begin(O.size), made = 0, shot = 0; for (const t of O.t) { if (!isRerack(t) && O[q.up][O.a[1] ? q.man : 0] === ME.key) { shot++; if (t[4] >= 0) made++; } q = step(q, t[4]); }
-    sendCpu({ id: O.id, level: O.level, men: O.a.length, cups: O.size, won: won.includes(ME.key), ot: s.ot, made, shot }); rec = `You’re ${wl(sum(games(ME.key, 'cpu').filter((g) => g.level === O.level)))} against the CPU on ${O.level}.`;
+    sendCpu({ id: O.id, level: O.level, men: O.a.length, cups: O.size, won: won.includes(ME.key), ot: s.ot, made, shot }); rec = `You’re ${wl(sum(games(ME.key, 'cpu').filter((g) => g.level === O.level)))} against the computer on ${O.level}.`;
   }
   if (O.live !== false) sound.cheer(lost ? 'no' : 'td');
   const how = O.status === 'forfeit' ? 'No throw for 7 days. Forfeit.' : `${n ? `${cups(n)} still standing` : 'Nothing left on the table'}${s.ot ? `, in ${s.ot > 1 ? `overtime number ${s.ot}` : 'overtime'}` : ''}.`;
@@ -232,11 +224,7 @@ function end() {
   $('#bpOver').hidden = false; say('');
 }
 
-/* ---------- the front page ---------- */
-const place = (l, i, f) => l.findIndex((x) => f(x) === f(l[i])) + 1;
-const box = (h, note, body) => `<div class="ws-box"><div class="ws-bh"><h2>${h}</h2><span>${note}</span></div>${body}</div>`;
-const login = `<a class="ws-go" href="${BASE}/login/?next=${encodeURIComponent(BASE + '/pong/')}">Log in</a>`;
-const seg = (l, on, attr, cls = 'sm') => `<div class="ws-seg ${cls}" style="--n:${l.length};--i:${l.findIndex((x) => x[0] === on)}">${l.map(([v, t]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`;
+/* ---------- the front page: yard-lobby.js, the same one washers has. Only what's beer pong's own is here ---------- */
 // his finished matches, oldest first (forfeits count): made / shot = his own throws. 'cpu' = the computer, never mixed with the matches
 const GM = new Map();
 function games(k, kind = 'all') {
@@ -246,92 +234,52 @@ function games(k, kind = 'all') {
     const side = k === m.a || k === m.a2 ? 'a' : 'b', [made, shot] = GM.get(m.id)[k] ?? [0, 0]; return { id: m.id, won: m.winner === side, size: m.a2 ? 2 : 1, vs: team(m, other(side)), at: +new Date(m.ended_at ?? m.last_at), ot: m.ot, made, shot };
   }).sort((a, b) => a.at - b.at);
 }
-const KINDS = [['all', 'All'], ['1', '1 on 1'], ['2', '2 on 2'], ['cpu', 'CPU']]; let kind = 'all', opened = null;
-const ARR = '<svg class="ws-arr" viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z"/></svg>';
-function numbers(k) {
-  const g = games(k), c = games(k, 'cpu'), s = sum(g), extra = sum(g.filter((x) => x.ot)), lv = Object.keys(SET.levels).map((l) => [l, sum(c.filter((x) => x.level === l))]).filter(([, x]) => x.n), one = sum(g.filter((x) => x.size === 1)), two = sum(g.filter((x) => x.size === 2)), made = [...g, ...c].reduce((q, x) => q + x.made, 0), shot = [...g, ...c].reduce((q, x) => q + x.shot, 0), vs = {};
-  for (const x of g) for (const o of x.vs) (vs[o] ??= []).push(x); const him = Object.entries(vs).map(([o, l]) => [o, sum(l)]).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w);
-  const tile = (h, v, n) => `<div><small>${h}</small><b>${v}</b><small>${n}</small></div>`, p = (x) => (x.n ? `${x.pct}% won` : 'None yet');
-  return `<div class="ws-nums">${tile('1 on 1', wl(one), p(one))}${tile('2 on 2', wl(two), p(two))}${tile('Vs the CPU', wl(sum(c)), lv.map(([l, x]) => `${l} ${wl(x)}`).join('<br>') || 'None yet')}${tile('Best streak', s.best, s.best === 1 ? 'win' : 'wins in a row')}${tile('Shooting', shot ? Math.round(made / shot * 100) + '%' : '–', shot ? `${made} of ${shot}` : 'None yet')}${tile('Overtime', wl(extra), p(extra))}</div>${him.length ? `<h3>Head to head</h3><div class="ws-h2h">${him.map(([o, x]) => `<span><span class="ws-who">${pFace(o, face(o))}${pName(o, `<b>${esc(name(o))}</b>`)}</span><b>${wl(x)}</b></span>`).join('')}</div>` : ''}`;
-}
-function records() {
-  if (!ME) return `<div class="ws-pre ws-box"><div><h2>Records</h2><p>Log in to see who’s winning.</p></div>${login}</div>`;
-  const s = sum(games(ME.key)), l = GUYS.map((g) => ({ who: g.key, ...sum(games(g.key, kind)) })).filter((x) => x.n).sort((a, b) => b.w - a.w || a.l - b.l || name(a.who).localeCompare(name(b.who)));
-  return `<div class="ws-box"><div class="ws-mine">${face(ME.key)}<div><h2>Your record</h2><p>${s.n ? streak(s.run) : 'No matches finished yet.'}</p></div><strong>${wl(s)}</strong></div>${numbers(ME.key)}</div>
-    <div class="ws-box ws-stand"><div class="ws-bh"><h2>League records</h2><span>${kind === 'cpu' ? 'Vs the computer' : 'Matches won'}</span></div>${seg(KINDS, kind, 'data-kind')}
-    ${l.length ? `<div class="ws-rh"><i></i><i>W-L</i><i>Win %</i><i>Streak</i></div>${l.map((x, i) => `<div class="ws-rr${x.who === ME.key ? ' me' : ''}"><button type="button" data-rec="${x.who}" aria-expanded="${opened === x.who}"><em>${place(l, i, wl)}</em><span class="ws-who">${face(x.who)}<b>${esc(name(x.who))}</b></span><b>${wl(x)}</b><i>${x.pct}</i><i>${x.run > 0 ? 'W' : 'L'}${Math.abs(x.run)}</i>${ARR}</button>${opened === x.who ? `<div class="ws-in">${numbers(x.who)}</div>` : ''}</div>`).join('')}` : `<p class="ws-note">${kind === 'cpu' ? 'Nobody has finished a game against the computer yet.' : 'No matches finished yet. Somebody has to go first.'}</p>`}</div>`;
-}
 const line = (m) => { const me = sideOfMe(m), x = me ?? m.winner ?? 'a', y = other(x), n = (k) => (k === 'a' ? m.na : m.nb), up = !!ME && m.due === ME.key, w = me && m.a2 ? team(m, me).find((k) => k !== ME.key) : null;
   return `<button type="button" class="ws-m${up ? ' up' : ''}" data-m="${m.id}"><u>${(me ? team(m, y) : [team(m, x)[0], team(m, y)[0]]).map(face).join('')}</u><span><b>${me ? `vs ${and(team(m, y))}` : `${and(team(m, x))} vs ${and(team(m, y))}`}</b><small>${w ? `With ${esc(name(w))}, ` : ''}${m.winner ? (me ? `${w ? 'you' : 'You'} ${m.winner === me ? 'won' : 'lost'}` : `${and([team(m, m.winner)[0]])} won`) + (m.status === 'forfeit' ? ' by forfeit' : n(m.winner) ? `, ${cups(n(m.winner))} left` : '') + (m.ot ? ', overtime' : '') : `${me ? (w ? 'you have ' : 'You have ') : ''}${n(x)} cup${n(x) === 1 ? '' : 's'}${me ? `, ${team(m, y)[1] ? 'they have' : 'he has'.replace('he has', esc(name(team(m, y)[0])) + ' has')} ${n(y)}` : ` to ${n(y)}`}`}</small></span><em>${up ? 'Shoot' : m.winner ? 'See it' : me ? 'Waiting' : 'Watch'}</em></button>`; };
-const racks = () => `<div class="ws-set lvl"><span>Cups a side</span>${seg(SET.racks.map((n) => [String(n), String(n)]), String(rack), 'data-cups')}</div>`;
-const sizes = () => seg([['1', '1 on 1'], ['2', '2 on 2']], String(size), 'data-size');
-function here() {
-  sit(); const opt = (v) => GUYS.map((g) => `<option value="${g.key}"${g.key === v ? ' selected' : ''}>${esc(name(g.key))}</option>`).join(''), old = saved(), l = seats(), bots = l.filter((i) => H.cpu[i]).length, men = l.length - bots;
-  const seat = (i) => `<div class="ws-seat"><label>${face(H.who[i])}<select data-seat="${i}" aria-label="Player">${opt(H.who[i])}</select></label><div class="ws-seg sm" style="--n:2;--i:${H.cpu[i] ? 1 : 0}"><button type="button" data-cpu="${i}:0" aria-pressed="${!H.cpu[i]}">Guy</button><button type="button" data-cpu="${i}:1" aria-pressed="${H.cpu[i]}">CPU</button></div></div>`, side = (a) => `<div class="ws-side">${l.filter((i) => (a ? i < 2 : i > 1)).map(seat).join('')}</div>`;
-  let s = null; if (old) { s = begin(old.size); for (const t of old.t) s = step(s, t[4]); } const n = (k) => old[k].map((x) => esc(name(x))).join(' and ');
-  return `${old ? `<div class="ws-pre ws-box"><div><h2>Game going</h2><p>${n('a')} vs ${n('b')}, ${s.n.a} cups to ${s.n.b}${s.ot ? ' in overtime' : ''}.</p></div><button class="ws-go" type="button" data-old>Pick it back up</button></div>` : ''}
-    <div class="ws-box ws-new"><div class="ws-bh"><h2>New game</h2>${sizes()}</div><div class="ws-two">${side(1)}<i>vs</i>${side(0)}</div>
-    ${racks()}${bots ? `<div class="ws-set lvl"><span>The computer is</span>${seg(Object.keys(SET.levels).map((x) => [x, x]), H.level, 'data-lvl')}</div>` : ''}
-    <div class="ws-set"><p>${!men ? 'One of you has to be a guy, not the computer.' : men === 1 ? 'Two balls a turn. Both in, you get them back.' : 'Shoot your two, then pass the phone.'}</p><button class="ws-go" type="button" data-here${men ? '' : ' disabled'}>Play</button></div></div>`;
+const L = yardLobby({ root, el: $('#bpHome'), base: BASE, path: '/pong/', guys: GUYS, name, face, store, me: () => ME, levels: Object.keys(SET.levels), cups: SET.racks, cup0: SET.cups, matches: () => MATCHES, sideOf: sideOfMe, team, line, games,
+  tiles: (k, l, c) => { const all = [...l, ...c], made = all.reduce((q, x) => q + x.made, 0), shot = all.reduce((q, x) => q + x.shot, 0), ot = sum(l.filter((x) => x.ot)); return [['Shooting', shot ? Math.round(made / shot * 100) + '%' : '–', shot ? `${made} of ${shot}` : 'None yet'], ['Overtime', wl(ot), ot.n ? `${ot.pct}% won` : 'None yet']]; },
+  old: () => { const o = saved(); if (!o) return null; let s = begin(o.size); for (const t of o.t) s = step(s, t[4]); const n = (k) => o[k].map((x) => esc(name(x))).join(' and '); return `${n('a')} vs ${n('b')}, ${s.n.a} cups to ${s.n.b}${s.ot ? ' in overtime' : ''}.`; },
+  rule: (mode, men) => (mode === 'challenge' ? men > 2 ? 'They all get a notice and play now or later, each on his own phone.' : 'He gets a notice and plays now or later, on his own phone.' : `Two balls a turn${mode === 'phone' && men > 1 ? ', then pass the phone' : ''}. Both in, you get them back.`),
+  play: ({ a, b, cpu, level, cups: n }) => startHere({ a, b, cpu, level, size: n }), challenge: (opp, opp2, mate, n) => challenge(opp, opp2, mate, n) });
+function home(_, keep) {
+  run++; F.stop(); O = null; busy = false; if (!keep && (location.hash || Q.has('vs'))) { Q.delete('vs'); history.replaceState(null, '', location.pathname + (String(Q) && '?' + Q)); }
+  L.draw(); show('home');
 }
-function online() {
-  if (!ME) return `<div class="ws-pre ws-box"><div><h2>Play somebody</h2><p>Log in to take on anyone in the league, everybody on his own phone.</p></div>${login}</div>`;
-  const own = MATCHES.filter(sideOfMe), live = own.filter((m) => m.status === 'live').sort((a, b) => (b.due === ME.key) - (a.due === ME.key)), rest = MATCHES.filter((m) => m.status === 'live' && !own.includes(m)), done = MATCHES.filter((m) => m.status !== 'live');
-  const need = size === 2 ? 3 : 1, tag = (k) => { const i = picks.indexOf(k); return i < 0 ? '' : `<small>${size === 2 && !i ? 'With you' : 'Against you'}</small>`; }, full = picks.filter(Boolean).length === need;
-  const ask = full ? (size === 1 && live.some((m) => !m.a2 && team(m, other(sideOfMe(m)))[0] === picks[0]) ? 'Open your match' : size === 1 ? `Challenge ${esc(name(picks[0]))}` : 'Start the match') : size === 1 ? 'Pick someone' : !picks[0] ? 'Pick your partner' : 'Pick who you’re against';
-  return `${live.length ? box('Your matches', '', `<div class="ws-ms">${live.map(line).join('')}</div>`) : ''}
-    <div class="ws-box ws-new"><div class="ws-bh"><h2>New match</h2>${sizes()}</div><p class="ws-sub">${size === 2 ? 'Pick your partner, then the two you’re against.' : 'Everybody on his own phone, live or whenever he gets to it.'}</p><div class="ws-guys">${GUYS.filter((g) => g.key !== ME.key).map((g) => `<button type="button" data-g="${g.key}" class="${size === 2 && picks[0] === g.key ? '' : 'vs'}" aria-pressed="${picks.includes(g.key)}">${face(g.key)}<b>${esc(name(g.key))}</b>${tag(g.key)}</button>`).join('')}</div>
-    ${racks()}<div class="ws-set"><p>You shoot first.</p><button class="ws-go" type="button" data-chal${full ? '' : ' disabled'}>${ask}</button></div></div>
-    ${rest.length || done.length ? `<div class="ws-boards">${rest.length ? box('Going on now', 'Tap to watch', `<div class="ws-ms">${rest.map(line).join('')}</div>`) : ''}${done.length ? box('Finished', '', `<div class="ws-ms">${done.slice(0, 8).map(line).join('')}</div>`) : ''}</div>` : ''}`;
-}
-const TABS = ['here', 'online', 'records'];
-function home(t = tab, still) {
-  tab = t; run++; F.stop(); O = null; busy = false; if (!still) { const h = t === 'here' ? '' : '#' + t; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h); }
-  const tabs = $('#bpTabs'); tabs.style.setProperty('--i', TABS.indexOf(t)); [...tabs.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === t));
-  $('#bpHome').innerHTML = t === 'here' ? here() : t === 'records' ? records() : online(); show('home');
-}
-async function challenge(opp, opp2 = null, mate = null, cups = rack) {
+async function challenge(opp, opp2 = null, mate = null, cups = SET.cups) {
   if (DEMO) return openMatch(merge({ id: 100 + MATCHES.length, a: ME.key, a2: mate, b: opp, b2: opp2, size: cups, moves: [], na: cups, nb: cups, ot: 0, due: ME.key, status: 'live', winner: null, last_at: new Date().toISOString() }));
   const { data, error } = await sb.rpc('pong_challenge', { opp, opp2, mate, cups }); if (error || !data?.id) return alertIn(err(error)); merge(data); openMatch(MATCHES.find((m) => m.id === data.id));
 }
-const alertIn = (t) => { if (O) say(esc(t)); else { let p = $('#bpHome .ws-err'); if (!p) { p = document.createElement('p'); p.className = 'ws-err'; p.setAttribute('role', 'alert'); $('#bpHome .ws-new').append(p); } p.textContent = t; } };
+const alertIn = (t) => (O ? say(esc(t)) : L.error(t));
 
-if ($('#bpTabs')) {
+if ($('#bpPlay')) {
   const SND = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>${on ? '<path d="M15.500 9q2 3 0 6M18.300 6.500q3.700 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
   const paintSnd = () => { $('#bpSnd').innerHTML = SND(sound.on); $('#bpSnd').setAttribute('aria-pressed', sound.on); }; paintSnd(); sound.listen(); startBoom(root, F);
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.tab) home(d.tab); else if ('stoop' in d) parent.S4Shell.close(); else if (b.id === 'bpBack') home(O?.kind === 'match' ? 'online' : 'here'); else if (b.id === 'bpSnd') { sound.setOn(!sound.on); paintSnd(); }
+    if ('stoop' in d) parent.S4Shell.close(); else if (b.id === 'bpBack') home(); else if (b.id === 'bpSnd') { sound.setOn(!sound.on); paintSnd(); }
     else if (d.m) openMatch(MATCHES.find((m) => m.id === +d.m));
-    else if (d.g) { const n = size === 2 ? 3 : 1, i = picks.indexOf(d.g); if (i >= 0) picks[i] = null; else if (n === 1) picks = [d.g]; else { let j = 0; while (picks[j] && j < n - 1) j++; picks[j] = d.g; } home(); }
-    else if (d.cups) { rack = +d.cups; store.set('cups', rack); home(); }
-    else if (d.size) { size = +d.size; picks = picks.filter(Boolean).slice(0, size === 2 ? 3 : 1); store.set('men', size); home(); }
-    else if (d.cpu) { const [i, v] = d.cpu.split(':'); H.cpu[i] = v === '1'; store.set('seats', H); home(); } else if (d.lvl) { H.level = d.lvl; store.set('seats', H); home(); }
-    else if (d.kind) { kind = d.kind; keepPlace(() => home('records', true)); } else if (d.rec) { opened = opened === d.rec ? null : d.rec; keepPlace(() => home('records', true)); }
-    else if ('old' in d) startHere(saved()); else if ('here' in d) { if (O?.kind === 'here') open({ kind: 'here', a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, id: uid(), t: [] }); else startHere(); }
-    else if ('chal' in d) { b.disabled = true; await (size === 2 ? challenge(picks[1], picks[2], picks[0]) : challenge(picks[0])); b.disabled = false; }
+    else if ('old' in d) startHere(saved()); else if ('here' in d) { if (O?.kind === 'here') open({ kind: 'here', a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, id: uid(), t: [] }); }
     else if ('ready' in d) { $('#bpOver').hidden = true; status(); }
     else if ('rack' in d) { if (canThrow() && canRerack(W.s)) go(rerack(d.rack === '1')); }
     else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null, O.size); b.disabled = false; }
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
     else if ('skip' in d) { run++; F.stop(); busy = false; replay(O.t.length); V = stand(W.s); MOOD = null; paint(false); status(); next(); }
     else if ('nudge' in d) { b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('pong_nudge', { mid: O.id }); b.textContent = error ? 'One a day' : 'Nudged'; }
-    else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('pong_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('online'); }
+    else if ('off' in d) say(`Call off this match? It goes away for both of you, no win or loss.`, '<button class="ws-sm" type="button" data-keep>Keep it</button><button class="ws-sm sure" type="button" data-offyes>Call it off</button>');      // asks in words (owner, Jan 2027: "Tap again" on the button looked like nothing had happened)
+    else if ('keep' in d) status();
+    else if ('offyes' in d) { const id = O.id; b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('pong_cancel', { mid: id }); if (error) { if (O?.id === id) say(esc(err(error))); return; } store.set('m:' + id, null); MATCHES = MATCHES.filter((m) => m.id !== id); if (!O || O.id === id) { home('online'); $('#bpHome').insertAdjacentHTML('afterbegin', '<p class="ws-off" role="status">That match is called off.</p>'); } }
   });
-  root.addEventListener('change', (e) => { const i = e.target.dataset?.seat; if (i == null) return; const o = H.who.indexOf(e.target.value); if (o >= 0) H.who[o] = H.who[i]; H.who[i] = e.target.value; store.set('seats', H); home('here'); });
   new ResizeObserver(() => { if (root.dataset.view === 'play') F.size(); }).observe($('#bpYard'));
   const byHash = () => { const m = /^#m-(\d+)$/.exec(location.hash); if (m) { if (O?.kind === 'match' && O.id === +m[1]) return true; const x = MATCHES.find((y) => y.id === +m[1]); if (x) { openMatch(x); return true; } } return false; };
-  const route = () => { if (byHash()) return; const t = location.hash.slice(1); home(TABS.includes(t) ? t : /^m-/.test(t) ? 'online' : 'here'); };
+  const route = () => { if (byHash()) return; const box = L.want(); home(); box?.(); };
   addEventListener('popstate', route); addEventListener('hashchange', (e) => { if (e.isTrusted && root.dataset.view !== 'load') byHash(); });
-  const took = (m) => { merge(m); if (O?.kind === 'match' && O.id === m.id) { const x = MATCHES.find((y) => y.id === m.id); if (x.moves.length > O.t.length) O.t = [...x.moves]; O.status = x.status; if (x.status === 'forfeit') { O.live = false; O.winner = x.winner; } if (over) return; store.set('seen:' + m.id, O.t.length); pump(); } else if (!O && tab !== 'here' && root.dataset.view === 'home') keepPlace(() => home(tab, true)); };
+  const took = (m) => { merge(m); if (O?.kind === 'match' && O.id === m.id) { const x = MATCHES.find((y) => y.id === m.id); if (x.moves.length > O.t.length) O.t = [...x.moves]; O.status = x.status; if (x.status === 'forfeit') { O.live = false; O.winner = x.winner; } if (over) return; store.set('seen:' + m.id, O.t.length); pump(); } else if (!O && root.dataset.view === 'home') keepPlace(() => home('', true)); };
   let last = Date.now();
   const again = async () => { if (!ME || DEMO || Date.now() - last < 4000) return; last = Date.now(); const { data } = await sb.from('pong_matches').select('*').order('last_at', { ascending: false }).limit(50); (data || []).forEach((m) => { const x = MATCHES.find((y) => y.id === m.id); if (!x || x.moves.length !== m.moves.length || x.status !== m.status) took(m); }); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
   (async () => {
     ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null); await load().catch(() => {});
     if (ME && !DEMO) sb.channel('pong').on('postgres_changes', { event: '*', schema: 'public', table: 'pong_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.kind === 'match' && O.id === old.id) home('online'); } else if (n?.moves) took(n); else { last = 0; again(); } }).subscribe();
-    // from The Stoop's buttons: ?vs=cpu = one on one with the computer, ?vs=2 = two on two online
-    const vs = Q.get('vs'); if (vs) { size = vs === '2' ? 2 : 1; if (vs === 'cpu') { sit(); if (ME && H.who[0] !== ME.key) { const i = H.who.indexOf(ME.key); if (i > 0) H.who[i] = H.who[0]; H.who[0] = ME.key; } H.cpu[0] = false; H.cpu[2] = true; } history.replaceState(null, '', location.pathname + location.hash); }
     if (['match', 'red', 'last', 'three', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
     startTalk(Q.get('demo') === 'talk' && [['coyne', 'You’re leaving that last cup up all night'], ['schilling', 'Balls back. Watch']]);
     if (SET.call && ME && (!DEMO || /^(call|talk)/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {

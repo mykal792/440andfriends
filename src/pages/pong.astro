@@ -1,9 +1,10 @@
 ---
 // Beer pong (/pong/; owner, Dec 2026): the guys' own table in the front yard at night: white / blue / white wood, the glowing lion, rope light in both triangles, plexiglass on top.
-// Two balls a turn, flick to shoot. On this phone (each other or the computer) or online, 1 on 1 or 2 on 2. src/lib/pong.js runs it, pong-core.js = flight + rules, pong-field.js = the picture,
+// Two balls a turn, flick to shoot. Against the computer, a league mate or passing one phone around, 1 on 1 or 2 on 2; front page = yard-lobby.js, shared with washers. src/lib/pong.js runs it, pong-core.js = flight + rules, pong-field.js = the picture,
 // pong-sound.js = the sounds. Saved in Supabase (migration 103). Wears washers.css, its own bits in pong.css. Settings: PONG in league.js.
 import Base from '../layouts/Base.astro';
 import '../styles/washers.css';
+import '../styles/yard-lobby.css';
 import '../styles/pong.css';
 import TableTalk from '../components/TableTalk.astro';
 import { I_MARK } from '../lib/info-mark.js';
@@ -29,7 +30,6 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         <p>Front yard, lights on.</p>
       </div>
       {SET.on && <div class="ws-ctl">
-        <div class="ws-seg" id="bpTabs" style="--n:3"><button type="button" data-tab="here">Play here</button><button type="button" data-tab="online">Online</button><button type="button" data-tab="records">Records</button></div>
         <button class="ws-lnk" id="bpBack" type="button">‹ Back</button>
       </div>}
     </div>
@@ -41,12 +41,13 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>The last two back to back.</b> You get the balls back and have to hit the last cup one more time to end it without redemption. Miss both and they get redemption.</p>
       <p><b>Redemption.</b> The other side shoots until they miss. Clear every cup and it's overtime: 3 cups each and a fresh re-rack. Whoever got there first shoots first.</p>
       <p><b>The beers.</b> Every cup made on you makes your hand a little less steady. It carries into the next game and wears off slowly. Your empties line up on the side of the table.</p>
-      <p><b>Play here.</b> You against the computer, or pass one phone around, 1 on 1 or 2 on 2. 2 on 2 is a ball each.</p>
-      <p><b>Online.</b> Everybody on his own phone, live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
-      <p><b>Voice and video.</b> In an online match, tap With video or Just voice under the table. It's the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
-      <p><b>Chat.</b> In an online match, type in the box under the table and it pops up by your face for whoever is there. If he isn’t, it’s waiting for him when he takes his turn. Anybody watching can join in.</p>
+      <p><b>Play the computer.</b> 1 on 1 or 2 on 2. It can play as anybody in the league, and you pick how good it is.</p>
+      <p><b>Pass one phone around.</b> For when you’re all in one place. Any spot can be a guy or the computer. 2 on 2 is a ball each.</p>
+      <p><b>Challenge a league mate.</b> A real match, 1 on 1 or 2 on 2, everybody on his own phone. He gets a notice and plays live or whenever he gets to it. No throw for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
+      <p><b>Voice and video.</b> In a match against a league mate, tap With video or Just voice under the table. It's the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
+      <p><b>Chat.</b> In a match against a league mate, type in the box under the table and it pops up by your face for whoever is there. If he isn’t, it’s waiting for him when he takes his turn. Anybody watching can join in.</p>
       <p><b>Music.</b> Tap the boombox, or the radio under the table, where you can switch stations. It’s free internet radio. If you came over from The Stoop it’s the same radio, so the guys out there hear it too.</p>
-      <p><b>Records.</b> Wins and losses 1 on 1, 2 on 2 and against the computer, plus your shooting. Games where you pass one phone around don't count. Log in to have yours kept.</p>
+      <p><b>Records.</b> They’re on this page, under the buttons. Matches count, forfeits too, plus your shooting. Games against the computer are kept on their own while you’re logged in. Games where you pass one phone around don’t count.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="bpPlay" aria-label="Game">
