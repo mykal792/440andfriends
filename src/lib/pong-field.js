@@ -44,6 +44,8 @@ export function field(cv, art) {
   const img = (src, then) => { const i = new Image(); if (src) { i.onload = () => { then?.(i); draw(); }; i.src = src; } return i; };
   let night = null, front = null; const set = img(art.props), house = img(art.house, () => { night = dark(); });
   set.addEventListener?.('load', () => { if (house.naturalWidth) { night = dark(); draw(); } });
+  // the can in the same night as the yard
+  let can = null; img(art.can, (i) => { can = Object.assign(document.createElement('canvas'), { width: 233, height: 397 }); const g = can.getContext('2d'); g.drawImage(i, 0, 0, 233, 397); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,32,84,.34)'; g.fillRect(0, 0, 233, 397); g.fillStyle = 'rgba(8,10,34,.2)'; g.fillRect(150, 0, 83, 397); });
   const dyed = {}, grain = img(art.wood), faces = {};
   const face = (src) => (faces[src] ??= img(src));
 
@@ -100,15 +102,12 @@ export function field(cv, art) {
     for (const run of CRACKS) { if (run[0][1] < near) continue; const k = P(0, -TABLE, run[0][1])[2]; c.lineWidth = Math.max(1, k * 0.02); c.strokeStyle = 'rgba(14,15,32,.7)'; line(run.map(([u, z]) => at(u, z))); c.stroke(); }
     c.restore();
   }
-  // an empty on the ground: x + z in feet, how it is turned
+  // an empty on the ground (the Miller Lite can off the trophy shelf; owner, Jan 2027): x + z in feet, how it is turned
   function litter(x, z, turn) {
-    const p = P(x, -TABLE, z), k = p[2]; if (k > F / 0.5 || p[0] < -60 || p[0] > W + 60) return; const w = k * 0.24, h = k * 0.44, lw = Math.max(1.2, k * 0.022);
+    const p = P(x, -TABLE, z), k = p[2]; if (k > F / 0.5 || p[0] < -60 || p[0] > W + 60) return; const h = k * 0.44, w = h * 0.586;
     c.save(); c.translate(p[0], p[1]); c.fillStyle = 'rgba(6,10,20,.4)'; c.beginPath(); c.ellipse(0, 0, h * 0.62, w * 0.28, 0, 0, 7); c.fill();
     c.translate(0, -w * 0.42); c.rotate(turn);
-    c.lineWidth = lw; c.strokeStyle = INK; c.lineJoin = 'round'; const e = w * 0.17;
-    c.beginPath(); c.moveTo(-w / 2, -h / 2 + e); c.lineTo(-w * 0.38, -h / 2); c.lineTo(w * 0.38, -h / 2); c.lineTo(w / 2, -h / 2 + e); c.lineTo(w / 2, h / 2 - e); c.quadraticCurveTo(0, h / 2 + e, -w / 2, h / 2 - e); c.closePath(); c.fillStyle = '#9aa0bd'; c.fill();
-    c.save(); c.clip(); c.fillStyle = '#2f55a8'; c.fillRect(-w, -h * 0.24, w * 2, h * 0.5); c.fillStyle = '#d5d9ea'; c.fillRect(-w, -h * 0.05, w * 2, h * 0.12); c.fillStyle = 'rgba(8,10,34,.28)'; c.fillRect(w * 0.16, -h, w, h * 2); c.restore(); c.stroke();
-    c.beginPath(); c.ellipse(0, -h / 2, w * 0.38, e * 0.7, 0, 0, 7); c.fillStyle = '#c3c8de'; c.fill(); c.stroke(); c.restore();
+    if (can) c.drawImage(can, -w / 2, -h / 2, w, h); c.restore();
   }
   function yard() {
     const g = P(0, -TABLE, PIC.z), s = g[2] * PIC.ft, y = g[1], x = W / 2;

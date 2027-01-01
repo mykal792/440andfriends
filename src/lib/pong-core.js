@@ -16,7 +16,7 @@ const rows = (l, back) => l.flatMap((n, r) => Array.from({ length: n }, (_, i) =
 export const full = (n) => rows(n === 6 ? [3, 2, 1] : n === 3 ? [2, 1] : [4, 3, 2, 1], n === 10 ? BACK : BACK - ROW * 0.5).map(([x, z], i) => ({ i, x, z }));
 // one re-rack a side: a diamond at 4, a triangle at 3, or three in a straight line (his pick; owner, Jan 2027), 2 in a row (one behind the other) at 2, the last one goes to the back of the table
 // (it was the middle until Jan 2027). t = the saved re-rack: [line, 1, ...]; the old ones are all zeros and keep the spots they had, so a game saved before plays back the same
-export const SHAPES = { 4: 'Diamond', 3: 'Triangle', 2: 'Two in a row', 1: 'To the back', line: 'Straight line' };
+export const SHAPES = { 4: 'Diamond', 3: 'Triangle', 2: 'Two in a row', 1: 'To the back', line: 'Maryland I' };
 export const rerack = (line) => [line ? 1 : 0, 1, 0, 0, RERACK], shape = (n, t) => SHAPES[n === 3 && t[0] === 1 ? 'line' : n];
 const col = (n) => Array.from({ length: n }, (_, i) => [0, r4(MID + GAP * ((n - 1) / 2 - i))]);      // one behind the other, from the back
 export const reracked = (cups, t = [0, 1]) => { const n = cups.length, at = n === 4 ? rows([1, 2, 1], MID + ROW) : n === 3 ? (t[0] === 1 ? col(3) : rows([2, 1], MID + ROW * 0.5)) : n === 2 ? col(2) : [[0, r4(t[1] === 1 ? BACK : MID)]]; return cups.map((c, j) => ({ i: c.i, x: at[j][0], z: at[j][1] })); };

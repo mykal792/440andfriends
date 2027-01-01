@@ -28,7 +28,7 @@ let ME = null, MATCHES = [], CPU = [], tab = 'here', size = store.get('men', 1),
 if (!SET.racks.includes(rack)) rack = SET.cups;
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
-const F = field($('#bpCv'), { house: root.dataset.house, props: root.dataset.props, wood: root.dataset.wood, lion });
+const F = field($('#bpCv'), { house: root.dataset.house, props: root.dataset.props, wood: root.dataset.wood, can: root.dataset.can, lion });
 const show = (v) => { root.dataset.view = v; root.classList.toggle('net', v === 'play' && O?.kind === 'match'); if (v === 'play') F.size(); CALL?.tick(); };
 // a live face across the table: the video sits behind the picture, which leaves a round window where he stands, so the cups and the ball still go in front of him
 const MEN = [...root.querySelectorAll('.bp-man')];
