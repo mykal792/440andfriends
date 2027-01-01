@@ -24,10 +24,12 @@ const NAMES = () => window.S4_PROFILE_NAMES || {};
 let core = null;
 const loadCore = () => (core ||= Promise.all([J('history/matchups.json'), J('history/seasons.json'), J('weeks/index.json', true)]).then(([m, s, w]) => {
   const seasons = s.seasons, cur = seasons[seasons.length - 1];
+  NOW = w.current;
   return { games: m.games, seasons, cur, season: cur.season, now: w.current, weeks: w.weeks || [] };
 }).catch((e) => { core = null; throw e; }));
 const WK = {};
-const week = (n, live) => { if (live || !WK[n]) WK[n] = J(`weeks/w${n}.json`, live).catch((e) => { delete WK[n]; throw e; }); return WK[n]; };
+let NOW = 0;   // the week on the boards: every week before it is over, whatever its file says (week 16 of 2026 was left on "live")
+const week = (n, live) => { if (live || !WK[n]) WK[n] = J(`weeks/w${n}.json`, live).then((w) => (n < NOW ? { ...w, status: 'final' } : w)).catch((e) => { delete WK[n]; throw e; }); return WK[n]; };
 const past = (c, n) => Promise.all(c.weeks.filter((w) => w < n).map((w) => week(w).catch(() => null)));
 
 // ?po=17 on the home page (made-up playoff weeks, for testing): the board's own scores, with the last finished week's
@@ -158,7 +160,7 @@ window.S4Matchup = { open };
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-mu]');
   if (!g || e.target.closest('a')) return;
-  const [a, b] = g.dataset.mu.split(','); open(a, b);
+  const [a, b] = g.dataset.mu.split(','); open(a, b, +g.dataset.muWeek || null);
 });
 // the scoreboard widget's matchup cards (the widget is shared with Wix, so they're made tappable from here)
 const board = document.querySelector('[data-widget="scoreboard"] #rbMatchups');

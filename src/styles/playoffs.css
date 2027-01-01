@@ -243,7 +243,7 @@
   .pyo-semi .pyo-nm b{font-size:11.5px}
   .pyo-semi .pyo-sc b{font-size:19px}
   .pyo-semi .pyo-sc small{font-size:7px;white-space:normal}
-  .pyo-semi .pyo-tag{align-self:center}
+  .pyo-semi .pyo-tag,.pyo-semi .pyo-tm.r .pyo-tag{align-self:center}
   .pyo-mid.sm{flex-direction:column;gap:7px;padding:16px 0}
   .pyo-mid.sm::before,.pyo-mid.sm::after{height:12px}
   .pyo-mid.sm .pyo-cup{height:118px}
@@ -286,8 +286,9 @@
 .pyo-back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin:-6px 6px -6px -6px;border-radius:50%}
 .pyo-back svg{width:9px;height:15px;fill:#333}
 .pyo-back:focus-visible{box-shadow:0 0 0 2px #8aebc1}
+.pyo-back.nx{margin:-6px -6px -6px 6px}
 @media (hover:hover){.pyo-back:hover{background:#e4e4e4}}
-@media (max-width:600px){.pyo-back{width:20px;height:20px;margin:-5px 3px -5px -5px}.pyo-back svg{width:6px;height:10px}}
+@media (max-width:600px){.pyo-back{width:20px;height:20px;margin:-5px 3px -5px -5px}.pyo-back.nx{margin:-5px -5px -5px 3px}.pyo-back svg{width:6px;height:10px}}
 
 /* one gap down the whole playoff board (owner, Dec 2026), the same as between Consolation, TD Syndicate + Big Dots: 24px, phones 18.
    Measured to what you see: the Match-up pill hangs 15px under its box; on phones it starts 3 units into the bracket. */

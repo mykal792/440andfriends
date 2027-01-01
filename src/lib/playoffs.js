@@ -34,9 +34,12 @@ if (po && stack) {
 
   // the champion's celebration: the same hero stays through the redraws, so his confetti and song don't stop every minute
   // (only the score line is refreshed)
+  let kept = null;
   function crown(old) {
     const hero = po.querySelector('.ch-hero');
     if (!hero) return;
+    old ||= kept;   // back from an earlier week: the same hero, so the confetti doesn't go off again
+    kept = old && old.dataset.champ === hero.dataset.champ ? old : hero;
     if (old && old.dataset.on && old.dataset.champ === hero.dataset.champ) {
       old.querySelector('.pyo-beat')?.replaceWith(hero.querySelector('.pyo-beat'));
       hero.replaceWith(old);
@@ -50,8 +53,9 @@ if (po && stack) {
     if (week === cfg.prevWeek && Object.keys(cfg.prev || {}).length) return cfg.prev;
     if (prevCache[week]) return prevCache[week];
     const w = await getJson(`weeks/w${week}.json`);
-    const out = {};
-    if (w && w.status === 'final') for (const m of w.matchups || []) {
+    if (!w) return {};
+    const out = {};   // only ever asked about a week that's over, whatever its file says (week 16 of 2026 was left on "live")
+    for (const m of w.matchups || []) {
       const a = m.home, b = m.away;
       if (a.score === b.score) continue;
       out[a.face] = a.score > b.score ? 'W' : 'L'; out[b.face] = a.score > b.score ? 'L' : 'W';
@@ -68,22 +72,30 @@ if (po && stack) {
     if (w) { for (const t of w.teams || []) cfg.seeds[t.key] = t.rank; cfg.records = weekRecords(w); seedsDone = true; }
   }
 
+  const model = (sb, prev) => playoffModel({ year: cfg.year, week: sb.week, status: sb.status, updated: sb.updated, matchups: sb.matchups,
+    seeds: cfg.seeds, teamNames: cfg.teamNames, records: cfg.records, regularWeeks: cfg.regularWeeks, endWeek: cfg.endWeek, teams: cfg.teams, prev });
+  let live = null, shown = null;   // live = the week on the boards; shown = an earlier playoff week he went back to, { sb, prev }
+
   function draw(sb, prev) {
-    const m = playoffModel({ year: cfg.year, week: sb.week, status: sb.status, updated: sb.updated, matchups: sb.matchups,
-      seeds: cfg.seeds, teamNames: cfg.teamNames, records: cfg.records, regularWeeks: cfg.regularWeeks, endWeek: cfg.endWeek, teams: cfg.teams, prev });
-    stack.dataset.phase = m.phase; po.dataset.phase = m.phase; curWeek = Number(m.week) || 0;
-    if (m.phase === 'season') delete stack.dataset.past;
+    const m = model(sb, prev);
+    live = m; curWeek = Number(m.week) || 0;
+    stack.dataset.phase = m.phase; po.dataset.phase = m.phase;
+    if (m.phase === 'season') { delete stack.dataset.past; shown = null; }
     po.hidden = m.phase === 'season';
-    if (m.phase !== 'season') {
-      const old = po.querySelector('.ch-hero');
-      const keep = [document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
-      keep.forEach((e) => e.remove());   // keep them out of the redraw (place() puts them back under the banner)
-      po.innerHTML = playoffHtml(m, { site: po.dataset.site, crowned: cfg.crowned || !!force, data: D, cup, banner });
-      po.querySelector('.pyo-hd')?.after(...keep);
-      crown(old);
-      ago();
-    }
+    if (m.phase !== 'season' && !shown) paint();
     if (!stack.dataset.past) place(m.phase);
+  }
+
+  // the board itself: the live week, or the earlier playoff week in `shown`
+  function paint() {
+    const m = shown ? model(shown.sb, shown.prev) : live;
+    const old = po.querySelector('.ch-hero');
+    const keep = [document.getElementById('s4n')].filter((e) => e && e.parentNode === po);
+    keep.forEach((e) => e.remove());   // keep them out of the redraw (they go back under the banner)
+    po.innerHTML = playoffHtml(m, { site: po.dataset.site, crowned: cfg.crowned || !!force, data: D, cup, banner, past: !!shown });
+    po.querySelector('.pyo-hd')?.after(...keep);
+    crown(old);
+    ago();
   }
 
   async function load() {
@@ -112,24 +124,66 @@ if (po && stack) {
     return [{ week: reg + 2, status: st, updated, matchups: [g(0, 1), g(2, 3), g(4, 5), g(6, 7)] }, prev];
   }
 
-  // Earlier weeks (owner, Dec 2026): the bracket's back arrow swaps in the scoreboard widget one week back (its own week
-  // archive: match-ups, bonus board, high score); its forward arrow from the week before the playoff week brings the bracket back.
+  // Earlier weeks (owner, Dec 2026): the back arrow steps through the playoff weeks on this same board (week 17 -> the week 16
+  // bracket, final); before the first playoff week it swaps in the scoreboard widget (its own week archive: match-ups, bonus
+  // board, high score), whose forward arrow from the last regular week brings the bracket back.
   const sbw = () => document.querySelector('[data-widget="scoreboard"]');
   const shownWeek = () => Number((sbw()?.querySelector('#rbWeek')?.textContent || '').replace(/\D+/g, '')) || 0;
-  let curWeek = 0;
+  const reg = Number(cfg.regularWeeks) || 0;
+  let curWeek = 0, busy = false;
+
+  // the playoff board on week n (the live one when n is the week on the boards)
+  async function board(n) {
+    if (n >= curWeek) shown = null;
+    else if (force) shown = { sb: demo(`${n}f`)[0], prev: {} };
+    else {
+      const [w, prev] = await Promise.all([getJson(`weeks/w${n}.json`), n > reg + 1 ? prevResults(n - 1) : {}]);
+      if (!w) return false;
+      shown = { sb: { ...w, status: 'final' }, prev };
+    }
+    paint();
+    return true;
+  }
+  // the scoreboard widget on week n: its own arrows, a step at a time (each one loads that week's file)
+  async function widgetTo(n) {
+    for (let i = 0; i < 20 && shownWeek() !== n; i++) {
+      const was = shownWeek();
+      sbw()?.querySelector(was > n ? '#rbPrev' : '#rbNext')?.click();
+      for (let t = 0; t < 60 && shownWeek() === was; t++) await new Promise((ok) => setTimeout(ok, 50));
+      if (shownWeek() === was) return false;
+    }
+    return shownWeek() === n;
+  }
+  const once = async (f) => { if (busy) return; busy = true; try { await f(); } finally { busy = false; } };
+
   po.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-pyo-back]')) return;
-    const w = sbw(), prev = w?.querySelector('#rbPrev');
-    if (!w || !prev) return;
-    stack.dataset.past = '1'; place('season');
-    prev.click();
-    requestAnimationFrame(() => (w.querySelector('.rb__nav') || w).scrollIntoView({ block: 'center' }));
+    const b = e.target.closest('[data-pyo-back],[data-pyo-next]');
+    if (!b) return;
+    const next = b.hasAttribute('data-pyo-next'), n = (shown ? Number(shown.sb.week) : curWeek) + (next ? 1 : -1);
+    once(async () => {
+      if (n > reg) {
+        const y = b.getBoundingClientRect().top;
+        if (!await board(n)) return;
+        const to = po.querySelector(next ? '[data-pyo-next]' : '[data-pyo-back]') || po.querySelector('[data-pyo-back]');
+        to?.focus({ preventScroll: true });
+        if (to) scrollBy(0, to.getBoundingClientRect().top - y);
+        return;
+      }
+      if (!sbw() || !await widgetTo(n)) return;
+      stack.dataset.past = '1'; place('season');
+      requestAnimationFrame(() => (sbw().querySelector('.rb__nav') || sbw()).scrollIntoView({ block: 'center' }));
+    });
   });
   document.addEventListener('click', (e) => {
     if (!stack.dataset.past || !e.target.closest('[data-widget="scoreboard"] #rbNext')) return;
-    if (shownWeek() + 1 < curWeek) return;   // still in the past: the widget steps on its own
-    delete stack.dataset.past; place(stack.dataset.phase || 'season');   // the widget goes back to the live week behind the bracket
-    requestAnimationFrame(() => po.scrollIntoView({ block: 'start' }));
+    const n = shownWeek() + 1;
+    if (n <= reg) return;   // still in the regular season: the widget steps on its own
+    e.preventDefault(); e.stopPropagation();   // the widget stays on the last regular week behind the bracket
+    once(async () => {
+      if (!await board(n)) return;
+      delete stack.dataset.past; place(stack.dataset.phase || 'season');
+      requestAnimationFrame(() => po.scrollIntoView({ block: 'start' }));
+    });
   }, true);
 
   // the build may have drawn a phase already; place the notices for it, then go live

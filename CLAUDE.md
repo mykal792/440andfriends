@@ -1464,9 +1464,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (6 s, never the song; home only, `auto` in champ-party.js); the button = confetti + song. The button = "See the championship" (Champions page) once that page has the year (seasons.json `finished`), "Full match-up" until then.
   The Champions page keeps its own hero (`champHero`, `src/styles/champ-hero.css`); cannons / confetti / song = `src/lib/champ-party.js` for both. The minute's redraw keeps the same hero
   (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
-  Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) swaps the bracket for the scoreboard widget one week back
-  (stack `data-past`; its own week archive = match-ups, bonus board, high score; place() puts the notices back under its title); the widget's ▶
-  from the week before the playoff week brings the bracket back (playoffs.js).
+  Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) steps back one week. A playoff week shows on this same board (title week ◀ = the Week 16 bracket, FINAL,
+  from weeks/w16.json, with a ▶ back; `shown` / `board()` in playoffs.js; its match-ups open that week), never as bonus + high score boards (those end with the regular season). Before the
+  first playoff week it swaps in the scoreboard widget on Week 15 (stack `data-past`; match-ups, bonus board, high score; place() puts the notices back under its title), whose ▶ brings the bracket back.
+  A week before the one on the boards is over whatever its weeks/ file says (w16 of 2026 was left on "live").
   Big Dots race under the consolation games (owner, Dec 2026; playoff phases only, hidden while the back arrow shows a past week): ONE component,
   `src/components/BigDotsRace.astro` (data `src/lib/bd-race.js`, taps `src/lib/big-dots-race.js`), shared with the Dot Pot page's Live tab, so change it once.
   The Consolation, TD Syndicate and Big Dots boxes on home share one set of numbers (owner, Dec 2026): gaps 24px (phones 18), edge 3px, corners 22 (phones 20), side margins 24 (phones 14); keep them the same. The playoff board's own gaps (header, notices, bracket, Consolation) use the same number: `--pg` at the end of playoffs.css, measured to what you see (the Match-up pill hangs under its box). The gaps over TD Syndicate + Big Dots sit on plain wrappers (`.s4-hbox`), never on the boxes: those undo the phone zoom, and the owner's iPhone drew one's own margin at the zoomed size (25px next to 18; Chrome and desktop WebKit didn't). Don't put a margin on an element that has `zoom:var(--mzi)`.
