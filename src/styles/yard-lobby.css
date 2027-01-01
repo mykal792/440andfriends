@@ -1,0 +1,36 @@
+/* The set-up box of washers + beer pong (src/lib/yard-lobby.js). The front page itself wears washers.css. Mint = your side, orange = theirs, the same two colors as the score bar in a game. */
+.ws .yl{width:min(640px,calc(100vw - 40px));max-width:none;max-height:calc(100dvh - 48px);margin:auto;padding:0;border:0;border-radius:24px;background:#fff;color:var(--ink);overflow:hidden;outline:0}
+.ws .yl[open]{animation:yl-in .28s cubic-bezier(.3,1.2,.5,1)}.ws .yl::backdrop{background:rgba(51,51,51,.6)}
+@keyframes yl-in{from{transform:translateY(28px);opacity:0}}
+.yl-in{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
+.yl header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 14px 24px}.yl h2{font-size:24px}
+.ws .yl-x{flex:none;width:40px;height:40px;border-radius:50%;background:var(--line);color:var(--gray);display:grid;place-items:center}.yl-x svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.yl-sc{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 24px 4px}
+.yl-note{padding:0 24px 20px}
+.yl-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:16px 0}.yl-vs>i{font:400 15px/1 var(--R);text-transform:uppercase;color:var(--gray)}
+.yl-side{display:flex;justify-content:center;gap:8px;border-radius:18px;background:var(--pale);padding:12px 8px}.yl-side.b{background:#fde8d7}
+.yl-s{flex:0 1 124px;display:grid;gap:10px;align-content:start}
+.ws .yl-s button[data-spot]{display:grid;justify-items:center;gap:8px;width:100%;font-size:14px}.ws .yl-s button:disabled{cursor:default;color:inherit}
+.yl-s u{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;text-decoration:none;font-size:24px;color:var(--gray);background:#fff;box-shadow:0 0 0 3px var(--mint)}.yl-side.b u{box-shadow:0 0 0 3px var(--orange)}
+.yl-s .no u{box-shadow:none;border:3px dashed #bababa}.yl-s .no[aria-pressed=true] u{border-color:var(--ink);color:var(--ink)}.yl-s img{width:64px;height:64px;border-radius:50%;display:block}.yl-s b{font-weight:400;white-space:nowrap}.yl-s .no b{color:var(--gray)}
+.ws .yl-s .ws-seg button{padding:0;font-size:12px}
+.yl-guys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ws .yl-guys button{display:grid;justify-items:center;gap:7px;padding:9px 2px 9px;border:3px solid var(--line);border-radius:16px;font-size:12.5px;letter-spacing:.02em;transition:border-color .15s,background .15s}
+.yl-guys img{width:52px;height:52px;border-radius:50%;display:block}.yl-guys b{font-weight:400;white-space:nowrap}
+.ws .yl-guys .a{border-color:var(--mint);background:var(--pale)}.ws .yl-guys .b{border-color:var(--orange);background:#fde8d7}.ws .yl-guys button:disabled{color:inherit;cursor:default}
+.yl-set{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;font-size:15px}.yl-set .ws-seg{flex:0 0 300px}
+.yl footer{display:grid;gap:12px;padding:14px 24px calc(20px + env(safe-area-inset-bottom))}.yl footer p{text-align:center;font-size:15px;line-height:1.35;color:var(--gray);text-wrap:balance}.yl footer .bad{color:#b3261e}.yl footer .ws-go{width:100%}
+@media (hover:hover){.ws .yl-x:hover{background:var(--mint);color:var(--ink)}.ws .yl-guys button:not(:disabled,.a,.b):hover{border-color:var(--mint)}}
+@media (hover:none){html:has(.yl[open]){overflow:hidden}}
+/* phones: a sheet from the bottom */
+@media (max-width:600px){
+  .ws .yl{width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:calc(100dvh - 20px)}.yl-in{max-height:calc(100dvh - 20px)}
+  .yl header{padding:16px 16px 12px}.yl h2{font-size:clamp(14px,4.5vw,20px);white-space:nowrap}.yl-sc{padding:0 16px 2px}.yl-note{padding:0 16px 16px}.yl footer{gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}.yl footer p{font-size:14px}
+  .yl-vs{gap:6px;margin:12px 0}.yl-vs>i{font-size:13px}.yl-side{gap:4px;padding:10px 4px;border-radius:16px}.yl-s{gap:8px}.ws .yl-s button[data-spot]{font-size:12px;gap:6px;letter-spacing:.01em}.yl-s u,.yl-s img{width:48px;height:48px}.yl-s u{font-size:20px}
+  .yl-side:has(.yl-s+.yl-s) b{font-size:11px;letter-spacing:0}.ws .yl-s .ws-seg button{font-size:11px;letter-spacing:0}
+  .yl-guys{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ws .yl-guys button{padding:7px 1px;gap:5px;font-size:11.5px;letter-spacing:0;border-radius:14px}.yl-guys img{width:44px;height:44px}
+  .yl-set{margin-top:12px;font-size:14px;gap:10px}.yl-set .ws-seg{flex:0 1 220px}.ws .yl-set .ws-seg button{padding:0 4px}
+}
+@media (max-width:360px){.yl-side:has(.yl-s+.yl-s) b{font-size:9.5px}.ws .yl-guys button{font-size:10px}.ws .yl-s .ws-seg{padding:3px}.ws .yl-s .ws-seg button{font-size:9.5px}.yl-set{gap:8px;font-size:13px}.yl-set span{white-space:nowrap}}
+@media (max-height:700px){.yl footer p:not(.bad){display:none}}
+@media (prefers-reduced-motion:reduce){.ws .yl[open]{animation:none}}

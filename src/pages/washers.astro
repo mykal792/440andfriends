@@ -1,9 +1,10 @@
 ---
 // Washers (/washers/; owner, Dec 2026): the game from the guys' front yard. Flick a washer at the box: 1 in the box, 3 in the can.
-// Solo ten, a match (1 on 1 or 2 on 2) on this phone against each other or the computer, or online against members (live or over days). src/lib/washers.js runs the page, washers-core.js the
+// Toss 10 on your own, a match (1 on 1 or 2 on 2) against the computer, a league mate (live or over days) or passing one phone around; front page = yard-lobby.js, shared with beer pong. src/lib/washers.js runs the page, washers-core.js the
 // rules + flight, washers-field.js draws the yard, washers-sound.js the dink. Saved in Supabase (migrations 100, 101). Settings: WASHERS in league.js.
 import Base from '../layouts/Base.astro';
 import '../styles/washers.css';
+import '../styles/yard-lobby.css';
 import TableTalk from '../components/TableTalk.astro';
 import { I_MARK } from '../lib/info-mark.js';
 import { WASHERS as SET, TABLE_TALK } from '../data/league.js';
@@ -28,7 +29,6 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         <p>One in the box, three in the can.</p>
       </div>
       {SET.on && <div class="ws-ctl">
-        <div class="ws-seg" id="wsTabs" style="--n:2"><button type="button" data-tab="solo">Toss {SET.solo}<small>On your own</small></button><button type="button" data-tab="versus">Versus<small>CPU or a league mate</small></button></div>
         <button class="ws-lnk" id="wsBack" type="button">‹ Back</button>
       </div>}
     </div>
@@ -39,12 +39,13 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
       <p><b>A match.</b> 2 on 2, partners at opposite ends (1 on 1 works too). Four washers a man, and you throw all four in a row. Both teams keep everything they get. Whoever tosses second goes first in the next round.</p>
       <p><b>To {SET.target}.</b> The first team to {SET.target} is capped there. The other team then gets four washers to tie it. If it can't be done anymore, the match is over.</p>
       <p><b>Overtime.</b> Tied at {SET.target}: back to 0 to 0, first to {OT} wins. Whoever got to {SET.target} first throws first.</p>
-      <p><b>Versus the computer.</b> 1 on 1 or 2 on 2, and it can play as anybody in the league. If you're all in one place, you can also pass one phone around.</p>
-      <p><b>Challenge a league mate.</b> A match against guys in the league, everybody on his own phone. If you're all here you'll see each other's washers land as they're tossed. If not, the next man gets a notice and tosses when he can. No toss for {SET.days} days is a forfeit. Anybody in the league can open a match and watch it.</p>
+      <p><b>Play the computer.</b> 1 on 1 or 2 on 2. It can play as anybody in the league, and you pick how good it is.</p>
+      <p><b>Pass one phone around.</b> For when you’re all in one place. Any spot can be a guy or the computer.</p>
+      <p><b>Challenge a league mate.</b> A real match, 1 on 1 or 2 on 2, everybody on his own phone. He gets a notice and plays live or whenever he gets to it. No toss for {SET.days} days is a forfeit. Anybody in the league can watch.</p>
       <p><b>Voice and video.</b> In a match against a league mate, tap With video or Just voice under the yard. It’s the same call as The Stoop, so whoever is on it out there hears you too. Only the men playing can be on camera, and anybody watching can join by voice.</p>
       <p><b>Chat.</b> In a match against a league mate, type in the box under the yard and it pops up by your face for whoever is there. If he isn’t, it’s waiting for him when he takes his turn. Anybody watching can join in.</p>
       <p><b>Music.</b> Tap the boombox, or the radio under the yard, where you can switch stations. It’s free internet radio. If you came over from The Stoop it’s the same radio, so the guys out there hear it too.</p>
-      <p><b>Records.</b> They sit under Versus. Matches count, forfeits too. Games against the computer are kept on their own while you're logged in. Games you pass one phone around for don't count.</p>
+      <p><b>Records.</b> They’re on this page, under the buttons. Matches count, forfeits too. Games against the computer are kept on their own while you’re logged in. Games where you pass one phone around don’t count.</p>
     </div>
     {!SET.on ? <p class="ws-note">Closed for now.</p> : <Fragment>
     <section class="ws-play" id="wsPlay" aria-label="Game">
