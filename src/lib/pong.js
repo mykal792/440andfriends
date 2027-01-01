@@ -1,6 +1,6 @@
 // Beer pong (/pong/), the page. Flight + rules: pong-core.js, the picture: pong-field.js, sounds: pong-sound.js. Built like washers.js and wears its look (washers.css).
 // A match is a list of throws. The page shows them one at a time (`shown`), whoever threw them: his own as he flicks, the other man's flown again when they come in.
-// ?demo = made-up matches, nothing saved (=match / red / last opens one).
+// ?demo = made-up matches, nothing saved (=match / red / last / three opens one).
 import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
@@ -8,7 +8,7 @@ import { PONG as SET, STOOP } from '../data/league.js';
 import { TABLE_TALK } from '../data/league.js';
 import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/pong-lines.js';
-import { HAND, SHAPES, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked } from './pong-core.js';
+import { HAND, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked, rerack, shape } from './pong-core.js';
 import { field } from './pong-field.js';
 import * as sound from './pong-sound.js';
 import { sum, wl, run as streak } from './washers-records.js';
@@ -72,7 +72,7 @@ async function load() {
 function demo() {
   const mk = (id, A, B, n, want) => { const cupsUp = id === 3 ? 10 : 6; let w = play([], cupsUp), T = []; while (!w.s.winner && T.length < n && !want?.(w.s)) { const l = w.racks[other(w.s.up)], c = any(l), t = lob(0, c.x + gauss() * 0.12, c.z + gauss() * 0.12), r = fly(t, l, gone(w, other(w.s.up))); T.push([...t, r.made]); w = after(w, T.at(-1), r).w; }
     const s = w.s; MATCHES.push({ id, a: A[0], a2: A[1] ?? null, b: B[0], b2: B[1] ?? null, size: cupsUp, moves: T, na: s.n.a, nb: s.n.b, ot: s.ot, status: s.winner ? 'done' : 'live', winner: s.winner, due: s.winner ? null : (s.up === 'a' ? A : B)[A[1] ? s.man : 0], last_at: new Date(Date.now() - id * 36e5).toISOString() }); };
-  const kind = Q.get('demo'); mk(1, ['schilling'], ['coyne'], 400, (s) => s.up === 'a' && !s.ball && (kind === 'red' ? s.red : kind === 'last' ? s.n.b === 1 : s.n.b <= 4 && s.n.b > 2 && s.n.a < 8));
+  const kind = Q.get('demo'); mk(1, ['schilling'], ['coyne'], 400, (s) => s.up === 'a' && !s.ball && (kind === 'red' ? s.red : kind === 'last' ? s.n.b === 1 : kind === 'three' ? s.n.b === 3 && s.rr.a : s.n.b <= 4 && s.n.b > 2 && s.n.a < 8));
   mk(2, ['schilling', 'greg'], ['scotty', 'cam'], 9); mk(3, ['garrett'], ['hayden'], 24); [['scarpitti', 'schilling'], ['schilling', 'gangus'], ['graham', 'schilling'], ['anthony', 'greg'], ['coyne', 'garrett']].forEach(([x, y], i) => mk(4 + i, [x], [y], 400)); mk(9, ['schilling', 'coyne'], ['graham', 'anthony'], 400);
   for (let i = 0; i < 16; i++) CPU.push({ id: uid(), member_key: ['schilling', 'schilling', 'coyne', 'greg'][i % 4], level: ['Good', 'Easy', 'Tough'][i % 3], men: 1, cups: 6, won: i % 5 > 1, ot: 0, made: 7 + i % 4, shot: 17, done_at: new Date(Date.now() - i * 5e6).toISOString() });
 }
@@ -105,7 +105,7 @@ function bar() {
 }
 const say = (h, btns = '') => { $('#bpMsg').innerHTML = `<p>${h}</p>${btns ? `<div>${btns}</div>` : ''}`; };
 // the shape he'd get, as the cups look from above
-const RACK = (n) => { const l = { 4: [[20, 6], [11, 16], [29, 16], [20, 26]], 3: [[11, 9], [29, 9], [20, 23]], 2: [[20, 7], [20, 25]], 1: [[20, 16]] }[n]; return `<svg viewBox="0 0 40 32" aria-hidden="true">${l.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join('')}</svg>`; };
+const RACK = (n, line) => { const l = { 4: [[20, 6], [11, 16], [29, 16], [20, 26]], 3: [[11, 9], [29, 9], [20, 23]], 2: [[20, 7], [20, 25]], 1: [[20, 7]], line: [[20, 7], [20, 16], [20, 25]] }[line ? 'line' : n]; return `<svg viewBox="0 0 40 32" aria-hidden="true">${l.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join('')}</svg>`; };
 let bad = ''; const trouble = (t) => { if (t !== bad && O?.kind === 'match') { bad = t; if (t) say(esc(t)); else if (!busy) status(); } };
 function pop(t, cls = '') { const p = $('#bpPop'); p.className = 'ws-pop'; void p.offsetWidth; p.innerHTML = t; p.className = `ws-pop go ${cls}`; }
 let hush = 0;
@@ -121,7 +121,7 @@ const TALK = []; const talk = (i, way) => { TALK[i] = [O[other(V)][0], way]; ret
 async function throwOne(i, quick) {
   const me = ++run, t = O.t[i], s = W.s, he = other(s.up), away = s.up === V; busy = true; $('#bpHint').hidden = $('#bpRack').hidden = true; speak(); MOOD = null;
   if (isRerack(t)) {
-    const n = W.racks[he].length; paint(false); if (!away) await F.look('near'); if (me !== run) return false; pop(`Re-rack<small>${SHAPES[n]}</small>`, 'rd'); await F.move(reracked(W.racks[he]), away); if (me !== run) return false;
+    const n = W.racks[he].length; paint(false); if (!away) await F.look('near'); if (me !== run) return false; pop(`Re-rack<small>${shape(n, t)}</small>`, 'rd'); await F.move(reracked(W.racks[he], t), away); if (me !== run) return false;
     W = after(W, t).w; shown = i + 1; bar(); await wait(500); if (me !== run) return false; await F.rest(); busy = false; return me === run;
   }
   const r = fly(t, W.racks[he], gone(W, he)), made = t[4] >= 0; moods(O[other(V)][0]); paint(false);
@@ -150,7 +150,7 @@ async function next() {
   const o = O, s = W.s; if (s.winner || (O.live === false && O.winner)) return end(); const k = manOf(s);
   if (cpu(k)) {
     status(); const me = run; await wait(650); if (O !== o || me !== run || busy) return; const l = W.racks[other(s.up)];
-    if (canRerack(s) && l.length <= 3) { O.t = [...O.t, [0, 0, 0, 0, -2]]; keep(); return pump(); }
+    if (canRerack(s) && l.length <= 3) { O.t = [...O.t, rerack(l.length === 3 && Math.random() < 0.5)]; keep(); return pump(); }
     const off = (SET.levels[O.level] ?? SET.levels.Good) * (1 + tipsy(s.up) * 0.5), c = l[Math.floor(Math.random() * l.length)], t = lob(gauss() * 0.12, c.x + gauss() * off, c.z + gauss() * off * 1.2); O.t = [...O.t, [...t, fly(t, l, gone(W, other(s.up))).made]]; keep(); return pump();
   }
   if (O.kind === 'here' && shown && !O.ready) { let j = 0, u = begin(O.size), prev = null; for (; j < shown; j++) { if (!isRerack(O.t[j]) && !cpu(manOf(u))) prev = manOf(u); u = step(u, O.t[j][4]); } if (prev && prev !== k) { $('#bpOver').innerHTML = `${face(k)}<h2>Pass it to ${esc(name(k))}</h2><button class="ws-go" type="button" data-ready>Ready</button>`; $('#bpOver').hidden = false; } }
@@ -161,7 +161,7 @@ const keep = () => { if (O.kind === 'here') { let s = begin(O.size); for (const 
 function status() {
   if (!O || over) return; bar(); const s = W.s, me = mine(), k = manOf(s); if (!busy) { if (me) MOOD = null; paint(me); }
   // the re-rack: a big button right on the table from 4 cups on, until he has used it (owner, Dec 2026: nobody saw the small one)
-  { const b = $('#bpRack'), on = me && !busy && !bad && canRerack(s) && $('#bpOver').hidden, l = s.n[other(s.up)]; if (on && b.hidden) b.innerHTML = `${RACK(l)}<span><b>Re-rack</b><small>${SHAPES[l]}</small></span>`; b.hidden = !on; }
+  { const b = $('#bpRack'), on = me && !busy && !bad && canRerack(s) && $('#bpOver').hidden, l = s.n[other(s.up)]; if (on && b.hidden) b.innerHTML = (l === 3 ? [0, 1] : [0]).map((line) => `<button type="button" data-rack="${line}">${RACK(l, line)}<span><b>Re-rack</b><small>${shape(l, rerack(line))}</small></span></button>`).join(''); b.hidden = !on; }
   $('#bpHint').hidden = !(me && !busy && !store.get('knows', 0) && $('#bpOver').hidden); if (bad) return say(esc(bad)); if (!k) return say('');
   const n = s.n[other(s.up)], left = s.red ? 'Make every one. A miss ends it' : s.last && !s.again ? 'Put this one in the same cup and it’s over' : s.again ? 'Hit the last cup once more and there’s no redemption' : `${2 - s.ball} ball${s.ball ? '' : 's'}, ${cups(n)} left`;
   if (shown < O.t.length || cpu(k)) return say(k === ME?.key && O.t.length - shown < 2 ? '' : `${esc(name(k))} shoots.`, O.t.length - shown > 1 ? '<button class="ws-sm" type="button" data-skip>Skip ahead</button>' : '');
@@ -310,7 +310,7 @@ if ($('#bpTabs')) {
     else if ('old' in d) startHere(saved()); else if ('here' in d) { if (O?.kind === 'here') open({ kind: 'here', a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, id: uid(), t: [] }); else startHere(); }
     else if ('chal' in d) { b.disabled = true; await (size === 2 ? challenge(picks[1], picks[2], picks[0]) : challenge(picks[0])); b.disabled = false; }
     else if ('ready' in d) { $('#bpOver').hidden = true; status(); }
-    else if ('rack' in d) { if (canThrow() && canRerack(W.s)) go([0, 0, 0, 0, -2]); }
+    else if ('rack' in d) { if (canThrow() && canRerack(W.s)) go(rerack(d.rack === '1')); }
     else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null, O.size); b.disabled = false; }
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
     else if ('skip' in d) { run++; F.stop(); busy = false; replay(O.t.length); V = stand(W.s); MOOD = null; paint(false); status(); next(); }
@@ -331,7 +331,7 @@ if ($('#bpTabs')) {
     if (ME && !DEMO) sb.channel('pong').on('postgres_changes', { event: '*', schema: 'public', table: 'pong_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.kind === 'match' && O.id === old.id) home('online'); } else if (n?.moves) took(n); else { last = 0; again(); } }).subscribe();
     // from The Stoop's buttons: ?vs=cpu = one on one with the computer, ?vs=2 = two on two online
     const vs = Q.get('vs'); if (vs) { size = vs === '2' ? 2 : 1; if (vs === 'cpu') { sit(); if (ME && H.who[0] !== ME.key) { const i = H.who.indexOf(ME.key); if (i > 0) H.who[i] = H.who[0]; H.who[0] = ME.key; } H.cpu[0] = false; H.cpu[2] = true; } history.replaceState(null, '', location.pathname + location.hash); }
-    if (['match', 'red', 'last', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
+    if (['match', 'red', 'last', 'three', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
     startTalk(Q.get('demo') === 'talk' && [['coyne', 'You’re leaving that last cup up all night'], ['schilling', 'Balls back. Watch']]);
     if (SET.call && ME && (!DEMO || /^(call|talk)/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
       CALL = await startCall({ sb, me: ME.key, root, el: $('#bpCall'), name, demo: DEMO, men: MEN, title: SET.name, where: () => { const on = O?.kind === 'match'; return { on, seat: on && [...O.a, ...O.b].includes(ME.key), pal: on ? O[other(V)] : null }; } }); CALL.tick();

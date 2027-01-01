@@ -34,7 +34,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
     <div class="ws-how" id="bpHow" hidden>
       <p><b>How to shoot.</b> Put your finger on the ball and flick it at a cup. It goes the way you push it, and a faster flick goes farther. Cups slide and tip when they get hit, and they stay where they end up.</p>
       <p><b>Your turn.</b> 6 or 10 cups a side, you pick when you set it up. Two balls. Make both and the balls come back. A cup comes off the table when it's hit. Bounces count as one.</p>
-      <p><b>Re-rack.</b> One a game, from 4 cups down, before your first ball of a turn. The button shows up on the table: diamond at 4, triangle at 3, two in a row at 2, and the last cup goes to the middle.</p>
+      <p><b>Re-rack.</b> One a game, from 4 cups down, before your first ball of a turn. The button shows up on the table: diamond at 4, triangle or a straight line at 3 (your pick), two in a row at 2, and the last cup goes to the back of the table.</p>
       <p><b>The last cup.</b> Put both balls in it and the game is over, no redemption.</p>
       <p><b>The last two back to back.</b> You get the balls back and have to hit the last cup one more time to end it without redemption. Miss both and they get redemption.</p>
       <p><b>Redemption.</b> The other side shoots until they miss. Clear every cup and it's overtime: 3 cups each and a fresh re-rack. Whoever got there first shoots first.</p>
@@ -54,7 +54,7 @@ const guys = allMembers(season).sort((a, b) => a.name.localeCompare(b.name));
         <div class="bp-say" id="bpSay"><p></p></div>
         <div class="ws-hint" id="bpHint" hidden><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 56V8M6 22 20 7l14 15"/></svg><b>Flick it at a cup</b></div>
         <div class="ws-pop" id="bpPop" role="status"></div>
-        <button class="bp-rack" id="bpRack" type="button" data-rack hidden></button>
+        <div class="bp-rack" id="bpRack" hidden></div>
         <button class="ws-snd" id="bpSnd" type="button" aria-label="Sound"></button>
         <div class="ws-over" id="bpOver" hidden></div>
       </div>
