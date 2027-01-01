@@ -144,6 +144,42 @@ export const howLine = (m, nameOf) => m.how === 'draft' ? `Drafted round ${m.rou
   : m.how === 'commish' ? `Commish's call${m.drafted_by ? ` (drafted by ${cap(nameOf(m.drafted_by))})` : ', not drafted'}`
   : 'Not drafted';
 
+// ---- game by game, under his stats (owner, Dec 2026: the page had empty room below them) ----
+// 440-data history/medal-games.json (pull_medal_stats.py games_log): [week, opponent, home, his team's score, theirs,
+// league points, [stats]], [week, 'bye'] or [week, 'out', opponent, home, score, theirs]; the stats in this order:
+const REC = [['Rec', 1], ['Yards', 2], ['TD', 3]];
+const LOG_COLS = {   // [group, [[label, which stat(s)], ...]]
+  QB: [['Passing', [['Cmp/Att', 0, 1], ['Yards', 2], ['TD', 3], ['Int', 4]]], ['Rushing', [['Yards', 5], ['TD', 6]]]],
+  RB: [['Rushing', [['Carries', 0], ['Yards', 1], ['TD', 2]]], ['Receiving', [['Rec', 3], ['Yards', 4], ['TD', 5]]]],
+  WR: [['Receiving', [['Targets', 0], ...REC]]], TE: [['Receiving', [['Targets', 0], ...REC]]],
+};
+export function gameLog(m, games) {
+  const rows = games && games[m.year] && games[m.year][m.pos], G = LOG_COLS[m.pos];
+  if (!rows || !rows.length || !G) return '';
+  const cols = G.flatMap(([, c]) => c.map(([, i, of], n) => ({ i, of, first: !n }))), best = Math.max(...rows.map((r) => (r.length > 6 ? r[5] : 0)));
+  const opp = (o, home) => `<td class="op"><i>${home ? 'vs' : '@'}</i>${esc(o)}</td>`;
+  const res = (a, b) => `<td class="rs"><b class="${a > b ? 'w' : a < b ? 'l' : ''}">${a > b ? 'W' : a < b ? 'L' : 'T'}</b>${a}-${b}</td>`;
+  const body = rows.map((r) => {
+    if (r[1] === 'bye') return `<tr class="off"><th scope="row">${r[0]}</th><td class="no" colspan="${cols.length + 4}">Bye week</td></tr>`;
+    if (r[1] === 'out') return `<tr class="off"><th scope="row">${r[0]}</th>${opp(r[2], r[3])}${res(r[4], r[5])}<td class="no" colspan="${cols.length + 2}">Did not play</td></tr>`;
+    const [w, o, home, a, b, pts, st] = r;
+    return `<tr${pts === best ? ' class="best"' : ''}><th scope="row">${w}</th>${opp(o, home)}${res(a, b)}`
+      + cols.map(({ i, of, first }) => `<td class="${first ? 'g1' : ''}${st[i] ? '' : ' z'}">${num(st[i])}${of ? `/${num(st[of])}` : ''}</td>`).join('')
+      + `<td class="pt g1"><b>${num(pts, 1)}</b></td><td class="br" aria-hidden="true"><i style="width:${Math.max(2, 100 * Math.max(0, pts) / best).toFixed(1)}%"></i></td></tr>`;
+  }).join('');
+  return `<div class="mdv-lh"><p class="mdv-sh">Game by game</p><p class="mdv-lk"><i></i>Best game</p></div>
+    <table class="mdv-lt"><thead><tr class="gp"><td colspan="3"></td>${G.map(([g, c]) => `<th class="g1" scope="colgroup" colspan="${c.length}">${g}</th>`).join('')}<td class="g1" colspan="2"></td></tr>
+    <tr><th scope="col">Week</th><th class="op" scope="col">Opp</th><th class="rs" scope="col">Result</th>${G.flatMap(([, c]) => c.map(([l], i) => `<th scope="col"${i ? '' : ' class="g1"'}>${l}</th>`)).join('')}<th class="pt g1" scope="col">Points</th><td class="br"></td></tr></thead><tbody>${body}</tbody></table>`;
+}
+let gamesP = null;
+const loadGames = (base) => (gamesP = gamesP || fetch(base + 'history/medal-games.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) gamesP = null; return d; }));
+// fills the list in once his stats are open (no file = no list)
+const fillLog = (d, base) => {
+  const box = d && d.querySelector('.mdv-log');
+  if (!box || box.innerHTML) return;
+  loadGames(base).then((g) => { if (!box.innerHTML) box.innerHTML = gameLog({ year: box.dataset.y, pos: box.dataset.p }, g); });
+};
+
 // ---- the medals view: the profile's BIG DOTS drawer, and a team's row on the Super Dots page ----
 // First a player card per medal, nothing picked. Tap one = his player profile for that season opens under
 // them (like a Yahoo player page): the drawing from the NFL player library (440-data nfl-players/, m.face,
@@ -199,10 +235,11 @@ export function medalsView(who, data, { base = '', nameOf = (k) => String(k || '
       <div class="mdv-stats">
         <div class="mdv-g"><p class="mdv-sh">Fantasy</p><div class="mdv-boxes">${fan.map(box).join('')}</div></div>
         <div class="mdv-g mdv-full"><p class="mdv-sh">${m.year} season</p><div class="mdv-boxes">${seasonFull(m).map(box).join('')}</div></div>
+        <div class="mdv-g mdv-log" data-y="${m.year}" data-p="${m.pos}"></div>
       </div>
     </section>`;
   }).join('');
-  return `<div class="mdv">${sum}${tiles}<div class="mdv-p">${detail}</div></div>`;
+  return `<div class="mdv" data-base="${esc(base)}">${sum}${tiles}<div class="mdv-p">${detail}</div></div>`;
 }
 // tap a card: his season takes over the view (the cards, counts and hint step aside, so he isn't shown twice);
 // Back returns to the cards where you were; the arrows step through the member's other Big Dots in place.
@@ -239,6 +276,7 @@ export function wireMedals(root) {
   const show = (v, i) => {
     v.classList.toggle('full', i != null);
     v.querySelectorAll('.mdv-d').forEach((d) => { d.hidden = d.dataset.i !== i; d.classList.remove('mdv-fly'); });
+    if (i != null) fillLog(v.querySelector(`.mdv-d[data-i="${i}"]`), v.dataset.base);
   };
   // a phone turned on its side (or back) crosses over: start again from the cards, fronts up
   matchMedia(FLIP).addEventListener('change', () => root.querySelectorAll('.mdv').forEach((v) => { show(v, null); v.querySelectorAll('.bdr-c.flip').forEach(flipCard); }));
@@ -246,6 +284,7 @@ export function wireMedals(root) {
   root.addEventListener('pointerdown', (e) => {
     if (matchMedia(FLIP).matches) return;
     const t = e.target.closest('.mdv .bdr-c[data-i]');
+    if (t) loadGames(t.closest('.mdv').dataset.base);
     t?.closest('.mdv').querySelector(`.mdv-d[data-i="${t.dataset.i}"] .mdv-face img`)?.setAttribute('loading', 'eager');
   }, { passive: true });
   root.addEventListener('click', (e) => {

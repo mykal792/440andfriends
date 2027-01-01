@@ -432,3 +432,37 @@
 .mdv-go svg{width:10px;height:12px;color:var(--ink)}
 @media (hover:hover){.mdv-go:hover{background:none}.mdv-go:hover svg{color:var(--pc,var(--ink))}}
 @media (max-width:600px){.mdv-back{font-size:12px}.mdv-go{width:26px;height:32px}}
+
+/* game by game under his stats (owner, Dec 2026; medals.js gameLog): a row a week, rules inset in the box, his points
+   drawn as a bar in his position's color; the best game's points sit in a mint tint */
+.mdv-log{container-type:inline-size}
+.mdv-log:empty{display:none}
+.mdv-lh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:26px;border-top:2px solid var(--panel)}
+.mdv-lh .mdv-sh{margin:0}
+.mdv-lk{display:flex;align-items:center;gap:7px;margin:0;font:500 12.5px/1 var(--M);color:var(--mute)}
+.mdv-lk i{width:22px;height:14px;border-radius:99px;background:#d0f8e6}
+.mdv-lt{width:100%;margin-top:10px;border-collapse:collapse;font:500 15px/1 var(--M);font-variant-numeric:tabular-nums;color:var(--ink)}
+.mdv-lt :is(th,td){height:46px;padding:0 5px;text-align:center;font-weight:500;white-space:nowrap}
+.mdv-lt thead :is(th,td){height:30px;font:500 11.5px/1 var(--M);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.mdv-lt thead .gp :is(th,td){height:24px;font-weight:600;color:var(--ink)}
+.mdv-lt tbody tr{border-top:1px solid var(--panel)}
+.mdv-lt .op,.mdv-lt .rs{text-align:left}
+.mdv-lt td.op{font-weight:600}
+.mdv-lt td.op i{display:inline-block;width:23px;font-style:normal;font-weight:500;color:var(--mute)}
+.mdv-lt td.rs b{display:inline-block;width:21px;font-weight:600}
+.mdv-lt td.rs b.l{color:var(--mute)}
+.mdv-lt .g1{padding-left:18px}
+.mdv-lt .z{color:#8a8a87}
+.mdv-lt td.pt b{display:inline-grid;place-items:center;min-width:54px;height:30px;box-sizing:border-box;padding:0 8px;border-radius:99px;font-weight:700}
+.mdv-lt .best td.pt b{background:#d0f8e6}
+.mdv-lt .br{width:20%;padding-right:0}
+.mdv-lt .br i{display:block;height:10px;border-radius:99px;background:var(--pc)}
+.mdv-lt .no{text-align:left;color:var(--mute);font-weight:400}
+.mdv-lt .off :is(th,.op,.rs,.rs b){color:var(--mute)}
+@container (max-width:780px){
+  .mdv-lt{font-size:14px}
+  .mdv-lt .br{width:13%}
+  .mdv-lt .g1{padding-left:12px}
+  .mdv-lt thead :is(th,td){font-size:11px;letter-spacing:.02em}
+}
+@container (max-width:660px){.mdv-lt .br{display:none}}
