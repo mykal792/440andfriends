@@ -252,7 +252,7 @@ export const STOOP = {
   ],
   champChair: true,                 // the pink recliner is only for the reigning champion, his trophy next to it; false = anybody's chair, no trophy
   liveS: 20,                        // seconds between looks at the score while the game is on
-  newYear: { on: true, hours: 12 },  // December 31: the TV counts down to midnight Eastern while no game is on, then says Happy New Year for this many hours
+  newYear: { on: true, hours: 12, fireworks: { show: 180, hours: 1, replay: 35, button: 72 } },  // December 31: the TV counts down to midnight Eastern while no game is on, then says Happy New Year for this many hours; fireworks over the yard at midnight (the big show in seconds, then one now and then for an hour; a button replays a short one for 72 hours; null = none)
   night: { on: true, lat: 40.79, lon: -77.86 },   // the yard goes dark at sunset; the sun is the old house's (State College, PA), the same for everybody
 };
 

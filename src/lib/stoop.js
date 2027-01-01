@@ -6,6 +6,7 @@
 //   presence `fm` { k, at, by } = the station (the newest pick wins, like the TV), `hear` = it's playing on that guy's phone. Turning it off is only for yourself (QUIET, till you turn it on again).
 // The TV: the newest pick among the guys sitting wins, and everyone sitting carries it on, so it stays when the one who picked it leaves.
 // A reload or a locked phone puts you back in your seat for 20 minutes (localStorage `st-seat`). ?demo = made-up guys and a made-up game.
+import { fireworks } from './fireworks.js';
 import { sb, currentMember } from './supabase.js';
 import { callHtml, callTap, facesBtn } from './call-bar.js';
 import { peopleHtml, talkPeople } from './voice-people.js';
@@ -285,7 +286,15 @@ function nyHtml({ y, s }) {
   return `<span class="yd-ny" style="--z:${z.toFixed(1)};--d:${DIG.toFixed(3)}em"><small>${y} in</small><b>${[...t].map((c) => `<i${c === ':' ? ' class="c"' : ''}>${c}</i>`).join('')}</b></span>`;
 }
 let nyWas = false;
+// midnight: fireworks over the yard for everybody here, whatever is on the TV (fireworks.js); after that a button in the picture plays them again, on your own screen, for `button` hours
+const FWS = NYH && root.dataset.fireworks ? JSON.parse(root.dataset.fireworks) : null, FW = FWS && fireworks({ pan: $('ydPan'), before: set, ...FWS }), fwBtn = $('ydFw');
+const sinceNY = () => { const now = Date.now(), y = new Date(now - 5 * 36e5).getUTCFullYear(); return NYT ? { s: Math.floor((now - NYT) / 1000), y: 2027 } : { s: Math.floor((now - Date.UTC(y, 0, 1, 5)) / 1000), y }; };
+function fwTick() { if (!FW) return; const { s, y } = sinceNY(); FW.tick(s, y); fwBtn.hidden = !(s >= 0 && s < FWS.button * 3600) || FW.busy(s); }
+// watched in the daytime: it goes dark for the show, then the day comes back
+function dusk(to) { const from = window.ydDark || 0, t0 = performance.now(); (function go() { const p = Math.min(1, (performance.now() - t0) / 1200); window.ydDark = from + (to - from) * p; window.ydSky?.(); if (p < 1) requestAnimationFrame(go); })(); }
+function fwAgain() { const { y } = sinceNY(), day = window.ydSun && window.ydSun() < 1; if (day) dusk(1); fwBtn.hidden = true; setTimeout(() => FW.replay(y, () => { if (day) dusk(0); fwTick(); }), day ? 1100 : 0); }
 (function nyTick() {      // only the glass changes each second
+  fwTick();
   const n = !document.hidden && READY && nyOn(), el = (n || nyWas) && set.querySelector('.yd-scr'); nyWas = !!n;
   if (el) patchHtml(el, screenHtml());
   setTimeout(nyTick, 1000 - ((Date.now() - NYT % 1000) % 1000) + 5);
@@ -373,6 +382,7 @@ root.addEventListener('click', (e) => {
   const d = b.dataset;
   if (d.call) return callTap(d.call, { voice: voiceTap, cam: CAMS });
   if (b.id === 'ydL' || b.id === 'ydR') return slide(b.id === 'ydL' ? -1 : 1);
+  if (b === fwBtn) return fwAgain();
   if (d.sit) return sit(+d.sit);
   if (d.g) return pick(d.l, d.g);
   if (b.id === 'ydInfo') { const h = $('ydHow'); h.hidden = !h.hidden; b.setAttribute('aria-expanded', String(!h.hidden)); return; }
