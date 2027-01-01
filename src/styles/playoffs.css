@@ -282,13 +282,17 @@
 }
 
 /* back arrow (owner, Dec 2026): steps to last week's match-ups + bonus / high score board (the scoreboard widget's archive) */
-.pyo-rd{display:inline-flex;align-items:center}
-.pyo-back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin:-6px 6px -6px -6px;border-radius:50%}
-.pyo-back svg{width:9px;height:15px;fill:#333}
+/* the week line: the same sizes as the scoreboard widget's (.rb__nav), so stepping from week to week nothing changes look */
+.pyo-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.pyo-wk{font:400 28px/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.pyo-back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%}
+.pyo-back svg{width:14px;height:23.5px;fill:#333}
+.pyo-back.nx svg{transform:scaleX(-1)}
+.pyo-back:disabled{opacity:.35;cursor:default}
 .pyo-back:focus-visible{box-shadow:0 0 0 2px #8aebc1}
-.pyo-back.nx{margin:-6px -6px -6px 6px}
-@media (hover:hover){.pyo-back:hover{background:#e4e4e4}}
-@media (max-width:600px){.pyo-back{width:20px;height:20px;margin:-5px 3px -5px -5px}.pyo-back.nx{margin:-5px -5px -5px 3px}.pyo-back svg{width:6px;height:10px}}
+.pyo-sub{margin-top:8px}
+@media (hover:hover){.pyo-back:not(:disabled):hover{background:#e4e4e4}}
+@media (max-width:600px){.pyo-nav{gap:9px;margin-top:6px}.pyo-wk{font-size:19px}.pyo-back{width:32px;height:32px}.pyo-back svg{width:10px;height:16.8px}.pyo-sub{margin-top:4px}}
 
 /* one gap down the whole playoff board (owner, Dec 2026), the same as between Consolation, TD Syndicate + Big Dots: 24px, phones 18.
    Measured to what you see: the Match-up pill hangs 15px under its box; on phones it starts 3 units into the bracket. */

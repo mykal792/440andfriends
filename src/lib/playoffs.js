@@ -164,7 +164,7 @@ if (po && stack) {
       if (n > reg) {
         const y = b.getBoundingClientRect().top;
         if (!await board(n)) return;
-        const to = po.querySelector(next ? '[data-pyo-next]' : '[data-pyo-back]') || po.querySelector('[data-pyo-back]');
+        const to = po.querySelector(next ? '[data-pyo-next]:not(:disabled)' : '[data-pyo-back]') || po.querySelector('[data-pyo-back]');
         to?.focus({ preventScroll: true });
         if (to) scrollBy(0, to.getBoundingClientRect().top - y);
         return;

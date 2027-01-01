@@ -1464,7 +1464,9 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (6 s, never the song; home only, `auto` in champ-party.js); the button = confetti + song. The button = "See the championship" (Champions page) once that page has the year (seasons.json `finished`), "Full match-up" until then.
   The Champions page keeps its own hero (`champHero`, `src/styles/champ-hero.css`); cannons / confetti / song = `src/lib/champ-party.js` for both. The minute's redraw keeps the same hero
   (`crown()` in playoffs.js), so the confetti and song don't stop. Test: `/?po=17f`.
-  Earlier weeks (owner, Dec 2026): a ◀ before "Semifinals · Week N" (`[data-pyo-back]`) steps back one week. A playoff week shows on this same board (title week ◀ = the Week 16 bracket, FINAL,
+  Header (owner, Jan 2027: every week reads the same): the scoreboard widget's week line, same sizes: ◀ WEEK N ▶ big and centered (`.pyo-nav`), then a small row, Live / Final + "Semifinals" or Upd.
+  The title week never says Championship there, the banner under it does.
+  Earlier weeks (owner, Dec 2026): the ◀ (`[data-pyo-back]`) steps back one week. A playoff week shows on this same board (title week ◀ = the Week 16 bracket, FINAL,
   from weeks/w16.json, with a ▶ back; `shown` / `board()` in playoffs.js; its match-ups open that week), never as bonus + high score boards (those end with the regular season). Before the
   first playoff week it swaps in the scoreboard widget on Week 15 (stack `data-past`; match-ups, bonus board, high score; place() puts the notices back under its title), whose ▶ brings the bracket back.
   A week before the one on the boards is over whatever its weeks/ file says (w16 of 2026 was left on "live").
