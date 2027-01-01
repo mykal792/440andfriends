@@ -12,11 +12,17 @@ export const BOOMBOX = { x: -1.62, z: 0.55, w: 1.3, half: 0.604, deep: 0.38, top
 const AIR = (LOFT + Math.sqrt(LOFT * LOFT + 2 * G * (HAND - BOX.h))) / G;                // seconds until it's down at the top of the box
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
-// A push of the finger -> a toss. speed = 1 is just right for the can, off = how far off the line to the can it went (0.1 = 0.1 up the lawn per foot), x0 = where he let go
+// A toss aimed at the can (the computer's). speed = 1 is just right for the can, off = how far off the line to the can it went, x0 = where he let go
 const HARD = 0.52, SIDE = 0.5;                            // under 1 = kinder than real life
 export function toss(speed, off, x0 = 0) {
   const far = START * Math.pow(Math.max(0.05, Math.min(6, speed)), HARD);
   return [r3(x0), r3((-x0 + far * Math.max(-1.2, Math.min(1.2, off)) * SIDE) / AIR), r3(far / AIR)];
+}
+
+// His finger: the washer goes the way he pushed, seen from above, from wherever he let go (owner, Jan 2027: held to the left and pushed right, it flew left). slope = right per up on the screen
+export function flick(speed, slope, x0 = 0) {
+  const far = START * Math.pow(Math.max(0.05, Math.min(6, speed)), HARD);
+  return [r3(x0), r3(far * Math.max(-0.8, Math.min(0.8, slope)) / AIR), r3(far / AIR)];
 }
 
 // How it bounces is luck, but the same luck on every phone: the numbers of the toss itself are the seed.

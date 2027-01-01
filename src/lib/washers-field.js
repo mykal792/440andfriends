@@ -16,6 +16,7 @@ export const RINGS = { mint: ['#8aebc1', '#4fbd8f'], orange: ['#f4862c', '#b95f1
 const PIC = { ft: 62, x: 1330, w: 2046, h: 706, z: 1.15, walk: [1097, 1216], top: 661, props: [1020, 440, 220, 260], trees: 1712 };
 const FAR = { z: -START - 1.9, h: 3.4 }, NEAR = { z: -4.65, h: 2.35 };        // where the eye is: waiting, and once it's down
 export const WALK = -1.55;                                                    // the sidewalk starts here
+const DEEP = 0.38;                                                         // how low the bottom of the can looks
 const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 
 // the walk comes straight down from the steps to the sidewalk (owner, Dec 2026: no bend in it): its left + right edge where it gets there, in feet
@@ -110,7 +111,18 @@ export function field(cv, house, wood, props) {
     c.strokeStyle = INK; c.lineWidth = Math.max(1.5, k * 0.026); c.lineCap = 'butt'; for (const [p, q] of [[bl, dl], [br, dr]]) { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
     c.restore(); poly(lip); c.stroke();
   }
-  function canBack() { const r = B.can, k = P(0, B.canH, 0)[2]; shape(ring(0, B.canH, 0, r), '#3f4348', k, 0.03); }
+  // the can's mouth: its far wall, darker the deeper it goes
+  const mouth = () => poly(ring(0, B.canH, 0, B.can));
+  function canBack() {
+    const k = P(0, B.canH, 0)[2], a = P(0, B.canH, B.can)[1], b = P(0, B.canH, -B.can)[1], g = c.createLinearGradient(0, a, 0, b); g.addColorStop(0, '#7b8187'); g.addColorStop(0.45, '#43474c'); g.addColorStop(1, '#22252a');
+    shape(ring(0, B.canH, 0, B.can), g, k, 0.03);
+  }
+  // what's in the can lies down in it, in its shade (owner, Jan 2027: it looked like it was floating at the top). From out here you'd see none of it, so the can is drawn a bit less deep than it is
+  function inCan(l) {
+    if (!l.length) return; c.save(); mouth(); c.clip();
+    l.forEach((w) => washer([w.p[0] * 0.8, DEEP + (w.p[1] - 0.06) * (B.canH - DEEP) / (B.canH - 0.06), w.p[2] * 0.4 + 0.07], w.c, w.tip || 0, w.turn || 0));
+    const a = P(0, B.canH, B.can)[1], b = P(0, B.canH, -B.can)[1], g = c.createLinearGradient(0, a, 0, b); g.addColorStop(0, 'rgba(15,18,22,.05)'); g.addColorStop(1, 'rgba(15,18,22,.3)'); mouth(); c.fillStyle = g; c.fill(); c.restore(); mouth(); c.lineWidth = Math.max(1.5, P(0, B.canH, 0)[2] * 0.03); c.strokeStyle = INK; c.stroke();
+  }
   function canFront() {
     const r = B.can, h = B.canH, k = P(0, h, 0)[2], y0 = B.floor, front = (y) => ring(0, y, 0, r, 0.5, 1);
     const wall = [...front(h), ...front(y0).reverse()];
@@ -135,7 +147,7 @@ export function field(cv, house, wood, props) {
   function draw() {
     if (!W) return; yard();
     const T = PAINT[S.box] || PAINT.navy, o = B.out, all = S.lying.map((w) => ({ p: [w.x, w.y, w.z], zone: w.zone, c: RINGS[w.c] }));
-    let f = null; if (air) { const [x, y, z] = air.at; f = { p: [x, y, z], c: RINGS[air.c], tip: air.tip, turn: air.turn, zone: air.zone, sunk: air.sunk }; }
+    let f = null; if (air) { const [x, y, z] = air.at; f = { p: [x, y, z], c: RINGS[air.c], tip: air.tip, turn: air.turn, zone: air.zone }; }
     const put = (w) => washer(w.p, w.c, w.tip || 0, w.turn || 0), far = (a, b) => b.p[2] - a.p[2] || a.p[1] - b.p[1];
     // where the one in the air belongs in the pile: behind the box, in the can, in the box, or in front of everything
     const m = f && Math.max(Math.abs(f.p[0]), Math.abs(f.p[2])), low = f && f.p[1] < B.h, spot = !f ? '' : hid(f.p) ? 'hid' : low && m < o ? (Math.hypot(f.p[0], f.p[2]) < B.can && f.zone === 'can' ? 'can' : 'box') : f.p[2] > o && low ? 'back' : 'front';
@@ -147,8 +159,8 @@ export function field(cv, house, wood, props) {
     boxBack(T);
     {
       const box = [...all.filter((w) => w.zone === 'box'), ...(spot === 'box' ? [f] : [])].sort(far), z = -0.02;
-      box.filter((w) => w.p[2] > z).forEach(put); canBack();                 // (the ones in the can are drawn higher than they lie, or you'd never see them)
-      [...all.filter((w) => w.zone === 'can'), ...(spot === 'can' ? [f] : [])].sort((a, b) => a.p[1] - b.p[1]).forEach((w) => put({ ...w, p: [w.p[0], w.sunk || w.p[1] < B.canH ? 0.375 + w.p[1] * (w.sunk ? 0.62 : 0.185) : w.p[1], w.p[2]] }));
+      box.filter((w) => w.p[2] > z).forEach(put); canBack();
+      const up = spot === 'can' && f.p[1] >= B.canH; inCan([...all.filter((w) => w.zone === 'can'), ...(spot === 'can' && !up ? [f] : [])].sort((a, b) => a.p[1] - b.p[1])); if (up) put(f);
       canFront(); box.filter((w) => w.p[2] <= z).forEach(put);
     }
     boxFront(T);
@@ -167,14 +179,13 @@ export function field(cv, house, wood, props) {
     back() { cam = { ...FAR }; draw(); },
     fly(r, color, { onHit, onFrame, quick } = {}) {
       return new Promise((ok) => {
-        cancelAnimationFrame(raf); const n = r.path.length, t0 = performance.now(), T = n / 60, land = r.hits[0]?.[1] ?? 1; let h = 0, sunk = false; held = null;
+        cancelAnimationFrame(raf); const n = r.path.length, t0 = performance.now(), T = n / 60, land = r.hits[0]?.[1] ?? 1; let h = 0; held = null;
         const step = (now) => {
           const t = Math.max(0, now - t0) / 1000 * (quick ? 1.6 : 1), i = Math.min(n - 1, t * 60), a = Math.floor(i), b = Math.min(n - 1, a + 1), u = i - a, p = r.path[a], q = r.path[b];
           while (h < r.hits.length && r.hits[h][1] <= t) { const q = r.hits[h++]; onHit?.(...q); }
           const e = ease(t / (land * 0.98)); if (!calm) cam = { z: FAR.z + (NEAR.z - FAR.z) * e, h: FAR.h + (NEAR.h - FAR.h) * e };
           const at = [0, 1, 2, 3, 4].map((j) => p[j] + (q[j] - p[j]) * u);
-          sunk ||= r.end.zone === 'can' && Math.hypot(at[0], at[2]) < B.can && at[1] < B.floor + 0.16;      // it's in: from here its hops are drawn high enough to see it turn over
-          air = { at, sunk, c: color, tip: at[3], turn: at[4], zone: Math.hypot(at[0], at[2]) < B.can ? r.end.zone === 'can' || at[1] > B.canH ? 'can' : 'box' : 'out' };
+          air = { at, c: color, tip: at[3], turn: at[4], zone: Math.hypot(at[0], at[2]) < B.can ? r.end.zone === 'can' || at[1] > B.canH ? 'can' : 'box' : 'out' };
           draw(); onFrame?.();
           if (t < T) raf = requestAnimationFrame(step); else { air = null; S.lying = [...S.lying, { ...r.end, c: color }]; draw(); ok(); }
         };

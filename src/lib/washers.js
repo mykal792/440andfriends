@@ -11,7 +11,7 @@ import { WASHERS as SET, STOOP } from '../data/league.js';
 import { TABLE_TALK } from '../data/league.js';
 import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/washers-lines.js';
-import { PER, OT, toss, fly, missed, tally, other } from './washers-core.js';
+import { flick, PER, OT, toss, fly, missed, tally, other } from './washers-core.js';
 import { field, WALK } from './washers-field.js';
 import * as sound from './washers-sound.js';
 import { games, sum, wl, run as streak } from './washers-records.js';
@@ -247,9 +247,7 @@ const letGo = (e) => {
   // how fast it was going over its last 80 ms; a finger that stopped first (or went down) isn't a toss
   const l = p.l.filter((q) => t1 - q[0] <= 80), a = l[0], dt = Math.max(8, t1 - a[0]) / 1000, vx = (end[1] - a[1]) / dt, vy = (a[2] - end[2]) / dt, v = Math.sqrt(vx * vx + vy * vy), size = Math.max(0.85, Math.min(1.35, cv.clientHeight / 520));
   if (e.type === 'pointercancel' || e.timeStamp - t1 > 90 || p.y - end[2] < 18 || vy < 220 * size || Math.abs(vx) > vy * 1.6) { F.drop(); if (p.l.length > 3) pop('Flick it', 'rd'); status(); return; }
-  // straight at the can from where he let go = straight; off that line = that much off
-  const at = p.at ?? [0, 0, 0], can = F.pos(0, 0.46, 0), w = F.pos(...(p.at ?? [0, 2.35, -6.3])), lean = (w[0] - can[0]) / Math.max(60, w[1] - can[1]);
-  go(toss(v / (1250 * size), vx / vy + lean, at[0]));
+  go(flick(v / (1250 * size), vx / vy, p.at?.[0] ?? 0));
 };
 cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', letGo);
 function go(t) {

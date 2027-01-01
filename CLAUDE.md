@@ -1359,6 +1359,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   (/washers/; owner, Dec 2026; WASHERS in league.js, on:false = gone): the guys' yard game. Toss a washer at a wooden box with a silver Folgers can in the middle: 1 in the box, 3 in the can. iPhone first.
   The yard = the owner's house picture (cropped from the Stoop's); you stand on the front sidewalk, the boxes (one navy, one white, Penn State) sit in the grass. On wide screens only the trees repeat, never the house (its sign read backwards).
   One way to toss: the flick (speed + direction of the finger's last 80 ms; the two-tap meter was tried and taken out, owner, Dec 2026).
+  The washer goes the way the finger pushed, from wherever he let go (`flick()`; owner, Jan 2027: held to the left and pushed right, it flew left); `toss()` = aimed at the can, only for the computer.
+  Washers in the can lie down in it, in its shade, partly behind its front (`inCan()`, `DEEP` in washers-field.js; owner, Jan 2027: they looked like they floated at the top).
   Washers tumble (owner, Dec 2026: they landed too flat): each hit kicks it to a side and rolls it over (`bounce` in `fly()`), out of a random row seeded by the toss's own numbers, so every phone sees the same bounce. It turns over a few times in the
   can but never hops out of it. Box = his trophy shelves' wood grain (`washers-art/grain.webp`, dyed per board) + lines down the two back corners.
   `washers-art/house.webp` = the Stoop's house with nothing under it, made by `scripts/stoop-house.cjs`; the lawn + the straight front walk are drawn by washers-field.js,
