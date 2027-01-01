@@ -24,14 +24,15 @@ export async function startCall({ sb, me, root, el, name, where, demo, men = [ro
   addEventListener('pagehide', () => { try { yard()?.playing(null); } catch (e) {} });
   // everybody else, off to the side: on camera first, then by name. More than fit = the last spot says how many
   const rail = Object.assign(document.createElement('ul'), { className: 'ws-rail' }); rail.setAttribute('aria-label', 'The rest of the guys'); let was = '';
+  const card = pic.querySelector('.ws-over'); new MutationObserver(() => faces()).observe(card, { attributes: true, attributeFilter: ['hidden'] });
   function side(at) {
-    const c = cam(), live = c?.showing || [], play = root.dataset.view === 'play';
+    const c = cam(), live = c?.showing || [], play = root.dataset.view === 'play' && card.hidden;       // the card at the end of a game covers the yard: they move down over the buttons
     const all = [...new Set([...Object.keys(V.people), ...live, ...(demo ? ['garrett'] : yard()?.who() || [])])].filter((k) => !at.who.includes(k) && (k !== me || live.includes(me)))
       .sort((a, b) => live.includes(b) - live.includes(a) || name(a).localeCompare(name(b)));
     const list = at.on || V.on || yard() ? all : [], small = innerWidth < 761, max = play ? (small ? 1 : 2) * Math.floor((pic.clientHeight * (small ? 0.78 : 0.95)) / (small ? 62 : 86)) : 12;
     const put = list.length > max ? list.slice(0, max - 1) : list, more = list.length - put.length;
-    if (play ? rail.parentNode !== pic : rail.nextSibling !== el) play ? pic.insertBefore(rail, pic.querySelector('.ws-over')) : el.before(rail);
-    rail.hidden = !list.length;
+    if (play ? rail.parentNode !== pic : rail.nextSibling !== el) play ? pic.insertBefore(rail, card) : el.before(rail);
+    rail.hidden = !list.length; rail.classList.toggle('row', !play);
     const html = put.map((k) => `<li class="pk-seat" data-k="${esc(k)}"><div class="pk-face"><img src="${root.dataset.base}/avatars/${esc(k)}.svg" alt=""></div><b>${V.people[k]?.muted ? OFF : ''}${k === me ? 'You' : esc(name(k))}</b></li>`).join('') + (more ? `<li class="more"><i>+${more}</i><b>more</b></li>` : '');
     if (html !== was) { was = html; patchHtml(rail, html); }
   }
