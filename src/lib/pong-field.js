@@ -241,7 +241,7 @@ export function field(cv, art) {
   const rest = () => [drift(), HAND[0], HAND[1]];
   let want = null;
   function live() {
-    cancelAnimationFrame(idle); const tick = () => { if (air || !S.hand) return; const t = (performance.now() - t0) / 1000; if (!calm) roll = S.tipsy * 0.024 * Math.sin(t * 0.9); if (want) held = [want[0] + drift(), want[1], HAND[1]]; draw(); idle = requestAnimationFrame(tick); };
+    cancelAnimationFrame(idle); let was = 0; const tick = () => { if (air || !S.hand) return; idle = requestAnimationFrame(tick); const now = performance.now(); if (!want && now - was < (S.tipsy ? 30 : 75)) return; was = now; const t = (now - t0) / 1000; if (!calm) roll = S.tipsy * 0.024 * Math.sin(t * 0.9); if (want) held = [want[0] + drift(), want[1], HAND[1]]; draw(); };      // waiting with no finger on the ball, only the ring moves: far fewer redraws, or a phone gets warm
     if (S.hand && !air) idle = requestAnimationFrame(tick); else { roll = 0; draw(); }
   }
   const splash = (x, z, v) => { if (calm) return; for (let i = 0; i < 6 + v * 12; i++) { const a = Math.random() * 6.283, s = 0.25 + Math.random() * 0.7; drops.push({ x, y: CUP.h * 0.9, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 1.6 + Math.random() * 2.6 * (0.5 + v), r: 0.008 + Math.random() * 0.014, c: Math.random() < 0.35 ? '#fff3cf' : '#f0a92a' }); } };

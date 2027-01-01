@@ -2,6 +2,7 @@
 // A match is a list of tosses. The page shows them one at a time (`shown`), whoever tossed them: his own as he flicks, the other man's flown again
 // when they come in, so a match looks the same live or two days later. A toss is sent the moment it leaves the finger, so a refresh can't take it back.
 // ?demo = made-up scores + matches, nothing saved (=match opens one).
+import { yardDark } from './yard-night.js';
 import { sb, currentMember } from './supabase.js';
 import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
@@ -31,6 +32,7 @@ let ME = null, ROUNDS = [], MATCHES = [], CPU = [], tab = 'solo', size = store.g
 const and = (l) => l.map((k) => (k === ME?.key ? 'You' : esc(name(k)))).join(' and ');
 const team = (m, k) => (k === 'a' ? [m.a, m.a2] : [m.b, m.b2]).filter(Boolean), sideOfMe = (m) => (!ME ? null : team(m, 'a').includes(ME.key) ? 'a' : team(m, 'b').includes(ME.key) ? 'b' : null);
 const F = field($('#wsCv'), root.dataset.house, root.dataset.wood, root.dataset.props);
+const sky = () => { const n = +yardDark().toFixed(2); if (n !== sky.was) { sky.was = n; F.set({ night: n }); } }; setInterval(sky, 60000); setTimeout(sky);      // the Stoop's own sky when it was opened from there
 const show = (v) => { root.dataset.view = v; root.classList.toggle('net', v === 'play' && O?.kind === 'match'); if (v === 'play') F.size(); CALL?.tick(); };
 // what's typed under an online match pops up by his face in the score bar (table-talk.js); the words go in the washers side of the Stoop's chat. ?demo=talk
 function startTalk(demo) {
@@ -405,7 +407,7 @@ if ($('#wsTabs')) {
     if (/^(match|call|talk)$/.test(Q.get('demo'))) openMatch(MATCHES[0]); else route();
     startTalk(Q.get('demo') === 'talk' && [['coyne', 'That one was all wind'], ['schilling', 'Sure it was. Your toss']]);
     if (SET.call && ME && (!DEMO || /^(call|talk)$/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
-      CALL = await startCall({ sb, me: ME.key, root, el: $('#wsCall'), name, demo: DEMO, where: () => { const on = O?.kind === 'match'; return { on, seat: on && [...O.a, ...O.b].includes(ME.key), pal }; } }); CALL.tick();
+      CALL = await startCall({ sb, me: ME.key, root, el: $('#wsCall'), name, demo: DEMO, where: () => { const on = O?.kind === 'match', who = on ? [...O.a, ...O.b] : [], seat = who.includes(ME.key); return { on, who, seat, play: root.dataset.view === 'play' && (!on || seat), pal }; } }); CALL.tick();
     }).catch((e) => console.warn('call', e));
   })();
 }

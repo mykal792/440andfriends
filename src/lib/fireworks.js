@@ -53,7 +53,7 @@ export function fireworks({ pan, before, show = 180, hours = 1, replay = 35 }) {
     }
   }
   function frame(now) {
-    raf = 0; size(); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); c.clearRect(0, 0, W, H);
+    raf = 0; if (!cv || !pan.clientWidth) { air = []; return; } size(); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); c.clearRect(0, 0, W, H);
     air = air.filter((b) => (now - b.t0) / 1000 - b.up < b.life);
     for (const b of air) paint(b, (now - b.t0) / 1000 - b.up);
     if (air.length) go();
@@ -71,7 +71,7 @@ export function fireworks({ pan, before, show = 180, hours = 1, replay = 35 }) {
   let again = 0;
   return {
     tick(s, y) {
-      if (again) return;
+      if (again || !pan.clientWidth) return;      // a game is open over the yard
       if (!(s >= 0 && s < hours * 3600)) { if (cv) clear(); return; }
       if (document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
       if (first) { first = false; begin(String(y)); return; }       // midnight, or whoever walks in a bit late
@@ -81,7 +81,7 @@ export function fireworks({ pan, before, show = 180, hours = 1, replay = 35 }) {
     replay(y, done) {
       if (again) return;
       if (cv) clear(); first = false; let s = 0; begin(String(y));
-      again = setInterval(() => { if (document.hidden) return; s++; step(s, replay, String(y)); if (s > replay + 6) { clearInterval(again); again = 0; done?.(); } }, 1000);
+      again = setInterval(() => { if (document.hidden || !pan.clientWidth) return; s++; step(s, replay, String(y)); if (s > replay + 6) { clearInterval(again); again = 0; done?.(); } }, 1000);
     },
     busy: (s) => !!again || (s >= 0 && s <= show + 6),
   };

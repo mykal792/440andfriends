@@ -8,7 +8,8 @@
 // It's Safari's Audio Session API (16.4+), one setting for the page and its same-site frames. Browsers without it are unchanged.
 const AS = typeof navigator !== 'undefined' ? navigator.audioSession : null;
 const set = (t) => { try { if (AS && AS.type !== t) AS.type = t; } catch (e) {} };
-const live = () => { try { return AS.type === 'play-and-record'; } catch (e) { return false; } };
+// (the mic may be live on the page under this one: a game opened over the Stoop must not touch it either)
+const live = () => { try { return AS.type === 'play-and-record' || shared().mics > 0; } catch (e) { return false; } };
 
 // every player that has been started, shared with the frames (the keep-playing frame, the Trophy Room's shelves)
 function shared() {

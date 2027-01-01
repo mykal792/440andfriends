@@ -13,6 +13,7 @@ import { peopleHtml, talkPeople } from './voice-people.js';
 import { PIECES, SIZE, TV, tvArt, cansArt, WASH, washersArt, CUP, cupArt, BOOM, boomArt, METER, meterArt } from './stoop-art.js';
 import { listGames, oneGame, when, finds } from './game-tracker.js';
 import { patchHtml } from './patch.js';
+import { takeTurns } from './take-turns.js';
 import { yardRadio } from './yard-radio.js';
 import { pokerWait } from './stoop-wait.js';
 import { tableTalk } from './table-talk.js';
@@ -65,10 +66,26 @@ function place(all) {
   }
   return [...taken].map(([s, k]) => [k, s]);
 }
-const track = () => { if (sitting && up) ch.track({ seat, at, tv: SHOW, fm: FM, hear: RAD?.on() ? 1 : 0 }).catch(() => {}); };
+// In a game (owner, Jan 2027: "I just don't know what happened to the player"): he keeps his seat, with the game's icon over his head. His game's page says so (S4Yard below), presence `game`.
+let MYGAME = null, PLAY = {};
+const gameOf = (k) => (k === ME ? MYGAME : PLAY[k]);
+// what a game opened over this page asks / tells it (washers-call.js): who's out here, and that I'm in a game or not
+window.S4Yard = { who: () => who.map(([k]) => k), playing(g) { if (g === MYGAME) return; MYGAME = g; track(); draw(); } };
+// Going to a game and back feels like walking across the yard, not changing pages (owner, Jan 2027): the picture moves in on the washers box (or the spot by the front walk
+// where the beer pong table stands) while the game loads, the game fades in over it, and coming back it pulls out again. song-player.js asks with S4Keep.walk(path).
+const scene = $('ydScene');
+function walk(path) {
+  const g = /\/(washers|pong)\/?$/.exec(path)?.[1]; if (!g) return false;
+  const s = scene.getBoundingClientRect(), b = g === 'washers' && [...set.querySelectorAll('.yd-wash')].map((x) => x.getBoundingClientRect()).find((r) => r.left < s.right && r.right > s.left), at = (v) => `${Math.max(0, Math.min(100, v * 100)).toFixed(1)}%`;
+  scene.style.setProperty('--wk', b ? `${at((b.left + b.width / 2 - s.left) / s.width)} ${at((b.top + b.height / 2 - s.top) / s.height)}` : '50% 62%'); scene.classList.add('walk'); return true;
+}
+let OVER = false;
+new MutationObserver(() => { const o = !!document.documentElement.dataset.over; if (o === OVER) return; OVER = o; if (o) return; if (MYGAME) window.S4Yard.playing(null); void scene.offsetWidth; scene.classList.remove('walk'); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-over'] });
+const track = () => { if (sitting && up) ch.track({ seat, at, game: MYGAME, tv: SHOW, fm: FM, hear: RAD?.on() ? 1 : 0 }).catch(() => {}); };
 function sync() {
   const newest = (m) => m.reduce((a, b) => ((+b.at || 0) >= (+a.at || 0) ? b : a));
   const all = Object.entries(ch.presenceState()).filter(([k, m]) => m.length && k !== ME).map(([k, m]) => [k, newest(m)]);
+  PLAY = Object.fromEntries(all.map(([k, m]) => [k, m.game]));
   let best = null; for (const [, m] of all) if (m.tv?.at && (!best || m.tv.at > best.at)) best = m.tv;
   others = all.length; hears = all.filter(([, m]) => m.hear).length;
   let fm = null; for (const [, m] of all) if (m.fm?.at && (!fm || m.fm.at > fm.at)) fm = m.fm;
@@ -161,13 +178,14 @@ const pc = (v, of) => `${((v / of) * 100).toFixed(2)}%`;
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 const OFFMIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const pos = ([x, y, s = 1], w, h) => `--x:${x};--y:${y};--w:${w * K * s};--h:${h * K * s}`;
+const MOVE = takeTurns({ set, base: BASE });
 function pieceHtml(f, more) {
   const P = PIECES[f.kind], guys = f.seats.map(inSeat), any = guys.some(Boolean);
   // `more` = one spare chair is out (the regular seats are full)
   if (f.extra && !any && f.seats[0] !== more) return `<div class="yd-p" data-p="${f.id}" hidden></div>`;
   const a = P.art(guys.map((g, i) => (g ? i : -1)).filter((i) => i >= 0), f.seats[0]);
   const people = guys.map((k, i) => { const x = `left:${pc(P.x(i), P.W)};width:${pc(SIZE.G, P.W)}`;
-    return k ? `<span class="sc-g${seen.has(k) ? '' : ' new'}" data-k="${esc(k)}" style="${x};top:${pc(15.5, SIZE.H)}"><img src="${BASE}/couch/${esc(k)}.svg" alt="${esc(nm(k))}" draggable="false"></span>` : `<span class="yd-e"></span>`; }).join('');
+    return k ? `<span class="sc-g${seen.has(k) ? '' : ' new'}" data-k="${esc(k)}" style="${x};top:${pc(15.5, SIZE.H)}"><img src="${esc(MOVE.src(k))}" alt="${esc(nm(k))}" draggable="false">${GICON[gameOf(k)] ? `<span class="yd-gm" role="img" aria-label="Playing ${GNAME[gameOf(k)]}">${GICON[gameOf(k)]}</span>` : ''}</span>` : `<span class="yd-e"></span>`; }).join('');
   const tags = guys.map((k, i) => { const x = `left:${pc(P.x(i) + SIZE.G / 2, P.W)}`, m = k && V.people[k];
     return k ? `<span class="yd-n${k === ME ? ' me' : ''}${m ? ' on' : ''}" data-n="${esc(k)}" style="${x}"><b>${esc(nm(k))}</b>${m?.muted ? OFFMIC : ''}</span>`
       : `<button class="yd-sit" data-sit="${f.seats[i]}" style="${x}" aria-label="Sit here"><i>${PLUS}</i></button>`; }).join('');
@@ -215,6 +233,7 @@ const camState = () => { try { return CAMS?.state() || null; } catch (e) { retur
 const GI = (d) => `<svg class="pk-vi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const GICON = { wash: GI('<path fill-rule="evenodd" d="M12 2.8a9.2 9.2 0 1 1 0 18.4 9.2 9.2 0 0 1 0-18.4zm0 5.400a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z" fill="currentColor"/>'),
   pong: GI('<circle cx="12" cy="3.600" r="2.800" fill="currentColor"/><path d="M4.200 8.200h15.600l-2.100 13a1.700 1.700 0 0 1-1.700 1.400H8a1.700 1.700 0 0 1-1.700-1.400z" fill="currentColor"/><path d="M5.200 12.300h13.600" stroke="#2b2b2b" stroke-width="1.500"/>') };
+const GNAME = { wash: 'washers', pong: 'beer pong' };
 function drawBar() {
   const list = [...who].sort((a, b) => (b[0] === ME) - (a[0] === ME)).map(([k]) => (k === ME ? 'You' : nm(k)));
   const line = !who.length ? 'Nobody out here yet.' : who.length === 1 && sitting ? 'Just you so far.' : `${list.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${who.length === 1 ? 'is' : 'are'} out here.`;
@@ -395,7 +414,7 @@ let qt = 0;
 root.addEventListener('input', (e) => { if (e.target.id !== 'ydQ') return; clearTimeout(qt); qt = setTimeout(() => { Q = e.target.value.trim(); MORE = false; fillAll(); drawGame(); }, 200); });
 root.addEventListener('change', (e) => { if (e.target.id !== 'ydLg') return; L = e.target.value; Q = ''; $('ydQ').value = ''; MORE = false; fillAll(); drawGame(); });
 // other pages open over this one while you sit here, so the call keeps going (song-player.js)
-window.S4Keep = { on: () => !DEMO && (sitting || !!V.on || !!RAD?.on()), label: () => (V.on ? `Voice on · ${NAME}` : sitting || !RAD?.on() ? `On ${NAME}` : `Radio on · ${NAME}`), back: `Back to ${NAME}`,
+window.S4Keep = { nest: true, walk, on: () => !DEMO && (sitting || !!V.on || !!RAD?.on()), label: () => (V.on ? `Voice on · ${NAME}` : sitting || !RAD?.on() ? `On ${NAME}` : `Radio on · ${NAME}`), back: `Back to ${NAME}`,
   sound: () => (RAD && sitting && (RAD.on() || hears) ? { on: RAD.on(), name: 'the radio', tap: () => RAD.flip() } : null) };       // the radio's own on / off on that page (washers)
 
 // ---------------------------------------------------------------- start
@@ -403,6 +422,7 @@ function demo() {
   ME = 'schilling'; sitting = DEMO !== 'out' && DEMO !== 'empty'; seat = sitting ? 1 : -1;
   who = DEMO === 'empty' ? [] : [...(sitting ? [[ME, 1]] : []), ['graham', 0], ['garrett', 5], ['coyne', 4]];
   if (DEMO === 'full') who.push(['anthony', 2], [CHAMP || 'greg', 3], ...['scarpitti', 'gangus', 'hayden', 'cam', 'chipper', 'scotty', 'greg'].filter((k) => k !== CHAMP).slice(0, 6).map((k, i) => [k, 6 + i]));
+  if (DEMO === 'playing') { PLAY = { garrett: 'pong', coyne: 'pong', anthony: 'wash', graham: 'wash' }; who.push(['anthony', 2], [CHAMP || 'greg', 3]); }
   others = who.length - +sitting;
   V = { on: sitting, muted: false, people: DEMO === 'empty' ? {} : { graham: { talk: true, ok: true }, garrett: { muted: true, ok: true }, ...(sitting ? { schilling: { ok: true } } : {}) } };
   VC = { join: async () => { V.on = true; V.people[ME] = { ok: true }; }, leave: () => { V.on = false; delete V.people[ME]; onVoice(V); }, mute: (m) => { V.muted = V.people[ME].muted = m; onVoice(V); }, state: () => V };

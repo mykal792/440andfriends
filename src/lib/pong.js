@@ -334,7 +334,7 @@ if ($('#bpTabs')) {
     if (['match', 'red', 'last', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
     startTalk(Q.get('demo') === 'talk' && [['coyne', 'You’re leaving that last cup up all night'], ['schilling', 'Balls back. Watch']]);
     if (SET.call && ME && (!DEMO || /^(call|talk)/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
-      CALL = await startCall({ sb, me: ME.key, root, el: $('#bpCall'), name, demo: DEMO, men: MEN, title: SET.name, where: () => { const on = O?.kind === 'match'; return { on, seat: on && [...O.a, ...O.b].includes(ME.key), pal: on ? O[other(V)] : null }; } }); CALL.tick();
+      CALL = await startCall({ sb, me: ME.key, root, el: $('#bpCall'), name, demo: DEMO, men: MEN, title: SET.name, where: () => { const on = O?.kind === 'match', who = on ? [...O.a, ...O.b] : [], seat = who.includes(ME.key); return { on, who, seat, play: root.dataset.view === 'play' && (!on || seat), pal: on ? O[other(V)] : null }; } }); CALL.tick();
     }).catch((e) => console.warn('call', e));
   })();
 }

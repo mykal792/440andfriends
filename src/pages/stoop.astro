@@ -39,6 +39,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <ul class="yd-how" id="ydHow" hidden>
       <li>Tap an empty seat to sit down. Tap another one to move. Swipe the picture (or use the arrows) to look around the lawn.</li>
       <li>Voice and video are up to you: sit there quietly, just talk, or put your face on too. It's a call of its own, separate from the Card Table's.</li>
+      {(washers || pong) && <li>Go play washers or beer pong and you're still out here: the call keeps going, you keep your seat, and the guys on the Stoop ride along on the side of the game. A little washer or cup over a guy's head means he's playing.</li>}
       <li>Type in the box under the yard and it pops up by your face for everyone out here. The chat button next to it opens everything said so far. The box shows up when somebody else is around.</li>
       <li>There's one TV. Whoever is sitting can change the game and it changes for everyone out there.</li>
       {POKER.on && <li>Waiting on a poker night? It counts down right here, and one button takes you to the table when it opens. If you're on voice, you stay on voice.</li>}

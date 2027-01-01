@@ -4,6 +4,7 @@
 //   f.hold(x, y) / f.drop()      the washer follows the finger / goes back
 //   await f.fly(flight, color, { onHit })    flight = fly() in washers-core.js; the picture moves in on the box while it's up
 // Pictures in feet, the same as the flight: box at 0,0, you at z = -START.
+import { litWindows } from './yard-night.js';
 import { BOX as B, RING, THICK, START, HAND } from './washers-core.js';
 const INK = '#0b0b0b', LAWN = '#a7cb3e', PATH = '#f8e8d3';
 export const PAINT = {                                                       // the owner's two boxes (Penn State): one navy, one white
@@ -21,7 +22,7 @@ const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 const FOOT = [-3, -1.2];
 export function field(cv, house, wood, props) {
   const c = cv.getContext('2d'); let W = 0, H = 0, F = 0, HZ = 0, S = { lying: [], box: 'navy', hand: null }, cam = { ...FAR }, held = null, air = null, raf = 0, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const pic = new Image(); pic.onload = () => draw(); pic.src = house;
+  let lit = null; const pic = new Image(); pic.onload = () => draw(); pic.src = house;
   const set = new Image(); if (props) { set.onload = () => draw(); set.src = props; }                         // the guitar + the empties by the steps, laid over the walk
   const grain = new Image(), dyed = {}; if (wood) { grain.onload = () => draw(); grain.src = wood; }          // the grain off the owner's trophy shelves, dyed to go with the board
   const P = (x, y, z) => { const k = F / Math.max(0.2, z - cam.z); return [W / 2 + x * k, HZ + (cam.h - y) * k, k]; };
@@ -57,6 +58,10 @@ export function field(cv, house, wood, props) {
       if (WALK - cam.z > 0.6) { c.fillStyle = PATH; c.fillRect(0, a[1], W, H - a[1]); c.fillStyle = INK; c.fillRect(0, a[1] - k * 0.03, W, Math.max(3, k * 0.06));
         c.lineCap = 'butt'; c.strokeStyle = '#bba48b'; for (let x = -7.5; x < 9; x += 2.5) { const p = P(x, 0, WALK), q = P(x, 0, e); c.lineWidth = Math.max(1.5, k * 0.04); c.beginPath(); c.moveTo(p[0], p[1] + k * 0.03); c.lineTo(q[0], q[1]); c.stroke(); } } }
     const over = y - PIC.h * s; if (over > 0) { c.fillStyle = '#7bcffc'; c.fillRect(0, 0, W, over + 1); }
+    if (S.night) {          // the same yard after dark: all of it turned down, then the lit windows
+      c.save(); c.globalAlpha = S.night; c.fillStyle = 'rgba(20,26,70,.18)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#4c5a96'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+      if (pic.complete && pic.naturalWidth) { lit ??= litWindows(pic); c.drawImage(lit, x - PIC.x * s, y - PIC.h * s + 1, PIC.w * s, PIC.h * s); } c.restore();
+    }
   }
   // a washer, turned any way: tip = how far it has rolled over (0 and PI = flat), turn = which way it faces. (x, y, z) = the middle of its top
   function washer([x, y, z], [face, edge], tip = 0, turn = 0, big = 1) {
@@ -81,7 +86,7 @@ export function field(cv, house, wood, props) {
   }
   function boxBack(T) {
     const o = B.out, i = B.in, h = B.h, k = P(0, h, 0)[2];
-    const g = P(0, 0, -o); c.fillStyle = '#8db034'; c.beginPath(); c.ellipse(g[0], g[1], o * 1.14 * g[2], o * 0.17 * g[2], 0, 0, 7); c.fill();
+    const g = P(0, 0, -o); c.fillStyle = S.night > 0.5 ? '#26372a' : '#8db034'; c.beginPath(); c.ellipse(g[0], g[1], o * 1.14 * g[2], o * 0.17 * g[2], 0, 0, 7); c.fill();
     shape([P(-o, h, -o), P(-o, h, o), P(o, h, o), P(o, h, -o)], T.top, k);
     const lip = [P(-i, h, -i), P(-i, h, i), P(i, h, i), P(i, h, -i)], f = B.floor; shape(lip, T.in, k, 0.026);
     c.save(); poly(lip); c.clip();

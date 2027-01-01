@@ -6,7 +6,10 @@
 // Small on purpose (the circles are tiny): VID below, about 0.2 Mbps a face. Nothing is recorded.
 // Two connections, as Cloudflare suggests: one that sends my camera, one that gets everybody's. Changes to the second one wait in line
 // (`queue`): two at once would trip over each other.
-const VID = { side: 240, fps: 20, bps: 200000 };
+// createVideo() = the connections, one per device and room; viewer() = the circles on one page. A game opened over the Stoop looks at the Stoop's own
+// pictures through a viewer of its own, so the camera never stops and nothing is fetched twice (table-cams.js).
+// 15 a second, not more: every picture a phone sends or gets is heat (owner, Jan 2027).
+const VID = { side: 240, fps: 15, bps: 160000 };
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,10 +19,10 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
   let here = new Map();             // device id -> { s, t } or null (there, camera off)
   let recv = null;                  // { pc, session }
   const have = new Map();           // device id -> { s, t, mid }
-  const vids = new Map();           // device id -> its circle (.pk-cam with the <video> in it), kept for good so a redraw never restarts it
+  const pics = new Map();           // device id -> the stream
   let line = Promise.resolve(), again = 0, tries = 0, awayAt = 0;
   const change = () => onChange?.(state());
-  const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...vids.keys()], cams: [...here.values()].filter(Boolean).length });
+  const state = () => ({ on, hidden, note, busy, here: [...here.keys()], showing: [...pics.keys()], cams: [...here.values()].filter(Boolean).length });
 
   async function call(action, body = {}) {
     const { data, error } = await sb.functions.invoke('table-video', { body: { action, ...body } });
@@ -41,38 +44,8 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
     pc.addEventListener('connectionstatechange', look); look();
   });
 
-  // ---- the little pictures ----
-  function show(k, stream) {
-    let box = vids.get(k), v = box?.firstChild;
-    if (!box) {
-      box = document.createElement('span'); box.className = 'pk-cam' + (k === id ? ' me' : '');
-      v = box.appendChild(document.createElement('video')); v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-      v.disablePictureInPicture = true;
-      v.addEventListener('playing', () => box.classList.add('ok'));       // the avatar stays up until there's a picture
-      vids.set(k, box);
-    }
-    if (v.srcObject !== stream) { box.classList.remove('ok'); v.srcObject = stream; }
-    v.play().catch(() => {});
-  }
-  function hide(k) { const box = vids.get(k); if (!box) return; box.firstChild.srcObject = null; box.remove(); vids.delete(k); }
-  // put each picture in its seat's circle. Called right after every redraw: back in the page within the same step, a video never stops.
-  function paint(stage) {
-    stage.querySelectorAll('.pk-seat[data-k]').forEach((el) => {
-      const f = el.querySelector('.pk-face'), box = vids.get(el.dataset.k), old = f?.querySelector('.pk-cam');
-      if (!f) return;
-      if (old && old !== box) old.remove();
-      if (box && box.parentNode !== f) { f.insertBefore(box, f.querySelector('.pk-clock')); const v = box.firstChild; if (v.paused) v.play().catch(() => {}); }
-    });
-    // the slouch couch: a guy who hopped on with his camera going has it over his head (his box moves there from the seat, still playing)
-    stage.querySelectorAll('.sc-g[data-k]').forEach((g) => {
-      const box = vids.get(g.dataset.k), old = g.querySelector('.sc-cam');
-      if (old && (!box || old.firstChild !== box)) old.remove();
-      g.classList.toggle('cam', !!box);
-      if (!box || g.contains(box)) return;
-      const f = document.createElement('span'); f.className = 'sc-cam'; f.append(box); g.append(f);
-      const v = box.firstChild; if (v.paused) v.play().catch(() => {});
-    });
-  }
+  // ---- the little pictures: who -> what his camera sends (viewer() draws them) ----
+  const show = (k, stream) => pics.set(k, stream), hide = (k) => pics.delete(k);
 
   // ---- my camera ----
   async function openCam() {
@@ -152,7 +125,7 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
       if (!recv) {
         const pc = await link(), { sessionId } = await call('new').catch((e) => { pc.close(); throw e; });
         recv = { pc, session: sessionId };
-        pc.addEventListener('connectionstatechange', () => { if (recv?.pc === pc && pc.connectionState === 'failed') queue(() => { if (recv?.pc === pc) dropRecv(); }).then(sync); });
+        pc.addEventListener('connectionstatechange', () => { if (recv?.pc === pc && pc.connectionState === 'failed') queue(() => { if (recv?.pc === pc) { dropRecv(); change(); } }).then(sync); });
       }
       const { pc, session } = recv;
       const r = await call('pull', { session, tracks: add.map(([, c]) => c) });
@@ -198,10 +171,9 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { awayAt = Date.now(); return; }
     const long = Date.now() - awayAt > 15000;
-    vids.forEach((box) => box.firstChild.play().catch(() => {}));
     tell();
     if (on && cam?.getVideoTracks()[0]?.readyState === 'ended') { stop(); start(); } else if (on && long) resend();
-    if (long) queue(dropRecv).then(sync);
+    if (long) queue(() => { dropRecv(); change(); }).then(sync);
   });
   addEventListener('pagehide', (e) => { if (e.persisted) { if (on) stop(); return; } closed = true; stop(); dropRecv(); ch.unsubscribe(); });
 
@@ -215,5 +187,47 @@ export function createVideo({ sb, id, room, onChange, hidden = false }) {
     const per = (a, b) => Math.max(0, ((a - b) * 8000) / (now.at - p.at));
     return { out: per(now.out, p.out), in: per(now.in, p.in) };
   }
-  return { start, stop, setHidden, state, paint, load };
+  return { start, stop, setHidden, state, pics, load };
+}
+
+// The circles on one page: set(pics) after every change, paint(stage) right after every redraw, rest(true) = this page is covered, stop drawing them.
+export function viewer(id) {
+  const vids = new Map();           // device id -> its circle (.pk-cam with the <video> in it), kept for good so a redraw never restarts it
+  let still = false;
+  const play = (v) => { if (!still) v.play().catch(() => {}); };
+  function show(k, stream) {
+    let box = vids.get(k), v = box?.firstChild;
+    if (!box) {
+      box = document.createElement('span'); box.className = 'pk-cam' + (k === id ? ' me' : '');
+      v = box.appendChild(document.createElement('video')); v.muted = true; v.autoplay = !still; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+      v.disablePictureInPicture = true;
+      v.addEventListener('playing', () => box.classList.add('ok'));       // the avatar stays up until there's a picture
+      vids.set(k, box);
+    }
+    if (v.srcObject !== stream) { box.classList.remove('ok'); v.srcObject = stream; play(v); }
+  }
+  function hide(k) { const box = vids.get(k); if (!box) return; box.firstChild.srcObject = null; box.remove(); vids.delete(k); }
+  function set(pics) { for (const k of [...vids.keys()]) if (!pics.has(k)) hide(k); for (const [k, s] of pics) show(k, s); }
+  function rest(v) { if (still === !!v) return; still = !!v; for (const { firstChild: x } of vids.values()) { x.autoplay = !still; if (still) x.pause(); else play(x); } }
+  // put each picture in its seat's circle. Called right after every redraw: back in the page within the same step, a video never stops.
+  function paint(stage) {
+    stage.querySelectorAll('.pk-seat[data-k]').forEach((el) => {
+      const f = el.querySelector('.pk-face'), box = vids.get(el.dataset.k), old = f?.querySelector('.pk-cam');
+      if (!f) return;
+      if (old && old !== box) old.remove();
+      if (box && box.parentNode !== f) { f.insertBefore(box, f.querySelector('.pk-clock')); const v = box.firstChild; if (v.paused) play(v); }
+    });
+    // the slouch couch: a guy who hopped on with his camera going has it over his head (his box moves there from the seat, still playing)
+    stage.querySelectorAll('.sc-g[data-k]').forEach((g) => {
+      const box = vids.get(g.dataset.k), old = g.querySelector('.sc-cam');
+      if (old && (!box || old.firstChild !== box)) old.remove();
+      g.classList.toggle('cam', !!box);
+      if (!box || g.contains(box)) return;
+      const f = document.createElement('span'); f.className = 'sc-cam'; f.append(box); g.append(f);
+      const v = box.firstChild; if (v.paused) play(v);
+    });
+  }
+  const back = () => { if (!document.hidden) vids.forEach((box) => play(box.firstChild)); };      // a phone stops them in the background
+  document.addEventListener('visibilitychange', back);
+  return { set, paint, rest };
 }

@@ -1,7 +1,7 @@
 // The video faces trial (/poker/?demo=video; owner, Dec 2026: "let's see what it's like"). A made-up hand with whoever has this page open in
 // the seats: real cameras (table-video.js) and real voice in a room of their own, so the live table and its call never notice.
 // Members only (log in). The same person on two devices gets two seats, so one guy can try it alone with a phone and an iPad.
-import { createVideo } from './table-video.js';
+import { createVideo, viewer } from './table-video.js';
 import { createVoice } from './poker-voice.js';
 import '../styles/table-video.css';
 
@@ -45,9 +45,9 @@ export function startVideoTest(ctx, member) {
   }
 
   const voice = createVoice({ sb: ctx.sb, me, tid: 'video-test', onChange: ctx.voice });
-  const video = createVideo({ sb: ctx.sb, id: me, room: ROOM, onChange: (s) => {
+  const faces = viewer(me), video = createVideo({ sb: ctx.sb, id: me, room: ROOM, onChange: (s) => {
     const moved = !v || v.here.join() !== s.here.join();
-    v = s; draw(); if (moved) table(); else video.paint(ctx.stage);
+    v = s; faces.set(video.pics); draw(); if (moved) table(); else faces.paint(ctx.stage);
   } });
   v = video.state();
   strip.addEventListener('click', (e) => {

@@ -192,3 +192,16 @@ a.yd-wash,button.yd-wash{cursor:pointer;transition:transform .15s}a.yd-wash:acti
 .yd-scene.dark .yd-scr{box-shadow:inset 0 0 14px rgba(138,235,193,.28),0 0 calc(var(--ypx)*70*var(--n)) rgba(170,240,214,.42)}
 .yd-scene.dark .yd-p::before{background:rgba(0,0,0,.5)}
 .yd-mt{pointer-events:none}.yd-mt::before{display:none}
+/* in a game: its icon over his head, he keeps his seat (owner, Jan 2027) */
+.yd-gm{position:absolute;left:50%;top:0;z-index:2;width:40px;height:40px;transform:translate(-50%,-82%);border-radius:50%;background:var(--mint);color:#333;display:grid;place-items:center;box-shadow:0 0 0 3px #0b0b0b;animation:yd-gm .45s cubic-bezier(.3,1.5,.5,1)}
+.yd-gm svg{width:25px;height:25px;color:#333}
+.sc-g:has(.yd-gm)::before{display:none}
+@keyframes yd-gm{0%{transform:translate(-50%,-40%) scale(.3);opacity:0}}
+@media (max-width:1000px){.yd-gm{width:32px;height:32px}.yd-gm svg{width:20px;height:20px}}
+@media (max-width:600px){.yd-gm{width:28px;height:28px;box-shadow:0 0 0 2.5px #0b0b0b}.yd-gm svg{width:18px;height:18px}}
+@media (prefers-reduced-motion:reduce){.yd-gm{animation:none}}
+
+/* walking over to the washers box / the beer pong table, and back (walk() in stoop.js) */
+.yd-scene .yd-pan{transform-origin:var(--wk,50% 60%);transition:transform .7s cubic-bezier(.3,.1,.2,1)}
+.yd-scene.walk .yd-pan{transform:scale(1.7);transition-duration:1.3s}
+@media (prefers-reduced-motion:reduce){.yd-scene.walk .yd-pan{transform:none}}

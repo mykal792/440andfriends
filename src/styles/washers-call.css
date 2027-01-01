@@ -24,3 +24,16 @@
 .ws-pal.vt .pk-face:has(.ok){border-color:var(--mint)}
 .ws-bar.two .ws-f.vt .pk-face{outline:3px solid var(--ink);outline-offset:3px}
 @media (min-width:761px){.ws.cams .ws-bar.two>div:not(.pair) .ws-f img{width:56px;height:56px}}
+/* everybody who isn't in this match, off to the side of the yard; on the game's front page a row over the call's buttons */
+.ws ul.ws-rail{list-style:none;margin:0;padding:0;display:flex}
+.ws-rail li{position:relative;margin:0;width:60px;display:grid;justify-items:center}
+.ws-rail :is(.pk-face,i){width:60px;height:60px;border-radius:50%;background:var(--line);box-shadow:0 0 0 3px #0b0b0b}
+.ws-rail img{display:block;width:100%;height:100%;border-radius:50%}
+.ws-rail i{display:grid;place-items:center;font:400 17px/1 var(--R);color:var(--ink)}
+.ws-rail .vt .pk-face{box-shadow:0 0 0 4px var(--mint)}
+.ws-rail b{position:relative;z-index:1;display:flex;align-items:center;gap:2px;height:18px;margin-top:-9px;padding:0 7px;border-radius:99px;background:#292929;color:#fff;font:700 11.5px/1 var(--M);white-space:nowrap}
+.ws-rail svg{width:12px;height:12px;margin-left:-3px;color:var(--loss)}
+.ws-yard .ws-rail{position:absolute;left:18px;top:16px;bottom:10px;flex-flow:column wrap;align-content:flex-start;gap:16px 20px;pointer-events:none}
+.ws:not([data-view=play]) .ws-rail{flex-wrap:wrap;justify-content:center;gap:14px 18px;margin:0 0 14px}
+@media (max-width:760px){.ws-rail li,.ws-rail :is(.pk-face,i){width:42px}.ws-rail :is(.pk-face,i){height:42px;box-shadow:0 0 0 2.5px #0b0b0b}.ws-rail .vt .pk-face{box-shadow:0 0 0 3px var(--mint)}.ws-rail b{height:16px;margin-top:-7px;padding:0 5px;font-size:10px}.ws-rail i{font-size:14px}
+  .ws-yard .ws-rail{left:12px;top:12px;gap:11px;flex-wrap:nowrap}}

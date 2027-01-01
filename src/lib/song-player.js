@@ -40,6 +40,132 @@ function sitePage(a, e) {
   return u;
 }
 
+const SHELL_CSS = `
+.s4-shell-f{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;background:#fff;opacity:0;pointer-events:none}
+html.s4-shell,html.s4-shell body{overflow:hidden!important;height:100%}
+html.s4-shell .s4-shell-f{opacity:1;pointer-events:auto}
+html.s4-soft .s4-shell-f{opacity:1;pointer-events:auto;transition:opacity .42s ease}   /* S4Keep.walk: fades in over the page instead of jumping */
+html.s4-shell body>:not(.s4-shell-f):not(.s4-mp):not(.s4-keep):not(.s4-topedge){display:none!important}
+html.s4-shell .s4-mp{z-index:2147483001}
+/* the way back to a page that stayed alive under the frame (the poker table with voice on) */
+.s4-keep{position:fixed;left:50%;transform:translateX(-50%);--up:0px;bottom:calc(20px + max(var(--tk-h,0px),env(safe-area-inset-bottom,0px)) + var(--up));z-index:2147483002;display:flex;align-items:center;gap:10px;
+  border:0;border-radius:999px;background:#333;color:#fff;padding:6px 6px 6px 14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.3);
+  font:400 13px/1 'Madefor 440','Madefor',system-ui,sans-serif;white-space:nowrap;max-width:calc(100% - 32px)}
+.s4-keep.over{--up:58px}.s4-keep.up{--up:64px}   /* over the music player; the live ticker (--tk-h) counts too */
+.s4-keep i{width:9px;height:9px;border-radius:50%;background:#8aebc1;flex:none;animation:s4-keep 1.2s infinite}
+@keyframes s4-keep{50%{opacity:.35}}
+.s4-keep span{overflow:hidden;text-overflow:ellipsis}
+.s4-keep button{border:0;cursor:pointer;flex:none;font:400 12px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#8aebc1;color:#333;border-radius:999px;padding:9px 14px 8px}
+.s4-keep button.g{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c}
+.s4-keep button.snd{width:34px;height:34px;padding:0;display:grid;place-items:center}.s4-keep button.snd[aria-pressed=true]{color:#8aebc1}.s4-keep button.snd svg{width:18px;height:18px}
+.s4-keep button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:600px){.s4-keep.seat{--up:66px}   /* wide with its two buttons: rides over the chat button */
+ .s4-keep.two{padding:6px;gap:6px}.s4-keep.two i,.s4-keep.two span{display:none}}
+@media (hover:hover){.s4-keep button:hover{background:#fff;color:#333}}`;
+// ---- the keep-playing frame ----
+// The outer page has one. So has a page inside it that asks to stay alive (the Stoop opened over the poker table or a song): a game started there opens in a
+// second frame over the Stoop instead of taking its place, or the call and your seat would go with it (owner, Jan 2027). Only for a page that says S4Keep.nest.
+//   o = { may(): open links in the frame though this page doesn't ask to stay, lifted(): the music player is up, closed(), loaded(), sync(v), up: the shell this page sits in }
+function frames(o) {
+  const look = document.createElement('style'); look.textContent = SHELL_CSS; document.head.append(look);
+  let frame = null, all = false, soft = false;
+  // A page can ask to stay alive too (window.S4Keep = { on(), label(), back }: the poker table while you sit or are in voice
+  // chat): site links then open in the frame over it, its live connections stay up, and a pill takes you back.
+  const keep = () => { try { return !!window.S4Keep?.on?.() && (!o.up || !!window.S4Keep.nest); } catch (e) { return false; } };
+  let homeHref = location.href, homeTitle = document.title, pill = null, pillAsk = 0;
+  const samePage = (u) => { try { const h = new URL(homeHref); return u.pathname === h.pathname && u.search === h.search; } catch (e) { return false; } };
+  const drawPill = () => {
+    const want = frame && keep();
+    if (!want) { pill?.remove(); pill = null; return; }
+    if (!pill) {
+      pill = document.createElement('div'); pill.className = 's4-keep'; pillAsk = 0;
+      // Leave table (S4Keep.leave: he's still in a seat) asks once, right in the pill; anything else goes back to the page
+      pill.addEventListener('click', (e) => {
+        const k = e.target.closest('button')?.dataset.k;
+        if (k === 'ask') pillAsk = Date.now() + 6000; else if (k === 'stay') pillAsk = 0;
+        else if (k === 'snd') { window.S4Keep.sound?.()?.tap(); }
+        else if (k === 'yes') { pillAsk = 0; window.S4Keep.leave?.()?.(); }
+        else if (pillAsk <= Date.now()) { close(); return; }
+        drawPill();
+      });
+      document.body.append(pill);
+    }
+    const t = window.S4Keep.label?.() || 'Back', out = !!window.S4Keep.leave?.(), ask = out && pillAsk > Date.now();
+    // sound of its own on that page (the Stoop's radio while you toss washers): S4Keep.sound() = { on, name, tap } or nothing
+    const sd = window.S4Keep.sound?.(), snd = sd ? `<button type="button" class="g snd" data-k="snd" aria-pressed="${sd.on}" aria-label="${sd.on ? 'Turn off' : 'Turn on'} ${esc(sd.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>${sd.on ? '' : '<path d="M3 3l18 18"/>'}</svg></button>` : '';
+    const html = ask ? '<span>Leave the table?</span><button type="button" class="g" data-k="stay">Stay</button><button type="button" data-k="yes">Yes, leave</button>'
+      : `<i></i><span>${esc(t)}</span>${out ? '<button type="button" class="g" data-k="ask">Leave table</button>' : ''}${snd}<button type="button" data-k="back">${esc(window.S4Keep.back || 'Back')}</button>`;
+    if (pill.dataset.t !== html) { pill.dataset.t = html; pill.innerHTML = html; pill.classList.toggle('two', out && !ask); pill.classList.toggle('seat', out); }
+    pill.classList.toggle('up', !!o.lifted?.());
+    if (o.up) { let two = false; try { two = !!window.parent.document.querySelector('.s4-keep'); } catch (e) {} pill.classList.toggle('over', two); }     // the page under both has its own pill
+  };
+  setInterval(drawPill, 500);
+  // the color behind the clock on an iPhone / iPad (.s4-topedge, Base.astro) follows the page in the frame
+  const topEdge = () => {
+    const mine = document.querySelector('.s4-topedge'); if (!mine) return;
+    let c = ''; try { const its = frame?.contentDocument.querySelector('.s4-topedge'); if (its) c = getComputedStyle(its).backgroundColor; } catch (e) {}
+    mine.style.backgroundColor = c;
+  };
+  const close = () => {
+    if (!frame) return;
+    frame.remove(); frame = null; topEdge();
+    document.documentElement.classList.remove('s4-shell', 's4-soft'); delete document.documentElement.dataset.over;
+    history.pushState({}, '', homeHref); document.title = homeTitle;
+    drawPill(); o.closed?.(); if (all) { all = false; o.up?.close(); }
+  };
+  const open = (u) => {
+    if (frame) { try { frame.contentWindow.location.href = u.href; } catch (e) { location.href = u.href; } return; }
+    homeHref = location.href; homeTitle = document.title;
+    frame = document.createElement('iframe');
+    frame.className = 's4-shell-f'; frame.title = 'Page'; frame.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
+    frame.src = u.href; document.documentElement.dataset.over = u.pathname;       // which page is on top (table-cams.js: the yard's games keep the cameras)
+    document.body.append(frame);
+    soft = false; try { soft = keep() && !!window.S4Keep.walk?.(u.pathname); } catch (e) {}      // the Stoop walks over to the yard game while it loads
+    history.pushState({ s4shell: 1 }, '', u.href);
+    const show = () => {
+      const cl = document.documentElement.classList; if (!frame || cl.contains('s4-shell') || cl.contains('s4-soft')) return;
+      if (soft) { const f = frame; soft = false; cl.add('s4-soft'); setTimeout(() => { cl.remove('s4-soft'); if (frame === f) show(); }, 430); return; }
+      cl.add('s4-shell'); topEdge();
+      // this page is hidden now; its live connections (chat, presence) close, the frame has its own
+      // (not when the page asked to stay alive: the poker table's voice chat + table updates keep running)
+      if (!keep()) import('./supabase.js').then((m) => m.sb.removeAllChannels()).catch(() => {});
+      drawPill();
+    };
+    frame.addEventListener('load', show, { once: true });
+    frame.addEventListener('load', () => { topEdge(); o.loaded?.(); });
+    window.S4Shell._show = show;
+  };
+  window.S4Shell = {
+    // a link to the page under both of them closes both
+    home(u) { const mine = samePage(u); all = !mine && !!o.up?.home?.(u); return mine || all; },
+    close: () => close(),
+    sync(v) {
+      if (!frame) return;
+      window.S4Shell._show?.();
+      try { const p = new URL(v.href).pathname, d = document.documentElement.dataset; if (d.over !== p) d.over = p; } catch (e) {}
+      if (v.href && v.href !== location.href) history.replaceState(history.state, '', v.href);
+      if (v.title) document.title = v.title;
+      o.sync?.(v);
+    },
+  };
+  addEventListener('popstate', () => {
+    if (!frame) return;
+    if (samePage(new URL(location.href))) { close(); history.replaceState({}, '', location.href); return; }
+    try { if (frame.contentWindow.location.href !== location.href) frame.contentWindow.location.replace(location.href); } catch (e) { location.reload(); }
+  });
+  const go = (href, e) => {
+    let u; try { u = new URL(href, location.href); } catch (x) { return false; }
+    if (frame && samePage(u)) { e?.preventDefault(); close(); return true; }   // back to the page under the frame
+    if (!frame && !o.may?.() && !keep()) return false;            // nothing playing: an ordinary page change
+    if (!frame && u.pathname === location.pathname && u.search === location.search && u.hash) return false;   // a jump on this page
+    e?.preventDefault(); open(u); return true;
+  };
+  addEventListener('click', (e) => { const a = e.target.closest?.('a[href], a[*|href]'); const u = sitePage(a, e); if (u) go(u.href, e); });
+  // for code that changes the page itself (e.g. the bell): keeps the song going too
+  window.S4Go = (href) => { if (!go(href)) location.href = href; };
+  return { now: () => frame };
+}
+
 // ---- 440 Radio buttons (every page, in the frame too) ----
 if (window.S4Song) {
   const R = window.S4Song;
@@ -61,10 +187,10 @@ if (window.S4Song) {
 
 if (shellParent) {
   // ---- a page inside the keep-playing frame: tell the outer page where we are ----------
-  let last = '';
+  let last = '', inner = null;      // inner = the page in a second frame, over this one
   try { if (window.parent.document.documentElement.classList.contains('s4-mp-up')) document.documentElement.classList.add('s4-mp-up'); } catch (e) {}
   const tell = () => {
-    const now = { href: location.href, title: document.title, profile: window.S4_PROFILE || null, podcast: !!document.getElementById('pc'), modal: modal() };
+    const now = inner ? { ...inner, href: location.href } : { href: location.href, title: document.title, profile: window.S4_PROFILE || null, podcast: !!document.getElementById('pc'), modal: modal() };
     const k = JSON.stringify(now);
     if (k !== last) { last = k; try { shellParent.sync(now); } catch (x) {} }
   };
@@ -76,6 +202,7 @@ if (shellParent) {
     const u = sitePage(e.target.closest?.('a[href], a[*|href]'), e);
     if (u && shellParent.home && shellParent.home(u)) { e.preventDefault(); shellParent.close(); }
   }, true);
+  frames({ up: shellParent, closed: () => { inner = null; last = ''; tell(); }, sync: (v) => { inner = v; } });
   // links off the site leave the frame (other sites may refuse to be shown in one)
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href], a[*|href]');
@@ -86,7 +213,7 @@ if (shellParent) {
 } else if (S) {
   // ---- the outer page: the mini player, saving a paused song, the frame ---------------
   const KEY = 's4-song';
-  let frame = null, here = { profile: window.S4_PROFILE || null, podcast: !!document.getElementById('pc'), modal: false };
+  let frameNow = () => null, here = { profile: window.S4_PROFILE || null, podcast: !!document.getElementById('pc'), modal: false };
   try { const v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (v && v.who && !S.state().who) S.cue(v.who, v.t, v.dur, v.track, v.radio); } catch (e) {}
 
   const songName = (k) => S.titleFor(k).then((n) => (n || 'Team song').replace('  ·  ', ' · '));
@@ -180,27 +307,7 @@ if (shellParent) {
 @media (max-width:374px){.s4-mp-nm{font-size:11px}}
 .s4-mp-rb{display:none;position:absolute;left:31px;top:31px;width:19px;height:19px;border-radius:50%;background:#333;color:#8aebc1;place-items:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
 .s4-mp-rb svg{width:12px;height:12px}
-.s4-mp.s4-mp-min .s4-mp-rb{display:none}
-.s4-shell-f{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;background:#fff;opacity:0;pointer-events:none}
-html.s4-shell,html.s4-shell body{overflow:hidden!important;height:100%}
-html.s4-shell .s4-shell-f{opacity:1;pointer-events:auto}
-html.s4-shell body>:not(.s4-shell-f):not(.s4-mp):not(.s4-keep):not(.s4-topedge){display:none!important}
-html.s4-shell .s4-mp{z-index:2147483001}
-/* the way back to a page that stayed alive under the frame (the poker table with voice on) */
-.s4-keep{position:fixed;left:50%;transform:translateX(-50%);--up:0px;bottom:calc(20px + max(var(--tk-h,0px),env(safe-area-inset-bottom,0px)) + var(--up));z-index:2147483002;display:flex;align-items:center;gap:10px;
-  border:0;border-radius:999px;background:#333;color:#fff;padding:6px 6px 6px 14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.3);
-  font:400 13px/1 'Madefor 440','Madefor',system-ui,sans-serif;white-space:nowrap;max-width:calc(100% - 32px)}
-.s4-keep.up{--up:64px}   /* over the music player; the live ticker (--tk-h) counts too */
-.s4-keep i{width:9px;height:9px;border-radius:50%;background:#8aebc1;flex:none;animation:s4-keep 1.2s infinite}
-@keyframes s4-keep{50%{opacity:.35}}
-.s4-keep span{overflow:hidden;text-overflow:ellipsis}
-.s4-keep button{border:0;cursor:pointer;flex:none;font:400 12px/1 'Rotundo 440','Rotundo',ui-rounded,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#8aebc1;color:#333;border-radius:999px;padding:9px 14px 8px}
-.s4-keep button.g{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #6f6f6c}
-.s4-keep button.snd{width:34px;height:34px;padding:0;display:grid;place-items:center}.s4-keep button.snd[aria-pressed=true]{color:#8aebc1}.s4-keep button.snd svg{width:18px;height:18px}
-.s4-keep button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media (max-width:600px){.s4-keep.seat{--up:66px}   /* wide with its two buttons: rides over the chat button */
- .s4-keep.two{padding:6px;gap:6px}.s4-keep.two i,.s4-keep.two span{display:none}}
-@media (hover:hover){.s4-keep button:hover{background:#fff;color:#333}}`;
+.s4-mp.s4-mp-min .s4-mp-rb{display:none}`;
   document.head.append(css);
 
   const el = document.createElement('div');
@@ -297,7 +404,7 @@ html.s4-shell .s4-mp{z-index:2147483001}
   S.on(draw);
   // sit level with the chat button (it rides up over bars at the bottom, e.g. the Syndicate's pick bar),
   // and while the player shows, the header's round radio button steps aside (one radio on screen)
-  const pageDoc = () => { try { return frame && document.documentElement.classList.contains('s4-shell') ? frame.contentDocument : document; } catch (e) { return document; } };
+  const pageDoc = () => { try { const f = frameNow(); return f && document.documentElement.classList.contains('s4-shell') ? f.contentDocument : document; } catch (e) { return document; } };
   const place = () => {
     const d = pageDoc(); if (!d || !d.body) return;
     const up = !el.hidden;
@@ -310,98 +417,14 @@ html.s4-shell .s4-mp{z-index:2147483001}
     if (el.style.bottom !== b) el.style.bottom = b;
   };
   setInterval(place, 400); S.on(() => requestAnimationFrame(place));
-  if (!frame) setInterval(() => { if (!frame) { const m = modal(); if (m !== here.modal) { here.modal = m; draw(S.state()); } } }, 400);
+  setInterval(() => { if (!frameNow()) { const m = modal(); if (m !== here.modal) { here.modal = m; draw(S.state()); } } }, 400);
 
   // ---- the keep-playing frame ----
-  // A page can ask to stay alive too (window.S4Keep = { on(), label(), back }: the poker table while you sit or are in voice
-  // chat): site links then open in the frame over it, its live connections stay up, and a pill takes you back.
-  const keep = () => { try { return !!window.S4Keep?.on?.(); } catch (e) { return false; } };
-  let homeHref = location.href, homeTitle = document.title, pill = null, pillAsk = 0;
-  const samePage = (u) => { try { const h = new URL(homeHref); return u.pathname === h.pathname && u.search === h.search; } catch (e) { return false; } };
-  const drawPill = () => {
-    const want = frame && keep();
-    if (!want) { pill?.remove(); pill = null; return; }
-    if (!pill) {
-      pill = document.createElement('div'); pill.className = 's4-keep'; pillAsk = 0;
-      // Leave table (S4Keep.leave: he's still in a seat) asks once, right in the pill; anything else goes back to the page
-      pill.addEventListener('click', (e) => {
-        const k = e.target.closest('button')?.dataset.k;
-        if (k === 'ask') pillAsk = Date.now() + 6000; else if (k === 'stay') pillAsk = 0;
-        else if (k === 'snd') { window.S4Keep.sound?.()?.tap(); }
-        else if (k === 'yes') { pillAsk = 0; window.S4Keep.leave?.()?.(); }
-        else if (pillAsk <= Date.now()) { close(); return; }
-        drawPill();
-      });
-      document.body.append(pill);
-    }
-    const t = window.S4Keep.label?.() || 'Back', out = !!window.S4Keep.leave?.(), ask = out && pillAsk > Date.now();
-    // sound of its own on that page (the Stoop's radio while you toss washers): S4Keep.sound() = { on, name, tap } or nothing
-    const sd = window.S4Keep.sound?.(), snd = sd ? `<button type="button" class="g snd" data-k="snd" aria-pressed="${sd.on}" aria-label="${sd.on ? 'Turn off' : 'Turn on'} ${esc(sd.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>${sd.on ? '' : '<path d="M3 3l18 18"/>'}</svg></button>` : '';
-    const html = ask ? '<span>Leave the table?</span><button type="button" class="g" data-k="stay">Stay</button><button type="button" data-k="yes">Yes, leave</button>'
-      : `<i></i><span>${esc(t)}</span>${out ? '<button type="button" class="g" data-k="ask">Leave table</button>' : ''}${snd}<button type="button" data-k="back">${esc(window.S4Keep.back || 'Back')}</button>`;
-    if (pill.dataset.t !== html) { pill.dataset.t = html; pill.innerHTML = html; pill.classList.toggle('two', out && !ask); pill.classList.toggle('seat', out); }
-    pill.classList.toggle('up', !el.hidden);
-  };
-  setInterval(drawPill, 500);
-  // the color behind the clock on an iPhone / iPad (.s4-topedge, Base.astro) follows the page in the frame
-  const topEdge = () => {
-    const mine = document.querySelector('.s4-topedge'); if (!mine) return;
-    let c = ''; try { const its = frame?.contentDocument.querySelector('.s4-topedge'); if (its) c = getComputedStyle(its).backgroundColor; } catch (e) {}
-    mine.style.backgroundColor = c;
-  };
-  const close = () => {
-    if (!frame) return;
-    frame.remove(); frame = null; topEdge();
-    document.documentElement.classList.remove('s4-shell');
-    history.pushState({}, '', homeHref); document.title = homeTitle;
-    here = { profile: null, podcast: !!document.getElementById('pc'), modal: false };
-    drawPill(); draw(S.state()); place();
-  };
-  const open = (u) => {
-    if (frame) { try { frame.contentWindow.location.href = u.href; } catch (e) { location.href = u.href; } return; }
-    homeHref = location.href; homeTitle = document.title;
-    frame = document.createElement('iframe');
-    frame.className = 's4-shell-f'; frame.title = 'Page'; frame.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
-    frame.src = u.href;
-    document.body.append(frame);
-    history.pushState({ s4shell: 1 }, '', u.href);
-    const show = () => {
-      if (document.documentElement.classList.contains('s4-shell')) return;
-      document.documentElement.classList.add('s4-shell'); topEdge();
-      // this page is hidden now; its live connections (chat, presence) close, the frame has its own
-      // (not when the page asked to stay alive: the poker table's voice chat + table updates keep running)
-      if (!keep()) import('./supabase.js').then((m) => m.sb.removeAllChannels()).catch(() => {});
-      drawPill();
-    };
-    frame.addEventListener('load', show, { once: true });
-    frame.addEventListener('load', () => { topEdge(); setTimeout(place, 50); });
-    window.S4Shell._show = show;
-  };
-  window.S4Shell = {
-    home: (u) => samePage(u),
-    close: () => close(),
-    sync(v) {
-      if (!frame) return;
-      window.S4Shell._show?.();
-      here = { profile: v.profile, podcast: !!v.podcast, modal: v.modal };
-      if (v.href && v.href !== location.href) history.replaceState(history.state, '', v.href);
-      if (v.title) document.title = v.title;
-      draw(S.state());
-    },
-  };
-  addEventListener('popstate', () => {
-    if (!frame) return;
-    if (samePage(new URL(location.href))) { close(); history.replaceState({}, '', location.href); return; }
-    try { if (frame.contentWindow.location.href !== location.href) frame.contentWindow.location.replace(location.href); } catch (e) { location.reload(); }
+  const F = frames({
+    may: () => S.state().playing, lifted: () => !el.hidden,
+    closed() { here = { profile: null, podcast: !!document.getElementById('pc'), modal: false }; draw(S.state()); place(); },
+    loaded: () => setTimeout(place, 50),
+    sync(v) { here = { profile: v.profile, podcast: !!v.podcast, modal: v.modal }; draw(S.state()); },
   });
-  const go = (href, e) => {
-    let u; try { u = new URL(href, location.href); } catch (x) { return false; }
-    if (frame && samePage(u)) { e?.preventDefault(); close(); return true; }   // back to the page under the frame
-    if (!frame && !S.state().playing && !keep()) return false;            // nothing playing: an ordinary page change
-    if (!frame && u.pathname === location.pathname && u.search === location.search && u.hash) return false;   // a jump on this page
-    e?.preventDefault(); open(u); return true;
-  };
-  addEventListener('click', (e) => { const a = e.target.closest?.('a[href], a[*|href]'); const u = sitePage(a, e); if (u) go(u.href, e); });
-  // for code that changes the page itself (e.g. the bell): keeps the song going too
-  window.S4Go = (href) => { if (!go(href)) location.href = href; };
+  frameNow = F.now;
 }
