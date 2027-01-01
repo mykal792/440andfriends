@@ -8,9 +8,12 @@
 //   f.hold(x, y) / f.drop()                  the ball follows the finger / goes back
 //   await f.fly(flight, away, { onHit })     flight = fly() in pong-core.js; away = thrown from this end, else it comes at you
 // Feet: the table top is y = 0, you stand at z = 0 and look toward z = LEN.
-import { LEN, WIDE, TABLE, R, CUP, HAND, middle, empties } from './pong-core.js';
+import { LEN as SHORT, WIDE, TABLE, R, CUP, HAND, middle, empties } from './pong-core.js';
 const THICK = 0.42;      // how thick the table is: a box with the lights inside
-const INK = '#0b0b0b', NIGHT = '#232c5c', T3 = LEN / 3;
+const INK = '#0b0b0b', NIGHT = '#232c5c';
+// the table this game is on: everything behind it (him, the yard, the boombox) moves back with a longer one (10 cups). set({ len }) changes it
+let LEN = SHORT, T3 = LEN / 3, MAN = LEN + 0.6;      // T3 = one board, MAN = where he stands
+const fit = (len) => { LEN = len; T3 = LEN / 3; MAN = LEN + 0.6; PIC.z = LEN + 2.6; EYE.far[2] = LEN - 4.3; BOOM[1] = LEN + 1; };
 // mid = the spot in the picture straight behind the table: right of the door, so the red door, the ivy and the steps show beside the man across (owner, Dec 2026); a little farther over when there are two of them. ft = a pixel's size in feet
 const PIC = { ft: 0.0109, mid: [1345, 1415], w: 2046, h: 706, z: LEN + 2.6, trees: 1712, walk: [1097, 1216], top: 661, props: [1020, 440, 220, 260], nudge: 34 };
 // windows with somebody home (left, top, right, bottom in the picture; the last one has the sheet hanging in it). Only the glass itself changes color, so the frames, the tree and the bushes stay in front of it
@@ -20,12 +23,11 @@ const LIT = [[765, 335, 905, 432], [480, 490, 645, 576], [1012, 458, 1063, 508],
 // where the eye is: waiting; over the far cups while a ball is on its way; over your own cups when one comes at you
 const EYE = { wait: [0, 2.75, -2.75, 0.4], far: [0, 3.15, LEN - 4.3, 0.56], near: [0, 2.8, -2.05, 0.58] };
 const BOOM = [2.2, LEN + 1, 1.35];      // the boombox on the lawn right of the table (yard-boom.js): x, z, how wide
-const MAN = LEN + 0.6;      // where he stands
 const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
 
 /* ---------- things that never change, worked out once ---------- */
 // the triangle cut out of each end: round the cups with a little air, soft corners. Points go round it at even steps. It fits the rack: 6 cups or 10
-const cutout = (size) => {
+const cutout = (size, LEN) => {
   const ten = size === 10, back = LEN - (ten ? 0.075 : 0.155), tip = back - (ten ? 1.5 : 1.36), half = ten ? 0.8 : 0.72, V = [[-half, back], [half, back], [0, tip]], out = [], r = 0.13;
   for (let i = 0; i < 3; i++) { const p = V[(i + 2) % 3], c = V[i], q = V[(i + 1) % 3], u = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); return [x / l, y / l]; }, a = u(c, p), b = u(c, q), k = r * (i === 2 ? 1.35 : 1.7), s = [c[0] + a[0] * k, c[1] + a[1] * k], e = [c[0] + b[0] * k, c[1] + b[1] * k]; for (let t = 0; t <= 8; t++) { const w = t / 8, m = 1 - w; out.push([m * m * s[0] + 2 * m * w * c[0] + w * w * e[0], m * m * s[1] + 2 * m * w * c[1] + w * w * e[1]]); } }
   const L = [0]; for (let i = 1; i <= out.length; i++) { const a = out[i - 1], b = out[i % out.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
@@ -35,7 +37,7 @@ const cutout = (size) => {
   const mid = [0, (back * 2 + tip) / 3], turns = 4.6, coil = Array.from({ length: Math.round(turns * n) }, (_, i) => { const p = edge[i % n], k = 0.9 - (i / (turns * n)) * 0.8; return [mid[0] + (p[0] - mid[0]) * k, mid[1] + (p[1] - mid[1]) * k]; });
   return { edge, coil, mid };
 };
-const HOLES = { 6: cutout(6), 10: cutout(10) };
+const HOLES = {}, holes = (size) => (HOLES[size + '/' + LEN] ??= cutout(size === 10 ? 10 : 6, LEN));
 // one end is blue, the other red: the light, its white-hot middle, the wash it throws
 const GLOW = { red: ['#ff2f3f', '#ffe1dc', '255,40,60', '#5a0f22'], blue: ['#2b7bff', '#dcecff', '40,120,255', '#0e2560'] };
 
@@ -141,7 +143,7 @@ export function field(cv, art) {
   }
   const NEARER = (x, z, near) => (near ? [-x, LEN - z] : [x, z]);
   function hole(near) {
-    const T = HOLES[S.size] ?? HOLES[6], at = ([x, z]) => P(...((q) => [q[0], 0, q[1]])(NEARER(x, z, near))), m = at(T.mid), k = m[2], pts = T.edge.map(at), [hue, hot, wash, deep] = GLOW[near === !!S.turn ? 'red' : 'blue'];
+    const T = holes(S.size), at = ([x, z]) => P(...((q) => [q[0], 0, q[1]])(NEARER(x, z, near))), m = at(T.mid), k = m[2], pts = T.edge.map(at), [hue, hot, wash, deep] = GLOW[near === !!S.turn ? 'red' : 'blue'];
     poly(pts); c.fillStyle = deep; c.fill(); c.save(); c.clip(); c.globalCompositeOperation = 'lighter'; { const g = c.createRadialGradient(m[0], m[1], 0, m[0], m[1], k * 0.85); g.addColorStop(0, `rgba(${wash},.85)`); g.addColorStop(1, `rgba(${wash},.25)`); c.fillStyle = g; c.fillRect(m[0] - k * 2, m[1] - k * 2, k * 4, k * 4); } c.restore();
     c.lineJoin = c.lineCap = 'round'; c.save(); poly(pts); c.clip(); const rope = T.coil.map(at); line(rope);
     c.globalCompositeOperation = 'lighter'; for (const [w, a] of [[0.13, 0.12], [0.085, 0.2]]) { c.lineWidth = k * w; c.strokeStyle = `rgba(${wash},${a})`; c.stroke(); } c.globalCompositeOperation = 'source-over';
@@ -225,7 +227,7 @@ export function field(cv, art) {
   function draw() {
     if (!W) return; cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); c.save(); c.clearRect(0, 0, W, H);
     if (roll) { c.translate(W / 2, H / 2); c.rotate(roll); c.scale(1 + Math.abs(roll) * 1.6, 1 + Math.abs(roll) * 1.6); c.translate(-W / 2, -H / 2); }
-    const flip = (q) => Object.assign([-q[0], LEN - q[1], -(q[2] || 0), -(q[3] || 0), q[4] || 0, -(q[5] ?? 1), -(q[6] || 0)], { e: q.e }), empty = (n) => empties(n).map((k) => Object.assign([k.x, k.z, 0, 0, 0, 1, 0], { e: true })), still = (l, n) => [...l.map((k) => [k.x, k.z, 0, 0, 0, 1, 0]), ...empty(n)];
+    const flip = (q) => Object.assign([-q[0], LEN - q[1], -(q[2] || 0), -(q[3] || 0), q[4] || 0, -(q[5] ?? 1), -(q[6] || 0)], { e: q.e }), empty = (n) => empties(n, LEN).map((k) => Object.assign([k.x, k.z, 0, 0, 0, 1, 0], { e: true })), still = (l, n) => [...l.map((k) => [k.x, k.z, 0, 0, 0, 1, 0]), ...empty(n)];
     const far = air?.away ? air.rack : still(S.far, S.gone[0]), near = (air && !air.away ? air.rack : still(S.near, S.gone[1])).map(flip), all = [...far, ...near].sort((a, b) => b[1] - a[1]);
     const b = air ? (air.away ? air.at : [-air.at[0], air.at[1], LEN - air.at[2]]) : null, home = air && air.in >= 0 ? (air.away ? air.rack[air.in] : flip(air.rack[air.in])) : null;
     // the ball goes in where it really is: behind him, between him and the table, under the edge beside it, or over the table among the cups, whichever is farther away first
@@ -258,11 +260,11 @@ export function field(cv, art) {
     },
     men(fn) { onMan = fn; },      // told where each live face goes, every time the picture is drawn: (which man, x, y, radius)
     head: (i, n) => { const p = P(spot(n, i), 0, MAN), t = P(0, 0, LEN)[1] - p[2] * 1.72; return [p[0], t, p[2]]; },
-    set(s) { S = { ...S, ...s }; if (!air) live(); },
+    set(s) { if (s.len && s.len !== LEN) fit(s.len); S = { ...S, ...s }; if (!air) live(); },
     hold(dx, dy) { cam = [...EYE.wait]; const k = F / (HAND[1] - EYE.wait[2]), l = (v, m) => m * Math.tanh(v / m); want = [l(dx / k, 0.62), HAND[0] - l(dy / k, 0.42)]; held = [want[0] + drift(), want[1], HAND[1]]; draw(); return held; },
     drop() { held = want = null; live(); },
     // where on the table a line on the screen from the ball, leaning this much, crosses the middle of the rack
-    aim(from, lean) { const a = P(...from), m = P(0, CUP.h, middle); return (a[0] + lean * (a[1] - m[1]) - W / 2) / m[2] + cam[0]; },
+    aim(from, lean) { const a = P(...from), m = P(0, CUP.h, middle(LEN)); return (a[0] + lean * (a[1] - m[1]) - W / 2) / m[2] + cam[0]; },
     fly(r, away, { onHit, quick } = {}) {
       return new Promise((ok) => {
         cancelAnimationFrame(raf); cancelAnimationFrame(idle); const n = r.path.length, s0 = performance.now(), T = n / 60, from = [...cam], to = away ? EYE.far : EYE.near, first = (r.hits[0]?.[1] ?? 1) * 0.92, wet = r.hits.find(([k]) => k === 'splash')?.[1] ?? 99; let h = 0, was = 0; held = want = null; const r0 = roll;
@@ -280,7 +282,7 @@ export function field(cv, art) {
       });
     },
     // a re-rack: the cups slide to their new spots
-    async move(cups, away) { const k = away ? 'far' : 'near', a = S[k], s0 = performance.now(); if (calm) { S[k] = cups; return draw(); } await new Promise((ok) => { const f = (now) => { const e = ease((now - s0) / 700); S[k] = cups.map((c) => { const o = a.find((x) => x.i === c.i) ?? c; return { i: c.i, x: mix(o.x, c.x, e), z: mix(o.z, c.z, e) }; }); draw(); if (e < 1) raf = requestAnimationFrame(f); else ok(); }; raf = requestAnimationFrame(f); }); },
+    async move(cups, away) { const k = away ? 'far' : 'near', a = S[k], s0 = performance.now(); air = null; if (calm) { S[k] = cups; return draw(); } await new Promise((ok) => { const f = (now) => { const e = ease((now - s0) / 700); S[k] = cups.map((c) => { const o = a.find((x) => x.i === c.i) ?? c; return { i: c.i, x: mix(o.x, c.x, e), z: mix(o.z, c.z, e) }; }); draw(); if (e < 1) raf = requestAnimationFrame(f); else ok(); }; raf = requestAnimationFrame(f); }); },
     // the ball is picked up, the cup (gone = its number) with it, and the eye goes back to where you stand
     async rest(ms = 480) { air = null; roll = 0; await glide(EYE.wait, ms); },
     look: (k, ms = 500) => glide(EYE[k], ms), still(k, a) { cam = [...EYE[k]]; air = a ?? null; draw(); },

@@ -8,7 +8,7 @@ import { PONG as SET, STOOP } from '../data/league.js';
 import { TABLE_TALK } from '../data/league.js';
 import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/pong-lines.js';
-import { HAND, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked, rerack, shape } from './pong-core.js';
+import { HAND, LEN, LONG, middle, selfRack, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked, rerack, shape } from './pong-core.js';
 import { field } from './pong-field.js';
 import { grabs } from './flick-grab.js';
 import * as sound from './pong-sound.js';
@@ -71,9 +71,9 @@ async function load() {
   if (!m) return; MATCHES = m; for (const x of MATCHES) if (store.get('m:' + x.id, null)) push(x.id);
 }
 function demo() {
-  const mk = (id, A, B, n, want) => { const cupsUp = id === 3 ? 10 : 6; let w = play([], cupsUp), T = []; while (!w.s.winner && T.length < n && !want?.(w.s)) { const l = w.racks[other(w.s.up)], c = any(l), t = lob(0, c.x + gauss() * 0.12, c.z + gauss() * 0.12), r = fly(t, l, gone(w, other(w.s.up))); T.push([...t, r.made]); w = after(w, T.at(-1), r).w; }
-    const s = w.s; MATCHES.push({ id, a: A[0], a2: A[1] ?? null, b: B[0], b2: B[1] ?? null, size: cupsUp, moves: T, na: s.n.a, nb: s.n.b, ot: s.ot, status: s.winner ? 'done' : 'live', winner: s.winner, due: s.winner ? null : (s.up === 'a' ? A : B)[A[1] ? s.man : 0], last_at: new Date(Date.now() - id * 36e5).toISOString() }); };
-  const kind = Q.get('demo'); mk(1, ['schilling'], ['coyne'], 400, (s) => s.up === 'a' && !s.ball && (kind === 'red' ? s.red : kind === 'last' ? s.n.b === 1 : kind === 'three' ? s.n.b === 3 && s.rr.a : s.n.b <= 4 && s.n.b > 2 && s.n.a < 8));
+  const mk = (id, A, B, n, want) => { const cupsUp = id >= 3 && id < 4 ? 10 : 6; const long = cupsUp === 10; let w = play([], cupsUp, null, long ? LONG : LEN), T = []; while (!w.s.winner && T.length < n && !want?.(w.s)) { const l = w.racks[other(w.s.up)], c = any(l), t = lob(0, c.x + gauss() * 0.12, c.z + gauss() * 0.12), r = fly(t, l, gone(w, other(w.s.up)), w.len); T.push([...t, r.made]); w = after(w, T.at(-1), r).w; }
+    const s = w.s; MATCHES.push({ id, a: A[0], a2: A[1] ?? null, b: B[0], b2: B[1] ?? null, size: cupsUp, long, moves: T, na: s.n.a, nb: s.n.b, ot: s.ot, status: s.winner ? 'done' : 'live', winner: s.winner, due: s.winner ? null : (s.up === 'a' ? A : B)[A[1] ? s.man : 0], last_at: new Date(Date.now() - id * 36e5).toISOString() }); };
+  const kind = Q.get('demo'); if (kind === 'ten' || kind === 'six') mk(3.1, ['schilling'], ['coyne'], 400, (s) => (kind === 'six' ? s.n.b === 6 : s.up === 'a' && !s.ball && s.n.b <= 7)); mk(1, ['schilling'], ['coyne'], 400, (s) => s.up === 'a' && !s.ball && (kind === 'red' ? s.red : kind === 'last' ? s.n.b === 1 : kind === 'three' ? s.n.b === 3 && s.rr.a : s.n.b <= 4 && s.n.b > 2 && s.n.a < 8));
   mk(2, ['schilling', 'greg'], ['scotty', 'cam'], 9); mk(3, ['garrett'], ['hayden'], 24); [['scarpitti', 'schilling'], ['schilling', 'gangus'], ['graham', 'schilling'], ['anthony', 'greg'], ['coyne', 'garrett']].forEach(([x, y], i) => mk(4 + i, [x], [y], 400)); mk(9, ['schilling', 'coyne'], ['graham', 'anthony'], 400);
   for (let i = 0; i < 16; i++) CPU.push({ id: uid(), member_key: ['schilling', 'schilling', 'coyne', 'greg'][i % 4], level: ['Good', 'Easy', 'Tough'][i % 3], men: 1, cups: 6, won: i % 5 > 1, ot: 0, made: 7 + i % 4, shot: 17, done_at: new Date(Date.now() - i * 5e6).toISOString() });
 }
@@ -95,7 +95,7 @@ const beers = (side) => (drank(side) + (human(side) ? O.buzz ?? 0 : 0)) / (O.a[1
 
 function paint(hand) {
   const he = other(V), n = O[he], kind = MOOD;
-  F.set({ far: W.racks[he], near: W.racks[V], gone: [gone(W, he), gone(W, V)], size: O.size, turn: V === 'b', hand: !!hand, tipsy: tipsy(V), men: n.map((k) => ({ img: `${BASE}/${kind ? `faces/yard/${k}-${kind}` : `couch/${k}`}.svg` })) });
+  F.set({ far: W.racks[he], near: W.racks[V], gone: [gone(W, he), gone(W, V)], size: O.size, len: W.len, turn: V === 'b', hand: !!hand, tipsy: tipsy(V), men: n.map((k) => ({ img: `${BASE}/${kind ? `faces/yard/${k}-${kind}` : `couch/${k}`}.svg` })) });
 }
 const warm = new Set(); const moods = (k) => { if (!warm.has(k)) { warm.add(k); for (const m of ['smile', 'flat', 'frown']) new Image().src = `${BASE}/faces/yard/${k}-${m}.svg`; } };
 function bar() {
@@ -122,10 +122,10 @@ const TALK = []; const talk = (i, way) => { TALK[i] = [O[other(V)][0], way]; ret
 async function throwOne(i, quick) {
   const me = ++run, t = O.t[i], s = W.s, he = other(s.up), away = s.up === V; busy = true; $('#bpHint').hidden = $('#bpRack').hidden = true; speak(); MOOD = null;
   if (isRerack(t)) {
-    const n = W.racks[he].length; paint(false); if (!away) await F.look('near'); if (me !== run) return false; pop(`Re-rack<small>${shape(n, t)}</small>`, 'rd'); await F.move(reracked(W.racks[he], t), away); if (me !== run) return false;
+    const n = W.racks[he].length; paint(false); if (!away) await F.look('near'); if (me !== run) return false; pop(`Re-rack<small>${shape(n, t)}</small>`, 'rd'); await F.move(reracked(W.racks[he], t, W.len), away); if (me !== run) return false;
     W = after(W, t).w; shown = i + 1; bar(); await wait(500); if (me !== run) return false; await F.rest(); busy = false; return me === run;
   }
-  const r = fly(t, W.racks[he], gone(W, he)), made = t[4] >= 0; moods(O[other(V)][0]); paint(false);
+  const r = fly(t, W.racks[he], gone(W, he), W.len), made = t[4] >= 0; moods(O[other(V)][0]); paint(false);
   await F.fly(r, away, { quick, onHit: (h, sec, v) => { if (h === 'in') return; sound.play(h, h === 'splash' ? 1 : v); if (h === 'splash') navigator.vibrate?.(16); } });
   if (me !== run) return false;
   const rim = r.hits.some(([h]) => h === 'rim'), hop = made && r.hits.some(([h]) => h === 'table'), way = made ? 'in' : rim || r.hits.some(([h]) => h === 'cup') ? 'rim' : 'miss';
@@ -136,6 +136,8 @@ async function throwOne(i, quick) {
   pop(made ? `${hop ? 'Bounced in!' : rim ? 'Rattled in!' : any(['Cup!', 'Splash!', 'Good!'])}${last ? '<small>One more in it ends it</small>' : z.red && was.s.red ? '<small>Keep shooting</small>' : ''}` : missed(r, was.racks[he]), `${made ? 'can' : 'no'}${away ? ' low' : ''}`);
   if (away) { MOOD = made ? 'frown' : way === 'rim' ? 'flat' : 'smile'; F.set({ men: O[he].map((k) => ({ img: `${BASE}/faces/yard/${k}-${MOOD}.svg` })) }); if (made || shown % 2 || way === 'rim') speak(0, talk(i, way)); else talk(i, way); }
   await wait(quick ? 550 : made ? 1250 : 850); if (me !== run) return false;
+  // the 10 cup table: down to 6, they go back in a triangle by themselves
+  if (selfRack(was, z, he)) { const side = away ? 'far' : 'near', n = [gone(W, other(V)), gone(W, V)]; F.set({ [side]: r.cups.filter((c) => c.i !== t[4]), gone: n }); pop('6 left<small>Free re-rack</small>', 'rd'); await F.move(W.racks[he], away); if (me !== run) return false; await wait(quick ? 200 : 600); if (me !== run) return false; }
   // what that throw changed
   const big = z.winner ? null : z.ot > was.s.ot ? ['Overtime', `3 cups each. ${esc(name(manOf(z)))} shoots first`] : z.red && !was.s.red ? ['Redemption', `${esc(name(manOf(z)))} shoots until a miss`] : !was.s.red && z.up === x && z.ball === 0 ? (z.again ? ['Balls back', 'Hit the last cup once more to end it'] : ['Balls back', 'Both went in']) : null;
   if (big) { if (z.ot > was.s.ot) sound.cheer('td'); pop(`${big[0]}<small>${big[1]}</small>`, 'rd ot'); await wait(1300); if (me !== run) return false; }
@@ -152,13 +154,13 @@ async function next() {
   if (cpu(k)) {
     status(); const me = run; await wait(650); if (O !== o || me !== run || busy) return; const l = W.racks[other(s.up)];
     if (canRerack(s) && l.length <= 3) { O.t = [...O.t, rerack(l.length === 3 && Math.random() < 0.5)]; keep(); return pump(); }
-    const off = (SET.levels[O.level] ?? SET.levels.Good) * (1 + tipsy(s.up) * 0.5), c = l[Math.floor(Math.random() * l.length)], t = lob(gauss() * 0.12, c.x + gauss() * off, c.z + gauss() * off * 1.2); O.t = [...O.t, [...t, fly(t, l, gone(W, other(s.up))).made]]; keep(); return pump();
+    const off = (SET.levels[O.level] ?? SET.levels.Good) * (1 + tipsy(s.up) * 0.5) * (middle(W.len) / middle(LEN)), c = l[Math.floor(Math.random() * l.length)], t = lob(gauss() * 0.12, c.x + gauss() * off, c.z + gauss() * off * 1.2); O.t = [...O.t, [...t, fly(t, l, gone(W, other(s.up)), W.len).made]]; keep(); return pump();
   }
   if (O.kind === 'here' && shown && !O.ready) { let j = 0, u = begin(O.size), prev = null; for (; j < shown; j++) { if (!isRerack(O.t[j]) && !cpu(manOf(u))) prev = manOf(u); u = step(u, O.t[j][4]); } if (prev && prev !== k) { $('#bpOver').innerHTML = `${face(k)}<h2>Pass it to ${esc(name(k))}</h2><button class="ws-go" type="button" data-ready>Ready</button>`; $('#bpOver').hidden = false; } }
   status();
 }
 const saved = () => store.get('here', null);
-const keep = () => { if (O.kind === 'here') { let s = begin(O.size); for (const t of O.t) s = step(s, t[4]); store.set('here', s.winner ? null : { id: O.id, a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, t: O.t }); } };
+const keep = () => { if (O.kind === 'here') { let s = begin(O.size); for (const t of O.t) s = step(s, t[4]); store.set('here', s.winner ? null : { id: O.id, a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, long: O.long, t: O.t }); } };
 function status() {
   if (!O || over) return; bar(); const s = W.s, me = mine(), k = manOf(s); if (!busy) { if (me) MOOD = null; paint(me); }
   // the re-rack: a big button right on the table from 4 cups on, until he has used it (owner, Dec 2026: nobody saw the small one)
@@ -171,7 +173,7 @@ function status() {
   say(you ? (shown ? `Waiting on ${esc(name(k))}. You’ll get a notice when it’s your turn, or stay and watch.` : `${esc(name(k))} shoots first.`) : `You’re watching. ${esc(name(k))} is up.`, you ? `<button class="ws-sm" type="button" data-nudge>Nudge</button>${O.a[0] === ME.key && !O.t.some((_, i) => sideAt(i) === 'b') ? '<button class="ws-sm" type="button" data-off>Call it off</button>' : ''}` : '');
 }
 const sideAt = (i) => { let s = begin(O.size); for (let j = 0; j < i; j++) s = step(s, O.t[j][4]); return s.up; };
-function replay(n) { W = play(O.t.slice(0, n), O.size); shown = n; MADE = []; TALK.length = 0; let s = begin(O.size); for (let i = 0; i < n; i++) { const c = O.t[i][4]; if (c >= 0) MADE.push(other(s.up)); s = step(s, c); } }
+function replay(n) { W = play(O.t.slice(0, n), O.size, null, O.long ? LONG : LEN); shown = n; MADE = []; TALK.length = 0; let s = begin(O.size); for (let i = 0; i < n; i++) { const c = O.t[i][4]; if (c >= 0) MADE.push(other(s.up)); s = step(s, c); } }
 function open(o, at = 0) {
   run++; F.stop(); O = { size: SET.cups, buzz: buzz(), ...o }; busy = over = false; bad = ''; MOOD = null; replay(at); O.buzz = Math.max(0, O.buzz - (human('b') && !human('a') ? drank('b') : drank('a'))); V = stand(W.s); $('#bpOver').hidden = true; $('#bpPop').className = 'ws-pop'; speak();
   show('play'); bar(); if (O.kind === 'match') { const h = '#m-' + O.id; if (location.hash !== h) history.pushState(null, '', location.pathname + location.search + h); dispatchEvent(new HashChangeEvent('hashchange')); }
@@ -184,11 +186,11 @@ const openMatch = (m, again) => {
   // start where he left off: right after his own last throw, or whatever this device has already shown him; somebody else's match: the turn going on
   t.forEach((x, i) => { const u = s; if (me && team(m, u.up)[m.a2 ? u.man : 0] === ME.key) own = i + 1; s = step(s, x[4]); if (s.turn !== u.turn && i + 1 < t.length) start = i + 1; });
   if (!again) at = m.status !== 'live' ? t.length : me ? Math.min(t.length, Math.max(own, store.get('seen:' + m.id, 0))) : start;
-  open({ kind: 'match', id: m.id, a: team(m, 'a'), b: team(m, 'b'), size: m.size, t, live: m.status === 'live', status: m.status, winner: m.winner, watch: again || !me }, at);
+  open({ kind: 'match', id: m.id, a: team(m, 'a'), b: team(m, 'b'), size: m.size, long: !!m.long, t, live: m.status === 'live', status: m.status, winner: m.winner, watch: again || !me }, at);
 };
 /* this phone: him against the computer, or everybody passing it around (the line-up comes from the box, yard-lobby.js) */
 const uid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
-const startHere = (old) => open({ kind: 'here', id: uid(), t: [], ...old }, old.t?.length ?? 0);
+const startHere = (old) => open({ kind: 'here', id: uid(), t: [], long: !old.t && old.size === 10, ...old }, old.t?.length ?? 0);
 
 /* ---------- the flick ---------- */
 let P = null; const cv = $('#bpCv'), onBall = grabs(cv, canThrow, () => F.home(), (x, y) => F.onTable(x, y));
@@ -197,11 +199,11 @@ cv.addEventListener('pointermove', (e) => { if (P?.id !== e.pointerId) return; f
 const letGo = (e) => {
   if (P?.id !== e.pointerId) return; const p = P; P = null; const end = p.l.at(-1), t1 = end[0], l = p.l.filter((q) => t1 - q[0] <= 80), a = l[0], dt = Math.max(8, t1 - a[0]) / 1000, vx = (end[1] - a[1]) / dt, vy = (a[2] - end[2]) / dt, v = Math.sqrt(vx * vx + vy * vy), k = Math.max(0.85, Math.min(1.35, cv.clientHeight / 520));
   if (e.type === 'pointercancel' || e.timeStamp - t1 > 90 || p.y - end[2] < 18 || vy < 220 * k || Math.abs(vx) > vy * 1.6) { F.drop(); if (p.l.length > 3) pop('Flick it', 'rd'); status(); return; }
-  const from = p.at ?? [0, HAND[0], HAND[1]], rack = W.racks[other(W.s.up)]; go(toss(v / (1250 * k), F.aim(from, vx / vy), from[0], rack));      // it goes at the spot on the table his finger pointed at
+  const from = p.at ?? [0, HAND[0], HAND[1]], rack = W.racks[other(W.s.up)]; go(toss(v / (1250 * k), F.aim(from, vx / vy), from[0], rack, W.len));      // it goes at the spot on the table his finger pointed at
 };
 cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', letGo);
 function go(t) {
-  if (!canThrow()) return; if (t.length === 4) { store.set('knows', 1); t = [...t, fly(t, W.racks[other(W.s.up)], gone(W, other(W.s.up))).made]; } O.t = [...O.t, t];
+  if (!canThrow()) return; if (t.length === 4) { store.set('knows', 1); t = [...t, fly(t, W.racks[other(W.s.up)], gone(W, other(W.s.up)), W.len).made]; } O.t = [...O.t, t];
   if (O.kind === 'match') { if (DEMO) MATCHES.find((x) => x.id === O.id).moves = O.t; else { store.set('m:' + O.id, O.t); push(O.id); } }
   keep(); pump();
 }
@@ -258,7 +260,7 @@ if ($('#bpPlay')) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if ('stoop' in d) parent.S4Shell.close(); else if (b.id === 'bpBack') home(); else if (b.id === 'bpSnd') { sound.setOn(!sound.on); paintSnd(); }
     else if (d.m) openMatch(MATCHES.find((m) => m.id === +d.m));
-    else if ('old' in d) startHere(saved()); else if ('here' in d) { if (O?.kind === 'here') open({ kind: 'here', a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, id: uid(), t: [] }); }
+    else if ('old' in d) startHere(saved()); else if ('here' in d) { if (O?.kind === 'here') open({ kind: 'here', a: O.a, b: O.b, cpu: O.cpu, level: O.level, size: O.size, long: O.size === 10, id: uid(), t: [] }); }
     else if ('ready' in d) { $('#bpOver').hidden = true; status(); }
     else if ('rack' in d) { if (canThrow() && canRerack(W.s)) go(rerack(d.rack === '1')); }
     else if ('again' in d) { b.disabled = true; const k = sideOfMe({ a: O.a[0], a2: O.a[1], b: O.b[0], b2: O.b[1] }); await challenge(O[other(k)][0], O[other(k)][1] ?? null, O[k].find((x) => x !== ME.key) ?? null, O.size); b.disabled = false; }
@@ -280,7 +282,7 @@ if ($('#bpPlay')) {
   (async () => {
     ME = DEMO ? { key: 'schilling' } : await currentMember().catch(() => null); await load().catch(() => {});
     if (ME && !DEMO) sb.channel('pong').on('postgres_changes', { event: '*', schema: 'public', table: 'pong_matches' }, ({ eventType, new: n, old }) => { if (eventType === 'DELETE') { MATCHES = MATCHES.filter((m) => m.id !== old.id); if (O?.kind === 'match' && O.id === old.id) home('online'); } else if (n?.moves) took(n); else { last = 0; again(); } }).subscribe();
-    if (['match', 'red', 'last', 'three', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
+    if (['match', 'red', 'last', 'three', 'call', 'talk'].includes(Q.get('demo'))) openMatch(MATCHES[0]); else if (['ten', 'six'].includes(Q.get('demo'))) { const m = MATCHES.find((x) => x.id === 3.1); openMatch(m); if (Q.get('demo') === 'six') open({ ...O }, O.t.length - 1); }      // six = the throw that brings it down to 6 else if (Q.get('demo') === 'call2') openMatch(MATCHES[1]); else route();
     startTalk(Q.get('demo') === 'talk' && [['coyne', 'You’re leaving that last cup up all night'], ['schilling', 'Balls back. Watch']]);
     if (SET.call && ME && (!DEMO || /^(call|talk)/.test(Q.get('demo')))) import('./washers-call.js').then(async ({ startCall }) => {
       CALL = await startCall({ sb, me: ME.key, root, el: $('#bpCall'), name, demo: DEMO, men: MEN, title: SET.name, where: () => { const on = O?.kind === 'match', who = on ? [...O.a, ...O.b] : [], seat = who.includes(ME.key); return { on, who, seat, play: root.dataset.view === 'play' && (!on || seat), pal: on ? O[other(V)] : null }; } }); CALL.tick();

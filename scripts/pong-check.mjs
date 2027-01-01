@@ -24,5 +24,8 @@ say('redemption clears all 5: overtime, first side there shoots first', (() => {
 const c3 = P.full(3), spots = (l) => l.map((c) => [c.x, c.z].join()).join(' ');
 say('3 cups: a straight line, one behind the other, on the table', (() => { const l = P.reracked(c3, P.rerack(1)); return l.every((c) => c.x === 0 && c.z < P.LEN - 0.15) && l[0].z > l[1].z && l[1].z > l[2].z; })());
 say('3 cups: the triangle is the other pick', P.reracked(c3, P.rerack(0))[1].x > 0);
-say('1 cup: farther back than the middle', P.reracked(c3.slice(0, 1), P.rerack(0))[0].z > P.middle + 0.3);
-say('a re-rack saved before Jan 2027 keeps its old spot', P.reracked(c3.slice(0, 1), [0, 0, 0, 0, -2])[0].z === Math.round(P.middle * 1e4) / 1e4 && spots(P.reracked(c3, [0, 0, 0, 0, -2])) === spots(P.reracked(c3, P.rerack(0))));
+say('1 cup: farther back than the middle', P.reracked(c3.slice(0, 1), P.rerack(0))[0].z > P.middle(P.LEN) + 0.3);
+say('a re-rack saved before Jan 2027 keeps its old spot', P.reracked(c3.slice(0, 1), [0, 0, 0, 0, -2])[0].z === Math.round(P.middle(P.LEN) * 1e4) / 1e4 && spots(P.reracked(c3, [0, 0, 0, 0, -2])) === spots(P.reracked(c3, P.rerack(0))));
+// the 10 cup table: longer, and at 6 left they go back in a triangle by themselves
+say('10 cups: down to 6 = a fresh triangle, the one re-rack still his', (() => { let w = P.play([], 10, null, P.LONG); for (let i = 0; w.s.n.b > 6 && i < 400; i++) { const l = w.racks[P.other(w.s.up)], c = w.s.up === 'a' ? l[0] : null, t = c ? P.at(0, c.x, c.z) : P.at(0, 1.9, 3); w = P.next(w, [...t, P.fly(t, l, 0, P.LONG).made]).w; } return w.s.n.b === 6 && w.s.rr.a === 1 && spots(w.racks.b) === spots(P.full(6, P.LONG)); })());
+say('10 cups saved before: the short table, nothing moves at 6', (() => { let w = P.play([], 10); for (let i = 0; w.s.n.b > 6 && i < 400; i++) { const l = w.racks[P.other(w.s.up)], c = w.s.up === 'a' ? l[0] : null, t = c ? P.at(0, c.x, c.z) : P.at(0, 1.9, 3); w = P.next(w, [...t, P.fly(t, l).made]).w; } return w.s.n.b === 6 && spots(w.racks.b) !== spots(P.full(6)); })());
