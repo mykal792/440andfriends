@@ -107,6 +107,7 @@ function frames(o) {
     mine.style.backgroundColor = c;
     // and the page behind: where the two differ (Home opened over the dark Stoop) iOS pulls that color down over the header as a bar
     document.documentElement.style.backgroundColor = document.body.style.backgroundColor = c;
+    if (frame) frame.style.backgroundColor = c;      // what shows past the top and bottom while the page in the frame springs
   };
   // This page is hidden while the frame is up, so everything on it measures 0: turning the iPad then squashed the pills + footer (owner, Jan 2027).
   // Nothing here hears a resize until the frame closes; then it all measures once, before the page shows.
