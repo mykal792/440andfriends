@@ -10,6 +10,7 @@ import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/pong-lines.js';
 import { HAND, middle, toss, at as lob, fly, missed, other, begin, step, canRerack, play, gone, next as after, isRerack, reracked, rerack, shape } from './pong-core.js';
 import { field } from './pong-field.js';
+import { grabs } from './flick-grab.js';
 import * as sound from './pong-sound.js';
 import { startBoom } from './yard-boom.js';
 import { sum, wl, run as streak } from './washers-records.js';
@@ -199,8 +200,8 @@ function startHere(old) {
 }
 
 /* ---------- the flick ---------- */
-let P = null; const cv = $('#bpCv');
-cv.addEventListener('pointerdown', (e) => { if (P || !canThrow() || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#bpHint').hidden = true; });
+let P = null; const cv = $('#bpCv'), onBall = grabs(cv, canThrow, () => F.home());
+cv.addEventListener('pointerdown', (e) => { if (P || !canThrow() || !onBall(e) || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#bpHint').hidden = true; });
 cv.addEventListener('pointermove', (e) => { if (P?.id !== e.pointerId) return; for (const q of e.getCoalescedEvents?.() ?? []) P.l.push([q.timeStamp, q.clientX, q.clientY]); P.l.push([e.timeStamp, e.clientX, e.clientY]); if (P.l.length > 60) P.l.splice(0, 20); P.at = F.hold(e.clientX - P.x, e.clientY - P.y); });
 const letGo = (e) => {
   if (P?.id !== e.pointerId) return; const p = P; P = null; const end = p.l.at(-1), t1 = end[0], l = p.l.filter((q) => t1 - q[0] <= 80), a = l[0], dt = Math.max(8, t1 - a[0]) / 1000, vx = (end[1] - a[1]) / dt, vy = (a[2] - end[2]) / dt, v = Math.sqrt(vx * vx + vy * vy), k = Math.max(0.85, Math.min(1.35, cv.clientHeight / 520));
@@ -316,7 +317,9 @@ if ($('#bpTabs')) {
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
     else if ('skip' in d) { run++; F.stop(); busy = false; replay(O.t.length); V = stand(W.s); MOOD = null; paint(false); status(); next(); }
     else if ('nudge' in d) { b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('pong_nudge', { mid: O.id }); b.textContent = error ? 'One a day' : 'Nudged'; }
-    else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('pong_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('online'); }
+    else if ('off' in d) say(`Call off this match? It goes away for both of you, no win or loss.`, '<button class="ws-sm" type="button" data-keep>Keep it</button><button class="ws-sm sure" type="button" data-offyes>Call it off</button>');      // asks in words (owner, Jan 2027: "Tap again" on the button looked like nothing had happened)
+    else if ('keep' in d) status();
+    else if ('offyes' in d) { const id = O.id; b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('pong_cancel', { mid: id }); if (error) { if (O?.id === id) say(esc(err(error))); return; } store.set('m:' + id, null); MATCHES = MATCHES.filter((m) => m.id !== id); if (!O || O.id === id) { home('online'); $('#bpHome').insertAdjacentHTML('afterbegin', '<p class="ws-off" role="status">That match is called off.</p>'); } }
   });
   root.addEventListener('change', (e) => { const i = e.target.dataset?.seat; if (i == null) return; const o = H.who.indexOf(e.target.value); if (o >= 0) H.who[o] = H.who[i]; H.who[i] = e.target.value; store.set('seats', H); home('here'); });
   new ResizeObserver(() => { if (root.dataset.view === 'play') F.size(); }).observe($('#bpYard'));
