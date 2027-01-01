@@ -200,7 +200,7 @@ function startHere(old) {
 }
 
 /* ---------- the flick ---------- */
-let P = null; const cv = $('#bpCv'), onBall = grabs(cv, canThrow, () => F.home());
+let P = null; const cv = $('#bpCv'), onBall = grabs(cv, canThrow, () => F.home(), (x, y) => F.onTable(x, y));
 cv.addEventListener('pointerdown', (e) => { if (P || !canThrow() || !onBall(e) || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#bpHint').hidden = true; });
 cv.addEventListener('pointermove', (e) => { if (P?.id !== e.pointerId) return; for (const q of e.getCoalescedEvents?.() ?? []) P.l.push([q.timeStamp, q.clientX, q.clientY]); P.l.push([e.timeStamp, e.clientX, e.clientY]); if (P.l.length > 60) P.l.splice(0, 20); P.at = F.hold(e.clientX - P.x, e.clientY - P.y); });
 const letGo = (e) => {
