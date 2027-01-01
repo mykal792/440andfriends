@@ -9,6 +9,7 @@ import { pFace, pName } from './profile-link.js';
 import { keepPlace } from './keep-place.js';
 import { yardLobby, place, box } from './yard-lobby.js';
 import { WASHERS as SET, STOOP } from '../data/league.js';
+import { grabs } from './flick-grab.js';
 import { TABLE_TALK } from '../data/league.js';
 import { tableTalk } from './table-talk.js';
 import { lineFor } from '../data/washers-lines.js';
@@ -226,8 +227,8 @@ const startHere = (old) => open({ kind: 'here', target: SET.target, id: uuid(), 
 const startSolo = () => { const r = store.get(soloKey(), null) ?? { id: uuid(), t: [] }; open({ kind: 'solo', id: r.id, t: r.t, pal: any(GUYS.filter((g) => g.key !== ME?.key)).key, }, r.t.length); };
 
 /* ---------- the flick ---------- */
-let P = null; const yard = $('#wsYard'), cv = $('#wsCv');
-cv.addEventListener('pointerdown', (e) => { if (P || !canToss() || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#wsHint').hidden = true; });
+let P = null; const yard = $('#wsYard'), cv = $('#wsCv'), onIt = grabs(cv, canToss, () => F.home());
+cv.addEventListener('pointerdown', (e) => { if (P || !canToss() || !onIt(e) || (e.pointerType === 'mouse' && e.button)) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, l: [[e.timeStamp, e.clientX, e.clientY]] }; try { cv.setPointerCapture(e.pointerId); } catch {} $('#wsHint').hidden = true; });
 cv.addEventListener('pointermove', (e) => { if (P?.id !== e.pointerId) return; for (const q of e.getCoalescedEvents?.() ?? []) P.l.push([q.timeStamp, q.clientX, q.clientY]); P.l.push([e.timeStamp, e.clientX, e.clientY]); if (P.l.length > 60) P.l.splice(0, 20); P.at = F.hold(e.clientX - P.x, e.clientY - P.y); });
 const letGo = (e) => {
   if (P?.id !== e.pointerId) return; const p = P; P = null; const end = p.l.at(-1), t1 = end[0];
@@ -316,7 +317,9 @@ if ($('#wsPlay')) {
     else if ('watch' in d) { const m = MATCHES.find((x) => x.id === O.id); if (m) openMatch(m, true); }
     else if ('skip' in d) { run++; F.stop(); follow(); busy = false; shown = O.t.length; lay(shown, shown === from(shown)); status(); next(); }
     else if ('nudge' in d) { b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('washer_nudge', { mid: O.id }); b.textContent = error ? 'One a day' : 'Nudged'; }
-    else if ('off' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'Tap again'; return; } const { error } = DEMO ? {} : await sb.rpc('washer_cancel', { mid: O.id }); if (error) return say(esc(err(error))); MATCHES = MATCHES.filter((m) => m.id !== O.id); home('versus'); }
+    else if ('off' in d) say(`Call off this match? It goes away for both of you, no win or loss.`, '<button class="ws-sm" type="button" data-keep>Keep it</button><button class="ws-sm sure" type="button" data-offyes>Call it off</button>');      // asks in words (owner, Jan 2027: "Tap again" on the button looked like nothing had happened)
+    else if ('keep' in d) status();
+    else if ('offyes' in d) { const id = O.id; b.disabled = true; const { error } = DEMO ? {} : await sb.rpc('washer_cancel', { mid: id }); if (error) { if (O?.id === id) say(esc(err(error))); return; } store.set('m:' + id, null); MATCHES = MATCHES.filter((m) => m.id !== id); if (!O || O.id === id) { home('versus'); $('#wsHome').insertAdjacentHTML('afterbegin', '<p class="ws-off" role="status">That match is called off.</p>'); } }
   });
   new ResizeObserver(() => { if (root.dataset.view === 'play') { F.size(); follow(); } }).observe(yard);
   document.fonts?.load('20px "Rotundo 440"').then(() => F.draw()).catch(() => {});

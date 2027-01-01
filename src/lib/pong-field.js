@@ -251,6 +251,8 @@ export function field(cv, art) {
 
   return {
     size, draw, pos: (...p) => { cp = Math.cos(cam[3]); sp = Math.sin(cam[3]); return P(...p); }, home: () => P(...rest()),
+    // is this spot on the picture on the table (its cups and its front side too)?
+    onTable(x, y) { const w = WIDE / 2, a = P(-w, 0, LEN), b = P(-w, 0, 0), t = (y - a[1]) / (b[1] - a[1]), half = (W / 2 - a[0]) + (a[0] - b[0]) * Math.max(0, Math.min(1, t)), mid = P(0, 0, LEN / 2)[0]; return y > P(0, CUP.h, LEN)[1] && y < P(0, -THICK, 0)[1] && Math.abs(x - mid) <= half + 6; },
     boom(im, fn) {      // in the same night as the yard
       const q = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = q.getContext('2d'); g.drawImage(im, 0, 0, q.width, q.height); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,32,84,.36)'; g.fillRect(0, 0, q.width, q.height); boom = q; onBoom = fn; draw();
     },
