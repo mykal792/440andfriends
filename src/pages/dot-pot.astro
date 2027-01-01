@@ -333,6 +333,7 @@ const LEADERS = META.done && ROWS[0]?.n ? ROWS.filter((r) => r.n === ROWS[0].n) 
   .dpl{display:flex;flex-direction:column;gap:14px}
   .dpl[hidden]{display:none}
   .dpl-box{padding:22px 24px 20px}
+  .dpl-list:empty{min-height:598px}   /* ten rows' worth of room, so the Big Dots race under it doesn't jump when they come in */
   .dpl-t10box{transition:border-color .3s}
   /* the pot is over (after its last week): who won the most dots + the way to the Big Dots race */
   .dpl-end{display:flex;align-items:center;gap:16px;padding:16px 24px 16px 36px}
@@ -495,6 +496,7 @@ const LEADERS = META.done && ROWS[0]?.n ? ROWS.filter((r) => r.n === ROWS[0].n) 
     .dp-board{padding-top:16px}
     .dpl{gap:10px}
     .dpl-box{padding:16px 12px 12px}
+    .dpl-list:empty{min-height:563px}
     .dpl-end{flex-wrap:wrap;gap:12px;padding:14px 14px 14px 12px}
     .dpl-enda{width:44px;height:44px}
     .dpl-end p{font-size:12.5px}

@@ -105,11 +105,18 @@ function frames(o) {
     const mine = document.querySelector('.s4-topedge'); if (!mine) return;
     let c = ''; try { const its = frame?.contentDocument.querySelector('.s4-topedge'); if (its) c = getComputedStyle(its).backgroundColor; } catch (e) {}
     mine.style.backgroundColor = c;
+    // and the page behind: where the two differ (Home opened over the dark Stoop) iOS pulls that color down over the header as a bar
+    document.documentElement.style.backgroundColor = document.body.style.backgroundColor = c;
+    if (frame) frame.style.backgroundColor = c;      // what shows past the top and bottom while the page in the frame springs
   };
+  // This page is hidden while the frame is up, so everything on it measures 0: turning the iPad then squashed the pills + footer (owner, Jan 2027).
+  // Nothing here hears a resize until the frame closes; then it all measures once, before the page shows.
+  addEventListener('resize', (e) => { if (document.documentElement.classList.contains('s4-shell')) e.stopImmediatePropagation(); }, true);
   const close = () => {
     if (!frame) return;
     frame.remove(); frame = null; topEdge();
     document.documentElement.classList.remove('s4-shell', 's4-soft'); delete document.documentElement.dataset.over;
+    dispatchEvent(new Event('resize'));
     history.pushState({}, '', homeHref); document.title = homeTitle;
     drawPill(); o.closed?.(); if (all) { all = false; o.up?.close(); }
   };

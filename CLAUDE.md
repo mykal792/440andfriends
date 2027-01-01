@@ -1422,7 +1422,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   moves 1px and back. Best attempt, not proven: can't be reproduced off a real device. Two fingers held still for a second = a box with the numbers iOS gives, before / after; ask for a screenshot of it.
 - The blurry top on an iPhone / iPad (owner, Dec 2026; home screen app): iOS 26+ blurs the top of a page unless a full-width fixed box over 10px tall sits there; its color goes behind the clock. The keep-playing
   frame (open whenever he's in voice, seated, or a song plays) hid the page's header = blur until a reload. `.s4-topedge` (Base.astro, first in body) = a see-through 12px strip that's always there; never `display:none` it.
+  The white bar over the header when you pulled down in the home screen app (owner, Jan 2027) = iOS stretching that same color over the page, when it differs from the page's own (Home opened over the dark Stoop). `topEdge()` colors the page behind + the frame
+  too, and in the home screen app only the page UNDER the frame stays put (`html.s4-shell`); the page in the frame (`html.s4-framed`) and every ordinary page keep their spring (owner: no spring anywhere felt like an abrupt stop). Base.astro `overscroll-behavior-y`.
   `topEdge()` in song-player.js gives it the color of the page in the frame; an iPad keeps the first color once you've tapped (WebKit's rule), so the clock's strip can stay dark over a light page opened from a dark one.
+- No squashing, jumping or flashing (owner, Jan 2027). Squashed pills + footer = the page measured itself while hidden under the keep-playing frame (everything is 0 wide there) after the iPad was turned: song-player.js now holds every `resize` while the
+  frame is up and sends one when it closes, and Pills.astro never measures a row that isn't drawn. A new thing that measures itself: skip it when `getClientRects().length` is 0. The footer stays unseen until the page has filled in
+  (Footer.astro `.s4-late`, 3 s at most); a list or picture that comes in late gets its room kept in CSS. pin-fix.js nudges only after a real scroll, never after a plain tap.
 - `src/pages/illustrations.astro` — Illustrations (owner, Dec 2026; was the Wix gallery): one box, a row per member (A-Z, name links
   to the profile), a column per style from 440-data `docs/illustrations/illustrations.json` (synced to src/data/live; styles newest
   first: 2024 Jersey, 2024 Head, 2020, Doodle, 2017; no drawing = a blank gray spot). Tiles show the 420px thumbs; a tap opens a
