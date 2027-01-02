@@ -1,0 +1,97 @@
+/* Connect 4 (/playroom/connect-4/). Everything under .c4. data-view: setup, play. Big things to tap: it's for kids. */
+.c4{--R:'Rotundo 440','Rotundo','Arial Rounded MT Bold',ui-rounded,system-ui,sans-serif;--M:'Madefor 440','Madefor',system-ui,sans-serif;--ink:#333;--line:#e4e4e4;--mint:#8aebc1;--gray:#6f6f6c;--pale:#e9fbf3;--gap:20px;
+  padding-bottom:72px;font:16px/1.45 var(--M);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.c4 *{box-sizing:border-box}.c4 :where(*){min-width:0}
+.c4 :where(p,h1,h2){margin:0}
+.c4 [hidden]{display:none!important}
+.c4 button:where(:not(.kd *,dialog *)){border:0;padding:0;background:none;color:inherit;font:400 16px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;touch-action:manipulation}
+.c4 :is(button,a,.c4-stage):focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.c4-defs{position:absolute}
+.c4-box{border:3px solid var(--line);border-radius:22px;background:#fff;max-width:720px;margin-inline:auto}
+.c4:not([data-view=setup]) :is(.c4-top,.c4-how,.c4-setup,.c4-kid),.c4:not([data-view=play]) .c4-play{display:none}
+.c4-note{color:var(--gray);text-align:center}
+/* header */
+.c4-top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto var(--gap)}
+.c4-top h1{font:400 clamp(28px,4.4vw,42px)/1 var(--R);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.c4-art{display:inline-block;height:.9em;width:1.045em;margin:-.2em 0 0 .24em;line-height:0}.c4-art svg{display:block;width:100%;height:100%}
+.c4 .c4-ib{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--gray);margin-left:10px;vertical-align:.14em}.c4-ib svg{width:50%;height:50%}.c4 .c4-ib[aria-expanded=true]{background:var(--ink);color:#fff}
+.c4 .c4-pill{display:grid;place-items:center;height:48px;padding:0 calc(20px - .03em) 0 20px;border-radius:99px;background:var(--line);color:var(--ink);font:400 15px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.c4-how{padding:16px 22px;margin-bottom:var(--gap);font-size:15px;color:var(--gray)}.c4-how p+p{margin-top:10px}.c4-how b{color:var(--ink)}
+/* setting up */
+.c4-setup{padding:22px;display:grid;gap:20px}
+.c4-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.c4 .c4-modes button{display:grid;gap:14px;justify-items:center;align-content:space-between;min-height:150px;padding:16px 8px;border-radius:20px;border:3px solid var(--line);font-size:18px;line-height:1.1;transition:background .2s,border-color .2s}
+.c4 .c4-modes [aria-pressed=true]{background:var(--mint);border-color:var(--mint)}
+.c4-modes span{display:flex;gap:10px;align-items:center}.c4-modes svg{width:78px;height:78px;display:block}.c4-modes .d{border-radius:50%}
+.c4-seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--line);border-radius:99px;padding:4px}
+.c4-seg::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--ink);transform:translateX(calc(var(--i,0)*100%));transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+.c4 .c4-seg button{position:relative;height:44px;transition:color .2s}.c4 .c4-seg [aria-pressed=true]{color:#fff}
+.c4:not([data-mode=cpu]) .c4-seg,.c4[data-mode=net] .c4-go{display:none}
+/* online: the kids who are on */
+.c4-kid{max-width:720px;margin:0 auto var(--gap)}
+.c4-net{border-top:2px solid var(--line);padding-top:18px;text-align:center}.c4-net p{color:var(--gray);padding:2px 0 8px}.c4-net h2{font:400 17px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;margin-bottom:8px}
+.c4-net ul{list-style:none;margin:0;padding:0;text-align:left}.c4-net li{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:12px 0}.c4-net li+li{border-top:1px solid var(--line)}
+.c4-net i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--line);font:400 21px/1 var(--R);text-transform:uppercase}.c4-net li div{flex:1 1 110px}.c4-net b{display:block;font:400 18px/1.15 var(--R);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere}.c4-net span{font-size:14px;color:var(--gray)}
+.c4 .c4-net li button{height:48px;padding:0 20px;border-radius:99px;background:var(--line);font-size:15px;white-space:nowrap}.c4 .c4-net li .go{background:var(--mint)}
+.c4 .c4-net .big{display:grid;place-items:center;width:100%;height:62px;border-radius:99px;background:var(--mint);color:var(--ink);font:400 20px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;text-decoration:none}
+.c4-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:16px;background:var(--ink);color:#fff}
+.c4-pick{display:grid;gap:16px}.c4[data-mode=two] .c4-pick{grid-template-columns:1fr 1fr;gap:20px}.c4[data-mode]:not([data-mode=two]) .c4-pick [data-who="1"]{display:none}
+.c4-pick h2{font:400 17px/1.1 var(--R);letter-spacing:.03em;text-transform:uppercase;text-align:center;margin-bottom:10px}
+.c4-pick>div>div{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:480px;margin:auto}.c4[data-mode=two] .c4-pick>div>div{grid-template-columns:1fr 1fr}
+.c4 .c4-pick button{border-radius:20px;border:3px solid var(--line);aspect-ratio:1;overflow:hidden;transition:background .2s,border-color .2s}
+.c4-pick svg{display:block;width:100%;height:100%;pointer-events:none;scale:1.22}.c4[data-mode=two] .c4-pick button{aspect-ratio:1.45}
+.c4 .c4-pick [aria-pressed=true]{background:var(--mint);border-color:var(--mint)}
+.c4 .c4-go{height:68px;border-radius:99px;background:var(--ink);color:var(--mint);font-size:25px}
+/* the game */
+.c4[data-net] .c4-play{--off:454px}.c4-play{--w:min(100%,calc((100dvh - var(--off,392px))*.946));position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;justify-content:center}
+.c4-bar,.c4-mid{grid-column:1/-1}
+.c4-bar{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center}
+.c4 :is(.c4-pill,.c4-again):disabled{opacity:.4;cursor:default}
+.c4 .c4-rnd{width:48px;height:48px;border-radius:50%;background:var(--line);display:grid;place-items:center}.c4-rnd svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.c4-who{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;height:84px;padding:6px 14px 6px 8px;border:3px solid var(--line);border-radius:20px;transition:background .25s,border-color .25s}
+.c4-who.up{background:var(--mint);border-color:var(--mint)}
+.c4-who .f svg{display:block;width:72px;height:72px;margin:-4px;overflow:visible}
+.c4-who b{display:block;font:400 17px/1.1 var(--R);letter-spacing:.02em;text-transform:uppercase}.c4-who .t span:empty{display:none}.c4-who .t span{display:block;font-size:14px;line-height:1.25;margin-top:3px}
+.c4-who em{font:400 30px/1 var(--R);font-style:normal}
+.c4-mid{display:grid;justify-items:center}
+.c4-stage{position:relative;width:var(--w);aspect-ratio:700/740;touch-action:none;cursor:pointer;border-radius:20px}
+.c4-behind,.c4-front{position:absolute;left:0;top:13.514%;width:100%;height:86.486%;overflow:visible;display:block;pointer-events:none}
+.c4 .c4-behind{overflow:hidden}
+.c4-well{position:absolute;left:0;right:0;top:13.514%;height:81.081%;clip-path:inset(-40% 0 0 0);pointer-events:none}
+.c4-p,.c4-hold{position:absolute;width:14.2857%}
+.c4-p{height:16.6667%;transition:opacity .4s}.c4-hold{left:0;top:0;height:13.514%;transition:transform .14s ease-out,opacity .15s;pointer-events:none}
+:is(.c4-p,.c4-hold) svg{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;display:block}
+.c4-hold.off{opacity:0;transition:none}.c4-hold.no{animation:c4no .35s}
+@keyframes c4no{25%,75%{margin-left:-8px}50%{margin-left:8px}}
+.c4-stage.over .c4-p{opacity:.38}
+.c4-stars{position:absolute;left:0;right:0;top:13.514%;height:81.081%;pointer-events:none}
+.c4-stars svg{position:absolute;width:26.53%;height:30.95%;overflow:visible;translate:-50% -50%}   /* the moving dot's box is 130 units round a 70 unit dot */
+.c4-done{position:absolute;left:0;right:0;top:0;height:13.514%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;animation:c4in .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes c4in{from{opacity:0;transform:translateY(12px)}}
+.c4-done strong{font:400 clamp(21px,calc(var(--sw,400px)*.066),38px)/1 var(--R);letter-spacing:.02em;text-transform:uppercase}
+.c4 .c4-done button{flex:none;height:min(58px,100%);min-height:42px;padding:0 calc(24px - .03em) 0 24px;border-radius:99px;background:var(--ink);color:var(--mint);font-size:18px}
+#c4Fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.c4-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (hover:hover){.c4 :is(.c4-pill,.c4-rnd,.c4-ib):not(:disabled):hover{background:var(--mint);color:var(--ink)}.c4 :is(.c4-modes,.c4-pick) button:not([aria-pressed=true]):hover{background:var(--pale);border-color:var(--mint)}
+  .c4 :is(.c4-go,.c4-done button):hover{background:var(--mint);color:var(--ink)}}
+/* reactions (online only): under the board, or up in the bar where there's room beside it */
+.c4-rx{grid-column:1/-1;display:flex;justify-content:center;gap:10px}.c4:not([data-net]) .c4-rx,.c4[data-net] #c4Undo{display:none}
+.c4 .c4-rx button{width:52px;height:52px;border-radius:50%;background:#f4f4f3;border:3px solid var(--line);display:grid;place-items:center;transition:transform .15s}.c4-rx button:active{transform:scale(.88)}.c4-rx svg{width:28px;height:28px;display:block}
+.c4-who{position:relative}.c4-bub{position:absolute;left:8px;top:calc(50% - 30px);width:60px;height:60px;border-radius:50%;background:#fff;border:3px solid var(--line);display:grid;place-items:center;z-index:4;animation:c4in .35s cubic-bezier(.3,1.6,.5,1)}.c4-bub svg{width:34px;height:34px}
+/* room beside the board (iPad sideways, computers): the players stand either side of it */
+@media (min-width:900px) and (orientation:landscape){
+  .c4-play{--off:292px;grid-template-columns:1fr var(--bw) 1fr;--bw:min(620px,calc((100dvh - var(--off))*.946));gap:14px 24px}.c4-play{--w:100%}
+  .c4-bar{grid-area:1/1/2/-1}.c4[data-net] .c4-play{--off:292px}.c4-rx{grid-area:1/1/2/-1;align-self:center;justify-self:center;z-index:1}.c4-bub{left:calc(50% + 30px);top:6px}
+  .c4-mid{grid-column:2;grid-row:2}.c4-who{grid-row:2;align-self:center;height:auto;grid-template-columns:1fr;justify-items:center;text-align:center;gap:10px;padding:18px 10px 20px;max-width:200px;width:100%}
+  .c4-who[data-who="0"]{grid-column:1;justify-self:end}.c4-who[data-who="1"]{grid-column:3;justify-self:start}
+  .c4-who .f svg{width:120px;height:120px;margin:0}.c4-who b{font-size:20px}.c4-who .t span{font-size:16px}.c4-who em{font-size:44px}
+}
+@media (max-width:600px){
+  .c4{--gap:16px;padding-bottom:48px}.c4-box{border-radius:20px}.c4-setup{padding:14px;gap:16px}.c4 .c4-pill{height:44px;padding:0 16px;font-size:14px}.c4 .c4-rnd{width:44px;height:44px}
+  .c4-top h1{font-size:clamp(19px,6.1vw,27px)}.c4 .c4-ib{margin-left:7px;width:22px;height:22px}.c4-top .c4-pill{padding:0 13px;font-size:13px}
+  .c4-modes{gap:10px}.c4 .c4-modes button{min-height:118px;font-size:12.5px;padding:12px 2px}.c4-modes span{gap:6px}.c4-modes svg{width:42px;height:42px}.c4-rx{gap:8px}.c4 .c4-rx button{width:50px;height:50px}  .c4-bub{left:3px}.c4 .c4-net li button{padding:0 16px;font-size:14px}
+  .c4-pick>div>div{gap:8px}.c4[data-mode=two] .c4-pick{gap:14px}.c4 .c4-go{height:62px;font-size:22px}
+  .c4-play{gap:10px}.c4-who{height:74px;grid-template-columns:50px 1fr auto;padding:4px 10px 4px 5px;gap:6px}.c4-who .f svg{width:60px;height:60px;margin:-5px}.c4-who b{font-size:14.5px}.c4-who .t span{font-size:12.5px}.c4-who em{font-size:25px}
+  .c4 .c4-done button{font-size:16px;padding:0 18px}
+}
+@media (prefers-reduced-motion:reduce){.c4 *{transition:none!important;animation:none!important}}

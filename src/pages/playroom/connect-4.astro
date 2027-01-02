@@ -1,0 +1,77 @@
+---
+// Connect 4 in the Playroom (/playroom/connect-4/; owner, Jan 2027: a game for the kids). Against the computer (Easy / Medium / Hard), two
+// kids taking turns on one screen, or online against a kid in another house (playroom-match.js, migration 108; who's playing = KidBar). The pieces = the league's four Big Dots. Only online needs a log in; the game going on, the wins and the picks stay on
+// the device. Played by src/lib/connect-4.js, rules + computer in connect-4-core.js, sounds borrowed from washers-sound.js.
+import Base from '../../layouts/Base.astro';
+import KidBar from '../../components/KidBar.astro';
+import '../../styles/connect-4.css';
+import { I_MARK } from '../../lib/info-mark.js';
+import { LEVELS, COLS, ROWS } from '../../lib/connect-4-core.js';
+import * as League from '../../data/league.js';   // PLAYROOM: its line with on:false closes the game
+import door from '../../components/playroom-art/connect-4.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const list = (League as Record<string, any>)['PLAYROOM'];
+const on = (Array.isArray(list) ? list : list?.things ?? []).find((x: any) => x.slug === 'connect-4')?.on ?? true;
+const art = door.replace(/viewBox="[^"]*"/, 'viewBox="24.700 15.200 66.600 57.400" aria-hidden="true"').replace(/<rect width="116"[^>]*>/, '');
+// the pieces: the flat drawing for the board (cut round by the hole), the moving one for the player's card
+const DOTS = [['qb', 'Red', 45.84, 52.56], ['rb', 'Blue', 35.01, 49.62], ['wr', 'Green', 41.53, 53.24], ['te', 'Orange', 44.96, 51.09]] as const;
+const flat = import.meta.glob('../../components/playroom-art/dots/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const live = import.meta.glob('../../data/live/super-dots/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const inside = (k: string) => flat[`../../components/playroom-art/dots/${k}.svg`].replace(/^.*?<svg[^>]*>/s, '').replace(/<\/svg>\s*$/, '').replace(/ id="c"/, '');
+const moving = (k: string) => live[`../../data/live/super-dots/${k}.svg`].replace('role="img" aria-label="Big Dot"', 'aria-hidden="true"');
+const holes = Array.from({ length: COLS * ROWS }, (_, i) => [50 + 100 * (i % COLS), 50 + 100 * Math.floor(i / COLS)]);
+const R = 41, cut = holes.map(([x, y]) => `M${x - R} ${y}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0z`).join('');
+const robot = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#333" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><path d="M50 27V14M14 51v14M86 51v14"/><circle cx="50" cy="11" r="5" fill="#8aebc1"/><rect x="21" y="27" width="58" height="58" rx="15" fill="#fff"/><path d="M37 69q13 9 26 0"/></g><circle cx="39" cy="51" r="6" fill="#333"/><circle cx="61" cy="51" r="6" fill="#333"/></svg>';
+---
+<Base title="Connect 4" chat={false} ticker={false} description="Connect 4 in the 440 & Friends Playroom. Play the computer or a friend on the same screen.">
+  <div class="c4" id="c4" data-view="setup" data-base={base}>
+    <svg width="0" height="0" class="c4-defs" aria-hidden="true"><defs>
+      {DOTS.map(([k, , x, y]) => <symbol id={`c4-${k}`} viewBox={`${x - 35.01} ${y - 35.01} 70.02 70.02`} set:html={inside(k)} />)}
+    </defs></svg>
+    <div class="c4-top">
+      <h1>Connect 4<span class="c4-art" set:html={art} /><button class="c4-ib" type="button" id="c4Info" aria-expanded="false" aria-controls="c4How" aria-label="How to play" set:html={I_MARK}></button></h1>
+      <a class="c4-pill" href={`${base}/playroom/`}>‹ Playroom</a>
+    </div>
+    <div class="c4-how c4-box" id="c4How" hidden>
+      <p><b>How to play.</b> Take turns dropping a dot into the board. Tap a column, or slide your dot across the top and let go. The first one to get four in a row wins: across, up and down, or on a slant.</p>
+      <p><b>Oops?</b> The Undo button takes back the last move. Next game, the other player goes first.</p>
+    </div>
+    {!on ? <p class="c4-note">Closed for now.</p> : <Fragment>
+    <div class="c4-kid"><KidBar /></div>
+    <section class="c4-setup c4-box" id="c4Setup" aria-label="Set up">
+      <div class="c4-modes">
+        <button type="button" data-mode="cpu"><span><svg class="d"><use href="#c4-qb"/></svg><Fragment set:html={robot} /></span>Computer</button>
+        <button type="button" data-mode="two"><span><svg class="d"><use href="#c4-qb"/></svg><svg class="d"><use href="#c4-rb"/></svg></span>Same screen</button>
+        <button type="button" data-mode="net"><span><svg class="h" viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff" stroke="#333" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M16 45v39h68V45"/><path fill="#0c9bd7" d="M7 49 50 13l43 36z"/><path fill="#8aebc1" d="M41 84V63a9 9 0 0 1 18 0v21z"/></g></svg></span>Online</button>
+      </div>
+      <div class="c4-seg" id="c4Lv" role="group" aria-label="How good the computer is">{Object.entries(LEVELS).map(([k, l]) => <button type="button" data-lv={k}>{l.name}</button>)}</div>
+      <div class="c4-pick" id="c4Pick">{[0, 1].map((w) => <div data-who={w}><h2></h2><div>{DOTS.map(([k, n]) => <button type="button" data-dot={k} aria-label={n} set:html={moving(k)} />)}</div></div>)}</div>
+      <div class="c4-net" id="c4Net" hidden></div>
+      <button type="button" class="c4-go" id="c4Go">Play</button>
+    </section>
+    <section class="c4-play" id="c4Play" aria-label="Game">
+      <div class="c4-bar"><button type="button" class="c4-pill" id="c4Back">‹ Back</button><span></span>
+        <button type="button" class="c4-pill" id="c4Undo">Undo</button><button type="button" class="c4-rnd" id="c4Snd"></button></div>
+      <div class="c4-who" data-who="0"><div class="f"></div><div class="t"><b></b><span></span></div><em aria-label="Wins">0</em></div>
+      <div class="c4-who" data-who="1"><div class="f"></div><div class="t"><b></b><span></span></div><em aria-label="Wins">0</em></div>
+      <div class="c4-mid"><div class="c4-stage" id="c4Stage" tabindex="0" role="application" aria-label="The board. Left and right arrows pick a column, Enter drops.">
+        <div class="c4-hold" id="c4Hold"></div>
+        <div class="c4-done" id="c4Done" hidden><strong></strong><button type="button" id="c4Again">Play again</button></div>
+        <svg class="c4-behind" viewBox="0 0 700 640" aria-hidden="true"><rect x="4" y="4" width="692" height="592" rx="40" fill="#fff"/><circle id="c4Land" r="41" cx="-99" cy="-99" fill="#e4e4e4"/></svg>
+        <div class="c4-well" id="c4Well"></div>
+        <svg class="c4-front" viewBox="0 0 700 640" aria-hidden="true"><path d="M14 612h672" transform="translate(0 6)" stroke="#dcab12" stroke-width="28" stroke-linecap="round"/>
+          <path fill="#f6c835" fill-rule="evenodd" d={`M44 0h612a44 44 0 0 1 44 44v512a44 44 0 0 1-44 44H44a44 44 0 0 1-44-44V44A44 44 0 0 1 44 0z${cut}`}/>
+          <path fill="none" stroke="#dcab12" stroke-width="5" d={cut}/></svg>
+        <div class="c4-stars" id="c4Stars"></div>
+      </div></div>
+      <div class="c4-rx" id="c4Rx" role="group" aria-label="Send a reaction"></div>
+      <canvas id="c4Fx" aria-hidden="true"></canvas>
+      <p class="c4-sr" id="c4Say" role="status"></p>
+    </section>
+    <p class="c4-toast" id="c4Toast" role="alert" hidden></p>
+    </Fragment>}
+  </div>
+</Base>
+<script>
+import '../../lib/connect-4.js';
+</script>

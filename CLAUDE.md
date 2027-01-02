@@ -1621,6 +1621,13 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   next sound fetched while this one plays), so old ones have it too; clip times, questions and the roll call still count from the recording itself. Theme = our own notes, `python3 scripts/press-theme.py`
   -> `public/press/open.mp3` + `close.mp3` (it prints the numbers PRESS.frame needs). Sign-offs = one recording per member in league_settings 'press-wraps' (`src/lib/press-closer.js`), made by themselves on the
   commish's device when he opens the Press Room or the podium (voices are commish only); made again if the voice, the words or how a name sounds changes; none yet = cameras + theme only. Not in the podium's own playback.
+- `src/pages/playroom/connect-4.astro` + `src/lib/connect-4.js` (page) + `connect-4-core.js` (rules + computer) + `src/styles/connect-4.css` (prefix `c4-`) - Connect 4 for the kids (/playroom/connect-4/; owner, Jan 2027; part of
+  the Playroom, no login needed except Online). Computer (Easy is easy on purpose: a little kid should win most; Medium; Hard `LEVELS`) | Same screen (two kids taking turns) | Online. The pieces = the league's four Big Dots (flat copies in
+  `src/components/playroom-art/dots/`; change a drawing = copy it there too), the winning four come forward and dance. Big things to tap; the board holds still under a finger (`touch-action:none`), the rest scrolls. Game, picks and wins stay on
+  the device (localStorage `pr-connect4`). Sounds borrowed from washers-sound.js + run-or-pass-music.js (same mute as washers).
+  Online = a kid in another house (owner: Izzy against Scarpitti's kids): `src/lib/playroom-match.js` + migration 108 `playroom_matches`, made for ANY game where two take turns: a new one (tic-tac-toe, ...) = a line in `GAMES` + its own page, no migration.
+  Tap a kid who's on > a card "Izzy wants to play Connect 4!" (Play | Not now) on whatever Playroom page that kid has open (KidBar loads the file) > every move saved, so either can leave and keep playing. The page works out who won; the database only keeps
+  the turns honest. Between kids only the site's reactions, never typed words; no bell notices. Two kids on one log in, on two devices, can play each other (the way to try it alone). `?kids=demo` = a made-up friend who plays back.
 - `src/pages/[slug].astro` — placeholder for pages not rebuilt yet.
 
 ## Data
