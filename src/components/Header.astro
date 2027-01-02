@@ -32,7 +32,7 @@ const PAGED = [MENU_TILES.slice(0, MENU_PAGE1), MENU_TILES.slice(MENU_PAGE1)], O
 const FOLDS = MENU_TILES.filter((p) => p.pages);
 // the Press Room's tile waits for its first press conference
 const posted = await pressPosted();
-const COUNT = MENU_TILES.filter((p) => !p.wait || posted).length;   // rows before menu-edit.js counts them itself
+const COUNT = MENU_TILES.filter((p) => !p.only && (!p.wait || posted)).length;   // rows before menu-edit.js counts them itself
 
 // skull = home link inside the logo
 const logo = logoSvg.replace('<g id="lg-f" class="s4-home">',
@@ -99,7 +99,7 @@ const UI = {
                 <span class="s4-label">{p.name}</span>
               </button>
             ) : (
-              <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} hidden={p.wait && !posted}>
+              <a class="s4-tile" href={href(p.slug)} data-slug={p.slug} data-only={p.only?.join(' ')} hidden={(p.wait && !posted) || !!p.only}>
                 <span class="s4-box"><Fragment set:html={tileArt(p.icon)} /><b class="s4-tn" hidden></b></span>
                 <span class="s4-label">{p.name}</span>
               </a>
@@ -144,6 +144,13 @@ try {
   if (s4d === '1' || (s4d === null && (s4h.dataset.theme === 'dark' || s4h.dataset.theme === 'squid'))) s4h.classList.add('s4-mdk');
   document.getElementById('s4Dark').setAttribute('aria-checked', s4h.classList.contains('s4-mdk'));
 } catch (e) {}
+// Pages only some members can see yet (`only` in pages.js): their tile and footer link show up for them, and the page itself unlocks (Base.astro).
+window.s4Only = function (key) {
+  var was = document.querySelectorAll('[data-only]'), hit = false;
+  for (var i = 0; i < was.length; i++) { var h = !key || was[i].dataset.only.split(' ').indexOf(key) < 0; if (was[i].hidden !== h) { was[i].hidden = h; hit = true; } }
+  if (hit && window.s4MenuLay) window.s4MenuLay();
+};
+try { var s4o = JSON.parse(localStorage.getItem('s4-me') || 'null'); if (s4o && localStorage.getItem('440-auth')) window.s4Only(s4o.key); } catch (e) {}
 // Signed in last time on this device: show your name right away instead of flashing LOG IN
 // while the session loads (paint() below checks it and fixes it if it changed).
 try {
@@ -676,6 +683,7 @@ async function paint() {
   hdr.classList.toggle('s4-in', !!me);
   box.hidden = !me;
   try { if (me) localStorage.setItem('s4-me', JSON.stringify({ key: me.key, name: me.display_name })); else localStorage.removeItem('s4-me'); } catch (e) {}
+  if (me || !data.session) { window.s4Only(me?.key); window.s4Lock?.(me?.key); }   // a dropped connection locks nobody out
   if (!me) return;
   box.querySelector('.s4-meAv').src = `${base}/avatars/${me.key}.svg`;
   box.querySelector('.s4-meName').textContent = me.display_name;

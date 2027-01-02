@@ -68,7 +68,7 @@ function lay() {
     folds[f].classList.toggle('s4-none', !n);
     TILE[f].classList.toggle('s4-none', !n);   // an empty folder only shows while editing
   });
-  const n = NOW.top.filter(shown).length, two = NOW.top.length > PAGE1;
+  const n = NOW.top.filter(shown).length, two = n > PAGE1;
   drop.style.setProperty('--nw', Math.ceil(n / 6)); drop.style.setProperty('--nu', Math.ceil(n / 4));   // rows on iPad / desktop
   drop.style.setProperty('--np', Math.max(1, Math.ceil(NOW.top.slice(0, PAGE1).filter(shown).length / 4))); drop.classList.toggle('s4-one', !two);   // phones
   drop.classList.toggle('s4-ownfoot', n % 4 === 0 || n % 4 === 3);   // upright iPad: no room beside the last tiles for the buttons

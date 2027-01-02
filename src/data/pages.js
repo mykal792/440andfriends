@@ -7,6 +7,7 @@
 //         The menu's order is LOCKED (owner, Dec 2026: it should stay familiar): a new game goes in the Games folder, any other new page
 //         goes at the END. Phones show the first MENU_PAGE1 tiles on one page (4 across x 5 rows); past that a second page to swipe to.
 // folder - sits inside that folder's tile in the menu (FOLDERS below) instead of having its own; the footer still has it
+// only   - still being built: just these members see it, its tile, its footer link and every page under its address (Base.astro locks them). Take it out to open it
 // shareName - only if the link preview picture should (scripts/share-cards.cjs)
 
 export const PAGES = [
@@ -38,7 +39,7 @@ export const PAGES = [
   { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations' },
   { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup', folder: 'games' },
   { slug: 'stoop',         name: 'The Stoop',     icon: 'stoop' },   // the hangout (owner, Dec 2026)
-  { slug: 'playroom',      name: 'Playroom',      icon: 'playroom' },   // for the kids (owner, Jan 2027)
+  { slug: 'playroom',      name: 'Playroom',      icon: 'playroom', only: ['schilling'] },   // for the kids (owner, Jan 2027); only his until it's ready
 ];
 
 // Home leads the menu tiles and the footer links. It isn't in PAGES: it has no pill, and the page itself is index.astro.

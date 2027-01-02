@@ -9,6 +9,7 @@ import '../styles/switches.css';
 import season from '../data/live/season.json';
 import { allMembers } from '../data/members.js';
 import { PODCAST } from '../data/league.js';
+import { PAGES } from '../data/pages.js';
 import { sharePreview } from '../lib/share.js';
 
 // theme: a page's own look for the whole page, header included (e.g. 'squid' = dark, Squid Game page)
@@ -20,19 +21,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // who has a profile page: faces and names anywhere on the site link there (src/lib/profile-link.js)
 const profileKeys = allMembers(season).map((m) => m.key);
 const profileNames = Object.fromEntries(allMembers(season).map((m) => [m.key, m.name]));
+// a page still being built, for a few members only (`only` in pages.js): everything under its address is locked for the rest
+const at = PAGES.find((p) => p.slug === Astro.url.pathname.slice(base.length).split('/')[1]), only = at?.only;
 const fullTitle = title ? `${title} | 440 & Friends` : '440 & Friends';
 // the link preview when this page is shared in a text (src/lib/share.js)
 const share = sharePreview(Astro.url.pathname.slice(base.length), title, profileNames);
 const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
 ---
 <!doctype html>
-<html lang="en" data-theme={theme} class:list={[!chat && 's4-nochat']}>
+<html lang="en" data-theme={theme} class:list={[!chat && 's4-nochat', only && 's4-locked']}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
-  {noindex && <meta name="robots" content="noindex,nofollow" />}
+  {(noindex || only) && <meta name="robots" content="noindex,nofollow" />}
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="440 & Friends" />
   <meta property="og:title" content={share.title} />
@@ -100,6 +103,11 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
     .s4-dashline,.s4-dash{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     .s4-dash-w{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     @media (max-width:767px){ .s4-dashline,.s4-dash,.s4-dash-w{display:none!important} }
+    html.s4-locked #main>:not(.s4-shut),html:not(.s4-locked) .s4-shut{display:none!important}
+    .s4-shut{max-width:560px;margin:24px auto 0;text-align:center}
+    .s4-shut p{margin:0 0 20px;color:#6f6f6c}
+    .s4-shut a{display:inline-block;padding:13px 23px 13px 24px;border-radius:999px;background:#333;color:#fff;text-decoration:none;font:400 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
+    .s4-in~main .s4-shut a{display:none}   /* logged in: nothing to log in to */
     html.s4-nochat .lc-fab{display:none!important}
     .s4-page{width:var(--pageW);margin:0 auto;padding-top:var(--page-top)}
     .s4-page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
@@ -108,6 +116,16 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
     .s4-soon{text-align:center;color:#7a7a78;border:2px dashed #d0d0cd;border-radius:22px;padding:56px 20px;margin:0}
   </style>
   <slot name="head" />
+  {only && <script is:inline define:vars={{ only }}>
+    // Locked unless this device's log in may see it; Header.astro checks the real log in right after (s4Lock). Local copies are open (?lock = not).
+    (function () {
+      var C = document.documentElement.classList, open = /^(localhost|127\.)/.test(location.hostname) && !/[?&]lock/.test(location.search), may = function (k) { return open || only.indexOf(k) >= 0; }, me = null;
+      try { me = localStorage.getItem('440-auth') && JSON.parse(localStorage.getItem('s4-me')); } catch (e) {}
+      if (may(me && me.key)) C.remove('s4-locked');
+      // the page drew itself while hidden (everything 0 wide), so it starts over once it may be seen
+      window.s4Lock = function (k) { if (may(k)) { if (C.contains('s4-locked')) location.reload(); } else C.add('s4-locked'); };
+    })();
+  </script>}
   <script is:inline>try { if (window.parent !== window && window.parent.S4Shell) document.documentElement.classList.add('s4-framed'); } catch (e) {}</script>
   <script is:inline>
     // A stand-in for the site's song player (src/lib/song.js) until it loads. Widgets draw from inline
@@ -171,6 +189,7 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
   <Header home={home} />
   <Pills home={home} />
   <main class="s4-page" id="main">
+    {only && <div class="s4-shut"><h1 class="s4-page-title">Not open yet</h1><p>This page is still being built.</p><a href={`${base}/login/?next=/${at.slug}/`}>Log in</a></div>}
     <slot />
   </main>
   <Footer />

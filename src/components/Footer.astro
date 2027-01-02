@@ -20,7 +20,7 @@ const posted = await pressPosted();
         <button type="button" class="s4-fmore" aria-expanded="false" aria-controls="s4FootMore"><span>More</span><svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path fill="currentColor" d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z"/></svg></button>
       </div>
       <div class="s4-frest" id="s4FootMore"><div class="s4-fclip"><div class="s4-frow">
-        {FOOT_MORE.map((p) => <><a href={`${base}/${p.slug}/`} data-slug={p.slug} hidden={p.wait && !posted}>{p.name}</a>{' '}</>)}
+        {FOOT_MORE.map((p) => <><a href={`${base}/${p.slug}/`} data-slug={p.slug} data-only={p.only?.join(' ')} hidden={(p.wait && !posted) || !!p.only}>{p.name}</a>{' '}</>)}
       </div></div></div>
     </nav>
     <div class="s4-icons">
@@ -33,6 +33,7 @@ const posted = await pressPosted();
   </div>
 </footer>
 <script is:inline>
+try { var s4f = JSON.parse(localStorage.getItem('s4-me') || 'null'); if (s4f && localStorage.getItem('440-auth')) window.s4Only(s4f.key); } catch (e) {}
 {
   // Pages that fill in after they open (Records, TD Syndicate, a profile, ...) start out short: the dark footer flashed near the top, then got
   // shoved down (owner, Jan 2027: no flashing). It waits, unseen, until the page has filled the screen or stopped growing, 3 s at most.
