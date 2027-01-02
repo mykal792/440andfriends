@@ -20,6 +20,7 @@ const tune = (notes, step, len, vol, type = 'triangle') => notes.forEach((f, i) 
 const SOUND = {
   roll: () => { noise(0, 0.16, 260, 0.35); tone(0, 0.1, 95, 75, 0.12); },
   squish: () => { noise(0, 0.1, 700, 0.12); tone(0, 0.1, 210 + Math.random() * 60, 120, 0.08); },
+  squirt: () => { noise(0, 0.1, 620 + Math.random() * 500, 0.16, 'bandpass', 1.6); tone(0, 0.09, 120 + Math.random() * 50, 78, 0.07, 'sawtooth'); },   // out of the bottle
   sprinkle: () => noise(0, 0.05, 5200 + Math.random() * 1800, 0.05, 'bandpass', 2),
   plop: () => { const f = 300 + Math.random() * 160; tone(0, 0.13, f, f * 0.42, 0.28); noise(0, 0.03, 1600, 0.1); },
   pop: () => tone(0, 0.08, 420, 880, 0.14),

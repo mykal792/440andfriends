@@ -1,6 +1,6 @@
 // Pennsylvania Pizza Party: one pizza and how it's drawn (canvas). No page in here. Everything is in the pizza's own units: middle = 0,0, the rolled
 // dough = R across its half. render() paints the whole thing into pie.out at how baked it is (bake: 0 raw, .7 to 1.3 just right, 2 = charcoal).
-import { SAUCES, CHEESES, INEDIBLE, TASTES, NAMES } from '../data/pizza.js';
+import { SAUCES, CHEESES, INEDIBLE, likes, NAMES, SQUEEZE, LOOKS } from '../data/pizza.js';
 export const S = 680, R = 300, IN = 258, Q = 1.5, SLICES = 12;
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[(Math.random() * l.length) | 0];
 const sheet = () => { const c = document.createElement('canvas'); c.width = c.height = S * Q; const g = c.getContext('2d'); g.setTransform(Q, 0, 0, Q, S / 2 * Q, S / 2 * Q); return g; };
@@ -43,8 +43,20 @@ export function drawShred(g, s, y = s.y) { const dx = Math.cos(s.a) * s.l, dy = 
 export function cheese(pie, s) { if (pie.shreds.length >= MOST) return; pie.shreds.push(s); drawShred(pie.raw, s); tick(pie.cheesy, s.x, s.y, 24); }
 export function clearCheese(pie) { wipe(pie.raw); pie.shreds.length = 0; pie.cheesy.clear(); }
 export const size = (k) => (k === 'sprinkles' ? 122 : k === 'olive' ? 92 : 104);
-export const top = (key, x, y) => ({ key, x, y, a: key === 'sprinkles' ? rnd(0, TAU) : rnd(-0.45, 0.45) });
+export const top = (key, x, y) => ({ key, pic: LOOKS[key] ? `${key}-${1 + (Math.random() * LOOKS[key] | 0)}` : key, x, y, a: key === 'sprinkles' ? rnd(0, TAU) : rnd(-0.45, 0.45) });
 export const onPie = (x, y) => Math.hypot(x, y) < IN - 8;
+// ketchup + mustard out of the bottle: one squeeze = one thing in pie.tops, a line (runs of points, a new run each time it leaves the pizza) + drips
+export const squirt = (key) => ({ key, runs: [], dots: [], n: 0, x: 1e4, y: 1e4 });
+export function squeeze(q, x, y) {
+  if (Math.hypot(x, y) > R - 22) { q.off = true; return false; }
+  if (!q.runs.length || q.off) { q.runs.push([]); q.off = false; } const run = q.runs.at(-1), l = run.at(-1); if (l && Math.hypot(l[0] - x, l[1] - y) < 5) return false;
+  run.push([x, y]); q.n++; if (Math.random() < 0.09) { const a = rnd(0, TAU), d = rnd(24, 74), p = [x + Math.cos(a) * d, y + Math.sin(a) * d, rnd(3.5, 8)]; if (Math.hypot(p[0], p[1]) < R - 24) q.dots.push(p); }
+  return true;
+}
+function drawSquirt(g, q) {
+  const c = SQUEEZE[q.key]; g.lineCap = g.lineJoin = 'round';
+  [[21, 0], [14, 0], [3.4, 3]].forEach(([w, up], i) => { g.strokeStyle = g.fillStyle = c[i]; g.lineWidth = w; g.beginPath(); for (const r of q.runs) { const z = r.at(-1); g.moveTo(r[0][0] - up, r[0][1] - up); for (let j = 1; j < r.length - 1; j++) g.quadraticCurveTo(r[j][0] - up, r[j][1] - up, (r[j][0] + r[j + 1][0]) / 2 - up, (r[j][1] + r[j + 1][1]) / 2 - up); g.lineTo(z[0] - up + 0.1, z[1] - up); } g.stroke(); if (i < 2) for (const [x, y, r] of q.dots) { g.beginPath(); g.arc(x, y, r + (i ? 0 : 3.5), 0, TAU); g.fill(); } });
+}
 
 function melted(pie, m, b) {
   const g = pie.melt; wipe(g);
@@ -66,7 +78,7 @@ export function render(pie, bake = pie.bake, tops = true) {
     if (pie.shreds.length) { if (m < 1) { g.globalAlpha = 1 - m * m; lay(g, pie.raw); } if (m > 0) { melted(pie, m, b); g.globalAlpha = clamp(m * 1.5); lay(g, pie.melt); } g.globalAlpha = 1; }
     g.restore();
   }
-  if (tops) for (const t of pie.tops) { const i = pics[t.key], s = size(t.key); if (!i?.complete || t.lift) continue; g.save(); g.translate(t.x, t.y); g.rotate(t.a); g.drawImage(i, -s / 2, -s / 2, s, s); g.restore(); }
+  if (tops) for (const t of pie.tops) { if (t.runs) { drawSquirt(g, t); continue; } const i = pics[t.pic], s = size(t.key); if (!i?.complete || t.lift) continue; g.save(); g.translate(t.x, t.y); g.rotate(t.a); g.drawImage(i, -s / 2, -s / 2, s, s); g.restore(); }
   if (b > 0.3) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(160,84,20,${0.1 * clamp(b)})`; g.fillRect(-S / 2, -S / 2, S, S); if (b > 1.25) { g.fillStyle = `rgba(28,18,12,${clamp((b - 1.25) * 1.15, 0, 0.8)})`; g.fillRect(-S / 2, -S / 2, S, S); } g.globalCompositeOperation = 'source-over'; }
   return g.canvas;
 }
@@ -77,7 +89,8 @@ const WIDE = TAU / SLICES;
 export const sliceAt = (x, y) => Math.floor((((Math.atan2(y, x) + Math.PI / 2) % TAU) + TAU) % TAU / WIDE);
 export const middle = (i) => (i + 0.5) * WIDE - Math.PI / 2;
 // what's on slice i: anything whose middle is on it, or right on the cut
-export const onSlice = (pie, i) => new Set(pie.tops.filter((t) => { const d = Math.hypot(t.x, t.y); let off = Math.atan2(t.y, t.x) - middle(i); off = Math.atan2(Math.sin(off), Math.cos(off)); return (Math.abs(off) - WIDE / 2) * d < 16 && Math.abs(off) < 1.4; }).map((t) => t.key));
+const onIt = (i, x, y) => { const d = Math.hypot(x, y); let off = Math.atan2(y, x) - middle(i); off = Math.atan2(Math.sin(off), Math.cos(off)); return (Math.abs(off) - WIDE / 2) * d < 16 && Math.abs(off) < 1.4; };
+export const onSlice = (pie, i) => new Set(pie.tops.filter((t) => (t.runs ? t.runs.flat().filter((p) => sliceAt(p[0], p[1]) === i).length > 3 : onIt(i, t.x, t.y))).map((t) => t.key));
 const wedge = (g, r = R + 16) => { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -WIDE / 2, WIDE / 2); g.closePath(); };
 export function drawSlices(g, pie, left, k, gap = 7) { for (const i of left) { const a = middle(i); g.save(); g.scale(k, k); g.rotate(a); g.translate(gap, 0); wedge(g); g.clip(); g.rotate(-a); lay(g, pie.out); g.rotate(a); const q = WIDE / 2, x = Math.cos(q) * (R - 4), y = Math.sin(q) * (R - 4); g.beginPath(); g.moveTo(x, y); g.lineTo(0, 0); g.lineTo(x, -y); g.strokeStyle = 'rgba(70,40,20,.55)'; g.lineWidth = 4; g.stroke(); g.restore(); } }
 // one slice on its own canvas, point up, ready to go in a mouth
@@ -92,7 +105,7 @@ export function bite(c, y) { const g = c.getContext('2d'); g.setTransform(1, 0, 
 
 // what he thinks of the slice: [how he takes it, the topping it's about]
 export function taste(pie, i, who) {
-  const t = TASTES[who] || {}, on = onSlice(pie, i), p = phase(pie.bake), bad = INEDIBLE.find((k) => on.has(k));
+  const t = likes(who), on = onSlice(pie, i), p = phase(pie.bake), bad = INEDIBLE.find((k) => on.has(k));
   if (bad) return [bad, bad];
   if (p !== 'good') return [p];
   if (on.has(t.yuck)) return ['yuck', t.yuck];
@@ -100,6 +113,6 @@ export function taste(pie, i, who) {
   return [on.size || pie.shreds.length > 60 ? 'good' : 'plain'];
 }
 export function nameFor(pie, label) {
-  const n = {}; pie.tops.forEach((t) => { n[t.key] = (n[t.key] || 0) + 1; }); const two = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 2).map((k) => label[k].replace('Gummy worms', 'Gummy Worm').replace(/(ies|ches|s)$/, (m) => ({ ies: 'i', ches: 'ch' }[m] ?? '')));
+  const n = {}; pie.tops.forEach((t) => { n[t.key] = (n[t.key] || 0) + (t.runs ? t.n / 40 : 1); }); const two = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 2).map((k) => label[k].replace('Gummy worms', 'Gummy Worm').replace(/(ies|ches|s)$/, (m) => ({ ies: 'i', ches: 'ch' }[m] ?? '')));
   return [pick(NAMES[phase(pie.bake)]), two.join(' ') || 'Cheese', pick(NAMES.end)].join(' ');
 }

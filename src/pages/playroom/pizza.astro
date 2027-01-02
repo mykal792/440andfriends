@@ -25,9 +25,11 @@ const guys = allMembers(season).filter((g) => TASTES[g.key]).sort((a, b) => a.na
           <div class="pz-start"><button class="pz-go" type="button" data-act="new">Make a pizza</button><button class="pz-lnk" type="button" data-act="on" hidden>Back to my pizza</button></div></div>
       </div>
       <KidBar />
-      <div class="pz-box"><h2>What the guys like<small id="pzFound"></small></h2><div class="pz-favs" id="pzFavs"></div></div>
+      <div class="pz-box"><h2>What the guys like<small id="pzFound"></small></h2><p class="pz-hint">Tap a guy to pick his favorite topping.</p><div class="pz-favs" id="pzFavs"></div>
+        <div class="pz-mix"><button class="pz-go" type="button" data-act="mix">Pick for everyone</button><button class="pz-lnk" type="button" data-act="hide">Make it a secret</button></div></div>
       <div class="pz-box" id="pzPiesBox" hidden><h2 id="pzPiesT">My pizzas</h2><div class="pz-pies" id="pzPies"></div></div>
     </section>
+    <dialog class="pz-pk" id="pzPick" aria-label="Pick a favorite topping"></dialog>
     <section class="pz-play" aria-label="Kitchen">
       <div class="pz-bar"><button class="pz-rd" type="button" data-act="home" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="pz-steps" id="pzSteps"></div><button class="pz-rd" type="button" data-act="snd" id="pzSnd" aria-label="Sound"></button></div>
       <div class="pz-cook">

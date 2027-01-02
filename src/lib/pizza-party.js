@@ -1,6 +1,6 @@
 // Pennsylvania Pizza Party: the guys around the table. Drag a slice to somebody (or tap a slice, then him; or just tap him): he opens up, takes three
 // bites, chews, and says what he thinks of what was on it. Faces = /faces/yard/<key>-<flat|open|smile|frown>.svg, his own drawings.
-import { TASTES, LINES } from '../data/pizza.js';
+import { likes, LINES } from '../data/pizza.js';
 import { SLICES, S, SW, SH, sliceAt, drawSlices, cutSlice, bite, taste } from './pizza-pie.js';
 import { confetti } from './confetti.js';
 let T = null, boom = null;   // the party going on
@@ -45,7 +45,7 @@ function crumbs(m) { if (T.calm) return; const box = $('pzParty').getBoundingCli
 function hearts(m) { if (T.calm) return; const box = $('pzParty').getBoundingClientRect(); for (let i = 0; i < 6; i++) { const c = document.createElement('span'); c.className = 'pz-bit'; c.innerHTML = T.heart; c.style.left = `${m.x - box.left + (i - 2.5) * m.w * 0.2}px`; c.style.top = `${m.y - box.top}px`; $('pzParty').append(c); c.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'translateY(-26px) scale(1)', opacity: 1, offset: 0.3 }, { transform: `translate(${(i - 2.5) * 9}px,-96px) scale(.9)`, opacity: 0 }], { duration: 1200, delay: i * 90, fill: 'backwards', easing: 'ease-out' }).finished.finally(() => c.remove()); } }
 
 function react(b, key, how, top) {
-  const t = T, bad = ['yuck', 'sock', 'duck', 'raw', 'burnt'].includes(how), love = how === 'love', n = (t.ate[key] || []).length, fav = TASTES[key].love;
+  const t = T, bad = ['yuck', 'sock', 'duck', 'raw', 'burnt'].includes(how), love = how === 'love', n = (t.ate[key] || []).length, fav = likes(key).love;
   mood(b, bad ? 'frown' : how === 'plain' ? 'flat' : 'smile'); b.classList.toggle('love', love); b.classList.toggle('yuck', bad); t.play(love ? 'love' : how === 'duck' ? 'duck' : bad ? 'yuck' : 'good'); if (love) hearts(mouth(b));
   b.insertAdjacentHTML('beforeend', `<span class="pz-mark">${love ? t.heart : bad ? FROWN : OK}</span>`);
   if (love && !t.D.found[key]) { t.D.found[key] = 1; t.fresh.push(key); t.keep(); }
@@ -68,7 +68,7 @@ function count() {
 function over() {
   const t = T, all = Object.values(t.ate).flat(), good = all.filter((x) => ['love', 'good', 'plain'].includes(x)).length, bad = all.length - good; document.querySelectorAll('.pz-bub').forEach((b) => b.remove()); Object.values(t.say || {}).forEach(clearTimeout); t.save();
   const el = $('pzEnd'); el.innerHTML = `<div class="pz-card"><h2>${good >= bad ? 'Pizza party!' : 'Silly pizza!'}</h2><img src="${t.P.pic}" alt="Your pizza"><label>Name your pizza<input maxlength="32" value="${esc(t.P.name)}" autocomplete="off" enterkeyhint="done"></label>
-    <p>${good ? `<b>${good}</b> yum${good === 1 ? '' : 's'}` : ''}${good && bad ? ' and ' : ''}${bad ? `<b>${bad}</b> yuck${bad === 1 ? '' : 's'}` : ''}</p>${t.fresh.length ? `<p>You found ${t.fresh.length === 1 ? 'a favorite' : `${t.fresh.length} favorites`}!</p><div class="pz-new">${t.fresh.map((k) => `<span><img src="${t.head(k)}" alt=""><img src="${t.url[TASTES[k].love]}" alt="${esc(t.label[TASTES[k].love])}"></span>`).join('')}</div>` : ''}
+    <p>${good ? `<b>${good}</b> yum${good === 1 ? '' : 's'}` : ''}${good && bad ? ' and ' : ''}${bad ? `<b>${bad}</b> yuck${bad === 1 ? '' : 's'}` : ''}</p>${t.fresh.length ? `<p>You found ${t.fresh.length === 1 ? 'a favorite' : `${t.fresh.length} favorites`}!</p><div class="pz-new">${t.fresh.map((k) => `<span><img src="${t.head(k)}" alt=""><img src="${t.url[likes(k).love]}" alt="${esc(t.label[likes(k).love])}"></span>`).join('')}</div>` : ''}
     <div class="pz-foot"><button class="pz-lnk" type="button" data-end="home">Done</button><button class="pz-go" type="button" data-end="again">Make another</button></div></div>`; el.hidden = false; t.play('party');
   const inp = el.querySelector('input'); inp.onchange = () => { t.P.name = inp.value.trim() || t.P.name; t.save(); }; inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
   el.onclick = (e) => { const b = e.target.closest('[data-end]'); if (b) { const g = t.end[b.dataset.end]; T = null; g(); } };

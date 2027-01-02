@@ -15,7 +15,12 @@ export const TOPPINGS = [
   { name: 'Classic', list: [['pepperoni', 'Pepperoni'], ['sausage', 'Sausage'], ['mushroom', 'Mushrooms'], ['olive', 'Olives'], ['pepper', 'Peppers'], ['onion', 'Onions'], ['pineapple', 'Pineapple'], ['bacon', 'Bacon']] },
   { name: 'Pennsylvania', short: 'PA', list: [['pierogi', 'Pierogies'], ['pretzel', 'Pretzels'], ['fries', 'Fries'], ['kielbasa', 'Kielbasa'], ['cheesesteak', 'Cheesesteak'], ['pickle', 'Pickles'], ['ketchup', 'Ketchup'], ['chocolate', 'Chocolate']] },
   { name: 'Silly', list: [['gummy-worm', 'Gummy worms'], ['marshmallow', 'Marshmallows'], ['sprinkles', 'Sprinkles'], ['cookie', 'Cookies'], ['strawberry', 'Strawberries'], ['ice-cream', 'Ice cream'], ['sock', 'Stinky sock'], ['duck', 'Rubber duck']] },
+  { name: 'Izzy’s', list: [['popcorn', 'Popcorn'], ['egg', 'Eggs'], ['fish', 'Fish'], ['hot-dog', 'Hot dogs'], ['apple', 'Apples'], ['ice-cream', 'Ice cream'], ['ketchup', 'Ketchup'], ['mustard', 'Mustard']] },
 ];
+// these come out of a squeeze bottle instead of being set down (Izzy's idea): edge, middle, shine
+export const SQUEEZE = { ketchup: ['#a51d15', '#e23b2e', '#ff9a8c'], mustard: ['#bd7f0c', '#fdc52e', '#fff0b0'] };
+// more than one picture of it on the pizza, one at random: ice-cream-1.svg ...
+export const LOOKS = { 'ice-cream': 3 };
 export const INEDIBLE = ['sock', 'duck'];
 export const TASTES = {
   anthony: { love: 'sausage', yuck: 'pineapple' }, cam: { love: 'pretzel', yuck: 'olive' }, chipper: { love: 'bacon', yuck: 'mushroom' },
@@ -23,6 +28,10 @@ export const TASTES = {
   graham: { love: 'chocolate', yuck: 'pickle' }, greg: { love: 'pepperoni', yuck: 'strawberry' }, hayden: { love: 'fries', yuck: 'pepper' },
   scarpitti: { love: 'gummy-worm', yuck: 'olive' }, schilling: { love: 'pierogi', yuck: 'ice-cream' }, scotty: { love: 'pickle', yuck: 'sprinkles' },
 };
+// everything that can be a favorite (no socks), and the kid's own picks laid over the list above: { greg: 'apple' }
+export const MENU = [...new Set(TOPPINGS.flatMap((g) => g.list.map((t) => t[0])))].filter((k) => !INEDIBLE.includes(k));
+let mine = {}; export const setPicks = (m) => { mine = m || {}; };
+export const likes = (who) => { const t = TASTES[who] || {}, love = MENU.includes(mine[who]) ? mine[who] : t.love; return { love, yuck: t.yuck === love ? t.love : t.yuck }; };
 // what he says: {x} = the topping. Short, so a kid who is just learning can read them.
 export const LINES = {
   love: ['My favorite!', '{x}! Yes!', 'Best pizza ever!', 'More {x}, please!', 'You are the best chef!', 'I love {x}!'],
