@@ -1,0 +1,36 @@
+---
+// The Playroom (/playroom/; owner, Jan 2027): the kids' corner. A door per thing (PLAYROOM.things in league.js); a door opens by
+// itself once its page is here (src/pages/playroom/<slug>.astro), until then it says Coming soon. No log in, no chat.
+import fs from 'node:fs';
+import Base from '../../layouts/Base.astro';
+import KidBar from '../../components/KidBar.astro';
+import PageArt from '../../components/PageArt.astro';
+import { PLAYROOM } from '../../data/league.js';
+import icon from '../../components/icons/playroom.svg?raw';
+import '../../styles/playroom.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const has = (slug: string) => fs.existsSync(`src/pages/playroom/${slug}.astro`);   // not import.meta.glob: that runs every game's scripts here
+const svgs = import.meta.glob('../../components/playroom-art/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const pics = import.meta.glob('../../components/playroom-art/*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+// a door with no picture yet gets the page's blocks
+const blocks = icon.replace(/viewBox="[^"]*"/, 'viewBox="-38 -18 163 122"');
+const doors = PLAYROOM.things.map((t) => ({ ...t, open: has(t.slug), svg: svgs[`../../components/playroom-art/${t.slug}.svg`], pic: pics[`../../components/playroom-art/${t.slug}.webp`] }));
+---
+<Base title={PLAYROOM.name} description="Games and toys for the kids of 440 & Friends" chat={false} ticker={false}>
+  <div class="pr-room">
+    <h1 class="pr-h1">{PLAYROOM.name}<PageArt icon="playroom" /></h1>
+    <p class="pr-sub">A place for the kids to play.</p>
+    <KidBar />
+    <div class={`pr-doors n${doors.length}`}>
+      {doors.map((d) => {
+        const Tag = d.open ? 'a' : 'div';
+        return (
+          <Tag class:list={['pr-door', !d.open && 'soon']} href={d.open ? `${base}/playroom/${d.slug}/` : undefined}>
+            <span class="pr-pic">{d.pic ? <img src={d.pic} alt="" /> : d.svg ? <Fragment set:html={d.svg} /> : <Fragment set:html={blocks} />}</span>
+            <span class="pr-tx"><b>{d.name}</b><span>{d.open ? d.blurb : 'Coming soon'}</span></span>
+          </Tag>
+        );
+      })}
+    </div>
+  </div>
+</Base>

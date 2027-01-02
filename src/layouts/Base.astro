@@ -12,9 +12,10 @@ import { PODCAST } from '../data/league.js';
 import { sharePreview } from '../lib/share.js';
 
 // theme: a page's own look for the whole page, header included (e.g. 'squid' = dark, Squid Game page)
+// chat: false = no chat button (the Playroom: kids shouldn't land in the guys' chat). Hidden, not left out: chat.js is on every page
 // ticker: the live score line along the bottom on game days (every page but home; false = not on this page)
-interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean; theme?: string; ticker?: boolean }
-const { title, description = '440 & Friends Fantasy Football League', noindex = false, home = false, theme, ticker = !home } = Astro.props;
+interface Props { title?: string; description?: string; noindex?: boolean; home?: boolean; theme?: string; ticker?: boolean; chat?: boolean }
+const { title, description = '440 & Friends Fantasy Football League', noindex = false, home = false, theme, ticker = !home, chat = true } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // who has a profile page: faces and names anywhere on the site link there (src/lib/profile-link.js)
 const profileKeys = allMembers(season).map((m) => m.key);
@@ -25,7 +26,7 @@ const share = sharePreview(Astro.url.pathname.slice(base.length), title, profile
 const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
 ---
 <!doctype html>
-<html lang="en" data-theme={theme}>
+<html lang="en" data-theme={theme} class:list={[!chat && 's4-nochat']}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -99,6 +100,7 @@ const shareImg = new URL(`${base}/share/${share.img}.png`, Astro.site).href;
     .s4-dashline,.s4-dash{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23333' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     .s4-dash-w{height:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.75' height='4'%3E%3Cline x1='7' y1='2' x2='15.75' y2='2' stroke='%23fff' stroke-width='3.49' stroke-linecap='round'/%3E%3C/svg%3E") left center/22.75px 4px space no-repeat}
     @media (max-width:767px){ .s4-dashline,.s4-dash,.s4-dash-w{display:none!important} }
+    html.s4-nochat .lc-fab{display:none!important}
     .s4-page{width:var(--pageW);margin:0 auto;padding-top:var(--page-top)}
     .s4-page-title{text-align:center;font:400 clamp(30px,4vw,44px)/1.1 var(--display);margin:0 0 24px;letter-spacing:.02em}
     /* avatar grids: even rows (src/lib/even-rows.js sets the columns) */

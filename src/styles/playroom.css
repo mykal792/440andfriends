@@ -1,0 +1,43 @@
+/* The Playroom (src/pages/playroom/): front page = pr-, the play shelf's own bits = ps- (the rest of it is shelf-builder.css) */
+.pr-h1{font:400 clamp(30px,4vw,44px)/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0 0 8px}
+.pr-sub{margin:0 0 24px;color:#6f6f6c;font:400 15px/1.45 'Madefor 440','Madefor',system-ui,sans-serif}
+.pr-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.pr-door{display:flex;flex-direction:column;border:3px solid #e4e4e4;border-radius:22px;overflow:hidden;background:#fff;color:#333;text-decoration:none;transition:border-color .2s;-webkit-tap-highlight-color:transparent}
+.pr-pic{display:block;aspect-ratio:4/3;background:#f4f4f3;overflow:hidden}
+.pr-pic img,.pr-pic svg{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.pr-tx{display:flex;flex-direction:column;gap:6px;padding:18px 20px 20px;font:400 14px/1.4 'Madefor 440','Madefor',system-ui,sans-serif;color:#6f6f6c}
+.pr-tx b{font:400 20px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;color:#333}
+.pr-door.soon .pr-pic>*{opacity:.35}
+.pr-door.soon b{color:#8a8a87}
+@media (hover:hover){a.pr-door:hover{border-color:#333}a.pr-door:hover .pr-pic>*{transform:scale(.96)}}
+a.pr-door:focus-visible{outline:3px solid #8aebc1;outline-offset:3px}
+/* four doors: one row, 2 x 2 on an iPad; phones always two across */
+.pr-doors.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1000px){.pr-doors.n4{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){
+  .pr-doors,.pr-doors.n4{grid-template-columns:1fr 1fr;gap:14px}
+  .pr-tx{padding:12px 12px 14px;font-size:12.5px;gap:5px}.pr-tx b{font-size:14px}
+}
+
+/* who's playing (KidBar.astro) */
+.kd{margin:10px 0 0}.pr-room .kd{margin:0 0 24px}
+.kd-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.kd-q{font:400 14px/1 'Rotundo 440','Rotundo',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+.kd-list{display:flex;flex-wrap:wrap;gap:8px}
+.kd-on{position:relative;margin:12px 0 0;padding-left:16px;color:#6f6f6c;font:400 14px/1.45 'Madefor 440','Madefor',system-ui,sans-serif}
+.kd-on::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:50%;background:#2eb57b}.kd-on.none::before{background:#bababa}
+.kd-on b{color:#333;font-weight:600}.kd-on[hidden]{display:none}
+.kd-k{display:inline-flex;align-items:center;gap:7px;height:36px;border:0;border-radius:999px;padding:0 calc(15px - .03em) 0 15px;background:#e4e4e4;color:#333;font:400 12px/1 'Rotundo 440','Rotundo',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.kd-k svg{width:13px;height:13px;color:#8aebc1}
+.kd-k.on{background:#333;color:#fff}
+.kd-k.new{background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4}
+@media (hover:hover){.kd-k:not(.on):hover{background:#8aebc1;box-shadow:none}.kd-k.on:hover{color:#8aebc1}}
+.ps-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.ps-two .ps-keep{background:#e4e4e4;color:#333}
+@media (hover:hover){.cc .ps-two .ps-keep:hover{background:#8aebc1;color:#333}}
+.ps-del{justify-self:center;border:0;background:none;padding:10px 14px;color:#6f6f6c;font:400 14px/1 'Madefor 440','Madefor',system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ps-del[hidden]{display:none}
+/* little fingers: a name fits on a trophy */
+#sk[data-play] .sk-pop .sk-yr{width:92px}
+/* phones: the Lights switch rides up beside the back pill, so the shelf starts higher */
+@media (max-width:699px){#sk[data-play] .sk-top{position:relative;gap:12px}#sk[data-play] .sk-ctl1{position:absolute;right:0;top:-4px}}

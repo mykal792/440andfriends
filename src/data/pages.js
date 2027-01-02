@@ -38,6 +38,7 @@ export const PAGES = [
   { slug: 'illustrations', name: 'Illustrations', icon: 'illustrations' },
   { slug: 'ryder-cup',     name: 'Ryder Cup',     icon: 'ryder-cup', folder: 'games' },
   { slug: 'stoop',         name: 'The Stoop',     icon: 'stoop' },   // the hangout (owner, Dec 2026)
+  { slug: 'playroom',      name: 'Playroom',      icon: 'playroom' },   // for the kids (owner, Jan 2027)
 ];
 
 // Home leads the menu tiles and the footer links. It isn't in PAGES: it has no pill, and the page itself is index.astro.
@@ -60,7 +61,7 @@ export const PILLS = PAGES.filter((p) => p.pill).sort((a, b) => a.pill - b.pill)
 const front = new Set(PILLS.slice(0, 7));
 export const FOOT = MENU.filter((p) => !p.slug || front.has(p));
 // Behind More, in an order that keeps the rows about the same length (the short names sit between long ones). A page not listed goes last.
-const EVEN = ['td-syndicate', 'rps', 'poker', 'squid-game', 'rpo', 'trophy-room', 'dot-pot', 'alma-mater', 'washers', 'pong', 'ryder-cup', 'press-room', 'podcast', 'rivalry', 'constitution', 'illustrations', 'stoop'];
+const EVEN = ['td-syndicate', 'rps', 'poker', 'squid-game', 'rpo', 'trophy-room', 'dot-pot', 'alma-mater', 'washers', 'pong', 'ryder-cup', 'press-room', 'podcast', 'rivalry', 'constitution', 'illustrations', 'stoop', 'playroom'];
 const spot = (p) => (EVEN.indexOf(p.slug) + 1) || 99;
 export const FOOT_MORE = PAGES.filter((p) => !front.has(p)).sort((a, b) => spot(a) - spot(b));
 

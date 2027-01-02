@@ -33,13 +33,17 @@
 //            Localhost only: ?me=<key> plays that member (saves stay on the device).
 //   Drawer   root data-embed="1" (profiles/[key].astro): view only, his published shelf, else his built file; neither =
 //            an 'sk-empty' event so the drawer shows the old picture shelf. Lights still flip there, nothing is saved.
+//   Playroom root data-play (src/pages/playroom/shelf.astro, owner Jan 2027): a kid's own shelf. No log in, nothing leaves the device
+//            (localStorage 'play-shelf:<id>', photos in IndexedDB), starts empty, every piece as often as they like, no earned
+//            pop-ups. data-play = what's left out of the tray (PLAYROOM.shelf in league.js). Names + Clear = play-shelf.js.
 // Undo / Back to the original. Lights on/off.
 import { sb, currentMember } from './supabase.js';
 import { effectSound } from './audio-mix.js';
 import { panNav } from './shelf-pan.js';
 const root = document.getElementById('sk');
 const KIT = root.dataset.kit;
-const LS = 'shelf-lab';
+const PLAY = root.dataset.play ? JSON.parse(root.dataset.play) : null;
+const LS = PLAY ? 'play-shelf' : 'shelf-lab';
 const lsKey = () => LS + ':' + who;
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -317,6 +321,7 @@ async function whoAmI() {
 }
 const nameOf = (k) => String((window.S4_PROFILE_NAMES || {})[k] || k);
 async function pickWho() {
+  if (PLAY) { who = root.dataset.who; root.addEventListener('sk-who', (e) => { who = e.detail; load2(); }); await load2(); setMode('edit'); return; }
   if (EMBED) { who = root.dataset.who; return load2(); }
   ME = await whoAmI();
   if (!ME) { root.dataset.gate = '1'; $('skGate').hidden = false; return; }
@@ -343,7 +348,12 @@ function whoBits() {
   const sub = $('skSub'); if (sub) sub.textContent = who === ME.key ? "Build your shelf. It saves as a draft as you go; Publish puts it in your profile's SHELF drawer." : `Editing ${nameOf(who)}'s shelf (commish). It saves as his draft; Publish puts it in his SHELF drawer.`;
 }
 async function load2() {
-  MINE = earned(who); hist = []; sel = null; armed = null; pop.hidden = true; if ($('skUndo')) $('skUndo').disabled = true;
+  MINE = PLAY ? kit.items.filter((it) => ['trophy', 'medal'].includes(it.cat) && kidOK(it)) : earned(who); hist = []; sel = null; armed = null; pop.hidden = true; if ($('skUndo')) $('skUndo').disabled = true;
+  if (PLAY) {
+    S = read()?.s || fresh(); S.items = S.items.filter((p) => kidOK(ITEM[p.id]));
+    S.items = S.items.filter((p) => p.on === 'wall' || placeOf(S, p));
+    render(); drawTray(); status(); return;
+  }
   const [, srv] = await Promise.all([getBuilt(who), getSrv(who)]);
   SRV = srv;
   const pub = srv?.published ? clean(srv.published) : null;
@@ -361,6 +371,8 @@ async function load2() {
   if (svg) { render(); drawTray(); }
   if (!EMBED) { newWins(); status(); }
 }
+// the Playroom's tray: no beer, bottles or the guys' own pieces (`who`), nor anything on the list in league.js
+const kidOK = (it) => !!it && !it.who && !(PLAY.subs || []).includes(it.sub) && !(PLAY.hide || []).includes(it.id) && !(PLAY.only?.[it.sub] && !PLAY.only[it.sub].includes(it.id)) && !/^(plate|champ-trophy)-\d/.test(it.id);
 // a layout from the database: drop shelf types / pieces the kit no longer has, and anything left with nothing under it
 function clean(x) {
   let st; try { st = JSON.parse(JSON.stringify(x)); } catch { return null; }
@@ -378,7 +390,7 @@ const getSrv = (k) => sb.rpc('shelf_load', { k }).then(({ data, error }) => (err
 // ---------- saving: a draft on his account (a moment after the last change) + this device; Publish = the drawer ----------
 async function push(publish) {
   clearTimeout(saveT); saveT = 0;
-  if (EMBED || !S) return false;
+  if (EMBED || PLAY || !S) return false;
   if (!ME || ME.dev) { status(publish ? 'Publishing needs a real log in. Saved on this device.' : null); return false; }
   const k = who, layout = JSON.parse(JSON.stringify(S));
   state(publish ? 'Publishing…' : 'Saving…');
@@ -393,6 +405,7 @@ async function push(publish) {
 const flush = () => (saveT ? push() : saving || Promise.resolve());
 function state(t, cls) { const e = $('skState'); if (!e) return; e.hidden = !t; e.textContent = t || ''; e.className = 'sk-state' + (cls ? ' ' + cls : ''); }
 function status(note) {
+  if (PLAY) return state('Saved on this device', 'ok');
   const b = $('skPub'); if (!b || !S) return;
   const same = PUBJ && canon(S) === PUBJ;
   b.disabled = !!same || !ME || ME.dev; b.textContent = same ? 'Published' : 'Publish';
@@ -595,7 +608,8 @@ const fresh = () => ({ dark: SIDE.map((_, i) => 'side' + i), shelves: kit.layout
 function read() {
   try {
     // the owner's layout from before the picker came along goes to the first member opened
-    const j = JSON.parse(localStorage.getItem(lsKey()) || localStorage.getItem(LS) || 'null'); if (!j || j.v !== kit.version) return null;
+    const j = JSON.parse(localStorage.getItem(lsKey()) || localStorage.getItem(LS) || 'null'); if (!j || (!PLAY && j.v !== kit.version)) return null;
+    if (PLAY) { const s = clean(j.s); return s && { s, at: j.at || 0 }; }   // no copy anywhere else, so a new kit never wipes it
     const s = j.s; if (!s.dark) { s.dark = s.lights === false ? lightIds(s) : []; delete s.lights; }
     return { s, at: j.at || 0 };
   } catch { return null; }
@@ -657,7 +671,8 @@ function pop2(kind = 2) {
 }
 function save() {
   if (EMBED) return;
-  try { localStorage.setItem(lsKey(), JSON.stringify({ v: kit.version, s: S, at: Date.now() })); localStorage.removeItem(LS); } catch {}
+  try { localStorage.setItem(lsKey(), JSON.stringify({ v: kit.version, s: S, at: Date.now() })); localStorage.removeItem(LS); } catch { if (PLAY) return state("This device wouldn't save it", 'err'); }
+  if (PLAY) return;
   clearTimeout(saveT); saveT = setTimeout(() => push(), 1200);
   if (ME && !ME.dev) state('Saving…');
 }
@@ -1249,8 +1264,8 @@ function drawSel() {
     const p = S.items.find((o) => o.uid === sel.uid);
     if (ITEM[p.id].label && !ITEM[p.id].year) {
       const f = document.createElement('input');
-      Object.assign(f, { type: 'text', inputMode: 'numeric', maxLength: 4, placeholder: 'Year', value: p.label || '', className: 'sk-yr' });
-      f.setAttribute('aria-label', 'Year on it');
+      Object.assign(f, { type: 'text', inputMode: PLAY ? 'text' : 'numeric', maxLength: PLAY ? 8 : 4, placeholder: PLAY ? 'Name' : 'Year', value: p.label || '', className: 'sk-yr' });
+      f.setAttribute('aria-label', PLAY ? 'Name on it' : 'Year on it');
       const set = () => { const v = f.value.trim(); if (v !== (p.label || '')) { const id = p.uid; commit(() => { const o = S.items.find((x) => x.uid === id); if (v) o.label = v; else delete o.label; }); } };
       f.onchange = set; f.onkeydown = (e) => { if (e.key === 'Enter') { set(); f.blur(); } };
       pop.appendChild(f);
@@ -1287,7 +1302,7 @@ function ghost(kind, key, p, ok) {
 // Stuff category); a tap opens that one, and a "Categories" button at the top goes back.
 const MAIN = [['trophy', 'Trophies'], ['medal', 'Medals'], ['shelf', 'Shelves'], ['wall', 'Wall']];
 const catItems = (t, sb) => t === 'trophy' || t === 'medal' ? MINE.filter((it) => it.cat === t)
-  : kit.items.filter((it) => it.cat === t && (!it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || subOf(it) === sb));
+  : kit.items.filter((it) => it.cat === t && (PLAY ? kidOK(it) : !it.who || it.who === who) && (t !== 'stuff' || sb === 'all' || subOf(it) === sb));
 // kit subAlias folds one Stuff category into another (owner, Dec 2026: the fridge drinks live with Beer)
 const subOf = (it) => (kit.subAlias || {})[it.sub || 'random'] || it.sub || 'random';
 // the tile's picture: the piece the kit names for it (subs [key, name, piece], catPics for the main ones), else the most square one
@@ -1309,7 +1324,7 @@ function drawTray() {
     const list = catList(); let lab = false;
     cats.replaceChildren();
     list.forEach((c) => {
-      if (c.stuff && !lab) { lab = true; const h = document.createElement('p'); h.className = 'sk-cl'; h.textContent = 'Stuff'; cats.appendChild(h); }
+      if (c.stuff && !lab && !PLAY) { lab = true; const h = document.createElement('p'); h.className = 'sk-cl'; h.textContent = 'Stuff'; cats.appendChild(h); }
       const its = c.t === 'shelf' ? null : catItems(c.t, c.sb), n = c.t === 'shelf' ? (kit.trayShelves || Object.keys(kit.shelves)).length : its.length;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'sk-cat' + (n ? '' : ' none');
       const art = c.t === 'shelf' ? '<span class="sk-shelf-pic"><i style="width:60%"></i></span>' : its.length ? trayPic(tilePic(its, c.pic)) : '<span class="sk-cat-0"></span>';
@@ -1317,6 +1332,7 @@ function drawTray() {
       b.onclick = () => openCat(c.t, c.sb);
       cats.appendChild(b);
     });
+    if (PLAY) return;
     // owner (Dec 2026): ask the commish for a piece that isn't in the kit (src/lib/shelf-request.js opens the form)
     const rq = document.createElement('div'); rq.className = 'sk-req';
     rq.innerHTML = `<p class="sk-req-t"><b>Don't see it?</b> Ask the commish to add it.</p><button type="button" class="sk-rq" data-shelf-req><i aria-hidden="true"></i><span>Request an item</span></button>`;
@@ -1331,7 +1347,7 @@ function drawTray() {
   if (tab === 'shelf') for (const k of kit.trayShelves || Object.keys(kit.shelves)) { const t = kit.shelves[k]; const w = Math.round((t.x1 - t.x0) / 3.3); tile({ kind: 'shelf', key: k }, t.name, `<span class="sk-shelf-pic"><i style="width:${w}px"></i></span>`); }
   else catItems(tab, sub).forEach((it) => {
     const b = tile({ kind: 'item', key: it.id }, it.name, trayPic(it));
-    if (used.has(it.id) && !it.many && ['trophy', 'medal'].includes(it.cat)) b.classList.add('used');   // owner (Dec 2026): any piece as many times as he likes (frames, boxes, cans); trophies + medals (what he won) stay one each
+    if (!PLAY && used.has(it.id) && !it.many && ['trophy', 'medal'].includes(it.cat)) b.classList.add('used');   // owner (Dec 2026): any piece as many times as he likes (frames, boxes, cans); trophies + medals (what he won) stay one each
     if (armed && armed.key === it.id) b.classList.add('armed');
   });
   $('skTN').textContent = tiles.children.length;
@@ -1382,7 +1398,7 @@ function restack(id, dir) {
   say(dir > 0 ? 'Moved to the front' : 'Moved to the back', 1200);
 }
 // a blank trophy / medal just placed: open its menu with the year box ready
-function askYear(p) { if (p && ITEM[p.id]?.label && !ITEM[p.id].year && S.items.includes(p) && !p.label) { select({ uid: p.uid }); requestAnimationFrame(() => pop.querySelector('.sk-yr')?.focus({ preventScroll: true })); } }
+function askYear(p) { if (p && ITEM[p.id]?.label && !ITEM[p.id].year && S.items.includes(p) && !p.label) { select({ uid: p.uid }); if (!PLAY) requestAnimationFrame(() => pop.querySelector('.sk-yr')?.focus({ preventScroll: true })); } }
 function select(t) { sel = t; pop.hidden = !t; render(); }
 const roomOf = () => (S.room ??= {});
 // (pieces that already broke the rules before the move, like a built tall plant, don't block it: `keep` = the ones that fit)
@@ -1721,6 +1737,7 @@ function wire() {
   $('skLights').onclick = flipAll;
   $('skEdit').onclick = () => setMode(editing() ? 'view' : 'edit');
   $('skUndo').onclick = () => { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; pop.hidden = true; save(); render(); drawTray(); };
+  if (PLAY) { root.addEventListener('sk-clear', () => { select(null); commit(() => { S = fresh(); }); say('All clear. Undo brings it back', 2600); }); return; }
   $('skReset').onclick = () => commit(() => { S = tidy(start()); });
   $('skPub').onclick = async () => { $('skPub').disabled = true; if (await push(true)) say("Published. It's in the drawer now.", 2600); else status(); };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && earnEl) earnEl.querySelector('[data-a=later]').click(); });

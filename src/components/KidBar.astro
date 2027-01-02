@@ -1,0 +1,34 @@
+---
+// "Who's playing?" on every Playroom page (owner, Jan 2027): a button per kid, + Add a kid, and which other kids are on. Logic: src/lib/playroom-kids.js.
+// quiet = without the words in front (the shelf, where the title already has the name); on = false: without the row of who's on.
+interface Props { quiet?: boolean; on?: boolean }
+const { quiet = false, on = true } = Astro.props;
+import '../styles/playroom.css';
+const X = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" /></svg>';
+---
+<div class="kd" id="kdBar">
+  <div class="kd-row">{!quiet && <span class="kd-q">Who's playing?</span>}<div class="kd-list" id="kdList"></div></div>
+  {on && <p class="kd-on" id="kdOn" hidden></p>}
+</div>
+<dialog class="cc" id="kdName" aria-labelledby="kd-h">
+  <form class="cc-in" novalidate>
+    <div class="cc-top"><h2 class="cc-h" id="kd-h">Who's playing?</h2><button type="button" class="cc-x" aria-label="Close" data-kd-x set:html={X} /></div>
+    <p class="cc-sub" data-kd-t></p>
+    <label class="cc-l"><span>First name</span><input name="kid" maxlength="14" autocomplete="off" enterkeyhint="done" /></label>
+    <p class="cc-msg" role="status"></p>
+    <button type="submit" class="cc-send">Save</button>
+    <button type="button" class="ps-del" data-kd-del></button>
+  </form>
+</dialog>
+<dialog class="cc" id="kdSure" aria-labelledby="kd-s">
+  <div class="cc-in">
+    <div class="cc-top"><h2 class="cc-h" id="kd-s"></h2><button type="button" class="cc-x" aria-label="Close" data-kd-x set:html={X} /></div>
+    <p class="cc-sub" data-kd-t></p>
+    <div class="ps-two"><button type="button" class="cc-send ps-keep" data-kd-x>Keep it</button><button type="button" class="cc-send" data-kd-yes></button></div>
+  </div>
+</dialog>
+<script>
+import '../lib/kid-bar.js';
+// kid vs. kid games: "Luca wants to play Connect 4" shows on any Playroom page
+Object.values(import.meta.glob('../lib/playroom-match.js')).forEach((f) => f());
+</script>

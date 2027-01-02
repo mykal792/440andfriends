@@ -320,3 +320,25 @@ export const PONG = {
   drunk: { full: 24, wear: 8 },                         // this many cups made on you = as wobbly as it gets; one wears off every 8 minutes (it carries into the next game)
   days: 7,                                              // no throw for this long = forfeit
 };
+
+// The Playroom (/playroom/; owner, Jan 2027): things for the members' kids. No log in, no chat; everything is kept on the kid's own device.
+// `things` = the doors on its front page, in order. A door opens by itself once src/pages/playroom/<slug>.astro exists; until then it says Coming soon.
+// Its picture = src/components/playroom-art/<slug>.svg (or .webp).
+export const PLAYROOM = {
+  on: true,
+  name: 'Playroom',
+  things: [
+    { slug: 'shelf', name: 'Trophy Shelf', blurb: 'Build your own shelf with trophies, toys and more.' },
+    { slug: 'connect-4', name: 'Connect 4', blurb: 'Get four in a row before they do.' },
+    { slug: 'draw', name: 'Drawing', blurb: 'Make a picture.' },
+    { slug: 'pizza', name: 'Pizza Party', blurb: 'Make a pizza and feed it to the guys.' },
+  ],
+  // the play shelf's tray = the guys' kit without these (440-data shelf-kit/kit.json): whole `subs`, single pieces (`hide`), or a sub with `only` these.
+  // A new piece shows up for the kids by itself, so check new ones against this list.
+  shelf: {
+    subs: ['bottles', 'beer'],
+    only: { fridge: ['drink-kraft', 'drink-sierra-mist', 'drink-diet-coke', 'drink-coke', 'drink-coke-zero', 'drink-fresca'] },
+    hide: ['hot-sauce', 'five-hour-energy', 'ripped-fuel', 'bleach', 'spark-cups', 'spark-battery', 'spark-can', 'bong', 'hat-maga', 'ammo-box', 'bb-gun',
+      'poster-deer-hunter', 'wordle-board', 'dk-trophy', 'squid-belt', 'rival-dope', 'rival-hate', 'plate'],
+  },
+};

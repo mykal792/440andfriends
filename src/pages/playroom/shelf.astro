@@ -1,0 +1,52 @@
+---
+// The Playroom's trophy shelf (/playroom/shelf/; owner, Jan 2027): a blank shelf any kid can build, the same builder as the
+// guys' shelves (src/lib/shelf-builder.js, root data-play) but never touching one. No log in; each shelf is kept on that device,
+// one per kid (KidBar = who's playing; src/lib/play-shelf.js). What's left out of the tray: PLAYROOM.shelf in league.js.
+import Base from '../../layouts/Base.astro';
+import KidBar from '../../components/KidBar.astro';
+import { DATA_URL } from '../../data/pages.js';
+import { PLAYROOM } from '../../data/league.js';
+import '../../styles/shelf-builder.css';
+import '../../styles/playroom.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title="Play Shelf" description="Build your own trophy shelf in the 440 & Friends Playroom" chat={false} ticker={false}>
+  <div class="sk" id="sk" data-mode="edit" data-kit={DATA_URL + 'shelf-kit/'} data-play={JSON.stringify(PLAYROOM.shelf)}>
+    <div class="sk-top">
+      <div>
+        <a class="sk-back sk-d" href={base + '/playroom/'}>‹ Playroom</a>
+        <h1 class="sk-d sk-h" id="psTitle">My shelf</h1>
+        <KidBar quiet on={false} />
+        <p class="sk-state ok" id="skState">Saved on this device</p>
+      </div>
+      <div class="sk-ctl">
+        <div class="sk-ctl1">
+          <button class="sk-sw" id="skLights" role="switch" aria-checked="true"><span class="sk-sw-t"><i></i></span><span class="sk-d">Lights</span></button>
+        </div>
+        <div class="sk-acts">
+          <button class="sk-btn sk-d" id="skEdit">Done</button>
+          <button class="sk-btn ghost sk-d" id="skUndo" disabled>Undo</button>
+          <button class="sk-btn ghost sk-d" id="psClear">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="sk-main">
+      <div class="sk-stage" id="skStage">
+        <div class="sk-load" id="skLoad">Getting the shelf ready…</div>
+        <div class="sk-pop" id="skPop" hidden></div>
+        <div class="sk-hint" id="skHint" hidden></div>
+      </div>
+      <aside class="sk-tray" id="skTray">
+        <div class="sk-th" id="skHead" hidden><button class="sk-cback" type="button" id="skCatBack">Back</button><b class="sk-tt" id="skTT"></b><span class="sk-tn" id="skTN"></span></div>
+        <div class="sk-cats" id="skCats"></div>
+        <div class="sk-tiles" id="skTiles" hidden></div>
+        <div class="sk-bin" id="skBin" hidden><span class="sk-d">Drop here to put it away</span></div>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+import '../../lib/play-shelf.js';
+import '../../lib/shelf-builder.js';
+</script>
