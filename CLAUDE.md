@@ -553,8 +553,10 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   link is pointed here by a script in index.astro (the widget stays Wix's).
 - Commissioner = a tab in Settings (`src/pages/settings.astro`, My alerts | Commissioner switch, only the commish sees it;
   `#commish` opens it; `/commish/` just forwards there; no Commissioner item in the avatar menu). `src/lib/commish.js` +
-  `src/styles/commish.css`. From 900px the Commissioner tab uses the whole page column (`.st-wide` on #st, settings.astro) and the tiles sit 8 in one row. A grid of tiles (owner's commish icons, `src/components/icons/commish/`, #bababa tiles, one-line labels: FB Gods, Dues Calc; Analytics has a
-  stand-in icon until the owner draws one), 4 across; a tap opens that ONE section under the grid (tile keeps a charcoal edge; localStorage
+  `src/styles/commish.css`. From 900px the Commissioner tab uses the whole page column (`.st-wide` on #st, settings.astro). Look (owner, Jan 2027: the new thin-stroke design, no gray panels): each open section =
+  one white box with the 3px #e4e4e4 stroke, a 2px rule under its title, 1px rules between rows, no boxes inside the box; Analytics has no outer box, its cards are the boxes.
+  A grid of tiles (owner's commish icons, `src/components/icons/commish/`, white with the thin stroke, charcoal edge when open, one-line labels: FB Gods, Dues Calc; Analytics has a
+  stand-in icon until the owner draws one), 9 in one row on iPad + desktop, 3 x 3 on phones; a tap opens that ONE section under the grid (tile keeps a charcoal edge; localStorage
   `cm-tile`; the section's title row has a close X). Squid Game's tile shows a count when picks/ties need him. Sections:
   Dot Pot fixes: step through settled weeks (ledger fetched fresh from raw GitHub, build copy as fallback), a white row per position;
   Change opens that week's top 5 at the position (440-data `weeks/w<N>.json` top_players) + team chips (two = tie) + player/points.

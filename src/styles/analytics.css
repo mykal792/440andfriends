@@ -1,4 +1,4 @@
-/* Settings > Analytics (src/lib/analytics.js). Gray panels like the Commissioner cards, white inside;
+/* Settings > Analytics (src/lib/analytics.js). Each card = the site's thin box (white, 3px #e4e4e4) straight on the page;
    one 4-column bento grid (2 on iPad, tiles 2 across + one column on phones). */
 #an{container-type:inline-size;display:flex;flex-direction:column;gap:14px}
 #an[hidden]{display:none}
@@ -12,7 +12,7 @@
 .an-seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--ink);z-index:-1;transition:left .32s cubic-bezier(.3,1.2,.5,1),width .32s cubic-bezier(.3,1.2,.5,1)}
 .an-seg button{border:0;background:none;border-radius:999px;padding:10px calc(16px - .05em) 10px 16px;font-size:12px;color:var(--ink);cursor:pointer;transition:color .25s;white-space:nowrap}
 .an-seg button.on{color:#fff}
-.an-seg.sm{background:#fff;padding:3px}
+.an-seg.sm{padding:3px}
 .an-seg.sm .thumb{top:3px;bottom:3px;left:3px}
 .an-seg.sm button{padding:7px calc(11px - .05em) 7px 11px;font-size:11px}
 @media (hover:hover){.an-seg button:not(.on):hover{background:#8aebc166}}
@@ -30,7 +30,7 @@
 /* the grid */
 .an-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;transition:opacity .2s}
 .an-grid.busy{opacity:.45}
-.an-card{background:var(--panel);border-radius:22px;padding:20px 22px;min-width:0;font-family:'Madefor 440',sans-serif}
+.an-card{background:#fff;border:3px solid #e4e4e4;border-radius:22px;padding:18px 20px;min-width:0;font-family:'Madefor 440',sans-serif}
 .an-span,.an-days,.an-pod,.an-people{grid-column:1 / -1}
 .an-map{grid-column:span 3}
 .an-places{grid-column:span 1}
@@ -64,7 +64,7 @@
 .an-key i.g,.an-split i.g{background:var(--mint)}
 
 /* visitors by day */
-.an-chart{position:relative;background:#fff;border-radius:16px;padding:16px 16px 30px}
+.an-chart{position:relative;padding:8px 0 28px}
 .an-chart svg{display:block;width:100%;height:200px;overflow:visible}
 .an-chart line{stroke:#e4e4e4;stroke-width:1;vector-effect:non-scaling-stroke}
 .an-chart text{display:none}
@@ -72,23 +72,23 @@
 .an-chart rect.g{fill:var(--mint)}
 .an-chart rect.hit{fill:transparent}
 .an-chart g.on rect.hit{fill:#8aebc133}
-.an-x{position:absolute;left:16px;right:16px;bottom:8px;height:16px}
+.an-x{position:absolute;left:0;right:0;bottom:4px;height:16px}
 .an-x span{position:absolute;transform:translateX(-50%);font-size:11px;color:#6f6f6c;white-space:nowrap}
 .an-x span:first-child{transform:none}
 .an-x span:last-child{transform:translateX(-100%)}
 
 /* map */
-.an-mapbox{position:relative;margin-top:12px;background:#fff;border-radius:16px;padding:14px;min-height:120px;display:grid;place-items:center}
+.an-mapbox{position:relative;margin-top:12px;min-height:120px;display:grid;place-items:center}
 .an-mapbox svg{display:block;width:100%;height:auto}
-.an-mapbox .land{fill:#f0f0ee}
+.an-mapbox .land{fill:#e4e4e4}
 .an-mapbox .lines{fill:none;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .an-mapbox circle{fill:#8aebc1;fill-opacity:.85;stroke:var(--ink);cursor:pointer;transition:fill .15s}
 .an-mapbox circle.on{fill:var(--ink)}
 @media (hover:hover){.an-mapbox circle:hover{fill:#2eb57b}}
 .an-mnote{position:absolute;right:14px;bottom:10px;font-size:11px;color:#6f6f6c}
 
-/* lists: white box, 1px inset rules, a mint-tint bar behind the name */
-.an-list{margin-top:10px;background:#fff;border-radius:16px;padding:4px 14px}
+/* lists: 1px rules, a mint-tint bar behind the name */
+.an-list{margin-top:10px}
 .an-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:40px;padding:6px 0;border-top:1px solid #e4e4e4;font-size:14px}
 .an-row:first-child{border-top:0}
 .an-row > b{font:400 15px/1 var(--display);letter-spacing:.02em;text-align:right}
@@ -106,7 +106,7 @@
 .an-ic{display:grid;place-items:center;color:var(--ink)}
 .an-ic svg{width:20px;height:20px}
 .an-places .an-row{grid-template-columns:18px minmax(0,1fr) auto;gap:8px}
-.an-more{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;border:0;border-radius:999px;background:#fff;color:var(--ink);padding:10px calc(16px - .05em) 10px 16px;font-size:12px;cursor:pointer}
+.an-more{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 3px #e4e4e4;color:var(--ink);padding:12px calc(18px - .05em) 12px 18px;font-size:12px;cursor:pointer}
 .an-more .an-drop{width:7px;height:12px;transform:rotate(-90deg);transition:transform .25s}
 .an-more[aria-expanded=true] .an-drop{transform:rotate(90deg)}
 @media (hover:hover){.an-more:hover{background:#8aebc166}}
@@ -114,21 +114,21 @@
 /* time of day: the chart fills the card's height when it sits beside Top pages */
 .an-hours{display:flex;flex-direction:column}
 .an-hours .an-hbars{flex:1 1 140px}
-.an-hbars{display:flex;align-items:flex-end;gap:3px;height:140px;background:#fff;border-radius:16px 16px 0 0;padding:14px 14px 0}
+.an-hbars{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:14px;border-bottom:1px solid #e4e4e4}
 .an-hbars i{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-height:3px;cursor:default}
 .an-hbars i.pk{background:var(--mint)}
 .an-hbars i.on{background:#2eb57b}
-.an-hx{display:flex;justify-content:space-between;background:#fff;border-radius:0 0 16px 16px;padding:6px 14px 10px;font-size:11px;color:#6f6f6c}
+.an-hx{display:flex;justify-content:space-between;padding-top:7px;font-size:11px;color:#6f6f6c}
 
 /* podcast */
-.an-pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:12px}
+.an-pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 32px;margin-top:12px}
 .an-pgrid > div:nth-child(2){grid-column:span 1}
 .an-pgrid > div:nth-child(3){grid-column:span 2}
 .an-pgrid .an-list{margin-top:0}
-.an-ptiles{display:grid;grid-template-columns:1fr;gap:8px;align-content:start}
-.an-pt{display:flex;align-items:baseline;gap:10px;background:#fff;border-radius:16px;padding:12px 14px}
+.an-ptiles{display:grid;grid-template-columns:1fr;align-content:start}
+.an-pt{display:flex;align-items:baseline;gap:10px;padding:12px 0;border-bottom:1px solid #e4e4e4}
 .an-pt .an-big{font-size:26px;margin:0;min-width:44px}
-.an-split{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#fff;margin-top:6px;gap:2px}
+.an-split{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:16px 0 8px;gap:2px}
 .an-split i{min-width:0}
 .an-ep{grid-template-columns:minmax(0,1fr) 50px 66px}
 .an-ep.an-th span:first-child{text-align:left;padding-left:8px}
@@ -158,7 +158,7 @@
   .an-seg:not(.sm) button{flex:1;padding-left:6px;padding-right:calc(6px - .05em);font-size:11px}
   .an-tr{margin-left:0;justify-content:space-between}
   .an-grid{gap:10px}
-  .an-card{padding:16px;border-radius:20px}
+  .an-card{padding:14px;border-radius:20px}
   .an-tile{padding:14px 16px;gap:4px}
   .an-big{font-size:26px}
   .an-sub,.an-ch{font-size:11.5px}
@@ -166,19 +166,15 @@
   .an-pgrid{grid-template-columns:1fr}
   .an-pgrid > div{grid-column:auto!important}
   .an-ptiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .an-pt{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px}
+  .an-pt{flex-direction:column;align-items:flex-start;gap:4px;padding:6px 0 10px}
   .an-split,.an-ptiles .an-key{grid-column:1 / -1}
-  .an-chart{padding:12px 10px 28px}
   .an-chart svg{height:150px}
-  .an-x{left:10px;right:10px}
-  .an-mapbox{padding:8px}
-  .an-list{padding:2px 12px}
   .an-row{font-size:13px;gap:8px}
   .an-pg{grid-template-columns:18px minmax(0,1fr) 44px 56px}
   .an-pp{grid-template-columns:28px minmax(0,1fr) 44px 56px}
   .an-pp > :nth-child(4),.an-pp > :nth-child(5){display:none}
   .an-av{width:28px;height:28px}
-  .an-hbars{height:110px;gap:2px;padding:10px 10px 0}
+  .an-hbars{height:110px;gap:2px}
   .an-hd .an-key{margin-left:0;width:100%}
 }
 
@@ -197,19 +193,6 @@
 button.an-mnote{border:0;background:#fff;border-radius:999px;padding:5px 10px;cursor:pointer;font:inherit;font-size:11px;color:#6f6f6c}
 @media (hover:hover){button.an-mnote:hover{background:#8aebc166;color:var(--ink)}}
 
-/* inside the Commissioner fold (a gray panel): the cards go white, their inner boxes a light gray */
-.cm-an .an-card{background:#fff}
-.cm-an .an-list,.cm-an .an-chart,.cm-an .an-mapbox,.cm-an .an-hbars,.cm-an .an-hx,.cm-an .an-pt,.cm-an .an-more,.cm-an .an-seg.sm{background:#f0f0ee}
-.cm-an .an-mapbox .land{fill:#fff}
-.cm-an .an-mapbox .lines{stroke:#e4e4e4}
-.cm-an .an-zoom button{background:#fff}
-.cm-an .an-seg:not(.sm){background:#fff}
-.cm-an .an-now{border-color:#fff}
-.cm-an #an .ib{background:#fff}
-.cm-an .an-ibox{border-color:#fff}
-.cm-an .an-split{background:#f0f0ee}
-.cm-an .an-mapbox .names text{stroke:#fff}
-
-/* the map fills its box (no gray frame round it) */
-.an-mapbox{padding:0}
+/* in the Commissioner tab the section has no box of its own: its cards are the boxes */
+.cm-an{border:0;border-radius:0;padding:4px 0 0}
 @container (max-width:560px){.an-zoom{top:8px;right:8px;gap:5px}.an-zoom button{width:30px;height:30px}.an-zoom button svg{width:13px;height:13px}}
