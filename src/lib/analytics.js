@@ -49,7 +49,7 @@ export function startAnalytics(el) {
     root.addEventListener('click', onClick);
     root.addEventListener('pointermove', onHover);
     root.addEventListener('pointerleave', () => readout(null), true);
-    addEventListener('resize', () => { if (!root.hidden) { slideAll(); sizeDots(); } });
+    addEventListener('resize', () => { if (!root.hidden) { slideAll(); sizeDots(); sideFade(); } });
   }
   if (!root.dataset.drawn) { root.dataset.drawn = '1'; root.innerHTML = shell(); slideAll(false); }
   if (!maps) fetch(`${root.dataset.base || ''}/analytics-maps.json`).then((r) => r.json()).then((m) => { maps = m; drawMap(); }).catch(() => {});
@@ -73,6 +73,14 @@ async function load() {
   box.innerHTML = body(d);
   root.querySelector('#anNow').innerHTML = `<i></i>${num(d.now)} on the site now`;
   drawMap();
+  sideFade();
+}
+// league members on phones: the numbers slide sideways, the names stay; the right edge fades while there's more to see
+function sideFade() {
+  const b = root?.querySelector('.an-xs'), l = b?.firstElementChild; if (!l) return;
+  const f = () => { b.classList.toggle('more', l.scrollWidth - l.clientWidth - l.scrollLeft > 2); b.classList.toggle('slid', l.scrollLeft > 1);
+    const s = l.scrollLeft > 1, t = root.querySelector('[data-slide]'); t.classList.toggle('bk', s); t.firstElementChild.textContent = s ? 'Pages' : 'Last on'; t.hidden = l.scrollWidth - l.clientWidth <= 2; };
+  l.onscroll = f; f();
 }
 
 // ---------------------------------------------------------------- the page ---
@@ -240,9 +248,9 @@ function podCard(p) {
 function peopleCard(d) {
   const L = d.people || [];
   if (!L.length) return '';
-  return `<section class="an-card an-span an-people">${head('League members')}
-    <div class="an-list"><div class="an-row an-pp an-th"><span></span><span>Member</span><span>Pages</span><span>Visits</span><span>Time</span><span>Last on</span></div>
-    ${L.map((m) => `<div class="an-row an-pp">${face(m.key)}<span class="an-who">${esc(NAMES[m.key] || m.key)}<small>${ago(m.last)}</small></span><b>${num(m.views)}</b><span>${num(m.visits)}</span><span>${dur(m.secs)}</span><span class="an-t">${ago(m.last)}</span></div>`).join('')}</div></section>`;
+  return `<section class="an-card an-span an-people">${head('League members', `<button type="button" class="an-slide s4-label" data-slide><span>Last on</span>${DROP}</button>`)}
+    <div class="an-xs"><div class="an-list"><div class="an-row an-pp an-th"><span></span><span>Member</span><span>Pages</span><span>Visits</span><span>Time</span><span>Last on</span></div>
+    ${L.map((m) => `<div class="an-row an-pp">${face(m.key)}<span class="an-who">${esc(NAMES[m.key] || m.key)}</span><b>${num(m.views)}</b><span>${num(m.visits)}</span><span>${dur(m.secs)}</span><span class="an-t">${ago(m.last)}</span></div>`).join('')}</div></div></section>`;
 }
 
 // ---------------------------------------------------------------- the map ---
@@ -367,6 +375,7 @@ function onClick(e) {
   if (b.dataset.zoom) { if (b.dataset.zoom === 'reset') zoomTo(full.x + full.w / 2, full.y + full.h / 2, 1); else zoomBy(b.dataset.zoom === 'in' ? 2 : 0.5); return; }
   if (b.dataset.map && b.classList.contains('an-mnote')) { const w = root.querySelector('#anMapSw [data-map=world]'); if (w) b = w; }
   if (b.dataset.map) { if (b.dataset.map === mapKind) return; mapKind = b.dataset.map; root._mapPicked = true; pick(b.parentElement, b); drawMap(); return; }
+  if (b.dataset.slide !== undefined) { const l = root.querySelector('.an-xs .an-list'); l.scrollTo({ left: l.scrollLeft > 1 ? 0 : l.scrollWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (b.dataset.by) { if (b.dataset.by === placeBy) return; placeBy = b.dataset.by; pick(b.parentElement, b); root.querySelector('#anPlaces').innerHTML = placesList(data); return; }
   if (b.dataset.more === 'pages') {
     pagesAll = !pagesAll;

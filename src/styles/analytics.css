@@ -136,6 +136,7 @@
 .an-pod .an-row:not(.an-ep){grid-template-columns:minmax(0,1fr) auto}
 
 /* members */
+.an-slide{display:none}
 .an-pp{grid-template-columns:30px minmax(0,1fr) 56px 52px 72px 88px}
 .an-pp.an-th span:nth-child(2){text-align:left}
 .an-pp > span:nth-child(n+4){text-align:right;font-size:13px}
@@ -145,7 +146,6 @@
 .an-av svg{width:100%;height:100%;display:block}
 .an-ini{display:grid;place-items:center;font:400 11px/1 var(--display);text-transform:uppercase}
 .an-who{font:600 13px/1.2 'Madefor 440',sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.an-who small{display:none;margin-top:3px;font:400 11.5px/1.2 'Madefor 440',sans-serif;letter-spacing:0;text-transform:none;color:#6f6f6c}
 
 /* iPad */
 @container (max-width:900px){
@@ -174,11 +174,21 @@
   .an-chart svg{height:150px}
   .an-row{font-size:13px;gap:8px}
   .an-pg{grid-template-columns:18px minmax(0,1fr) 44px 56px}
-  /* members: every number the iPad has; when he was last on sits under his name, so the columns have room */
-  .an-pp{grid-template-columns:28px minmax(0,1fr) 44px 44px 56px;gap:10px}
-  .an-pp:not(.an-th){min-height:54px}
-  .an-pp > :nth-child(6){display:none}
-  .an-who small{display:block}
+  /* members: the iPad's columns; the numbers slide sideways under the names, which stay put */
+  .an-xs{position:relative}
+  .an-xs .an-list{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .an-xs .an-list::-webkit-scrollbar{display:none}
+  .an-xs::after{content:'';position:absolute;top:0;right:0;bottom:0;width:26px;background:linear-gradient(90deg,#fff0,#fff);opacity:0;transition:opacity .2s;pointer-events:none}
+  .an-xs.more::after{opacity:1}
+  .an-pp{grid-template-columns:28px minmax(86px,1fr) 44px 44px 58px 76px;gap:10px;width:max-content;min-width:100%;padding:0}
+  .an-slide:not([hidden]){display:flex;align-items:center;gap:7px;margin-left:auto;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #e4e4e4;color:var(--ink);font-size:10.5px;cursor:pointer}
+  .an-slide .an-drop{width:6px;height:10px;transform:rotate(180deg)}
+  .an-slide.bk .an-drop{order:-1;transform:none}
+  .an-pp:not(.an-th){min-height:50px}
+  .an-pp > :nth-child(1){position:sticky;left:0;z-index:2}
+  .an-pp > :nth-child(2){position:sticky;left:38px;z-index:1;align-self:stretch;display:flex;align-items:center;overflow:visible}
+  .an-pp > :nth-child(2)::before{content:'';position:absolute;z-index:-1;inset:0 -4px 0 -38px;background:#fff}
+  .an-xs.slid .an-pp > :nth-child(2)::before{border-right:1px solid #e4e4e4}
   .an-av{width:28px;height:28px}
   .an-hbars{height:110px;gap:2px}
   .an-hd .an-key{margin-left:0;width:100%}
@@ -202,5 +212,3 @@ button.an-mnote{border:0;background:#fff;border-radius:999px;padding:5px 10px;cu
 /* in the Commissioner tab the section has no box of its own: its cards are the boxes */
 .cm-an{border:0;border-radius:0;padding:4px 0 0}
 @container (max-width:560px){.an-zoom{top:8px;right:8px;gap:5px}.an-zoom button{width:30px;height:30px}.an-zoom button svg{width:13px;height:13px}}
-/* the smallest phones: no face, so the name stays whole */
-@container (max-width:310px){.an-pp{grid-template-columns:minmax(0,1fr) 42px 42px 54px;gap:8px}.an-pp > :nth-child(1){display:none}}
