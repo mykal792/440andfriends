@@ -1,4 +1,4 @@
-// /faces/yard/<key>-<smile|flat|frown>.svg: the guy by the washers box, no gray box behind him, one face per kind of toss (washers.js).
+// /faces/yard/<key>-<smile|flat|frown|open>.svg: the guy by the washers box, no gray box behind him, one face per kind of toss (washers.js).
 // Smile = his happy avatar (avatars-won), or the moving one for whoever has none yet. Flat + frown = his Press Room drawing with the owner's
 // shut mouth / frown, whose moustache arches along with it (owner, Dec 2026: the sad avatars' moustache is cut for a smile, so a frown looked
 // weird under it). No Press Room drawing yet = his sad avatar with the same mouths, and TASH bends the moustache for the frown.
@@ -20,15 +20,15 @@ const SMIRK = ['graham'];     // his happy avatar never really smiles: he gets t
 const NOSE = /<path d="M([\d.]+),([\d.]+)c([^"]*)" style="fill:#e[89]9[bc]8[01]; stroke:#000; stroke-linecap:round;[^>]*\/>/g;
 // the shut-mouth line some drawings end their mouth with: the only part a held smile leaves out. The others have his beard or hair in that spot (owner, Dec 2026: Schilling's beard vanished)
 const LINE = /fill:none; stroke:#000; stroke-linecap:round; stroke-linejoin:round/;
-const MOODS = ['smile', 'flat', 'frown'];
+const MOODS = ['smile', 'flat', 'frown', 'open'];     // open = mouth wide open for a slice (Pennsylvania Pizza Party, src/lib/pizza-party.js)
 
 // the Press Room drawings are the same drawings, bigger: how many of ours one of theirs is, where their nose sits, and where it goes on ours
-const SCALE = .1865, MOUTHS = { smile: 7, flat: 1, frown: 8 };
+const SCALE = .1865, MOUTHS = { smile: 7, flat: 1, frown: 8, open: 4 };
 const PLACE = { schilling: [248.65, 229.48, 48.63, 43.93, .1915], scarpitti: [250.71, 245.13, 49.17, 45.82], garrett: [251.99, 261.51, 49.41, 48.39], coyne: [249.47, 219.52, 48.94, 40.91], hayden: [249.47, 236.4, 48.94, 41.52], graham: [251.14, 245.59, 49.26, 46.64] };
 const n2 = (n) => +n.toFixed(2);
 function pressFace(key, mood) {
   const own = !!part(`${key}/mouth-1`), n = MOUTHS[mood], [px, py, x, y, scale = SCALE] = PLACE[key], sits = art('avatars-motion', key).match(/<g transform="(translate\([^"]*)"/)?.[1] ?? ''; // every guy sits a little lower in his moving avatar
-  const mouth = `<g transform="translate(${SPOT.join(' ')})">${own ? part(`${key}/skin`) : `<path d="${skin(...FIT[n])}" fill="${SKIN}"/>`}<g transform="translate(0 ${own ? 0 : LIFT[n]})">${part(`${own ? `${key}/` : ''}mouth-${n}`)}</g></g>`;
+  const mouth = `<g transform="translate(${SPOT.join(' ')})">${own ? part(`${key}/skin`) : `<path d="${skin(...FIT[n])}" fill="${SKIN}"/>`}<g transform="translate(0 ${own ? 0 : LIFT[n] ?? 0})">${part(`${own ? `${key}/` : ''}mouth-${n}`)}</g></g>`;
   // he breathes and blinks, like the other faces
   const him = part(key).replace(/<g class="pr-mouth">\s*<\/g>/, mouth)
     .replace('<g class="pr-head">', '<g class="pr-head"><animateTransform attributeName="transform" type="translate" values="0 0;0 5;0 0" keyTimes="0;.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="3.6s" repeatCount="indefinite"/>')
@@ -63,7 +63,7 @@ function face(key, mood) {
   if (hold) return cut;
   // the Press Room's own shut mouth / frown, the same distance under the nose as theirs, so it moves with his head
   const wide = Math.abs(parseFloat(nose[3].match(/s(-[\d.]+)/)?.[1] ?? -5.5)), x = nose[1] - wide, which = MOUTHS[mood], low = key === 'cam' ? 2.2 : 0;
-  return cut.replace(nose[0], (m) => `${mood === 'frown' ? tash(key, x, +nose[2]) : ''}${m}<g transform="translate(${n2(x + (SPOT[0] - 249.3) * SCALE)} ${n2(+nose[2] + (SPOT[1] + LIFT[which] - 229.48) * SCALE + low)}) scale(${SCALE})">${part(`mouth-${which}`)}</g>`);
+  return cut.replace(nose[0], (m) => `${mood === 'frown' ? tash(key, x, +nose[2]) : ''}${m}<g transform="translate(${n2(x + (SPOT[0] - 249.3) * SCALE)} ${n2(+nose[2] + (SPOT[1] + (LIFT[which] ?? 0) - 229.48) * SCALE + low)}) scale(${SCALE})">${part(`mouth-${which}`)}</g>`);
 }
 
 export const getStaticPaths = () => Object.keys(files).filter((f) => f.includes('avatars-motion')).map((f) => f.split('/').pop().replace('.svg', ''))

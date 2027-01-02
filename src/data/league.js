@@ -310,6 +310,14 @@ export const WASHERS = {
   days: 7,                          // no toss for this long = forfeit
   // what the guy standing by the box says (the other man in a match, somebody from the league when you're alone)
 };
+// Pennsylvania Pizza Party (/playroom/pizza/; owner, Jan 2027; his daughter Izzy's name for it): the kids' pizza game in the Playroom. on:false = gone.
+// What's in the kitchen + what each guy likes: src/data/pizza.js.
+export const PIZZA = {
+  on: true,
+  name: 'Pennsylvania Pizza Party',
+  golden: 5,                        // seconds in the oven until it's just right; it stays that way for about 4.5, then it burns
+  keep: 12,                         // finished pizzas kept on the device, per kid
+};
 // Beer pong (/pong/; owner, Dec 2026): the guys' own table, lit up in the front yard at night. In the Stoop's world, but no table in the yard itself. on:false = gone.
 export const PONG = {
   on: true,

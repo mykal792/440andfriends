@@ -1,0 +1,49 @@
+---
+// Pennsylvania Pizza Party (/playroom/pizza/; owner, Jan 2027; Izzy named it): roll the dough, sauce, cheese, toppings, oven, then feed it to the guys.
+// src/lib/pizza.js runs the page + the kitchen, pizza-pie.js = the pizza itself, pizza-party.js = feeding the guys, pizza-sound.js. What's in the kitchen +
+// what each guy likes: src/data/pizza.js; pictures: src/components/pizza-art/. Nothing to log in to, kept on the device per kid. Settings: PIZZA in league.js.
+import Base from '../../layouts/Base.astro';
+import KidBar from '../../components/KidBar.astro';
+import '../../styles/pizza.css';
+import { PIZZA as SET } from '../../data/league.js';
+import { allMembers } from '../../data/members.js';
+import season from '../../data/live/season.json';
+import { TASTES } from '../../data/pizza.js';
+import logo from '../../components/pizza-art/logo.svg?raw';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const guys = allMembers(season).filter((g) => TASTES[g.key]).sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title={SET.name} description="Make a pizza and feed it to the guys" chat={false} ticker={false}>
+  <div class="pz" id="pz" data-base={base} data-guys={JSON.stringify(guys)} data-view="home">
+    {!SET.on ? <p>Closed for now.</p> : <Fragment>
+    <section class="pz-home">
+      <div class="pz-nav"><a class="pz-lnk" href={`${base}/playroom/`}>‹ Playroom</a></div>
+      <div class="pz-hero">
+        <span class="pz-logo" set:html={logo} />
+        <div><h1>{SET.name.split(' ')[0]} <span>{SET.name.split(' ').slice(1).join(' ')}</span></h1>
+          <p>Make a pizza. Feed it to the guys.</p>
+          <div class="pz-start"><button class="pz-go" type="button" data-act="new">Make a pizza</button><button class="pz-lnk" type="button" data-act="on" hidden>Back to my pizza</button></div></div>
+      </div>
+      <KidBar />
+      <div class="pz-box"><h2>What the guys like<small id="pzFound"></small></h2><div class="pz-favs" id="pzFavs"></div></div>
+      <div class="pz-box" id="pzPiesBox" hidden><h2 id="pzPiesT">My pizzas</h2><div class="pz-pies" id="pzPies"></div></div>
+    </section>
+    <section class="pz-play" aria-label="Kitchen">
+      <div class="pz-bar"><button class="pz-rd" type="button" data-act="home" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="pz-steps" id="pzSteps"></div><button class="pz-rd" type="button" data-act="snd" id="pzSnd" aria-label="Sound"></button></div>
+      <div class="pz-cook">
+        <div class="pz-stage"><canvas id="pzCv" aria-label="The kitchen counter"></canvas></div>
+        <div class="pz-panel" id="pzPanel"></div>
+      </div>
+      <div class="pz-party" id="pzParty">
+        <div class="pz-guys" id="pzGuys"></div>
+        <div class="pz-tray"><canvas id="pzPie" aria-label="The pizza. Drag a slice to one of the guys."></canvas><p id="pzSay" role="status"></p></div>
+        <div class="pz-end" id="pzEnd" hidden></div>
+        <canvas class="pz-conf" id="pzConf" aria-hidden="true"></canvas>
+      </div>
+    </section>
+    </Fragment>}
+  </div>
+</Base>
+<script>
+import '../../lib/pizza.js';
+</script>

@@ -1,0 +1,117 @@
+/* Pennsylvania Pizza Party (/playroom/pizza/). Everything under .pz. data-view: home, cook (sauce, cheese, oven ...), party. Big buttons: little hands. */
+.pz{--R:var(--display);--M:'Madefor 440','Madefor',system-ui,sans-serif;--ink:#333;--line:#e4e4e4;--mint:#8aebc1;--pale:#e9fbf3;--gray:#6f6f6c;
+  --cloth:conic-gradient(#8aebc18c 90deg,#8aebc133 0 180deg,#8aebc18c 0 270deg,#8aebc1 0) 0 0/56px 56px #fff;
+  font:16px/1.4 var(--M);color:var(--ink);padding-bottom:60px}
+.pz *{box-sizing:border-box;min-width:0}
+.pz :where(h1,h2,p:not(.kd *)){margin:0}.pz [hidden]{display:none!important}
+.pz :where(h1,h2):not(.cc *){font-family:var(--R);font-weight:400;text-transform:uppercase;letter-spacing:.02em;line-height:1.05}
+.pz :where(button:not(.kd *,.cc *)){font:400 15px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pz button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.pz[data-view=home] .pz-play,.pz:not([data-view=home]) .pz-home,.pz[data-view=cook] .pz-party,.pz[data-view=party] .pz-cook{display:none}
+.pz .pz-go{height:64px;padding:0 34px;border-radius:99px;background:var(--mint);font-size:21px;white-space:nowrap}
+.pz .pz-go:disabled{background:var(--line);color:var(--gray);cursor:default}
+.pz .pz-go.hey{animation:pz-hey 1.1s ease-in-out infinite}@keyframes pz-hey{50%{transform:scale(.965)}}
+.pz .pz-lnk{display:inline-grid;place-items:center;height:44px;padding:0 20px;border-radius:99px;background:var(--line);color:var(--ink);font:400 14px/1 var(--R);letter-spacing:.03em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+/* the start */
+.pz-nav{margin-bottom:16px}
+.pz-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:36px;align-items:center;border-radius:22px;padding:34px 40px;background:var(--cloth);margin-bottom:20px}
+.pz-logo svg{display:block;width:210px;height:auto}
+.pz-hero>div{background:#fff;border-radius:22px;padding:28px 30px 30px}
+.pz-hero h1{font-size:clamp(26px,5vw,52px)}.pz-hero h1 span{display:block}
+.pz-hero p{font-size:18px;color:var(--gray);margin:10px 0 20px}
+.pz-start{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.pz .pz-start .pz-lnk{height:64px;padding:0 24px;font-size:16px}
+.pz .kd{margin:0 0 20px}
+.pz-box{border:3px solid var(--line);border-radius:22px;padding:20px 24px 22px;margin-bottom:20px}
+.pz-box h2{font-size:21px;display:flex;align-items:baseline;gap:12px;padding-bottom:14px;border-bottom:2px solid var(--line);margin-bottom:16px}.pz-box h2 small{margin-left:auto;font:400 14.5px/1 var(--M);letter-spacing:0;text-transform:none;color:var(--gray)}
+.pz-favs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}
+.pz-fav{display:grid;justify-items:center;gap:7px;text-align:center}
+.pz-fav>span{position:relative;display:block;width:84px;height:84px}.pz-fav>span>img{width:100%;height:100%;display:block}
+.pz-fav b,.pz-guy b{font:400 13px/1 var(--R);letter-spacing:.03em;text-transform:uppercase}
+.pz-fav i{position:absolute;right:-12px;bottom:-4px;width:42px;height:42px;border-radius:50%;background:#fff;border:3px solid var(--line);display:grid;place-items:center;font:400 18px/1 var(--R);color:var(--gray)}
+.pz-fav i svg,.pz-fav i img{width:30px;height:30px;display:block}.pz-fav.yes i{border-color:var(--mint);background:var(--pale)}
+.pz-pies{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px}.pz-pies div{text-align:center;font-size:14px;line-height:1.25}.pz-pies img{display:block;width:100%;aspect-ratio:1;margin-bottom:4px}
+/* the kitchen */
+.pz-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center;max-width:560px;margin:0 auto 14px}
+.pz .pz-rd{width:44px;height:44px;border-radius:50%;background:var(--line);display:grid;place-items:center}
+.pz :is(.pz-rd,.pz-steps) svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.pz-steps{display:flex;justify-content:center;align-items:center}
+.pz .pz-steps button{width:40px;height:40px;border-radius:50%;background:var(--line);color:#8a8a87;display:grid;place-items:center;flex:none}.pz .pz-steps button:disabled{cursor:default}
+.pz-steps i{flex:0 1 26px;height:4px;background:var(--line)}.pz-steps i.ok{background:var(--mint)}
+.pz .pz-steps .ok{background:var(--mint);color:var(--ink)}.pz .pz-steps .now{background:var(--ink);color:#fff}
+.pz-cook{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px}
+.pz-stage{position:relative;border-radius:22px;overflow:hidden;background:var(--cloth);height:min(620px,calc(100vh - 262px));min-height:440px}
+.pz-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}.pz-stage.hold canvas{cursor:grabbing}
+.pz-panel{border:3px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.pz-panel h2{font-size:28px}.pz-panel h2+p{color:var(--gray);margin-top:-6px}
+.pz-foot{display:flex;gap:10px;margin-top:auto}.pz .pz-foot .pz-go{flex:1;padding:0 8px;font-size:17px}.pz .pz-foot .pz-lnk{height:64px;flex:none}
+.pz-fill{height:18px;border-radius:99px;background:var(--line);overflow:hidden}.pz-fill i{display:block;height:100%;width:0;border-radius:99px;background:var(--mint);transition:width .15s linear}
+.pz-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pz-pick.tops{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pz .pz-pick button{display:grid;justify-items:center;align-content:center;gap:7px;border:3px solid var(--line);border-radius:16px;padding:10px 2px 9px;background:#fff;font:600 12.5px/1.1 var(--M);letter-spacing:0;text-transform:none;touch-action:none}
+.pz .pz-pick.tops button{gap:3px;padding:5px 0 7px;font-size:11px}
+.pz .pz-pick button.on{border-color:var(--ink);background:var(--pale)}.pz-pick img{width:54px;height:54px;display:block;pointer-events:none}.pz-pick u{width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);display:block}
+.pz-tabs{position:relative;display:grid;grid-template-columns:1fr 1.5fr .9fr;background:var(--line);border-radius:99px;padding:4px}
+.pz-tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:var(--l,4px);width:var(--w,0);border-radius:99px;background:var(--ink);transition:left .3s cubic-bezier(.3,1.2,.5,1),width .3s}
+.pz .pz-tabs button{position:relative;height:38px;font-size:12.5px;white-space:nowrap;transition:color .2s}.pz .pz-tabs button[aria-pressed=true]{color:#fff}
+.pz-asks{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray);overflow:hidden;flex-wrap:wrap;height:44px}.pz-asks span{display:flex;align-items:center;background:var(--pale);border-radius:99px;padding:2px 8px 2px 4px;height:44px}.pz-asks img{width:36px;height:36px;display:block}.pz-asks img+img{width:30px;height:30px}
+.pz-lift{position:fixed;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;z-index:40}
+/* the oven's dial */
+.pz-dial{position:relative;padding:26px 0 24px}.pz-dial div{display:grid;grid-template-columns:36fr 30fr 34fr;height:26px;border-radius:99px;overflow:hidden;border:3px solid var(--ink)}
+.pz-dial div i:nth-child(1){background:#fbeac4}.pz-dial div i:nth-child(2){background:#f0a53c}.pz-dial div i:nth-child(3){background:#3b2a20}
+.pz-dial img{position:absolute;top:16px;left:var(--at,0%);width:46px;height:46px;margin-left:-23px}
+.pz-dial p{display:grid;grid-template-columns:36fr 30fr 34fr;text-align:center;font-weight:600;font-size:14px;margin-top:10px}
+/* the party */
+.pz-party{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.pz-tray{position:relative;order:-1;border-radius:22px;background:var(--cloth);min-height:min(600px,calc(100vh - 262px));display:grid;place-items:center;align-content:center;gap:10px;padding:16px}
+.pz-tray canvas{width:min(100%,500px);aspect-ratio:1;display:block;touch-action:none;cursor:grab}
+.pz-tray p{background:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:15px;text-align:center}
+.pz-guys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;align-content:space-evenly}
+.pz .pz-guy{position:relative;display:grid;justify-items:center;gap:5px;border-radius:18px;padding:6px 2px 9px;transition:background .15s}
+.pz .pz-guy.near{background:var(--mint)}
+.pz-f{position:relative;display:block;width:min(100%,118px);aspect-ratio:97.89/104.56}.pz-f img{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}.pz-f img.on{visibility:visible}
+.pz-guy.chew .pz-f{animation:pz-chew .19s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes pz-chew{to{transform:scale(1.025,.965)}}
+.pz-guy.love .pz-f{animation:pz-hop .42s ease-out 4 alternate}@keyframes pz-hop{to{transform:translateY(-9%) rotate(2deg)}}
+.pz-guy.yuck .pz-f{animation:pz-shake .09s linear 12 alternate}@keyframes pz-shake{from{transform:translateX(-3%) rotate(-1.5deg)}to{transform:translateX(3%) rotate(1.5deg)}}
+.pz-guy.yuck .pz-f::after{content:"";position:absolute;left:25%;top:6%;width:50%;height:62%;border-radius:50%;background:#8fc24a;mix-blend-mode:multiply;opacity:.42}
+.pz-mark{position:absolute;right:6%;top:2px;width:32px;height:32px;border-radius:50%;background:#fff;border:3px solid var(--line);display:grid;place-items:center}.pz-mark svg{width:17px;height:17px;display:block}
+.pz-bub{position:absolute;z-index:6;max-width:210px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 13px;font-weight:600;font-size:15px;line-height:1.2;text-align:center;transform:translate(-50%,-100%);pointer-events:none;display:flex;align-items:center;gap:6px;animation:pz-in .18s ease-out}.pz-bub{width:max-content}.pz-bub span{max-width:140px;text-wrap:balance}.pz-bub img{width:38px;height:38px;flex:none;margin:-3px 0}
+.pz-bub::after{content:"";position:absolute;left:calc(50% + var(--tip,0px));bottom:-9px;width:12px;height:12px;margin-left:-6px;background:#fff;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+@keyframes pz-in{from{opacity:0;scale:.7}}
+.pz-fly{position:fixed;left:0;top:0;z-index:30;pointer-events:none;transform-origin:50% 0}
+.pz-bit{position:absolute;z-index:5;pointer-events:none;width:26px;height:26px;margin:-13px}.pz-bit.c{width:8px;height:8px;margin:-4px;border-radius:3px;background:#dd9c4e}
+.pz-conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+.pz-end{position:absolute;z-index:8;inset:0;display:grid;place-items:center;align-content:center;background:#ffffffb8;border-radius:22px}
+.pz-card{background:#fff;border:3px solid var(--line);border-radius:22px;padding:24px 28px 28px;width:min(100%,460px);text-align:center;box-shadow:0 12px 40px #0002;animation:pz-in .25s ease-out}
+.pz-card h2{font-size:34px}.pz-card>img{display:block;width:180px;height:180px;margin:8px auto 6px}
+.pz-card label{display:block;font-size:13px;color:var(--gray)}.pz-card input{display:block;width:100%;height:52px;margin-top:5px;border:3px solid var(--line);border-radius:99px;padding:0 18px;text-align:center;font:600 17px var(--M);color:var(--ink);background:#fff;outline:0}.pz-card input:focus{border-color:var(--ink)}
+.pz-card p{margin:14px 0 0;font-size:16px}.pz-new{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}.pz-new span{display:flex;align-items:center;background:var(--pale);border-radius:99px;padding:3px 10px 3px 6px}.pz-new img{width:42px;height:42px}.pz-new img+img{width:32px;height:32px}
+.pz-card .pz-foot{margin-top:18px}
+@media(hover:hover){.pz .pz-go:not(:disabled):hover{box-shadow:inset 0 0 0 4px var(--ink)}.pz :is(.pz-lnk,.pz-rd):hover{background:var(--mint)}.pz .pz-pick button:not(.on):hover{border-color:var(--mint)}.pz .pz-guy:hover{background:var(--pale)}.pz .pz-guy.near{background:var(--mint)}}
+/* iPad standing up and smaller: the tools go under the counter */
+@media(max-width:900px){
+  .pz-cook{grid-template-columns:minmax(0,1fr)}.pz-stage{height:min(560px,54vh)}
+  .pz-pick{grid-template-columns:repeat(6,minmax(0,1fr))}.pz-pick.cheeses{grid-template-columns:repeat(3,minmax(0,1fr))}.pz-pick.tops{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .pz-party{grid-template-columns:minmax(0,1fr)}.pz-tray{order:0;min-height:0}.pz-tray canvas{width:min(100%,46vh)}.pz-guys{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .pz-logo svg{width:160px}.pz-hero{padding:24px;gap:22px}}
+@media(max-width:600px){
+  .pz-nav{margin-bottom:12px}
+  .pz-hero{grid-template-columns:minmax(0,1fr);justify-items:center;padding:18px 14px 14px;gap:12px;border-radius:20px}.pz-logo svg{width:128px}.pz-hero>div{width:100%;text-align:center;padding:18px 14px;border-radius:16px}.pz-hero h1{font-size:clamp(25px,8.1vw,36px)}.pz-hero p{font-size:16px;margin:8px 0 14px}
+  .pz-start{justify-content:center}.pz .pz-start button{width:100%}
+  .pz-box{padding:16px 14px 18px;border-radius:20px}.pz-box h2{font-size:18px;padding-bottom:12px;margin-bottom:14px}.pz-box h2 small{font-size:13px}
+  .pz-favs{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 6px}.pz-fav>span{width:62px;height:62px}.pz-fav i{width:36px;height:36px;right:-13px}.pz-fav i :is(svg,img){width:25px;height:25px}.pz-fav b,.pz-guy b{font-size:11px;letter-spacing:.01em}
+  .pz-pies{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}.pz-pies div{font-size:12.5px}
+  .pz-bar{gap:6px;margin-bottom:10px}.pz .pz-steps button{width:34px;height:34px}.pz-steps svg{width:20px!important;height:20px!important}.pz-steps i{flex-basis:12px}
+  .pz-cook{gap:10px}.pz-stage{height:clamp(240px,calc(100svh - 386px),calc(100vw - 32px));min-height:0;border-radius:20px}
+  .pz-panel{border:0;padding:0;gap:9px}.pz-panel h2{font-size:21px}.pz-panel h2+p{font-size:14.5px;margin-top:-5px}
+  .pz .pz-go{height:56px;font-size:19px}.pz .pz-foot .pz-go{font-size:18px}.pz .pz-foot .pz-lnk{height:56px;padding:0 18px}
+  .pz-pick.sauces{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.pz-pick.sauces button{font-size:0!important;padding:6px 0!important;gap:0!important}.pz-pick u{width:38px;height:38px}
+  .pz-pick.tops{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pz .pz-pick.tops button{padding:2px 0 5px;gap:1px;border-radius:14px}.pz-pick img{width:40px;height:40px}
+  .pz-asks{height:36px;font-size:12px;gap:6px}.pz-asks span{height:36px}.pz-asks img{width:30px;height:30px}.pz-asks img+img{width:25px;height:25px}
+  /* toppings: the counter gives up room so the whole tray fits under it */
+  .pz-cook.t .pz-stage{height:clamp(240px,calc(100svh - 448px),calc(100vw - 32px))}.pz-cook.t h2{display:none}.pz-cook.t h2+p{margin-top:0}
+  .pz-dial{padding:12px 0 6px}.pz-dial img{top:2px}
+  .pz-party{gap:10px}.pz-guys{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}.pz .pz-guy{padding:3px 0 5px;gap:2px;border-radius:14px}.pz-f{width:min(100%,9.6svh,76px)}
+  .pz-tray{padding:8px;gap:4px;border-radius:20px}.pz-tray canvas{width:min(100%,33svh)}.pz-tray p{font-size:13.5px;padding:7px 14px}
+  .pz-bub{font-size:13.5px;padding:7px 11px;max-width:180px}.pz-bub span{max-width:112px}.pz-mark{width:26px;height:26px;right:2%}.pz-mark svg{width:13px;height:13px}
+  .pz-card{padding:18px 16px}.pz-card h2{font-size:28px}.pz-card>img{width:140px;height:140px}}
+@media(prefers-reduced-motion:reduce){.pz *{animation:none!important;transition:none!important}}

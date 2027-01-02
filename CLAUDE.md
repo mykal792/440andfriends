@@ -1429,6 +1429,12 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   Voice + video (owner, Dec 2026; `PONG.call` in league.js, false = avatars only): online matches only, the same `washers-call.js` washers uses (`men` = the spots its big faces go in), the Stoop's own call. A live face shows across the table where the man
   stands: the video is BEHIND the canvas (`#bpMen`) and pong-field.js cuts a round window for it (`F.set({ live })`, `F.men()` places it every frame), so cups + ball still go in front of him. Test: `/pong/?demo=call` / `call2`; check `/washers/?demo=call` after a change.
   Pop words sit low on the bare wood when you shoot (`.low`), so they never cover a cup or his speech bubble. Demos: `/pong/?demo` (=match / red / last / three), `/stoop/?demo=pong` / `pongasked`.
+- `src/pages/playroom/pizza.astro` + `src/lib/pizza.js` (page + kitchen) + `pizza-pie.js` (the pizza, how it's drawn, what's on a slice) + `pizza-party.js` (feeding the guys) + `pizza-sound.js` + `src/styles/pizza.css` (prefix `pz-`) -
+  Pennsylvania Pizza Party (/playroom/pizza/; owner, Jan 2027, his daughter Izzy's name for it; `PIZZA` in league.js, on:false = gone): the Playroom's pizza game. Roll the dough, sauce, cheese, toppings, oven (doughy / golden / burnt), cut in 12, then drag
+  slices to the guys: they bite, chew and say what they think of what was on THAT slice. Each has one favorite and one he can't stand (`TASTES` in `src/data/pizza.js`, made up; sauces, toppings and lines are there too); a favorite is a picture the kid finds by
+  feeding them, kept on the start page. Nobody loses: a burnt pizza or a stinky sock just gets a face. Words are short and everything has a picture, for kids who can't read yet. Topping art = `src/components/pizza-art/<key>.svg` (64 x 64, redraw any).
+  Faces = `/faces/yard/<key>-<flat|open|smile|frown>.svg` (`open` is new: the owner's own wide mouth). Saved on the device only, per kid (localStorage `pizza-party:<kid id>`: favorites, the last 12 pizzas). The board holds the page still, beside it scrolls.
+  Look: `?kids=demo&demo=party` / `burnt` / `raw` / `oven` / `tops`.
 - `src/components/LiveTicker.astro` + `src/lib/live-ticker.js` + `src/styles/live-ticker.css` — the live score ticker (owner, Dec 2026:
   ESPN's bottom line). Fixed along the bottom: "440 LIVE" mint pill + "WEEK N" on the left, then a rolling line (two copies, CSS
   translate, speed `TICKER.pxPerS`, pauses on mouse hover): SCORES (every matchup, the leader's name lit + score mint, each team's own "N to play" after its
