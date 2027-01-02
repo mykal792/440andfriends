@@ -1500,6 +1500,8 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   `src/components/BigDotsRace.astro` (data `src/lib/bd-race.js`, taps `src/lib/big-dots-race.js`), shared with the Dot Pot page's Live tab, so change it once.
   The Consolation, TD Syndicate and Big Dots boxes on home share one set of numbers (owner, Dec 2026): gaps 24px (phones 18), edge 3px, corners 22 (phones 20), side margins 24 (phones 14); keep them the same. The playoff board's own gaps (header, notices, bracket, Consolation) use the same number: `--pg` at the end of playoffs.css, measured to what you see (the Match-up pill hangs under its box). The gaps over TD Syndicate + Big Dots sit on plain wrappers (`.s4-hbox`), never on the boxes: those undo the phone zoom, and the owner's iPhone drew one's own margin at the zoomed size (25px next to 18; Chrome and desktop WebKit didn't). Don't put a margin on an element that has `zoom:var(--mzi)`.
   `home` = undoes the phone zoom and "All Big Dots" links to /dot-pot/#bigdots. Its row class is `who`, not `pl` (PowerLines' global `.pl` padded the rows).
+  Sliding pills inside a box that undoes the phone zoom (Big Dots race, Power Lines) go through `src/lib/seg-thumb.js` `placeThumb` (share of the switch's width on screen), never
+  offsetLeft: iPhone Safari gives offsetLeft there at the zoomed size, so the pill ran past its button (owner, Jan 2027). Chrome doesn't show it; WebKitGTK does.
   Test: `/?po=16` (live) / `16p` (pregame) / `16f` / `17` / `17f` / `off`. The live ticker drops Dot Pot + bonus sections and
   labels the games "Playoffs" after the regular season (data-reg on LiveTicker).
 - Match-up breakdown (owner, Dec 2026: "click on a matchup and have it expand"; `src/lib/matchup.js` + `matchup-view.js` + `matchup-stats.js` +

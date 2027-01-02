@@ -1,15 +1,13 @@
 import './bd-snap.js';
 import { flipCard } from './bd-card.js';
+import { placeThumb } from './seg-thumb.js';
 // The Big Dots race (components/BigDotsRace.astro: the Dot Pot page's Live tab + the home page in the playoffs; owner Dec 2026): a tap on a leader's card flips it to the numbers behind
 // his lead and opens "The race" (top 5) at his position; tap it again to flip it back. The QB / RB / WR / TE switch over
 // the race picks a position too (the pill slides). A tap on the dot itself is the dot's (super-dots.js), not the card's.
 const box = document.querySelector('.bdr');
 if (box) {
   const seg = box.querySelector('.bdr-seg'), thumb = seg?.querySelector('.thumb');
-  const slide = () => {
-    const on = seg?.querySelector('button.on');
-    if (on && on.offsetWidth) { thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; }
-  };
+  const slide = () => placeThumb(seg, seg?.querySelector('button.on'), thumb);
   const pick = (pos) => {
     box.dataset.pos = pos;
     seg?.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.pos === pos); b.setAttribute('aria-selected', String(b.dataset.pos === pos)); });

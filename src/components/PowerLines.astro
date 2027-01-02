@@ -49,6 +49,7 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
 </section>
 
 <script>
+  import { placeThumb } from '../lib/seg-thumb.js';
 
   // ---------- Power Lines ----------
   // Same feel as the home page's lines: smooth curves (cubic, handles 0.42 of a column), the face
@@ -225,7 +226,7 @@ const BALL = '<svg class="pl-ball" viewBox="0 0 204.91 125.54" aria-hidden="true
     play.addEventListener('click', togglePlay);
     document.addEventListener('s4-pl-goto', () => { if (playing) togglePlay(); goTo(LAST); });
     const thumb2 = pl.querySelector('.pl-seg .thumb') as HTMLElement;
-    const place2 = () => { const on = pl.querySelector('.pl-seg button.on') as HTMLElement; thumb2.style.left = on.offsetLeft + 'px'; thumb2.style.width = on.offsetWidth + 'px'; };
+    const place2 = () => placeThumb(pl.querySelector('.pl-seg'), pl.querySelector('.pl-seg button.on'), thumb2);
     pl.addEventListener('click', (e) => {
       const t = e.target as Element;
       const m = t.closest('.pl-seg button') as HTMLElement | null;
