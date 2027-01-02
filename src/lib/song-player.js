@@ -66,6 +66,7 @@ html.s4-shell .s4-mp{z-index:2147483001}
 // The outer page has one. So has a page inside it that asks to stay alive (the Stoop opened over the poker table or a song): a game started there opens in a
 // second frame over the Stoop instead of taking its place, or the call and your seat would go with it (owner, Jan 2027). Only for a page that says S4Keep.nest.
 //   o = { may(): open links in the frame though this page doesn't ask to stay, lifted(): the music player is up, closed(), loaded(), sync(v), up: the shell this page sits in }
+const boxUp = (f) => { try { const d = f.contentDocument; return !!d.querySelector('.yl[open]') || [...d.querySelectorAll('.s4-shell-f')].some(boxUp); } catch (e) { return false; } };
 function frames(o) {
   const look = document.createElement('style'); look.textContent = SHELL_CSS; document.head.append(look);
   let frame = null, all = false, soft = false;
@@ -97,9 +98,10 @@ function frames(o) {
       : `<i></i><span>${esc(t)}</span>${out ? '<button type="button" class="g" data-k="ask">Leave table</button>' : ''}${snd}<button type="button" data-k="back">${esc(window.S4Keep.back || 'Back')}</button>`;
     if (pill.dataset.t !== html) { pill.dataset.t = html; pill.innerHTML = html; pill.classList.toggle('two', out && !ask); pill.classList.toggle('seat', out); }
     pill.classList.toggle('up', !!o.lifted?.());
+    pill.style.display = boxUp(frame) ? 'none' : '';      // a set-up box is open in there: the pill sat right on its Play button on a phone (owner, Jan 2027)
     if (o.up) { let two = false; try { two = !!window.parent.document.querySelector('.s4-keep'); } catch (e) {} pill.classList.toggle('over', two); }     // the page under both has its own pill
   };
-  setInterval(drawPill, 500);
+  setInterval(drawPill, 500); addEventListener('s4-box', drawPill);      // s4-box = yard-lobby.js, its box just opened or closed
   // the color behind the clock on an iPhone / iPad (.s4-topedge, Base.astro) follows the page in the frame
   const topEdge = () => {
     const mine = document.querySelector('.s4-topedge'); if (!mine) return;

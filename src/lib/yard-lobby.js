@@ -86,6 +86,8 @@ export function yardLobby(g) {
   }
   function open(m, men) { mode = m; if (men) size = men; bad = ''; busy = false; inn.innerHTML = ''; fill(); paint(); if (!dlg.open) dlg.showModal(); dlg.focus?.(); }
   const close = () => { if (dlg.open) dlg.close(); };
+  // over the Stoop its "Back to the Stoop" pill would sit on the big button, so the pages underneath hear when the box opens + closes (song-player.js `boxUp`)
+  new MutationObserver(() => { for (let w = window; w !== w.parent;) { w = w.parent; try { w.dispatchEvent(new Event('s4-box')); } catch (e) { break; } } }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
   dlg.addEventListener('click', async (e) => {
     if (e.target === dlg) return close(); const b = e.target.closest('button'), d = b?.dataset; if (!b) return; bad = '';
     if ('shut' in d) return close();
