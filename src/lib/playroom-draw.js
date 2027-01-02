@@ -39,8 +39,8 @@ async function go(p, page = null) {
   const r = $('pdStage').getBoundingClientRect(), up = r.height > r.width;
   pic = p ? { ...p } : { id: crypto.randomUUID(), kid: kid().id, page, w: up ? SHORT : LONG, h: up ? LONG : SHORT, hung: null };
   dirty = false; clearTimeout(timer);
-  // a coloring page that's gone from the site still opens, without its lines
-  try { await paper.open({ ...pic, line: pic.page && PAGES.has(pic.page) ? lineOf(pic.page) : null }); } catch { if (n === opening) { out(); } return; }
+  // a coloring page that's gone from the site still opens, without its lines (guy- = the first ones, head + shirt; files kept for pictures already started)
+  try { await paper.open({ ...pic, line: pic.page && (PAGES.has(pic.page) || pic.page.startsWith('guy-')) ? lineOf(pic.page) : null }); } catch { if (n === opening) { out(); } return; }
   if (n !== opening) return;
   $('pdIn').hidden = !paper.line; st.classList.remove('wait'); fit(); bar();
 }
@@ -94,8 +94,19 @@ S.addEventListener('pointerdown', (e) => {
 });
 S.addEventListener('pointermove', (e) => { if (!pic) return; if (e.pointerType === 'pen' && e.pressure) pen = Date.now(); const l = e.getCoalescedEvents?.() || []; paper.move(e.pointerId, (l.length ? l : [e]).map(at)); });
 for (const ev of ['pointerup', 'pointercancel']) S.addEventListener(ev, (e) => paper.up(e.pointerId));
-// no scrolling, pinching or double-tap zoom while drawing (the sticker tray still scrolls)
-$('pdSt').addEventListener('touchmove', (e) => { if (!e.target.closest('.pd-stk')) e.preventDefault(); }, { passive: false });
+// no scrolling, pinching or double-tap zoom while drawing (the sticker tray still scrolls). Never on a button: stopping the tiny slide a tap makes
+// throws the tap away, and an Apple Pencil always slides a little, so it couldn't press anything (owner, Jan 2027)
+$('pdSt').addEventListener('touchmove', (e) => { if (!e.target.closest('button,.pd-stk')) e.preventDefault(); }, { passive: false });
+// a pen or finger that lets go on the button it went down on = a tap, however it slid in between; the browser's own click for it is then skipped
+let tap = null, did = null;
+const btn = (x, y) => document.elementFromPoint(x, y)?.closest('#pdSt button');
+$('pdSt').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); tap = b && e.pointerType !== 'mouse' ? { b, id: e.pointerId } : null; });
+$('pdSt').addEventListener('pointerup', (e) => {
+  const t = tap; if (!t || t.id !== e.pointerId) return; tap = null;
+  if (t.b.disabled || btn(e.clientX, e.clientY) !== t.b) return; t.b.click(); did = { b: t.b, at: Date.now() };
+});
+$('pdSt').addEventListener('pointercancel', () => { tap = null; });     // the sticker tray was scrolled
+$('pdSt').addEventListener('click', (e) => { if (e.isTrusted && e.detail && did && Date.now() - did.at < 700 && did.b.contains(e.target)) { did = null; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) $('pdSt').addEventListener(ev, (e) => e.preventDefault());
 addEventListener('keydown', (e) => { if (pic && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) paper.redo(); else paper.undo(); } });
 

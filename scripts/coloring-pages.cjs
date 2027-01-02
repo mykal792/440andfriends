@@ -7,7 +7,9 @@ const D = path.resolve(process.argv[2] || '../440-data/docs') + '/', T = fs.mkdt
 const kit = (n) => `shelf-kit/items/${n}.svg`, guys = fs.readdirSync(D + 'avatars-profile').map((f) => f.slice(0, -4));
 // r = how thick a black line can be and still be an outline, b = the line drawn round something that's black all over (both at 1560px)
 const PAGES = [
-  ...guys.map((k) => ({ id: 'guy-' + k, g: 'guys', name: k[0].toUpperCase() + k.slice(1), f: `avatars-profile/${k}.svg`, r: 23, b: 13 })),
+  // the guys = just the face, big (owner, Jan 2027; the shirts' small lettering came out muddy). w = half the thin lines, s = how much bumps are smoothed,
+  // plain = shading, shine and beard dots left out first, so only the real shapes get a line
+  ...guys.map((k) => ({ id: 'face-' + k, g: 'guys', name: k[0].toUpperCase() + k.slice(1), f: `avatars-head/${k}.svg`, r: 46, b: 26, w: 8, s: 5, p: 5000, plain: 1 })),
   ...[['eagles', 'Eagles'], ['steelers', 'Steelers'], ['bears', 'Bears'], ['chiefs', 'Chiefs'], ['cowboys', 'Cowboys'], ['washington', 'Commanders']].map(([k, name]) => ({ id: 'helmet-' + k, g: 'helmets', name, f: kit('helmet-' + k), r: 54, b: 34 })),
   { id: 'football', g: 'fun', name: 'Football', f: kit('football'), r: 32, b: 14 },
   { id: 'foam-finger', g: 'fun', name: 'Foam finger', f: kit('foam-finger'), r: 32, b: 14 },
@@ -38,6 +40,9 @@ const STICKERS = [
       const s = (it.svg || fs.readFileSync(D + it.f, 'utf8')).replace(/<\?xml[^>]*>/, '');
       await p.setContent(`<style>*{animation:none!important}body{margin:0;background:transparent}</style><div id="x">${s}</div>`);
       await p.evaluate((n) => { const e = document.querySelector('#x>svg'), v = e.viewBox.baseVal, k = Math.min(n / v.width, n / v.height); e.style.cssText = 'display:block;overflow:hidden'; e.setAttribute('width', v.width * k); e.setAttribute('height', v.height * k); e.pauseAnimations?.(); }, size);
+      if (it.plain) await p.evaluate(() => document.querySelectorAll('#x>svg path,#x>svg g,#x>svg ellipse,#x>svg circle').forEach((e) => {
+        const o = +getComputedStyle(e).opacity, b = e.getBBox(); if (o < .46 || (b.width < .8 && b.height < .8)) e.remove(); else if (o < 1) e.style.opacity = 1;
+      }));
       await p.locator('#x>svg').screenshot({ path: path.join(T, dir, it.id + '.png'), omitBackground: true });
     }
   };

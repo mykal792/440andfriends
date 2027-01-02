@@ -7,23 +7,30 @@ import '../../styles/playroom-draw.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const X = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" /></svg>';
 const C = ['#ed402e', '#0c9bd7', '#2eb57b', '#f6c835', '#a55cec', '#f4862c'];
+const TILT = [-7, 5, -4, 6, -5, 4, -7, 6, -4], DROP = [0, 4, -2, 2, -3, 2, 3, -2, 2];
+const ARROW = '<svg viewBox="0 0 9.3 15.6" aria-hidden="true"><path d="M 2.21,7.18 L 7.79,2.62 Q 8.80,1.80 8.80,3.10 L 8.80,12.90 Q 8.80,14.20 7.79,13.38 L 2.21,8.82 Q 1.20,8.00 2.21,7.18 Z"/></svg>';
 let n = 0;
 ---
 <Base title="The Fridge" description="The kids' drawings, up on the 440 & Friends fridge" chat={false} ticker={false}>
   <div class="pd" id="fr" data-base={base}>
     <div class="fr-nav"><a class="pd-back" href={base + '/playroom/'}>‹ Playroom</a><a class="pd-back mint" href={base + '/playroom/draw/'}>Make a picture</a></div>
-    {/* the two old fridges from the 440 house, side by side (owner, Jan 2027): the white one, then his grandmother's yellow one with the brown handle */}
+    {/* the two old fridges from the 440 house next to each other: the white one, then his grandmother's yellow one with the brown handle. One on screen
+        at a time at a fridge's real shape, a swipe or the arrow pans over (owner, Jan 2027: both at once were so thin they looked like lockers) */}
     <h1 class="fr-sr">The Fridge</h1>
-    <div class="fr-two">
-      {[['wh', 'THE'], ['ye', 'FRIDGE']].map(([k, word]) => (
-        <div class={`fr-f ${k}`}>
-          <div class="fr-frz"><i class="fr-h"></i><i class="fr-wear"></i><span class="fr-w" aria-hidden="true">{[...word].map((l) => { const i = n++; return <b style={`color:${C[i % C.length]};transform:rotate(${[-7, 5, -4, 6, -5, 4, -7, 6, -4][i]}deg) translateY(${[0, 4, -2, 2, -3, 2, 3, -2, 2][i]}%)`}>{l}</b>; })}</span></div>
-          <div class="fr-door"><i class="fr-h"></i><i class="fr-wear"></i>{k === 'wh' && <p class="fr-say" id="frSay" role="status"></p>}<div class="fr-up"></div><span class="fr-plate" aria-hidden="true">{k === 'wh' ? 'Frosty' : 'Four Forty'}</span></div>
-          <div class="fr-base" aria-hidden="true"></div>
-        </div>
-      ))}
+    <div class="fr-room">
+      <div class="fr-pan" id="frPan">
+        {[['wh', ['THE', 'FRIDGE'], 'Frosty'], ['ye', ['440'], 'Four Forty']].map(([k, words, plate]) => (
+          <div class={`fr-f ${k}`}><div class="fr-box">
+            <div class="fr-frz"><i class="fr-h"></i><i class="fr-wear"></i><span class="fr-w" aria-hidden="true">{words.map((w) => <span>{[...w].map((l) => { const i = n++; return <b style={`color:${C[i % C.length]};transform:rotate(${TILT[i % 9]}deg) translateY(${DROP[i % 9]}%)`}>{l}</b>; })}</span>)}</span></div>
+            <div class="fr-door"><i class="fr-h"></i><i class="fr-wear"></i>{k === 'wh' && <p class="fr-say" id="frSay" role="status"></p>}<div class="fr-up"></div><span class="fr-plate" aria-hidden="true">{plate}</span></div>
+            <div class="fr-base" aria-hidden="true"></div>
+          </div></div>
+        ))}
+      </div>
+      <button type="button" class="fr-go l" id="frL" aria-label="The white fridge" hidden set:html={ARROW} />
+      <button type="button" class="fr-go r" id="frR" aria-label="The yellow fridge" set:html={ARROW} />
     </div>
-    <button type="button" class="pd-back" id="frMore" hidden>Show more</button>
+    <div class="fr-pages"><button type="button" class="pd-back" id="frNew" hidden>Newer pictures</button><button type="button" class="pd-back" id="frMore" hidden>Older pictures</button></div>
   </div>
   <dialog class="cc pd-dl fr-dl" id="frBig" aria-labelledby="fr-n"><div class="cc-in">
     <div class="cc-top"><h2 class="cc-h" id="fr-n"></h2><button type="button" class="cc-x" aria-label="Close" data-x set:html={X} /></div>

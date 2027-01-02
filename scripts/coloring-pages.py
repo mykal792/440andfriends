@@ -16,7 +16,8 @@ def biggest(m):
     return lb == 1 + np.argmax(np.bincount(lb.ravel())[1:])
 
 
-def page(it, edge=17, w=3.6, small=900):
+def page(it, edge=17, small=900):
+    w = it.get('w', 3.6)
     im = np.asarray(Image.open(f"{T}/color/{it['id']}.png").convert('RGBA')).astype(float)
     im = np.pad(im, ((30, 30), (30, 30), (0, 0)))
     solid = im[..., 3] > 200                             # the drop shadows are see-through, so they go
@@ -35,8 +36,9 @@ def page(it, edge=17, w=3.6, small=900):
     g = np.sqrt(sum((nd.maximum_filter(f[..., i], 5) - nd.minimum_filter(f[..., i], 5)) ** 2 for i in range(3)))
     line = mo.remove_small_objects(mo.skeletonize(g > edge), max_size=45, connectivity=2)
     out = di(line, w) | ink | di(solid ^ er(solid, 2), w)
-    out = ~mo.remove_small_objects(~out, max_size=2000 if it['g'] == 'guys' else small)   # paper too small to color goes black
+    out = ~mo.remove_small_objects(~out, max_size=it.get('p', 2000 if it['g'] == 'guys' else small))   # paper too small to color goes black
     out = mo.remove_small_objects(out, max_size=small)
+    if it.get('s'): out = nd.gaussian_filter(out.astype(float), it['s']) > .5
     o = np.clip((nd.gaussian_filter(out.astype(float), 1.1) - .25) * 2, 0, 1)
     ys, xs = np.where(o > .1)
     m = Image.fromarray((255 * (1 - o[ys.min():ys.max() + 1, xs.min():xs.max() + 1])).astype('uint8'))
