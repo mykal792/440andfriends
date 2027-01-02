@@ -73,6 +73,10 @@ function frames(o) {
   // A page can ask to stay alive too (window.S4Keep = { on(), label(), back }: the poker table while you sit or are in voice
   // chat): site links then open in the frame over it, its live connections stay up, and a pill takes you back.
   const keep = () => { try { return !!window.S4Keep?.on?.() && (!o.up || !!window.S4Keep.nest); } catch (e) { return false; } };
+  // history.state.s4shell = an address of a page in the frame, not of this page. Back after the frame closed lands on one with this page still up: taking it
+  // for this page's own address let the Stoop open again over itself, two pills and two of you (owner, Jan 2027).
+  const notMine = () => !!history.state?.s4shell;
+  if (notMine()) history.replaceState({}, '', location.href);      // a reload there: now it is this page
   let homeHref = location.href, homeTitle = document.title, pill = null, pillAsk = 0;
   const samePage = (u) => { try { const h = new URL(homeHref); return u.pathname === h.pathname && u.search === h.search; } catch (e) { return false; } };
   const drawPill = () => {
@@ -122,15 +126,15 @@ function frames(o) {
     history.pushState({}, '', homeHref); document.title = homeTitle;
     drawPill(); o.closed?.(); if (all) { all = false; o.up?.close(); }
   };
-  const open = (u) => {
+  const open = (u, back = false) => {      // back = the browser's Back / Forward brought the address up already
     if (frame) { try { frame.contentWindow.location.href = u.href; } catch (e) { location.href = u.href; } return; }
-    homeHref = location.href; homeTitle = document.title;
+    if (!notMine()) { homeHref = location.href; homeTitle = document.title; }
     frame = document.createElement('iframe');
     frame.className = 's4-shell-f'; frame.title = 'Page'; frame.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
     frame.src = u.href; document.documentElement.dataset.over = u.pathname;       // which page is on top (table-cams.js: the yard's games keep the cameras)
     document.body.append(frame);
     soft = false; try { soft = keep() && !!window.S4Keep.walk?.(u.pathname); } catch (e) {}      // the Stoop walks over to the yard game while it loads
-    history.pushState({ s4shell: 1 }, '', u.href);
+    if (!back) history.pushState({ s4shell: 1 }, '', u.href);
     const show = () => {
       const cl = document.documentElement.classList; if (!frame || cl.contains('s4-shell') || cl.contains('s4-soft')) return;
       if (soft) { const f = frame; soft = false; cl.add('s4-soft'); setTimeout(() => { cl.remove('s4-soft'); if (frame === f) show(); }, 430); return; }
@@ -148,6 +152,8 @@ function frames(o) {
     // a link to the page under both of them closes both
     home(u) { const mine = samePage(u); all = !mine && !!o.up?.home?.(u); return mine || all; },
     close: () => close(),
+    // this page is alive under the frame and the page in the frame is it again: never two of them
+    twin: (u) => keep() && samePage(u),
     sync(v) {
       if (!frame) return;
       window.S4Shell._show?.();
@@ -158,7 +164,7 @@ function frames(o) {
     },
   };
   addEventListener('popstate', () => {
-    if (!frame) return;
+    if (!frame) { if (notMine()) { if (o.may?.() || keep()) open(new URL(location.href), true); else location.reload(); } return; }
     if (samePage(new URL(location.href))) { close(); history.replaceState({}, '', location.href); return; }
     try { if (frame.contentWindow.location.href !== location.href) frame.contentWindow.location.replace(location.href); } catch (e) { location.reload(); }
   });
@@ -203,7 +209,7 @@ if (shellParent) {
     const k = JSON.stringify(now);
     if (k !== last) { last = k; try { shellParent.sync(now); } catch (x) {} }
   };
-  tell();
+  if (shellParent.twin?.(new URL(location.href))) setTimeout(() => shellParent.close()); else tell();
   addEventListener('hashchange', tell); addEventListener('popstate', tell); addEventListener('load', tell);
   setInterval(tell, 400);
   // a link back to the page under the frame (e.g. the poker table that kept voice on) just closes the frame
