@@ -67,8 +67,10 @@ async function start() {
   // who's sitting on The Stoop: { keys, tv } from its presence channel
   let ST = null;
   const stoop = el.dataset.stoop || '', nameOf = (k) => (k === me ? 'You' : NM[k] || k[0].toUpperCase() + k.slice(1));
+  // closed with the x: gone for these guys for 2 hours, back as soon as somebody else sits down (owner, Jan 2027: one x hid it for the whole day)
+  const shutStoop = () => { const c = shut().stoop; return !!c?.at && Date.now() - c.at < 2 * 36e5 && ST.keys.every((k) => c.keys.includes(k)); };
   const drawStoop = () => {
-    const l = [...(ST?.keys || [])].sort((a, b) => (b === me) - (a === me)); if (!stoop || !l.length || shut().stoop === night()) return;
+    const l = [...(ST?.keys || [])].sort((a, b) => (b === me) - (a === me)); if (!stoop || !l.length || shutStoop()) return;
     const mine = l.includes(me), names = l.map(nameOf), many = mine || l.length > 1;
     const long = names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : andList(names);
     const short = `${names[0]}${l.length > 1 ? ` +${l.length - 1}` : mine ? '’re' : '’s'}`;
@@ -128,7 +130,7 @@ async function start() {
     if (b.dataset.cal != null) { const n = sched(); if (n) pokerIcs(n); return; }
     if (b.dataset.rsvp != null) { RV.open(); opened({ poker: true }); return; }
     if (b.dataset.x) {
-      shutSet(b.dataset.x, b.dataset.x === 'sched' ? schedKey(S.table.next_at) : night());
+      shutSet(b.dataset.x, b.dataset.x === 'sched' ? schedKey(S.table.next_at) : b.dataset.x === 'stoop' ? { at: Date.now(), keys: ST?.keys || [] } : night());
       const box = b.closest('.pkbn-in'); box?.classList.add('bye'); setTimeout(draw, 200);
     }
   });
