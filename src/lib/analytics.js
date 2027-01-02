@@ -242,7 +242,7 @@ function peopleCard(d) {
   if (!L.length) return '';
   return `<section class="an-card an-span an-people">${head('League members')}
     <div class="an-list"><div class="an-row an-pp an-th"><span></span><span>Member</span><span>Pages</span><span>Visits</span><span>Time</span><span>Last on</span></div>
-    ${L.map((m) => `<div class="an-row an-pp">${face(m.key)}<span class="an-who">${esc(NAMES[m.key] || m.key)}</span><b>${num(m.views)}</b><span>${num(m.visits)}</span><span>${dur(m.secs)}</span><span class="an-t">${ago(m.last)}</span></div>`).join('')}</div></section>`;
+    ${L.map((m) => `<div class="an-row an-pp">${face(m.key)}<span class="an-who">${esc(NAMES[m.key] || m.key)}<small>${ago(m.last)}</small></span><b>${num(m.views)}</b><span>${num(m.visits)}</span><span>${dur(m.secs)}</span><span class="an-t">${ago(m.last)}</span></div>`).join('')}</div></section>`;
 }
 
 // ---------------------------------------------------------------- the map ---

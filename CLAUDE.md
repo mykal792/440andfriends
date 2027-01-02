@@ -784,7 +784,7 @@ by `.github/workflows/deploy.yml` on every push to `main`.
   days; members charcoal, guests mint), US/World dot map (tap a dot = zoom in on it, + / − / whole-map buttons, drag to move while zoomed, town names show from 2.5x;
   dots + names keep their screen size, smaller on a small map; base maps built at build time: `/analytics-maps.json` from
   `src/lib/analytics-maps.js`, us-atlas + world-atlas, d3-geo projects the dots), top places (towns/states), top pages, time of day,
-  devices, came from, podcast, league members. Bento grid 4 / 2 / 1 columns.
+  devices, came from, podcast, league members. League members on phones (owner, Jan 2027) = the iPad's numbers (pages, visits, time), when he was last on under his name. Bento grid 4 / 2 / 1 columns.
 - `src/pages/shelf-lab.astro` + `src/lib/shelf-builder.js` + `src/styles/shelf-builder.css` — Shelf lab (/shelf-lab/, hidden, not in
   pages.js) = where a member builds his trophy shelf (owner, Dec 2026). Logged out = a log-in card; signed in = your own shelf only
   (the commish gets the "Shelf of" picker; `?who=<key>`, `?edit` opens in Edit; localhost only: `?me=<key>` plays a member).
